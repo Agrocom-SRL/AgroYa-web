@@ -19,6 +19,9 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
+use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
+use App\Dominios\Solicitudes\Dominio\TipoInsumoSolicitud;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
@@ -151,7 +154,7 @@ class NegociacionDemoSeeder extends Seeder
         $this->solicitud('neg-abierta-chiquitania', 'luis.antelo', 'Estancia El Cerro', 180, '118', hace: 5, observaciones: 'Soya en R3. Hay un camino de tierra de 6 km desde la ruta; en lluvia se cierra.');
         $this->solicitud('neg-abierta-velasco', 'coop.valle.grande', 'Hacienda Velasco', 250, '105', hace: 9, producto: 'Fungicida triazol + estrobilurina, 0,8 L/ha', tipo: 'fungicida', observaciones: 'Lote grande y parejo, sin obstáculos. Hay galpón para cargar el producto.');
         $this->solicitud('neg-abierta-valles', 'coop.valle.grande', 'Fundo Los Valles', 60, '130', hace: 2, producto: 'Insecticida para gusano cogollero, 0,3 L/ha', tipo: 'insecticida', observaciones: 'Terreno con pendiente: avisar antes de ir para coordinar el acceso.');
-        $this->solicitud('neg-abierta-warnes', 'agro.sanrafael', 'Lote Norte', 70, '120', hace: 1, urgente: true, observaciones: 'Hay una línea de alta tensión en el borde este.');
+        $this->solicitud('neg-abierta-warnes', 'agro.sanrafael', 'Lote Norte', 70, '120', hace: 1, urgente: true, observaciones: 'Hay una línea de alta tensión en el borde este.', ventana: [1, 3], fechaLimite: 4);
     }
 
     /** Solicitudes con varias ofertas y contraofertas por rondas. */
@@ -306,6 +309,7 @@ class NegociacionDemoSeeder extends Seeder
      *
      * @param  (callable(int): void)|null  $despues
      * @param  array{0: int, 1: int}|null  $ventana  fecha deseada (opcional): días desde hoy, de inicio y de fin
+     * @param  int|null  $fechaLimite  días desde hoy de la fecha límite; solo con `urgente`, que la exige
      */
     private function solicitud(
         string $clave,
@@ -321,6 +325,7 @@ class NegociacionDemoSeeder extends Seeder
         ?string $observaciones = null,
         ?callable $despues = null,
         ?array $ventana = [2, 9],
+        ?int $fechaLimite = null,
     ): ?SolicitudServicio {
         $uuid = $this->uuid($clave);
 
@@ -342,6 +347,12 @@ class NegociacionDemoSeeder extends Seeder
             'ventana_hasta' => $ventana === null ? null : $this->origen()->copy()->addDays($ventana[1])->toDateString(),
             'precio_ha_propuesto' => $precio,
             'urgente' => $urgente,
+            'fecha_limite' => $urgente && $fechaLimite !== null ? $this->origen()->copy()->addDays($fechaLimite)->toDateString() : null,
+            'motivo_urgencia' => $urgente ? 'plaga' : null,
+            // Todo lo de la demo es líquido; el producto marcado es la categoría del tipo de aplicación, si está en el catálogo.
+            'tipo_insumo' => 'liquido',
+            'productos' => in_array($tipo, CatalogoDeProductos::de(TipoInsumoSolicitud::Liquido), true) ? [$tipo] : null,
+            'numero_aplicaciones' => 1,
             'observaciones' => $observaciones,
         ]);
 
@@ -460,6 +471,8 @@ class NegociacionDemoSeeder extends Seeder
                 'municipio' => $terreno->municipio ?? $municipio,
                 'comunidad' => $terreno->comunidad ?? "Comunidad {$nombre}",
                 'geometria' => $this->poligono((float) $latitud, (float) $longitud, $indice),
+                'limpieza' => $terreno->limpieza ?? LimpiezaTerreno::cases()[$indice % 3],
+                'distancia_hacienda_km' => $terreno->distancia_hacienda_km ?? (string) (2 + $indice * 3).'.50',
             ]);
             $terreno->save();
 
