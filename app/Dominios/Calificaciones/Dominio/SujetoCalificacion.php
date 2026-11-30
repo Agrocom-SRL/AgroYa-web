@@ -4,7 +4,7 @@ namespace App\Dominios\Calificaciones\Dominio;
 
 /**
  * A quién se califica (especificación §4.7): el cliente califica al proveedor y al
- * piloto; el proveedor califica al cliente, en privado.
+ * piloto; el proveedor califica al cliente, que ve esa reseña (ADR 0051).
  */
 enum SujetoCalificacion: string
 {

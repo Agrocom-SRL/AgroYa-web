@@ -12,7 +12,7 @@ use OpenApi\Attributes as OA;
     schema: 'Calificacion',
     title: 'Calificación',
     description: 'Una calificación de un servicio completado (especificación §4.7, ADR 0031). Se escribe una vez y nunca se edita: moderar cambia el `estado`, no el contenido. '
-        .'El proveedor no ve las `oculta`; la que el proveedor escribe sobre el cliente es privada.',
+        .'Ni el proveedor ni el cliente ven las `oculta`; el cliente ve la que el proveedor escribe sobre él como reseña (ADR 0051).',
     required: ['id', 'uuid_cliente', 'solicitud_id', 'sujeto_tipo', 'sujeto_id', 'estrellas', 'etiquetas', 'estado', 'creada_en'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 17),

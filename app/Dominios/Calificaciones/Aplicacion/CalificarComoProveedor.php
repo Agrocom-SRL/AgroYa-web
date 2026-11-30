@@ -11,9 +11,10 @@ use App\Dominios\Solicitudes\Contratos\DatosServicio;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 
 /**
- * El proveedor califica al cliente de un servicio `completada`, en privado
- * (`POST /solicitudes/{id}/calificar-cliente`, ADR 0031): no se publica, sirve a
- * moderación y a soporte, y alimenta la reputación del cliente. Parte del
+ * El proveedor califica al cliente de un servicio `completada`
+ * (`POST /solicitudes/{id}/calificar-cliente`, ADR 0031): el cliente la ve como
+ * reseña, con el nombre visible del autor y sin sus datos de contacto (ADR 0051),
+ * y alimenta la reputación del cliente. Parte del
  * proveedor de la cuenta (titular o piloto): un servicio de otro proveedor
  * responde 404 (invariante 5 de CLAUDE.md).
  */

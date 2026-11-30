@@ -277,7 +277,7 @@ try {
         'licencia_numero' => 'RPA-5512', 'licencia_vence' => Carbon::now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
         ...$aceptacion,
     ], null, 201);
-    registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo y reparto por estrellas, sin autor ni comentario (privados, ADR 0031).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);
+    registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo, reparto por estrellas y sus reseñas con el nombre visible del autor, sin sus datos de contacto (ADR 0051).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);
     registrar('terrenos-lista', 'listarTerrenos', 'Terrenos del cliente.', 'GET', '/api/terrenos', null, $tokenCliente, 200);
 
     // La propiedad marcada con un punto, con su limpieza y la distancia desde la hacienda; idempotente por uuid_cliente.

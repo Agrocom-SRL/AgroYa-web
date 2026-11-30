@@ -58,9 +58,9 @@ it('no muestra aviso de borrador ni marcas de pendiente', function (string $docu
         ->not->toContain('borrador_titulo');
 })->with('documentos legales');
 
-it('trae la versión 2026-2 vigente desde el 27 de noviembre de 2026', function (string $documento) {
-    expect(config("legal.documentos.{$documento}.version"))->toBe('2026-2')
-        ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe('2026-11-27');
+it('trae la versión 2026-3 vigente desde el 30 de noviembre de 2026', function (string $documento) {
+    expect(config("legal.documentos.{$documento}.version"))->toBe('2026-3')
+        ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe('2026-11-30');
 })->with(['terminos', 'privacidad']);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
