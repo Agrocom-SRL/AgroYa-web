@@ -143,6 +143,8 @@ test('los ejemplos cubren las operaciones que las apps necesitan', function () {
     $necesarias = [
         // Acceso y sesión de las tres apps.
         'emitirTokenDispositivo', 'verSesionCampo', 'cerrarSesionCampo',
+        // Autorregistro con correo, mayoría de edad y versiones legales (ADR 0046, punto 31).
+        'verVersionesLegales', 'registrarCliente', 'registrarProveedor',
         // Sincronización del lote (piloto).
         'obtenerCatalogoSincronizacion', 'sincronizarLote', 'subirEvidencia',
         // Negociación: mapa de abiertas, ofertas y contraofertas (requieren red).

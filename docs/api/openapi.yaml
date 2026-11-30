@@ -3623,7 +3623,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registro público de un proveedor'
-      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio piloto y envía su licencia. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429.'
+      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio piloto y envía su licencia. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
       operationId: registrarProveedor
       requestBody:
         required: true
@@ -3634,6 +3634,7 @@ paths:
                 - tipo
                 - nombre
                 - username
+                - email
                 - password
                 - telefono
                 - razon_social
@@ -3642,6 +3643,9 @@ paths:
                 - apellidos
                 - documento_identidad
                 - fecha_nacimiento
+                - mayor_de_edad
+                - acepta_terminos_version
+                - acepta_privacidad_version
               properties:
                 tipo:
                   type: string
@@ -3658,9 +3662,10 @@ paths:
                   type: string
                   example: carlos.mamani
                 email:
+                  description: 'Correo de respaldo, obligatorio: ahí llega el código para recuperar el acceso o cambiar el teléfono. Único entre las cuentas de proveedor.'
                   type: string
                   format: email
-                  nullable: true
+                  example: carlos.mamani@correo.bo
                 password:
                   description: 'Mínimo 4 caracteres, sin otras reglas.'
                   type: string
@@ -3706,6 +3711,23 @@ paths:
                   description: 'NIT o documento de identidad.'
                   type: string
                   example: '4521897012'
+                mayor_de_edad:
+                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`. Se guarda la fecha y hora de la declaración.'
+                  type: boolean
+                  example: true
+                acepta_terminos_version:
+                  description: 'Versión de los términos que la app mostró y la persona aceptó; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  type: string
+                  example: 2026-2
+                acepta_privacidad_version:
+                  description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
+                  type: string
+                  example: 2026-2
+                uuid_dispositivo:
+                  description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
+                  type: string
+                  format: uuid
+                  nullable: true
                 licencia_numero:
                   description: 'Obligatoria si el tipo es `independiente`.'
                   type: string
@@ -3742,11 +3764,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos o login, correo o documento ya registrados.'
+          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos.'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorValidacion'
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/ErrorValidacion'
+                  -
+                    $ref: '#/components/schemas/VersionLegalDesactualizada'
         429:
           description: 'Demasiados registros desde la misma IP, o demasiados `409` seguidos para esa IP, ese teléfono o ese documento; reintentar tras `Retry-After` segundos.'
           headers:
@@ -4571,6 +4597,54 @@ paths:
           description: 'Firma inválida o vencida.'
         404:
           description: 'La cuenta ya no tiene foto.'
+  /api/legal/vigentes:
+    get:
+      tags:
+        - Legal
+      summary: 'Versiones legales vigentes'
+      description: 'Versión vigente de los términos y de la política de privacidad, desde cuándo rige cada una y la dirección de su página, más la edad mínima y el contacto de soporte. La app las muestra en el registro y envía `acepta_terminos_version` y `acepta_privacidad_version` con las que la persona aceptó. Solo lectura y sin token.'
+      operationId: verVersionesLegales
+      responses:
+        200:
+          description: 'Versiones vigentes, direcciones de las páginas, edad mínima y contacto.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - terminos
+                  - privacidad
+                  - edad_minima
+                  - contacto
+                properties:
+                  terminos:
+                    $ref: '#/components/schemas/DocumentoLegalVigente'
+                  privacidad:
+                    $ref: '#/components/schemas/DocumentoLegalVigente'
+                  edad_minima:
+                    description: 'Edad mínima para usar las apps; el registro pide declararla.'
+                    type: integer
+                    example: 18
+                  contacto:
+                    description: 'Canales de soporte del titular; cada uno es nulo mientras no está configurado.'
+                    required:
+                      - correo
+                      - telefono
+                      - whatsapp
+                    properties:
+                      correo:
+                        type: string
+                        format: email
+                        nullable: true
+                      telefono:
+                        type: string
+                        nullable: true
+                      whatsapp:
+                        type: string
+                        nullable: true
+                    type: object
+                type: object
+        429:
+          description: 'Demasiadas consultas desde la misma IP.'
   /api/auth/recuperar:
     post:
       tags:
@@ -5306,7 +5380,7 @@ paths:
       tags:
         - Clientes
       summary: 'Registro público de un cliente'
-      description: 'Alta pública de un cliente: crea la cuenta (rol `cliente`) y su ficha. El cliente no pasa por aprobación: puede pedir servicios desde el primer momento. Una empresa debe enviar razón social y NIT. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429.'
+      description: 'Alta pública de un cliente: crea la cuenta (rol `cliente`) y su ficha. El cliente no pasa por aprobación: puede pedir servicios desde el primer momento. Una empresa debe enviar razón social y NIT. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
       operationId: registrarCliente
       requestBody:
         required: true
@@ -5317,8 +5391,12 @@ paths:
                 - tipo
                 - nombre
                 - username
+                - email
                 - password
                 - telefono
+                - mayor_de_edad
+                - acepta_terminos_version
+                - acepta_privacidad_version
               properties:
                 tipo:
                   type: string
@@ -5335,9 +5413,10 @@ paths:
                   type: string
                   example: rosa.condori
                 email:
+                  description: 'Correo de respaldo, obligatorio: ahí llega el código para recuperar el acceso o cambiar el teléfono. Único entre las cuentas de cliente.'
                   type: string
                   format: email
-                  nullable: true
+                  example: rosa.condori@correo.bo
                 password:
                   description: 'Mínimo 4 caracteres, sin otras reglas.'
                   type: string
@@ -5380,6 +5459,23 @@ paths:
                   description: 'Obligatorio para una empresa (NIT).'
                   type: string
                   nullable: true
+                mayor_de_edad:
+                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`. Se guarda la fecha y hora de la declaración.'
+                  type: boolean
+                  example: true
+                acepta_terminos_version:
+                  description: 'Versión de los términos que la app mostró y la persona aceptó; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  type: string
+                  example: 2026-2
+                acepta_privacidad_version:
+                  description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
+                  type: string
+                  example: 2026-2
+                uuid_dispositivo:
+                  description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
+                  type: string
+                  format: uuid
+                  nullable: true
                 contactos:
                   description: 'Contactos de referencia. Una empresa que no los envía queda con quien registra la cuenta (`nombre` y `telefono`) como contacto principal.'
                   type: array
@@ -5406,11 +5502,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos o login, correo o documento ya registrados.'
+          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos.'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorValidacion'
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/ErrorValidacion'
+                  -
+                    $ref: '#/components/schemas/VersionLegalDesactualizada'
         429:
           description: 'Demasiados registros desde la misma IP, o demasiados `409` seguidos para esa IP, ese teléfono o ese documento; reintentar tras `Retry-After` segundos.'
           headers:
@@ -7715,6 +7815,71 @@ components:
                 format: date-time
             type: object
       type: object
+    DocumentoLegalVigente:
+      title: 'Documento legal vigente'
+      required:
+        - version
+        - vigente_desde
+        - url
+      properties:
+        version:
+          description: 'Versión vigente (`AAAA-N`). Es lo que el registro envía como versión aceptada.'
+          type: string
+          example: 2026-2
+        vigente_desde:
+          type: string
+          format: date
+          example: '2026-11-27'
+        url:
+          description: 'Página pública del documento, sin sesión.'
+          type: string
+          format: uri
+          example: 'https://drones.agrocom.com.bo/terminos'
+      type: object
+    VersionesLegales:
+      title: 'Versiones legales vigentes'
+      description: 'Cada documento tiene su versión propia: cambiar uno no obliga a aceptar de nuevo el otro.'
+      required:
+        - terminos
+        - privacidad
+        - edad_minima
+      properties:
+        terminos:
+          $ref: '#/components/schemas/DocumentoLegalVigente'
+        privacidad:
+          $ref: '#/components/schemas/DocumentoLegalVigente'
+        edad_minima:
+          description: 'Edad mínima para usar las apps; el registro pide declararla.'
+          type: integer
+          example: 18
+      type: object
+    VersionLegalDesactualizada:
+      title: 'Versión legal desactualizada'
+      description: 'Respuesta 422 de un registro cuya versión aceptada de los términos o de la privacidad ya no es la vigente: la app mostró un texto viejo. No crea nada; la app recarga los textos con `vigentes` y la persona los acepta de nuevo.'
+      required:
+        - message
+        - codigo
+        - errors
+        - vigentes
+      properties:
+        message:
+          type: string
+          example: 'Los términos o la política de privacidad cambiaron. Vuelve a leerlos y acéptalos para crear tu cuenta.'
+        codigo:
+          type: string
+          example: version_legal_desactualizada
+          enum:
+            - version_legal_desactualizada
+        errors:
+          description: 'El campo o los campos cuya versión no es la vigente (`acepta_terminos_version`, `acepta_privacidad_version`).'
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        vigentes:
+          $ref: '#/components/schemas/VersionesLegales'
+      type: object
     Dispositivo:
       title: 'Dispositivo con sesión'
       description: 'Dispositivo de campo con una sesión viva (HU-03). El token en sí nunca se devuelve.'
@@ -8941,6 +9106,9 @@ tags:
   -
     name: Reclamos
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
+  -
+    name: Legal
+    description: 'Documentos legales públicos de DronAgro: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
   -
     name: Seguridad
     description: 'Sesión de la app de campo por token de dispositivo (especificación §13).'

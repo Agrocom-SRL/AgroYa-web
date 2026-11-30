@@ -253,6 +253,30 @@ try {
     registrar('medios-limites', 'verLimitesDeMedios', 'Cuántos archivos multimedia admite cada entidad (config/medios.php): la app avisa antes de subir; el servidor responde 422 al pasarse.', 'GET', '/api/medios/limites', null, $tokenCliente, 200);
     registrar('catalogos-productos', 'listarCatalogoDeProductos', 'Productos por tipo de insumo (HU-79), tope de aplicaciones y limpieza del terreno (HU-73); sin token, de solo lectura.', 'GET', '/api/catalogos/productos', null, null, 200);
     registrar('catalogos-urgencia', 'verCatalogoDeUrgencia', 'Tope de la fecha límite, umbral de sugerencia y motivos de la urgencia; sin token, de solo lectura.', 'GET', '/api/catalogos/urgencia', null, null, 200);
+
+    // Autorregistro de las dos apps (ADR 0046, punto 31): correo de respaldo, mayoría de edad y versiones legales vigentes.
+    [, $legal] = registrar('legal-vigentes', 'verVersionesLegales', 'Versiones vigentes de los términos y la privacidad, con sus páginas, la edad mínima y el contacto; sin token, de solo lectura.', 'GET', '/api/legal/vigentes', null, null, 200);
+    $aceptacion = [
+        'mayor_de_edad' => true,
+        'acepta_terminos_version' => $legal['terminos']['version'] ?? '',
+        'acepta_privacidad_version' => $legal['privacidad']['version'] ?? '',
+        'uuid_dispositivo' => UUID_DISPOSITIVO,
+    ];
+    $registroCliente = [
+        'tipo' => 'persona', 'nombre' => 'Juana Rojas Paz', 'username' => 'juana.rojas', 'email' => 'juana.rojas@correo.bo', 'password' => 'abcd',
+        'telefono' => '+591 69912345', 'documento_tipo' => 'ci', 'documento_numero' => '9912345 SC', 'nombres' => 'Juana', 'apellidos' => 'Rojas Paz',
+        ...$aceptacion,
+    ];
+    registrar('clientes-registro-version-vieja', 'registrarCliente', 'La app mostró una versión vieja de los términos: no se crea nada y responde `version_legal_desactualizada` con las vigentes.', 'POST', '/api/clientes/registro', [...$registroCliente, 'acepta_terminos_version' => '2025-1'], null, 422);
+    registrar('clientes-registro-sin-mayoria', 'registrarCliente', 'Validación: falta el correo de respaldo y la declaración de mayoría de edad no es `true`.', 'POST', '/api/clientes/registro', [...array_diff_key($registroCliente, ['email' => true]), 'mayor_de_edad' => false], null, 422);
+    registrar('clientes-registro', 'registrarCliente', 'Autorregistro del cliente con correo de respaldo, mayoría de edad y las versiones legales vigentes: la cuenta nace `pendiente` y guarda la constancia.', 'POST', '/api/clientes/registro', $registroCliente, null, 201);
+    registrar('proveedores-registro', 'registrarProveedor', 'Autorregistro de un proveedor independiente con correo de respaldo, mayoría de edad y las versiones legales vigentes: queda `pendiente` hasta que un administrador lo apruebe.', 'POST', '/api/proveedores/registro', [
+        'tipo' => 'independiente', 'nombre' => 'Mario Vaca Suárez', 'username' => 'mario.vaca', 'email' => 'mario.vaca@correo.bo', 'password' => 'abcd',
+        'telefono' => '+591 69954321', 'razon_social' => 'Mario Vaca Suárez', 'documento_fiscal' => '9954321019', 'nombres' => 'Mario', 'apellidos' => 'Vaca Suárez',
+        'documento_tipo' => 'ci', 'documento_identidad' => '9954321 SC', 'fecha_nacimiento' => '1990-05-14',
+        'licencia_numero' => 'RPA-5512', 'licencia_vence' => Carbon::now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
+        ...$aceptacion,
+    ], null, 201);
     registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo y reparto por estrellas, sin autor ni comentario (privados, ADR 0031).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);
     registrar('terrenos-lista', 'listarTerrenos', 'Terrenos del cliente.', 'GET', '/api/terrenos', null, $tokenCliente, 200);
 

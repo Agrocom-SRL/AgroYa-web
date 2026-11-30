@@ -17,7 +17,7 @@
                     "recurso_tipo": "cliente",
                     "recurso_id": 1,
                     "leida": false,
-                    "creada_en": "2026-11-30T16:45:33+00:00"
+                    "creada_en": "2026-11-30T20:45:52+00:00"
                 },
                 {
                     "id": 78,
@@ -26,7 +26,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T15:45:34+00:00"
+                    "creada_en": "2026-11-30T19:45:53+00:00"
                 },
                 {
                     "id": 74,
@@ -35,7 +35,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T14:45:34+00:00"
+                    "creada_en": "2026-11-30T18:45:53+00:00"
                 },
                 {
                     "id": 75,
@@ -44,7 +44,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T12:45:34+00:00"
+                    "creada_en": "2026-11-30T16:45:53+00:00"
                 },
                 {
                     "id": 73,
@@ -53,7 +53,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T12:45:34+00:00"
+                    "creada_en": "2026-11-30T16:45:53+00:00"
                 },
                 {
                     "id": 72,
@@ -62,7 +62,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T11:45:34+00:00"
+                    "creada_en": "2026-11-30T15:45:53+00:00"
                 },
                 {
                     "id": 37,
@@ -71,7 +71,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-30T06:45:34+00:00"
+                    "creada_en": "2026-11-30T10:45:53+00:00"
                 },
                 {
                     "id": 145,
@@ -80,7 +80,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-30T04:45:34+00:00"
+                    "creada_en": "2026-11-30T08:45:53+00:00"
                 },
                 {
                     "id": 34,
@@ -89,7 +89,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-29T20:45:34+00:00"
+                    "creada_en": "2026-11-30T00:45:53+00:00"
                 },
                 {
                     "id": 33,
@@ -98,7 +98,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-29T18:45:34+00:00"
+                    "creada_en": "2026-11-29T22:45:53+00:00"
                 },
                 {
                     "id": 32,
@@ -107,7 +107,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-29T14:45:34+00:00"
+                    "creada_en": "2026-11-29T18:45:53+00:00"
                 },
                 {
                     "id": 144,
@@ -116,7 +116,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-29T10:45:34+00:00"
+                    "creada_en": "2026-11-29T14:45:53+00:00"
                 },
                 {
                     "id": 142,
@@ -125,7 +125,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-29T06:45:34+00:00"
+                    "creada_en": "2026-11-29T10:45:53+00:00"
                 },
                 {
                     "id": 71,
@@ -134,7 +134,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-28T14:45:34+00:00"
+                    "creada_en": "2026-11-28T18:45:53+00:00"
                 },
                 {
                     "id": 68,
@@ -143,7 +143,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-28T06:45:34+00:00"
+                    "creada_en": "2026-11-28T10:45:53+00:00"
                 },
                 {
                     "id": 111,
@@ -152,7 +152,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-28T04:45:34+00:00"
+                    "creada_en": "2026-11-28T08:45:53+00:00"
                 },
                 {
                     "id": 108,
@@ -161,7 +161,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-26T12:45:34+00:00"
+                    "creada_en": "2026-11-26T16:45:53+00:00"
                 },
                 {
                     "id": 107,
@@ -170,7 +170,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-25T17:45:34+00:00"
+                    "creada_en": "2026-11-25T21:45:53+00:00"
                 },
                 {
                     "id": 114,
@@ -179,7 +179,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-24T21:45:34+00:00"
+                    "creada_en": "2026-11-25T01:45:53+00:00"
                 },
                 {
                     "id": 106,
@@ -188,7 +188,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-23T05:45:34+00:00"
+                    "creada_en": "2026-11-23T09:45:53+00:00"
                 },
                 {
                     "id": 103,
@@ -197,7 +197,7 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-22T19:45:34+00:00"
+                    "creada_en": "2026-11-22T23:45:53+00:00"
                 }
             ],
             "no_leidas": 21

@@ -1,0 +1,38 @@
+{
+    "operationId": "registrarCliente",
+    "descripcion": "Validación: falta el correo de respaldo y la declaración de mayoría de edad no es `true`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/clientes/registro",
+        "autenticada": false,
+        "cuerpo": {
+            "tipo": "persona",
+            "nombre": "Juana Rojas Paz",
+            "username": "juana.rojas",
+            "password": "abcd",
+            "telefono": "+591 69912345",
+            "documento_tipo": "ci",
+            "documento_numero": "9912345 SC",
+            "nombres": "Juana",
+            "apellidos": "Rojas Paz",
+            "mayor_de_edad": false,
+            "acepta_terminos_version": "2026-2",
+            "acepta_privacidad_version": "2026-2",
+            "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Escribe un correo de respaldo: ahí te llegará el código si olvidas tu contraseña. (y 1 error más)",
+            "errors": {
+                "email": [
+                    "Escribe un correo de respaldo: ahí te llegará el código si olvidas tu contraseña."
+                ],
+                "mayor_de_edad": [
+                    "Para usar la app debes ser mayor de 18 años."
+                ]
+            }
+        }
+    }
+}

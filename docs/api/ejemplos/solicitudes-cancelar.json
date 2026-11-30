@@ -46,7 +46,7 @@
                 "estado": "cancelada",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-11-30T16:45:45+00:00",
+                "publicada_en": "2026-11-30T20:46:03+00:00",
                 "motivo_cancelacion": "Se adelantó la lluvia y se pospone la aplicación.",
                 "cancelada_por": "cliente",
                 "departamento_codigo": "07",
@@ -76,21 +76,21 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:45+00:00"
+                        "creado_en": "2026-11-30T20:46:03+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:45+00:00"
+                        "creado_en": "2026-11-30T20:46:03+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "cancelada",
                         "origen": "cliente",
                         "motivo": "Se adelantó la lluvia y se pospone la aplicación.",
-                        "creado_en": "2026-11-30T16:45:45+00:00"
+                        "creado_en": "2026-11-30T20:46:04+00:00"
                     }
                 ]
             }

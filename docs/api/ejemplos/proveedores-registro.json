@@ -1,0 +1,54 @@
+{
+    "operationId": "registrarProveedor",
+    "descripcion": "Autorregistro de un proveedor independiente con correo de respaldo, mayoría de edad y las versiones legales vigentes: queda `pendiente` hasta que un administrador lo apruebe.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/proveedores/registro",
+        "autenticada": false,
+        "cuerpo": {
+            "tipo": "independiente",
+            "nombre": "Mario Vaca Suárez",
+            "username": "mario.vaca",
+            "email": "mario.vaca@correo.bo",
+            "password": "abcd",
+            "telefono": "+591 69954321",
+            "razon_social": "Mario Vaca Suárez",
+            "documento_fiscal": "9954321019",
+            "nombres": "Mario",
+            "apellidos": "Vaca Suárez",
+            "documento_tipo": "ci",
+            "documento_identidad": "9954321 SC",
+            "fecha_nacimiento": "1990-05-14",
+            "licencia_numero": "RPA-5512",
+            "licencia_vence": "2027-11-30",
+            "categoria_habilitacion": "A",
+            "mayor_de_edad": true,
+            "acepta_terminos_version": "2026-2",
+            "acepta_privacidad_version": "2026-2",
+            "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31"
+        }
+    },
+    "respuesta": {
+        "estado": 201,
+        "cuerpo": {
+            "proveedor": {
+                "id": 6,
+                "tipo": "independiente",
+                "razon_social": "Mario Vaca Suárez",
+                "documento_fiscal": "9954321019",
+                "telefono": "+59169954321",
+                "estado": "pendiente",
+                "motivo_estado": null,
+                "aprobado_en": null,
+                "calificacion_promedio": "0.00",
+                "calificaciones_conteo": 0,
+                "disponibilidad": {
+                    "valor": "disponible",
+                    "cambiada_en": null,
+                    "cambiada_por_usuario_id": null,
+                    "cambiada_por_propia": null
+                }
+            }
+        }
+    }
+}

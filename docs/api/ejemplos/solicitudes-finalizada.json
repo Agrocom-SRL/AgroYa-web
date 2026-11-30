@@ -43,7 +43,7 @@
                 "estado": "finalizada",
                 "oferta_adjudicada_id": 18,
                 "proveedor_id": 2,
-                "publicada_en": "2026-11-30T16:45:41+00:00",
+                "publicada_en": "2026-11-30T20:46:00+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "departamento_codigo": "07",
@@ -77,9 +77,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796058045&signature=665784f0d0599a21d4f66b5172a78a2a5b82f1132bcde19db238872fc9c882e3",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796058045&variante=miniatura&signature=29f6bc77b733b04e9039e1a68403c2e8679aada88532149b62221f9740821bd7",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796058045&variante=media&signature=b1673bf201345f0da361ba6fe1ae6258fd15848956aaedecb5088af3404d55aa"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796072463&signature=d5b7213935021ee2a7d6bf47a61d44b0622d10bb84e7258ea0d58f90494b9ae4",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796072463&variante=miniatura&signature=9a46c7a19fba23b064b2952461a0dc6df4d69cf7134d28234a8b3dc3b152a127",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796072463&variante=media&signature=492f5db82a48f547f48baeb5a99055aaff326c39a3bb4af30db18e68e7eb0086"
                         }
                     ]
                 },
@@ -89,42 +89,42 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:41+00:00"
+                        "creado_en": "2026-11-30T20:46:00+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:41+00:00"
+                        "creado_en": "2026-11-30T20:46:01+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:44+00:00"
+                        "creado_en": "2026-11-30T20:46:03+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:44+00:00"
+                        "creado_en": "2026-11-30T20:46:03+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "en_ejecucion",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:44+00:00"
+                        "creado_en": "2026-11-30T20:46:03+00:00"
                     },
                     {
                         "estado_anterior": "en_ejecucion",
                         "estado_nuevo": "finalizada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-11-30T16:45:45+00:00"
+                        "creado_en": "2026-11-30T20:46:03+00:00"
                     }
                 ]
             }
