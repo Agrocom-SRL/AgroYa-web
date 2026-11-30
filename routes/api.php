@@ -25,6 +25,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContrasenaDeCuen
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
@@ -84,6 +85,12 @@ Route::post('/clientes/registro', [ClientesController::class, 'store'])
 Route::post('/proveedores/registro', [RegistroProveedorController::class, 'store'])
     ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
     ->name('api.proveedores.registro');
+
+// Versiones vigentes de los términos y la privacidad, con sus páginas (ADR 0046, punto 31): la app las muestra en el
+// registro y envía las que la persona aceptó. Solo lectura y sin token.
+Route::get('/legal/vigentes', [LegalController::class, 'vigentes'])
+    ->middleware('throttle:60,1')
+    ->name('api.legal.vigentes');
 
 // Catálogo oficial de departamentos y provincias de Bolivia (ADR 0045): solo
 // lectura y sin token, lo usan las dos apps para ubicar un terreno.
