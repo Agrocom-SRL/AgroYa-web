@@ -17,8 +17,8 @@
             "nombres": "Juana",
             "apellidos": "Rojas Paz",
             "mayor_de_edad": true,
-            "acepta_terminos_version": "2026-2",
-            "acepta_privacidad_version": "2026-2",
+            "acepta_terminos_version": "2026-3",
+            "acepta_privacidad_version": "2026-3",
             "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31"
         }
     },
