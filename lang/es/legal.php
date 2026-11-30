@@ -157,7 +157,7 @@ return [
                 'titulo' => 'Calificaciones',
                 'items' => [
                     'El cliente califica al proveedor y al piloto durante los 7 días siguientes a que el servicio finaliza, con estrellas de 1 a 5, etiquetas de un catálogo cerrado y un comentario opcional.',
-                    'El proveedor califica al cliente en privado: esa calificación no se publica y sirve para la moderación y el soporte. El proveedor ve las calificaciones que recibe.',
+                    'El proveedor califica al cliente con estrellas, etiquetas y un comentario opcional. El cliente ve cada calificación que recibe, con el nombre del piloto o del proveedor que la escribió, su comentario y su fecha, sin sus datos de contacto. El proveedor ve las calificaciones que recibe.',
                     'Una calificación no se edita. Un administrador puede ocultarla, con motivo y autor, si tiene insultos o datos personales, si responde a factores ajenos al proveedor, si es una represalia por un reclamo o si viene de una cuenta sin servicio real. Ocultar no borra el registro: la calificación deja de contar para el promedio. Cualquier persona puede reportar una calificación.',
                     'Ninguna calificación restringe una cuenta de forma automática.',
                 ],
@@ -303,7 +303,7 @@ return [
                     'Un proveedor nunca ve las ofertas de otros proveedores. Los demás pilotos no ven las fotos, el avance, los mensajes ni la ubicación de un servicio que no es suyo.',
                     'Los mensajes los ven solo el cliente y el proveedor adjudicado. Soporte puede leer una conversación únicamente si hay un reclamo abierto, o solo la parte reportada si alguien reporta un mensaje, una conversación o una foto; cada lectura queda registrada.',
                     'Tu selfie y tus documentos los ven solo los administradores y el soporte de :titular que revisan tu cuenta, con un permiso específico, y cada acceso queda registrado. Las otras partes ven únicamente la insignia «Verificado», sin los documentos.',
-                    'La calificación que el cliente escribe la ve el proveedor; la que el proveedor escribe sobre el cliente es privada y solo la usan la moderación y el soporte.',
+                    'La calificación que el cliente escribe la ve el proveedor, y la que el proveedor escribe sobre el cliente la ve el cliente, con el nombre visible de quien la escribió y sin sus datos de contacto. Las que oculta la moderación no las ve ninguna de las partes.',
                 ],
             ],
             [

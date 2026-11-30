@@ -25,7 +25,7 @@ El producto se llama **DronAgro** y el titular es **Agrocom**. DronAgro es un se
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. La vigente es la `2026-2`, desde el 2026-11-27.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. La vigente es la `2026-3`, desde el 2026-11-30.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
