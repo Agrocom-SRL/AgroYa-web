@@ -35,10 +35,13 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
         new OA\Property(property: 'nombre', type: 'string', example: 'Lote Norte'),
         new OA\Property(property: 'hectareas', type: 'string', example: '120.5'),
         new OA\Property(property: 'cultivo', type: 'string', nullable: true),
-        new OA\Property(property: 'geometria', description: 'Polígono GeoJSON (`Polygon` o `MultiPolygon`).', type: 'object', nullable: true),
+        new OA\Property(property: 'uuid_cliente', description: 'Opcional, generado en el dispositivo: hace idempotente `POST /api/terrenos`. En `PUT` se ignora.', type: 'string', format: 'uuid', nullable: true),
+        new OA\Property(property: 'geometria', description: 'GeoJSON: `Point` (la propiedad marcada con un punto, `coordinates` = `[longitud, latitud]`), `Polygon` o `MultiPolygon`.', type: 'object', nullable: true, example: ['type' => 'Point', 'coordinates' => [-63.1821, -17.7833]]),
         new OA\Property(property: 'referencias_acceso', type: 'string', nullable: true),
         new OA\Property(property: 'colindantes_sensibles', type: 'string', nullable: true),
         new OA\Property(property: 'acceso_dificil', type: 'boolean', nullable: true),
+        new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). No es lo mismo que `acceso_dificil`.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
+        new OA\Property(property: 'distancia_hacienda_km', description: 'Distancia desde la hacienda en km: número o cadena decimal con hasta dos decimales.', type: 'string', nullable: true, example: '12.5'),
         new OA\Property(property: 'departamento_codigo', description: 'Código INE del departamento del catálogo (`GET /api/catalogos/ubicaciones`). Si se envía `provincia_codigo`, es obligatorio.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia; debe ser del departamento enviado.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto libre de referencia.', type: 'string', nullable: true),
@@ -113,16 +116,18 @@ final class TerrenosController
     #[OA\Post(
         path: '/api/terrenos',
         operationId: 'crearTerreno',
-        description: 'Registra un terreno del cliente. Las hectáreas se envían como número o cadena decimal con hasta cuatro decimales.',
+        description: 'Registra un terreno del cliente. Las hectáreas se envían como número o cadena decimal con hasta cuatro decimales. '
+            .'Si se envía `uuid_cliente` (generado en el dispositivo), es idempotente: reintentar el mismo uuid responde 200 con el terreno ya creado y nunca crea otro; un uuid que ya usó otra cuenta responde 422.',
         summary: 'Registrar un terreno',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/TerrenoEntrada')),
         tags: ['Terrenos'],
         responses: [
             new OA\Response(response: 201, description: 'Terreno creado.', content: new OA\JsonContent(required: ['terreno'], properties: [new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno')], type: 'object')),
+            new OA\Response(response: 200, description: 'Reintento: el `uuid_cliente` ya estaba registrado; devuelve ese mismo terreno.', content: new OA\JsonContent(required: ['terreno'], properties: [new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
-            new OA\Response(response: 422, description: 'Datos inválidos o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos (también una limpieza fuera del catálogo o un punto fuera de rango), `uuid_cliente` usado por otra cuenta o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(CrearTerrenoRequest $request): JsonResponse
@@ -130,12 +135,12 @@ final class TerrenosController
         $this->exigirPermiso($request);
 
         try {
-            $terreno = $this->terrenos->crear($this->usuarioId(), $request->validated());
+            [$terreno, $creado] = $this->terrenos->registrar($this->usuarioId(), $request->validated());
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }
 
-        return response()->json(['terreno' => new TerrenoResource($terreno)], 201);
+        return response()->json(['terreno' => new TerrenoResource($terreno)], $creado ? 201 : 200);
     }
 
     #[OA\Put(

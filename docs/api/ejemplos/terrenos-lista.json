@@ -12,6 +12,7 @@
             "terrenos": [
                 {
                     "id": 2,
+                    "uuid_cliente": null,
                     "nombre": "Las Palmas",
                     "hectareas": "120.0000",
                     "cultivo": "Maíz",
@@ -45,6 +46,8 @@
                     "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
                     "colindantes_sensibles": null,
                     "acceso_dificil": false,
+                    "limpieza": "algunos_obstaculos",
+                    "distancia_hacienda_km": "5.50",
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
@@ -53,6 +56,7 @@
                 },
                 {
                     "id": 1,
+                    "uuid_cliente": null,
                     "nombre": "Lote Norte",
                     "hectareas": "80.0000",
                     "cultivo": "Soya",
@@ -86,6 +90,8 @@
                     "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
                     "colindantes_sensibles": null,
                     "acceso_dificil": false,
+                    "limpieza": "limpio",
+                    "distancia_hacienda_km": "2.50",
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",

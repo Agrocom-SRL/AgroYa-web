@@ -12,6 +12,7 @@ final readonly class DatosSolicitudAbierta
     /**
      * @param  array{latitud: float, longitud: float}|null  $centro
      * @param  array<string, mixed>|null  $terreno  nombre, hectáreas, geometría, referencias de acceso, colindantes, acceso difícil y fotos con URL firmada de corta vida.
+     * @param  list<string>  $productos  códigos del catálogo de productos (HU-79).
      */
     public function __construct(
         public int $id,
@@ -34,5 +35,12 @@ final readonly class DatosSolicitudAbierta
         public ?array $terreno,
         public ?string $montoEstimado = null,
         public ?string $justificacionPrecio = null,
+        public ?string $fechaLimite = null,
+        public ?string $motivoUrgencia = null,
+        public ?string $tipoInsumo = null,
+        public array $productos = [],
+        public ?int $numeroAplicaciones = null,
+        public ?string $limpieza = null,
+        public ?string $distanciaHaciendaKm = null,
     ) {}
 }

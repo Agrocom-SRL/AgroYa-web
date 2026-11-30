@@ -23,11 +23,12 @@
                 "estado": "vigente",
                 "es_definitiva": false,
                 "nota": "Podemos ir la semana próxima.",
+                "justificacion_precio": null,
                 "oferta_anterior_id": null,
                 "distancia_km": null,
-                "vence_en": "2026-11-27T22:09:45+00:00",
+                "vence_en": "2026-12-01T16:45:44+00:00",
                 "respondida_en": null,
-                "creada_en": "2026-11-26T22:09:45+00:00",
+                "creada_en": "2026-11-30T16:45:44+00:00",
                 "departamento_codigo": "07",
                 "lote": null
             }

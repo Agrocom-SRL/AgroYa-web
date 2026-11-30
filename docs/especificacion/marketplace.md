@@ -53,7 +53,7 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 
 - **`sol_clientes`**: `id`, `usuario_id`, `tipo` (`persona` | `empresa`), `razon_social`, `documento_fiscal`, `telefono`, `nombre_comercial`, `logo_ref` (ambos opcionales; `razon_social` y `documento_fiscal`, el NIT, son opcionales cuando el cliente es una persona), `estado` (el ciclo de aprobación de §5.2: nace `pendiente`), `motivo_estado`, `calificacion_promedio` (decimal 3,2), `calificaciones_conteo`.
 - **`sol_cliente_contactos`**: personas de referencia del cliente. `id`, `cliente_id`, `nombre`, `telefono`, `cargo` (nulo), `es_principal`, baja lógica. Una empresa tiene al menos un contacto vigente; hay un solo principal vigente (el primero que se crea; si se da de baja, lo releva el más antiguo). La solicitud guarda `contacto_id` (`sol_solicitudes_servicio`): el elegido al crearla o, si no elige, el principal de la empresa. Tras adjudicar, el proveedor recibe el nombre, el teléfono y el cargo de esa persona, y la razón social de la empresa; antes de adjudicar no ve ninguno (ADR 0043).
-- **`sol_terrenos`**: la propiedad o lote del cliente. `id`, `cliente_id`, `nombre`, `geometria` (polígono GeoJSON), `hectareas` (decimal 12,4), `cultivo`, `referencias_acceso`, `colindantes_sensibles` (texto: apiarios, cultivos orgánicos, viviendas), `departamento_codigo` y `provincia_codigo` (del catálogo; obligatorios para publicar), `municipio` y `comunidad` (texto libre), `estado_terreno` (texto breve: maleza, humedad, obstáculos, líneas eléctricas).
+- **`sol_terrenos`**: la propiedad o lote del cliente. `id`, `uuid_cliente` (opcional, único: hace idempotente el registro desde la app), `cliente_id`, `nombre`, `geometria` (GeoJSON: `Point` cuando la propiedad se marca con un punto, o `Polygon`/`MultiPolygon` cuando se dibuja), `hectareas` (decimal 12,4), `cultivo`, `referencias_acceso`, `colindantes_sensibles` (texto: apiarios, cultivos orgánicos, viviendas), `limpieza` (`limpio`, `algunos_obstaculos` o `muchos_obstaculos`, catálogo de HU-73; no es lo mismo que `acceso_dificil`), `distancia_hacienda_km` (decimal 8,2), `departamento_codigo` y `provincia_codigo` (del catálogo; obligatorios para publicar), `municipio` y `comunidad` (texto libre), `estado_terreno` (texto breve: maleza, humedad, obstáculos, líneas eléctricas).
 - **`sol_terreno_fotos`**: `id`, `terreno_id`, `archivo`, `hash`, `bytes`, `descripcion`. Imagen comprimida a menos de 300 KB, hasta 10 por terreno (`medios.limites.por_entidad.terreno_fotos`, ADR 0050), en el disco privado. Las sube el cliente dueño y las ve el piloto en el detalle de la solicitud antes de ofertar, con una URL firmada de corta vida (15 minutos).
 - **`sol_departamentos`** y **`sol_provincias`**: catálogo oficial de Bolivia (9 departamentos y 112 provincias, con el código del INE), de solo lectura y sin geometría. No es una zona administrable. Se publica en `GET /catalogos/ubicaciones`. El departamento es el único filtro geográfico (decide a quién llega la solicitud, §6.17); la provincia, el municipio y la comunidad informan al piloto.
 - No hay precio de referencia: los precios los ponen el cliente y el proveedor (ADR 0045).
@@ -69,7 +69,11 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 | `terrenos` | relación | Uno o varios terrenos o lotes del mismo cliente (`sol_solicitud_terrenos`) |
 | `tipo_aplicacion` | enum | `herbicida`, `insecticida`, `fungicida`, `fertilizante_foliar`, `desecante`, `otro` |
 | `hectareas_solicitadas` | decimal 12,4 | No supera la suma de las hectáreas de los terrenos elegidos |
-| `producto_indicado` | texto | Producto o caldo que el cliente o su agrónomo indican |
+| `producto_indicado` | texto | Producto o caldo que el cliente o su agrónomo indican (marca, dosis). Si el cliente solo marca `productos`, el servidor lo arma con sus nombres |
+| `tipo_insumo` | texto, nulo | `liquido` o `solido` (HU-79); obligatorio si hay `productos` |
+| `productos` | JSON, nulo | Códigos del catálogo de productos de su tipo de insumo (`GET /catalogos/productos`): líquido = `insecticida`, `herbicida`, `fungicida`, `fertilizante`, `coadyuvante`, `antiespumante`; sólido = `fertilizante`, `semilla_pasto`. Uno fuera de ese catálogo responde 422 |
+| `numero_aplicaciones` | entero, nulo | De 1 a `negociacion.aplicaciones_maximas` (3) |
+| `limpieza`, `distancia_hacienda_km` | texto, decimal 8,2 | Condiciones del terreno congeladas en la solicitud como la ubicación: las que envía el cliente o, si no, las del terreno al crearla; si aún faltan, se copian del terreno al publicar |
 | `aporta_producto` | enum | `cliente` o `proveedor` |
 | `ventana_desde`, `ventana_hasta` | fecha | Fecha deseada, opcional; puede estar hasta `negociacion.anticipacion_maxima_dias` en el futuro. No vence la solicitud: esta sigue hasta que se adjudica o el cliente la cancela |
 | `departamento_codigo`, `provincia_codigo`, `municipio`, `comunidad` | texto | Se copian del terreno al publicar (con varios terrenos, deben compartir departamento) y no cambian si el terreno se corrige después; nulos en `borrador`. Departamento y provincia son códigos del INE y la provincia debe ser del departamento |
@@ -316,9 +320,11 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 |---|---|
 | `POST /clientes/registro` | Alta de cliente; una empresa envía `contactos` o queda con quien registra como contacto principal |
 | `GET/POST /clientes/mi/contactos`, `PUT/DELETE /clientes/mi/contactos/{id}` | Contactos de referencia del cliente |
-| `GET/POST/PUT /terrenos`, `POST /terrenos/{id}/fotos`, `DELETE /terrenos/{id}/fotos/{foto}` | Propiedad, lotes y fotos de su estado |
+| `GET/POST/PUT /terrenos`, `POST /terrenos/{id}/fotos`, `DELETE /terrenos/{id}/fotos/{foto}` | Propiedad, lotes y fotos de su estado; `POST /terrenos` es idempotente por `uuid_cliente` cuando la app lo envía (un reintento responde 200 con el mismo terreno) |
 | `GET /catalogos/ubicaciones` | Departamentos y provincias de Bolivia para ubicar el terreno (sin token) |
 | `GET /catalogos/urgencia` | Tope de días de la fecha límite, umbral de sugerencia y motivos de urgencia (sin token) |
+| `GET /catalogos/productos` | Productos por tipo de insumo, tope de aplicaciones y valores de la limpieza del terreno (sin token) |
+| `GET /clientes/mi/calificaciones` | Cómo lo califican los proveedores: promedio, conteo y reparto por estrellas (de 5 a 1), sin autor, comentario ni fecha de ninguna (son privadas, ADR 0031) |
 | `GET /solicitudes/{id}/pago-confirmado` | Si el proveedor informó que recibió el pago |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
 | `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`, con `contacto_id` opcional) y edita el borrador |

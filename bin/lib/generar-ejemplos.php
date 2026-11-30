@@ -251,7 +251,28 @@ try {
     ], $tokenCliente, 404);
     registrar('catalogos-ubicaciones', 'listarUbicaciones', 'Catálogo oficial de departamentos y provincias de Bolivia con su código del INE; sin token, de solo lectura.', 'GET', '/api/catalogos/ubicaciones', null, null, 200);
     registrar('medios-limites', 'verLimitesDeMedios', 'Cuántos archivos multimedia admite cada entidad (config/medios.php): la app avisa antes de subir; el servidor responde 422 al pasarse.', 'GET', '/api/medios/limites', null, $tokenCliente, 200);
+    registrar('catalogos-productos', 'listarCatalogoDeProductos', 'Productos por tipo de insumo (HU-79), tope de aplicaciones y limpieza del terreno (HU-73); sin token, de solo lectura.', 'GET', '/api/catalogos/productos', null, null, 200);
+    registrar('catalogos-urgencia', 'verCatalogoDeUrgencia', 'Tope de la fecha límite, umbral de sugerencia y motivos de la urgencia; sin token, de solo lectura.', 'GET', '/api/catalogos/urgencia', null, null, 200);
+    registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo y reparto por estrellas, sin autor ni comentario (privados, ADR 0031).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);
     registrar('terrenos-lista', 'listarTerrenos', 'Terrenos del cliente.', 'GET', '/api/terrenos', null, $tokenCliente, 200);
+
+    // La propiedad marcada con un punto, con su limpieza y la distancia desde la hacienda; idempotente por uuid_cliente.
+    $cuerpoPropiedad = [
+        'uuid_cliente' => '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e01',
+        'nombre' => 'Propiedad La Cañada',
+        'hectareas' => '45.0000',
+        'cultivo' => 'Maíz',
+        'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.3312]],
+        'limpieza' => 'algunos_obstaculos',
+        'distancia_hacienda_km' => '12.5',
+        'departamento_codigo' => '07',
+        'provincia_codigo' => '0702',
+    ];
+    registrar('terrenos-crear-punto', 'crearTerreno', 'Alta de una propiedad marcada con un punto GeoJSON, con su limpieza y la distancia desde la hacienda, y uuid_cliente generado en el dispositivo.', 'POST', '/api/terrenos', $cuerpoPropiedad, $tokenCliente, 201);
+    registrar('terrenos-crear-reintento', 'crearTerreno', 'Reintento con el mismo uuid_cliente: devuelve el mismo terreno y no crea otro (idempotencia).', 'POST', '/api/terrenos', $cuerpoPropiedad, $tokenCliente, 200);
+    registrar('terrenos-limpieza-invalida', 'crearTerreno', 'Validación: la limpieza es del catálogo y un punto necesita longitud y latitud en rango.', 'POST', '/api/terrenos', [
+        'nombre' => 'Lote Oeste', 'hectareas' => '20', 'limpieza' => 'pocos_obstaculos', 'geometria' => ['type' => 'Point', 'coordinates' => [-63.18, 95]],
+    ], $tokenCliente, 422);
 
     [, $terreno] = registrar('terrenos-crear', 'crearTerreno', 'Alta de un terreno; las hectáreas viajan como decimal exacto en string.', 'POST', '/api/terrenos', [
         'nombre' => 'Lote Los Álamos',
@@ -298,6 +319,11 @@ try {
         'ventana_desde' => $desde,
         'ventana_hasta' => $hasta,
         'urgente' => false,
+        'tipo_insumo' => 'liquido',
+        'productos' => ['herbicida', 'coadyuvante'],
+        'numero_aplicaciones' => 2,
+        'limpieza' => 'limpio',
+        'distancia_hacienda_km' => '8.5',
         'precio_ha_propuesto' => '125.0000',
         'observaciones' => 'Entrar por el portón sur.',
     ];
@@ -316,6 +342,13 @@ try {
         'aporta_producto' => 'cliente',
         'ventana_desde' => $hasta,
         'ventana_hasta' => $desde,
+    ], $tokenCliente, 422);
+
+    registrar('solicitudes-producto-fuera-de-catalogo', 'crearSolicitud', 'Validación: cada producto debe ser del catálogo de su tipo de insumo (la semilla de pasto es sólida).', 'POST', '/api/solicitudes', [
+        ...$cuerpoSolicitud, 'uuid_cliente' => '5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e98', 'tipo_insumo' => 'liquido', 'productos' => ['semilla_pasto'],
+    ], $tokenCliente, 422);
+    registrar('solicitudes-urgente-sin-fecha-limite', 'crearSolicitud', 'Validación: una solicitud urgente necesita fecha límite (la urgencia la declara el cliente).', 'POST', '/api/solicitudes', [
+        ...$cuerpoSolicitud, 'uuid_cliente' => '5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e97', 'urgente' => true, 'motivo_urgencia' => 'plaga',
     ], $tokenCliente, 422);
 
     if ($solicitudId !== null) {

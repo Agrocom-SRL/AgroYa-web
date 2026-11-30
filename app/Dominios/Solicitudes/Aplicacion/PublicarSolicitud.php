@@ -65,7 +65,23 @@ final class PublicarSolicitud
 
         $this->validarUbicacion($solicitud->terreno);
 
+        // Una urgente que esperó en borrador se vuelve a medir contra hoy, como la fecha deseada.
+        UrgenciaDeSolicitud::validar(
+            $solicitud->urgente,
+            $solicitud->fecha_limite?->toDateString(),
+            $solicitud->motivo_urgencia?->value,
+            $solicitud->ventana_desde?->toDateString(),
+            $solicitud->ventana_hasta?->toDateString(),
+        );
+
+        // Limpieza y distancia se congelan como la ubicación: lo que la solicitud no trae, sale del terreno de hoy.
+        $condicionesDelTerreno = array_filter([
+            'limpieza' => $solicitud->limpieza ?? $solicitud->terreno->limpieza,
+            'distancia_hacienda_km' => $solicitud->distancia_hacienda_km ?? $solicitud->terreno->distancia_hacienda_km,
+        ], fn (mixed $valor): bool => $valor !== null);
+
         $abierta = $this->estados->transicionar($solicitud, EstadoSolicitud::Abierta, ActorSolicitud::Cliente, $usuarioId, null, [
+            ...$condicionesDelTerreno,
             'publicada_en' => Carbon::now(),
             // La ubicación se congela al publicar: corregir el terreno después no cambia la solicitud.
             'departamento_codigo' => $solicitud->terreno->departamento_codigo,

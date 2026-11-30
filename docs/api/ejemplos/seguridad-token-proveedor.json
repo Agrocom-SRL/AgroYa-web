@@ -41,8 +41,8 @@
                     "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
                 },
                 "last_used_at": null,
-                "created_at": "2026-11-27T15:16:40+00:00",
-                "expira_en": "2026-12-27T15:16:40+00:00"
+                "created_at": "2026-11-30T16:45:44+00:00",
+                "expira_en": "2026-12-30T16:45:44+00:00"
             },
             "eliminacion": null
         }

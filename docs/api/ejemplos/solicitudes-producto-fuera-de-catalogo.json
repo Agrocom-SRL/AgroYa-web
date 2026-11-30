@@ -1,0 +1,41 @@
+{
+    "operationId": "crearSolicitud",
+    "descripcion": "Validación: cada producto debe ser del catálogo de su tipo de insumo (la semilla de pasto es sólida).",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes",
+        "autenticada": true,
+        "cuerpo": {
+            "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e98",
+            "terreno_id": 11,
+            "contacto_id": 2,
+            "tipo_aplicacion": "herbicida",
+            "hectareas_solicitadas": "100.0000",
+            "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+            "aporta_producto": "cliente",
+            "ventana_desde": "2026-12-20",
+            "ventana_hasta": "2026-12-26",
+            "urgente": false,
+            "tipo_insumo": "liquido",
+            "productos": [
+                "semilla_pasto"
+            ],
+            "numero_aplicaciones": 2,
+            "limpieza": "limpio",
+            "distancia_hacienda_km": "8.5",
+            "precio_ha_propuesto": "125.0000",
+            "observaciones": "Entrar por el portón sur."
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "La opción elegida no es válida.",
+            "errors": {
+                "productos.0": [
+                    "La opción elegida no es válida."
+                ]
+            }
+        }
+    }
+}

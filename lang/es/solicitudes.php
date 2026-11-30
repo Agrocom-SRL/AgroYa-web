@@ -19,6 +19,8 @@ return [
         'geometria' => 'geometría',
         'geometria.type' => 'tipo de geometría',
         'geometria.coordinates' => 'coordenadas',
+        'geometria.coordinates.0' => 'longitud',
+        'geometria.coordinates.1' => 'latitud',
         'referencias_acceso' => 'referencias de acceso',
         'colindantes_sensibles' => 'colindantes sensibles',
         'acceso_dificil' => 'acceso difícil',
@@ -51,6 +53,14 @@ return [
         'cargo' => 'cargo',
         'es_principal' => 'contacto principal',
         'contactos' => 'contactos de referencia',
+        'limpieza' => 'limpieza del terreno',
+        'distancia_hacienda_km' => 'distancia desde la hacienda',
+        'tipo_insumo' => 'tipo de insumo',
+        'productos' => 'productos',
+        'productos.*' => 'producto',
+        'numero_aplicaciones' => 'número de aplicaciones',
+        'fecha_limite' => 'fecha límite',
+        'motivo_urgencia' => 'motivo de la urgencia',
     ],
 
     'errores' => [
@@ -64,12 +74,17 @@ return [
         'fotos_de_terreno_llenas' => 'Un terreno admite hasta :maximo fotos. Elimina una para subir otra.',
         'solicitud_ajena' => 'La solicitud no existe.',
         'uuid_en_uso' => 'Ese identificador de solicitud ya se usó. Genera uno nuevo.',
+        'uuid_de_terreno_en_uso' => 'Ese identificador de terreno ya se usó. Genera uno nuevo.',
         'hectareas_exceden_terreno' => 'Pides :solicitadas ha y el terreno tiene :disponibles ha.',
         'terreno_sin_departamento' => 'El terreno no tiene departamento. Edítalo y elige el departamento y la provincia antes de abrir la solicitud.',
         'terreno_sin_provincia' => 'El terreno no tiene provincia. Edítalo y elige la provincia antes de abrir la solicitud.',
         'provincia_no_es_del_departamento' => 'La provincia del terreno no es del departamento elegido. Edita el terreno y vuelve a elegirlas.',
         'ventana_vencida' => 'La fecha deseada ya pasó. Elige una fecha de hoy en adelante.',
         'ventana_fuera_de_rango' => 'La fecha deseada no puede estar a más de :dias días. Elige una fecha más cercana o déjala en blanco.',
+        'fecha_limite_requerida' => 'Una solicitud urgente necesita una fecha límite. Elígela o quita la urgencia.',
+        'fecha_limite_pasada' => 'La fecha límite ya pasó. Elige una fecha de hoy en adelante.',
+        'fecha_limite_fuera_de_rango' => 'La fecha límite no puede estar a más de :dias días. Elige una fecha más cercana o quita la urgencia.',
+        'ventana_posterior_a_fecha_limite' => 'La fecha deseada no puede ser posterior a la fecha límite. Adelanta la fecha deseada o cambia la fecha límite.',
         'motivo_requerido' => 'Indica el motivo de la cancelación.',
         'no_se_puede_editar' => 'La solicitud ya no admite ese cambio.',
         'terreno_con_solicitudes_vivas' => 'El terreno tiene solicitudes en curso.',
@@ -102,6 +117,36 @@ return [
         'fungicida' => 'Fungicida',
         'fertilizante_foliar' => 'Fertilizante foliar',
         'desecante' => 'Desecante',
+        'otro' => 'Otro',
+    ],
+
+    'tipo_insumo' => [
+        'liquido' => 'Líquido',
+        'solido' => 'Sólido',
+    ],
+
+    // Catálogo de productos por tipo de insumo (HU-79): el código viaja en `productos`.
+    'productos' => [
+        'insecticida' => 'Insecticida',
+        'herbicida' => 'Herbicida',
+        'fungicida' => 'Fungicida',
+        'fertilizante' => 'Fertilizante',
+        'coadyuvante' => 'Coadyuvante',
+        'antiespumante' => 'Antiespumante',
+        'semilla_pasto' => 'Semilla de pasto',
+    ],
+
+    'limpieza' => [
+        'limpio' => 'Terreno limpio',
+        'algunos_obstaculos' => 'Algunos obstáculos',
+        'muchos_obstaculos' => 'Muchos obstáculos',
+    ],
+
+    'motivo_urgencia' => [
+        'plaga' => 'Plaga',
+        'siembra' => 'Siembra',
+        'cosecha' => 'Cosecha',
+        'clima' => 'Clima',
         'otro' => 'Otro',
     ],
 

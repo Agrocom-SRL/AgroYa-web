@@ -6,6 +6,7 @@
 
 - El **cliente** califica al proveedor y al piloto al terminar un servicio `finalizada`, durante 7 días; al hacerlo, la solicitud pasa a `calificada`.
 - El **proveedor** califica al cliente en privado. Esa calificación no se publica; sirve para moderación y soporte.
+- El **cliente** ve solo cifras de cómo lo califican: su promedio, el conteo y cuántas calificaciones tiene de cada cantidad de estrellas. No ve quién lo calificó, ni el comentario, ni las etiquetas, ni la fecha de ninguna.
 - El proveedor ve las calificaciones que recibe; el administrador modera.
 
 ## Contenido

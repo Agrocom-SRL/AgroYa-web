@@ -1,0 +1,35 @@
+{
+    "operationId": "crearTerreno",
+    "descripcion": "Validación: la limpieza es del catálogo y un punto necesita longitud y latitud en rango.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/terrenos",
+        "autenticada": true,
+        "cuerpo": {
+            "nombre": "Lote Oeste",
+            "hectareas": "20",
+            "limpieza": "pocos_obstaculos",
+            "geometria": {
+                "type": "Point",
+                "coordinates": [
+                    -63.18,
+                    95
+                ]
+            }
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "El valor debe estar entre -90 y 90. (y 1 error más)",
+            "errors": {
+                "geometria.coordinates.1": [
+                    "El valor debe estar entre -90 y 90."
+                ],
+                "limpieza": [
+                    "La opción elegida no es válida."
+                ]
+            }
+        }
+    }
+}

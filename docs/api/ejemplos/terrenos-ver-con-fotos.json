@@ -3,14 +3,15 @@
     "descripcion": "El terreno trae sus fotos con URL firmada de corta vida.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/terrenos/10",
+        "ruta": "/api/terrenos/11",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "terreno": {
-                "id": 10,
+                "id": 11,
+                "uuid_cliente": null,
                 "nombre": "Lote Los Álamos",
                 "hectareas": "118.2500",
                 "cultivo": "Soya",
@@ -18,6 +19,8 @@
                 "referencias_acceso": "Camino vecinal, portón azul a 2 km de la ruta.",
                 "colindantes_sensibles": null,
                 "acceso_dificil": false,
+                "limpieza": null,
+                "distancia_hacienda_km": null,
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
@@ -26,9 +29,9 @@
                     {
                         "id": 1,
                         "descripcion": "Borde norte con maleza alta",
-                        "url": "/api/terrenos/fotos/1/archivo?expires=1795800446&signature=3f12c9e9f578091c85d8bee013f4501e7805d5222056406fee77c75a5bf43727",
-                        "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1795800446&variante=miniatura&signature=84eefd835baf2be68d16b03d67e3e15b30b37b3acaa76facdf9f89b3b580c1e8",
-                        "url_media": "/api/terrenos/fotos/1/archivo?expires=1795800446&variante=media&signature=461b273056d3ddda5dc297e562e1f588c6475bb6d2c77918143c83c5994248e2"
+                        "url": "/api/terrenos/fotos/1/archivo?expires=1796058041&signature=65113af07cdd4d2be4578b76ffa6caeda7d368c12d9230386345315da333f01d",
+                        "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796058041&variante=miniatura&signature=ea94321270963c1d4c93e8d8c8044fc647254733f47289d4e5d66db0119cf96b",
+                        "url_media": "/api/terrenos/fotos/1/archivo?expires=1796058041&variante=media&signature=c7ca64653e23a6797c21fa4f40e065854cc04f3cf40ed3726b25903b0dc59555"
                     }
                 ]
             }

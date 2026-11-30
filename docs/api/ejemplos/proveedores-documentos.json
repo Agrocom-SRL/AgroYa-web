@@ -16,11 +16,11 @@
                     "sujeto_id": 2,
                     "tipo": "seguro_responsabilidad",
                     "estado": "aprobado",
-                    "vence_en": "2027-09-26",
+                    "vence_en": "2027-09-30",
                     "motivo_rechazo": null,
                     "nombre_original": "seguro_responsabilidad-demo.pdf",
                     "bytes": 246,
-                    "subido_en": "2026-11-26T22:09:33+00:00"
+                    "subido_en": "2026-11-30T16:45:30+00:00"
                 },
                 {
                     "id": 18,
@@ -32,7 +32,7 @@
                     "motivo_rechazo": null,
                     "nombre_original": "identidad-demo.pdf",
                     "bytes": 233,
-                    "subido_en": "2026-11-26T22:09:33+00:00"
+                    "subido_en": "2026-11-30T16:45:30+00:00"
                 }
             ]
         }

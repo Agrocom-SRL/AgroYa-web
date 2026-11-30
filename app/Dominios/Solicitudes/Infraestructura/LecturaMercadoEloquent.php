@@ -74,6 +74,13 @@ final class LecturaMercadoEloquent implements LecturaMercado
             publicadaEn: $solicitud->publicada_en?->toIso8601String(),
             montoEstimado: $solicitud->monto_estimado,
             justificacionPrecio: $solicitud->justificacion_precio,
+            fechaLimite: $solicitud->fecha_limite?->toDateString(),
+            motivoUrgencia: $solicitud->motivo_urgencia?->value,
+            tipoInsumo: $solicitud->tipo_insumo?->value,
+            productos: $solicitud->productos ?? [],
+            numeroAplicaciones: $solicitud->numero_aplicaciones,
+            limpieza: $solicitud->limpieza?->value,
+            distanciaHaciendaKm: $solicitud->distancia_hacienda_km,
             terreno: $conTerreno ? [
                 'nombre' => $terreno->nombre,
                 'hectareas' => $terreno->hectareas,
@@ -93,7 +100,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
 
     /**
      * Centroide aproximado (promedio de los vértices del anillo exterior) de un
-     * GeoJSON `Polygon`, `Feature` o `FeatureCollection`.
+     * GeoJSON `Polygon`, `Feature` o `FeatureCollection`; de un `Point`, el punto.
      *
      * @param  array<string, mixed>|null  $geometria
      * @return array{latitud: float, longitud: float}|null
@@ -136,6 +143,8 @@ final class LecturaMercadoEloquent implements LecturaMercado
             'FeatureCollection' => $this->anillo(is_array($geometria['features'][0] ?? null) ? $geometria['features'][0] : null),
             'Polygon' => is_array($geometria['coordinates'][0] ?? null) ? $geometria['coordinates'][0] : [],
             'MultiPolygon' => is_array($geometria['coordinates'][0][0] ?? null) ? $geometria['coordinates'][0][0] : [],
+            // Un punto es un anillo de un solo vértice: su centro es él mismo.
+            'Point' => is_array($geometria['coordinates'] ?? null) ? [$geometria['coordinates']] : [],
             default => [],
         };
     }

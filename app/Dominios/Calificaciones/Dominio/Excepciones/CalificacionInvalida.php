@@ -37,6 +37,11 @@ final class CalificacionInvalida extends RuntimeException
         return new self(Texto::de('calificaciones.errores.sin_proveedor'), true);
     }
 
+    public static function sinCliente(): self
+    {
+        return new self(Texto::de('calificaciones.errores.sin_cliente'), true);
+    }
+
     public static function servicioNoCompletado(): self
     {
         return new self(Texto::de('calificaciones.errores.servicio_no_completado'));
