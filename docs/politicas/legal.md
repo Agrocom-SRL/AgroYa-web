@@ -27,10 +27,23 @@ Todo vive en un solo lugar, `config/legal.php`:
 
 - `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. La vigente es la `2026-2`, desde el 2026-11-27.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
+- `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
+- `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
 - `producto`, `titular`, `sitio`, `sitio_empresa` y `direccion`, con sus valores vigentes por defecto.
 - Datos que todavía no están definidos y entran por entorno, con valor nulo: `empresa.razon_social` (`LEGAL_RAZON_SOCIAL`), `empresa.nit` (`LEGAL_NIT`), `empresa.representante` (`LEGAL_REPRESENTANTE`), `empresa.jurisdiccion` (`LEGAL_JURISDICCION`), `contacto.correo` (`LEGAL_CONTACTO_CORREO`), `contacto.telefono` (`LEGAL_CONTACTO_TELEFONO`), `contacto.whatsapp` (`LEGAL_CONTACTO_WHATSAPP`) y `redes.facebook`, `redes.instagram`, `redes.tiktok` y `redes.youtube` (`LEGAL_RED_*`). La vista omite lo nulo y los textos que dependen de un dato (la jurisdicción, las redes donde se avisan los cambios) solo aparecen cuando existe.
 
-La versión es una constante del código y no una variable de entorno: cambiarla es cambiar un texto legal y pasa por un PR. El registro de la aceptación por cuenta (qué versión de cada documento aceptó, y cuándo) toma estos valores de `config/legal.php` (`sec_aceptaciones`, `GET /api/legal/vigentes`, `legal_pendiente`; ver `tiendas-y-privacidad.md`, T16).
+La versión es una constante del código y no una variable de entorno: cambiarla es cambiar un texto legal y pasa por un PR.
+
+## Aceptación y mayoría de edad en el registro
+
+Las apps leen lo vigente de `GET /api/legal/vigentes` (público, sin token): por documento, `version`, `vigente_desde` y `url`, más `edad_minima` y el `contacto` de soporte. El autorregistro (`POST /api/clientes/registro` y `POST /api/proveedores/registro`) exige:
+
+- `email`: el correo de respaldo, adonde llega el código para recuperar el acceso o cambiar el teléfono.
+- `mayor_de_edad`: `true`, la casilla «Soy mayor de 18 años».
+- `acepta_terminos_version` y `acepta_privacidad_version`: las versiones que la app mostró y la persona aceptó. Si alguna no es la vigente, no se crea nada y la API responde `422` con `codigo: version_legal_desactualizada`, los campos en `errors` y las versiones en `vigentes`, para que la app recargue los textos.
+- `uuid_dispositivo` (opcional): el identificador del dispositivo, que se guarda con la aceptación.
+
+La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_user.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del piloto que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Ese paso, y pedir aceptar de nuevo cuando sube una versión (`legal_pendiente` en la sesión y `POST /api/cuenta/aceptaciones`), todavía no existen (`tiendas-y-privacidad.md`, T16).
 
 ## Cómo se actualiza un documento
 
@@ -86,4 +99,4 @@ Los dos documentos salen sin aviso de borrador por decisión del dueño. Un abog
 
 ## Pruebas
 
-`tests/Feature/Legal/PaginasLegalesTest.php` verifica que las dos rutas existen, responden sin sesión, muestran la versión y la vigencia, no llevan aviso de borrador ni marcas pendientes, resuelven todos los marcadores y omiten o muestran los datos de contacto según estén configurados. `ClavesDeIdiomaTest`, `RedaccionNeutraTest` y `TokensColorTest` cubren las claves de idioma, el tuteo y el uso de tokens.
+`tests/Unit/Seguridad/RegistroConConstanciasTest.php` verifica que el autorregistro exige el correo, la mayoría de edad y las versiones vigentes, que guarda la constancia, que las altas de la oficina siguen sin esas exigencias, que la eliminación conserva la constancia sin el dispositivo y lo que entrega `GET /api/legal/vigentes`. `tests/Feature/Legal/PaginasLegalesTest.php` verifica que las dos rutas existen, responden sin sesión, muestran la versión y la vigencia, no llevan aviso de borrador ni marcas pendientes, resuelven todos los marcadores y omiten o muestran los datos de contacto según estén configurados. `ClavesDeIdiomaTest`, `RedaccionNeutraTest` y `TokensColorTest` cubren las claves de idioma, el tuteo y el uso de tokens.
