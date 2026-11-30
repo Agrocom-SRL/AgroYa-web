@@ -2,12 +2,15 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
+use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -22,7 +25,9 @@ use Illuminate\Support\Facades\DB;
  * `pendiente` (ADR 0046): entra, arma sus terrenos y borradores, pero no publica
  * ni negocia hasta que un administrador lo aprueba. Una empresa nace
  * con al menos un contacto de referencia. El panel lo reutiliza para el alta en la
- * oficina (`registrado_por` es quien lo carga).
+ * oficina (`registrado_por` es quien lo carga). El autorregistro desde la app trae
+ * además su {@see ConstanciaDeRegistro}: las versiones legales aceptadas, que deben
+ * ser las vigentes, y la declaración de mayoría de edad (ADR 0046, punto 31).
  */
 final class RegistrarCliente
 {
@@ -30,6 +35,7 @@ final class RegistrarCliente
         private readonly RegistroCuentas $cuentas,
         private readonly GestionarContactos $contactos,
         private readonly MaquinaEstadosCliente $estados,
+        private readonly AceptacionesLegales $aceptaciones,
     ) {}
 
     /**
@@ -39,10 +45,15 @@ final class RegistrarCliente
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de cliente.
      * @throws ClienteDuplicado si el documento fiscal ya pertenece a otro cliente.
      * @throws SolicitudInvalida si es una empresa y no trae al menos un contacto de referencia.
+     * @throws VersionLegalDesactualizada si la constancia trae una versión legal que ya no es la vigente.
      */
-    public function ejecutar(array $datos): Cliente
+    public function ejecutar(array $datos, ?ConstanciaDeRegistro $constancia = null): Cliente
     {
-        $cliente = DB::transaction(function () use ($datos): Cliente {
+        if ($constancia !== null) {
+            $this->aceptaciones->exigirVigentes($constancia);
+        }
+
+        $cliente = DB::transaction(function () use ($datos, $constancia): Cliente {
             // El teléfono se guarda en E.164 en la cuenta (único por tipo) y en la ficha. La persona se
             // identifica por su documento (ADR 0046): sin documento, la cuenta queda sin persona (TRANSITORIO).
             $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
@@ -51,6 +62,10 @@ final class RegistrarCliente
                 : null;
 
             $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Cliente, ['cliente'], $telefono, $persona);
+
+            if ($constancia !== null) {
+                $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
+            }
 
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).
             $autorId = $datos['registrado_por'] ?? $usuarioId;

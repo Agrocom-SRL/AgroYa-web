@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
 
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,14 +16,20 @@ final class RegistrarProveedorRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Las reglas del alta más las del autorregistro: correo de respaldo obligatorio, mayoría de edad y versiones
+     * aceptadas de los términos y la privacidad (ADR 0046, punto 31).
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
-        return self::reglasDeRegistro();
+        return [...self::reglasDeRegistro(), ...ReglasDeContacto::reglasDeAutorregistro(TipoCuenta::Proveedor)];
     }
 
     /**
-     * Las reglas del registro, que el alta manual del panel reutiliza tal cual.
+     * Las reglas del alta, que el alta manual del panel reutiliza tal cual (ahí el correo sigue siendo opcional y no
+     * hay declaración ni aceptación: la cuenta creada por la oficina acepta en su primer ingreso).
      *
      * @return array<string, mixed>
      */
@@ -57,5 +64,11 @@ final class RegistrarProveedorRequest extends FormRequest
     public function attributes(): array
     {
         return __('proveedores.campos');
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ReglasDeContacto::mensajesDeAutorregistro();
     }
 }

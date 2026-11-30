@@ -8,12 +8,15 @@ use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
+use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -26,13 +29,16 @@ use Illuminate\Support\Facades\DB;
  *
  * Nunca registra el tipo `propio`: Agrocom se siembra, no se auto-registra. El panel
  * lo reutiliza para el alta en la oficina (`registrado_por` es quien lo carga y no
- * podrá aprobarlo).
+ * podrá aprobarlo). El autorregistro desde la app trae además su
+ * {@see ConstanciaDeRegistro}: las versiones legales aceptadas, que deben ser las
+ * vigentes, y la declaración de mayoría de edad (ADR 0046, punto 31).
  */
 final class RegistrarProveedor
 {
     public function __construct(
         private readonly RegistroCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
+        private readonly AceptacionesLegales $aceptaciones,
     ) {}
 
     /**
@@ -41,8 +47,9 @@ final class RegistrarProveedor
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      * @throws RegistroDuplicado si el documento fiscal ya pertenece a otro proveedor.
+     * @throws VersionLegalDesactualizada si la constancia trae una versión legal que ya no es la vigente.
      */
-    public function ejecutar(array $datos): Proveedor
+    public function ejecutar(array $datos, ?ConstanciaDeRegistro $constancia = null): Proveedor
     {
         $tipo = TipoProveedor::from($datos['tipo']);
 
@@ -50,7 +57,11 @@ final class RegistrarProveedor
             throw new \InvalidArgumentException('El proveedor propio no se registra por la API.');
         }
 
-        $proveedor = DB::transaction(function () use ($datos, $tipo): Proveedor {
+        if ($constancia !== null) {
+            $this->aceptaciones->exigirVigentes($constancia);
+        }
+
+        $proveedor = DB::transaction(function () use ($datos, $tipo, $constancia): Proveedor {
             $roles = $tipo->titularEsPiloto() ? ['proveedor', 'piloto'] : ['proveedor'];
 
             // Teléfono en E.164 (único por tipo) y persona por documento (ADR 0046): quien ya tiene una cuenta
@@ -63,6 +74,10 @@ final class RegistrarProveedor
                 : null;
 
             $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, $roles, $telefono, $persona);
+
+            if ($constancia !== null) {
+                $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
+            }
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).
             $autorId = $datos['registrado_por'] ?? $usuarioId;
 
