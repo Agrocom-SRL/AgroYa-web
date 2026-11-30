@@ -7,8 +7,9 @@
  * Este archivo es el ÚNICO lugar donde viven la versión y la fecha de
  * vigencia de cada documento, y los datos de identidad y de contacto del
  * titular. Las páginas públicas (`GET /terminos`, `GET /privacidad`) las leen
- * de acá, y el registro de aceptación por cuenta las tomará de acá también:
- * nunca se repiten en una vista ni en un texto.
+ * de acá, y el registro de aceptación por cuenta (`sec_aceptaciones`,
+ * `GET /api/legal/vigentes`) también: nunca se repiten en una vista ni en un
+ * texto.
  *
  * La versión se escribe en el código a propósito (no en `.env`): cambiarla es
  * un cambio de texto legal y tiene que pasar por un PR. Los datos de contacto
@@ -35,6 +36,19 @@ return [
             'vigente_desde' => '2026-11-27',
         ],
     ],
+
+    /*
+     * Dirección pública (https) de cada página, la que las apps abren y enlazan
+     * (`GET /api/legal/vigentes`). Sin valor, se usa la ruta `legal.terminos` o
+     * `legal.privacidad` de este servidor.
+     */
+    'urls' => [
+        'terminos' => env('LEGAL_TERMINOS_URL'),
+        'privacidad' => env('LEGAL_PRIVACIDAD_URL'),
+    ],
+
+    /* Edad mínima para usar las apps: el registro pide declararla («Soy mayor de 18 años»). */
+    'edad_minima' => 18,
 
     /*
      * Meses que se conservan la selfie y el documento de verificación cuando

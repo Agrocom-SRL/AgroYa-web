@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Dominios\Seguridad\Infraestructura\Eloquent;
+
+use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
+use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
+use Illuminate\Support\Carbon;
+
+/**
+ * Una aceptación de un documento legal por una cuenta de app (ADR 0046, punto 31): qué versión de los términos o de la
+ * privacidad aceptó, cuándo y desde qué app. Solo se inserta: aceptar otra versión es otra fila. Cada aceptación entra
+ * a la bitácora como evento, sin el identificador del dispositivo.
+ *
+ * @property int $id
+ * @property int $usuario_id
+ * @property string $documento `terminos` o `privacidad`.
+ * @property string $version
+ * @property Carbon $aceptado_en
+ * @property string $app `cliente` o `proveedor`: la app desde la que se aceptó.
+ * @property string|null $uuid_dispositivo
+ */
+class SecAceptacion extends ModeloDominio
+{
+    use RegistraBitacora;
+
+    public const DOCUMENTOS = ['terminos', 'privacidad'];
+
+    protected $table = 'sec_aceptaciones';
+
+    /** @var list<string> */
+    protected $fillable = ['usuario_id', 'documento', 'version', 'aceptado_en', 'app', 'uuid_dispositivo'];
+
+    /** @return array<string, mixed> */
+    protected function casts(): array
+    {
+        return [
+            'usuario_id' => 'integer',
+            'aceptado_en' => 'datetime',
+        ];
+    }
+
+    /** @return list<string> */
+    public function columnasSensiblesBitacora(): array
+    {
+        return ['uuid_dispositivo'];
+    }
+}
