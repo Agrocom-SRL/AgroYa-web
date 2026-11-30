@@ -61,6 +61,7 @@ return [
         'servicio_ajeno' => 'El servicio no existe.',
         'calificacion_ajena' => 'La calificación no existe.',
         'sin_proveedor' => 'Tu cuenta no pertenece a ningún proveedor.',
+        'sin_cliente' => 'Tu cuenta no tiene un perfil de cliente.',
         'servicio_no_completado' => 'Solo se califica un servicio completado.',
         'plazo_vencido' => 'El plazo para calificar este servicio venció: es de :dias días desde que se completó.',
         'sujeto_invalido' => 'En este servicio no hay a quién calificar como «:sujeto».',

@@ -14,4 +14,7 @@ interface ReputacionDeClientes
      * @param  int  $conteo  calificaciones visibles que entraron al promedio.
      */
     public function actualizar(int $clienteId, string $promedio, int $conteo): void;
+
+    /** El id de la ficha de cliente de la cuenta, o `null` si no tiene: para que el cliente lea solo su propia reputación. */
+    public function clienteDeLaCuenta(int $usuarioId): ?int;
 }

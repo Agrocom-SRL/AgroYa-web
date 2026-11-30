@@ -5,6 +5,7 @@ namespace App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoCliente;
 use App\Dominios\Calificaciones\Aplicacion\ConsultarCalificacionesDelServicio;
 use App\Dominios\Calificaciones\Aplicacion\ParametrosDeCalificacion;
+use App\Dominios\Calificaciones\Aplicacion\ResumirCalificacionesDelCliente;
 use App\Dominios\Calificaciones\Dominio\AutorCalificacion;
 use App\Dominios\Calificaciones\Dominio\EtiquetaCalificacion;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
@@ -64,6 +65,7 @@ final class CalificacionesDelClienteController
         private readonly CalificarComoCliente $calificar,
         private readonly ConsultarCalificacionesDelServicio $consultar,
         private readonly ParametrosDeCalificacion $parametros,
+        private readonly ResumirCalificacionesDelCliente $resumen,
     ) {}
 
     #[OA\Get(
@@ -176,6 +178,74 @@ final class CalificacionesDelClienteController
             ], $estado['sujetos']),
             'etiquetas' => array_map(fn (EtiquetaCalificacion $etiqueta): string => $etiqueta->value, $autor->etiquetas()),
         ];
+    }
+
+    #[OA\Get(
+        path: '/api/clientes/mi/calificaciones',
+        operationId: 'resumenDeCalificacionesDelCliente',
+        description: 'Cómo te califican los proveedores: promedio y conteo (los de tu ficha) y cuántas calificaciones tienen cada cantidad de estrellas, sobre las mismas que entran a tu promedio (las últimas 100 que cuentan). '
+            .'Solo cifras: la calificación que el proveedor da al cliente es privada (ADR 0031), así que no se entregan autor, comentario, etiquetas ni fecha de ninguna.',
+        summary: 'Resumen de mis calificaciones como cliente',
+        security: [['tokenDispositivo' => []]],
+        tags: ['Calificaciones'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Resumen de calificaciones recibidas.',
+                content: new OA\JsonContent(
+                    required: ['resumen'],
+                    properties: [
+                        new OA\Property(
+                            property: 'resumen',
+                            required: ['calificacion_promedio', 'calificaciones_conteo', 'por_estrellas'],
+                            properties: [
+                                new OA\Property(property: 'calificacion_promedio', type: 'string', example: '4.50'),
+                                new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 6),
+                                new OA\Property(
+                                    property: 'por_estrellas',
+                                    description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.',
+                                    type: 'array',
+                                    items: new OA\Items(
+                                        required: ['estrellas', 'conteo'],
+                                        properties: [
+                                            new OA\Property(property: 'estrellas', type: 'integer', maximum: 5, minimum: 1, example: 5),
+                                            new OA\Property(property: 'conteo', type: 'integer', example: 4),
+                                        ],
+                                        type: 'object',
+                                    ),
+                                ),
+                            ],
+                            type: 'object',
+                        ),
+                    ],
+                    type: 'object',
+                ),
+            ),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
+        ],
+    )]
+    public function resumen(Request $request): JsonResponse
+    {
+        $this->exigirPermiso($request);
+
+        try {
+            $datos = $this->resumen->ejecutar($this->usuarioId());
+        } catch (CalificacionInvalida $excepcion) {
+            return RespuestaDeCalificacion::de($excepcion);
+        }
+
+        $porEstrellas = [];
+        foreach ($datos['por_estrellas'] as $estrellas => $conteo) {
+            $porEstrellas[] = ['estrellas' => $estrellas, 'conteo' => $conteo];
+        }
+
+        return response()->json(['resumen' => [
+            'calificacion_promedio' => $datos['calificacion_promedio'],
+            'calificaciones_conteo' => $datos['calificaciones_conteo'],
+            'por_estrellas' => $porEstrellas,
+        ]]);
     }
 
     private function usuarioId(): int

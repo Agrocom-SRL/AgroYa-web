@@ -70,4 +70,11 @@ final class ReputacionDeClientePorSolicitudes implements ReputacionDeClientes
             }
         });
     }
+
+    public function clienteDeLaCuenta(int $usuarioId): ?int
+    {
+        $id = Cliente::query()->where('usuario_id', $usuarioId)->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
 }

@@ -321,6 +321,8 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     // Cliente: su propio perfil (el alta es pública, arriba).
     Route::get('/clientes/mi', [ClientesController::class, 'show'])->name('api.clientes.mi');
+    // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
+    Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
 
     // Contactos de referencia del cliente: las personas con quienes el proveedor coordina el servicio.
     Route::get('/clientes/mi/contactos', [ContactosController::class, 'index'])->name('api.clientes.contactos.index');
