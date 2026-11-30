@@ -147,17 +147,45 @@ paths:
       tags:
         - Calificaciones
       summary: 'Resumen de mis calificaciones como cliente'
-      description: 'Cómo te califican los proveedores: promedio y conteo (los de tu ficha) y cuántas calificaciones tienen cada cantidad de estrellas, sobre las mismas que entran a tu promedio (las últimas 100 que cuentan). Solo cifras: la calificación que el proveedor da al cliente es privada (ADR 0031), así que no se entregan autor, comentario, etiquetas ni fecha de ninguna.'
+      description: 'Cómo te califican los proveedores: promedio y conteo (los de tu ficha) y cuántas calificaciones tienen cada cantidad de estrellas, sobre las mismas que entran a tu promedio (las últimas 100 que cuentan). Trae también las reseñas (ADR 0051): cada calificación con su autor (solo el nombre visible), estrellas, etiquetas, comentario y fecha, las más recientes primero y de a 20 (`page`). Las ocultas por moderación no salen.'
       operationId: resumenDeCalificacionesDelCliente
+      parameters:
+        -
+          name: page
+          in: query
+          description: 'Página de reseñas, desde 1.'
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
       responses:
         200:
-          description: 'Resumen de calificaciones recibidas.'
+          description: 'Resumen y reseñas de las calificaciones recibidas.'
           content:
             application/json:
               schema:
                 required:
                   - resumen
+                  - resenas
+                  - pagina
+                  - paginas
+                  - total
                 properties:
+                  resenas:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ResenaDelCliente'
+                  pagina:
+                    type: integer
+                    example: 1
+                  paginas:
+                    type: integer
+                    example: 1
+                  total:
+                    description: 'Cuántas reseñas visibles tienes en total.'
+                    type: integer
+                    example: 6
                   resumen:
                     required:
                       - calificacion_promedio
@@ -203,7 +231,7 @@ paths:
       tags:
         - Calificaciones
       summary: 'Estado de la calificación del cliente'
-      description: 'Si puedes calificar al cliente de un servicio que prestó tu proveedor, hasta cuándo y la calificación que ya diste. Es privada: el cliente nunca la ve. Solo un servicio `completada` se califica, durante 7 días desde que se completó.'
+      description: 'Si puedes calificar al cliente de un servicio que prestó tu proveedor, hasta cuándo y la calificación que ya diste. El cliente la ve con tu nombre visible, sin tus datos de contacto (ADR 0051). Solo un servicio `completada` se califica, durante 7 días desde que se completó.'
       operationId: verCalificacionDelCliente
       parameters:
         -
@@ -232,7 +260,7 @@ paths:
       tags:
         - Calificaciones
       summary: 'Calificar al cliente'
-      description: 'Califica en privado al cliente de un servicio completado que prestó tu proveedor: de 1 a 5 estrellas, etiquetas (puntualidad, comunicacion, acceso_lote, claridad_pedido) y un comentario opcional. No se publica: sirve a moderación y a soporte y alimenta la reputación del cliente. Idempotente por `uuid_cliente`; se guarda una sola vez por servicio y no se edita.'
+      description: 'Califica al cliente de un servicio completado que prestó tu proveedor: de 1 a 5 estrellas, etiquetas (puntualidad, comunicacion, acceso_lote, claridad_pedido) y un comentario opcional. El cliente la ve en sus reseñas con tu nombre visible, sin tus datos de contacto (ADR 0051); alimenta su reputación y un administrador la modera. Idempotente por `uuid_cliente`; se guarda una sola vez por servicio y no se edita.'
       operationId: calificarCliente
       parameters:
         -
@@ -6457,6 +6485,52 @@ paths:
           description: 'La foto ya no existe.'
 components:
   schemas:
+    ResenaDelCliente:
+      title: 'Reseña que recibe el cliente'
+      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el piloto que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
+      required:
+        - id
+        - solicitud_id
+        - autor
+        - estrellas
+        - etiquetas
+        - comentario
+        - creada_en
+      properties:
+        id:
+          description: "Calificación del servicio por el cliente (especificación §10.1, ADR 0031). Requiere\nred: es la superficie online del cliente, sin outbox (ADR 0028). Adaptador delgado\n(ADR 0008): el alcance (solo los servicios propios, uno ajeno es 404, invariante 5\nde CLAUDE.md) y las reglas viven en los casos de uso."
+          type: integer
+          example: 17
+        solicitud_id:
+          description: 'El servicio calificado, uno tuyo.'
+          type: integer
+          example: 31
+        autor:
+          required:
+            - nombre
+          properties:
+            nombre:
+              type: string
+              example: 'Fumigaciones del Oriente'
+          type: object
+        estrellas:
+          type: integer
+          example: 5
+          maximum: 5
+          minimum: 1
+        etiquetas:
+          description: 'Del catálogo del proveedor: puntualidad, comunicacion, acceso_lote, claridad_pedido. Vacía si no marcó ninguna.'
+          type: array
+          items:
+            type: string
+        comentario:
+          type: string
+          nullable: true
+        creada_en:
+          type: string
+          format: date-time
+          nullable: true
+      type: object
     CalificacionesDelServicio:
       title: 'Estado de la calificación de un servicio'
       description: 'A quiénes se puede calificar en el servicio, a quiénes ya se calificó y hasta cuándo.'
@@ -6509,7 +6583,7 @@ components:
       type: object
     Calificacion:
       title: Calificación
-      description: 'Una calificación de un servicio completado (especificación §4.7, ADR 0031). Se escribe una vez y nunca se edita: moderar cambia el `estado`, no el contenido. El proveedor no ve las `oculta`; la que el proveedor escribe sobre el cliente es privada.'
+      description: 'Una calificación de un servicio completado (especificación §4.7, ADR 0031). Se escribe una vez y nunca se edita: moderar cambia el `estado`, no el contenido. Ni el proveedor ni el cliente ven las `oculta`; el cliente ve la que el proveedor escribe sobre él como reseña (ADR 0051).'
       required:
         - id
         - uuid_cliente
@@ -9075,7 +9149,7 @@ components:
 tags:
   -
     name: Calificaciones
-    description: 'El cliente califica al proveedor y al piloto de un servicio completado, durante 7 días; el proveedor califica al cliente en privado y ve las calificaciones que recibe (ADR 0031).'
+    description: 'El cliente califica al proveedor y al piloto de un servicio completado, durante 7 días; el proveedor califica al cliente y ve las calificaciones que recibe, y el cliente ve las reseñas que le dejan los proveedores (ADR 0031 y 0051).'
   -
     name: Medios
     description: 'Archivos multimedia: límites por subida y por entidad, y los derivados reducidos (`url_miniatura`, `url_media`) que las apps usan por defecto.'

@@ -1,6 +1,6 @@
 {
     "operationId": "resumenDeCalificacionesDelCliente",
-    "descripcion": "Cómo califican los proveedores al cliente: promedio, conteo y reparto por estrellas, sin autor ni comentario (privados, ADR 0031).",
+    "descripcion": "Cómo califican los proveedores al cliente: promedio, conteo, reparto por estrellas y sus reseñas con el nombre visible del autor, sin sus datos de contacto (ADR 0051).",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/clientes/mi/calificaciones",
@@ -9,6 +9,25 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
+            "resenas": [
+                {
+                    "id": 3,
+                    "solicitud_id": 13,
+                    "autor": {
+                        "nombre": "Valeria Montaño Roca"
+                    },
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "acceso_lote",
+                        "claridad_pedido"
+                    ],
+                    "comentario": "Acceso sin problemas y pedido claro.",
+                    "creada_en": "2026-11-30T20:39:45+00:00"
+                }
+            ],
+            "pagina": 1,
+            "paginas": 1,
+            "total": 1,
             "resumen": {
                 "calificacion_promedio": "5.00",
                 "calificaciones_conteo": 1,
