@@ -4,6 +4,7 @@ namespace App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoCliente;
 use App\Dominios\Calificaciones\Aplicacion\ConsultarCalificacionesDelServicio;
+use App\Dominios\Calificaciones\Aplicacion\ListarResenasDelCliente;
 use App\Dominios\Calificaciones\Aplicacion\ParametrosDeCalificacion;
 use App\Dominios\Calificaciones\Aplicacion\ResumirCalificacionesDelCliente;
 use App\Dominios\Calificaciones\Dominio\AutorCalificacion;
@@ -27,7 +28,30 @@ use OpenApi\Attributes as OA;
  */
 #[OA\Tag(
     name: 'Calificaciones',
-    description: 'El cliente califica al proveedor y al piloto de un servicio completado, durante 7 días; el proveedor califica al cliente en privado y ve las calificaciones que recibe (ADR 0031).',
+    description: 'El cliente califica al proveedor y al piloto de un servicio completado, durante 7 días; el proveedor califica al cliente y ve las calificaciones que recibe, y el cliente ve las reseñas que le dejan los proveedores (ADR 0031 y 0051).',
+)]
+#[OA\Schema(
+    schema: 'ResenaDelCliente',
+    title: 'Reseña que recibe el cliente',
+    description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. '
+        .'El autor es solo el nombre visible: el piloto que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. '
+        .'Las ocultas por moderación no salen.',
+    required: ['id', 'solicitud_id', 'autor', 'estrellas', 'etiquetas', 'comentario', 'creada_en'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 17),
+        new OA\Property(property: 'solicitud_id', description: 'El servicio calificado, uno tuyo.', type: 'integer', example: 31),
+        new OA\Property(
+            property: 'autor',
+            required: ['nombre'],
+            properties: [new OA\Property(property: 'nombre', type: 'string', example: 'Fumigaciones del Oriente')],
+            type: 'object',
+        ),
+        new OA\Property(property: 'estrellas', type: 'integer', minimum: 1, maximum: 5, example: 5),
+        new OA\Property(property: 'etiquetas', description: 'Del catálogo del proveedor: puntualidad, comunicacion, acceso_lote, claridad_pedido. Vacía si no marcó ninguna.', type: 'array', items: new OA\Items(type: 'string')),
+        new OA\Property(property: 'comentario', type: 'string', nullable: true),
+        new OA\Property(property: 'creada_en', type: 'string', format: 'date-time', nullable: true),
+    ],
+    type: 'object',
 )]
 #[OA\Schema(
     schema: 'CalificacionesDelServicio',
@@ -66,6 +90,7 @@ final class CalificacionesDelClienteController
         private readonly ConsultarCalificacionesDelServicio $consultar,
         private readonly ParametrosDeCalificacion $parametros,
         private readonly ResumirCalificacionesDelCliente $resumen,
+        private readonly ListarResenasDelCliente $resenas,
     ) {}
 
     #[OA\Get(
@@ -184,17 +209,22 @@ final class CalificacionesDelClienteController
         path: '/api/clientes/mi/calificaciones',
         operationId: 'resumenDeCalificacionesDelCliente',
         description: 'Cómo te califican los proveedores: promedio y conteo (los de tu ficha) y cuántas calificaciones tienen cada cantidad de estrellas, sobre las mismas que entran a tu promedio (las últimas 100 que cuentan). '
-            .'Solo cifras: la calificación que el proveedor da al cliente es privada (ADR 0031), así que no se entregan autor, comentario, etiquetas ni fecha de ninguna.',
+            .'Trae también las reseñas (ADR 0051): cada calificación con su autor (solo el nombre visible), estrellas, etiquetas, comentario y fecha, las más recientes primero y de a 20 (`page`). Las ocultas por moderación no salen.',
         summary: 'Resumen de mis calificaciones como cliente',
         security: [['tokenDispositivo' => []]],
         tags: ['Calificaciones'],
+        parameters: [new OA\Parameter(name: 'page', description: 'Página de reseñas, desde 1.', in: 'query', required: false, schema: new OA\Schema(type: 'integer', minimum: 1, default: 1))],
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'Resumen de calificaciones recibidas.',
+                description: 'Resumen y reseñas de las calificaciones recibidas.',
                 content: new OA\JsonContent(
-                    required: ['resumen'],
+                    required: ['resumen', 'resenas', 'pagina', 'paginas', 'total'],
                     properties: [
+                        new OA\Property(property: 'resenas', type: 'array', items: new OA\Items(ref: '#/components/schemas/ResenaDelCliente')),
+                        new OA\Property(property: 'pagina', type: 'integer', example: 1),
+                        new OA\Property(property: 'paginas', type: 'integer', example: 1),
+                        new OA\Property(property: 'total', description: 'Cuántas reseñas visibles tienes en total.', type: 'integer', example: 6),
                         new OA\Property(
                             property: 'resumen',
                             required: ['calificacion_promedio', 'calificaciones_conteo', 'por_estrellas'],
@@ -232,6 +262,7 @@ final class CalificacionesDelClienteController
 
         try {
             $datos = $this->resumen->ejecutar($this->usuarioId());
+            $resenas = $this->resenas->ejecutar($this->usuarioId(), max(1, (int) $request->query('page', 1)));
         } catch (CalificacionInvalida $excepcion) {
             return RespuestaDeCalificacion::de($excepcion);
         }
@@ -241,11 +272,17 @@ final class CalificacionesDelClienteController
             $porEstrellas[] = ['estrellas' => $estrellas, 'conteo' => $conteo];
         }
 
-        return response()->json(['resumen' => [
-            'calificacion_promedio' => $datos['calificacion_promedio'],
-            'calificaciones_conteo' => $datos['calificaciones_conteo'],
-            'por_estrellas' => $porEstrellas,
-        ]]);
+        return response()->json([
+            'resenas' => $resenas['resenas'],
+            'pagina' => $resenas['pagina'],
+            'paginas' => $resenas['paginas'],
+            'total' => $resenas['total'],
+            'resumen' => [
+                'calificacion_promedio' => $datos['calificacion_promedio'],
+                'calificaciones_conteo' => $datos['calificaciones_conteo'],
+                'por_estrellas' => $porEstrellas,
+            ],
+        ]);
     }
 
     private function usuarioId(): int

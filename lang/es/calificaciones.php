@@ -7,8 +7,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | El cliente califica al proveedor y al piloto de un servicio
-    | completado; el proveedor califica al cliente en privado; el administrador
-    | modera. Español neutro, tuteo (CLAUDE.md, «Tuteo estándar»).
+    | completado; el proveedor califica al cliente y el cliente ve esas
+    | reseñas (ADR 0051); el administrador modera. Español neutro, tuteo (CLAUDE.md, «Tuteo estándar»).
     */
 
     'campos' => [
@@ -36,7 +36,7 @@ return [
 
     'autor' => [
         'cliente' => 'La escribió el cliente',
-        'proveedor' => 'La escribió el proveedor (privada)',
+        'proveedor' => 'La escribió el proveedor',
     ],
 
     'etiqueta' => [
@@ -55,6 +55,10 @@ return [
         'represalia' => 'Represalia tras un reclamo',
         'sin_servicio_real' => 'Cuenta sin servicio real',
         'otra' => 'Otra causa',
+    ],
+
+    'respuestas' => [
+        'autor_sin_nombre' => 'Proveedor',
     ],
 
     'errores' => [

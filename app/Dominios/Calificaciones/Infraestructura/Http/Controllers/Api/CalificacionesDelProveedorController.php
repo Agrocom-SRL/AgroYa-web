@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
 /**
- * Calificaciones del lado del proveedor (especificación §10.2, ADR 0031): califica al
- * cliente en privado, ve las calificaciones que recibe y reporta las abusivas.
+ * Calificaciones del lado del proveedor (especificación §10.2, ADR 0031 y 0051):
+ * califica al cliente (que ve esa reseña), ve las calificaciones que recibe y reporta las abusivas.
  * Requiere red. El titular de un proveedor y sus pilotos hablan por el proveedor;
  * todo parte del proveedor de la cuenta y un registro ajeno responde 404
  * (invariante 5 de CLAUDE.md).
@@ -46,7 +46,7 @@ final class CalificacionesDelProveedorController
     #[OA\Get(
         path: '/api/solicitudes/{id}/calificar-cliente',
         operationId: 'verCalificacionDelCliente',
-        description: 'Si puedes calificar al cliente de un servicio que prestó tu proveedor, hasta cuándo y la calificación que ya diste. Es privada: el cliente nunca la ve. '
+        description: 'Si puedes calificar al cliente de un servicio que prestó tu proveedor, hasta cuándo y la calificación que ya diste. El cliente la ve con tu nombre visible, sin tus datos de contacto (ADR 0051). '
             .'Solo un servicio `completada` se califica, durante 7 días desde que se completó.',
         summary: 'Estado de la calificación del cliente',
         security: [['tokenDispositivo' => []]],
@@ -75,8 +75,8 @@ final class CalificacionesDelProveedorController
     #[OA\Post(
         path: '/api/solicitudes/{id}/calificar-cliente',
         operationId: 'calificarCliente',
-        description: 'Califica en privado al cliente de un servicio completado que prestó tu proveedor: de 1 a 5 estrellas, etiquetas (puntualidad, comunicacion, acceso_lote, claridad_pedido) y un comentario opcional. '
-            .'No se publica: sirve a moderación y a soporte y alimenta la reputación del cliente. Idempotente por `uuid_cliente`; se guarda una sola vez por servicio y no se edita.',
+        description: 'Califica al cliente de un servicio completado que prestó tu proveedor: de 1 a 5 estrellas, etiquetas (puntualidad, comunicacion, acceso_lote, claridad_pedido) y un comentario opcional. '
+            .'El cliente la ve en sus reseñas con tu nombre visible, sin tus datos de contacto (ADR 0051); alimenta su reputación y un administrador la modera. Idempotente por `uuid_cliente`; se guarda una sola vez por servicio y no se edita.',
         summary: 'Calificar al cliente',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(

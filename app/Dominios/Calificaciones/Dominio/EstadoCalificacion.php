@@ -28,6 +28,15 @@ enum EstadoCalificacion: string
         return $this !== self::Oculta;
     }
 
+    /**
+     * Lo que el cliente ve de las reseñas que le dejan los proveedores (ADR
+     * 0051): todo menos lo ya oculto por moderación.
+     */
+    public function laVeElCliente(): bool
+    {
+        return $this !== self::Oculta;
+    }
+
     public function tono(): string
     {
         return match ($this) {

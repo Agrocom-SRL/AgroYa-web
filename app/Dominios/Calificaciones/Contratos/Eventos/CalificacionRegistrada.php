@@ -6,14 +6,14 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
 /**
  * Hecho de dominio (especificación §7): el cliente calificó al proveedor o al piloto,
- * o el proveedor calificó al cliente. Solo avisa al proveedor cuando
- * lo califican a él: la calificación al cliente es privada (ADR 0031). DTO de
- * primitivos.
+ * o el proveedor calificó al cliente. Solo avisa al proveedor cuando lo califican
+ * a él; el cliente ve las reseñas que recibe en su app (ADR 0051), sin aviso. DTO
+ * de primitivos.
  */
 final readonly class CalificacionRegistrada implements ShouldDispatchAfterCommit
 {
     /**
-     * @param  list<int>  $usuariosDestinatarios  cuentas a las que se avisa; vacío si la calificación es privada.
+     * @param  list<int>  $usuariosDestinatarios  cuentas a las que se avisa; vacío si la calificación es al cliente.
      */
     public function __construct(
         public int $calificacionId,

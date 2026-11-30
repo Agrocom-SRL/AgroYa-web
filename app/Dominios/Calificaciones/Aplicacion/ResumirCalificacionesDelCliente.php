@@ -14,9 +14,8 @@ use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
  * El resumen de las calificaciones que recibe el cliente de la cuenta
  * (`GET /api/clientes/mi/calificaciones`): promedio, conteo y reparto por
  * estrellas de las mismas calificaciones que entran a su promedio (las últimas
- * 100 que cuentan). Solo cifras: la calificación que el proveedor da al cliente
- * es privada (ADR 0031, punto 2), así que no salen autor, comentario, etiquetas
- * ni fecha de ninguna. Parte del cliente de la cuenta (invariante 5).
+ * 100 que cuentan). Las reseñas una por una salen de `ListarResenasDelCliente`
+ * (ADR 0051). Parte del cliente de la cuenta (invariante 5).
  */
 final class ResumirCalificacionesDelCliente
 {

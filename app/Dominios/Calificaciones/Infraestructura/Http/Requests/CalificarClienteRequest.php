@@ -5,7 +5,7 @@ namespace App\Dominios\Calificaciones\Infraestructura\Http\Requests;
 use App\Dominios\Calificaciones\Aplicacion\ParametrosDeCalificacion;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Cuerpo de `POST /api/solicitudes/{id}/calificar-cliente`: la calificación privada del proveedor al cliente. */
+/** Cuerpo de `POST /api/solicitudes/{id}/calificar-cliente`: la calificación del proveedor al cliente, que el cliente ve como reseña (ADR 0051). */
 final class CalificarClienteRequest extends FormRequest
 {
     public function authorize(): bool

@@ -16,8 +16,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * /calificaciones/recibidas`, especificación §10.2, política de calificación:
  * «El proveedor ve las calificaciones que recibe»). Parte del proveedor de la
  * cuenta (invariante 5 de CLAUDE.md): nunca ve las de otro. No ve las ocultas ni
- * las que él mismo escribió sobre el cliente, que son privadas del lado de quien
- * las escribe. Con el resumen que la app muestra arriba: promedio, conteo,
+ * las que él mismo escribió sobre el cliente, que son reseñas del cliente
+ * (ADR 0051). Con el resumen que la app muestra arriba: promedio, conteo,
  * distribución por estrellas y etiquetas más frecuentes de las últimas 100.
  */
 final class ListarCalificacionesRecibidas
