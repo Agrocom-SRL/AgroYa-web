@@ -142,6 +142,62 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/clientes/mi/calificaciones:
+    get:
+      tags:
+        - Calificaciones
+      summary: 'Resumen de mis calificaciones como cliente'
+      description: 'Cómo te califican los proveedores: promedio y conteo (los de tu ficha) y cuántas calificaciones tienen cada cantidad de estrellas, sobre las mismas que entran a tu promedio (las últimas 100 que cuentan). Solo cifras: la calificación que el proveedor da al cliente es privada (ADR 0031), así que no se entregan autor, comentario, etiquetas ni fecha de ninguna.'
+      operationId: resumenDeCalificacionesDelCliente
+      responses:
+        200:
+          description: 'Resumen de calificaciones recibidas.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - resumen
+                properties:
+                  resumen:
+                    required:
+                      - calificacion_promedio
+                      - calificaciones_conteo
+                      - por_estrellas
+                    properties:
+                      calificacion_promedio:
+                        type: string
+                        example: '4.50'
+                      calificaciones_conteo:
+                        type: integer
+                        example: 6
+                      por_estrellas:
+                        description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.'
+                        type: array
+                        items:
+                          required:
+                            - estrellas
+                            - conteo
+                          properties:
+                            estrellas:
+                              type: integer
+                              example: 5
+                              maximum: 5
+                              minimum: 1
+                            conteo:
+                              type: integer
+                              example: 4
+                          type: object
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente.'
+        404:
+          description: 'La cuenta no tiene ficha de cliente.'
+      security:
+        -
+          tokenDispositivo: []
   '/api/solicitudes/{id}/calificar-cliente':
     get:
       tags:
@@ -5164,6 +5220,87 @@ paths:
                             type: object
                       type: object
                 type: object
+  /api/catalogos/productos:
+    get:
+      tags:
+        - Clientes
+      summary: 'Catálogo de productos y limpieza del terreno'
+      description: 'Los productos que el cliente puede marcar al pedir un servicio, por tipo de insumo (HU-79), y la limpieza del terreno (HU-73), con código y nombre visible. `POST /api/solicitudes` acepta en `productos` solo códigos del tipo de insumo enviado; fuera de ese catálogo responde 422. De solo lectura y sin token.'
+      operationId: listarCatalogoDeProductos
+      responses:
+        200:
+          description: 'Tipos de insumo con sus productos, el máximo de aplicaciones y la limpieza del terreno.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - tipos_insumo
+                  - aplicaciones_maximas
+                  - limpieza
+                properties:
+                  tipos_insumo:
+                    type: array
+                    items:
+                      required:
+                        - codigo
+                        - nombre
+                        - productos
+                      properties:
+                        codigo:
+                          type: string
+                          example: solido
+                          enum:
+                            - liquido
+                            - solido
+                        nombre:
+                          type: string
+                          example: Sólido
+                        productos:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/OpcionDeCatalogo'
+                      type: object
+                  aplicaciones_maximas:
+                    description: 'Tope de `numero_aplicaciones` (de 1 a este número).'
+                    type: integer
+                    example: 3
+                  limpieza:
+                    description: 'Valores de `limpieza` del terreno y de la solicitud.'
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OpcionDeCatalogo'
+                type: object
+  /api/catalogos/urgencia:
+    get:
+      tags:
+        - Clientes
+      summary: 'Parámetros de la urgencia'
+      description: 'Parámetros de la solicitud urgente (`negociacion-contrato.md` §3.10): el tope de días de la fecha límite desde hoy, el umbral con que la app sugiere (nunca marca) la urgencia y los motivos. La urgencia la declara el cliente; el servidor no la deduce. De solo lectura y sin token.'
+      operationId: verCatalogoDeUrgencia
+      responses:
+        200:
+          description: 'Tope, umbral de sugerencia y motivos.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - dias_maximos
+                  - dias_sugerencia
+                  - motivos
+                properties:
+                  dias_maximos:
+                    description: 'La fecha límite puede estar a lo más a estos días de hoy.'
+                    type: integer
+                    example: 14
+                  dias_sugerencia:
+                    description: 'La app sugiere marcar urgente si la fecha deseada está a menos de estos días.'
+                    type: integer
+                    example: 2
+                  motivos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OpcionDeCatalogo'
+                type: object
   /api/clientes/registro:
     post:
       tags:
@@ -5539,7 +5676,6 @@ paths:
                 - terreno_id
                 - tipo_aplicacion
                 - hectareas_solicitadas
-                - producto_indicado
               properties:
                 uuid_cliente:
                   type: string
@@ -5568,8 +5704,37 @@ paths:
                   type: string
                   nullable: true
                 producto_indicado:
+                  description: 'Texto libre (marca, dosis), hasta 500 caracteres. Obligatorio si no se envían `productos`; si falta, el servidor lo arma con los nombres de los productos marcados.'
                   type: string
                   example: 'Glifosato 480 SL, 2 L/ha'
+                  nullable: true
+                tipo_insumo:
+                  description: 'Líquido o sólido (HU-79). Obligatorio si se envían `productos`.'
+                  type: string
+                  nullable: true
+                  enum:
+                    - liquido
+                    - solido
+                productos:
+                  description: 'Códigos de los productos marcados, sin repetir, todos del catálogo del `tipo_insumo` enviado (`GET /api/catalogos/productos`); uno fuera de ese catálogo responde 422.'
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - insecticida
+                      - herbicida
+                      - fungicida
+                      - fertilizante
+                      - coadyuvante
+                      - antiespumante
+                      - semilla_pasto
+                  nullable: true
+                numero_aplicaciones:
+                  description: 'Cuántas aplicaciones pide, de 1 a `negociacion.aplicaciones_maximas` (3).'
+                  type: integer
+                  example: 2
+                  nullable: true
+                  minimum: 1
                 aporta_producto:
                   type: string
                   nullable: true
@@ -5587,7 +5752,37 @@ paths:
                   format: date
                   nullable: true
                 urgente:
+                  description: 'La declara el cliente; el servidor nunca la deduce de la fecha.'
                   type: boolean
+                  nullable: true
+                fecha_limite:
+                  description: 'Obligatoria si `urgente`: desde hoy hasta `negociacion.urgencia.dias_maximos` (14) días, y no anterior a la fecha deseada. Sin `urgente` se ignora y queda nula.'
+                  type: string
+                  format: date
+                  example: '2026-12-08'
+                  nullable: true
+                motivo_urgencia:
+                  description: 'Opcional, del catálogo `GET /api/catalogos/urgencia`. Sin `urgente` se ignora y queda nulo.'
+                  type: string
+                  nullable: true
+                  enum:
+                    - plaga
+                    - siembra
+                    - cosecha
+                    - clima
+                    - otro
+                limpieza:
+                  description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.'
+                  type: string
+                  nullable: true
+                  enum:
+                    - limpio
+                    - algunos_obstaculos
+                    - muchos_obstaculos
+                distancia_hacienda_km:
+                  description: 'Distancia desde la hacienda en km, número o cadena decimal con hasta dos decimales. Si no viene, se copia la del terreno.'
+                  type: string
+                  example: '12.5'
                   nullable: true
                 observaciones:
                   type: string
@@ -5631,7 +5826,7 @@ paths:
         404:
           description: 'El terreno no existe o es de otro cliente.'
         422:
-          description: 'Datos inválidos, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.'
+          description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.'
           content:
             application/json:
               schema:
@@ -5898,7 +6093,7 @@ paths:
       tags:
         - Terrenos
       summary: 'Registrar un terreno'
-      description: 'Registra un terreno del cliente. Las hectáreas se envían como número o cadena decimal con hasta cuatro decimales.'
+      description: 'Registra un terreno del cliente. Las hectáreas se envían como número o cadena decimal con hasta cuatro decimales. Si se envía `uuid_cliente` (generado en el dispositivo), es idempotente: reintentar el mismo uuid responde 200 con el terreno ya creado y nunca crea otro; un uuid que ya usó otra cuenta responde 422.'
       operationId: crearTerreno
       requestBody:
         required: true
@@ -5918,12 +6113,23 @@ paths:
                   terreno:
                     $ref: '#/components/schemas/Terreno'
                 type: object
+        200:
+          description: 'Reintento: el `uuid_cliente` ya estaba registrado; devuelve ese mismo terreno.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - terreno
+                properties:
+                  terreno:
+                    $ref: '#/components/schemas/Terreno'
+                type: object
         401:
           description: 'Token ausente o revocado.'
         403:
           description: 'El rol del token no es de cliente.'
         422:
-          description: 'Datos inválidos o cliente suspendido.'
+          description: 'Datos inválidos (también una limpieza fuera del catálogo o un punto fuera de rango), `uuid_cliente` usado por otra cuenta o cliente suspendido.'
           content:
             application/json:
               schema:
@@ -6729,7 +6935,7 @@ components:
           type: integer
           example: 31
         centro:
-          description: 'Centroide de los lotes.'
+          description: 'Centroide de los lotes, o el punto si la propiedad se marcó con un punto.'
           properties:
             latitud:
               type: number
@@ -6798,6 +7004,57 @@ components:
         urgente:
           description: 'Solo en el detalle.'
           type: boolean
+        fecha_limite:
+          description: 'Solo en el detalle: fecha límite que declaró el cliente si es urgente; nula si no lo es.'
+          type: string
+          format: date
+          nullable: true
+        motivo_urgencia:
+          description: 'Solo en el detalle.'
+          type: string
+          nullable: true
+          enum:
+            - plaga
+            - siembra
+            - cosecha
+            - clima
+            - otro
+        tipo_insumo:
+          description: 'Solo en el detalle: líquido o sólido.'
+          type: string
+          nullable: true
+          enum:
+            - liquido
+            - solido
+        productos:
+          description: 'Solo en el detalle: códigos del catálogo de productos (`GET /api/catalogos/productos`).'
+          type: array
+          items:
+            type: string
+            enum:
+              - insecticida
+              - herbicida
+              - fungicida
+              - fertilizante
+              - coadyuvante
+              - antiespumante
+              - semilla_pasto
+        numero_aplicaciones:
+          description: 'Solo en el detalle.'
+          type: integer
+          nullable: true
+        limpieza:
+          description: 'Solo en el detalle: limpieza del terreno congelada en la solicitud.'
+          type: string
+          nullable: true
+          enum:
+            - limpio
+            - algunos_obstaculos
+            - muchos_obstaculos
+        distancia_hacienda_km:
+          description: 'Solo en el detalle: distancia desde la hacienda en km, decimal en string.'
+          type: string
+          nullable: true
         observaciones:
           description: 'Solo en el detalle.'
           type: string
@@ -8072,6 +8329,21 @@ components:
           type: string
           example: 'el trabajo referenciado no existe todavía'
       type: object
+    OpcionDeCatalogo:
+      title: 'Opción de un catálogo'
+      description: 'Un valor de un catálogo cerrado: el código que viaja en la API y el nombre que se muestra.'
+      required:
+        - codigo
+        - nombre
+      properties:
+        codigo:
+          description: "Catálogos públicos de solo lectura que las dos apps necesitan (ADR 0045, punto 3): ubicaciones,\nproductos por tipo de insumo y limpieza del terreno (HU-79, HU-73) y parámetros de la urgencia\n(`negociacion-contrato.md` §3.10). Las apps los leen en vez de llevar una copia propia."
+          type: string
+          example: semilla_pasto
+        nombre:
+          type: string
+          example: 'Semilla de pasto'
+      type: object
     ContactoEntrada:
       title: 'Contacto de referencia (datos que envía el cliente)'
       description: 'Cuerpo de `POST /api/clientes/mi/contactos` y de `PUT /api/clientes/mi/contactos/{id}`. El primer contacto del cliente queda como principal; marcar otro como principal releva al anterior.'
@@ -8133,9 +8405,19 @@ components:
         cultivo:
           type: string
           nullable: true
+        uuid_cliente:
+          description: 'Opcional, generado en el dispositivo: hace idempotente `POST /api/terrenos`. En `PUT` se ignora.'
+          type: string
+          format: uuid
+          nullable: true
         geometria:
-          description: 'Polígono GeoJSON (`Polygon` o `MultiPolygon`).'
+          description: 'GeoJSON: `Point` (la propiedad marcada con un punto, `coordinates` = `[longitud, latitud]`), `Polygon` o `MultiPolygon`.'
           type: object
+          example:
+            type: Point
+            coordinates:
+              - -63.1821
+              - -17.7833
           nullable: true
         referencias_acceso:
           type: string
@@ -8145,6 +8427,19 @@ components:
           nullable: true
         acceso_dificil:
           type: boolean
+          nullable: true
+        limpieza:
+          description: 'Limpieza del terreno (HU-73). No es lo mismo que `acceso_dificil`.'
+          type: string
+          nullable: true
+          enum:
+            - limpio
+            - algunos_obstaculos
+            - muchos_obstaculos
+        distancia_hacienda_km:
+          description: 'Distancia desde la hacienda en km: número o cadena decimal con hasta dos decimales.'
+          type: string
+          example: '12.5'
           nullable: true
         departamento_codigo:
           description: 'Código INE del departamento del catálogo (`GET /api/catalogos/ubicaciones`). Si se envía `provincia_codigo`, es obligatorio.'
@@ -8298,6 +8593,7 @@ components:
           example: Soya
           nullable: true
         producto_indicado:
+          description: 'Texto libre (marca, dosis). Si el cliente solo marcó `productos`, el servidor lo arma con sus nombres.'
           type: string
           example: 'Glifosato 480 SL, 2 L/ha'
         aporta_producto:
@@ -8318,8 +8614,64 @@ components:
           example: '2026-12-10'
           nullable: true
         urgente:
+          description: 'La declara el cliente; el servidor nunca la deduce.'
           type: boolean
           example: false
+        fecha_limite:
+          description: 'Fecha límite de la urgencia (obligatoria si `urgente`; nula si no lo es).'
+          type: string
+          format: date
+          example: '2026-12-08'
+          nullable: true
+        motivo_urgencia:
+          description: 'Por qué es urgente (opcional; nulo si no es urgente). Catálogo en `GET /api/catalogos/urgencia`.'
+          type: string
+          nullable: true
+          enum:
+            - plaga
+            - siembra
+            - cosecha
+            - clima
+            - otro
+        tipo_insumo:
+          description: 'Si el producto es líquido o sólido (HU-79). Nulo en solicitudes creadas sin él.'
+          type: string
+          nullable: true
+          enum:
+            - liquido
+            - solido
+        productos:
+          description: 'Códigos de los productos marcados, del catálogo de su tipo de insumo (`GET /api/catalogos/productos`). Vacío si el cliente no marcó ninguno; `producto_indicado` sigue siendo el texto libre.'
+          type: array
+          items:
+            type: string
+            enum:
+              - insecticida
+              - herbicida
+              - fungicida
+              - fertilizante
+              - coadyuvante
+              - antiespumante
+              - semilla_pasto
+        numero_aplicaciones:
+          description: 'Cuántas aplicaciones pide el cliente (1 a `negociacion.aplicaciones_maximas`, 3).'
+          type: integer
+          example: 2
+          nullable: true
+          minimum: 1
+        limpieza:
+          description: 'Limpieza del terreno (HU-73), congelada en la solicitud: la que envía el cliente o, si no, la del terreno.'
+          type: string
+          nullable: true
+          enum:
+            - limpio
+            - algunos_obstaculos
+            - muchos_obstaculos
+        distancia_hacienda_km:
+          description: 'Distancia desde la hacienda en km, decimal exacto en string, congelada en la solicitud como la limpieza.'
+          type: string
+          example: '12.50'
+          nullable: true
         observaciones:
           type: string
           nullable: true
@@ -8466,8 +8818,13 @@ components:
           type: string
           example: Soya
           nullable: true
+        uuid_cliente:
+          description: 'El que envió la app al registrarlo; nulo si no lo envió.'
+          type: string
+          format: uuid
+          nullable: true
         geometria:
-          description: 'Polígono GeoJSON del terreno.'
+          description: 'GeoJSON del terreno: `Point` (`coordinates` = `[longitud, latitud]`), `Polygon` o `MultiPolygon`.'
           type: object
           nullable: true
         referencias_acceso:
@@ -8480,6 +8837,19 @@ components:
         acceso_dificil:
           type: boolean
           example: false
+        limpieza:
+          description: 'Limpieza del terreno (HU-73).'
+          type: string
+          nullable: true
+          enum:
+            - limpio
+            - algunos_obstaculos
+            - muchos_obstaculos
+        distancia_hacienda_km:
+          description: 'Distancia desde la hacienda en km, decimal exacto en string.'
+          type: string
+          example: '12.50'
+          nullable: true
         departamento_codigo:
           description: 'Código INE del departamento (`GET /api/catalogos/ubicaciones`). Obligatorio para publicar una solicitud sobre el terreno.'
           type: string

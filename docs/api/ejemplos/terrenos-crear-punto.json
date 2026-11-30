@@ -1,0 +1,55 @@
+{
+    "operationId": "crearTerreno",
+    "descripcion": "Alta de una propiedad marcada con un punto GeoJSON, con su limpieza y la distancia desde la hacienda, y uuid_cliente generado en el dispositivo.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/terrenos",
+        "autenticada": true,
+        "cuerpo": {
+            "uuid_cliente": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e01",
+            "nombre": "Propiedad La Cañada",
+            "hectareas": "45.0000",
+            "cultivo": "Maíz",
+            "geometria": {
+                "type": "Point",
+                "coordinates": [
+                    -63.1821,
+                    -17.3312
+                ]
+            },
+            "limpieza": "algunos_obstaculos",
+            "distancia_hacienda_km": "12.5",
+            "departamento_codigo": "07",
+            "provincia_codigo": "0702"
+        }
+    },
+    "respuesta": {
+        "estado": 201,
+        "cuerpo": {
+            "terreno": {
+                "id": 10,
+                "uuid_cliente": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e01",
+                "nombre": "Propiedad La Cañada",
+                "hectareas": "45.0000",
+                "cultivo": "Maíz",
+                "geometria": {
+                    "type": "Point",
+                    "coordinates": [
+                        -63.1821,
+                        -17.3312
+                    ]
+                },
+                "referencias_acceso": null,
+                "colindantes_sensibles": null,
+                "acceso_dificil": false,
+                "limpieza": "algunos_obstaculos",
+                "distancia_hacienda_km": "12.50",
+                "departamento_codigo": "07",
+                "provincia_codigo": "0702",
+                "municipio": null,
+                "comunidad": null,
+                "fotos": []
+            }
+        }
+    }
+}

@@ -19,15 +19,25 @@
                 "provincia_codigo": "0702",
                 "cultivo": "Soya",
                 "tipo_aplicacion": "herbicida",
-                "ventana_desde": "2026-12-17",
-                "ventana_hasta": "2026-12-23",
+                "ventana_desde": "2026-12-20",
+                "ventana_hasta": "2026-12-26",
                 "ofertas_vigentes": 0,
                 "mi_negociacion": null,
                 "distancia_km": null,
-                "publicada_en": "2026-11-27T17:12:26+00:00",
+                "publicada_en": "2026-11-30T16:45:41+00:00",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
                 "urgente": false,
+                "fecha_limite": null,
+                "motivo_urgencia": null,
+                "tipo_insumo": "liquido",
+                "productos": [
+                    "herbicida",
+                    "coadyuvante"
+                ],
+                "numero_aplicaciones": 2,
+                "limpieza": "limpio",
+                "distancia_hacienda_km": "8.50",
                 "observaciones": "Entrar por el portón sur.",
                 "justificacion_precio": null,
                 "terreno": {
@@ -42,9 +52,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1795800449&signature=52b82d8655de8ddda1618629431436feea20c8e6ddf2794299dd296430852ca5",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1795800449&variante=miniatura&signature=f6ad788ee89f73236e5078bef686bf5528d5a6b379fcc99a6171bf050a091923",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1795800449&variante=media&signature=a3921ccbe4dce70e2858591f04d996dab4b8170d43614320f9e101b22e4a4997"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796058044&signature=7f5a8527b8136038e2fd043362db8194aac0b4dfb99c60462cd5950695bd6cd7",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796058044&variante=miniatura&signature=fa0972293c8781b316b3283fdfbf4e15c7cadb7ffe88a1e878a8503bc766fa36",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796058044&variante=media&signature=a88e1a2b497c611815ddcc8a74e6865cdcdfc57841247518022f0520cf6da24f"
                         }
                     ]
                 }

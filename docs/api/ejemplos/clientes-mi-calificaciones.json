@@ -1,0 +1,40 @@
+{
+    "operationId": "resumenDeCalificacionesDelCliente",
+    "descripcion": "Cómo califican los proveedores al cliente: promedio, conteo y reparto por estrellas, sin autor ni comentario (privados, ADR 0031).",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/clientes/mi/calificaciones",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "resumen": {
+                "calificacion_promedio": "5.00",
+                "calificaciones_conteo": 1,
+                "por_estrellas": [
+                    {
+                        "estrellas": 5,
+                        "conteo": 1
+                    },
+                    {
+                        "estrellas": 4,
+                        "conteo": 0
+                    },
+                    {
+                        "estrellas": 3,
+                        "conteo": 0
+                    },
+                    {
+                        "estrellas": 2,
+                        "conteo": 0
+                    },
+                    {
+                        "estrellas": 1,
+                        "conteo": 0
+                    }
+                ]
+            }
+        }
+    }
+}

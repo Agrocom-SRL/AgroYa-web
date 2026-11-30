@@ -7,13 +7,13 @@
         "autenticada": true,
         "cuerpo": {
             "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e99",
-            "terreno_id": 10,
+            "terreno_id": 11,
             "tipo_aplicacion": "herbicida",
             "hectareas_solicitadas": "0",
             "producto_indicado": "Glifosato",
             "aporta_producto": "cliente",
-            "ventana_desde": "2026-12-22",
-            "ventana_hasta": "2026-12-16"
+            "ventana_desde": "2026-12-26",
+            "ventana_hasta": "2026-12-20"
         }
     },
     "respuesta": {
