@@ -70,7 +70,7 @@ final class SolicitudesController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['uuid_cliente', 'terreno_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'producto_indicado'],
+                required: ['uuid_cliente', 'terreno_id', 'tipo_aplicacion', 'hectareas_solicitadas'],
                 properties: [
                     new OA\Property(property: 'uuid_cliente', type: 'string', format: 'uuid'),
                     new OA\Property(property: 'terreno_id', type: 'integer', example: 12),
@@ -78,11 +78,18 @@ final class SolicitudesController
                     new OA\Property(property: 'tipo_aplicacion', type: 'string', enum: ['herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro']),
                     new OA\Property(property: 'hectareas_solicitadas', type: 'string', example: '80'),
                     new OA\Property(property: 'cultivo', type: 'string', nullable: true),
-                    new OA\Property(property: 'producto_indicado', type: 'string', example: 'Glifosato 480 SL, 2 L/ha'),
+                    new OA\Property(property: 'producto_indicado', description: 'Texto libre (marca, dosis), hasta 500 caracteres. Obligatorio si no se envían `productos`; si falta, el servidor lo arma con los nombres de los productos marcados.', type: 'string', nullable: true, example: 'Glifosato 480 SL, 2 L/ha'),
+                    new OA\Property(property: 'tipo_insumo', description: 'Líquido o sólido (HU-79). Obligatorio si se envían `productos`.', type: 'string', enum: ['liquido', 'solido'], nullable: true),
+                    new OA\Property(property: 'productos', description: 'Códigos de los productos marcados, sin repetir, todos del catálogo del `tipo_insumo` enviado (`GET /api/catalogos/productos`); uno fuera de ese catálogo responde 422.', type: 'array', items: new OA\Items(type: 'string', enum: ['insecticida', 'herbicida', 'fungicida', 'fertilizante', 'coadyuvante', 'antiespumante', 'semilla_pasto']), nullable: true),
+                    new OA\Property(property: 'numero_aplicaciones', description: 'Cuántas aplicaciones pide, de 1 a `negociacion.aplicaciones_maximas` (3).', type: 'integer', minimum: 1, nullable: true, example: 2),
                     new OA\Property(property: 'aporta_producto', type: 'string', enum: ['cliente', 'proveedor'], nullable: true),
                     new OA\Property(property: 'ventana_desde', description: 'Fecha deseada (opcional): inicio de la ventana. Va junto con `ventana_hasta`; no vence nada y no puede estar más allá de la anticipación máxima (365 días).', type: 'string', format: 'date', nullable: true),
                     new OA\Property(property: 'ventana_hasta', description: 'Fecha deseada (opcional): fin de la ventana.', type: 'string', format: 'date', nullable: true),
-                    new OA\Property(property: 'urgente', type: 'boolean', nullable: true),
+                    new OA\Property(property: 'urgente', description: 'La declara el cliente; el servidor nunca la deduce de la fecha.', type: 'boolean', nullable: true),
+                    new OA\Property(property: 'fecha_limite', description: 'Obligatoria si `urgente`: desde hoy hasta `negociacion.urgencia.dias_maximos` (14) días, y no anterior a la fecha deseada. Sin `urgente` se ignora y queda nula.', type: 'string', format: 'date', nullable: true, example: '2026-12-08'),
+                    new OA\Property(property: 'motivo_urgencia', description: 'Opcional, del catálogo `GET /api/catalogos/urgencia`. Sin `urgente` se ignora y queda nulo.', type: 'string', enum: ['plaga', 'siembra', 'cosecha', 'clima', 'otro'], nullable: true),
+                    new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
+                    new OA\Property(property: 'distancia_hacienda_km', description: 'Distancia desde la hacienda en km, número o cadena decimal con hasta dos decimales. Si no viene, se copia la del terreno.', type: 'string', nullable: true, example: '12.5'),
                     new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                     new OA\Property(property: 'precio_ha_propuesto', type: 'string', nullable: true, example: '125'),
                     new OA\Property(property: 'justificacion_precio', description: 'Opcional, hasta 500 caracteres: por qué propones ese precio. Lo ve el proveedor.', type: 'string', nullable: true),
@@ -97,7 +104,7 @@ final class SolicitudesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
             new OA\Response(response: 404, description: 'El terreno no existe o es de otro cliente.'),
-            new OA\Response(response: 422, description: 'Datos inválidos, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos (también un producto fuera del catálogo de su tipo de insumo), urgente sin fecha límite o con una fecha límite pasada, más allá del tope o anterior a la fecha deseada, contacto que no es del cliente, empresa sin contactos, hectáreas mayores a las del terreno o cliente suspendido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(CrearSolicitudRequest $request): JsonResponse

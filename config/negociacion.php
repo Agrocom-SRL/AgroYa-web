@@ -21,6 +21,20 @@ return [
     /** Hasta cuántos días en el futuro puede pedirse la fecha deseada (validación de sanidad; no vence nada). */
     'anticipacion_maxima_dias' => (int) env('NEGOCIACION_ANTICIPACION_MAXIMA_DIAS', 365),
 
+    /** Cuántas aplicaciones puede pedir el cliente en una solicitud (de 1 a este número). */
+    'aplicaciones_maximas' => (int) env('NEGOCIACION_APLICACIONES_MAXIMAS', 3),
+
+    /**
+     * Solicitudes urgentes (`negociacion-contrato.md` §3.10): la urgencia la declara el
+     * cliente; el servidor nunca la deduce. `dias_maximos` es el tope de la fecha límite
+     * desde hoy; `dias_sugerencia` es el umbral con que la app sugiere (nunca marca) la
+     * urgencia cuando la fecha deseada está cerca. Los motivos son el enum `MotivoUrgencia`.
+     */
+    'urgencia' => [
+        'dias_maximos' => (int) env('NEGOCIACION_URGENCIA_DIAS_MAXIMOS', 14),
+        'dias_sugerencia' => (int) env('NEGOCIACION_URGENCIA_DIAS_SUGERENCIA', 2),
+    ],
+
     /** Cuántas horas vive una oferta (720 son 30 días). La oferta sí vence; la solicitud no la acota. */
     'vigencia_oferta_horas' => (int) env('NEGOCIACION_VIGENCIA_OFERTA_HORAS', 24),
 

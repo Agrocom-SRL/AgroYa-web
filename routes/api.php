@@ -91,6 +91,15 @@ Route::get('/catalogos/ubicaciones', [CatalogosController::class, 'ubicaciones']
     ->middleware('throttle:60,1')
     ->name('api.catalogos.ubicaciones');
 
+// Catálogos de la solicitud (HU-79 y `negociacion-contrato.md` §3.10): productos por tipo de
+// insumo y parámetros de la urgencia. Solo lectura y sin token, como las ubicaciones.
+Route::get('/catalogos/productos', [CatalogosController::class, 'productos'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.productos');
+Route::get('/catalogos/urgencia', [CatalogosController::class, 'urgencia'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.urgencia');
+
 // Foto del estado de un terreno: la URL es firmada y de corta vida (la entregan el terreno del
 // cliente dueño y el detalle de la solicitud abierta), así que la imagen carga sin token.
 Route::get('/terrenos/fotos/{foto}/archivo', [TerrenosController::class, 'archivoDeFoto'])

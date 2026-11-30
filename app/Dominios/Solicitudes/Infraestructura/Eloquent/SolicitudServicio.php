@@ -6,8 +6,12 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
+use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
+use App\Dominios\Solicitudes\Dominio\MotivoUrgencia;
 use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
+use App\Dominios\Solicitudes\Dominio\TipoInsumoSolicitud;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -31,6 +35,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $ventana_desde fecha deseada (opcional; no vence nada)
  * @property Carbon|null $ventana_hasta
  * @property bool $urgente
+ * @property Carbon|null $fecha_limite fecha límite de la urgencia; nula si no es urgente
+ * @property MotivoUrgencia|null $motivo_urgencia
+ * @property TipoInsumoSolicitud|null $tipo_insumo
+ * @property list<string>|null $productos códigos de {@see CatalogoDeProductos}
+ * @property int|null $numero_aplicaciones
+ * @property LimpiezaTerreno|null $limpieza congelada del terreno al crear o, si faltaba, al publicar
+ * @property string|null $distancia_hacienda_km congelada del terreno al crear o, si faltaba, al publicar
  * @property string|null $observaciones
  * @property string|null $tarifa_hectarea
  * @property string|null $monto_estimado
@@ -86,6 +97,13 @@ class SolicitudServicio extends ModeloDominio
         'ventana_desde',
         'ventana_hasta',
         'urgente',
+        'fecha_limite',
+        'motivo_urgencia',
+        'tipo_insumo',
+        'productos',
+        'numero_aplicaciones',
+        'limpieza',
+        'distancia_hacienda_km',
         'observaciones',
         'precio_ha_propuesto',
         'justificacion_precio',
@@ -121,6 +139,13 @@ class SolicitudServicio extends ModeloDominio
             'urgente' => 'boolean',
             'ventana_desde' => 'date',
             'ventana_hasta' => 'date',
+            'fecha_limite' => 'date',
+            'motivo_urgencia' => MotivoUrgencia::class,
+            'tipo_insumo' => TipoInsumoSolicitud::class,
+            'productos' => 'array',
+            'numero_aplicaciones' => 'integer',
+            'limpieza' => LimpiezaTerreno::class,
+            'distancia_hacienda_km' => 'decimal:2',
             'publicada_en' => 'datetime',
         ];
     }
