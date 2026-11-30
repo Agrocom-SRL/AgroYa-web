@@ -170,6 +170,8 @@ Decisión en el ADR 0045, punto K. Primer modelo; todo lo fino es revisable.
 | `motivo_urgencia` fuera del catálogo | 422 `motivo_urgencia_desconocido` |
 | Sin `urgente`, con `fecha_limite` o `motivo_urgencia` | Se ignoran y quedan nulos (CHECK en base de datos) |
 
+Cada 422 llega como error de validación del campo, con el mensaje en `errors`: `fecha_limite` para los tres primeros casos, `ventana_hasta` para la fecha deseada posterior y `motivo_urgencia` para el motivo desconocido. `POST /solicitudes` valida la urgencia al crear y `POST /solicitudes/{id}/publicar` la vuelve a medir contra hoy. El tope y el umbral de sugerencia se leen en `GET /catalogos/urgencia`.
+
 La urgencia se puede declarar, cambiar o quitar mientras la solicitud no está `adjudicada` ni cancelada, también con aceptaciones en la bandeja (no cambia lo que los pilotos aceptaron). Cada cambio queda en la bitácora y se avisa a los proveedores con una negociación en curso, como con el precio.
 
 **Vigencia.** La urgencia está vigente mientras `urgente` y hoy (en `America/La_Paz`) no supere `fecha_limite`; `dias_restantes` = `fecha_limite` − hoy (0 es «hoy es el último día»). La solicitud trae `urgencia {activa, fecha_limite, dias_restantes, vencida, motivo}`.
