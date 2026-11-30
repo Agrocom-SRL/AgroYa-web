@@ -4,13 +4,16 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 
 /**
  * Los terrenos del cliente de la cuenta (`GET/POST/PUT /terrenos`,
  * especificación §10.1): se registran una vez y se reutilizan en cada
  * solicitud. Todo parte de `cliente_id` (invariante 5): un id ajeno responde
- * como si no existiera.
+ * como si no existiera. Registrar es idempotente por `uuid_cliente`
+ * (invariante 1) cuando la app lo envía: un reintento devuelve el terreno ya
+ * creado y nunca uno segundo.
  */
 final class GestionarTerrenos
 {
@@ -38,12 +41,49 @@ final class GestionarTerrenos
         return $terreno;
     }
 
-    /** @param  array<string, mixed>  $datos */
+    /**
+     * @param  array<string, mixed>  $datos
+     *
+     * @throws SolicitudInvalida
+     */
     public function crear(int $usuarioId, array $datos): Terreno
     {
-        $cliente = $this->clientes->activo($usuarioId);
+        return $this->registrar($usuarioId, $datos)[0];
+    }
 
-        return Terreno::query()->create([...$datos, 'cliente_id' => $cliente->id])->refresh();
+    /**
+     * @param  array<string, mixed>  $datos
+     * @return array{0: Terreno, 1: bool} el terreno y si se creó ahora (`false` = reintento con el mismo `uuid_cliente`).
+     *
+     * @throws SolicitudInvalida
+     */
+    public function registrar(int $usuarioId, array $datos): array
+    {
+        $cliente = $this->clientes->activo($usuarioId);
+        $uuid = isset($datos['uuid_cliente']) && $datos['uuid_cliente'] !== '' ? (string) $datos['uuid_cliente'] : null;
+        unset($datos['uuid_cliente']);
+
+        if ($uuid !== null) {
+            $existente = $this->porUuid($uuid);
+            if ($existente !== null) {
+                return [$this->deLaCuenta($existente, $cliente->id), false];
+            }
+            $datos['uuid_cliente'] = $uuid;
+        }
+
+        try {
+            $terreno = Terreno::query()->create([...$datos, 'cliente_id' => $cliente->id]);
+        } catch (QueryException $excepcion) {
+            // Dos reintentos en paralelo: gana el primero y el segundo recibe esa misma fila.
+            $ganador = $uuid === null ? null : $this->porUuid($uuid);
+            if ($ganador === null) {
+                throw $excepcion;
+            }
+
+            return [$this->deLaCuenta($ganador, $cliente->id), false];
+        }
+
+        return [$terreno->refresh()->load('fotos'), true];
     }
 
     /** @param  array<string, mixed>  $datos */
@@ -51,6 +91,8 @@ final class GestionarTerrenos
     {
         $this->clientes->activo($usuarioId);
         $terreno = $this->obtener($usuarioId, $terrenoId);
+        // El uuid nace con el registro y no se cambia.
+        unset($datos['uuid_cliente']);
 
         // Cambiar o quitar el departamento sin elegir provincia suelta la provincia anterior:
         // pertenecía a otro departamento y dejarla dejaría la ubicación incoherente.
@@ -63,5 +105,21 @@ final class GestionarTerrenos
         $terreno->fill($datos)->save();
 
         return $terreno->refresh();
+    }
+
+    /** Incluye los dados de baja: su uuid ya se usó y un reintento no crea otro. */
+    private function porUuid(string $uuid): ?Terreno
+    {
+        return Terreno::withTrashed()->with('fotos')->where('uuid_cliente', $uuid)->first();
+    }
+
+    /** Un `uuid_cliente` de otro cliente no revela ese terreno; uno dado de baja tampoco vuelve. */
+    private function deLaCuenta(Terreno $terreno, int $clienteId): Terreno
+    {
+        if ($terreno->cliente_id !== $clienteId || $terreno->trashed()) {
+            throw SolicitudInvalida::uuidDeTerrenoEnUso();
+        }
+
+        return $terreno;
     }
 }

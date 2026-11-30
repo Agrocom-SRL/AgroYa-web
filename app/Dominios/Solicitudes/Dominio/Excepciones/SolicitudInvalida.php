@@ -49,6 +49,12 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.uuid_en_uso'), false, 'uuid_cliente');
     }
 
+    /** Un `uuid_cliente` de terreno que ya usó OTRO cliente: no se revela ese terreno. */
+    public static function uuidDeTerrenoEnUso(): self
+    {
+        return new self(Texto::de('solicitudes.errores.uuid_de_terreno_en_uso'), false, 'uuid_cliente');
+    }
+
     public static function hectareasExcedenTerreno(string $solicitadas, string $disponibles): self
     {
         return new self(Texto::de('solicitudes.errores.hectareas_exceden_terreno', [
@@ -65,6 +71,27 @@ final class SolicitudInvalida extends RuntimeException
     public static function ventanaFueraDeRango(int $maximoDias): self
     {
         return new self(Texto::de('solicitudes.errores.ventana_fuera_de_rango', ['dias' => $maximoDias]), false, 'ventana_hasta');
+    }
+
+    /** `urgente` sin `fecha_limite` (`negociacion-contrato.md` §3.10). */
+    public static function fechaLimiteRequerida(): self
+    {
+        return new self(Texto::de('solicitudes.errores.fecha_limite_requerida'), false, 'fecha_limite');
+    }
+
+    public static function fechaLimitePasada(): self
+    {
+        return new self(Texto::de('solicitudes.errores.fecha_limite_pasada'), false, 'fecha_limite');
+    }
+
+    public static function fechaLimiteFueraDeRango(int $maximoDias): self
+    {
+        return new self(Texto::de('solicitudes.errores.fecha_limite_fuera_de_rango', ['dias' => $maximoDias]), false, 'fecha_limite');
+    }
+
+    public static function ventanaPosteriorAFechaLimite(): self
+    {
+        return new self(Texto::de('solicitudes.errores.ventana_posterior_a_fecha_limite'), false, 'ventana_hasta');
     }
 
     /** El terreno de la solicitud no tiene departamento: no se puede publicar sin ubicación (ADR 0045). */
