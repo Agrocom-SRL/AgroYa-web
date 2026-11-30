@@ -687,6 +687,7 @@ return [
             'rcl_mensajes' => 'Mensajes de reclamo',
             'rcl_reclamos' => 'Reclamos',
             'rcl_resoluciones' => 'Resoluciones de reclamo',
+            'sec_aceptaciones' => 'Aceptaciones de términos y privacidad',
             'sec_codigos_verificacion' => 'Códigos de verificación',
             'sec_datos_empresa' => 'Datos de la empresa',
             'sec_eliminaciones' => 'Eliminaciones',
@@ -753,6 +754,13 @@ return [
         'usuario_rol_invalido' => 'Uno de los roles seleccionados no es válido.',
         'perfil_password_actual_requerida' => 'Ingresa tu contraseña actual para poder cambiarla.',
         'perfil_password_confirmacion' => 'La confirmación no coincide con la contraseña nueva.',
+    ],
+
+    // Aceptación de los documentos legales y mayoría de edad en el autorregistro (ADR 0046, punto 31).
+    'legal' => [
+        'version_desactualizada' => 'Los términos o la política de privacidad cambiaron. Vuelve a leerlos y acéptalos para crear tu cuenta.',
+        'mayoria_requerida' => 'Para usar la app debes ser mayor de 18 años.',
+        'correo_requerido' => 'Escribe un correo de respaldo: ahí te llegará el código si olvidas tu contraseña.',
     ],
 
     // Códigos de un solo uso (ADR 0046, puntos 27 a 30).

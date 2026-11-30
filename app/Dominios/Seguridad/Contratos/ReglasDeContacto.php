@@ -49,6 +49,40 @@ final class ReglasDeContacto
         return Rule::unique('sec_user', 'email')->where('tipo_cuenta', $tipo->value)->whereNull('deleted_at');
     }
 
+    /**
+     * Lo que el AUTORREGISTRO desde la app suma a las reglas del alta (ADR 0046, puntos 24 y 31; `tiendas-y-privacidad.md`
+     * 1.8): el correo de respaldo es obligatorio (es adonde llega el código para recuperar el acceso o cambiar el
+     * teléfono), la persona declara ser mayor de 18 años y acepta la versión de los términos y la de la privacidad que
+     * la app le mostró. Que esas versiones sean las vigentes lo decide {@see AceptacionesLegales::exigirVigentes()}.
+     * Las altas de la oficina y del encargado de una empresa no usan estas reglas.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function reglasDeAutorregistro(TipoCuenta $tipo): array
+    {
+        return [
+            'email' => ['required', 'email:rfc', 'max:150', self::correoUnico($tipo)],
+            'mayor_de_edad' => ['required', 'accepted'],
+            'acepta_terminos_version' => ['required', 'string', 'max:20'],
+            'acepta_privacidad_version' => ['required', 'string', 'max:20'],
+            'uuid_dispositivo' => ['nullable', 'uuid'],
+        ];
+    }
+
+    /**
+     * Mensajes propios de {@see self::reglasDeAutorregistro()}: dicen para qué sirve cada dato.
+     *
+     * @return array<string, string>
+     */
+    public static function mensajesDeAutorregistro(): array
+    {
+        return [
+            'email.required' => __('seguridad.legal.correo_requerido'),
+            'mayor_de_edad.required' => __('seguridad.legal.mayoria_requerida'),
+            'mayor_de_edad.accepted' => __('seguridad.legal.mayoria_requerida'),
+        ];
+    }
+
     /** @return list<string> `ci`, `pasaporte`, `licencia_conducir`. */
     public static function tiposDeDocumento(): array
     {

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
@@ -28,7 +29,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'crea_sec_eliminaciones',
-        'create_sec_user_table',
+        'create_sec_user_table', ...Autorregistro::MIGRACIONES,
         'agrega_foto_perfil_a_sec_user',
         'agrega_tipo_cuenta_a_sec_user',
         'crea_sec_personas_y_telefono_de_cuenta',
@@ -53,7 +54,7 @@ beforeEach(function () {
         'retira_zonas',
     ]);
 
-    foreach (['sec_token_dispositivo', 'prv_pilotos', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_token_dispositivo', 'prv_pilotos', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -65,7 +66,7 @@ beforeEach(function () {
 /** @param  array<string, mixed>  $cambios */
 function clienteSimple(string $username, string $telefono, array $cambios = []): array
 {
-    return ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono, ...$cambios];
+    return [...Autorregistro::campos("{$username}@correo.test"), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono, ...$cambios];
 }
 
 /** @param  array<string, mixed>  $cambios */
@@ -75,6 +76,7 @@ function proveedorSimple(string $username, string $telefono, array $cambios = []
     $secuencia++;
 
     return [
+        ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
         'razon_social' => 'Luis Antelo', 'documento_fiscal' => "NIT{$secuencia}", 'nombres' => 'Luis', 'apellidos' => 'Antelo',
         'documento_identidad' => "DOC{$secuencia}", 'fecha_nacimiento' => '1985-03-02',

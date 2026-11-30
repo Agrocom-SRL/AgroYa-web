@@ -10,6 +10,7 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
@@ -83,6 +84,9 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+
+        // Aceptación de términos y privacidad y declaración de mayoría de edad del autorregistro (ADR 0046, punto 31).
+        $this->app->bind(AceptacionesLegales::class, AceptacionesLegalesEloquent::class);
 
         // Códigos de un solo uso (ADR 0046, punto 29): el dominio pide `EnviadorDeCodigo`; el correo sale por `Notification` y
         // WhatsApp y SMS por el adaptador de `config/verificacion.php`.

@@ -1,0 +1,30 @@
+{
+    "operationId": "verVersionesLegales",
+    "descripcion": "Versiones vigentes de los términos y la privacidad, con sus páginas, la edad mínima y el contacto; sin token, de solo lectura.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/legal/vigentes",
+        "autenticada": false
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "terminos": {
+                "version": "2026-2",
+                "vigente_desde": "2026-11-27",
+                "url": "http://localhost/terminos"
+            },
+            "privacidad": {
+                "version": "2026-2",
+                "vigente_desde": "2026-11-27",
+                "url": "http://localhost/privacidad"
+            },
+            "edad_minima": 18,
+            "contacto": {
+                "correo": null,
+                "telefono": null,
+                "whatsapp": null
+            }
+        }
+    }
+}

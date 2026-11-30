@@ -18,9 +18,9 @@
             "foto": {
                 "id": 1,
                 "descripcion": "Borde norte con maleza alta",
-                "url": "/api/terrenos/fotos/1/archivo?expires=1796058041&signature=65113af07cdd4d2be4578b76ffa6caeda7d368c12d9230386345315da333f01d",
-                "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796058041&variante=miniatura&signature=ea94321270963c1d4c93e8d8c8044fc647254733f47289d4e5d66db0119cf96b",
-                "url_media": "/api/terrenos/fotos/1/archivo?expires=1796058041&variante=media&signature=c7ca64653e23a6797c21fa4f40e065854cc04f3cf40ed3726b25903b0dc59555"
+                "url": "/api/terrenos/fotos/1/archivo?expires=1796072460&signature=fb8b5040912ed96257812feb0b944537f0054c7e6869f6476fa38d3cde21e7b6",
+                "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796072460&variante=miniatura&signature=ad1e353bdd524612e1264b2913d8fbb8cfcde8c0eafd7513ed5438e3c90f843d",
+                "url_media": "/api/terrenos/fotos/1/archivo?expires=1796072460&variante=media&signature=8a79d1c1875820edbd4a591dcc88b1fc765593f4fd1e22221f979fdc70da1a71"
             }
         }
     }

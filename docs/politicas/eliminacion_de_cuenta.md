@@ -44,6 +44,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Selfie y documento de identidad | Se conservan aislados y se destruyen: a los **90 días** si no tuviste antecedentes; a los **12 meses** si los tuviste |
 | Registro mínimo antifraude | Un código derivado de tu documento con una clave del servidor, el motivo y la fecha; sin imágenes ni nombre. Dura 12 meses sin antecedentes y 36 con ellos |
 | Bitácora de auditoría | Se conserva quién hizo qué y cuándo; los valores con datos personales se redactan |
+| Aceptación de términos y privacidad, y declaración de mayoría de edad | Se conservan como prueba de lo aceptado: la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, y la fecha de la declaración de mayoría de edad. Duran 36 meses (`retencion.aceptaciones_meses`) |
 | Respaldos | Rotan en 30 días |
 
 **Antecedentes** son: una suspensión, un rechazo por fraude o falsedad documental, una incidencia grave o de emergencia con tu responsabilidad, un reclamo resuelto con tu responsabilidad, o una baja administrativa. Solo para ellos la retención es de 12 meses. Lo conservado no se usa para otro fin, no se vende ni se comparte, y lo ve solo quien tiene permiso, dejando constancia de cada acceso.
