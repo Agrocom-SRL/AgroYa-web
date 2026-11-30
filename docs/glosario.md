@@ -83,7 +83,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Ubicación del piloto** | Última posición de la app del piloto durante la ejecución; se elimina al finalizar | ADR 0040 |
 | **Preferencias de notificación** | Categorías de aviso que cada cuenta activa o desactiva; para las nuevas solicitudes, los filtros del proveedor (hectáreas mínimas, tipos de aplicación que no quiere y solicitudes urgentes; los departamentos donde trabaja son su alcance, no un filtro de aviso) | ADR 0041, 0045 |
 | **Evidencia** | Foto comprimida (menos de 300 KB) que respalda un avance, una incidencia o un reclamo | especificación §4.6 |
-| **Calificación** | Valoración de 1 a 5 estrellas con etiquetas que el cliente da a un proveedor; el proveedor la ve y un administrador la modera | ADR 0031 |
+| **Calificación** | Valoración de 1 a 5 estrellas con etiquetas y comentario opcional que el cliente da a un proveedor (que la ve) o el proveedor da al cliente (que la ve como reseña); un administrador la modera | ADR 0031, 0051 |
 | **Moderación** | Ocultamiento con motivo y autor de una calificación que incumple la política | `politicas/calificacion.md` |
 | **Reclamo** | Queja sobre un servicio ya prestado que abre un cliente o un proveedor y atiende un administrador, con evidencia y un monto ajustado | ADR 0033 |
 | **Incidencia** | Evento anómalo (deriva, caída, lesión, derrame, conflicto) reportado durante o tras un servicio | `politicas/seguridad.md` |

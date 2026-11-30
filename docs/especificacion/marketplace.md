@@ -43,7 +43,7 @@ Hay tres tipos de cuenta (ADR 0046). La **cuenta de panel** es del personal de A
 7. Cuando una parte acepta la oferta vigente de la otra, la oferta se **adjudica**: la solicitud queda `adjudicada` con su precio acordado, las demás negociaciones se cierran y se abren los datos de contacto y el chat entre las dos partes.
 8. Las partes acuerdan en persona cómo trabajan. El piloto marca **en ejecución**, sube fotos y marca su avance (porcentaje u hectáreas). El cliente ve las fotos, el avance, la última ubicación de la app del piloto y conversa con él por mensajes (ADR 0040).
 9. El piloto **finaliza** con las hectáreas ejecutadas. El sistema calcula el **precio final** (hectáreas ejecutadas por precio acordado) y se muestra a ambos como el monto a pagar. La solicitud queda `finalizada`. El cliente, que es quien paga, tiene la última palabra: confirma el precio final o abre un reclamo.
-10. El cliente califica al proveedor y la solicitud queda `calificada`; el proveedor califica al cliente en privado. Cualquiera puede abrir un reclamo dentro de su plazo.
+10. El cliente califica al proveedor y la solicitud queda `calificada`; el proveedor califica al cliente, que ve esa reseña con el nombre visible del autor (ADR 0051). Cualquiera puede abrir un reclamo dentro de su plazo.
 
 ## 4. Modelo de datos
 
@@ -128,7 +128,7 @@ Las tablas de ejecución que el piloto escribe en el lote llevan `uuid_cliente`,
 
 ### 4.7 Calificaciones
 
-**`cal_calificaciones`**: `id`, `uuid_cliente`, `solicitud_id`, `autor_usuario_id`, `autor_rol` (`cliente` | `proveedor`), `sujeto_tipo` (`proveedor` | `piloto` | `cliente`), `sujeto_id`, `estrellas` (entero 1 a 5), `etiquetas` (lista de un catálogo cerrado), `comentario`, `estado` (`visible` | `en_moderacion` | `oculta`), `moderada_por`, `motivo_moderacion`. Única por `(solicitud_id, autor_rol, sujeto_tipo, sujeto_id)`. La escribe un solo actor y nunca se edita: moderar cambia `estado`, no el contenido.
+**`cal_calificaciones`**: `id`, `uuid_cliente`, `solicitud_id`, `autor_usuario_id`, `autor_rol` (`cliente` | `proveedor`), `sujeto_tipo` (`proveedor` | `piloto` | `cliente`), `sujeto_id`, `estrellas` (entero 1 a 5), `etiquetas` (lista de un catálogo cerrado), `comentario`, `estado` (`visible` | `en_moderacion` | `oculta`), `moderada_por`, `motivo_moderacion`. Única por `(solicitud_id, autor_rol, sujeto_tipo, sujeto_id)`. La escribe un solo actor y nunca se edita: moderar cambia `estado`, no el contenido. El sujeto ve las que recibe, salvo las `oculta`: el proveedor las del cliente y el cliente las del proveedor, con solo el nombre visible del autor (ADR 0051).
 
 ### 4.8 Reclamos
 
@@ -265,7 +265,7 @@ El precio por hectárea se negocia y queda congelado al adjudicar. El precio fin
 
 ### 8.3 Calificación y reclamos
 
-El cliente califica al proveedor y al piloto de 1 a 5 estrellas con etiquetas; el proveedor califica al cliente en privado y el administrador modera. Motivos de reclamo: cobertura incompleta, mala aplicación, daño a cultivos o terceros, producto distinto al pactado, no se presentó el equipo, hectáreas ejecutadas discutidas, precio final discutido, cobro pendiente, acceso negado. Ver `calificacion.md` y `reclamos.md`.
+El cliente califica al proveedor y al piloto de 1 a 5 estrellas con etiquetas; el proveedor califica al cliente, que ve esas reseñas con el nombre visible del autor (ADR 0051), y el administrador modera. Motivos de reclamo: cobertura incompleta, mala aplicación, daño a cultivos o terceros, producto distinto al pactado, no se presentó el equipo, hectáreas ejecutadas discutidas, precio final discutido, cobro pendiente, acceso negado. Ver `calificacion.md` y `reclamos.md`.
 
 ## 9. Seguridad y confianza
 
@@ -324,7 +324,7 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `GET /catalogos/ubicaciones` | Departamentos y provincias de Bolivia para ubicar el terreno (sin token) |
 | `GET /catalogos/urgencia` | Tope de días de la fecha límite, umbral de sugerencia y motivos de urgencia (sin token) |
 | `GET /catalogos/productos` | Productos por tipo de insumo, tope de aplicaciones y valores de la limpieza del terreno (sin token) |
-| `GET /clientes/mi/calificaciones` | Cómo lo califican los proveedores: promedio, conteo y reparto por estrellas (de 5 a 1), sin autor, comentario ni fecha de ninguna (son privadas, ADR 0031) |
+| `GET /clientes/mi/calificaciones` | Cómo lo califican los proveedores: promedio, conteo y reparto por estrellas (de 5 a 1), y sus reseñas paginadas de a 20, las más recientes primero (`resenas`: autor con solo su nombre visible, estrellas, etiquetas, comentario y fecha; sin las ocultas por moderación, ADR 0051) |
 | `GET /solicitudes/{id}/pago-confirmado` | Si el proveedor informó que recibió el pago |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
 | `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`, con `contacto_id` opcional) y edita el borrador |
@@ -368,7 +368,7 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `GET /proveedores/mi`, `GET /proveedores/drones` | El titular gestiona su proveedor y sus drones (`siguiente_paso` guía el registro: documentos, dron, fotos del dron, revisión); el piloto los ve en solo lectura (el proveedor al que pertenece y los drones de sus equipos) |
 | `GET/PUT /notificaciones/preferencias`, `POST/DELETE /dispositivos` | Preferencias de aviso, filtros de aviso del proveedor y token de push |
 | `GET /reputacion`, `GET /calificaciones/recibidas`, `POST /calificaciones/{id}/reportar` | Reputación y calificaciones recibidas |
-| `GET/POST /solicitudes/{id}/calificar-cliente` | Califica al cliente en privado (7 días) |
+| `GET/POST /solicitudes/{id}/calificar-cliente` | Califica al cliente (7 días); el cliente la ve como reseña (ADR 0051) |
 | Rutas de reclamo e incidencias | Las mismas del cliente; el lado lo decide el tipo de la cuenta |
 
 ### 10.3 Sincronización del lote (piloto)

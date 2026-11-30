@@ -1,13 +1,15 @@
 # Política de calificación
 
-**Agrocom SRL · Vigente** · Decisión: ADR 0031 · Especificación: `docs/especificacion/marketplace.md` §4.7, §8.3
+**Agrocom SRL · Vigente** · Decisión: ADR 0031 y ADR 0051 · Especificación: `docs/especificacion/marketplace.md` §4.7, §8.3
 
 ## Quién califica a quién
 
 - El **cliente** califica al proveedor y al piloto al terminar un servicio `finalizada`, durante 7 días; al hacerlo, la solicitud pasa a `calificada`.
-- El **proveedor** califica al cliente en privado. Esa calificación no se publica; sirve para moderación y soporte.
-- El **cliente** ve solo cifras de cómo lo califican: su promedio, el conteo y cuántas calificaciones tiene de cada cantidad de estrellas. No ve quién lo calificó, ni el comentario, ni las etiquetas, ni la fecha de ninguna.
+- El **proveedor** califica al cliente al terminar el servicio, durante el mismo plazo de 7 días.
+- El **cliente** ve cómo lo califican: su promedio, el conteo, cuántas calificaciones tiene de cada cantidad de estrellas y cada reseña que recibe, con su puntaje, sus etiquetas, su comentario, su fecha y el nombre visible de quien la escribió (el piloto o, si la escribió el titular, el proveedor). Ya conoce a esa parte: solo se califica un servicio adjudicado y completado.
+- De quien escribió la reseña, el cliente ve solo el nombre: nunca su teléfono, su correo ni su documento.
 - El proveedor ve las calificaciones que recibe; el administrador modera.
+- Ninguna parte ve las calificaciones de otros clientes ni de otros proveedores, salvo el promedio, los servicios y la tasa de cancelación del proveedor en cada oferta.
 
 ## Contenido
 
@@ -17,7 +19,7 @@
 
 ## Moderación
 
-El administrador oculta, con motivo y autor, calificaciones con insultos o datos personales, calificaciones por factores ajenos al proveedor (clima o demora del cliente), represalias tras un reclamo y calificaciones de cuentas sin servicio real. Ocultar no borra: la calificación conserva el registro y deja de contar para el promedio.
+El administrador oculta, con motivo y autor, calificaciones con insultos o datos personales, calificaciones por factores ajenos al proveedor (clima o demora del cliente), represalias tras un reclamo y calificaciones de cuentas sin servicio real. Ocultar no borra: la calificación conserva el registro, deja de contar para el promedio y deja de verse en la app de quien la recibió. Moderar se aplica igual a las que escribe el cliente y a las que escribe el proveedor.
 
 ## Promedio y umbrales
 
