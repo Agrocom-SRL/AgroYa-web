@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
+use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
@@ -52,7 +53,7 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_user_table', ...Autorregistro::MIGRACIONES,
         'agrega_foto_perfil_a_sec_user',
         'agrega_tipo_cuenta_a_sec_user',
         'crea_sec_personas_y_telefono_de_cuenta',
@@ -80,7 +81,7 @@ beforeEach(function () {
         'crea_sec_eliminaciones',
     ]);
 
-    foreach (['sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -92,7 +93,7 @@ beforeEach(function () {
 /** @param  array<string, mixed>  $cambios */
 function registrarCliente(string $username = 'luis.antelo', string $telefono = '70012345', string $password = 'abcd', array $cambios = []): void
 {
-    test()->postJson('/api/clientes/registro', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => $password, 'telefono' => $telefono, 'email' => "{$username}@correo.test", ...$cambios])->assertCreated();
+    test()->postJson('/api/clientes/registro', [...Autorregistro::campos("{$username}@correo.test"), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => $password, 'telefono' => $telefono, ...$cambios])->assertCreated();
 }
 
 function entrarComo(string $username, string $password, string $uuid = UUID_UNO): string
@@ -114,7 +115,7 @@ it('acepta una contraseña de 4 caracteres sin mayúsculas, números ni símbolo
     registrarCliente('luis.uno', '70012345', 'abcd');
     entrarComo('luis.uno', 'abcd');
 
-    $this->postJson('/api/clientes/registro', ['tipo' => 'persona', 'nombre' => 'Ana', 'username' => 'ana.dos', 'password' => 'abc', 'telefono' => '70099999'])
+    $this->postJson('/api/clientes/registro', [...Autorregistro::campos('ana.dos@correo.test'), 'tipo' => 'persona', 'nombre' => 'Ana', 'username' => 'ana.dos', 'password' => 'abc', 'telefono' => '70099999'])
         ->assertStatus(422)->assertJsonValidationErrors(['password']);
 });
 

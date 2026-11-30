@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
@@ -80,7 +81,7 @@ beforeEach(function () {
     config(['verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.whatsapp.adaptador' => WhatsappDePruebaEliminacion::class]);
 
     Esquema::migrar([
-        'create_plt_bitacoras_table', 'create_sec_user_table', 'agrega_foto_perfil_a_sec_user', 'agrega_tipo_cuenta_a_sec_user',
+        'create_plt_bitacoras_table', 'create_sec_user_table', ...Autorregistro::MIGRACIONES, 'agrega_foto_perfil_a_sec_user', 'agrega_tipo_cuenta_a_sec_user',
         'crea_sec_personas_y_telefono_de_cuenta', 'create_sec_role_table', 'create_sec_permission_table', 'create_sec_role_permission_table',
         'create_sec_user_role_table', 'create_sec_token_dispositivo_table', 'create_sol_zonas_table', 'create_sol_clientes_table',
         'create_sol_terrenos_table', 'create_sol_solicitudes_servicio_table', 'agrega_reputacion_a_sol_clientes',
@@ -90,7 +91,7 @@ beforeEach(function () {
         'crea_sec_codigos_verificacion', 'crea_sec_eliminaciones',
     ]);
 
-    foreach (['sec_eliminaciones', 'sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_eliminaciones', 'sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -100,7 +101,7 @@ beforeEach(function () {
     app()->bind(EliminarMiCuenta::class, fn ($app) => new EliminarMiCuenta($app->make(CodigosDeVerificacion::class), $app->make(RevocarTokensDeCuenta::class), $app->make(MaquinaEstadosEliminacion::class), [new ParticipanteDePrueba]));
     app()->bind(EjecutarEliminacionesDeCuenta::class, fn ($app) => new EjecutarEliminacionesDeCuenta([new ParticipanteDePrueba], $app->make(AnonimizarCuentaDeSeguridad::class), $app->make(MaquinaEstadosEliminacion::class)));
 
-    test()->postJson('/api/clientes/registro', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '70012345', 'email' => 'luis@correo.test'])->assertCreated();
+    test()->postJson('/api/clientes/registro', [...Autorregistro::campos('luis@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
 });
 
 function entrarParaEliminar(string $password = 'abcd'): string
@@ -214,7 +215,7 @@ it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono 
         ->and(in_array("anonimizar:{$id}", ParticipanteDePrueba::$llamadas, true))->toBeTrue();
 
     $this->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertStatus(422);
-    $this->postJson('/api/clientes/registro', ['tipo' => 'persona', 'nombre' => 'Luis Otra Vez', 'username' => 'luis.nuevo', 'password' => 'abcd', 'telefono' => '70012345', 'email' => 'luis@correo.test'])->assertCreated();
+    $this->postJson('/api/clientes/registro', [...Autorregistro::campos('luis@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Otra Vez', 'username' => 'luis.nuevo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
 
     ParticipanteDePrueba::$llamadas = [];
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
