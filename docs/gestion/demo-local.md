@@ -39,7 +39,7 @@ Contraseña de todos: `0000`. El login es por `username` y pide `uuid_dispositiv
 
 | Usuario | Rol | Qué muestra |
 |---|---|---|
-| `agro.sanrafael` | cliente | Una solicitud con cuatro ofertas y contraofertas en curso, una en ejecución con fotos y ubicación, una calificada, una reabierta y un borrador. |
+| `agro.sanrafael` | cliente | Una solicitud con cuatro ofertas y contraofertas en curso, una en ejecución con fotos y ubicación, una calificada, una rescindida por el proveedor y un borrador. |
 | `luis.antelo` | cliente | Solicitudes abiertas en la Chiquitania, una con una oferta rechazada, una adjudicada con chat, una finalizada sin calificar y una cancelada. |
 | `coop.valle.grande` | cliente | Abiertas en valles y en la Chiquitania, una adjudicada con chat, una en ejecución, una en reclamo y una abierta sin trato desde hace nueve días. |
 | `rodrigo.suarez` | piloto (Agrocom) | El mapa de abiertas, su negociación por 100 ha y su servicio en ejecución. |

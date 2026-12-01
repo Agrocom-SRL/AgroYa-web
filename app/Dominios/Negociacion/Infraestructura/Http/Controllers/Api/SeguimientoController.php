@@ -313,18 +313,17 @@ final class SeguimientoController
     #[OA\Post(
         path: '/api/solicitudes/{id}/cancelar-proveedor',
         operationId: 'cancelarComoProveedor',
-        description: 'El proveedor adjudicado devuelve la solicitud al mercado (vuelve a `abierta`) con motivo obligatorio. Libera al proveedor y al equipo, queda registrado en su tasa de cancelación y no puede volver a ofertar en esa solicitud. Sin penalidad en dinero.',
+        description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.',
         summary: 'Cancelar un servicio adjudicado (proveedor)',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['motivo'], properties: [new OA\Property(property: 'motivo', type: 'string', example: 'El dron quedó en mantenimiento.')], type: 'object')),
         tags: ['Seguimiento'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
-            new OA\Response(response: 204, description: 'Solicitud devuelta al mercado.'),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de proveedor.'),
             new OA\Response(response: 404, description: 'La solicitud no es del proveedor de la cuenta.'),
-            new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 409, description: 'La solicitud está adjudicada o en ejecución (`usar_rescindir`: se rescinde) o ya no está en un estado que lo admita (`estado_invalido`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Falta el motivo.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]

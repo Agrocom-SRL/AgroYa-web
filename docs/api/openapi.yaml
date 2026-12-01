@@ -2838,7 +2838,7 @@ paths:
       tags:
         - Seguimiento
       summary: 'Cancelar un servicio adjudicado (proveedor)'
-      description: 'El proveedor adjudicado devuelve la solicitud al mercado (vuelve a `abierta`) con motivo obligatorio. Libera al proveedor y al equipo, queda registrado en su tasa de cancelación y no puede volver a ofertar en esa solicitud. Sin penalidad en dinero.'
+      description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.'
       operationId: cancelarComoProveedor
       parameters:
         -
@@ -2860,8 +2860,6 @@ paths:
                   example: 'El dron quedó en mantenimiento.'
               type: object
       responses:
-        204:
-          description: 'Solicitud devuelta al mercado.'
         401:
           description: 'Token ausente o revocado.'
         403:
@@ -2869,7 +2867,7 @@ paths:
         404:
           description: 'La solicitud no es del proveedor de la cuenta.'
         409:
-          description: 'La solicitud ya no está `adjudicada`.'
+          description: 'La solicitud está adjudicada o en ejecución (`usar_rescindir`: se rescinde) o ya no está en un estado que lo admita (`estado_invalido`).'
           content:
             application/json:
               schema:
@@ -6118,7 +6116,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Cancelar una solicitud'
-      description: 'Cancela una solicitud propia con motivo. Es gratuita y sin penalidad en dinero; si ya estaba adjudicada, queda registrada en la tasa de cancelación del cliente y el proveedor queda libre. Una solicitud en ejecución o finalizada no se cancela por este camino: si hay desacuerdo, se abre un reclamo.'
+      description: 'Cancela una solicitud propia con motivo, solo antes de adjudicar (`borrador`, `abierta` o `con_ofertas`). Es gratuita y sin penalidad. Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.'
       operationId: cancelarSolicitud
       parameters:
         -
@@ -6157,6 +6155,12 @@ paths:
           description: 'El rol del token no es de cliente.'
         404:
           description: 'No existe o es de otro cliente.'
+        409:
+          description: 'La solicitud ya está adjudicada o en ejecución (`codigo`: `usar_rescindir`): se rescinde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
         422:
           description: 'Falta el motivo o la solicitud ya no admite cancelación.'
           content:

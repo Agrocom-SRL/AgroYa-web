@@ -1,0 +1,19 @@
+{
+    "operationId": "cancelarComoProveedor",
+    "descripcion": "Adjudicada, el proveedor ya no devuelve la solicitud: responde 409 con `usar_rescindir`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/21/cancelar-proveedor",
+        "autenticada": true,
+        "cuerpo": {
+            "motivo": "El dron quedó en mantenimiento."
+        }
+    },
+    "respuesta": {
+        "estado": 409,
+        "cuerpo": {
+            "message": "Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».",
+            "codigo": "usar_rescindir"
+        }
+    }
+}

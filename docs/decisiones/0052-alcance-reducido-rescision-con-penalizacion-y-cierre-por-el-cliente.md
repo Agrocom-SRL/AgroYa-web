@@ -13,7 +13,8 @@ La app conecta al cliente con el proveedor, acuerda el precio por hectárea y re
 3. **Penalización.** Es un registro propio de quien rescinde (`cal_penalizaciones`, única por solicitud y parte), no una fila de `cal_calificaciones`: nunca dos roles editan la misma fila. Cuenta como una calificación de 1 estrella en el promedio de quien rescinde (el del proveedor, con el peso del proveedor y contando el servicio; el del cliente, como una estrella más de las que recibe), dentro de la misma ventana de 100. `GET /api/reputacion` y `GET /api/clientes/mi/calificaciones` informan `rescisiones`. No hay cobro, restricción de cuenta ni sanción automática: los umbrales existentes siguen generando alertas al panel y decide un administrador.
 4. **Cierre por el cliente.** `POST /api/solicitudes/{id}/finalizar` (sin cuerpo) lo pide solo el cliente, desde `adjudicada` o `en_ejecucion`. Pasa a `finalizada` con `monto_final` = hectáreas solicitadas × precio acordado (decimal exacto), `hectareas_ejecutadas` igual a las solicitadas y `porcentaje_avance` en 100, para que el monto siga siendo hectáreas ejecutadas por precio acordado. Abre el plazo de calificación como lo abre el cierre del piloto.
 5. **Calificar tras rescindir.** Una solicitud `cancelada` por rescisión se califica en los dos sentidos durante el mismo plazo de 7 días, contado desde `rescindida_en`. El proveedor califica sin depender de que el cliente haya calificado antes. Una cancelación común no se califica.
-6. `cancelar` (cliente) y `cancelar-proveedor` se mantienen sin cambios para antes de adjudicar; `cancelar` ya no admite una solicitud `en_ejecucion`, que solo se rescinde.
+6. **Después de adjudicar, la única salida es rescindir.** `POST /api/solicitudes/{id}/cancelar` (cliente) y `POST /api/solicitudes/{id}/cancelar-proveedor` rechazan una solicitud `adjudicada` o `en_ejecucion` con 409 `codigo: usar_rescindir` y un mensaje que dice que se usa «Rescindir contrato». Antes de adjudicar no cambian: el cliente cancela con motivo y el proveedor retira su oferta. Así no hay un camino sin penalización.
+7. **Eliminación de cuenta.** El `motivo` de la penalización y el motivo de la rescisión copiado en la solicitud y su historial se anonimizan al eliminar la cuenta de quien rescindió, como los demás textos libres de la persona (ADR 0047).
 
 ## Lo que se cuida
 
@@ -30,5 +31,5 @@ La app conecta al cliente con el proveedor, acuerda el precio por hectárea y re
 ## Consecuencias
 
 - Tabla `cal_penalizaciones`, columnas `rescindida_por`, `motivo_rescision` y `rescindida_en` en `sol_solicitudes_servicio`, y el tipo de aviso `solicitud_rescindida`.
-- Transiciones nuevas: `adjudicada` → `finalizada` y `en_ejecucion` → `cancelada` (esta solo por rescisión).
+- Transiciones nuevas: `adjudicada` → `finalizada` y `en_ejecucion` → `cancelada` (esta solo por rescisión). `adjudicada` → `cancelada` queda solo para rescisión y para soporte desde el panel.
 - Contrato de API y ejemplos actualizados; las políticas de cancelación y calificación describen la rescisión.

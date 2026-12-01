@@ -4,7 +4,6 @@ namespace Database\Seeders\Demo;
 
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoCliente;
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoProveedor;
-use App\Dominios\Negociacion\Aplicacion\CancelarComoProveedor;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
@@ -19,6 +18,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
 use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
 use App\Dominios\Solicitudes\Dominio\TipoInsumoSolicitud;
@@ -87,7 +87,7 @@ class NegociacionDemoSeeder extends Seeder
         private readonly Seguimiento $seguimiento,
         private readonly Mensajeria $mensajeria,
         private readonly UbicacionDelPiloto $ubicacion,
-        private readonly CancelarComoProveedor $cancelarComoProveedor,
+        private readonly RescindirSolicitud $rescindir,
         private readonly PreferenciasDeAviso $preferencias,
     ) {}
 
@@ -284,18 +284,18 @@ class NegociacionDemoSeeder extends Seeder
         }, ventana: [-6, -5]);
     }
 
-    /** Cancelada, reabierta y una abierta sin trato: sin penalidad en dinero. */
+    /** Cancelada, rescindida y una abierta sin trato. */
     private function cerradasSinServicio(): void
     {
         $this->solicitud('neg-cancelada', 'luis.antelo', 'La Esperanza', 50, '119', hace: 70, despues: function (int $id): void {
             $this->tras(60, fn () => $this->cancelar->porCliente($this->usuarios['luis.antelo'], $id, 'Cambió la fecha de siembra del lote.'));
         });
 
-        // Un proveedor devolvió el servicio después de adjudicado: la solicitud vuelve a estar abierta.
-        $this->solicitud('neg-reabierta', 'agro.sanrafael', 'Lote Norte', 40, '121', hace: 36, despues: function (int $id): void {
+        // Un proveedor rescindió el servicio después de adjudicado: queda cancelada y él recibe la penalización.
+        $this->solicitud('neg-rescindida', 'agro.sanrafael', 'Lote Norte', 40, '121', hace: 36, despues: function (int $id): void {
             $oferta = $this->tras(34, fn () => $this->negociar->ofertar($this->usuarios['carlos.mamani'], $id, ['uuid_cliente' => $this->uuid("{$id}:carlos-1"), 'tipo' => 'acepta_propuesta']))[0];
             $this->tras(30, fn () => $this->negociar->aceptar(Negociar::LADO_CLIENTE, $this->usuarios['agro.sanrafael'], $oferta->id));
-            $this->tras(12, fn () => $this->cancelarComoProveedor->ejecutar($this->usuarios['carlos.mamani'], $id, 'El dron entró a mantenimiento y no llego a la fecha.'));
+            $this->tras(12, fn () => $this->rescindir->ejecutar($this->usuarios['carlos.mamani'], $id, 'El dron entró a mantenimiento y no llego a la fecha.'));
         }, ventana: [12, 15]);
 
         // Sin trato: lleva nueve días abierta, nadie ofertó y no pidió fecha. No vence: sigue en el mercado hasta que se adjudique o el cliente la cancele.

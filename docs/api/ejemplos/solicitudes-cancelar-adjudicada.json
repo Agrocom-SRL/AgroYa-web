@@ -1,0 +1,19 @@
+{
+    "operationId": "cancelarSolicitud",
+    "descripcion": "Adjudicada, el cliente ya no cancela: responde 409 con `usar_rescindir` y se usa «Rescindir contrato».",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/21/cancelar",
+        "autenticada": true,
+        "cuerpo": {
+            "motivo": "Quiero cancelar sin penalización."
+        }
+    },
+    "respuesta": {
+        "estado": 409,
+        "cuerpo": {
+            "message": "Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».",
+            "codigo": "usar_rescindir"
+        }
+    }
+}

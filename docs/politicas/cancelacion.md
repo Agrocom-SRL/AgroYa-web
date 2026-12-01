@@ -13,14 +13,12 @@
 | Momento | Efecto |
 |---|---|
 | Antes de adjudicar (`borrador`, `abierta`, `con_ofertas`) | Ninguno; las ofertas vigentes se cierran |
-| Adjudicada y antes de iniciar | Motivo obligatorio; queda registrada en su tasa de cancelación; el piloto recibe el aviso |
-| En ejecución | No se cancela con motivo: se rescinde (ver «Rescisión») o el cliente finaliza el servicio; si hay desacuerdo, se abre un reclamo |
+| Adjudicada o en ejecución | No se cancela: la única salida es rescindir (ver «Rescisión»), o el cliente finaliza el servicio; si hay desacuerdo, se abre un reclamo. `POST /cancelar` responde 409 `usar_rescindir` |
 
 ## Cancelación del proveedor
 
-- Solo antes de iniciar. Motivo obligatorio.
-- La solicitud vuelve a `abierta`; el cliente recibe el aviso y las demás ofertas siguen cerradas. Ese proveedor no puede ofertar de nuevo en esa solicitud.
-- Queda registrada en su tasa de cancelación, visible al cliente en sus ofertas futuras y al administrador.
+- Antes de adjudicar, el proveedor retira su oferta.
+- Después de adjudicar, la única salida es rescindir: `POST /cancelar-proveedor` responde 409 `usar_rescindir` y la app muestra «Rescindir contrato».
 
 ## Rescisión (ADR 0052)
 
@@ -29,7 +27,7 @@
 - Quien rescinde recibe una **penalización**: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a sus `rescisiones`. Es un registro propio: no escribe en las calificaciones de la otra parte.
 - No hay cobro ni restricción automática; los umbrales de calificación siguen generando alertas y decide un administrador.
 - La contraparte puede calificar a quien rescindió durante 7 días desde la rescisión.
-- Antes de adjudicar se sigue cancelando sin penalización.
+- Antes de adjudicar el cliente cancela con motivo y sin penalización; después de adjudicar ni el cliente ni el proveedor pueden cancelar: solo rescindir. El mensaje de la API dice que se usa «Rescindir contrato».
 
 ## Sin registro para nadie
 

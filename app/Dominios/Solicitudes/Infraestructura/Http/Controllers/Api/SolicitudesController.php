@@ -283,8 +283,8 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/cancelar',
         operationId: 'cancelarSolicitud',
-        description: 'Cancela una solicitud propia con motivo. Es gratuita y sin penalidad en dinero; si ya estaba adjudicada, queda registrada en la tasa de cancelación del cliente y el proveedor queda libre. '
-            .'Una solicitud en ejecución o finalizada no se cancela por este camino: si hay desacuerdo, se abre un reclamo.',
+        description: 'Cancela una solicitud propia con motivo, solo antes de adjudicar (`borrador`, `abierta` o `con_ofertas`). Es gratuita y sin penalidad. '
+            .'Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.',
         summary: 'Cancelar una solicitud',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
@@ -298,6 +298,7 @@ final class SolicitudesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
+            new OA\Response(response: 409, description: 'La solicitud ya está adjudicada o en ejecución (`codigo`: `usar_rescindir`): se rescinde.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Falta el motivo o la solicitud ya no admite cancelación.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -307,6 +308,8 @@ final class SolicitudesController
 
         try {
             $solicitud = $this->cancelar->porCliente($this->usuarioId(), $id, (string) $request->validated('motivo'));
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
         } catch (SolicitudInvalida|TransicionSolicitudNoPermitida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }

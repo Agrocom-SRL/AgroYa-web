@@ -10,6 +10,7 @@ use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use Illuminate\Support\Carbon;
@@ -400,14 +401,14 @@ test('cancelar exige motivo, guarda quién y por qué, y anuncia el hecho', func
     Event::assertDispatched(SolicitudCancelada::class, fn (SolicitudCancelada $e): bool => $e->estadoPrevio === 'abierta' && $e->canceladaPor === 'cliente');
 });
 
-test('una solicitud en ejecución no se cancela por el camino del cliente', function () {
+test('una solicitud adjudicada o en ejecución no se cancela por el camino del cliente: se rescinde', function (string $estado) {
     [, $terreno] = clienteConTerreno(USUARIO_ANA);
     [$solicitud] = app(CrearSolicitud::class)->ejecutar(USUARIO_ANA, datosSolicitud($terreno));
-    DB::table('sol_solicitudes_servicio')->where('id', $solicitud->id)->update(['estado' => 'en_ejecucion']);
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud->id)->update(['estado' => $estado]);
 
     expect(fn () => app(CancelarSolicitud::class)->porCliente(USUARIO_ANA, $solicitud->id, 'Ya no la quiero'))
-        ->toThrow(TransicionSolicitudNoPermitida::class);
-});
+        ->toThrow(EstadoNoPermiteAccion::class);
+})->with(['adjudicada', 'en_ejecucion']);
 
 test('el detalle trae el historial de cada cambio de estado en orden', function () {
     [, $terreno] = clienteConTerreno(USUARIO_ANA);

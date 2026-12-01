@@ -18,13 +18,14 @@ use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Contratos\DatosServicio;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
-use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RescindirSolicitudRequest;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
@@ -298,12 +299,45 @@ test('la penalización se crea una sola vez por solicitud y parte', function () 
         ->and($promedios->porProveedor[7])->toBe(['promedio' => '1.00', 'conteo' => 1]);
 });
 
-test('el cliente no cancela con motivo un servicio en ejecución: se rescinde', function () {
+test('después de adjudicar el cliente no cancela: la única salida es rescindir', function (string $estado) {
     rcMundo();
-    $id = rcSolicitud('en_ejecucion');
+    $id = rcSolicitud($estado);
 
-    expect(fn () => app(CancelarSolicitud::class)->porCliente(RC_CLIENTE, $id, 'Quiero cancelar sin penalización'))->toThrow(TransicionSolicitudNoPermitida::class)
-        ->and(SolicitudServicio::query()->find($id)->estado->value)->toBe('en_ejecucion');
+    try {
+        app(CancelarSolicitud::class)->porCliente(RC_CLIENTE, $id, 'Quiero cancelar sin penalización');
+        $this->fail('debió rechazarse');
+    } catch (EstadoNoPermiteAccion $excepcion) {
+        expect($excepcion->codigo)->toBe('usar_rescindir')
+            ->and($excepcion->getMessage())->toContain('Rescindir contrato');
+    }
+
+    expect(SolicitudServicio::query()->find($id)->estado->value)->toBe($estado);
+})->with(['adjudicada', 'en_ejecucion']);
+
+test('antes de adjudicar el cliente sigue cancelando con motivo y sin penalización', function (string $estado) {
+    rcMundo();
+    Event::fake([SolicitudCancelada::class]);
+    $id = rcSolicitud($estado);
+
+    $solicitud = app(CancelarSolicitud::class)->porCliente(RC_CLIENTE, $id, 'Se adelantó la lluvia');
+
+    expect($solicitud->estado->value)->toBe('cancelada')
+        ->and($solicitud->rescindida_por)->toBeNull()
+        ->and(Penalizacion::query()->count())->toBe(0);
+})->with(['borrador', 'abierta', 'con_ofertas']);
+
+test('cancelar responde 409 usar_rescindir con el servicio adjudicado', function () {
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+    $peticion = Request::create('/x', 'POST', ['motivo' => 'Quiero cancelar']);
+    $cancelar = CancelarSolicitudRequest::createFrom($peticion);
+    $cancelar->setContainer(app());
+    $cancelar->setValidator(Validator::make(['motivo' => 'Quiero cancelar'], $cancelar->rules()));
+
+    $respuesta = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->cancelar($cancelar, $id);
+
+    expect($respuesta->getStatusCode())->toBe(409)
+        ->and(json_decode((string) $respuesta->getContent(), true)['codigo'])->toBe('usar_rescindir');
 });
 
 // --- Calificar tras una rescisión ------------------------------------------
