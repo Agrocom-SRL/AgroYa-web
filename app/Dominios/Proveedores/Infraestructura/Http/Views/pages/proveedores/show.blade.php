@@ -162,7 +162,7 @@
                                 @foreach ($pilotos as $piloto)
                                     <div class="ag-index-table__row" role="row">
                                         <span role="cell">{{ $nombres[$piloto->usuario_id]->nombre ?? "#{$piloto->usuario_id}" }}</span>
-                                        <span role="cell">{{ $piloto->licencia_numero }} · {{ $piloto->licencia_vence->format('d/m/Y') }}</span>
+                                        <span role="cell">{{ $piloto->licencia_numero ? $piloto->licencia_numero.' · '.$piloto->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
                                         <span role="cell"><x-atoms.badge :variant="$piloto->estado->tono()">{{ __('aprobacion.estado.'.$piloto->estado->value) }}</x-atoms.badge></span>
                                         <span role="cell" class="ag-index-table__acciones">
                                             @if ($puedeVerPilotos)
