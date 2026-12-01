@@ -42,7 +42,7 @@ final class RegistrarProveedor
     ) {}
 
     /**
-     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, licencia_numero?: ?string, licencia_vence?: ?string, categoria_habilitacion?: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, fecha_nacimiento?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, fecha_nacimiento?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
@@ -107,9 +107,6 @@ final class RegistrarProveedor
                 $this->estados->registrarPiloto([
                     'proveedor_id' => $proveedor->id,
                     'usuario_id' => $usuarioId,
-                    'licencia_numero' => $datos['licencia_numero'] ?? null,
-                    'licencia_vence' => $datos['licencia_vence'] ?? null,
-                    'categoria_habilitacion' => $datos['categoria_habilitacion'] ?? null,
                     'created_by' => $autorId,
                     'updated_by' => $autorId,
                 ]);

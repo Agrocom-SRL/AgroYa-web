@@ -55,6 +55,7 @@ beforeEach(function () {
         'crea_sol_cliente_contactos',
         'create_prv_proveedores_table',
         'create_prv_pilotos_table',
+        'hace_opcional_la_licencia_del_piloto',
         'create_flo_drones_table',
         'agrega_negociacion_a_sol_solicitudes_servicio',
         'agrega_ubicacion_a_sol_terrenos',
@@ -116,7 +117,6 @@ function proveedorDelPanel(array $cambios = []): array
         'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'username' => 'rodrigo.suarez', 'password' => 'Clave1234',
         'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'fecha_nacimiento' => '1990-05-01',
-        'licencia_numero' => 'L-100', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
         ...$cambios,
     ];
 }
@@ -196,14 +196,15 @@ test('la separación de funciones solo frena a quien registró y se puede apagar
     expect(true)->toBeTrue();
 });
 
-test('un proveedor independiente no registra la licencia a medias, como en el registro de la app', function () {
-    $this->postJson('/panel/proveedores', proveedorDelPanel(['licencia_numero' => '']))->assertJsonValidationErrors('licencia_numero');
+test('un proveedor independiente se registra sin licencia', function () {
+    $this->post('/panel/proveedores', proveedorDelPanel())->assertRedirect();
 
-    expect(DB::table('prv_proveedores')->count())->toBe(0);
+    expect(DB::table('prv_proveedores')->count())->toBe(1)
+        ->and(DB::table('prv_pilotos')->whereNotNull('licencia_numero')->count())->toBe(0);
 });
 
 test('el piloto se suma a un proveedor tercero y no a un independiente', function () {
-    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788', 'licencia_numero' => '', 'licencia_vence' => '', 'categoria_habilitacion' => '']))->assertRedirect();
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
     $this->post('/panel/proveedores', proveedorDelPanel(['username' => 'indep', 'documento_fiscal' => '9900']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');

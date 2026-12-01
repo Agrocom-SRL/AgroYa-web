@@ -61,6 +61,7 @@ beforeEach(function () {
         'crea_sol_cliente_contactos',
         'create_prv_proveedores_table',
         'create_prv_pilotos_table',
+        'hace_opcional_la_licencia_del_piloto',
         'agrega_negociacion_a_sol_solicitudes_servicio',
         'agrega_ubicacion_a_sol_terrenos',
         'agrega_ubicacion_a_sol_solicitudes_servicio',
@@ -97,7 +98,6 @@ function autorregistroDeProveedor(string $username = 'carlos.mamani', array $cam
         'tipo' => 'independiente', 'nombre' => 'Carlos Mamani', 'username' => $username, 'password' => 'abcd', 'telefono' => '70012399',
         'razon_social' => 'Carlos Mamani', 'documento_fiscal' => '4521897012', 'nombres' => 'Carlos', 'apellidos' => 'Mamani Quispe',
         'documento_identidad' => '7845123', 'fecha_nacimiento' => '1988-04-12',
-        'licencia_numero' => 'RPA-2291', 'licencia_vence' => '2027-06-30', 'categoria_habilitacion' => 'A',
         ...$cambios,
     ];
 }
@@ -123,15 +123,12 @@ test('el autorregistro completo pasa la validación', function (Closure $reglas,
     expect(camposConError($reglas(), $datos()))->toBe([]);
 })->with('autorregistros');
 
-test('la licencia del proveedor es opcional, pero no a medias', function () {
+test('el registro del proveedor no pide ni valida la licencia (ADR 0054)', function () {
     $reglas = (new RegistrarProveedorRequest)->rules();
-    $sinLicencia = autorregistroDeProveedor();
-    unset($sinLicencia['licencia_numero'], $sinLicencia['licencia_vence'], $sinLicencia['categoria_habilitacion']);
 
-    expect(camposConError($reglas, $sinLicencia))->toBe([])
-        ->and(camposConError($reglas, [...$sinLicencia, 'licencia_numero' => 'RPA-1']))->toBe(['licencia_vence', 'categoria_habilitacion'])
-        ->and(camposConError($reglas, [...$sinLicencia, 'licencia_vence' => '2027-06-30', 'categoria_habilitacion' => 'A']))->toBe(['licencia_numero'])
-        ->and(camposConError($reglas, autorregistroDeProveedor(cambios: ['licencia_vence' => '2020-01-01'])))->toBe(['licencia_vence']);
+    expect(camposConError($reglas, autorregistroDeProveedor()))->toBe([])
+        ->and(array_keys($reglas))->not->toContain('licencia_numero', 'licencia_vence', 'categoria_habilitacion')
+        ->and(camposConError($reglas, autorregistroDeProveedor(cambios: ['licencia_vence' => '2020-01-01'])))->toBe([]);
 });
 
 test('sin correo de respaldo responde 422 en el correo', function (Closure $reglas, Closure $datos) {

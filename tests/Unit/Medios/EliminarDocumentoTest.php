@@ -75,7 +75,7 @@ function eliminarMundo(string $estadoDocumento = 'en_revision', string $estadoPr
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => $estadoProveedor, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'proveedores/1/documentos');
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_identidad', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => $estadoDocumento, 'vence_en' => $vence, 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => $estadoDocumento, 'vence_en' => $vence, 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     return [Documento::query()->firstOrFail(), $ruta];
 }

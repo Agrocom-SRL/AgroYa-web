@@ -36,11 +36,11 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
     DB::table('prv_pilotos')->insert(['id' => 11, 'proveedor_id' => 1, 'usuario_id' => SD_PILOTO, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     if ($documentos) {
-        foreach (['cedula_identidad'] as $tipoDocumento) {
+        foreach (['selfie', 'cedula_anverso', 'cedula_reverso'] as $tipoDocumento) {
             sdDocumento('proveedor', 1, $tipoDocumento);
         }
 
-        foreach (['cedula_identidad'] as $tipoDocumento) {
+        foreach (['selfie', 'cedula_anverso', 'cedula_reverso'] as $tipoDocumento) {
             sdDocumento('piloto', 11, $tipoDocumento);
         }
     }

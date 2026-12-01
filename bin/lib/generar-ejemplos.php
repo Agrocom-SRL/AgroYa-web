@@ -275,7 +275,6 @@ try {
         'tipo' => 'independiente', 'nombre' => 'Mario Vaca Suárez', 'username' => 'mario.vaca', 'email' => 'mario.vaca@correo.bo', 'password' => 'abcd',
         'telefono' => '+591 69954321', 'razon_social' => 'Mario Vaca Suárez', 'documento_fiscal' => '9954321019', 'nombres' => 'Mario', 'apellidos' => 'Vaca Suárez',
         'documento_tipo' => 'ci', 'documento_identidad' => '9954321 SC', 'fecha_nacimiento' => '1990-05-14',
-        'licencia_numero' => 'RPA-5512', 'licencia_vence' => Carbon::now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
         ...$aceptacion,
     ], null, 201);
     registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo, reparto por estrellas y sus reseñas con el nombre visible del autor, sin sus datos de contacto (ADR 0051).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);

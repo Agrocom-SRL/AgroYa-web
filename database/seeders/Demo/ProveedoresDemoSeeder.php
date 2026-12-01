@@ -205,8 +205,8 @@ class ProveedoresDemoSeeder extends Seeder
             'licencia_numero' => 'RPA-2350', 'licencia_vence' => now()->addMonths(20)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
         ]);
         $this->documentosYAprobacion(TipoSujeto::Piloto, $marcelo->id);
-        // Iván todavía no cargó su cédula: queda pendiente con la licencia que ya subió, en revisión.
-        $this->subirDocumentos(TipoSujeto::Piloto, $ivan->id, ['licencia_conducir']);
+        // Iván todavía no cargó la cédula completa: queda pendiente con la selfie que ya subió, en revisión.
+        $this->subirDocumentos(TipoSujeto::Piloto, $ivan->id, ['selfie']);
 
         $uno = $this->registrarDron->ejecutar($titular, [
             'marca' => 'DJI', 'modelo' => 'Agras T40', 'numero_serie' => '1WNDH2K00A0522', 'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00',
@@ -240,8 +240,8 @@ class ProveedoresDemoSeeder extends Seeder
             'categoria_habilitacion' => 'RPAS agrícola',
         ]);
 
-        $this->subirDocumentos(TipoSujeto::Proveedor, $proveedor->id, ['cedula_identidad']);
-        $this->subirDocumentos(TipoSujeto::Piloto, $proveedor->pilotos()->firstOrFail()->id, ['cedula_identidad', 'licencia_conducir']);
+        $this->subirDocumentos(TipoSujeto::Proveedor, $proveedor->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
+        $this->subirDocumentos(TipoSujeto::Piloto, $proveedor->pilotos()->firstOrFail()->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
     }
 
     private function terceroRechazado(): void
@@ -313,7 +313,7 @@ class ProveedoresDemoSeeder extends Seeder
      */
     private function subirDocumentos(TipoSujeto $sujeto, int $id, array $tipos): array
     {
-        $vencen = ['licencia_conducir' => 12];
+        $vencen = [];
         $cargados = [];
 
         foreach ($tipos as $tipo) {

@@ -68,8 +68,9 @@ return [
         'filtro_busqueda_placeholder' => 'Buscar por nombre del archivo',
         'titulo' => 'Documentos',
         'tipo' => [
-            'cedula_identidad' => 'Cédula de identidad',
-            'licencia_conducir' => 'Licencia de conducir',
+            'selfie' => 'Selfie',
+            'cedula_anverso' => 'Cédula de identidad (anverso)',
+            'cedula_reverso' => 'Cédula de identidad (reverso)',
         ],
         'estado' => [
             'en_revision' => 'En revisión',
@@ -190,7 +191,6 @@ return [
         'seccion_cuenta' => 'Cuenta de acceso',
         'seccion_proveedor' => 'Datos del proveedor',
         'seccion_persona' => 'Datos de la persona',
-        'seccion_licencia' => 'Licencia del piloto',
         'seccion_piloto' => 'Piloto',
         'campo_tipo' => 'Tipo de proveedor',
         'tipo_ayuda' => 'Un independiente es su propio piloto; un tercero es una empresa con pilotos a su cargo.',
@@ -213,7 +213,6 @@ return [
         'campo_licencia_numero' => 'Número de licencia',
         'campo_licencia_vence' => 'Vence el',
         'campo_categoria' => 'Categoría de habilitación',
-        'licencia_ayuda' => 'Opcional. Si completas uno de los tres datos, completa los tres.',
         'estado_form' => 'Queda pendiente de aprobación al guardar.',
         'guardar' => 'Registrar',
     ],
@@ -262,7 +261,7 @@ return [
 
     'pilotos' => [
         'titulo' => 'Pilotos',
-        'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada piloto se aprueba con su cédula de identidad; la licencia de conducir es opcional.',
+        'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada piloto se aprueba con su selfie y las dos caras de su cédula de identidad.',
         'filtro_busqueda_placeholder' => 'Buscar por nombre o licencia',
         'filtro_vacio_titulo' => 'Ningún piloto coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los pilotos.',

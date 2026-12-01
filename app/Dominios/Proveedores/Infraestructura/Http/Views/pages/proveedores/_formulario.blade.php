@@ -2,9 +2,8 @@
     Partial: formulario de alta a mano de un proveedor (independiente o tercero).
     Arquetipo Formulario, §6.3 de docs/diseno/guia_pantalla_panel.md. Solo alta.
 
-    Espera: $tipos (list<TipoProveedor>). Los datos de la persona y de la licencia los pide el mismo registro
-    que la app; la licencia es obligatoria para un independiente (es su propio
-    piloto) y se ignora en un tercero. Tras un error de validación, `old()`
+    Espera: $tipos (list<TipoProveedor>). Los datos de la persona los pide el mismo registro
+    que la app. Tras un error de validación, `old()`
     repuebla los campos; `password` nunca.
 --}}
 @php
@@ -65,17 +64,6 @@
             <x-atoms.input type="text" name="apellidos" :label="__('proveedores.alta_manual.campo_apellidos')" :value="old('apellidos', '')" :error="$errors->first('apellidos')" maxlength="80" required autocomplete="off" />
             <x-atoms.input type="text" name="documento_identidad" :label="__('proveedores.alta_manual.campo_documento_identidad')" :value="old('documento_identidad', '')" :error="$errors->first('documento_identidad')" maxlength="30" required autocomplete="off" />
             <x-atoms.date name="fecha_nacimiento" :label="__('proveedores.alta_manual.campo_fecha_nacimiento')" :value="old('fecha_nacimiento')" :help="__('proveedores.alta_manual.campo_fecha_nacimiento_ayuda')" :error="$errors->first('fecha_nacimiento')" required />
-        </x-molecules.form-section>
-
-        <x-molecules.form-section
-            accent="warning"
-            :title="__('proveedores.alta_manual.seccion_licencia')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 3])"
-        >
-            <p class="ag-form-section__field--full ag-proveedores__ayuda">{{ __('proveedores.alta_manual.licencia_ayuda') }}</p>
-            <x-atoms.input type="text" name="licencia_numero" :label="__('proveedores.alta_manual.campo_licencia_numero')" :value="old('licencia_numero', '')" :error="$errors->first('licencia_numero')" maxlength="40" autocomplete="off" />
-            <x-atoms.date name="licencia_vence" :label="__('proveedores.alta_manual.campo_licencia_vence')" :value="old('licencia_vence')" :error="$errors->first('licencia_vence')" />
-            <x-atoms.input type="text" name="categoria_habilitacion" :label="__('proveedores.alta_manual.campo_categoria')" :value="old('categoria_habilitacion', '')" :error="$errors->first('categoria_habilitacion')" maxlength="40" autocomplete="off" />
         </x-molecules.form-section>
 
         <x-molecules.form-section
