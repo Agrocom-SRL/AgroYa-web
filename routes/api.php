@@ -15,7 +15,6 @@ use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasCo
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\SeguimientoController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
-use App\Dominios\Operaciones\Infraestructura\Http\Controllers\Api\EvidenciaController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\PilotosController;
@@ -29,8 +28,6 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
-use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\CatalogoController;
-use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\SyncController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -165,21 +162,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/dispositivos/{id}', [DispositivoController::class, 'show'])
         ->whereNumber('id')
         ->name('api.dispositivos.show');
-
-    // Espec §2.1 punto 6: GET /api/sync/catalogo?desde= — pull de catálogo
-    // con cursor: personas, servicios asignados al equipo del operario (ADR 0037)
-    // y límites de condiciones de vuelo.
-    Route::get('/sync/catalogo', [CatalogoController::class, 'index'])->name('api.sync.catalogo');
-
-    // Espec §2.1 puntos 3 a 5: POST /api/sync — push en lote de la cola
-    // offline. TE-05 (tarea 09): solo trabajo y sesion; ver "Recorte de
-    // alcance" en el prompt de la tarea para mezcla/recarga/incidencia/acta.
-    Route::post('/sync', [SyncController::class, 'store'])->name('api.sync.store');
-
-    // Espec §2.1 punto 7: cola separada de evidencias — fuera del "sobre"
-    // JSON de /api/sync a propósito (lleva un binario). TE-07 parte servidor
-    // (tarea 19).
-    Route::post('/evidencias', [EvidenciaController::class, 'store'])->name('api.evidencias.store');
 
     // Marketplace (ADR 0036): el proveedor gestiona lo SUYO. El permiso del rol
     // del token es la puerta; el alcance (solo sus registros, un id ajeno es

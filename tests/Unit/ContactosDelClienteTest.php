@@ -6,7 +6,7 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\GestionarContactos;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
-use App\Dominios\Solicitudes\Contratos\LecturaServiciosAsignados;
+use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteContacto;
@@ -270,7 +270,7 @@ test('el proveedor recibe a la persona de contacto tras adjudicar y, sin contact
     $gestion->agregar($empresa, datosContacto('Beto'));
     $gestion->darDeBaja($empresa, $rosa->id);
 
-    $asignados = collect(app(LecturaServiciosAsignados::class)->asignadosDesde(null, null, 10, [7]))->keyBy('id');
+    $asignados = collect(app(LecturaServiciosDelProveedor::class)->delProveedor(null, [7]))->keyBy('id');
 
     expect($asignados[$deEmpresa->id]->contacto)->toBe(['nombre' => 'Rosa Condori', 'telefono' => '76543210', 'cargo' => 'Encargada', 'empresa' => 'Agropecuaria San Rafael SRL'])
         ->and($asignados[$dePersona->id]->contacto)->toBe(['nombre' => 'Persona 218', 'telefono' => '70012345', 'cargo' => null, 'empresa' => null]);
