@@ -1,0 +1,16 @@
+{
+    "operationId": "finalizarSolicitud",
+    "descripcion": "Finalizar una solicitud que ya no está adjudicada ni en ejecución responde 409 con su código.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/20/finalizar",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 409,
+        "cuerpo": {
+            "message": "Solo puedes finalizar un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.",
+            "codigo": "estado_no_permite_finalizar"
+        }
+    }
+}

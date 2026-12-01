@@ -19,8 +19,8 @@
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-20",
-                "ventana_hasta": "2026-12-26",
+                "ventana_desde": "2026-12-21",
+                "ventana_hasta": "2026-12-27",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -43,9 +43,12 @@
                 "estado": "abierta",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-11-30T20:46:00+00:00",
+                "publicada_en": "2026-12-01T13:31:40+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
+                "rescindida_por": null,
+                "motivo_rescision": null,
+                "rescindida_en": null,
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
@@ -77,9 +80,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796072461&signature=175223c825109d4649d934e59cafd034b84392698e1f51fd96c855a88bcc7c4a",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796072461&variante=miniatura&signature=154b2c17a25c438e2b85220e016460858777de6dff6dae60896a3170fdd6dd30",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796072461&variante=media&signature=ee8b1b438db82d7dd583df9a2723cd793da13b19bba8c0016a417356b5fef24a"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796132800&signature=42841035b2040f296e863104d6f7e98a7406a3633f04a82bdbb286dfa5fc9fca",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796132800&variante=miniatura&signature=43e1b20bc576eef4dc131391fe66a35efba2da890c7c5cd6cc1fd14a134b36c0",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796132800&variante=media&signature=cb52d59cc9561ae98bbc1ce811ab611fc715f8e3f5d6005a9841046003bcd761"
                         }
                     ]
                 },
@@ -89,14 +92,14 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:00+00:00"
+                        "creado_en": "2026-12-01T13:31:40+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:01+00:00"
+                        "creado_en": "2026-12-01T13:31:40+00:00"
                     }
                 ]
             }

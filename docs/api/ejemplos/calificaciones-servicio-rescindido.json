@@ -1,0 +1,38 @@
+{
+    "operationId": "verCalificacionesDelServicio",
+    "descripcion": "Un servicio rescindido se califica durante el mismo plazo, contado desde la rescisión.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/solicitudes/21/calificaciones",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "puede_calificar": true,
+            "vence_en": "2026-12-08T13:31:45+00:00",
+            "plazo_dias": 7,
+            "sujetos": [
+                {
+                    "tipo": "proveedor",
+                    "id": 2,
+                    "nombre": "Mamani Agroservicios",
+                    "calificacion": null
+                },
+                {
+                    "tipo": "piloto",
+                    "id": 3,
+                    "nombre": "Carlos Mamani Quispe",
+                    "calificacion": null
+                }
+            ],
+            "etiquetas": [
+                "puntualidad",
+                "cobertura_pareja",
+                "comunicacion",
+                "cuidado_entorno",
+                "orden_lote"
+            ]
+        }
+    }
+}

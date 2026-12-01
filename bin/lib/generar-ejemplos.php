@@ -628,6 +628,47 @@ try {
         }
     }
 
+    // Alcance reducido (ADR 0052): el cliente finaliza un servicio adjudicado y una de las partes lo rescinde.
+    if ($terrenoId !== null) {
+        $adjudicarNueva = function (string $uuidSolicitud, string $uuidOferta, string $uuidContra) use ($cuerpoSolicitud, $tokenCliente, $tokenProveedor): ?int {
+            [, $nueva] = llamar('POST', '/api/solicitudes', [...$cuerpoSolicitud, 'uuid_cliente' => $uuidSolicitud, 'hectareas_solicitadas' => '60.0000'], $tokenCliente);
+            $id = $nueva['solicitud']['id'] ?? null;
+            if ($id === null) {
+                return null;
+            }
+            llamar('POST', "/api/solicitudes/{$id}/publicar", null, $tokenCliente);
+            [, $oferta] = llamar('POST', "/api/solicitudes/{$id}/ofertas", ['uuid_cliente' => $uuidOferta, 'tipo' => 'contraoferta', 'precio_ha' => '118.0000'], $tokenProveedor);
+            $ofertaId = $oferta['oferta']['id'] ?? null;
+            if ($ofertaId === null) {
+                return null;
+            }
+            [, $contra] = llamar('POST', "/api/ofertas/{$ofertaId}/contraofertar", ['precio_ha' => '121.0000', 'uuid_cliente' => $uuidContra], $tokenCliente);
+            $vigenteId = $contra['oferta']['id'] ?? null;
+            if ($vigenteId === null) {
+                return null;
+            }
+            [$estado] = llamar('POST', "/api/ofertas/{$vigenteId}/aceptar", null, $tokenProveedor);
+
+            return $estado === 200 ? (int) $id : null;
+        };
+
+        $paraFinalizar = $adjudicarNueva('5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e11', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e51', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e52');
+        if ($paraFinalizar !== null) {
+            registrar('solicitudes-finalizar-proveedor-no', 'finalizarSolicitud', 'Solo el cliente finaliza: el rol de proveedor no puede.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenProveedor, 403);
+            registrar('solicitudes-finalizar', 'finalizarSolicitud', 'El cliente da por finalizado un servicio adjudicado: monto final = hectáreas solicitadas por precio acordado, y se abre el plazo de calificación.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenCliente, 200);
+            registrar('solicitudes-finalizar-estado', 'finalizarSolicitud', 'Finalizar una solicitud que ya no está adjudicada ni en ejecución responde 409 con su código.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenCliente, 409);
+        }
+
+        $paraRescindir = $adjudicarNueva('5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e53', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e54');
+        if ($paraRescindir !== null) {
+            registrar('solicitudes-rescindir-motivo-corto', 'rescindirSolicitud', 'Validación: el motivo debe tener entre 10 y 500 caracteres.', 'POST', "/api/solicitudes/{$paraRescindir}/rescindir", ['motivo' => 'No puedo'], $tokenProveedor, 422);
+            registrar('solicitudes-rescindir', 'rescindirSolicitud', 'El proveedor adjudicado rescinde: la solicitud queda cancelada con los campos de rescisión y él recibe la penalización (1 estrella en su promedio).', 'POST', "/api/solicitudes/{$paraRescindir}/rescindir", ['motivo' => 'El dron quedó en reparación y no llegamos a la fecha acordada.'], $tokenProveedor, 200);
+            registrar('solicitudes-rescindir-estado', 'rescindirSolicitud', 'Rescindir otra vez, ya cancelada, responde 409 y no suma otra penalización.', 'POST', "/api/solicitudes/{$paraRescindir}/rescindir", ['motivo' => 'El dron quedó en reparación y no llegamos a la fecha acordada.'], $tokenCliente, 409);
+            registrar('ofertas-reputacion-rescision', 'verReputacion', 'La reputación del proveedor tras rescindir: `rescisiones` en 1 y la calificación ya incluye la penalización.', 'GET', '/api/reputacion', null, $tokenProveedor, 200);
+            registrar('calificaciones-servicio-rescindido', 'verCalificacionesDelServicio', 'Un servicio rescindido se califica durante el mismo plazo, contado desde la rescisión.', 'GET', "/api/solicitudes/{$paraRescindir}/calificaciones", null, $tokenCliente, 200);
+        }
+    }
+
     // Una segunda solicitud para mostrar la cancelación del cliente.
     if ($terrenoId !== null) {
         [, $otra] = llamar('POST', '/api/solicitudes', [...$cuerpoSolicitud, 'uuid_cliente' => '5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e02', 'hectareas_solicitadas' => '40.0000'], $tokenCliente);
