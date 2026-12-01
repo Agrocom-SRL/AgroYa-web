@@ -74,9 +74,10 @@ final class DocumentosController
     #[OA\Post(
         path: '/api/proveedores/documentos',
         operationId: 'cargarDocumentoProveedor',
-        description: 'Carga un documento (PDF, JPG o PNG, hasta 8 MB) de un proveedor o piloto que la cuenta gestiona. '
-            .'Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. Licencia, seguro y habilitación '
-            .'exigen fecha de vencimiento: el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como '
+        description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: '
+            .'`cedula_identidad` (cédula de identidad, obligatoria) o `licencia_conducir` (licencia de conducir, opcional). '
+            .'Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es '
+            .'opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como '
             .'`multipart/form-data`.',
         summary: 'Carga un documento de verificación',
         security: [['tokenDispositivo' => []]],
@@ -89,7 +90,7 @@ final class DocumentosController
                     properties: [
                         new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'piloto']),
                         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
-                        new OA\Property(property: 'tipo', type: 'string', enum: ['identidad', 'licencia_piloto', 'habilitacion_dron', 'seguro_responsabilidad', 'registro_dron', 'certificado_fumigacion', 'antecedentes', 'otro']),
+                        new OA\Property(property: 'tipo', type: 'string', enum: ['cedula_identidad', 'licencia_conducir']),
                         new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
                         new OA\Property(property: 'vence_en', type: 'string', format: 'date', nullable: true),
                     ],

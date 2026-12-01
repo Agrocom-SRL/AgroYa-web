@@ -40,19 +40,26 @@ Quien revisa compara la selfie con el documento y con los datos declarados, y ap
 
 ## Qué más se verifica
 
-| Sujeto | Documentos obligatorios |
-|---|---|
-| Proveedor | Documento fiscal si es empresa, domicilio de operación, seguro de responsabilidad civil que cubra aplicación de agroquímicos |
-| Piloto | Licencia o habilitación de piloto remoto vigente, certificado de aplicador de agroquímicos si la normativa local lo exige, antecedentes |
-| Dron | Registro o matrícula ante la autoridad aeronáutica, habilitación para uso agrícola, número de serie, marca y modelo, fotos del equipo (frontal, lateral y placa de serie como mínimo), seguro vigente |
+Los documentos que se piden son solo dos, y se suben como **fotos** (JPG, PNG o WebP; no PDF), con fecha de vencimiento opcional (ADR 0053):
 
-La identidad del titular y del piloto la cubre la verificación de identidad. El piloto además registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. La normativa local puede añadir requisitos; el catálogo de documentos se ajusta por parámetro.
+| Documento | Código | Exigencia |
+|---|---|---|
+| Cédula de identidad | `cedula_identidad` | Obligatoria, para el proveedor y para cada piloto |
+| Licencia de conducir | `licencia_conducir` | Opcional |
+
+| Sujeto | Qué se pide |
+|---|---|
+| Proveedor | La foto de su cédula de identidad (obligatoria) y, si quiere, la de su licencia de conducir; documento fiscal si es empresa y domicilio de operación como datos del registro |
+| Piloto | La foto de su cédula de identidad (obligatoria) y, si quiere, la de su licencia de conducir |
+| Dron | Número de serie, marca y modelo y fotos del equipo (frontal, lateral y placa de serie como mínimo). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
+
+La identidad del titular y del piloto la cubre además la verificación de identidad (selfie y documento). El piloto registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un piloto y un dron con sus fotos obligatorias; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
 
 Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, logo, NIT, razón social y nombre comercial.
 
 ## Proceso
 
-1. El solicitante carga su verificación de identidad y, si es proveedor, sus documentos. La cuenta queda `pendiente`.
+1. El solicitante carga su verificación de identidad y la foto de su cédula (y, si quiere, de su licencia de conducir). La cuenta queda `pendiente`.
 2. Un administrador revisa la verificación y cada documento y los aprueba o rechaza con motivo.
 3. Un cliente con su verificación aprobada pasa a `aprobado` y puede publicar y aceptar ofertas. Un proveedor con su verificación aprobada, al menos un piloto y un dron aprobados (el dron con sus fotos obligatorias aprobadas) pasa a `aprobado`, ve el mapa de solicitudes abiertas y puede ofertar. Mientras no está aprobado, el proveedor no ve el mapa de solicitudes abiertas.
 4. Los proveedores propios pasan por el mismo proceso.
@@ -63,7 +70,7 @@ El administrador puede crear cuentas de app desde el panel y aprobarlas él mism
 
 ## Pilotos de una empresa
 
-Cada piloto de una empresa tiene su **cuenta propia** de proveedor, con su verificación de identidad y su licencia, y la empresa tiene un **encargado** con su propia cuenta, que gestiona el vínculo. El vínculo se crea por invitación del encargado o por solicitud del piloto con el código de la empresa, y necesita el consentimiento de los dos. El encargado puede **liberar** al piloto para que trabaje por su cuenta con la misma cuenta, sin volver a registrarse como piloto ni repetir su selfie y su documento; para ofrecer por su cuenta, el piloto liberado completa lo que pide un proveedor independiente (dron con fotos, seguro, domicilio de operación) y un administrador lo aprueba. El cliente ve el equipo, y quién es el piloto, solo después de adjudicar. En nombre de la empresa **ofrece el encargado**, con un equipo de la empresa; puede delegar la oferta a pilotos concretos (opción apagada por defecto) y el piloto sin delegación ve el mapa pero no ofrece (ADR 0045, punto 36; ADR 0046, punto 38).
+Cada piloto de una empresa tiene su **cuenta propia** de proveedor, con su verificación de identidad y su licencia, y la empresa tiene un **encargado** con su propia cuenta, que gestiona el vínculo. El vínculo se crea por invitación del encargado o por solicitud del piloto con el código de la empresa, y necesita el consentimiento de los dos. El encargado puede **liberar** al piloto para que trabaje por su cuenta con la misma cuenta, sin volver a registrarse como piloto ni repetir su selfie y su documento; para ofrecer por su cuenta, el piloto liberado completa lo que pide un proveedor independiente (dron con fotos, domicilio de operación) y un administrador lo aprueba. El cliente ve el equipo, y quién es el piloto, solo después de adjudicar. En nombre de la empresa **ofrece el encargado**, con un equipo de la empresa; puede delegar la oferta a pilotos concretos (opción apagada por defecto) y el piloto sin delegación ve el mapa pero no ofrece (ADR 0045, punto 36; ADR 0046, punto 38).
 
 ## Equipo del servicio
 
@@ -72,7 +79,7 @@ El proveedor puede registrar, de forma opcional, nombre y celular de las persona
 ## Vigencia
 
 - Avisos 30 y 7 días antes del vencimiento.
-- Documento vencido: el sujeto queda suspendido de forma automática hasta que se cargue uno vigente.
+- Si el documento tiene fecha de vencimiento y vence: el sujeto queda suspendido de forma automática hasta que se cargue uno vigente.
 - Un dron o piloto suspendido saca a su equipo de las ofertas.
 
 ## Reverificación y baja

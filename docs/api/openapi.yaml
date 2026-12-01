@@ -555,7 +555,7 @@ paths:
       tags:
         - Flota
       summary: 'Registra un dron'
-      description: 'El titular registra un dron suyo. Queda `pendiente` hasta que un administrador lo aprueba con sus documentos (registro, habilitación y seguro). El número de serie es único. Capacidad y ancho de pasada van como string decimal.'
+      description: 'El titular registra un dron suyo. Queda `pendiente` hasta que un administrador lo aprueba con sus fotos. El número de serie es único. Capacidad y ancho de pasada van como string decimal.'
       operationId: registrarDron
       requestBody:
         required: true
@@ -709,72 +709,6 @@ paths:
           description: 'El dron no existe o no es de esta cuenta.'
         422:
           description: 'El dron no está rechazado.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/proveedores/drones/{id}/documentos':
-    post:
-      tags:
-        - Flota
-      summary: 'Carga un documento de un dron'
-      description: 'Carga un documento del dron (registro, habilitación, seguro; PDF, JPG o PNG, hasta 8 MB). Queda `en_revision`. Registro, habilitación y seguro exigen fecha de vencimiento. Va como `multipart/form-data`.'
-      operationId: cargarDocumentoDron
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              required:
-                - tipo
-                - archivo
-              properties:
-                tipo:
-                  type: string
-                  enum:
-                    - registro_dron
-                    - habilitacion_dron
-                    - seguro_responsabilidad
-                    - otro
-                archivo:
-                  type: string
-                  format: binary
-                vence_en:
-                  type: string
-                  format: date
-                  nullable: true
-              type: object
-      responses:
-        201:
-          description: 'Documento cargado `en_revision`.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - documento_id
-                properties:
-                  documento_id:
-                    type: integer
-                    example: 41
-                type: object
-        401:
-          description: 'Token ausente o revocado.'
-        403:
-          description: 'El rol del token no gestiona un proveedor.'
-        404:
-          description: 'El dron no existe o no es de esta cuenta.'
-        422:
-          description: 'Archivo o datos inválidos.'
           content:
             application/json:
               schema:
@@ -3254,7 +3188,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Carga un documento (PDF, JPG o PNG, hasta 8 MB) de un proveedor o piloto que la cuenta gestiona. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. Licencia, seguro y habilitación exigen fecha de vencimiento: el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
+      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: `cedula_identidad` (cédula de identidad, obligatoria) o `licencia_conducir` (licencia de conducir, opcional). Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
       operationId: cargarDocumentoProveedor
       requestBody:
         required: true
@@ -3278,14 +3212,8 @@ paths:
                 tipo:
                   type: string
                   enum:
-                    - identidad
-                    - licencia_piloto
-                    - habilitacion_dron
-                    - seguro_responsabilidad
-                    - registro_dron
-                    - certificado_fumigacion
-                    - antecedentes
-                    - otro
+                    - cedula_identidad
+                    - licencia_conducir
                 archivo:
                   type: string
                   format: binary
@@ -3348,7 +3276,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      example: seguro_responsabilidad
+                      example: cedula_identidad
                   siguiente_paso:
                     description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el piloto de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     type: string
@@ -7751,16 +7679,10 @@ components:
           example: 5
         tipo:
           type: string
-          example: licencia_piloto
+          example: licencia_conducir
           enum:
-            - identidad
-            - licencia_piloto
-            - habilitacion_dron
-            - seguro_responsabilidad
-            - registro_dron
-            - certificado_fumigacion
-            - antecedentes
-            - otro
+            - cedula_identidad
+            - licencia_conducir
         estado:
           type: string
           example: en_revision

@@ -11,9 +11,9 @@ use App\Dominios\Proveedores\Dominio\SiguientePasoDelRegistro;
 it('indica el siguiente paso del registro según el estado y los documentos faltantes', function (EstadoAprobacion $estado, array $faltantes, SiguientePasoDelRegistro $esperado) {
     expect(SiguientePasoDelRegistro::de($estado, $faltantes))->toBe($esperado);
 })->with([
-    'pendiente con documentos por subir' => [EstadoAprobacion::Pendiente, ['licencia_piloto'], SiguientePasoDelRegistro::SubirDocumentos],
+    'pendiente con documentos por subir' => [EstadoAprobacion::Pendiente, ['licencia_conducir'], SiguientePasoDelRegistro::SubirDocumentos],
     'pendiente con todo subido' => [EstadoAprobacion::Pendiente, [], SiguientePasoDelRegistro::EnRevision],
-    'rechazado corrige y reenvía' => [EstadoAprobacion::Rechazado, ['licencia_piloto'], SiguientePasoDelRegistro::Corregir],
+    'rechazado corrige y reenvía' => [EstadoAprobacion::Rechazado, ['licencia_conducir'], SiguientePasoDelRegistro::Corregir],
     'aprobado' => [EstadoAprobacion::Aprobado, [], SiguientePasoDelRegistro::Listo],
     'suspendido' => [EstadoAprobacion::Suspendido, [], SiguientePasoDelRegistro::Suspendido],
     'baja' => [EstadoAprobacion::Baja, [], SiguientePasoDelRegistro::Baja],
@@ -22,7 +22,7 @@ it('indica el siguiente paso del registro según el estado y los documentos falt
 it('agrega el dron y sus fotos entre los documentos y la revisión, solo a quien opera drones propios', function (EstadoAprobacion $estado, array $faltantes, ?bool $conDron, bool $fotos, SiguientePasoDelRegistro $esperado) {
     expect(SiguientePasoDelRegistro::de($estado, $faltantes, $conDron, $fotos))->toBe($esperado);
 })->with([
-    'los documentos van primero aunque falte el dron' => [EstadoAprobacion::Pendiente, ['seguro_responsabilidad'], false, false, SiguientePasoDelRegistro::SubirDocumentos],
+    'los documentos van primero aunque falte el dron' => [EstadoAprobacion::Pendiente, ['cedula_identidad'], false, false, SiguientePasoDelRegistro::SubirDocumentos],
     'documentos al día y sin dron' => [EstadoAprobacion::Pendiente, [], false, false, SiguientePasoDelRegistro::RegistrarDron],
     'con dron sin las fotos obligatorias' => [EstadoAprobacion::Pendiente, [], true, false, SiguientePasoDelRegistro::SubirFotosDron],
     'con dron y las fotos subidas' => [EstadoAprobacion::Pendiente, [], true, true, SiguientePasoDelRegistro::EnRevision],
