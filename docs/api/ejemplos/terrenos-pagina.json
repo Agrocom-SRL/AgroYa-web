@@ -1,0 +1,61 @@
+{
+    "operationId": "listarTerrenos",
+    "descripcion": "Primera página de los terrenos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/terrenos?limite=1",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "terrenos": [
+                {
+                    "id": 2,
+                    "uuid_cliente": null,
+                    "nombre": "Las Palmas",
+                    "hectareas": "120.0000",
+                    "cultivo": "Maíz",
+                    "geometria": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [
+                                    -63.2171,
+                                    -17.7883
+                                ],
+                                [
+                                    -63.2071,
+                                    -17.7883
+                                ],
+                                [
+                                    -63.2071,
+                                    -17.7783
+                                ],
+                                [
+                                    -63.2171,
+                                    -17.7783
+                                ],
+                                [
+                                    -63.2171,
+                                    -17.7883
+                                ]
+                            ]
+                        ]
+                    },
+                    "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                    "colindantes_sensibles": null,
+                    "acceso_dificil": false,
+                    "limpieza": "algunos_obstaculos",
+                    "distancia_hacienda_km": "5.50",
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "comunidad": "Comunidad Las Palmas",
+                    "fotos": []
+                }
+            ],
+            "siguiente_cursor": "WyJMYXMgUGFsbWFzIiwyXQ"
+        }
+    }
+}
