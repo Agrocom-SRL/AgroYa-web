@@ -75,7 +75,7 @@ final class DocumentosController
         path: '/api/proveedores/documentos',
         operationId: 'cargarDocumentoProveedor',
         description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: '
-            .'`cedula_identidad` (cédula de identidad, obligatoria) o `licencia_conducir` (licencia de conducir, opcional). '
+            .'`selfie` (selfie del piloto, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
             .'Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es '
             .'opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como '
             .'`multipart/form-data`.',
@@ -90,7 +90,7 @@ final class DocumentosController
                     properties: [
                         new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'piloto']),
                         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
-                        new OA\Property(property: 'tipo', type: 'string', enum: ['cedula_identidad', 'licencia_conducir']),
+                        new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso']),
                         new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
                         new OA\Property(property: 'vence_en', type: 'string', format: 'date', nullable: true),
                     ],

@@ -2475,7 +2475,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: `cedula_identidad` (cédula de identidad, obligatoria) o `licencia_conducir` (licencia de conducir, opcional). Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
+      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: `selfie` (selfie del piloto, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
       operationId: cargarDocumentoProveedor
       requestBody:
         required: true
@@ -2499,8 +2499,9 @@ paths:
                 tipo:
                   type: string
                   enum:
-                    - cedula_identidad
-                    - licencia_conducir
+                    - selfie
+                    - cedula_anverso
+                    - cedula_reverso
                 archivo:
                   type: string
                   format: binary
@@ -2563,7 +2564,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      example: cedula_identidad
+                      example: selfie
                   siguiente_paso:
                     description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el piloto de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     type: string
@@ -2900,7 +2901,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registro público de un proveedor'
-      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio piloto; su licencia es opcional, pero si envía un dato de ella debe enviar los tres. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
+      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio piloto; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
       operationId: registrarProveedor
       requestBody:
         required: true
@@ -3004,22 +3005,6 @@ paths:
                   description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
                   type: string
                   format: uuid
-                  nullable: true
-                licencia_numero:
-                  description: 'Opcional; si se envía alguno de los tres datos de la licencia, se piden los tres.'
-                  type: string
-                  example: RPA-2291
-                  nullable: true
-                licencia_vence:
-                  description: 'Opcional (va con el número y la categoría); debe ser futura.'
-                  type: string
-                  format: date
-                  example: '2027-06-30'
-                  nullable: true
-                categoria_habilitacion:
-                  description: 'Opcional (va con el número y el vencimiento).'
-                  type: string
-                  example: 'RPAS agrícola'
                   nullable: true
               type: object
       responses:
@@ -6873,10 +6858,11 @@ components:
           example: 5
         tipo:
           type: string
-          example: licencia_conducir
+          example: cedula_anverso
           enum:
-            - cedula_identidad
-            - licencia_conducir
+            - selfie
+            - cedula_anverso
+            - cedula_reverso
         estado:
           type: string
           example: en_revision

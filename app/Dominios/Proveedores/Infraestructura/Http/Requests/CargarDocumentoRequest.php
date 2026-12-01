@@ -8,8 +8,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Cuerpo (multipart) de `POST /api/proveedores/documentos` y del alta de un
- * Solo fotos de la cédula de identidad (obligatoria) y de la licencia de conducir
- * (opcional); la fecha de vencimiento es opcional (ADR 0053).
+ * Solo fotos: selfie, cédula de identidad anverso y reverso (las tres obligatorias, ADR 0054);
+ * la fecha de vencimiento es opcional.
  */
 class CargarDocumentoRequest extends FormRequest
 {

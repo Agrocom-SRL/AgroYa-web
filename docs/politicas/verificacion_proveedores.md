@@ -44,13 +44,14 @@ Los documentos que se piden son solo dos, y se suben como **fotos** (JPG, PNG o 
 
 | Documento | Código | Exigencia |
 |---|---|---|
-| Cédula de identidad | `cedula_identidad` | Obligatoria, para el proveedor y para cada piloto |
-| Licencia de conducir | `licencia_conducir` | Opcional |
+| Selfie del piloto (con la cámara de la app) | `selfie` | Obligatoria, para el proveedor y para cada piloto |
+| Cédula de identidad, anverso | `cedula_anverso` | Obligatoria, para el proveedor y para cada piloto |
+| Cédula de identidad, reverso | `cedula_reverso` | Obligatoria, para el proveedor y para cada piloto |
 
 | Sujeto | Qué se pide |
 |---|---|
-| Proveedor | La foto de su cédula de identidad (obligatoria) y, si quiere, la de su licencia de conducir; documento fiscal si es empresa y domicilio de operación como datos del registro |
-| Piloto | La foto de su cédula de identidad (obligatoria) y, si quiere, la de su licencia de conducir |
+| Proveedor | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias); documento fiscal si es empresa y domicilio de operación como datos del registro |
+| Piloto | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias) |
 | Dron | Número de serie, marca y modelo y fotos del equipo (frontal, lateral y placa de serie como mínimo). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
 
 La identidad del titular y del piloto la cubre además la verificación de identidad (selfie y documento). El piloto registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un piloto y un dron con sus fotos obligatorias; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
@@ -59,7 +60,7 @@ Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, log
 
 ## Proceso
 
-1. El solicitante carga su verificación de identidad y la foto de su cédula (y, si quiere, de su licencia de conducir). La cuenta queda `pendiente`.
+1. El solicitante carga su verificación de identidad y las tres fotos de respaldo: selfie y cédula, anverso y reverso (ADR 0054). La cuenta queda `pendiente`.
 2. Un administrador revisa la verificación y cada documento y los aprueba o rechaza con motivo.
 3. Un cliente con su verificación aprobada pasa a `aprobado` y puede publicar y aceptar ofertas. Un proveedor con su verificación aprobada, al menos un piloto y un dron aprobados (el dron con sus fotos obligatorias aprobadas) pasa a `aprobado`, ve el mapa de solicitudes abiertas y puede ofertar. Mientras no está aprobado, el proveedor no ve el mapa de solicitudes abiertas.
 4. Los proveedores propios pasan por el mismo proceso.

@@ -32,7 +32,7 @@ final class RegistroProveedorController
         operationId: 'registrarProveedor',
         description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es '
             .'independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El '
-            .'independiente es su propio piloto; su licencia es opcional, pero si envía un dato de ella debe enviar los tres. No devuelve token: la persona ingresa luego por '
+            .'independiente es su propio piloto; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por '
             .'`POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la '
             .'declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de '
             .'`GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.',
@@ -60,9 +60,6 @@ final class RegistroProveedorController
                     new OA\Property(property: 'acepta_terminos_version', description: 'Versión de los términos que la app mostró y la persona aceptó; debe ser la vigente (`GET /api/legal/vigentes`).', type: 'string', example: '2026-2'),
                     new OA\Property(property: 'acepta_privacidad_version', description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.', type: 'string', example: '2026-2'),
                     new OA\Property(property: 'uuid_dispositivo', description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.', type: 'string', format: 'uuid', nullable: true),
-                    new OA\Property(property: 'licencia_numero', description: 'Opcional; si se envía alguno de los tres datos de la licencia, se piden los tres.', type: 'string', example: 'RPA-2291', nullable: true),
-                    new OA\Property(property: 'licencia_vence', description: 'Opcional (va con el número y la categoría); debe ser futura.', type: 'string', format: 'date', example: '2027-06-30', nullable: true),
-                    new OA\Property(property: 'categoria_habilitacion', description: 'Opcional (va con el número y el vencimiento).', type: 'string', example: 'RPAS agrícola', nullable: true),
                 ],
                 type: 'object',
             ),

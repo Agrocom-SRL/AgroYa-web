@@ -1,6 +1,6 @@
 # ADR 0053 — Documentos del proveedor en Bolivia: cédula y licencia
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-12-01 · **Decide:** el dueño · **Modifica:** ADR 0032 (política de verificación de proveedores) en el catálogo de documentos.
+**Estado:** aceptada, revisable · **Fecha:** 2026-12-01 · **Decide:** el dueño · **Modifica:** ADR 0032 (política de verificación de proveedores) en el catálogo de documentos. **Sustituido en el punto 1 (qué documentos) y en el 3 (requisitos) por el ADR 0054:** los documentos pasan a ser selfie y cédula anverso y reverso, y la licencia sale. Siguen vigentes el retiro de los documentos del dron y los puntos 2, 4 y 5.
 
 ## Contexto
 
@@ -13,7 +13,7 @@ La política de verificación pedía al proveedor, al piloto y al dron documento
 3. **Requisitos de aprobación:** `proveedor` = `cedula_identidad`, `piloto` = `cedula_identidad`, `dron` = ninguno. Un proveedor puede ser aprobado con su cédula y su verificación de identidad (selfie y documento), sin documentos del dron. La licencia nunca bloquea una aprobación.
 4. **El vencimiento es opcional** para los dos documentos y la app ya no lo envía al subir. Si se informa, siguen los avisos a 30 y 7 días y la suspensión al vencer.
 5. **Datos existentes.** La migración `2026_12_23_100000_retira_tipos_de_documento_del_proveedor` renombra los códigos viejos y no borra filas ni archivos: marca con `deleted_at` (borrado lógico) las filas de tipos retirados y todas las de sujeto `dron`, de modo que salen de las lecturas, de los faltantes y de los vencimientos pero la auditoría las conserva. El `CHECK` de `tipo` admite el catálogo vigente y los tipos retirados, porque esas filas conservan su tipo; el código es quien restringe el catálogo vigente. Reversible: `down()` devuelve a la vista esas mismas filas.
-6. **Sin cambios** en la licencia declarada al registrar un piloto (`licencia_numero`, `licencia_vence`, `categoria_habilitacion`): son datos del registro, no documentos.
+6. **Sin cambios (hasta el ADR 0054, que la retira del registro del proveedor independiente)** en la licencia declarada al registrar un piloto (`licencia_numero`, `licencia_vence`, `categoria_habilitacion`): son datos del registro, no documentos.
 
 ## Consecuencias
 
