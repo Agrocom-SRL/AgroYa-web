@@ -8,8 +8,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Cuerpo (multipart) de `POST /api/proveedores/documentos` y del alta de un
- * documento de dron. La licencia, el seguro y la habilitación del dron exigen
- * fecha de vencimiento: sin ella el sistema nunca avisaría ni suspendería.
+ * Solo fotos de la cédula de identidad (obligatoria) y de la licencia de conducir
+ * (opcional); la fecha de vencimiento es opcional (ADR 0053).
  */
 class CargarDocumentoRequest extends FormRequest
 {
@@ -26,10 +26,7 @@ class CargarDocumentoRequest extends FormRequest
         return [
             'tipo' => ['required', Rule::in(TipoDocumento::valores())],
             'archivo' => ['required', 'file', 'mimes:'.$extensiones, 'max:'.(int) config('proveedores.documento_max_kb')],
-            'vence_en' => [
-                'required_if:tipo,licencia_piloto,seguro_responsabilidad,habilitacion_dron',
-                'nullable', 'date', 'after_or_equal:today',
-            ],
+            'vence_en' => ['nullable', 'date', 'after_or_equal:today'],
         ];
     }
 

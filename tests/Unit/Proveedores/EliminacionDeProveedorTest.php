@@ -33,7 +33,7 @@ function epMundo(string $estadoDelOtroPiloto = 'aprobado'): void
 
     Storage::fake('local');
     Storage::disk('local')->put('proveedores/1/documentos/licencia.pdf', 'x');
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'licencia_piloto', 'archivo_ref' => 'proveedores/1/documentos/licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 1, 'estado' => 'aprobado', 'subido_por' => EP_TITULAR, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'licencia_conducir', 'archivo_ref' => 'proveedores/1/documentos/licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 1, 'estado' => 'aprobado', 'subido_por' => EP_TITULAR, 'created_at' => $ahora, 'updated_at' => $ahora]);
 }
 
 it('un piloto vinculado activo impide que el titular elimine su cuenta', function () {

@@ -15,9 +15,9 @@ final class RequisitosDocumentales
 {
     /** @var array<string, list<string>> Requisitos de la política vigente. */
     public const array POR_DEFECTO = [
-        'proveedor' => ['identidad', 'seguro_responsabilidad'],
-        'piloto' => ['identidad', 'licencia_piloto', 'antecedentes'],
-        'dron' => ['registro_dron', 'habilitacion_dron', 'seguro_responsabilidad'],
+        'proveedor' => ['cedula_identidad'],
+        'piloto' => ['cedula_identidad'],
+        'dron' => [],
     ];
 
     /** @param  array<string, list<string>>  $porSujeto */

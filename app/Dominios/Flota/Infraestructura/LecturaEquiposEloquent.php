@@ -57,7 +57,6 @@ final class LecturaEquiposEloquent implements LecturaEquipos
                 $piloto->estado,
                 $equipo->dron->estado->value,
                 $this->documentos->faltantes('piloto', $piloto->id) === [],
-                $this->documentos->faltantes('dron', $equipo->dron_id) === [],
                 $equipo->vigencia(),
                 $fecha,
             );

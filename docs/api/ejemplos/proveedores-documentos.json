@@ -11,28 +11,16 @@
         "cuerpo": {
             "data": [
                 {
-                    "id": 19,
+                    "id": 4,
                     "sujeto_tipo": "proveedor",
                     "sujeto_id": 2,
-                    "tipo": "seguro_responsabilidad",
-                    "estado": "aprobado",
-                    "vence_en": "2027-09-30",
-                    "motivo_rechazo": null,
-                    "nombre_original": "seguro_responsabilidad-demo.pdf",
-                    "bytes": 246,
-                    "subido_en": "2026-11-30T20:45:50+00:00"
-                },
-                {
-                    "id": 18,
-                    "sujeto_tipo": "proveedor",
-                    "sujeto_id": 2,
-                    "tipo": "identidad",
+                    "tipo": "cedula_identidad",
                     "estado": "aprobado",
                     "vence_en": null,
                     "motivo_rechazo": null,
-                    "nombre_original": "identidad-demo.pdf",
-                    "bytes": 233,
-                    "subido_en": "2026-11-30T20:45:50+00:00"
+                    "nombre_original": "cedula_identidad-demo.jpg",
+                    "bytes": 7063,
+                    "subido_en": "2026-12-01T16:16:13+00:00"
                 }
             ]
         }

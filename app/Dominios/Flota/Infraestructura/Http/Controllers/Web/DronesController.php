@@ -6,10 +6,8 @@ use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
-use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
-use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
@@ -26,11 +24,7 @@ use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequest;
 use App\Dominios\Flota\Infraestructura\Http\Requests\ResolverAprobacionDronRequest;
-use App\Dominios\Proveedores\Contratos\DatosDocumento;
-use App\Dominios\Proveedores\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
-use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use DateTimeInterface;
@@ -62,8 +56,6 @@ final class DronesController
     public function __construct(
         private readonly AutorizacionPanelWeb $autorizacion,
         private readonly LecturaProveedores $proveedores,
-        private readonly LecturaDocumentos $documentos,
-        private readonly ItemsDeRevisionDeDocumentosDeSujeto $itemsDocumentos,
         private readonly AlmacenDeMedios $almacen,
     ) {}
 
@@ -149,7 +141,7 @@ final class DronesController
         return redirect()->route('panel.drones-flota.show', $dron)->with('estado', __('flota.alta_manual.registrado'));
     }
 
-    public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, VerificacionDocumental $documentos, FotosObligatorias $obligatorias): View
+    public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, FotosObligatorias $obligatorias): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -171,17 +163,12 @@ final class DronesController
         }
 
         $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, 'flota.dron.revisar_foto');
-        $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.revisar');
-        $puedeDescargarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar');
-        $documentosDelDron = $this->documentosDe($dron->id);
 
         return view('flota::pages.drones.show', [
             ...$cascara,
             'dron' => $dron,
             'dueno' => $this->proveedores->proveedor($dron->dueno_proveedor_id),
             'operador' => $this->proveedores->proveedor($dron->operador_proveedor_id),
-            'documentos' => $documentosDelDron,
-            'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $documentos->faltantes('dron', $dron->id)),
             'equipos' => $equipos,
             'pilotos' => $pilotos,
             'acciones' => $acciones,
@@ -190,12 +177,9 @@ final class DronesController
                 $obligatorias->tipos(),
                 $puedeRevisarFotos,
             ),
-            'itemsDocumentos' => $this->itemsDocumentos->deFicha($documentosDelDron, $puedeRevisarDocumentos, $puedeDescargarDocumentos),
             'fotosObligatorias' => $obligatorias->tipos(),
             'fotosFaltantes' => $obligatorias->faltantes($dron->id),
             'puedeRevisarFotos' => $puedeRevisarFotos,
-            'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
-            'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
             'lineaDeTiempo' => $historial->map(fn (HistorialEstadoDron $fila): array => [
                 'title' => __('proveedores.historial.cambio', [
@@ -227,7 +211,7 @@ final class DronesController
 
         try {
             $resolver->ejecutar($dron->id, $accion, (int) Auth::guard('interno')->id(), $request->validated('motivo'));
-        } catch (TransicionDeAprobacionInvalida|MotivoRequerido|DocumentosIncompletos|OperacionDeFlotaInvalida|AprobacionPropia $excepcion) {
+        } catch (TransicionDeAprobacionInvalida|MotivoRequerido|OperacionDeFlotaInvalida|AprobacionPropia $excepcion) {
             return $volver->withErrors(['aprobacion' => $excepcion->getMessage()]);
         }
 
@@ -286,17 +270,6 @@ final class DronesController
             AccionAprobacion::DarDeBaja => 'dar_baja',
             default => 'aprobar',
         };
-    }
-
-    /**
-     * Documentos del dron: viven en `prv_documentos` (módulo Proveedores) y se
-     * leen por el contrato {@see LecturaDocumentos}.
-     *
-     * @return list<DatosDocumento>
-     */
-    private function documentosDe(int $dronId): array
-    {
-        return $this->documentos->de('dron', $dronId);
     }
 
     private function fechaHora(?DateTimeInterface $momento, ?string $zonaHoraria): string

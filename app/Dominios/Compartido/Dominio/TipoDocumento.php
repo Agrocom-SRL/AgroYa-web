@@ -2,17 +2,13 @@
 
 namespace App\Dominios\Compartido\Dominio;
 
-/** Catálogo de documentos de la política de verificación (especificación §4.3). */
+/** Catálogo de documentos de la política de verificación (ADR 0053: solo cédula de identidad y licencia de conducir, ambas como fotos). */
 enum TipoDocumento: string
 {
-    case Identidad = 'identidad';
-    case LicenciaPiloto = 'licencia_piloto';
-    case HabilitacionDron = 'habilitacion_dron';
-    case SeguroResponsabilidad = 'seguro_responsabilidad';
-    case RegistroDron = 'registro_dron';
-    case CertificadoFumigacion = 'certificado_fumigacion';
-    case Antecedentes = 'antecedentes';
-    case Otro = 'otro';
+    /** Cédula de identidad (carnet): obligatoria. */
+    case CedulaIdentidad = 'cedula_identidad';
+    /** Licencia de conducir: opcional. */
+    case LicenciaConducir = 'licencia_conducir';
 
     /** @return list<string> */
     public static function valores(): array

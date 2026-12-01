@@ -207,9 +207,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/proveedores/drones/{id}/reenviar', [DronesController::class, 'reenviar'])
         ->whereNumber('id')
         ->name('api.proveedores.drones.reenviar');
-    Route::post('/proveedores/drones/{id}/documentos', [DronesController::class, 'cargarDocumento'])
-        ->whereNumber('id')
-        ->name('api.proveedores.drones.documentos');
 
     Route::post('/proveedores/drones/{id}/fotos', [FotosDeDronController::class, 'store'])
         ->whereNumber('id')
