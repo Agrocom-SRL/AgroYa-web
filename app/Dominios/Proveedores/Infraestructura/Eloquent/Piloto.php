@@ -15,9 +15,9 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $proveedor_id
  * @property int $usuario_id
- * @property string $licencia_numero
- * @property Carbon $licencia_vence
- * @property string $categoria_habilitacion
+ * @property string|null $licencia_numero
+ * @property Carbon|null $licencia_vence
+ * @property string|null $categoria_habilitacion
  * @property EstadoAprobacion $estado
  * @property string|null $motivo_estado
  * @property Disponibilidad|null $disponibilidad

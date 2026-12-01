@@ -164,6 +164,8 @@ return [
     'ulid' => 'El identificador de este campo no es válido.',
     'uuid' => 'El identificador de este campo no es válido.',
 
+    'cursor_invalido' => 'El cursor de paginación no es válido: vuelve a empezar la lista.',
+
     'attributes' => [
         'base_id' => 'la base',
         'cultivo_id' => 'el cultivo',

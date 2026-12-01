@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
@@ -56,6 +57,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\Soporte\CuentasFalsas;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
@@ -1053,4 +1055,85 @@ test('el orden y los filtros del comparador rechazan valores inválidos', functi
         ->and($valida(['tipo_proveedor' => 'otro']))->toBeFalse()
         ->and($valida(['precio_ha_min' => '-1']))->toBeFalse()
         ->and($valida(['capacidad_tanque_min' => '-3']))->toBeFalse();
+});
+
+test('mis ofertas del proveedor pagan por cursor, de la más nueva a la más vieja, y sin parámetros vienen como antes', function () {
+    negMundo();
+    $ids = [];
+    foreach (['110', '111', '112', '113', '114'] as $precio) {
+        $ids[] = negOfertar(NEG_TITULAR_7, negAbierta(), 'contraoferta', $precio)->id;
+    }
+    negOfertar(NEG_TITULAR_8, negAbierta(), 'contraoferta', '99');
+    $consultar = app(ConsultarOfertas::class);
+    $idsDe = fn (array $pagina): array => array_column($pagina['ofertas'], 'id');
+
+    $primera = $consultar->delProveedorPaginado(NEG_TITULAR_7, null, null, 2, null);
+    $segunda = $consultar->delProveedorPaginado(NEG_TITULAR_7, null, null, 2, $primera['siguiente_cursor']);
+    $tercera = $consultar->delProveedorPaginado(NEG_TITULAR_7, null, null, 2, $segunda['siguiente_cursor']);
+
+    expect($idsDe($primera))->toBe([$ids[4], $ids[3]])
+        ->and($idsDe($segunda))->toBe([$ids[2], $ids[1]])
+        ->and($idsDe($tercera))->toBe([$ids[0]])
+        ->and($tercera['siguiente_cursor'])->toBeNull()
+        ->and(array_keys($primera['ofertas'][0]))->toBe(array_keys($consultar->delProveedor(NEG_TITULAR_7)[0]))
+        ->and(array_column($consultar->delProveedor(NEG_TITULAR_7), 'id'))->toBe(array_reverse($ids))
+        ->and(json_encode([$primera, $segunda, $tercera]))->not->toContain('99.0000')
+        ->and($consultar->delProveedorPaginado(NEG_TITULAR_7, 'aceptada', null, 2, null)['ofertas'])->toBe([])
+        ->and(fn () => $consultar->delProveedorPaginado(NEG_TITULAR_7, null, null, 2, 'cursor-roto'))->toThrow(ValidationException::class)
+        ->and(negCodigo(fn () => $consultar->delProveedorPaginado(NEG_CLIENTE, null, null, 2, null)))->toBe('sin_proveedor:404');
+});
+
+test('el comparador del cliente pagina sobre su orden y el alcance sigue siendo suyo', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    negOfertar(NEG_TITULAR_8, $solicitud, 'contraoferta', '99');
+    $consultar = app(ConsultarOfertas::class);
+    $completa = $consultar->delCliente(NEG_CLIENTE, $solicitud, ['orden' => 'precio']);
+    $id = fn (array $fila): int => (int) $fila['id'];
+
+    $primera = PaginaPorCursor::deLista($completa, $id, 1, null);
+    $segunda = PaginaPorCursor::deLista($completa, $id, 1, $primera['siguiente_cursor']);
+
+    expect($completa)->toHaveCount(2)
+        ->and($primera['filas'][0]['precio_ha'])->toBe('99.0000')
+        ->and($segunda['filas'][0]['precio_ha'])->toBe('118.0000')
+        ->and($segunda['siguiente_cursor'])->toBeNull()
+        ->and(PaginaPorCursor::deLista($completa, $id, 50, null)['filas'])->toBe($completa)
+        ->and(negCodigo(fn () => $consultar->delCliente(NEG_OTRO_CLIENTE, $solicitud)))->toBe('solicitud_ajena:404');
+
+    $valida = fn (array $consulta): bool => Validator::make($consulta, CompararOfertasRequest::reglas())->passes();
+    expect($valida(['limite' => '20', 'cursor' => $primera['siguiente_cursor']]))->toBeTrue()
+        ->and($valida(['limite' => '51']))->toBeFalse()
+        ->and($valida(['limite' => '0']))->toBeFalse();
+});
+
+test('el chat trae los mensajes más viejos con «antes» en el mismo orden y forma, y termina en nulo', function () {
+    negMundo();
+    [$solicitud] = negAdjudicada();
+    $chat = app(Mensajeria::class);
+    $ids = [];
+    foreach (range(1, 5) as $n) {
+        $ids[$n] = $chat->enviar($n % 2 === 0 ? NEG_PILOTO_7 : NEG_CLIENTE, $solicitud, (string) Str::uuid(), "Mensaje {$n}")[0]->id;
+    }
+    $textos = fn (array $pagina): array => array_map(fn ($m): string => $m->texto, $pagina['mensajes']);
+    $conSistema = fn (array $pagina): array => array_values(array_filter($textos($pagina), fn (string $t): bool => str_starts_with($t, 'Mensaje')));
+
+    $ultimos = $chat->listar(NEG_CLIENTE, $solicitud, null, 2, 0);
+    $anteriores = $chat->listar(NEG_CLIENTE, $solicitud, null, 2, $ultimos['cursor_antes']);
+    $primeros = $chat->listar(NEG_CLIENTE, $solicitud, null, 2, $anteriores['cursor_antes']);
+    $adelante = $chat->listar(NEG_CLIENTE, $solicitud, null, 50);
+
+    expect($textos($ultimos))->toBe(['Mensaje 4', 'Mensaje 5'])
+        ->and($ultimos['cursor'])->toBe($ids[5])
+        ->and($ultimos['cursor_antes'])->toBe($ids[4])
+        ->and($textos($anteriores))->toBe(['Mensaje 2', 'Mensaje 3'])
+        ->and($anteriores['cursor_antes'])->toBe($ids[2])
+        ->and($conSistema($primeros))->toBe(['Mensaje 1'])
+        ->and($primeros['cursor_antes'])->toBeNull()
+        ->and($chat->listar(NEG_CLIENTE, $solicitud, null, 2, 1)['mensajes'])->toBe([])
+        ->and(array_key_exists('cursor_antes', $adelante))->toBeFalse()
+        ->and($adelante['mensajes'][0])->toBeInstanceOf(get_class($ultimos['mensajes'][0]))
+        ->and(negCodigo(fn () => $chat->listar(NEG_TITULAR_8, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404')
+        ->and(negCodigo(fn () => $chat->listar(NEG_OTRO_CLIENTE, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404');
 });

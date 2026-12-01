@@ -5,6 +5,7 @@ namespace App\Dominios\Negociacion\Infraestructura;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
+use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorCliente;
@@ -35,6 +36,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeNegociaciones::class, 'eliminacion.participantes');
 
         $this->app->bind(LecturaNegociacionParaPanel::class, LecturaNegociacionParaPanelEloquent::class);
+        $this->app->bind(OfertasVigentesPorSolicitud::class, OfertasVigentesPorSolicitudEloquent::class);
     }
 
     public function boot(): void

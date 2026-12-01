@@ -53,10 +53,10 @@ final class RegistrarProveedorRequest extends FormRequest
             'documento_identidad' => ['required_without:documento_numero', 'nullable', 'string', 'max:30'],
             'fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'before:-18 years'],
             'documento_fiscal' => ['required', 'string', 'max:30'],
-            // El independiente es su propio piloto: sin licencia no hay proveedor.
-            'licencia_numero' => ['required_if:tipo,independiente', 'nullable', 'string', 'max:40'],
-            'licencia_vence' => ['required_if:tipo,independiente', 'nullable', 'date', 'after:today'],
-            'categoria_habilitacion' => ['required_if:tipo,independiente', 'nullable', 'string', 'max:40'],
+            // La licencia de piloto es opcional, pero no a medias: si se envía alguno de los tres datos, se piden los tres.
+            'licencia_numero' => ['nullable', 'required_with:licencia_vence,categoria_habilitacion', 'string', 'max:40'],
+            'licencia_vence' => ['nullable', 'required_with:licencia_numero,categoria_habilitacion', 'date', 'after:today'],
+            'categoria_habilitacion' => ['nullable', 'required_with:licencia_numero,licencia_vence', 'string', 'max:40'],
         ];
     }
 

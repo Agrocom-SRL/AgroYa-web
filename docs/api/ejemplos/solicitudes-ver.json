@@ -43,7 +43,7 @@
                 "estado": "abierta",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-12-01T13:31:40+00:00",
+                "publicada_en": "2026-12-01T17:30:54+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
@@ -80,9 +80,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796132800&signature=42841035b2040f296e863104d6f7e98a7406a3633f04a82bdbb286dfa5fc9fca",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796132800&variante=miniatura&signature=43e1b20bc576eef4dc131391fe66a35efba2da890c7c5cd6cc1fd14a134b36c0",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796132800&variante=media&signature=cb52d59cc9561ae98bbc1ce811ab611fc715f8e3f5d6005a9841046003bcd761"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796147154&signature=6d49e845b70d384c47f9910b13a85425a55e47de4d8d82fa7c7f27377f68532d",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796147154&variante=miniatura&signature=7c79208997d101ed706cec7a30478bd497d4567df8e4d40fe8b799c24a1ba2eb",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796147154&variante=media&signature=5ba31ff8355a0b152340c10fdd2364f79adcc43d553ad277275bf1c1a9f82b9e"
                         }
                     ]
                 },
@@ -92,14 +92,14 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:40+00:00"
+                        "creado_en": "2026-12-01T17:30:53+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:40+00:00"
+                        "creado_en": "2026-12-01T17:30:54+00:00"
                     }
                 ]
             }

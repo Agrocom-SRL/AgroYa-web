@@ -123,6 +123,17 @@ test('el autorregistro completo pasa la validación', function (Closure $reglas,
     expect(camposConError($reglas(), $datos()))->toBe([]);
 })->with('autorregistros');
 
+test('la licencia del proveedor es opcional, pero no a medias', function () {
+    $reglas = (new RegistrarProveedorRequest)->rules();
+    $sinLicencia = autorregistroDeProveedor();
+    unset($sinLicencia['licencia_numero'], $sinLicencia['licencia_vence'], $sinLicencia['categoria_habilitacion']);
+
+    expect(camposConError($reglas, $sinLicencia))->toBe([])
+        ->and(camposConError($reglas, [...$sinLicencia, 'licencia_numero' => 'RPA-1']))->toBe(['licencia_vence', 'categoria_habilitacion'])
+        ->and(camposConError($reglas, [...$sinLicencia, 'licencia_vence' => '2027-06-30', 'categoria_habilitacion' => 'A']))->toBe(['licencia_numero'])
+        ->and(camposConError($reglas, autorregistroDeProveedor(cambios: ['licencia_vence' => '2020-01-01'])))->toBe(['licencia_vence']);
+});
+
 test('sin correo de respaldo responde 422 en el correo', function (Closure $reglas, Closure $datos) {
     $cuerpo = $datos();
     unset($cuerpo['email']);
