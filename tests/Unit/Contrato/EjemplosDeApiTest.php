@@ -148,9 +148,8 @@ test('los ejemplos cubren las operaciones que las apps necesitan', function () {
         // Negociación: mapa de abiertas, ofertas y contraofertas (requieren red).
         'listarSolicitudesAbiertas', 'verSolicitudAbierta', 'ofertarSolicitud', 'compararOfertas',
         'listarOfertas', 'verOferta', 'contraofertarOferta', 'aceptarOferta', 'verReputacion', 'cambiarPrecioSolicitud',
-        // Ejecución: avance con fotos, ubicación del piloto y chat.
-        'iniciarServicio', 'registrarAvance', 'cerrarServicio', 'verAvance', 'subirEvidenciaDeSolicitud',
-        'enviarUbicacion', 'verUbicacionDelPiloto', 'enviarMensaje', 'listarMensajes',
+        // Servicio adjudicado: los servicios del proveedor, cierre por el cliente, rescisión y chat (ADR 0052).
+        'listarMisServicios', 'finalizarSolicitud', 'rescindirSolicitud', 'enviarMensaje', 'listarMensajes',
         'verPreferenciasDeAviso', 'guardarPreferenciasDeAviso',
         // Disponibilidad del proveedor (ADR 0045, punto 8).
         'cambiarMiDisponibilidad', 'cambiarDisponibilidadDePiloto',

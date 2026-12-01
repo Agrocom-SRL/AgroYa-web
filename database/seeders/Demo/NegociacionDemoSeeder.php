@@ -7,8 +7,6 @@ use App\Dominios\Calificaciones\Aplicacion\CalificarComoProveedor;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
-use App\Dominios\Negociacion\Aplicacion\Seguimiento;
-use App\Dominios\Negociacion\Aplicacion\UbicacionDelPiloto;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Reclamos\Aplicacion\AbrirReclamo;
@@ -17,6 +15,7 @@ use App\Dominios\Reclamos\Dominio\ParteDeReclamo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
@@ -27,14 +26,13 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Database\Seeders\Catalogo\UbicacionesSeeder;
 use Illuminate\Database\Seeder;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Ramsey\Uuid\Uuid;
 
 /**
  * Recorrido completo del marketplace por negociación para las apps: una solicitud en cada estado
- * (`negociacion-contrato.md` §1), con varias ofertas y contraofertas por rondas, chat, fotos de
- * avance y ubicación del piloto. Todo pasa por los casos de uso y las máquinas de estado reales
+ * (`negociacion-contrato.md` §1), con varias ofertas y contraofertas por rondas, chat, cierre por el
+ * cliente y rescisión. Todo pasa por los casos de uso y las máquinas de estado reales
  * (invariante 7), con el reloj simulado: cada solicitud arranca «hace N horas» y sus pasos se
  * espacian en el tiempo, así que los plazos y las marcas de hora son relativos a `now()`.
  *
@@ -77,16 +75,13 @@ class NegociacionDemoSeeder extends Seeder
     /** @var array<string, int> */
     private array $proveedores = [];
 
-    private int $contadorDeFotos = 0;
-
     public function __construct(
         private readonly CrearSolicitud $crear,
         private readonly PublicarSolicitud $publicar,
         private readonly CancelarSolicitud $cancelar,
         private readonly Negociar $negociar,
-        private readonly Seguimiento $seguimiento,
         private readonly Mensajeria $mensajeria,
-        private readonly UbicacionDelPiloto $ubicacion,
+        private readonly FinalizarPorCliente $finalizar,
         private readonly RescindirSolicitud $rescindir,
         private readonly PreferenciasDeAviso $preferencias,
     ) {}
@@ -134,7 +129,6 @@ class NegociacionDemoSeeder extends Seeder
             $this->abiertas();
             $this->conOfertas();
             $this->adjudicadas();
-            $this->enEjecucion();
             $this->finalizadas();
             $this->cerradasSinServicio();
         } finally {
@@ -213,38 +207,22 @@ class NegociacionDemoSeeder extends Seeder
                 [16, 'c', 'Sí, mañana está bien. Avíseme cuando salga.'],
             ]);
         }, ventana: [16, 19]);
-    }
 
-    /** En ejecución: el piloto marcó inicio, sube fotos de avance y comparte su última ubicación. */
-    private function enEjecucion(): void
-    {
-        $this->solicitud('neg-ejecucion-norte', 'agro.sanrafael', 'Lote Norte', 80, '115', hace: 60, despues: function (int $id): void {
+        // Más adjudicadas, con el chat ya andando: el piloto y el cliente coordinan el día.
+        $this->solicitud('neg-adjudicada-norte', 'agro.sanrafael', 'Lote Norte', 80, '115', hace: 60, despues: function (int $id): void {
             $oferta = $this->tras(58, fn () => $this->negociar->ofertar($this->usuarios['rodrigo.suarez'], $id, ['uuid_cliente' => $this->uuid("{$id}:rodrigo-1"), 'tipo' => 'acepta_propuesta']))[0];
             $this->tras(50, fn () => $this->negociar->aceptar(Negociar::LADO_CLIENTE, $this->usuarios['agro.sanrafael'], $oferta->id));
 
-            $piloto = $this->usuarios['rodrigo.suarez'];
-            $this->tras(5, fn () => $this->seguimiento->iniciar($piloto, $id, ['uuid_cliente' => $this->uuid("{$id}:inicio"), 'secuencia' => 1]));
-            $this->avance($id, $piloto, 4, 2, '32', 'Primera mitad del lote, franja oeste.');
-            $this->avance($id, $piloto, 2, 3, '64', 'Terminamos el sector central.');
-
             $this->conversacion($id, 'agro.sanrafael', 'rodrigo.suarez', [
-                [4, 'p', 'Empezamos. La franja oeste ya está cubierta.'],
+                [4, 'p', 'Pasamos mañana temprano. La franja oeste es la primera.'],
                 [3, 'c', 'Gracias por avisar. Mañana a la mañana paso por el lote.'],
                 [1, 'p', 'Seguimos con el sector este después del almuerzo.'],
             ]);
-
-            $this->enMovimiento($id, $piloto, -17.5120, -63.1700);
         }, ventana: [-1, 2]);
 
-        $this->solicitud('neg-ejecucion-este', 'coop.valle.grande', 'Lote Este', 150, '110', hace: 30, observaciones: 'Girasol en floración: fumigar temprano, antes de que salgan las abejas.', despues: function (int $id): void {
+        $this->solicitud('neg-adjudicada-este', 'coop.valle.grande', 'Lote Este', 150, '110', hace: 30, observaciones: 'Girasol en floración: fumigar temprano, antes de que salgan las abejas.', despues: function (int $id): void {
             $oferta = $this->tras(29, fn () => $this->negociar->ofertar($this->usuarios['marcelo.terrazas'], $id, ['uuid_cliente' => $this->uuid("{$id}:marcelo-1"), 'tipo' => 'acepta_propuesta']))[0];
             $this->tras(24, fn () => $this->negociar->aceptar(Negociar::LADO_CLIENTE, $this->usuarios['coop.valle.grande'], $oferta->id));
-
-            $piloto = $this->usuarios['marcelo.terrazas'];
-            $this->tras(3, fn () => $this->seguimiento->iniciar($piloto, $id, ['uuid_cliente' => $this->uuid("{$id}:inicio"), 'secuencia' => 1]));
-            $this->avance($id, $piloto, 1, 2, '25', null);
-
-            $this->enMovimiento($id, $piloto, -17.3600, -62.5700);
         }, ventana: [-1, 1]);
     }
 
@@ -253,12 +231,12 @@ class NegociacionDemoSeeder extends Seeder
     {
         // Finalizada hace un par de días, sin calificar todavía: el cliente ve el monto a pagar.
         $this->solicitud('neg-finalizada-sur', 'luis.antelo', 'Lote Sur', 110, '112', hace: 96, despues: function (int $id): void {
-            $this->recorridoCompleto($id, 'luis.antelo', 'carlos.mamani', 'acepta_propuesta', null, '110');
+            $this->recorridoCompleto($id, 'luis.antelo', 'carlos.mamani', 'acepta_propuesta', null);
         }, ventana: [-3, -2]);
 
         // Calificada por ambas partes.
         $this->solicitud('neg-calificada-palmas', 'agro.sanrafael', 'Las Palmas', 120, '118', hace: 200, despues: function (int $id): void {
-            $this->recorridoCompleto($id, 'agro.sanrafael', 'valeria.montano', 'contraoferta', '124', '120', equipo: 2);
+            $this->recorridoCompleto($id, 'agro.sanrafael', 'valeria.montano', 'contraoferta', '124', equipo: 2);
 
             $cliente = $this->usuarios['agro.sanrafael'];
             $this->tras(0, function () use ($id, $cliente): void {
@@ -274,12 +252,12 @@ class NegociacionDemoSeeder extends Seeder
 
         // Finalizada con un reclamo del cliente en curso.
         $this->solicitud('neg-reclamo-este', 'coop.valle.grande', 'Lote Este', 140, '108', hace: 120, despues: function (int $id): void {
-            $this->recorridoCompleto($id, 'coop.valle.grande', 'marcelo.terrazas', 'acepta_propuesta', null, '128');
+            $this->recorridoCompleto($id, 'coop.valle.grande', 'marcelo.terrazas', 'acepta_propuesta', null);
 
             $this->tras(0, function () use ($id): void {
                 $reclamo = app(AbrirReclamo::class)->ejecutar($this->usuarios['coop.valle.grande'], ParteDeReclamo::Cliente, $id, 'cobertura_incompleta', 'Quedaron franjas sin cubrir en el borde norte del lote.');
                 $admin = (int) (auth('interno')->id() ?? 1);
-                app(AgregarMensajeDeReclamo::class)->comoSoporte($admin, $reclamo->id, 'Pedimos las fotos del avance a ambas partes. Respondan antes del plazo.', true);
+                app(AgregarMensajeDeReclamo::class)->comoSoporte($admin, $reclamo->id, 'Pedimos su versión a ambas partes. Respondan antes del plazo.', true);
             });
         }, ventana: [-6, -5]);
     }
@@ -406,30 +384,11 @@ class NegociacionDemoSeeder extends Seeder
         }
     }
 
-    /** Marca un avance con su foto (cola separada de los registros livianos). */
-    private function avance(int $solicitudId, int $piloto, int $horasAtras, int $secuencia, string $porcentaje, ?string $nota): void
-    {
-        [$registro] = $this->tras($horasAtras, fn () => $this->seguimiento->avanzar($piloto, $solicitudId, [
-            'uuid_cliente' => $this->uuid("{$solicitudId}:avance-{$secuencia}"), 'secuencia' => $secuencia, 'porcentaje' => $porcentaje, 'nota' => $nota,
-        ]));
-
-        $this->tras($horasAtras, fn () => $this->seguimiento->subirEvidencia($piloto, $solicitudId, [
-            'uuid_cliente' => $this->uuid("{$solicitudId}:foto-{$secuencia}"), 'tipo' => 'foto_avance', 'avance_uuid_cliente' => $registro->uuid_cliente,
-        ], $this->foto("Avance {$porcentaje} %")));
-    }
-
-    /** La última ubicación del piloto: un punto cerca del lote, de hace unos minutos. */
-    private function enMovimiento(int $solicitudId, int $piloto, float $latitud, float $longitud): void
-    {
-        Carbon::setTestNow($this->origen()->copy()->subMinutes(2));
-        $this->ubicacion->registrar($piloto, $solicitudId, $latitud, $longitud, 12.0, Carbon::now()->toIso8601String());
-    }
-
     /**
-     * Lleva una solicitud ya abierta hasta `finalizada`: oferta, adjudicación, inicio, fotos y cierre.
+     * Lleva una solicitud ya abierta hasta `finalizada`: oferta, adjudicación y cierre por el cliente.
      * El reloj parte de la hora de la solicitud y avanza hasta «hace unas horas».
      */
-    private function recorridoCompleto(int $id, string $cliente, string $piloto, string $tipo, ?string $precioOferta, string $hectareasEjecutadas, ?int $equipo = null): void
+    private function recorridoCompleto(int $id, string $cliente, string $piloto, string $tipo, ?string $precioOferta, ?int $equipo = null): void
     {
         $uuid = fn (string $clave): string => $this->uuid("{$id}:{$clave}");
         $horas = (int) max(1, $this->origen()->diffInHours(Carbon::now(), true));
@@ -439,14 +398,10 @@ class NegociacionDemoSeeder extends Seeder
         $oferta = $this->tras($t(0.05), fn () => $this->negociar->ofertar($this->usuarios[$piloto], $id, array_filter(['uuid_cliente' => $uuid('oferta'), 'tipo' => $tipo, 'precio_ha' => $precioOferta, 'equipo_id' => $equipo])))[0];
         $this->tras($t(0.1), fn () => $this->negociar->aceptar(Negociar::LADO_CLIENTE, $this->usuarios[$cliente], $oferta->id));
 
-        $this->tras($t(0.4), fn () => $this->seguimiento->iniciar($this->usuarios[$piloto], $id, ['uuid_cliente' => $uuid('inicio'), 'secuencia' => 1]));
-        $this->avance($id, $this->usuarios[$piloto], $t(0.5), 2, '50', 'Mitad del lote cubierta.');
-
-        $this->tras($t(0.7), fn () => $this->seguimiento->subirEvidencia($this->usuarios[$piloto], $id, ['uuid_cliente' => $uuid('foto-final'), 'tipo' => 'foto_final'], $this->foto('Servicio terminado')));
-        $this->tras($t(0.7), fn () => $this->seguimiento->cerrar($this->usuarios[$piloto], $id, ['uuid_cliente' => $uuid('cierre'), 'secuencia' => 3, 'hectareas_ejecutadas' => $hectareasEjecutadas, 'nota' => 'Servicio terminado.']));
+        $this->tras($t(0.7), fn () => $this->finalizar->ejecutar($this->usuarios[$cliente], $id));
 
         $this->conversacion($id, $cliente, $piloto, [
-            [$t(0.3), 'c', 'Gracias por el servicio, ya vi las fotos.'],
+            [$t(0.3), 'c', 'Gracias por el servicio, quedó muy bien.'],
             [$t(0.3), 'p', 'A usted. Cualquier cosa nos avisa por aquí.'],
         ]);
 
@@ -505,22 +460,6 @@ class NegociacionDemoSeeder extends Seeder
         $this->preferencias->guardar($this->usuarios['marcelo.terrazas'], [
             'nuevas_solicitudes' => ['activo' => true, 'hectareas_minimas' => '50', 'tipos_aplicacion_excluidos' => ['desecante']],
         ]);
-    }
-
-    /** Una imagen real y liviana (menos de 300 KB) para la foto de avance. */
-    private function foto(string $texto): UploadedFile
-    {
-        $this->contadorDeFotos++;
-        $imagen = imagecreatetruecolor(640, 480);
-        $verde = 40 + ($this->contadorDeFotos * 23) % 90;
-        imagefilledrectangle($imagen, 0, 0, 640, 480, imagecolorallocate($imagen, 60, 120 + $verde % 80, 70));
-        imagefilledrectangle($imagen, 0, 330, 640, 480, imagecolorallocate($imagen, 120, 90, 60));
-        imagestring($imagen, 5, 20, 20, $texto, imagecolorallocate($imagen, 255, 255, 255));
-
-        $ruta = (string) tempnam(sys_get_temp_dir(), 'foto-demo-');
-        imagejpeg($imagen, $ruta, 70);
-
-        return new UploadedFile($ruta, "avance-{$this->contadorDeFotos}.jpg", 'image/jpeg', null, true);
     }
 
     private function uuid(string $clave): string

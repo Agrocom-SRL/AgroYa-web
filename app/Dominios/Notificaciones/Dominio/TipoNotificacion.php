@@ -9,6 +9,9 @@ namespace App\Dominios\Notificaciones\Dominio;
  * Postgres) y arma la clave del texto: un aviso nuevo es un caso acá, una
  * regla y una línea en `lang/es/notificaciones.php`.
  *
+ * `ejecucion_iniciada`, `avance_registrado`, `precio_final_confirmado` y `solicitud_reabierta` ya no se
+ * emiten (ADR 0052: la ejecución salió de la API); se conservan para poder leer los avisos ya entregados.
+ *
  * El texto NO se guarda armado: se guardan los `parametros` y se traduce al
  * mirar, así el aviso sigue el idioma de quien lo lee.
  */

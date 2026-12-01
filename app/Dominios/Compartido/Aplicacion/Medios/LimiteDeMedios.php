@@ -7,12 +7,12 @@ namespace App\Dominios\Compartido\Aplicacion\Medios;
  * valida, y para las apps, que lo leen en `GET /api/medios/limites` y avisan antes de subir.
  *
  * El límite es POR ENTIDAD DUEÑA y por categoría (fotos de un dron, de un terreno, documentos en revisión de un
- * sujeto, fotos de avance y del chat de un servicio), y `por_subida` acota cuántos archivos trae una sola
+ * sujeto y fotos del chat de un servicio), y `por_subida` acota cuántos archivos trae una sola
  * petición. Cada módulo cuenta lo suyo y rechaza con 422 y su propio mensaje.
  */
 final class LimiteDeMedios
 {
-    public const array CATEGORIAS = ['dron_fotos', 'terreno_fotos', 'documentos', 'servicio_avance', 'servicio_chat'];
+    public const array CATEGORIAS = ['dron_fotos', 'terreno_fotos', 'documentos', 'servicio_chat'];
 
     public function porEntidad(string $categoria): int
     {
@@ -42,7 +42,7 @@ final class LimiteDeMedios
         return [
             'por_subida' => $this->porSubida(),
             'por_entidad' => $porEntidad,
-            'peso_maximo_kb' => max(1, (int) config('seguimiento.evidencia_max_kb', 300)),
+            'peso_maximo_kb' => max(1, (int) config('medios.peso_maximo_kb', 300)),
             'formatos_imagen' => ['jpg', 'jpeg', 'png', 'webp'],
         ];
     }

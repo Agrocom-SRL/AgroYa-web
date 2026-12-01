@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Negociación oferta-demanda (`docs/especificacion/negociacion-contrato.md`): ofertas, mapa de
- * solicitudes abiertas, seguimiento con fotos, chat y ubicación del piloto. Tuteo estándar.
+ * Negociación oferta-demanda (`docs/especificacion/negociacion-contrato.md`): mapa de
+ * solicitudes abiertas, ofertas, chat y rescisión. Tuteo estándar.
  */
 return [
     'campos' => [
@@ -51,29 +51,17 @@ return [
         'filtro_invalido' => 'El valor de ese filtro de avisos no es válido.',
         'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».',
         'estado_invalido' => 'La solicitud no está en un estado que permita esta acción.',
-        'avance_requiere_uno' => 'Indica las hectáreas ejecutadas o el porcentaje, no los dos ni ninguno.',
-        'avance_invalido' => 'El avance no puede ser negativo.',
-        'hectareas_exceden_tolerancia' => 'Las hectáreas ejecutadas superan lo solicitado más la tolerancia de :tolerancia %.',
-        'correccion_sin_motivo' => 'El avance es menor al último registrado: indica el motivo de la corrección.',
-        'limite_fotos_de_avance' => 'Un servicio admite hasta :maximo fotos de avance. Ya subiste el máximo.',
         'limite_fotos_del_chat' => 'El chat de un servicio admite hasta :maximo fotos. Ya se envió el máximo.',
         'evidencia_muy_grande' => 'La foto debe pesar menos de :maximo KB: comprímela antes de subirla.',
-        'ubicacion_no_permitida' => 'La ubicación solo se envía mientras el servicio está en ejecución.',
         'mensaje_invalido' => 'Escribe un mensaje de hasta :maximo caracteres.',
         'chat_cerrado' => 'El chat de este servicio ya se cerró: solo puedes leer los mensajes.',
-        'pago_solo_proveedor' => 'Solo el proveedor del servicio puede informar que recibió el pago.',
-        'pago_solo_titular' => 'Solo el titular del proveedor puede informar que recibió el pago.',
-        'precio_final_solo_cliente' => 'Solo el cliente de la solicitud puede confirmar el precio final.',
-        'pago_ya_confirmado' => 'El pago de este servicio ya fue confirmado.',
         'bbox_invalido' => 'El encuadre debe ser «oeste,sur,este,norte» con números.',
     ],
 
     // Líneas de sistema del chat (`neg_mensajes.tipo = sistema`), una por hecho de la solicitud.
     'chat_sistema' => [
         'solicitud_adjudicada' => 'La solicitud quedó adjudicada. Ya pueden coordinar por aquí.',
-        'servicio_iniciado' => 'El piloto inició el servicio.',
-        'servicio_finalizado' => 'El piloto finalizó el servicio. Precio final: :monto.',
-        'precio_final_confirmado' => 'El cliente confirmó el precio final: :monto.',
+        'servicio_finalizado' => 'El cliente finalizó el servicio. Precio final: :monto.',
     ],
 
     // Intervención del administrador desde el panel (ficha de la solicitud).

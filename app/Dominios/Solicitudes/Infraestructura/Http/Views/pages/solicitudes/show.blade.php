@@ -12,7 +12,7 @@
     ofertas), $lineaDeTiempo (list<array{title, meta, tone}>), $contexto
     (?DatosContextoSolicitud) y $negocia (forma de
     LecturaNegociacionParaPanel::deLaSolicitud()): negociaciones con sus
-    rondas, chat, avance, fotos y última ubicación del piloto.
+    rondas y chat.
 
     Gateada por `solicitudes.solicitud.ver`, verificado server-side en el
     controlador; cancelar exige además `solicitudes.solicitud.cancelar` y
@@ -194,12 +194,6 @@
                 </x-molecules.form-section>
 
                 @if ($puedeVerSeguimiento)
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_seguimiento')" :count="(string) (count($negocia['avances']) + count($negocia['fotos']))">
-                    <div class="ag-form-section__field--full">
-                        @include('solicitudes::pages.solicitudes._seguimiento', ['avances' => $negocia['avances'], 'fotos' => $negocia['fotos'], 'ubicacion' => $negocia['ubicacion']])
-                    </div>
-                </x-molecules.form-section>
-
                 <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_chat')" :count="(string) count($negocia['mensajes'])">
                     <div class="ag-form-section__field--full">
                         @include('solicitudes::pages.solicitudes._chat', ['mensajes' => $negocia['mensajes']])

@@ -11,7 +11,6 @@ use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
-use DateTimeInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -54,9 +53,6 @@ final class PasosDeSolicitudPorMaquina implements PasosDeSolicitud
             ventanaHasta: $solicitud->ventana_hasta?->toDateString(),
             departamentoCodigo: $solicitud->departamento_codigo,
             finalizadaEn: $solicitud->finalizada_en?->toIso8601String(),
-            cierreSolicitadoEn: $solicitud->cierre_solicitado_en?->toIso8601String(),
-            ultimoAvanceEn: $solicitud->ultimo_avance_en?->toIso8601String(),
-            iniciadaEn: $solicitud->iniciada_en?->toIso8601String(),
             terrenoNombre: $solicitud->terreno->nombre,
         );
     }
@@ -90,55 +86,6 @@ final class PasosDeSolicitudPorMaquina implements PasosDeSolicitud
             'precio_ha_acordado' => $precioHaAcordado,
             'monto_estimado' => MontoDelServicio::monto($solicitud->hectareas_solicitadas, $precioHaAcordado),
             'adjudicada_en' => Carbon::now(),
-        ]);
-    }
-
-    public function iniciarEjecucion(int $solicitudId, ?int $actorUsuarioId, DateTimeInterface $en): void
-    {
-        $solicitud = SolicitudServicio::query()->findOrFail($solicitudId);
-
-        $this->paso($solicitud, EstadoSolicitud::EnEjecucion, ActorSolicitud::Proveedor, $actorUsuarioId, null, ['iniciada_en' => Carbon::instance($en)]);
-    }
-
-    public function registrarAvance(int $solicitudId, string $hectareasEjecutadas, string $porcentaje, DateTimeInterface $en): void
-    {
-        SolicitudServicio::query()->whereKey($solicitudId)->where('estado', EstadoSolicitud::EnEjecucion->value)->update([
-            'hectareas_ejecutadas' => $hectareasEjecutadas,
-            'porcentaje_avance' => $porcentaje,
-            'ultimo_avance_en' => Carbon::instance($en),
-        ]);
-    }
-
-    public function marcarCierreSolicitado(int $solicitudId, string $hectareasEjecutadas, DateTimeInterface $en): void
-    {
-        SolicitudServicio::query()->whereKey($solicitudId)->where('estado', EstadoSolicitud::EnEjecucion->value)->update([
-            'hectareas_ejecutadas' => $hectareasEjecutadas,
-            'cierre_solicitado_en' => Carbon::instance($en),
-        ]);
-    }
-
-    public function finalizar(int $solicitudId, string $hectareasEjecutadas, ?int $actorUsuarioId, DateTimeInterface $en): void
-    {
-        $solicitud = SolicitudServicio::query()->findOrFail($solicitudId);
-
-        $this->paso($solicitud, EstadoSolicitud::Finalizada, ActorSolicitud::Proveedor, $actorUsuarioId, null, [
-            'hectareas_ejecutadas' => $hectareasEjecutadas,
-            'porcentaje_avance' => MontoDelServicio::porcentaje($hectareasEjecutadas, $solicitud->hectareas_solicitadas),
-            'monto_final' => MontoDelServicio::monto($hectareasEjecutadas, (string) $solicitud->precio_ha_acordado),
-            'finalizada_en' => Carbon::instance($en),
-        ]);
-    }
-
-    public function devolverAbierta(int $solicitudId, ?int $actorUsuarioId, string $motivo): void
-    {
-        $solicitud = SolicitudServicio::query()->findOrFail($solicitudId);
-
-        $this->paso($solicitud, EstadoSolicitud::Abierta, ActorSolicitud::Proveedor, $actorUsuarioId, $motivo, [
-            'proveedor_id' => null,
-            'equipo_id' => null,
-            'oferta_adjudicada_id' => null,
-            'precio_ha_acordado' => null,
-            'adjudicada_en' => null,
         ]);
     }
 

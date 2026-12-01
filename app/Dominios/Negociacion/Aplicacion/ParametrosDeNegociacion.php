@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
-/** Parámetros de la negociación y del seguimiento (`config/negociacion.php`, `config/seguimiento.php`; ADR 0016). Nada de esto es un secreto. */
+/** Parámetros de la negociación (`config/negociacion.php`, `config/medios.php`; ADR 0016). Nada de esto es un secreto. */
 final class ParametrosDeNegociacion
 {
     public function vigenciaOfertaHoras(): int
@@ -40,28 +40,9 @@ final class ParametrosDeNegociacion
         return max(1, (int) config('negociacion.plazo_calificacion_dias', 7));
     }
 
-    public function toleranciaHectareasPct(): string
+    /** Peso máximo de una foto del chat, en KB: la app la comprime antes de subirla. */
+    public function fotoMaxKb(): int
     {
-        return (string) config('seguimiento.tolerancia_hectareas_pct', '5');
-    }
-
-    public function evidenciasMinimasCierre(): int
-    {
-        return max(0, (int) config('seguimiento.evidencias_minimas_cierre', 1));
-    }
-
-    public function evidenciaMaxKb(): int
-    {
-        return max(1, (int) config('seguimiento.evidencia_max_kb', 300));
-    }
-
-    public function ubicacionCaducaS(): int
-    {
-        return max(1, (int) config('seguimiento.ubicacion_caduca_s', 300));
-    }
-
-    public function inactividadHoras(): int
-    {
-        return max(1, (int) config('seguimiento.inactividad_horas', 72));
+        return max(1, (int) config('medios.peso_maximo_kb', 300));
     }
 }

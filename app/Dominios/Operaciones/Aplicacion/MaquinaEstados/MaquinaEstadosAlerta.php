@@ -16,8 +16,8 @@ use Carbon\CarbonImmutable;
  * ya `validado`.
  *
  * La idempotencia de "no duplicar la misma alerta" (invariante 1, extendida)
- * NO vive acá: es responsabilidad del índice único parcial de `ope_alertas` +
- * el `try/catch` de `GenerarAlertaExcepcion::crear()` — esta clase solo sabe
+ * NO vive acá: es responsabilidad del índice único parcial de `ope_alertas` —
+ * esta clase solo sabe
  * crear con el estado inicial correcto, mismo reparto que
  * `MaquinaEstadosTrabajo::abrir()`.
  */

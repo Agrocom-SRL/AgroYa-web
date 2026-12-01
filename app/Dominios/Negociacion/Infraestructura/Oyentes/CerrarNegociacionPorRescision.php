@@ -11,9 +11,8 @@ use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Al rescindirse un servicio (ADR 0052) cierra la oferta adjudicada y las vigentes, elimina la
- * última ubicación del piloto (privacidad, §6) y avisa a la contraparte de quien rescindió. La
- * penalización de quien rescinde ya quedó registrada en la misma transacción que la rescisión.
+ * Al rescindirse un servicio (ADR 0052) cierra la oferta adjudicada y las vigentes y avisa a la
+ * contraparte de quien rescindió. La penalización de quien rescinde ya quedó registrada en la misma transacción que la rescisión.
  */
 final class CerrarNegociacionPorRescision
 {
@@ -32,8 +31,6 @@ final class CerrarNegociacionPorRescision
                 ->lockForUpdate()
                 ->get()
                 ->each(fn (Oferta $oferta) => $this->estados->transicionar($oferta, EstadoOferta::Cerrada));
-
-            DB::table('neg_ubicaciones')->where('solicitud_id', $evento->solicitudId)->delete();
         });
 
         $contraparte = $evento->rescindidaPor === 'cliente'

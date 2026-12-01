@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 #[OA\Schema(
     schema: 'Mensaje',
     title: 'Mensaje del chat',
-    description: 'Tres tipos: `texto`; `foto` (`url` apunta al archivo privado, `texto` es el pie y puede ir vacío); `sistema` (`evento` dice qué pasó: `solicitud_adjudicada`, `servicio_iniciado`, `servicio_finalizado` o `precio_final_confirmado`; `autor_rol` es `sistema`, `propio` es falso y nunca se marca como leído).',
+    description: 'Tres tipos: `texto`; `foto` (`url` apunta al archivo privado, `texto` es el pie y puede ir vacío); `sistema` (`evento` dice qué pasó: `solicitud_adjudicada` o `servicio_finalizado`, y en mensajes anteriores a la reducción de alcance (ADR 0052) `servicio_iniciado` o `precio_final_confirmado`; `autor_rol` es `sistema`, `propio` es falso y nunca se marca como leído).',
     required: ['id', 'uuid_cliente', 'solicitud_id', 'autor_rol', 'propio', 'tipo', 'texto', 'creado_en'],
     properties: [
         new OA\Property(property: 'id', description: 'Crece con el orden de creación; es el cursor.', type: 'integer', example: 120),
