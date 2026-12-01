@@ -2,6 +2,7 @@
 
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoCliente;
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoProveedor;
+use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
 use App\Dominios\Calificaciones\Aplicacion\ResumirCalificacionesDelCliente;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
@@ -15,6 +16,7 @@ use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Contratos\DatosServicio;
@@ -454,6 +456,35 @@ test('solo se finaliza un servicio adjudicado o en ejecución, y solo el cliente
     expect(fn () => app(FinalizarPorCliente::class)->ejecutar(RC_OTRO_CLIENTE, $adjudicada))->toThrow(SolicitudInvalida::class)
         ->and(fn () => app(FinalizarPorCliente::class)->ejecutar(RC_TITULAR, $adjudicada))->toThrow(SolicitudInvalida::class)
         ->and(SolicitudServicio::query()->find($adjudicada)->estado->value)->toBe('adjudicada');
+});
+
+// --- Eliminación de cuenta --------------------------------------------------
+
+test('al eliminar la cuenta de quien rescindió se anonimiza el motivo y se conserva la penalización', function () {
+    $promedios = rcMundo();
+    $id = rcSolicitud('adjudicada');
+    $otra = rcSolicitud('adjudicada');
+    app(RescindirSolicitud::class)->ejecutar(RC_TITULAR, $id, MOTIVO_VALIDO);
+    app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $otra, 'Otro motivo con datos de la persona.');
+
+    foreach ([EliminacionDePenalizaciones::class, EliminacionDeMotivosDeRescision::class] as $participante) {
+        app($participante)->anonimizar(RC_TITULAR);
+        app($participante)->anonimizar(RC_TITULAR);
+    }
+
+    $solicitud = DB::table('sol_solicitudes_servicio')->find($id);
+    $historial = DB::table('sol_solicitud_historial')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo');
+
+    expect(DB::table('cal_penalizaciones')->where('solicitud_id', $id)->value('motivo'))->toBe('[motivo eliminado]')
+        ->and($solicitud->motivo_rescision)->toBe('[motivo eliminado]')
+        ->and($solicitud->motivo_cancelacion)->toBe('[motivo eliminado]')
+        ->and($solicitud->rescindida_por)->toBe('proveedor')
+        ->and($historial)->toBe('[motivo eliminado]')
+        ->and(Penalizacion::query()->where('solicitud_id', $id)->count())->toBe(1)
+        ->and($promedios->porProveedor[7]['promedio'])->toBe('1.00')
+        // La rescisión del cliente no se toca.
+        ->and(DB::table('cal_penalizaciones')->where('solicitud_id', $otra)->value('motivo'))->toBe('Otro motivo con datos de la persona.')
+        ->and(DB::table('sol_solicitudes_servicio')->find($otra)->motivo_rescision)->toBe('Otro motivo con datos de la persona.');
 });
 
 // --- La puerta HTTP ---------------------------------------------------------
