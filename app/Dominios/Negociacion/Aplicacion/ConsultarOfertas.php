@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
@@ -10,6 +11,7 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Lo que cada parte ve de las ofertas (`negociacion-contrato.md` §3.4). El cliente ve,
@@ -144,17 +146,47 @@ final class ConsultarOfertas
      */
     public function delProveedor(int $usuarioId, ?string $estado = null, ?int $solicitudId = null): array
     {
+        return $this->consultaDelProveedor($usuarioId, $estado, $solicitudId)
+            ->orderByDesc('id')
+            ->limit(200)
+            ->get()
+            ->map(fn (Oferta $o): array => $this->filaParaProveedor($o))
+            ->all();
+    }
+
+    /**
+     * Una página de las ofertas del proveedor, de la más nueva a la más vieja, por cursor opaco
+     * (ver {@see PaginaPorCursor}). Mismo alcance y misma forma de cada oferta que {@see self::delProveedor()}.
+     *
+     * @return array{ofertas: list<array<string, mixed>>, siguiente_cursor: string|null}
+     *
+     * @throws NegociacionInvalida
+     */
+    public function delProveedorPaginado(int $usuarioId, ?string $estado, ?int $solicitudId, int $limite, ?string $cursor): array
+    {
+        $pagina = PaginaPorCursor::deConsulta($this->consultaDelProveedor($usuarioId, $estado, $solicitudId), 'id', true, $limite, $cursor);
+
+        return [
+            'ofertas' => array_map(fn (Oferta $o): array => $this->filaParaProveedor($o), $pagina['filas']),
+            'siguiente_cursor' => $pagina['siguiente_cursor'],
+        ];
+    }
+
+    /** @return Builder<Oferta> */
+    private function consultaDelProveedor(int $usuarioId, ?string $estado, ?int $solicitudId): Builder
+    {
         $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId) ?? throw NegociacionInvalida::ajeno('sin_proveedor');
 
         return Oferta::query()
             ->where('proveedor_id', $proveedor->id)
             ->when($estado !== null, fn ($q) => $q->where('estado', $estado))
-            ->when($solicitudId !== null, fn ($q) => $q->where('solicitud_id', $solicitudId))
-            ->orderByDesc('id')
-            ->limit(200)
-            ->get()
-            ->map(fn (Oferta $o): array => [...Presentacion::oferta($o), ...$this->ubicacionParaProveedor($o)])
-            ->all();
+            ->when($solicitudId !== null, fn ($q) => $q->where('solicitud_id', $solicitudId));
+    }
+
+    /** @return array<string, mixed> */
+    private function filaParaProveedor(Oferta $oferta): array
+    {
+        return [...Presentacion::oferta($oferta), ...$this->ubicacionParaProveedor($oferta)];
     }
 
     /**

@@ -58,13 +58,14 @@ final class MensajesController
     #[OA\Get(
         path: '/api/solicitudes/{id}/mensajes',
         operationId: 'listarMensajes',
-        description: 'Los mensajes posteriores a `despues` (el `cursor` de la respuesta anterior), en orden de creación. `solo_lectura` es verdadero cuando el plazo de escritura cerró. Solo las dos partes del servicio; otra cuenta recibe 404.',
+        description: 'Los mensajes posteriores a `despues` (el `cursor` de la respuesta anterior), en orden de creación. Con `antes` (el id de un mensaje; `0` para partir del final) trae en cambio los `limite` mensajes inmediatamente más viejos, con el mismo orden y la misma forma, para cargar el historial al subir el scroll; la respuesta trae además `cursor_antes` (el `antes` de la página anterior, nulo si ya no hay más viejos). `solo_lectura` es verdadero cuando el plazo de escritura cerró. Solo las dos partes del servicio; otra cuenta recibe 404.',
         summary: 'Leer los mensajes',
         security: [['tokenDispositivo' => []]],
         tags: ['Mensajes'],
         parameters: [
             new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'despues', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'antes', in: 'query', required: false, description: 'Id del mensaje desde el que se piden los más viejos (`0` = los últimos). Tiene prioridad sobre `despues`.', schema: new OA\Schema(type: 'integer', minimum: 0)),
             new OA\Parameter(name: 'limite', in: 'query', required: false, schema: new OA\Schema(type: 'integer', maximum: 100)),
         ],
         responses: [
@@ -72,6 +73,7 @@ final class MensajesController
                 new OA\Property(property: 'mensajes', type: 'array', items: new OA\Items(ref: '#/components/schemas/Mensaje')),
                 new OA\Property(property: 'cursor', type: 'integer', nullable: true),
                 new OA\Property(property: 'solo_lectura', type: 'boolean'),
+                new OA\Property(property: 'cursor_antes', description: 'Solo con `antes`: el `antes` para pedir la página anterior; nulo si ya no hay mensajes más viejos.', type: 'integer', nullable: true),
             ], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no usa el chat.'),
@@ -82,8 +84,16 @@ final class MensajesController
     {
         $this->exigirPermiso($request, 'negociacion.mensaje.usar');
 
+        $request->validate(['antes' => ['nullable', 'integer', 'min:0']]);
+
         try {
-            $pagina = $this->mensajeria->listar($this->usuarioId(), $id, $request->query('despues') === null ? null : (int) $request->query('despues'), (int) $request->query('limite', 50));
+            $pagina = $this->mensajeria->listar(
+                $this->usuarioId(),
+                $id,
+                $request->query('despues') === null ? null : (int) $request->query('despues'),
+                (int) $request->query('limite', 50),
+                $request->query('antes') === null ? null : (int) $request->query('antes'),
+            );
         } catch (NegociacionInvalida $excepcion) {
             return RespuestaDeNegociacion::de($excepcion);
         }
@@ -92,6 +102,7 @@ final class MensajesController
             'mensajes' => array_map(fn (Mensaje $m): array => Presentacion::mensaje($m, $this->usuarioId()), $pagina['mensajes']),
             'cursor' => $pagina['cursor'],
             'solo_lectura' => $pagina['solo_lectura'],
+            ...(array_key_exists('cursor_antes', $pagina) ? ['cursor_antes' => $pagina['cursor_antes']] : []),
         ]);
     }
 

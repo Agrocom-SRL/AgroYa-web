@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\ClienteDeLaCuenta;
@@ -49,12 +50,16 @@ final class ContactosController
     #[OA\Get(
         path: '/api/clientes/mi/contactos',
         operationId: 'listarMisContactos',
-        description: 'Los contactos de referencia vigentes del cliente de la cuenta, el principal primero.',
+        description: 'Los contactos de referencia vigentes del cliente de la cuenta, el principal primero. Sin `cursor` ni `limite` responde la lista completa; con alguno de los dos pagina por cursor opaco y agrega `siguiente_cursor`.',
         summary: 'Mis contactos de referencia',
         security: [['tokenDispositivo' => []]],
         tags: ['Contactos del cliente'],
+        parameters: [
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'limite', in: 'query', required: false, description: 'Filas por página: 20 por defecto, máximo 50.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 50, default: 20)),
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'Contactos vigentes.', content: new OA\JsonContent(required: ['contactos'], properties: [new OA\Property(property: 'contactos', type: 'array', items: new OA\Items(ref: '#/components/schemas/ClienteContacto'))], type: 'object')),
+            new OA\Response(response: 200, description: 'Contactos vigentes.', content: new OA\JsonContent(required: ['contactos'], properties: [new OA\Property(property: 'contactos', type: 'array', items: new OA\Items(ref: '#/components/schemas/ClienteContacto')), new OA\Property(property: 'siguiente_cursor', description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
             new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
@@ -64,7 +69,16 @@ final class ContactosController
     {
         $this->exigirPermiso($request);
 
+        $paginada = PaginaPorCursor::pedida($request->query());
+        $datos = $paginada ? $request->validate(PaginaPorCursor::reglas()) : [];
+
         try {
+            if ($paginada) {
+                $pagina = $this->contactos->listarPaginado($this->clientes->resolver($this->usuarioId()), PaginaPorCursor::limite($datos), $datos['cursor'] ?? null);
+
+                return response()->json(['contactos' => ClienteContactoResource::collection($pagina['contactos']), 'siguiente_cursor' => $pagina['siguiente_cursor']]);
+            }
+
             $contactos = $this->contactos->listar($this->clientes->resolver($this->usuarioId()));
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);

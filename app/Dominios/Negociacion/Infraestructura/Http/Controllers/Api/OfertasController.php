@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Negociacion\Aplicacion\ConsultarOfertas;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
@@ -127,9 +128,11 @@ final class OfertasController
             new OA\Parameter(name: 'calificacion_min', in: 'query', required: false, description: 'Calificación promedio mínima del proveedor (0 a 5).', schema: new OA\Schema(type: 'string', example: '4.5')),
             new OA\Parameter(name: 'tipo_proveedor', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['propio', 'independiente', 'tercero'])),
             new OA\Parameter(name: 'capacidad_tanque_min', in: 'query', required: false, description: 'Capacidad mínima del tanque del dron de la oferta, en litros; deja fuera las ofertas sin dron.', schema: new OA\Schema(type: 'string', example: '30')),
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'limite', in: 'query', required: false, description: 'Filas por página: 20 por defecto, máximo 50.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 50, default: 20)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Ofertas.', content: new OA\JsonContent(required: ['ofertas'], properties: [new OA\Property(property: 'ofertas', type: 'array', items: new OA\Items(ref: '#/components/schemas/Oferta'))], type: 'object')),
+            new OA\Response(response: 200, description: 'Ofertas.', content: new OA\JsonContent(required: ['ofertas'], properties: [new OA\Property(property: 'ofertas', type: 'array', items: new OA\Items(ref: '#/components/schemas/Oferta')), new OA\Property(property: 'siguiente_cursor', description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
@@ -141,7 +144,9 @@ final class OfertasController
         $this->exigirPermiso($request, 'negociacion.oferta.cliente');
 
         try {
-            return response()->json(['ofertas' => $this->consultar->delCliente($this->usuarioId(), $id, $request->validated())]);
+            $ofertas = $this->consultar->delCliente($this->usuarioId(), $id, $request->validated());
+
+            return $this->responder($request, $ofertas);
         } catch (NegociacionInvalida $excepcion) {
             return RespuestaDeNegociacion::de($excepcion);
         }
@@ -157,9 +162,11 @@ final class OfertasController
         parameters: [
             new OA\Parameter(name: 'estado', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['vigente', 'aceptada', 'reemplazada', 'rechazada', 'retirada', 'vencida', 'cerrada'])),
             new OA\Parameter(name: 'solicitud_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'limite', in: 'query', required: false, description: 'Filas por página: 20 por defecto, máximo 50.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 50, default: 20)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Ofertas.', content: new OA\JsonContent(required: ['ofertas'], properties: [new OA\Property(property: 'ofertas', type: 'array', items: new OA\Items(ref: '#/components/schemas/Oferta'))], type: 'object')),
+            new OA\Response(response: 200, description: 'Ofertas.', content: new OA\JsonContent(required: ['ofertas'], properties: [new OA\Property(property: 'ofertas', type: 'array', items: new OA\Items(ref: '#/components/schemas/Oferta')), new OA\Property(property: 'siguiente_cursor', description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no negocia.'),
             new OA\Response(response: 404, description: 'La cuenta no pertenece a ningún proveedor o la solicitud no es suya.'),
@@ -170,16 +177,44 @@ final class OfertasController
         $lado = $this->lado($request);
         $solicitudId = $request->query('solicitud_id') === null ? null : (int) $request->query('solicitud_id');
         $estado = is_string($request->query('estado')) ? $request->query('estado') : null;
+        $paginada = PaginaPorCursor::pedida($request->query());
 
         try {
-            $ofertas = $lado === Negociar::LADO_PROVEEDOR
-                ? $this->consultar->delProveedor($this->usuarioId(), $estado, $solicitudId)
-                : $this->consultar->delCliente($this->usuarioId(), $solicitudId ?? 0, $request->validate(CompararOfertasRequest::reglas()));
+            if ($lado === Negociar::LADO_PROVEEDOR) {
+                if ($paginada) {
+                    $datos = $request->validate(PaginaPorCursor::reglas());
+                    $pagina = $this->consultar->delProveedorPaginado($this->usuarioId(), $estado, $solicitudId, PaginaPorCursor::limite($datos), $datos['cursor'] ?? null);
+
+                    return response()->json(['ofertas' => $pagina['ofertas'], 'siguiente_cursor' => $pagina['siguiente_cursor']]);
+                }
+
+                return response()->json(['ofertas' => $this->consultar->delProveedor($this->usuarioId(), $estado, $solicitudId)]);
+            }
+
+            $ofertas = $this->consultar->delCliente($this->usuarioId(), $solicitudId ?? 0, $request->validate(CompararOfertasRequest::reglas()));
         } catch (NegociacionInvalida $excepcion) {
             return RespuestaDeNegociacion::de($excepcion);
         }
 
-        return response()->json(['ofertas' => $ofertas]);
+        return $this->responder($request, $ofertas);
+    }
+
+    /**
+     * La lista del cliente (el comparador), completa como siempre o, si la petición trae `cursor` o
+     * `limite`, paginada por cursor sobre el orden ya calculado.
+     *
+     * @param  list<array<string, mixed>>  $ofertas
+     */
+    private function responder(Request $request, array $ofertas): JsonResponse
+    {
+        if (! PaginaPorCursor::pedida($request->query())) {
+            return response()->json(['ofertas' => $ofertas]);
+        }
+
+        $datos = $request->validate(PaginaPorCursor::reglas());
+        $pagina = PaginaPorCursor::deLista($ofertas, fn (array $fila): int => (int) $fila['id'], PaginaPorCursor::limite($datos), $datos['cursor'] ?? null);
+
+        return response()->json(['ofertas' => $pagina['filas'], 'siguiente_cursor' => $pagina['siguiente_cursor']]);
     }
 
     #[OA\Get(

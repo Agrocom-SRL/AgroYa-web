@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
@@ -33,6 +34,18 @@ final class GestionarContactos
             ->orderByDesc('es_principal')
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Una página de los contactos vigentes, el principal primero, por cursor opaco (ver {@see PaginaPorCursor}).
+     *
+     * @return array{contactos: list<ClienteContacto>, siguiente_cursor: string|null}
+     */
+    public function listarPaginado(Cliente $cliente, int $limite, ?string $cursor): array
+    {
+        $pagina = PaginaPorCursor::deLista($this->listar($cliente)->all(), fn (ClienteContacto $c): int => $c->id, $limite, $cursor);
+
+        return ['contactos' => $pagina['filas'], 'siguiente_cursor' => $pagina['siguiente_cursor']];
     }
 
     /** @throws SolicitudInvalida `contactoAjeno` (404) si no es un contacto vigente del cliente. */
