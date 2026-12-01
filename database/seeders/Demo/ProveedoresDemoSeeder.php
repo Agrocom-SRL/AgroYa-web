@@ -205,8 +205,8 @@ class ProveedoresDemoSeeder extends Seeder
             'licencia_numero' => 'RPA-2350', 'licencia_vence' => now()->addMonths(20)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
         ]);
         $this->documentosYAprobacion(TipoSujeto::Piloto, $marcelo->id);
-        // Iván todavía no cargó sus antecedentes: queda pendiente con lo que ya subió en revisión.
-        $this->subirDocumentos(TipoSujeto::Piloto, $ivan->id, ['identidad', 'licencia_piloto']);
+        // Iván todavía no cargó su cédula: queda pendiente con la licencia que ya subió, en revisión.
+        $this->subirDocumentos(TipoSujeto::Piloto, $ivan->id, ['licencia_conducir']);
 
         $uno = $this->registrarDron->ejecutar($titular, [
             'marca' => 'DJI', 'modelo' => 'Agras T40', 'numero_serie' => '1WNDH2K00A0522', 'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00',
@@ -221,10 +221,8 @@ class ProveedoresDemoSeeder extends Seeder
         // El tercer dron queda pendiente: una foto aprobada y dos por revisar, para recorrer la revisión del panel.
         $this->fotosDelDron($tres->id, ['frontal' => 'aprobada', 'lateral' => 'en_revision', 'placa_serie' => 'en_revision']);
         $this->documentosYAprobacion(TipoSujeto::Dron, $uno->id);
-        // El T25: el seguro venció ayer. El proceso diario lo marca vencido y suspende al dron.
-        $this->documentosYAprobacion(TipoSujeto::Dron, $dos->id, venceSeguroAyer: true);
-        // El P100 Pro todavía espera revisión: sus documentos están cargados, sin revisar.
-        $this->subirDocumentos(TipoSujeto::Dron, $tres->id, RequisitosDocumentales::POR_DEFECTO['dron']);
+        $this->documentosYAprobacion(TipoSujeto::Dron, $dos->id);
+        // El P100 Pro todavía espera revisión: sus fotos están cargadas, sin revisar.
 
         $this->crearEquipo->ejecutar($titular, $marcelo->id, $uno->id, now()->subWeeks(5)->toDateString());
 
@@ -242,8 +240,8 @@ class ProveedoresDemoSeeder extends Seeder
             'categoria_habilitacion' => 'RPAS agrícola',
         ]);
 
-        $this->subirDocumentos(TipoSujeto::Proveedor, $proveedor->id, ['identidad']);
-        $this->subirDocumentos(TipoSujeto::Piloto, $proveedor->pilotos()->firstOrFail()->id, ['identidad', 'licencia_piloto', 'antecedentes']);
+        $this->subirDocumentos(TipoSujeto::Proveedor, $proveedor->id, ['cedula_identidad']);
+        $this->subirDocumentos(TipoSujeto::Piloto, $proveedor->pilotos()->firstOrFail()->id, ['cedula_identidad', 'licencia_conducir']);
     }
 
     private function terceroRechazado(): void
@@ -259,7 +257,7 @@ class ProveedoresDemoSeeder extends Seeder
             $proveedor->id,
             AccionAprobacion::Rechazar,
             $this->admin,
-            'La identidad del titular no se lee y falta el seguro de responsabilidad civil. Cárgalos de nuevo y reenvía.',
+            'La foto de la cédula del titular está borrosa y no se lee. Cárgala de nuevo y reenvía.',
         );
     }
 
@@ -291,10 +289,8 @@ class ProveedoresDemoSeeder extends Seeder
 
     /**
      * Carga los documentos obligatorios del sujeto, los aprueba y lo aprueba.
-     * Con `$venceSeguroAyer` deja el seguro vencido de ayer (solo para el dron
-     * que ilustra la suspensión automática).
      */
-    private function documentosYAprobacion(TipoSujeto $sujeto, int $id, bool $venceSeguroAyer = false): void
+    private function documentosYAprobacion(TipoSujeto $sujeto, int $id): void
     {
         $documentos = $this->subirDocumentos($sujeto, $id, RequisitosDocumentales::POR_DEFECTO[$sujeto->value]);
 
@@ -309,14 +305,6 @@ class ProveedoresDemoSeeder extends Seeder
         } else {
             $this->resolverAprobacion->ejecutar($sujeto, $id, AccionAprobacion::Aprobar, $this->admin);
         }
-
-        if ($venceSeguroAyer) {
-            Documento::query()
-                ->where('sujeto_tipo', $sujeto->value)
-                ->where('sujeto_id', $id)
-                ->where('tipo', TipoDocumento::SeguroResponsabilidad->value)
-                ->update(['vence_en' => now()->subDay()->toDateString()]);
-        }
     }
 
     /**
@@ -325,7 +313,7 @@ class ProveedoresDemoSeeder extends Seeder
      */
     private function subirDocumentos(TipoSujeto $sujeto, int $id, array $tipos): array
     {
-        $vencen = ['licencia_piloto' => 12, 'seguro_responsabilidad' => 10, 'habilitacion_dron' => 14, 'registro_dron' => 24];
+        $vencen = ['licencia_conducir' => 12];
         $cargados = [];
 
         foreach ($tipos as $tipo) {
@@ -380,12 +368,16 @@ class ProveedoresDemoSeeder extends Seeder
         }
     }
 
-    /** Un PDF mínimo y válido por documento: alcanza para abrirlo desde el panel. */
+    /** Una foto liviana por documento: alcanza para verla desde el panel. */
     private function archivoDemo(string $tipo): UploadedFile
     {
-        $ruta = tempnam(sys_get_temp_dir(), 'doc-demo-');
-        file_put_contents($ruta, "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n% Documento de demostración: {$tipo}\n");
+        $imagen = imagecreatetruecolor(640, 400);
+        imagefilledrectangle($imagen, 0, 0, 640, 400, imagecolorallocate($imagen, 225, 228, 220));
+        imagestring($imagen, 5, 24, 24, "Documento de demostracion: {$tipo}", imagecolorallocate($imagen, 40, 50, 40));
 
-        return new UploadedFile($ruta, "{$tipo}-demo.pdf", 'application/pdf', null, true);
+        $ruta = (string) tempnam(sys_get_temp_dir(), 'doc-demo-');
+        imagejpeg($imagen, $ruta, 70);
+
+        return new UploadedFile($ruta, "{$tipo}-demo.jpg", 'image/jpeg', null, true);
     }
 }

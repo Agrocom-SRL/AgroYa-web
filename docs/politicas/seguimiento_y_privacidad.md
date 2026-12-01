@@ -22,7 +22,7 @@ Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servic
 | Selfie y documento de identidad de una persona | No | No | No | No |
 | Ofertas de otros pilotos | No | No | Sí | No |
 | Mensajes | — | Sí | Sí | No |
-| Documentos del proveedor (licencias, matrículas) | No | No | No | No |
+| Documentos del proveedor (cédula de identidad, licencia de conducir) | No | No | No | No |
 
 La selfie y el documento de identidad de la verificación los ve solo quien revisa, con permiso propio; las demás partes ven únicamente la insignia «Verificado». Se conservan mientras exista la cuenta; después, 12 meses si hubo antecedentes o una baja administrativa y 90 días si la persona eliminó su cuenta sin antecedentes, y luego se eliminan; solo queda un registro mínimo antifraude sin imágenes ni nombre. Cada acceso y cada eliminación quedan registrados sin el contenido (ADR 0046 y 0047; `eliminacion_de_cuenta.md`). El teléfono y el correo de respaldo de una cuenta no los ve ninguna otra parte; el teléfono del proveedor lo ve el cliente solo después de adjudicar. Los integrantes del equipo son informativos y no tienen cuenta: los carga el proveedor, que responde por esos datos, y se borran con el equipo.
 

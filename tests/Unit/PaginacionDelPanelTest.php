@@ -61,7 +61,7 @@ it('todo listado paginado del panel conserva la consulta en los enlaces de pági
 
 it('la molécula pagination sirve la página 2 con filtros y búsqueda intactos', function () {
     $filas = range(1, 31);
-    $consulta = ['estado' => '', 'q' => 'carnet', 'tipo' => 'identidad'];
+    $consulta = ['estado' => '', 'q' => 'carnet', 'tipo' => 'cedula_identidad'];
     $pagina2 = new LengthAwarePaginator(array_slice($filas, 15, 15), 31, 15, 2, ['path' => '/panel/x']);
     $pagina2->appends($consulta);
 
@@ -69,8 +69,8 @@ it('la molécula pagination sirve la página 2 con filtros y búsqueda intactos'
 
     expect($pagina2->items())->toHaveCount(15)
         ->and($html)->toContain('rel="prev"')->toContain('rel="next"')
-        ->and($html)->toContain('estado=&amp;q=carnet&amp;tipo=identidad&amp;page=3')
-        ->and($html)->toContain('estado=&amp;q=carnet&amp;tipo=identidad&amp;page=1');
+        ->and($html)->toContain('estado=&amp;q=carnet&amp;tipo=cedula_identidad&amp;page=3')
+        ->and($html)->toContain('estado=&amp;q=carnet&amp;tipo=cedula_identidad&amp;page=1');
 });
 
 function paginaDeDocumentos(array $consulta): LengthAwarePaginator
@@ -125,7 +125,7 @@ it('la cola de documentos sirve la página 2 con «todos» (?estado=) sin reapli
 
     foreach (range(1, 20) as $n) {
         DB::table('prv_documentos')->insert([
-            'sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'identidad', 'archivo_ref' => "x/{$n}.jpg",
+            'sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_identidad', 'archivo_ref' => "x/{$n}.jpg",
             'nombre_original' => "carnet-{$n}.jpg", 'mime' => 'image/jpeg', 'bytes' => 10,
             'estado' => $n <= 3 ? 'en_revision' : 'aprobado', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora,
         ]);

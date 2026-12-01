@@ -35,9 +35,9 @@ function cuadriculaMundo(): void
     $pdf = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->create('licencia.pdf', 20, 'application/pdf'), 'proveedores/1/documentos');
 
     DB::table('prv_documentos')->insert([
-        ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'identidad', 'archivo_ref' => $imagen, 'nombre_original' => 'carnet.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'licencia_piloto', 'archivo_ref' => $pdf, 'nombre_original' => 'licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 20000, 'estado' => 'aprobado', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'registro_dron', 'archivo_ref' => 'proveedores/1/documentos/no-existe.jpg', 'nombre_original' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_identidad', 'archivo_ref' => $imagen, 'nombre_original' => 'carnet.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'licencia_conducir', 'archivo_ref' => $pdf, 'nombre_original' => 'licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 20000, 'estado' => 'aprobado', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_identidad', 'archivo_ref' => 'proveedores/1/documentos/no-existe.jpg', 'nombre_original' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
 }
 

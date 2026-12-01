@@ -68,14 +68,8 @@ return [
         'filtro_busqueda_placeholder' => 'Buscar por nombre del archivo',
         'titulo' => 'Documentos',
         'tipo' => [
-            'identidad' => 'Documento de identidad',
-            'licencia_piloto' => 'Licencia de piloto',
-            'habilitacion_dron' => 'Habilitación del dron',
-            'seguro_responsabilidad' => 'Seguro de responsabilidad civil',
-            'registro_dron' => 'Registro del dron',
-            'certificado_fumigacion' => 'Certificado de fumigación',
-            'antecedentes' => 'Antecedentes',
-            'otro' => 'Otro documento',
+            'cedula_identidad' => 'Cédula de identidad',
+            'licencia_conducir' => 'Licencia de conducir',
         ],
         'estado' => [
             'en_revision' => 'En revisión',
@@ -268,7 +262,7 @@ return [
 
     'pilotos' => [
         'titulo' => 'Pilotos',
-        'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada piloto se aprueba con su licencia y sus antecedentes.',
+        'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada piloto se aprueba con su cédula de identidad; la licencia de conducir es opcional.',
         'filtro_busqueda_placeholder' => 'Buscar por nombre o licencia',
         'filtro_vacio_titulo' => 'Ningún piloto coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los pilotos.',

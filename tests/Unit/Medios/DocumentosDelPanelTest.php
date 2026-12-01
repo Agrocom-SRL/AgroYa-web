@@ -73,7 +73,7 @@ function docMundo(): Documento
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'proveedores/1/documentos');
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'identidad', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_identidad', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     return Documento::query()->firstOrFail();
 }
@@ -161,7 +161,7 @@ test('MedioDeDocumento arma el contrato con las rutas del panel y la descarga so
         ->and($sin['url_media'])->toBe("/panel/documentos/{$documento->id}/archivo?variante=media")
         ->and($sin['url_descarga'])->toBeNull()
         ->and($con['url_descarga'])->toBe("/panel/documentos/{$documento->id}/descargar")
-        ->and($sin)->toMatchArray(['existe' => true, 'tipo' => 'imagen', 'tiene_vista_previa' => true, 'mime' => 'image/jpeg', 'peso' => 900, 'nombre_visible' => 'Documento de identidad']);
+        ->and($sin)->toMatchArray(['existe' => true, 'tipo' => 'imagen', 'tiene_vista_previa' => true, 'mime' => 'image/jpeg', 'peso' => 900, 'nombre_visible' => 'Cédula de identidad']);
     expect(VarianteDeMedio::desde('media'))->toBe(VarianteDeMedio::Media)->and(VarianteDeMedio::desde('cualquier cosa'))->toBe(VarianteDeMedio::Original);
 });
 
@@ -171,8 +171,8 @@ test('un sujeto no puede tener más documentos en revisión que el límite', fun
     // El del mundo ya está en revisión: queda un cupo.
     $cargar = app(CargarDocumento::class);
 
-    $cargar->cargar('proveedor', 1, 'licencia_piloto', UploadedFile::fake()->image('a.jpg'), null, 9);
+    $cargar->cargar('proveedor', 1, 'licencia_conducir', UploadedFile::fake()->image('a.jpg'), null, 9);
 
-    expect(fn () => $cargar->cargar('proveedor', 1, 'seguro_responsabilidad', UploadedFile::fake()->image('b.jpg'), null, 9))
+    expect(fn () => $cargar->cargar('proveedor', 1, 'cedula_identidad', UploadedFile::fake()->image('b.jpg'), null, 9))
         ->toThrow(DocumentoInvalido::class, 'esperando revisión');
 });

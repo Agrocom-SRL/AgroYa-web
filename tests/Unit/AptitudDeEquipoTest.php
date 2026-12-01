@@ -14,7 +14,7 @@ function motivosDelEquipo(array $cambios = []): array
 {
     $base = [
         'estadoProveedor' => 'aprobado', 'estadoPiloto' => 'aprobado', 'estadoDron' => 'aprobado',
-        'documentosPilotoCompletos' => true, 'documentosDronCompletos' => true,
+        'documentosPilotoCompletos' => true,
         'vigencia' => new Vigencia('2026-01-01'), 'hoy' => '2026-11-23',
     ];
 
@@ -31,9 +31,8 @@ test('cada componente no aprobado deja su propio motivo', function () {
         ->and(motivosDelEquipo(['estadoDron' => 'rechazado']))->toBe([MotivoNoApto::DronNoAprobado]);
 });
 
-test('documentos incompletos del piloto o del dron vuelven no apto al equipo', function () {
-    expect(motivosDelEquipo(['documentosPilotoCompletos' => false]))->toBe([MotivoNoApto::DocumentosPilotoVencidos])
-        ->and(motivosDelEquipo(['documentosDronCompletos' => false]))->toBe([MotivoNoApto::DocumentosDronVencidos]);
+test('documentos incompletos del piloto vuelven no apto al equipo', function () {
+    expect(motivosDelEquipo(['documentosPilotoCompletos' => false]))->toBe([MotivoNoApto::DocumentosPilotoVencidos]);
 });
 
 test('fuera de su vigencia el equipo no es apto, y los motivos se acumulan', function () {
@@ -43,7 +42,7 @@ test('fuera de su vigencia el equipo no es apto, y los motivos se acumulan', fun
     ]);
 
     expect($motivos)->toBe([MotivoNoApto::DronNoAprobado, MotivoNoApto::FueraDeVigencia])
-        ->and(AptitudDeEquipo::esApto('aprobado', 'aprobado', 'suspendido', true, true, new Vigencia('2026-01-01'), '2026-11-23'))->toBeFalse();
+        ->and(AptitudDeEquipo::esApto('aprobado', 'aprobado', 'suspendido', true, new Vigencia('2026-01-01'), '2026-11-23'))->toBeFalse();
 });
 
 test('la vigencia incluye sus dos extremos y una vigencia abierta no termina', function () {

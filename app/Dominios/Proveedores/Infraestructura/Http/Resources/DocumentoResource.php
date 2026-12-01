@@ -22,7 +22,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'id', type: 'integer', example: 40),
         new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'piloto', 'dron'], example: 'piloto'),
         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
-        new OA\Property(property: 'tipo', type: 'string', enum: ['identidad', 'licencia_piloto', 'habilitacion_dron', 'seguro_responsabilidad', 'registro_dron', 'certificado_fumigacion', 'antecedentes', 'otro'], example: 'licencia_piloto'),
+        new OA\Property(property: 'tipo', type: 'string', enum: ['cedula_identidad', 'licencia_conducir'], example: 'licencia_conducir'),
         new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobado', 'rechazado', 'vencido'], example: 'en_revision'),
         new OA\Property(property: 'vence_en', type: 'string', format: 'date', nullable: true),
         new OA\Property(property: 'motivo_rechazo', type: 'string', nullable: true),

@@ -3,12 +3,11 @@
     Ficha de revisión de un dron del marketplace — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones de
     aprobación que el rol activo puede hacer, KPIs (capacidad, ancho de pasada,
-    ciclos de batería), los datos con su dueño y operador, los documentos con su
+    ciclos de batería), los datos con su dueño y operador, las fotos con su
     revisión, los equipos donde trabaja y el historial.
 
     Datos esperados (ver DronesController::show()): la cáscara de CascaraPanel,
-    más $dron, $dueno / $operador (?DatosProveedor), $documentos
-    (list<DatosDocumento>), $documentosFaltantes, $equipos (Collection<Equipo>),
+    más $dron, $dueno / $operador (?DatosProveedor), $equipos (Collection<Equipo>),
     $pilotos (array<int, string>), $acciones, $itemsFotos (list<array>, ItemsDeRevisionDeFotos), $fotosObligatorias y $fotosFaltantes (list<string>), los
     permisos `$puede*` y $lineaDeTiempo.
 
@@ -156,15 +155,6 @@
                         @endif
                     </div>
                 </x-molecules.form-section>
-
-                @include('proveedores::pages._documentos-sujeto', [
-                    'documentos' => $documentos,
-                    'itemsDocumentos' => $itemsDocumentos,
-                    'idCuadricula' => 'documentos-dron',
-                    'documentosFaltantes' => $documentosFaltantes,
-                    'puedeVerDocumentos' => $puedeVerDocumentos,
-                    'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
-                ])
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('flota.drones.seccion_equipos')" :count="(string) $equipos->count()">
                     @if ($equipos->isEmpty())

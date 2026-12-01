@@ -13,10 +13,7 @@ use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
 use App\Dominios\Flota\Infraestructura\Http\Requests\GuardarDronRequest;
 use App\Dominios\Flota\Infraestructura\Http\Resources\DronResource;
-use App\Dominios\Proveedores\Contratos\CargaDocumentos;
-use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\CargarDocumentoRequest;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,8 +23,7 @@ use OpenApi\Attributes as OA;
 /**
  * Drones del proveedor del token (ADR 0029). Cada operación parte del titular
  * autenticado: un dron de otro proveedor es 404 aunque se adivine el id
- * (invariante 5). Los documentos del dron se cargan acá porque la pertenencia
- * del dron es de Flota; el almacenamiento y la revisión son de `Proveedores`.
+ * (invariante 5). El dron no lleva documentos (ADR 0053): solo fotos.
  */
 final class DronesController
 {
@@ -40,7 +36,6 @@ final class DronesController
         private readonly RegistrarDron $registrar,
         private readonly ActualizarDron $actualizar,
         private readonly ReenviarDron $reenviar,
-        private readonly CargaDocumentos $documentos,
     ) {}
 
     #[OA\Get(
@@ -76,7 +71,7 @@ final class DronesController
         path: '/api/proveedores/drones',
         operationId: 'registrarDron',
         description: 'El titular registra un dron suyo. Queda `pendiente` hasta que un administrador lo aprueba con sus '
-            .'documentos (registro, habilitación y seguro). El número de serie es único. Capacidad y ancho de pasada van como string decimal.',
+            .'fotos. El número de serie es único. Capacidad y ancho de pasada van como string decimal.',
         summary: 'Registra un dron',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
@@ -187,61 +182,6 @@ final class DronesController
         }
 
         return response()->json(status: 204);
-    }
-
-    #[OA\Post(
-        path: '/api/proveedores/drones/{id}/documentos',
-        operationId: 'cargarDocumentoDron',
-        description: 'Carga un documento del dron (registro, habilitación, seguro; PDF, JPG o PNG, hasta 8 MB). Queda '
-            .'`en_revision`. Registro, habilitación y seguro exigen fecha de vencimiento. Va como `multipart/form-data`.',
-        summary: 'Carga un documento de un dron',
-        security: [['tokenDispositivo' => []]],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\MediaType(
-                mediaType: 'multipart/form-data',
-                schema: new OA\Schema(
-                    required: ['tipo', 'archivo'],
-                    properties: [
-                        new OA\Property(property: 'tipo', type: 'string', enum: ['registro_dron', 'habilitacion_dron', 'seguro_responsabilidad', 'otro']),
-                        new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
-                        new OA\Property(property: 'vence_en', type: 'string', format: 'date', nullable: true),
-                    ],
-                    type: 'object',
-                ),
-            ),
-        ),
-        tags: ['Flota'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [
-            new OA\Response(response: 201, description: 'Documento cargado `en_revision`.', content: new OA\JsonContent(required: ['documento_id'], properties: [new OA\Property(property: 'documento_id', type: 'integer', example: 41)], type: 'object')),
-            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
-            new OA\Response(response: 404, description: 'El dron no existe o no es de esta cuenta.'),
-            new OA\Response(response: 422, description: 'Archivo o datos inválidos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
-        ],
-    )]
-    public function cargarDocumento(CargarDocumentoRequest $request, int $id): JsonResponse
-    {
-        $this->exigirPermiso($request);
-
-        $proveedor = $this->proveedores->proveedorDelTitular($this->usuarioId($request));
-
-        abort_if(
-            $proveedor === null || ! Dron::query()->whereKey($id)->where('dueno_proveedor_id', $proveedor->id)->exists(),
-            404,
-            __('flota.errores.dron_ajeno'),
-        );
-
-        $datos = $request->validated();
-
-        try {
-            $documentoId = $this->documentos->cargar('dron', $id, $datos['tipo'], $request->file('archivo'), $datos['vence_en'] ?? null, $this->usuarioId($request));
-        } catch (DocumentoInvalido $excepcion) {
-            return RechazoDeDominio::respuesta($excepcion, 'vence_en');
-        }
-
-        return response()->json(['documento_id' => $documentoId], 201);
     }
 
     private function usuarioId(Request $request): int

@@ -5,7 +5,7 @@ namespace App\Dominios\Flota\Dominio;
 /**
  * Regla de elegibilidad de un equipo (especificación §5.2, §6 y ADR 0030): un
  * proveedor aprobado solo recibe ofertas si tiene al menos un equipo vigente
- * con piloto y dron aprobados y documentos vigentes. Pura: recibe los hechos ya resueltos.
+ * con piloto y dron aprobados y los documentos del piloto vigentes. Pura: recibe los hechos ya resueltos.
  */
 final class AptitudDeEquipo
 {
@@ -17,7 +17,6 @@ final class AptitudDeEquipo
         string $estadoPiloto,
         string $estadoDron,
         bool $documentosPilotoCompletos,
-        bool $documentosDronCompletos,
         Vigencia $vigencia,
         string $hoy,
     ): array {
@@ -39,10 +38,6 @@ final class AptitudDeEquipo
             $motivos[] = MotivoNoApto::DocumentosPilotoVencidos;
         }
 
-        if (! $documentosDronCompletos) {
-            $motivos[] = MotivoNoApto::DocumentosDronVencidos;
-        }
-
         if (! $vigencia->estaVigenteEl($hoy)) {
             $motivos[] = MotivoNoApto::FueraDeVigencia;
         }
@@ -56,13 +51,12 @@ final class AptitudDeEquipo
         string $estadoPiloto,
         string $estadoDron,
         bool $documentosPilotoCompletos,
-        bool $documentosDronCompletos,
         Vigencia $vigencia,
         string $hoy,
     ): bool {
         return self::motivosDeNoAptitud(
             $estadoProveedor, $estadoPiloto, $estadoDron,
-            $documentosPilotoCompletos, $documentosDronCompletos, $vigencia, $hoy,
+            $documentosPilotoCompletos, $vigencia, $hoy,
         ) === [];
     }
 }

@@ -4,14 +4,11 @@ namespace App\Dominios\Flota\Infraestructura;
 
 use App\Dominios\Flota\Aplicacion\EliminacionDeFlota;
 use App\Dominios\Flota\Aplicacion\IncrementarCiclosBateriaDron;
-use App\Dominios\Flota\Aplicacion\ReaccionarADocumentosDeDron;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Flota\Infraestructura\Busqueda\BusquedaDrones;
 use App\Dominios\Operaciones\Contratos\Eventos\RecargaRegistrada;
-use App\Dominios\Proveedores\Contratos\Eventos\DocumentoAprobado;
-use App\Dominios\Proveedores\Contratos\Eventos\DocumentoVencido;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -23,8 +20,6 @@ use Illuminate\Support\ServiceProvider;
  *
  * - `RecargaRegistrada` (Operaciones): suma un ciclo de batería al dron del
  *   marketplace enlazado a la sesión.
- * - `DocumentoVencido` y `DocumentoAprobado` (Proveedores): suspenden y
- *   rehabilitan al dron según sus documentos.
  */
 final class FlotaServiceProvider extends ServiceProvider
 {
@@ -48,14 +43,6 @@ final class FlotaServiceProvider extends ServiceProvider
 
         Event::listen(function (RecargaRegistrada $evento): void {
             app(IncrementarCiclosBateriaDron::class)->ejecutar($evento->dronId);
-        });
-
-        Event::listen(function (DocumentoVencido $evento): void {
-            app(ReaccionarADocumentosDeDron::class)->alVencer($evento);
-        });
-
-        Event::listen(function (DocumentoAprobado $evento): void {
-            app(ReaccionarADocumentosDeDron::class)->alAprobar($evento);
         });
     }
 }

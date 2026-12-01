@@ -19,9 +19,9 @@ function hoyDeLaPrueba(): DateTimeImmutable
 test('cada sujeto exige sus documentos obligatorios', function () {
     $requisitos = new RequisitosDocumentales;
 
-    expect($requisitos->paraSujeto(TipoSujeto::Piloto))->toBe([TipoDocumento::Identidad, TipoDocumento::LicenciaPiloto, TipoDocumento::Antecedentes])
-        ->and($requisitos->paraSujeto(TipoSujeto::Dron))->toBe([TipoDocumento::RegistroDron, TipoDocumento::HabilitacionDron, TipoDocumento::SeguroResponsabilidad])
-        ->and($requisitos->paraSujeto(TipoSujeto::Proveedor))->toBe([TipoDocumento::Identidad, TipoDocumento::SeguroResponsabilidad]);
+    expect($requisitos->paraSujeto(TipoSujeto::Piloto))->toBe([TipoDocumento::CedulaIdentidad])
+        ->and($requisitos->paraSujeto(TipoSujeto::Dron))->toBe([])
+        ->and($requisitos->paraSujeto(TipoSujeto::Proveedor))->toBe([TipoDocumento::CedulaIdentidad]);
 });
 
 test('todo requisito por defecto es un tipo de documento que existe', function () {
@@ -49,31 +49,33 @@ test('faltan los obligatorios que no tienen un documento aprobado y vigente', fu
     $requisitos = new RequisitosDocumentales;
 
     $faltantes = $requisitos->faltantes(TipoSujeto::Piloto, [
-        ['tipo' => 'identidad', 'estado' => 'aprobado', 'vence_en' => null],
-        ['tipo' => 'licencia_piloto', 'estado' => 'aprobado', 'vence_en' => '2026-11-01'],
-        ['tipo' => 'antecedentes', 'estado' => 'en_revision', 'vence_en' => null],
+        ['tipo' => 'cedula_identidad', 'estado' => 'en_revision', 'vence_en' => null],
+        ['tipo' => 'licencia_conducir', 'estado' => 'aprobado', 'vence_en' => '2026-11-01'],
     ], hoyDeLaPrueba());
 
-    expect($faltantes)->toBe([TipoDocumento::LicenciaPiloto, TipoDocumento::Antecedentes]);
+    expect($faltantes)->toBe([TipoDocumento::CedulaIdentidad]);
+
+    // La licencia es opcional: con la cédula aprobada no falta nada.
+    expect($requisitos->faltantes(TipoSujeto::Proveedor, [
+        ['tipo' => 'cedula_identidad', 'estado' => 'aprobado', 'vence_en' => null],
+    ], hoyDeLaPrueba()))->toBe([]);
 });
 
 test('un documento nuevo vigente reemplaza al vencido del mismo tipo', function () {
     $requisitos = new RequisitosDocumentales;
 
-    $faltantes = $requisitos->faltantes(TipoSujeto::Dron, [
-        ['tipo' => 'registro_dron', 'estado' => 'aprobado', 'vence_en' => null],
-        ['tipo' => 'habilitacion_dron', 'estado' => 'aprobado', 'vence_en' => null],
-        ['tipo' => 'seguro_responsabilidad', 'estado' => 'vencido', 'vence_en' => '2026-11-22'],
-        ['tipo' => 'seguro_responsabilidad', 'estado' => 'aprobado', 'vence_en' => '2027-11-22'],
+    $faltantes = $requisitos->faltantes(TipoSujeto::Proveedor, [
+        ['tipo' => 'cedula_identidad', 'estado' => 'vencido', 'vence_en' => '2026-11-22'],
+        ['tipo' => 'cedula_identidad', 'estado' => 'aprobado', 'vence_en' => '2027-11-22'],
     ], hoyDeLaPrueba());
 
     expect($faltantes)->toBe([]);
 });
 
 test('los requisitos son configurables sin tocar el dominio', function () {
-    $requisitos = new RequisitosDocumentales(['piloto' => ['identidad']]);
+    $requisitos = new RequisitosDocumentales(['piloto' => ['cedula_identidad']]);
 
-    expect($requisitos->paraSujeto(TipoSujeto::Piloto))->toBe([TipoDocumento::Identidad])
+    expect($requisitos->paraSujeto(TipoSujeto::Piloto))->toBe([TipoDocumento::CedulaIdentidad])
         ->and($requisitos->paraSujeto(TipoSujeto::Dron))->toBe([]);
 });
 

@@ -26,8 +26,8 @@ return [
     /* Tamaño máximo de un documento, en kilobytes. */
     'documento_max_kb' => (int) env('PROVEEDORES_DOCUMENTO_MAX_KB', 8192),
 
-    /* Extensiones aceptadas para un documento. */
-    'documento_extensiones' => ['pdf', 'jpg', 'jpeg', 'png'],
+    /* Extensiones aceptadas para un documento (fotos; no PDF, ADR 0053). */
+    'documento_extensiones' => ['jpg', 'jpeg', 'png', 'webp'],
 
     /*
      * Documentos obligatorios por sujeto. Solo se aprueba a un sujeto que
@@ -36,7 +36,6 @@ return [
     'documentos_requeridos' => [
         'proveedor' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_PROVEEDOR', implode(',', RequisitosDocumentales::POR_DEFECTO['proveedor']))))),
         'piloto' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_PILOTO', implode(',', RequisitosDocumentales::POR_DEFECTO['piloto']))))),
-        'dron' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_DRON', implode(',', RequisitosDocumentales::POR_DEFECTO['dron']))))),
     ],
 
     /*
