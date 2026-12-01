@@ -24,12 +24,11 @@ use Illuminate\View\View;
 /**
  * Panel de solicitudes de servicio (ADR 0027): `GET /panel/solicitudes` (cola y
  * seguimiento), `GET /panel/solicitudes/{solicitud}` (ficha con su historial, sus
- * negociaciones, el chat, las fotos y la última ubicación del piloto) y
+ * negociaciones y el chat) y
  * `POST /panel/solicitudes/{solicitud}/cancelar` (soporte cancela con motivo).
  * El cliente las crea desde la app; el panel solo las consulta y las cancela.
  *
- * Gateada por `solicitudes.solicitud.ver` (y `.cancelar` para la acción; el chat, las fotos y la
- * ubicación, `.ver_seguimiento`),
+ * Gateada por `solicitudes.solicitud.ver` (y `.cancelar` para la acción; el chat, `.ver_seguimiento`),
  * verificados DENTRO del controlador contra el ROL ACTIVO (invariante 10).
  */
 final class SolicitudesController
@@ -89,9 +88,9 @@ final class SolicitudesController
         $puedeVerSeguimiento = $this->autorizacion->tienePermiso($request, self::PERMISO_SEGUIMIENTO);
         $negocia = $negociacion->deLaSolicitud($solicitud->id);
 
-        // El chat, las fotos y la ubicación son datos de las partes: sin el permiso no salen del servidor.
+        // El chat es de las partes: sin el permiso no sale del servidor.
         if (! $puedeVerSeguimiento) {
-            $negocia = [...$negocia, 'avances' => [], 'fotos' => [], 'mensajes' => [], 'ubicacion' => null];
+            $negocia = [...$negocia, 'mensajes' => []];
         }
 
         return view('solicitudes::pages.solicitudes.show', [

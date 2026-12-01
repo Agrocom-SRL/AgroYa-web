@@ -34,9 +34,7 @@ final class Mensajeria
     /** Hecho de la negociación (tipo de `AvisoDeNegociacion`) => evento de sistema del chat. */
     public const array EVENTOS_DE_SISTEMA = [
         'solicitud_adjudicada' => 'solicitud_adjudicada',
-        'ejecucion_iniciada' => 'servicio_iniciado',
         'solicitud_finalizada' => 'servicio_finalizado',
-        'precio_final_confirmado' => 'precio_final_confirmado',
     ];
 
     private const string ESPACIO_UUID_EVENTOS = '6f1b8c9e-3d2a-4b7e-9a51-0c4d7e2f8a13';
@@ -94,7 +92,7 @@ final class Mensajeria
     }
 
     /**
-     * Envía una foto al chat. Mismas reglas que una evidencia: pesa menos de `seguimiento.evidencia_max_kb`
+     * Envía una foto al chat. Pesa menos de `medios.peso_maximo_kb`
      * (la app la comprime antes) y se guarda en el disco privado. Idempotente por `uuid_cliente`.
      *
      * @return array{0: Mensaje, 1: bool} el mensaje y si se creó ahora.
@@ -121,8 +119,8 @@ final class Mensajeria
             throw NegociacionInvalida::dato('mensaje_invalido', 'texto', ['maximo' => self::LIMITE_PIE]);
         }
 
-        if ($archivo->getSize() > $this->parametros->evidenciaMaxKb() * 1024) {
-            throw NegociacionInvalida::dato('evidencia_muy_grande', 'archivo', ['maximo' => $this->parametros->evidenciaMaxKb()]);
+        if ($archivo->getSize() > $this->parametros->fotoMaxKb() * 1024) {
+            throw NegociacionInvalida::dato('evidencia_muy_grande', 'archivo', ['maximo' => $this->parametros->fotoMaxKb()]);
         }
 
         if ($this->limites->excede('servicio_chat', Mensaje::query()->where('solicitud_id', $solicitudId)->where('tipo', 'foto')->count())) {

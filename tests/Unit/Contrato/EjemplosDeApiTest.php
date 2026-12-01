@@ -145,14 +145,11 @@ test('los ejemplos cubren las operaciones que las apps necesitan', function () {
         'emitirTokenDispositivo', 'verSesionCampo', 'cerrarSesionCampo',
         // Autorregistro con correo, mayoría de edad y versiones legales (ADR 0046, punto 31).
         'verVersionesLegales', 'registrarCliente', 'registrarProveedor',
-        // Sincronización del lote (piloto).
-        'obtenerCatalogoSincronizacion', 'sincronizarLote', 'subirEvidencia',
         // Negociación: mapa de abiertas, ofertas y contraofertas (requieren red).
         'listarSolicitudesAbiertas', 'verSolicitudAbierta', 'ofertarSolicitud', 'compararOfertas',
         'listarOfertas', 'verOferta', 'contraofertarOferta', 'aceptarOferta', 'verReputacion', 'cambiarPrecioSolicitud',
-        // Ejecución: avance con fotos, ubicación del piloto y chat.
-        'iniciarServicio', 'registrarAvance', 'cerrarServicio', 'verAvance', 'subirEvidenciaDeSolicitud',
-        'enviarUbicacion', 'verUbicacionDelPiloto', 'enviarMensaje', 'listarMensajes',
+        // Servicio adjudicado: los servicios del proveedor, cierre por el cliente, rescisión y chat (ADR 0052).
+        'listarMisServicios', 'finalizarSolicitud', 'rescindirSolicitud', 'enviarMensaje', 'listarMensajes',
         'verPreferenciasDeAviso', 'guardarPreferenciasDeAviso',
         // Disponibilidad del proveedor (ADR 0045, punto 8).
         'cambiarMiDisponibilidad', 'cambiarDisponibilidadDePiloto',
@@ -164,25 +161,6 @@ test('los ejemplos cubren las operaciones que las apps necesitan', function () {
     ];
 
     expect(array_values(array_diff($necesarias, $cubiertas)))->toBe([]);
-});
-
-test('el replay del lote responde duplicado para cada registro y no cambia el resultado', function () {
-    $ejemplos = ejemplosDeApi();
-    $primero = $ejemplos['sync-lote-primero']['respuesta']['cuerpo']['resultados'];
-    $replay = $ejemplos['sync-lote-replay']['respuesta']['cuerpo']['resultados'];
-
-    expect(array_unique(array_column($primero, 'estado')))->toBe(['aplicado'])
-        ->and(array_unique(array_column($replay, 'estado')))->toBe(['duplicado'])
-        ->and(array_column($replay, 'uuid_cliente'))->toBe(array_column($primero, 'uuid_cliente'))
-        // El servidor responde un resultado por registro y en el mismo orden del arreglo recibido.
-        ->and(array_column($primero, 'uuid_cliente'))->toBe(array_column($ejemplos['sync-lote-primero']['peticion']['cuerpo']['registros'], 'uuid_cliente'));
-});
-
-test('un registro inválido se rechaza con motivo sin frenar el resto del lote', function () {
-    $resultados = ejemplosDeApi()['sync-lote-rechazo-parcial']['respuesta']['cuerpo']['resultados'];
-
-    expect(array_column($resultados, 'estado'))->toBe(['rechazado', 'duplicado'])
-        ->and($resultados[0]['motivo'])->toBeString()->not->toBeEmpty();
 });
 
 test('reintentar una solicitud con el mismo uuid_cliente no la duplica', function () {

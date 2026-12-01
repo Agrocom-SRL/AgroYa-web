@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Contratos;
 
 /**
  * Lo que la negociación necesita saber de una solicitud (`negociacion-contrato.md`
- * §1 a §4): estado, partes, precio, vigencia, ventana y avance. Es una foto de
+ * §1 a §4): estado, partes, precio, vigencia y ventana. Es una foto de
  * lectura; los cambios pasan por {@see PasosDeSolicitud}.
  */
 final readonly class DatosSolicitudNegociable
@@ -29,9 +29,6 @@ final readonly class DatosSolicitudNegociable
         public ?string $ventanaHasta,
         public ?string $departamentoCodigo,
         public ?string $finalizadaEn,
-        public ?string $cierreSolicitadoEn,
-        public ?string $ultimoAvanceEn,
-        public ?string $iniciadaEn,
         public ?string $terrenoNombre = null,
     ) {}
 

@@ -2,10 +2,8 @@
 
 namespace App\Dominios\Operaciones\Infraestructura;
 
-use App\Dominios\Operaciones\Contratos\EscrituraSincronizacion;
 use App\Dominios\Operaciones\Contratos\LecturaAlertasTemperaturaBateria;
 use App\Dominios\Operaciones\Contratos\LecturaDrones;
-use App\Dominios\Operaciones\Contratos\LecturaLimitesDeVuelo;
 use App\Dominios\Operaciones\Contratos\LecturaTrabajos;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -24,8 +22,6 @@ final class OperacionesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(EscrituraSincronizacion::class, EscrituraSincronizacionEloquent::class);
-        $this->app->bind(LecturaLimitesDeVuelo::class, LimitesDeVueloDelSistema::class);
         $this->app->bind(LecturaAlertasTemperaturaBateria::class, LecturaAlertasTemperaturaBateriaEloquent::class);
         $this->app->bind(LecturaTrabajos::class, LecturaTrabajosEloquent::class);
         $this->app->bind(LecturaDrones::class, LecturaDronesEloquent::class);

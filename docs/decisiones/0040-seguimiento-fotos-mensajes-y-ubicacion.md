@@ -1,6 +1,8 @@
 # ADR 0040 — Seguimiento del servicio: avance con fotos, mensajes y ubicación del piloto
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-11-24 · **Decide:** el dueño
+**Estado:** aceptada, revisable; **sustituida en parte por el ADR 0052**: los puntos 1, 2, 3, 5 y 8 (avance, fotos, precio final, ubicación y pago informativo) ya no rigen; siguen los puntos 4, 6 y 7 (mensajes, datos de contacto y un solo escritor) · **Fecha:** 2026-11-24 · **Decide:** el dueño
+
+> **Nota de retiro (1/12/2026, ADR 0052):** la ejecución del servicio salió de la API. Ya no hay `seg_avances`, fotos de avance, ubicación del piloto, precio final confirmado ni pago informativo, y las tablas que los guardaban se eliminaron. El servicio lo finaliza el cliente o lo rescinde una de las partes. Lo que este ADR dice de esos puntos es historia; el chat, los datos de contacto tras adjudicar y la regla de un solo escritor siguen vigentes.
 
 > **Nota de retiro (26/11/2026):** el auxiliar se eliminó del sistema (rol, permisos `proveedores.auxiliar.*`, página del panel, endpoints `/api/proveedores/auxiliares`, documentos y calificación del auxiliar). Donde este ADR lo menciona, ya no aplica; las tablas `prv_auxiliares` y la columna `flo_equipos.auxiliar_id` siguen en el esquema, sin uso, hasta la reconsolidación de migraciones. Un reemplazo (integrantes del equipo del servicio) se define aparte.
 

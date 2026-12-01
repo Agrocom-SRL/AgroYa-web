@@ -66,7 +66,7 @@ Los documentos se van actualizando versión a versión.
 | Sin autocontratación ni autocalificación | ADR 0046 §3 punto 10 |
 | Negociación: precio por hectárea, rondas, máximo de ofertas, vigencia de 24 horas, adjudicación, precio congelado, nadie queda obligado | `negociacion.md`, `precio_y_pago.md` |
 | Negociar requiere red | `CLAUDE.md` de `agrocom-field` (excepción documentada de la negociación con red) |
-| Sin cobro en la app, pago fuera, monto estimado y final, tolerancia, aviso de pago recibido | `precio_y_pago.md`, ADR 0034 |
+| Sin cobro en la app, pago fuera, monto estimado y final | `precio_y_pago.md`, ADR 0034 |
 | Durante el servicio: inicio, fotos, avance, cierre, qué ve el cliente, condiciones acordadas en el lote | `seguimiento_y_privacidad.md`, `seguridad.md`, ADR 0040 |
 | Incidencias, botón de auxilio, emergencias | `seguridad.md` |
 | Cancelaciones | `cancelacion.md` |
@@ -76,7 +76,7 @@ Los documentos se van actualizando versión a versión.
 | Suspensión, baja, apelación, alertas sin restricción automática | `verificacion_proveedores.md`, `calificacion.md`, `cancelacion.md`, ADR 0046 §4 punto 12 |
 | Datos que se recogen | ADR 0042, ADR 0043, ADR 0046, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md` |
 | Quién ve qué y cuándo | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4 |
-| Ubicación: solo en ejecución, última posición, se elimina al finalizar, sin historial ni logs | `seguimiento_y_privacidad.md`, ADR 0040 punto 5, invariante 13 |
+| Ubicación: el servidor no recibe la del piloto durante el servicio; solo guarda la de un SOS o una incidencia, 90 días tras cerrarla, sin historial ni logs | `seguimiento_y_privacidad.md`, ADR 0052, invariante 13 |
 | Conservación de mensajes y fotos, calificación inmutable, sin reescribir lo confirmado | `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
 | Protección: acceso restringido, URL firmada, borrado de la copia local de la selfie | ADR 0026, ADR 0046 §4 punto 16 |
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |

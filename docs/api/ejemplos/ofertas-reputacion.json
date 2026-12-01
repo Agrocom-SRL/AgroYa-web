@@ -10,13 +10,13 @@
         "estado": 200,
         "cuerpo": {
             "reputacion": {
-                "calificacion_promedio": "0.00",
-                "calificaciones_conteo": 0,
-                "tasa_cancelacion": "0.3333",
-                "adjudicadas": 3,
-                "canceladas": 1,
-                "alerta_cancelacion": true,
-                "rescisiones": 0
+                "calificacion_promedio": "1.00",
+                "calificaciones_conteo": 1,
+                "tasa_cancelacion": "0.0000",
+                "adjudicadas": 2,
+                "canceladas": 0,
+                "alerta_cancelacion": false,
+                "rescisiones": 1
             }
         }
     }

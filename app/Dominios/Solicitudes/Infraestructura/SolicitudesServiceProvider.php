@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
-use App\Dominios\Solicitudes\Aplicacion\AvanceDeSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
@@ -12,12 +11,11 @@ use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
-use App\Dominios\Solicitudes\Contratos\LecturaServiciosAsignados;
+use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
-use App\Dominios\Solicitudes\Contratos\SolicitudParaTrabajo;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
 use Illuminate\Support\Facades\View;
@@ -37,8 +35,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeMotivosDeRescision::class, 'eliminacion.participantes');
 
         $this->app->bind(LecturaUbicaciones::class, LecturaUbicacionesEloquent::class);
-        $this->app->bind(SolicitudParaTrabajo::class, AvanceDeSolicitud::class);
-        $this->app->bind(LecturaServiciosAsignados::class, LecturaServiciosAsignadosEloquent::class);
+        $this->app->bind(LecturaServiciosDelProveedor::class, LecturaServiciosDelProveedorEloquent::class);
         $this->app->bind(LecturaContextoSolicitudes::class, LecturaContextoSolicitudesEloquent::class);
         $this->app->bind(LecturaMercado::class, LecturaMercadoEloquent::class);
         $this->app->bind(PasosDeSolicitud::class, PasosDeSolicitudPorMaquina::class);

@@ -72,38 +72,6 @@
     padding-top: 0;
 }
 
-.ag-solicitudes__ubicacion {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--ag-space-2);
-    margin: 0 0 var(--ag-space-3);
-    font-size: var(--ag-font-size-sm);
-}
-
-.ag-solicitudes__fotos {
-    list-style: none;
-    margin: var(--ag-space-3) 0 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--ag-space-3);
-}
-
-.ag-solicitudes__foto {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ag-space-1);
-}
-
-.ag-solicitudes__foto img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: var(--ag-radius-md);
-    border: 1px solid var(--ag-color-border-card);
-}
-
 .ag-solicitudes__chat {
     list-style: none;
     margin: 0;

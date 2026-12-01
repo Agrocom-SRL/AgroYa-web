@@ -9,13 +9,10 @@ use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronControlle
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\OfertasController;
-use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PagoController;
-use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PrecioFinalController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasController;
-use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\SeguimientoController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
-use App\Dominios\Operaciones\Infraestructura\Http\Controllers\Api\EvidenciaController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\PilotosController;
@@ -29,11 +26,10 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
-use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\CatalogoController;
-use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\SyncController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
 use Illuminate\Support\Facades\Route;
@@ -165,25 +161,12 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.dispositivos.show');
 
-    // Espec §2.1 punto 6: GET /api/sync/catalogo?desde= — pull de catálogo
-    // con cursor: personas, servicios asignados al equipo del operario (ADR 0037)
-    // y límites de condiciones de vuelo.
-    Route::get('/sync/catalogo', [CatalogoController::class, 'index'])->name('api.sync.catalogo');
-
-    // Espec §2.1 puntos 3 a 5: POST /api/sync — push en lote de la cola
-    // offline. TE-05 (tarea 09): solo trabajo y sesion; ver "Recorte de
-    // alcance" en el prompt de la tarea para mezcla/recarga/incidencia/acta.
-    Route::post('/sync', [SyncController::class, 'store'])->name('api.sync.store');
-
-    // Espec §2.1 punto 7: cola separada de evidencias — fuera del "sobre"
-    // JSON de /api/sync a propósito (lleva un binario). TE-07 parte servidor
-    // (tarea 19).
-    Route::post('/evidencias', [EvidenciaController::class, 'store'])->name('api.evidencias.store');
-
     // Marketplace (ADR 0036): el proveedor gestiona lo SUYO. El permiso del rol
     // del token es la puerta; el alcance (solo sus registros, un id ajeno es
     // 404) lo hacen los casos de uso.
     Route::get('/proveedores/mi', [MiProveedorController::class, 'show'])->name('api.proveedores.mi');
+    // Los servicios adjudicados a la cuenta (titular o piloto del equipo), con su terreno y el contacto del cliente (ADR 0052).
+    Route::get('/proveedores/mi/servicios', [ServiciosDelProveedorController::class, 'index'])->name('api.proveedores.mi.servicios');
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
@@ -259,48 +242,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.ofertas.index');
 
-    // Ejecución: el piloto marca inicio, avance y cierre (idempotentes por `uuid_cliente`), sube
-    // fotos y envía su última ubicación; el cliente ve el avance, las fotos y dónde está el piloto.
-    Route::post('/solicitudes/{id}/inicio', [SeguimientoController::class, 'inicio'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.inicio');
-    Route::post('/solicitudes/{id}/avance', [SeguimientoController::class, 'avance'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.avance.store');
-    Route::post('/solicitudes/{id}/cierre', [SeguimientoController::class, 'cierre'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.cierre');
-    Route::get('/solicitudes/{id}/avance', [SeguimientoController::class, 'mostrar'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.avance.show');
-    Route::post('/solicitudes/{id}/evidencias', [SeguimientoController::class, 'subirEvidencia'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.evidencias.store');
-    Route::get('/evidencias/{id}/archivo', [SeguimientoController::class, 'archivo'])
-        ->whereNumber('id')
-        ->name('api.evidencias.archivo');
-    // Pago fuera de la aplicación (ADR 0034): el proveedor informa que lo recibió; el cliente lo consulta.
-    Route::post('/solicitudes/{id}/pago-confirmado', [PagoController::class, 'store'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.pago-confirmado.store');
-    Route::get('/solicitudes/{id}/pago-confirmado', [PagoController::class, 'show'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.pago-confirmado.show');
-    // Precio final: el cliente, que paga, lo confirma o abre un reclamo; ambas partes lo consultan.
-    Route::get('/solicitudes/{id}/precio-final', [PrecioFinalController::class, 'show'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.precio-final.show');
-    Route::post('/solicitudes/{id}/precio-final/confirmar', [PrecioFinalController::class, 'confirmar'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.precio-final.confirmar');
-    Route::put('/ubicacion', [SeguimientoController::class, 'enviarUbicacion'])->name('api.ubicacion.update');
-    Route::get('/solicitudes/{id}/ubicacion-piloto', [SeguimientoController::class, 'verUbicacion'])
-        ->whereNumber('id')
-        ->name('api.solicitudes.ubicacion-piloto');
-    Route::post('/solicitudes/{id}/cancelar-proveedor', [SeguimientoController::class, 'cancelarProveedor'])
+    // Tras adjudicar la única salida del proveedor es rescindir (ADR 0052): este camino solo responde `usar_rescindir`.
+    Route::post('/solicitudes/{id}/cancelar-proveedor', [ProveedorController::class, 'cancelarProveedor'])
         ->whereNumber('id')
         ->name('api.solicitudes.cancelar-proveedor');
-    Route::get('/reputacion', [SeguimientoController::class, 'reputacion'])->name('api.reputacion.show');
+    Route::get('/reputacion', [ProveedorController::class, 'reputacion'])->name('api.reputacion.show');
 
     // Chat sencillo entre el cliente y el proveedor adjudicado: consulta incremental por cursor.
     Route::get('/solicitudes/{id}/mensajes', [MensajesController::class, 'index'])

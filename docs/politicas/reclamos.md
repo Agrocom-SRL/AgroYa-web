@@ -1,6 +1,6 @@
 # Política de reclamos y reembolsos
 
-**Agrocom SRL · Vigente** · Decisión: ADR 0033, ADR 0047 · Especificación: `docs/especificacion/marketplace.md` §4.8, §8.4
+**Agrocom SRL · Vigente** · Decisión: ADR 0033, ADR 0047, ADR 0052 · Especificación: `docs/especificacion/marketplace.md` §4.8, §8.4
 
 ## Cuándo se abre
 
@@ -10,7 +10,7 @@
 
 ## Reclamo de conducta
 
-Es el reclamo que nace al **reportar** un mensaje, una conversación o una foto de avance (`seguimiento_y_privacidad.md`). Lo puede abrir cualquiera de las dos partes mientras el chat está abierto, sin monto y sin el plazo de 72 horas; hay uno abierto por reportante y objeto reportado. Motivos: acoso o insultos, amenazas, contenido sexual o violento, datos de terceros, estafa o pago por fuera, suplantación, otro. Soporte lee solo lo reportado (el mensaje y 10 antes y después, o los últimos 50 de la conversación) mientras el reporte está abierto, y deja constancia de cada lectura. Responde en 24 horas hábiles con `sin_lugar`, `advertencia`, `contenido_ocultado` o `cuenta_suspendida`, con motivo y autor, y la decisión se apela una vez en 7 días. El reportado no ve el nombre de quien reportó. Un reclamo de conducta no cambia el estado de la solicitud ni el precio.
+Es el reclamo que nace al **reportar** un mensaje, una conversación o una foto del chat (`seguimiento_y_privacidad.md`). Lo puede abrir cualquiera de las dos partes mientras el chat está abierto, sin monto y sin el plazo de 72 horas; hay uno abierto por reportante y objeto reportado. Motivos: acoso o insultos, amenazas, contenido sexual o violento, datos de terceros, estafa o pago por fuera, suplantación, otro. Soporte lee solo lo reportado (el mensaje y 10 antes y después, o los últimos 50 de la conversación) mientras el reporte está abierto, y deja constancia de cada lectura. Responde en 24 horas hábiles con `sin_lugar`, `advertencia`, `contenido_ocultado` o `cuenta_suspendida`, con motivo y autor, y la decisión se apela una vez en 7 días. El reportado no ve el nombre de quien reportó. Un reclamo de conducta no cambia el estado de la solicitud ni el precio.
 
 ## Motivos del reclamo de servicio
 
@@ -18,7 +18,7 @@ Cobertura incompleta, mala aplicación (franjas sin cubrir o doble pasada), dañ
 
 ## Evidencia
 
-La plataforma conserva las fotos de avance con su fecha, los registros de avance y cierre con las hectáreas, y los mensajes, hasta 12 meses después de que cierra el plazo de reclamo (`seguimiento_y_privacidad.md`); la ubicación no (se elimina al finalizar). Una cuenta con un reclamo abierto no puede eliminarse hasta que se resuelva (`eliminacion_de_cuenta.md`). Quien abre el reclamo agrega sus pruebas. Un cierre sin fotos de avance pesa en contra del proveedor.
+La plataforma conserva los mensajes y las fotos del chat, la oferta aceptada y el cierre o la rescisión con su motivo, hasta 12 meses después de que cierra el plazo de reclamo (`seguimiento_y_privacidad.md`). Ya no hay fotos de avance, hectáreas que el piloto declare ni ubicación (ADR 0052): el cierre lo da el cliente y las hectáreas ejecutadas quedan iguales a las solicitadas, así que un desacuerdo sobre lo realmente cubierto se sustenta con el chat y lo que cada parte aporte. Una cuenta con un reclamo abierto no puede eliminarse hasta que se resuelva (`eliminacion_de_cuenta.md`). Quien abre el reclamo agrega sus pruebas.
 
 ## Proceso
 

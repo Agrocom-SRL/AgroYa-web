@@ -15,8 +15,6 @@ use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Aplicacion\CancelarComoProveedor;
-use App\Dominios\Negociacion\Aplicacion\ConfirmarPago;
-use App\Dominios\Negociacion\Aplicacion\ConfirmarPrecioFinal;
 use App\Dominios\Negociacion\Aplicacion\ConsultarOfertas;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
@@ -25,8 +23,6 @@ use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
-use App\Dominios\Negociacion\Aplicacion\Seguimiento;
-use App\Dominios\Negociacion\Aplicacion\UbicacionDelPiloto;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
@@ -70,7 +66,7 @@ use Tests\TestCase;
 
 /*
  * El motor de negociación de punta a punta (`negociacion-contrato.md`): oferta, contraoferta por
- * rondas, adjudicación, seguimiento con fotos, chat, ubicación y mapa; permisos y aislamiento. Contra
+ * rondas, adjudicación, chat y mapa; permisos y aislamiento. Contra
  * el ESQUEMA REAL de solicitudes y de negociación (las migraciones, en SQLite en memoria), con los
  * casos de uso reales y con los contratos de `Proveedores` y `Flota` reemplazados por datos controlados.
  *
@@ -103,8 +99,6 @@ function negMundo(): void
         'create_neg_tablas_de_negociacion',
         'agrega_disponibilidad_y_filtros_de_proveedor',
         'agrega_adjuntos_y_eventos_a_neg_mensajes',
-        'create_neg_pagos_confirmados_table',
-        'create_neg_precios_finales_confirmados_table',
         'create_sol_terreno_fotos_table',
         'create_sol_precios_referencia_table',
         'agrega_ubicacion_a_sol_terrenos',
@@ -115,7 +109,7 @@ function negMundo(): void
     ]);
     Ubicaciones::sembrar();
 
-    foreach (['sol_cliente_historial_estados', 'neg_precios_finales_confirmados', 'neg_pagos_confirmados', 'sol_terreno_fotos', 'neg_preferencias', 'neg_ubicaciones', 'neg_evidencias', 'neg_avances', 'neg_mensajes', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['sol_cliente_historial_estados', 'sol_terreno_fotos', 'neg_preferencias', 'neg_mensajes', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -553,117 +547,12 @@ test('las ofertas del proveedor traen el departamento y el lote solo cuando la s
         ->and(json_encode($consultar->delCliente(NEG_CLIENTE, $solicitud)))->not->toContain('"lote"');
 });
 
-test('el contacto del cliente no aparece antes de adjudicar y la solicitud ajena responde 404 en seguimiento', function () {
+test('el contacto del cliente no aparece antes de adjudicar y la solicitud ajena responde 404 en el chat', function () {
     negMundo();
     $solicitud = negAbierta();
     negOfertar(NEG_TITULAR_7, $solicitud);
 
-    expect(negCodigo(fn () => app(Seguimiento::class)->consultar(NEG_TITULAR_7, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => app(Mensajeria::class)->listar(NEG_TITULAR_7, $solicitud, null, 50)))->toBe('solicitud_ajena:404');
-});
-
-test('el seguimiento es idempotente: aplicar el mismo registro varias veces deja la base idéntica', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-    $seguimiento = app(Seguimiento::class);
-    $inicio = (string) Str::uuid();
-    $avance = (string) Str::uuid();
-    $cierre = (string) Str::uuid();
-
-    foreach ([1, 2, 3] as $vez) {
-        $seguimiento->iniciar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $inicio]);
-        $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $avance, 'hectareas_ejecutadas' => '40']);
-        $seguimiento->cerrar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $cierre, 'hectareas_ejecutadas' => '78.5']);
-    }
-
-    $fila = DB::table('sol_solicitudes_servicio')->find($solicitud);
-
-    expect(DB::table('neg_avances')->where('solicitud_id', $solicitud)->count())->toBe(3)
-        ->and($fila->estado)->toBe('en_ejecucion')
-        ->and($fila->hectareas_ejecutadas)->toEqual('78.5000')
-        ->and($fila->cierre_solicitado_en)->not->toBeNull()
-        ->and($fila->monto_final)->toBeNull();
-});
-
-test('el cierre exige la foto mínima y finaliza al llegar, en cualquier orden, con el monto exacto', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-    $seguimiento = app(Seguimiento::class);
-    $seguimiento->iniciar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()]);
-    $avance = (string) Str::uuid();
-    $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $avance, 'porcentaje' => '50']);
-
-    expect(DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('hectareas_ejecutadas'))->toEqual('40.0000');
-
-    $seguimiento->cerrar(NEG_TITULAR_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '78.5']);
-    expect(negEstado($solicitud))->toBe('en_ejecucion');
-
-    $uuidFoto = (string) Str::uuid();
-    [$evidencia, $creada] = $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $uuidFoto, 'tipo' => 'foto_avance', 'avance_uuid_cliente' => $avance], UploadedFile::fake()->image('lote.jpg')->size(120));
-    [$mismaFoto, $creadaOtraVez] = $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $uuidFoto, 'tipo' => 'foto_avance'], UploadedFile::fake()->image('lote.jpg')->size(120));
-    $fila = DB::table('sol_solicitudes_servicio')->find($solicitud);
-
-    expect($creada)->toBeTrue()->and($creadaOtraVez)->toBeFalse()->and($mismaFoto->id)->toBe($evidencia->id)
-        ->and($fila->estado)->toBe('finalizada')
-        ->and($fila->hectareas_ejecutadas)->toEqual('78.5000')
-        ->and($fila->monto_final)->toEqual('9263.00')
-        ->and(DB::table('neg_evidencias')->count())->toBe(1);
-    Storage::disk('local')->assertExists($evidencia->archivo);
-});
-
-test('el avance respeta la tolerancia y exige motivo para bajar; fotos de 300 KB o más se rechazan', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-    $seguimiento = app(Seguimiento::class);
-    $seguimiento->iniciar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()]);
-    $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '60']);
-
-    expect(negCodigo(fn () => $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '85'])))->toBe('hectareas_exceden_tolerancia:422')
-        ->and(negCodigo(fn () => $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '50'])))->toBe('correccion_sin_motivo:422')
-        ->and(negCodigo(fn () => $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '50', 'motivo_correccion' => 'Me equivoqué al marcar'])))->toBe('sin_error')
-        ->and(negCodigo(fn () => $seguimiento->avanzar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '10', 'porcentaje' => '10'])))->toBe('avance_requiere_uno:422')
-        ->and(negCodigo(fn () => $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'tipo' => 'foto_avance'], UploadedFile::fake()->image('g.jpg')->size(301))))->toBe('evidencia_muy_grande:422');
-});
-
-test('solo la cuenta del equipo adjudicado registra seguimiento', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-
-    expect(negCodigo(fn () => app(Seguimiento::class)->iniciar(NEG_TITULAR_8, $solicitud, ['uuid_cliente' => (string) Str::uuid()])))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => app(Seguimiento::class)->iniciar(NEG_CLIENTE, $solicitud, ['uuid_cliente' => (string) Str::uuid()])))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => app(Seguimiento::class)->avanzar(NEG_TITULAR_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'porcentaje' => '10'])))->toBe('estado_invalido:409');
-});
-
-test('la ubicación solo se acepta en ejecución, la ve solo el cliente adjudicado y se elimina al finalizar', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-    $ubicacion = app(UbicacionDelPiloto::class);
-
-    expect(negCodigo(fn () => $ubicacion->registrar(NEG_PILOTO_7, $solicitud, -17.8, -60.7, 12.0, null)))->toBe('ubicacion_no_permitida:409')
-        ->and($ubicacion->delCliente(NEG_CLIENTE, $solicitud))->toBeNull();
-
-    $seguimiento = app(Seguimiento::class);
-    $seguimiento->iniciar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()]);
-    $ubicacion->registrar(NEG_PILOTO_7, $solicitud, -17.8, -60.7, 12.0, null);
-    $ubicacion->registrar(NEG_PILOTO_7, $solicitud, -17.81, -60.71, 9.0, null);
-
-    $vista = $ubicacion->delCliente(NEG_CLIENTE, $solicitud);
-
-    expect(DB::table('neg_ubicaciones')->count())->toBe(1)
-        ->and($vista['latitud'])->toBe(-17.81)->and($vista['vigente'])->toBeTrue()
-        ->and(negCodigo(fn () => $ubicacion->delCliente(NEG_OTRO_CLIENTE, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $ubicacion->delCliente(NEG_TITULAR_7, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $ubicacion->registrar(NEG_TITULAR_8, $solicitud, 1.0, 1.0, null, null)))->toBe('solicitud_ajena:404');
-
-    Carbon::setTestNow(Carbon::now()->addMinutes(6));
-    expect($ubicacion->delCliente(NEG_CLIENTE, $solicitud)['vigente'])->toBeFalse();
-
-    $seguimiento->cerrar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '80']);
-    $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'tipo' => 'foto_final'], UploadedFile::fake()->image('f.jpg')->size(90));
-
-    expect(negEstado($solicitud))->toBe('finalizada')
-        ->and(DB::table('neg_ubicaciones')->count())->toBe(0)
-        ->and($ubicacion->delCliente(NEG_CLIENTE, $solicitud))->toBeNull();
+    expect(negCodigo(fn () => app(Mensajeria::class)->listar(NEG_TITULAR_7, $solicitud, null, 50)))->toBe('solicitud_ajena:404');
 });
 
 test('el chat entrega por cursor, es idempotente y solo lo usan las dos partes', function () {
@@ -689,7 +578,7 @@ test('el chat entrega por cursor, es idempotente y solo lo usan las dos partes',
     Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'mensaje_nuevo' && $e->usuarios === [NEG_TITULAR_7, NEG_PILOTO_7]);
 });
 
-test('el chat admite fotos con las reglas de las evidencias: peso máximo, disco privado, idempotencia y solo las dos partes', function () {
+test('el chat admite fotos con peso máximo, disco privado, idempotencia y solo las dos partes', function () {
     negMundo();
     [$solicitud] = negAdjudicada();
     $chat = app(Mensajeria::class);
@@ -724,22 +613,22 @@ test('los hechos de la solicitud dejan una línea de sistema en el chat, una sol
     [$solicitud] = negAdjudicada();
     $chat = app(Mensajeria::class);
     $oyente = app(RegistrarEventoEnElChat::class);
-    $aviso = new AvisoDeNegociacion('ejecucion_iniciada', "ejecucion_iniciada:{$solicitud}", ['solicitud' => $solicitud], $solicitud, [NEG_CLIENTE]);
+    $aviso = new AvisoDeNegociacion('solicitud_finalizada', "solicitud_finalizada:{$solicitud}", ['solicitud' => $solicitud, 'monto' => '9263.00'], $solicitud, [NEG_CLIENTE]);
 
     $oyente->handle($aviso);
     $oyente->handle($aviso);
-    $oyente->handle(new AvisoDeNegociacion('solicitud_finalizada', "solicitud_finalizada:{$solicitud}", ['solicitud' => $solicitud, 'monto' => '9263.00'], $solicitud, [NEG_CLIENTE]));
+    $oyente->handle(new AvisoDeNegociacion('ejecucion_iniciada', "ejecucion_iniciada:{$solicitud}", ['solicitud' => $solicitud], $solicitud, [NEG_CLIENTE]));
     $oyente->handle(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:1', ['solicitud' => $solicitud], $solicitud, [NEG_CLIENTE]));
     $chat->enviar(NEG_CLIENTE, $solicitud, (string) Str::uuid(), 'Gracias');
 
     $pagina = $chat->listar(NEG_CLIENTE, $solicitud, null, 50);
-    [$inicio, $fin, $texto] = $pagina['mensajes'];
+    [$fin, $texto] = $pagina['mensajes'];
 
-    expect($pagina['mensajes'])->toHaveCount(3)
-        ->and($inicio->tipo)->toBe('sistema')->and($inicio->evento)->toBe('servicio_iniciado')->and($inicio->autor_rol)->toBe('sistema')
-        ->and($inicio->autor_usuario_id)->toBeNull()->and($inicio->texto)->toBe('El piloto inició el servicio.')
-        ->and($fin->evento)->toBe('servicio_finalizado')->and($fin->texto)->toBe('El piloto finalizó el servicio. Precio final: 9263.00.')
-        ->and(Presentacion::mensaje($inicio, NEG_CLIENTE))->toMatchArray(['tipo' => 'sistema', 'evento' => 'servicio_iniciado', 'propio' => false, 'url' => null])
+    // `ejecucion_iniciada` ya no deja línea en el chat: la ejecución salió de la API (ADR 0052).
+    expect($pagina['mensajes'])->toHaveCount(2)
+        ->and($fin->tipo)->toBe('sistema')->and($fin->evento)->toBe('servicio_finalizado')->and($fin->autor_rol)->toBe('sistema')
+        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El cliente finalizó el servicio. Precio final: 9263.00.')
+        ->and(Presentacion::mensaje($fin, NEG_CLIENTE))->toMatchArray(['tipo' => 'sistema', 'evento' => 'servicio_finalizado', 'propio' => false, 'url' => null])
         ->and($texto->tipo)->toBe('texto')
         ->and($chat->marcarLeidos(NEG_TITULAR_7, $solicitud, $texto->id))->toBe(1)
         ->and(DB::table('neg_mensajes')->where('tipo', 'sistema')->whereNotNull('leido_en')->count())->toBe(0);
@@ -807,107 +696,6 @@ test('los montos y las hectáreas son decimales exactos con redondeo a 2 decimal
         ->and(MontoDelServicio::hectareasDePorcentaje('33.33', '80'))->toBe('26.6640');
 });
 
-/** Deja la solicitud adjudicada al proveedor 7 finalizada con 78,5 ha (monto final 9263.00). */
-function negFinalizada(): int
-{
-    [$solicitud] = negAdjudicada();
-    $seguimiento = app(Seguimiento::class);
-    $seguimiento->iniciar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()]);
-    $seguimiento->cerrar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'hectareas_ejecutadas' => '78.5']);
-    $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'tipo' => 'foto_final'], UploadedFile::fake()->image('f.jpg')->size(90));
-
-    return $solicitud;
-}
-
-test('el titular informa el pago de un servicio finalizado: monto del servidor, idempotente y sin cambiar el estado', function () {
-    negMundo();
-    $solicitud = negFinalizada();
-    $pagos = app(ConfirmarPago::class);
-    $uuid = (string) Str::uuid();
-
-    [$pago, $creado] = $pagos->ejecutar(NEG_TITULAR_7, $solicitud, ['uuid_cliente' => $uuid, 'metodo' => 'transferencia', 'nota' => 'Llegó a la cuenta']);
-    [$mismo, $creadoOtraVez] = $pagos->ejecutar(NEG_TITULAR_7, $solicitud, ['uuid_cliente' => $uuid, 'metodo' => 'efectivo']);
-
-    expect($creado)->toBeTrue()->and($creadoOtraVez)->toBeFalse()->and($mismo->id)->toBe($pago->id)
-        ->and($pago->monto)->toBe('9263.00')
-        ->and($mismo->metodo)->toBe('transferencia')
-        ->and(DB::table('neg_pagos_confirmados')->count())->toBe(1)
-        ->and(negEstado($solicitud))->toBe('finalizada')
-        ->and(negCodigo(fn () => $pagos->ejecutar(NEG_TITULAR_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()])))->toBe('pago_ya_confirmado:409');
-});
-
-test('el pago lo escribe solo el titular del proveedor adjudicado y lo ven las dos partes', function () {
-    negMundo();
-    $solicitud = negFinalizada();
-    $pagos = app(ConfirmarPago::class);
-    $datos = ['uuid_cliente' => (string) Str::uuid()];
-
-    expect(negCodigo(fn () => $pagos->ejecutar(NEG_CLIENTE, $solicitud, $datos)))->toBe('pago_solo_proveedor:403')
-        ->and(negCodigo(fn () => $pagos->ejecutar(NEG_PILOTO_7, $solicitud, $datos)))->toBe('pago_solo_titular:403')
-        ->and(negCodigo(fn () => $pagos->ejecutar(NEG_TITULAR_8, $solicitud, $datos)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $pagos->ejecutar(NEG_OTRO_CLIENTE, $solicitud, $datos)))->toBe('solicitud_ajena:404')
-        ->and($pagos->ver(NEG_CLIENTE, $solicitud))->toBeNull();
-
-    $pagos->ejecutar(NEG_TITULAR_7, $solicitud, $datos);
-
-    expect($pagos->ver(NEG_CLIENTE, $solicitud)->monto)->toBe('9263.00')
-        ->and($pagos->ver(NEG_PILOTO_7, $solicitud)->solicitud_id)->toBe($solicitud)
-        ->and(negCodigo(fn () => $pagos->ver(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $pagos->ver(NEG_OTRO_CLIENTE, $solicitud)))->toBe('solicitud_ajena:404');
-});
-
-test('el pago no se informa antes de finalizar el servicio', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-
-    expect(negCodigo(fn () => app(ConfirmarPago::class)->ejecutar(NEG_TITULAR_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()])))->toBe('estado_invalido:409')
-        ->and(DB::table('neg_pagos_confirmados')->count())->toBe(0);
-});
-
-test('el cliente confirma el precio final tras el cierre del piloto: valores del servidor, idempotente, sin cambiar el estado y con aviso al proveedor', function () {
-    negMundo();
-    $solicitud = negFinalizada();
-    $precios = app(ConfirmarPrecioFinal::class);
-
-    expect($precios->ver(NEG_CLIENTE, $solicitud)['confirmacion'])->toBeNull();
-
-    [$precio, $creado] = $precios->ejecutar(NEG_CLIENTE, $solicitud);
-    [$mismo, $creadoOtraVez] = $precios->ejecutar(NEG_CLIENTE, $solicitud);
-
-    expect($creado)->toBeTrue()->and($creadoOtraVez)->toBeFalse()
-        ->and($precio['monto_final'])->toBe('9263.00')->and($precio['confirmacion']->monto)->toBe('9263.00')
-        ->and($precio['confirmacion']->id)->toBe($mismo['confirmacion']->id)
-        ->and((float) $precio['hectareas_ejecutadas'])->toBe(78.5)->and((float) $precio['precio_ha_acordado'])->toBe(118.0)
-        ->and(DB::table('neg_precios_finales_confirmados')->count())->toBe(1)
-        ->and(negEstado($solicitud))->toBe('finalizada')
-        ->and($precios->ver(NEG_TITULAR_7, $solicitud)['confirmacion']->id)->toBe($precio['confirmacion']->id);
-    expect(Event::dispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'precio_final_confirmado')->count())->toBe(1);
-    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'precio_final_confirmado' && $e->usuarios === [NEG_TITULAR_7, NEG_PILOTO_7]);
-});
-
-test('el precio final lo confirma solo el cliente dueño y solo con el servicio cerrado por el piloto', function () {
-    negMundo();
-    $solicitud = negFinalizada();
-    $precios = app(ConfirmarPrecioFinal::class);
-
-    expect(negCodigo(fn () => $precios->ejecutar(NEG_TITULAR_7, $solicitud)))->toBe('precio_final_solo_cliente:403')
-        ->and(negCodigo(fn () => $precios->ejecutar(NEG_PILOTO_7, $solicitud)))->toBe('precio_final_solo_cliente:403')
-        ->and(negCodigo(fn () => $precios->ejecutar(NEG_OTRO_CLIENTE, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $precios->ejecutar(NEG_TITULAR_8, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $precios->ver(NEG_OTRO_CLIENTE, $solicitud)))->toBe('solicitud_ajena:404')
-        ->and(DB::table('neg_precios_finales_confirmados')->count())->toBe(0);
-});
-
-test('el precio final no se confirma antes de que el piloto cierre el servicio', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-    $precios = app(ConfirmarPrecioFinal::class);
-
-    expect(negCodigo(fn () => $precios->ejecutar(NEG_CLIENTE, $solicitud)))->toBe('estado_invalido:409')
-        ->and($precios->ver(NEG_CLIENTE, $solicitud))->toBeNull()
-        ->and(DB::table('neg_precios_finales_confirmados')->count())->toBe(0);
-});
-
 test('el cliente sube fotos de su terreno, el piloto las ve con URL firmada y un tercero no las toca', function () {
     negMundo();
     $fotos = app(GestionarFotosDeTerreno::class);
@@ -955,24 +743,6 @@ test('el chat de un servicio admite como máximo el límite de fotos y avisa con
     $chat->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('b.jpg')->size(40), null);
 
     expect(negCodigo(fn () => $chat->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('c.jpg')->size(40), null)))->toBe('limite_fotos_del_chat:422');
-});
-
-test('un servicio admite como máximo el límite de fotos de avance y reintentar una foto ya subida no cuenta', function () {
-    negMundo();
-    [$solicitud] = negAdjudicada();
-    config(['medios.limites.por_entidad.servicio_avance' => 2]);
-    $seguimiento = app(Seguimiento::class);
-    $seguimiento->iniciar(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid()]);
-
-    $primera = (string) Str::uuid();
-    [$evidencia] = $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $primera, 'tipo' => 'foto_avance'], UploadedFile::fake()->image('a.jpg')->size(40));
-    $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'tipo' => 'foto_avance'], UploadedFile::fake()->image('b.jpg')->size(40));
-
-    [, $creada] = $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => $primera, 'tipo' => 'foto_avance'], UploadedFile::fake()->image('a.jpg')->size(40));
-
-    expect($evidencia->archivo)->toStartWith("servicios/{$solicitud}/avance/{$primera}.")
-        ->and($creada)->toBeFalse()
-        ->and(negCodigo(fn () => $seguimiento->subirEvidencia(NEG_PILOTO_7, $solicitud, ['uuid_cliente' => (string) Str::uuid(), 'tipo' => 'foto_avance'], UploadedFile::fake()->image('c.jpg')->size(40))))->toBe('limite_fotos_de_avance:422');
 });
 
 test('el cliente ve la foto de perfil del piloto del equipo en la tarjeta de la oferta', function () {

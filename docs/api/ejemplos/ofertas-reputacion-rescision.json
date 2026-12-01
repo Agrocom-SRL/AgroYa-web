@@ -11,12 +11,12 @@
         "cuerpo": {
             "reputacion": {
                 "calificacion_promedio": "1.00",
-                "calificaciones_conteo": 1,
-                "tasa_cancelacion": "0.2000",
-                "adjudicadas": 5,
-                "canceladas": 1,
+                "calificaciones_conteo": 2,
+                "tasa_cancelacion": "0.0000",
+                "adjudicadas": 4,
+                "canceladas": 0,
                 "alerta_cancelacion": false,
-                "rescisiones": 1
+                "rescisiones": 2
             }
         }
     }

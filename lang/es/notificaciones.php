@@ -18,6 +18,7 @@ return [
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en la solicitud #:solicitud. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de la solicitud #:solicitud a :precio por hectárea. Tu oferta vigente no cambia.',
         'solicitud_adjudicada' => 'La solicitud #:solicitud quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
+        // Ya no se emiten (ADR 0052: la ejecución salió de la API): se conservan para leer los avisos ya entregados.
         'solicitud_reabierta' => 'El proveedor devolvió la solicitud #:solicitud: vuelve a estar abierta para recibir ofertas.',
         'ejecucion_iniciada' => 'El piloto inició el servicio de la solicitud #:solicitud.',
         'avance_registrado' => 'La solicitud #:solicitud lleva :porcentaje % de avance.',

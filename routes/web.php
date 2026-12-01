@@ -285,10 +285,6 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber(['solicitud', 'proveedor'])
             ->name('panel.solicitudes.cerrar-negociacion');
 
-        Route::get('/panel/evidencias/{evidencia}/archivo', [IntervencionController::class, 'evidencia'])
-            ->whereNumber('evidencia')
-            ->name('panel.evidencias.archivo');
-
         Route::get('/panel/clientes', [ClientesController::class, 'index'])
             ->name('panel.clientes.index');
 

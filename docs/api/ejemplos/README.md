@@ -35,9 +35,8 @@ Los archivos son generados: no se editan a mano. Se regeneran con `bin/generar-e
 - Cliente: catálogo de ubicaciones (sin token), terrenos y solicitudes (crear, reintentar con el mismo `uuid_cliente`, estimar, publicar, cambiar precio, cancelar, recurso ajeno).
 - Proveedor y flota: perfil, pilotos, documentos, drones y equipos.
 - Mercado y negociación: mapa de solicitudes abiertas con filtros, detalle previo a ofertar, ofertar (y reintento idempotente), comparar, contraofertar, aceptar y aceptar otra vez.
-- Ejecución: inicio, avance, foto de avance, ubicación del piloto (enviar y ver), cierre, chat y preferencias de aviso.
+- Servicio adjudicado: los servicios del proveedor, cierre por el cliente, rescisión, chat y preferencias de aviso.
 - Posventa y avisos: calificaciones, reclamos y notificaciones.
-- Sincronización del lote offline: catálogo completo e incremental, lote nuevo, replay del mismo lote (todos `duplicado`), rechazo parcial, lote sin registros y sin token; y la subida de evidencia.
 
 ## Cómo se validan
 

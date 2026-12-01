@@ -23,8 +23,6 @@ final class ProcesarNegociacion
         private readonly PasosDeSolicitud $solicitudes,
         private readonly MaquinaEstadosOferta $estados,
         private readonly Negociar $negociar,
-        private readonly Participantes $participantes,
-        private readonly Avisador $avisos,
     ) {}
 
     /** @return array{ofertas_vencidas: int} */
@@ -79,35 +77,5 @@ final class ProcesarNegociacion
                 report($error);
             }
         });
-    }
-
-    /**
-     * `seguimiento:avisar-inactividad`: avisa a las partes si una solicitud `en_ejecucion` no tiene avance en `inactividad_horas`.
-     *
-     * @return int cuántas solicitudes se avisaron.
-     */
-    public function avisarInactividad(ParametrosDeNegociacion $parametros, ?Carbon $ahora = null): int
-    {
-        $ahora ??= Carbon::now();
-        $limite = $ahora->copy()->subHours($parametros->inactividadHoras());
-        $avisadas = 0;
-
-        $ids = DB::table('sol_solicitudes_servicio')
-            ->where('estado', 'en_ejecucion')
-            ->whereNull('deleted_at')
-            ->whereRaw('coalesce(ultimo_avance_en, iniciada_en, adjudicada_en) <= ?', [$limite])
-            ->pluck('id');
-
-        foreach ($ids as $id) {
-            $solicitud = $this->solicitudes->datos((int) $id);
-            if ($solicitud === null) {
-                continue;
-            }
-
-            $this->avisos->avisar('avance_registrado', "inactividad:{$id}:".$ahora->format('Ymd'), ['solicitud' => (int) $id, 'porcentaje' => $solicitud->porcentajeAvance], (int) $id, [$solicitud->clienteUsuarioId, ...$this->participantes->cuentasDelProveedor($solicitud)]);
-            $avisadas++;
-        }
-
-        return $avisadas;
     }
 }

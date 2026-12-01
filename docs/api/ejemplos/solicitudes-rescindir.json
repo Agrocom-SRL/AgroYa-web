@@ -46,12 +46,12 @@
                 "estado": "cancelada",
                 "oferta_adjudicada_id": 22,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-01T13:31:45+00:00",
+                "publicada_en": "2026-12-01T17:30:57+00:00",
                 "motivo_cancelacion": "El dron quedó en reparación y no llegamos a la fecha acordada.",
                 "cancelada_por": "proveedor",
                 "rescindida_por": "proveedor",
                 "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                "rescindida_en": "2026-12-01T13:31:45+00:00",
+                "rescindida_en": "2026-12-01T17:30:58+00:00",
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
@@ -79,35 +79,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:45+00:00"
+                        "creado_en": "2026-12-01T17:30:57+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:45+00:00"
+                        "creado_en": "2026-12-01T17:30:57+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:45+00:00"
+                        "creado_en": "2026-12-01T17:30:57+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:45+00:00"
+                        "creado_en": "2026-12-01T17:30:58+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "cancelada",
                         "origen": "proveedor",
                         "motivo": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                        "creado_en": "2026-12-01T13:31:45+00:00"
+                        "creado_en": "2026-12-01T17:30:58+00:00"
                     }
                 ]
             }

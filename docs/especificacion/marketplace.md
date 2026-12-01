@@ -12,19 +12,19 @@ Este documento define el producto. Las decisiones que lo sostienen están en `do
 2. **El precio se negocia.** El cliente propone un precio por hectárea; cada piloto lo acepta o propone el suyo; el cliente elige. El cliente decide: ninguna tarifa se impone y ningún proveedor tiene prioridad sobre otro.
 3. **Una oferta vigente por negociación.** En cada negociación hay a lo sumo una oferta vigente, y la última oferta aceptada por la contraparte es el acuerdo.
 4. **Confianza verificable.** Cualquiera se registra y entra a la app, pero ningún cliente publica ni acepta ofertas, y ningún proveedor ofrece ni acepta, sin la aprobación de un administrador de su cuenta, que exige selfie y documento de identidad; ningún dron vuela sin aprobación y sin fotos (ADR 0032, ADR 0042, ADR 0046).
-5. **Negociar y decidir requieren red; el lote es offline.** Publicar, ofertar, contraofertar, aceptar y calificar exigen conexión. El avance, las fotos y el cierre que el piloto registra en el lote se capturan sin conexión y se sincronizan después (ADR 0028).
+5. **Negociar y decidir requieren red.** Publicar, ofertar, contraofertar, aceptar, finalizar, rescindir y calificar exigen conexión. Lo que ocurre en el lote lo acuerdan las partes en persona: la API no recibe avance, fotos, ubicación ni cierre del piloto (ADR 0052).
 6. **Un solo rol escritor por registro.** Cada registro lo escribe un solo actor; las correcciones son registros nuevos con motivo y autor.
 7. **Decimales exactos.** Hectáreas y montos se manejan como decimal exacto, nunca como punto flotante.
 8. **Todo queda auditado.** Cada transición de estado deja una fila de historial con autor, motivo y momento (ADR 0007).
-9. **Sin cobro en la aplicación.** La app muestra el precio acordado y el precio final a pagar; el pago ocurre fuera de ella (ADR 0034).
+9. **Sin cobro en la aplicación.** La app muestra el precio acordado y el monto a pagar; el pago ocurre fuera de ella y la plataforma no lo registra (ADR 0034 y 0052).
 10. **Datos de contacto solo tras adjudicar.** El cliente y el piloto se ven los datos personales cuando la oferta se adjudica (ADR 0040).
 
 ## 2. Actores y roles
 
 | Actor | Descripción | Superficie |
 |---|---|---|
-| **Cliente** | Persona o empresa que publica la solicitud, compara ofertas, elige, sigue el avance y califica. | App móvil `cliente` (online) y web |
-| **Piloto** | Opera el dron. Puede ser empleado de Agrocom, independiente o piloto de un proveedor tercero. Ve el mapa de solicitudes abiertas, ofrece, ejecuta y sube fotos de avance. | App móvil `piloto` (offline en el lote) |
+| **Cliente** | Persona o empresa que publica la solicitud, compara ofertas, elige, da por finalizado el servicio o lo rescinde, y califica. | App móvil `cliente` (online) y web |
+| **Piloto** | Opera el dron. Puede ser empleado de Agrocom, independiente o piloto de un proveedor tercero. Ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron (`GET /proveedores/mi/servicios`). | App móvil `piloto` (online) |
 | **Proveedor** | Entidad que presta el servicio: Agrocom (propio), un piloto independiente o una empresa o dueño de drones con sus pilotos (tercero). | Web y app |
 | **Dueño de dron** | Quien posee el dron. | Web y app |
 | **Administrador** | Personal de Agrocom que ve todo el panel: verifica y aprueba clientes, proveedores, pilotos y drones; atiende incidencias, emergencias y reclamos; modera calificaciones; configura parámetros; administra usuarios y roles. | Web (panel) |
@@ -41,8 +41,8 @@ Hay tres tipos de cuenta (ADR 0046). La **cuenta de panel** es del personal de A
 5. El piloto **acepta el precio propuesto** o **contraoferta** su precio por hectárea, indicando el dron con el que trabajará. Esa es su **aceptación** y llega a la **bandeja de entrada** del cliente (§6.11); ofertar no oculta la solicitud a los demás. Si nadie acepta, queda «Esperando piloto» y el cliente la relanza o la cancela (§6.10).
 6. El cliente compara las ofertas (precio por hectárea y total, calificación, dron), ordenadas por defecto con los proveedores propios primero y luego por calificación, y **acepta una**, **contraoferta** o **rechaza**. La negociación avanza por rondas: en cada una solo una parte tiene la oferta vigente (ADR 0030). El cliente conversa con hasta 3 pilotos a la vez; las demás aceptaciones esperan en una cola que el cliente no ve y pasan a su bandeja cuando libera un lugar (§6.11). Cuando la conversación llega a un punto sólido, el cliente marca la solicitud **«En acuerdo»** y ya no se avisa a más pilotos.
 7. Cuando una parte acepta la oferta vigente de la otra, la oferta se **adjudica**: la solicitud queda `adjudicada` con su precio acordado, las demás negociaciones se cierran y se abren los datos de contacto y el chat entre las dos partes.
-8. Las partes acuerdan en persona cómo trabajan. El piloto marca **en ejecución**, sube fotos y marca su avance (porcentaje u hectáreas). El cliente ve las fotos, el avance, la última ubicación de la app del piloto y conversa con él por mensajes (ADR 0040).
-9. El piloto **finaliza** con las hectáreas ejecutadas. El sistema calcula el **precio final** (hectáreas ejecutadas por precio acordado) y se muestra a ambos como el monto a pagar. La solicitud queda `finalizada`. El cliente, que es quien paga, tiene la última palabra: confirma el precio final o abre un reclamo.
+8. Las partes acuerdan en persona cómo trabajan y conversan por el chat (ADR 0040). La app no registra el avance, las fotos ni la ubicación del piloto: Agrocom registra quién acordó qué, a qué precio y cómo terminó (ADR 0052).
+9. El **cliente finaliza** el servicio. El sistema congela el monto final (hectáreas solicitadas por precio acordado) y se muestra a ambos como el monto a pagar, fuera de la app. La solicitud queda `finalizada`. Cualquiera de las dos partes puede en cambio **rescindir** el servicio adjudicado con motivo: la solicitud queda `cancelada` y quien rescinde recibe una penalización (ADR 0052).
 10. El cliente califica al proveedor y la solicitud queda `calificada`; el proveedor califica al cliente, que ve esa reseña con el nombre visible del autor (ADR 0051). Cualquiera puede abrir un reclamo dentro de su plazo.
 
 ## 4. Modelo de datos
@@ -84,7 +84,8 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 | `precio_ha_propuesto` | decimal 14,4 | Moneda del sistema (parámetro, bolivianos) |
 | `justificacion_precio` | texto (500), nulo | Por qué el cliente propone ese precio; lo escribe solo el cliente y lo ve el proveedor (ADR 0049) |
 | `precio_ha_acordado`, `monto_estimado` | decimal | El estimado es hectáreas solicitadas por el precio vigente (propuesto o, tras adjudicar, acordado); lo calcula el servidor y es de solo lectura |
-| `hectareas_ejecutadas`, `porcentaje_avance`, `monto_final` | decimal | El avance lo marca el piloto; el monto final se congela al finalizar |
+| `hectareas_ejecutadas`, `porcentaje_avance`, `monto_final` | decimal | Los fija el cierre por el cliente: hectáreas ejecutadas = solicitadas, avance en 100 y monto final = hectáreas por precio acordado (ADR 0052). Quedan como columnas para el serializador; el servidor ya no recibe avance |
+| `rescindida_por`, `motivo_rescision`, `rescindida_en` | enum, texto, fecha | Quién rescindió el servicio (`cliente` o `proveedor`), con qué motivo y cuándo; nulos si no se rescindió (ADR 0052) |
 | `estado` | enum | Ver §5.1 |
 | `oferta_adjudicada_id`, `proveedor_id`, `equipo_id` | FK nulas | Se fijan al adjudicar |
 | `motivo_cancelacion`, `cancelada_por` | nulos | |
@@ -114,17 +115,13 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 - **`neg_oleada_avisos`**: a qué proveedor se avisó, en qué ciclo y paso: `solicitud_id`, `proveedor_id`, `ciclo`, `paso`, `avisado_en`, `entregado_en` (nulo hasta que el aviso sale). `UNIQUE (solicitud_id, proveedor_id, ciclo)`: nunca se avisa dos veces al mismo proveedor en un ciclo. Solo se inserta.
 - **`neg_cancelaciones`**: registro informativo de cancelaciones tras adjudicar: `solicitud_id`, `parte` (`cliente` | `proveedor`), `motivo`, `creado_en`. Alimenta la tasa de cancelación visible; no genera sanción automática (ADR 0033).
 
-### 4.6 Seguimiento del servicio
+### 4.6 Chat, bloqueos e incidencias
 
-Las tablas de ejecución que el piloto escribe en el lote llevan `uuid_cliente`, `secuencia` local y `dispositivo_id`.
+La API no guarda avance, fotos ni ubicación de la ejecución (ADR 0052). Los registros que quedan llevan `uuid_cliente` para que reintentar una petición no duplique nada.
 
-- **`seg_avances`**: `id`, `uuid_cliente`, `solicitud_id`, `autor_usuario_id`, `tipo` (`inicio` | `avance` | `cierre`), `hectareas_ejecutadas` (decimal 12,4, acumuladas), `porcentaje` (decimal 5,2), `nota` (hasta 280 caracteres), `motivo_correccion` (obligatorio si el valor baja), `secuencia`, `registrado_en`. La escribe el piloto del equipo adjudicado.
-- **`seg_evidencias`**: `id`, `uuid_cliente`, `solicitud_id`, `avance_id` (nulo), `autor_usuario_id`, `autor_rol` (`piloto`), `tipo` (`foto_avance`, `foto_final`, `foto_incidencia`), `archivo_ref`, `bytes`, `subida_en`. Imagen comprimida a menos de 300 KB antes de subir; cola de subida separada de los registros livianos.
 - **`seg_mensajes`**: `id`, `uuid_cliente`, `solicitud_id`, `autor_usuario_id`, `autor_rol` (`cliente` | `piloto`), `texto` (hasta 1000 caracteres), `creado_en`, `leido_en` (nulo hasta que lo lee la contraparte), `oculto_por` (nulo; un administrador oculta un mensaje reportado, con motivo). Se conservan hasta `retencion.servicio_meses` (12) después de que cierra el plazo de reclamo y de calificación; al eliminar su cuenta el autor, el texto se borra y el autor pasa a «Cuenta eliminada» (ADR 0047).
-- **`seg_ubicaciones`**: una fila por solicitud, la última: `solicitud_id` (único), `latitud`, `longitud`, `precision_m`, `capturado_en`, `recibido_en`. Se elimina al finalizar o cancelar (ADR 0040).
 - **`seg_bloqueos`** (ADR 0047): `id`, `bloqueador_usuario_id`, `bloqueado_usuario_id`, `bloqueado_proveedor_id` (nulo; la empresa o el independiente cuando bloquea el cliente), `solicitud_id` (donde ocurrió), `creado_en`, `deshecho_en`. Un bloqueo vigente por par. Cierra el chat de esa solicitud y la negociación en curso, y saca a la pareja del mapa, de los avisos y de las ofertas (criterio `sin_bloqueo`); no cancela un servicio adjudicado.
 - **`seg_incidencias`**: `id`, `uuid_cliente`, `solicitud_id`, `reportada_por_usuario_id`, `tipo` (§9.3), `severidad` (`informativa` | `grave` | `emergencia`), `descripcion`, `ubicacion` (latitud, longitud, precisión y hora; solo si la persona pulsa el SOS o reporta, y se elimina 90 días después de cerrar la incidencia o su reclamo, ADR 0047), `ubicacion_purgada_en`, `estado` (`abierta` | `en_atencion` | `cerrada`).
-- **`neg_pagos_confirmados`**: `uuid_cliente`, `solicitud_id` (único), `confirmado_por_usuario_id`, `monto` (decimal 14,2, copia del monto final al confirmar), `metodo` (`efectivo` | `transferencia` | `qr` | `otro`), `nota`, `confirmado_en`. Registro informativo del proveedor de que recibió el pago; lo escribe solo el titular del proveedor adjudicado, no se reescribe y no cambia el estado.
 
 ### 4.7 Calificaciones
 
@@ -161,7 +158,7 @@ Las tablas de ejecución que el piloto escribe en el lote llevan `uuid_cliente`,
 
 ### 5.1 Solicitud de servicio
 
-`borrador` → `abierta` → `con_ofertas` → `adjudicada` → `en_ejecucion` → `finalizada` → `calificada`. Más `cancelada` y `en_reclamo`. Una solicitud sin adjudicar no vence sola.
+`borrador` → `abierta` → `con_ofertas` → `adjudicada` → `finalizada` → `calificada`. Más `cancelada` (también por rescisión), `en_reclamo` y `en_ejecucion`, que ya nadie alcanza (ADR 0052). Una solicitud sin adjudicar no vence sola.
 
 | Estado | Significado | Transiciones (actor) |
 |---|---|---|
@@ -169,9 +166,9 @@ Las tablas de ejecución que el piloto escribe en el lote llevan `uuid_cliente`,
 | `abierta` | Publicada, visible en el mapa de los pilotos que le corresponde (§6.12), sin aceptaciones en la bandeja del cliente. | `con_ofertas` (sistema, cuando una aceptación llega a la bandeja), `en_acuerdo` (cliente), `adjudicada` (cliente o piloto al aceptar), `cancelada` (cliente) |
 | `con_ofertas` | Hay al menos una aceptación en la bandeja o en conversación. Sigue ofertándose a los demás. | `abierta` (sistema, cuando no queda ninguna), `en_acuerdo` (cliente), `adjudicada`, `cancelada` (cliente) |
 | `en_acuerdo` | El cliente la marcó firme: ya no se avisa a más pilotos y la cola está congelada. Sigue conversando con quienes ya tiene (§6.11). | `abierta` o `con_ofertas` (cliente, «Volver a buscar», o sistema si cae la última conversación), `adjudicada`, `cancelada` (cliente) |
-| `adjudicada` | Hay precio acordado y un equipo. Se abren contacto y chat. | `en_ejecucion` (piloto), `abierta` (proveedor cancela), `cancelada` (cliente) |
-| `en_ejecucion` | El piloto marcó el inicio. Hay fotos y avance. | `finalizada` (piloto, al cerrar con evidencia subida) |
-| `finalizada` | Terminada; muestra el precio final a pagar. Se puede calificar y reclamar. | `calificada` (sistema, al calificar el cliente), `en_reclamo` (cliente o proveedor) |
+| `adjudicada` | Hay precio acordado y un equipo. Se abren contacto y chat. | `finalizada` (cliente, al finalizar), `cancelada` (cualquiera de las dos partes, solo por rescisión, o soporte desde el panel) |
+| `en_ejecucion` | Sin uso: nadie marca el inicio desde que la ejecución salió de la API (ADR 0052). Queda en la máquina de estados para revisarlo; una solicitud que ya estaba en este estado se finaliza o se rescinde igual que una adjudicada. | `finalizada` (cliente), `cancelada` (rescisión) |
+| `finalizada` | Terminada por el cliente; muestra el monto final a pagar. Se puede calificar y reclamar. | `calificada` (sistema, al calificar el cliente), `en_reclamo` (cliente o proveedor) |
 | `calificada` | El cliente calificó al proveedor. | `en_reclamo` (dentro del plazo) |
 | `en_reclamo` | Hay un reclamo abierto. | `finalizada` o `calificada` (la que tenía), `cancelada` (reembolso total) |
 | `cancelada` | Terminal; guarda quién y por qué. | — |
@@ -197,9 +194,9 @@ La cuenta de cliente y la de proveedor tienen cada una su estado; el cliente nac
 
 Una oferta en la cola está `vigente` y su `vence_en` es nulo hasta que llega a la bandeja. El estado de la negociación (en cola, en bandeja, en conversación y los cierres) está en `neg_negociaciones.estado`. Solo una oferta por solicitud llega a `aceptada`; la aceptación es atómica sobre la solicitud (bloqueo de fila) y el segundo intento recibe conflicto.
 
-### 5.4 Seguimiento
+### 5.4 Cierre y rescisión
 
-El avance es un registro de `seg_avances`: `inicio` (pasa la solicitud a `en_ejecucion`), `avance` (hectáreas acumuladas o porcentaje) y `cierre` (hectáreas ejecutadas finales). El servidor valida cada registro por `uuid_cliente`, en orden de `secuencia`. El cierre deja la solicitud en `en_ejecucion` con la marca `cierre_solicitado_en` hasta que al menos `seguimiento.evidencias_minimas_cierre` fotos de avance estén subidas; entonces pasa a `finalizada` y calcula el precio final.
+Tras adjudicar solo hay dos salidas (ADR 0052). El cliente **finaliza** (`POST /solicitudes/{id}/finalizar`, sin cuerpo): la solicitud pasa a `finalizada` con `hectareas_ejecutadas` igual a las solicitadas, `porcentaje_avance` en 100 y `monto_final` = hectáreas × precio acordado, y se abre el plazo de calificación. Cualquiera de las dos partes **rescinde** (`POST /solicitudes/{id}/rescindir` con `motivo`): la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision` y `rescindida_en`, se registra la penalización de quien rescinde y se avisa a la contraparte. `cancelar` y `cancelar-proveedor` responden 409 `usar_rescindir`. La API ya no recibe inicio, avance, fotos, ubicación ni cierre del piloto.
 
 ### 5.5 Reclamo
 
@@ -257,15 +254,15 @@ El texto completo vive en `docs/politicas/`.
 
 ### 8.1 Cancelación
 
-Gratuita y sin registro antes de adjudicar. Tras adjudicar, el cliente o el proveedor pueden cancelar con motivo; la cancelación queda registrada y visible en la tasa de cancelación de quien la hace, sin penalidad en dinero ni sanción automática. Una cancelación del proveedor reabre la solicitud. Ver `cancelacion.md`.
+Gratuita y sin registro antes de adjudicar. Tras adjudicar ya no se cancela: se rescinde (§5.4). Rescindir suma una penalización de 1 estrella al promedio de quien rescinde, sin cobro ni sanción automática. Ver `cancelacion.md`.
 
 ### 8.2 Precio y pago
 
-El precio por hectárea se negocia y queda congelado al adjudicar. El precio final es hectáreas ejecutadas por precio acordado. La app no procesa cobros ni calcula comisión; el pago se hace fuera de ella. Ver `precio_y_pago.md`.
+El precio por hectárea se negocia y queda congelado al adjudicar. Al finalizar el cliente, el monto final es hectáreas solicitadas por precio acordado. La app no procesa cobros, no registra el pago ni calcula comisión; el pago se hace fuera de ella. Ver `precio_y_pago.md`.
 
 ### 8.3 Calificación y reclamos
 
-El cliente califica al proveedor y al piloto de 1 a 5 estrellas con etiquetas; el proveedor califica al cliente, que ve esas reseñas con el nombre visible del autor (ADR 0051), y el administrador modera. Motivos de reclamo: cobertura incompleta, mala aplicación, daño a cultivos o terceros, producto distinto al pactado, no se presentó el equipo, hectáreas ejecutadas discutidas, precio final discutido, cobro pendiente, acceso negado. Ver `calificacion.md` y `reclamos.md`.
+El cliente califica al proveedor y al piloto de 1 a 5 estrellas con etiquetas; el proveedor califica al cliente, que ve esas reseñas con el nombre visible del autor (ADR 0051), y el administrador modera. Motivos de reclamo: cobertura incompleta, mala aplicación, daño a cultivos o terceros, producto distinto al pactado, no se presentó el equipo, hectáreas ejecutadas discutidas, precio final discutido, cobro pendiente, acceso negado. Sin fotos de avance en la app, las partes sustentan el reclamo con el chat y lo que aporten a soporte. Ver `calificacion.md` y `reclamos.md`.
 
 ## 9. Seguridad y confianza
 
@@ -275,7 +272,7 @@ Verificación de identidad de cada cuenta (selfie con cámara y documento de ide
 
 ### 9.2 Privacidad y visibilidad
 
-Quién ve qué en cada estado está en `docs/politicas/seguimiento_y_privacidad.md`. La ubicación del piloto se comparte solo mientras la solicitud está `en_ejecucion`, se guarda solo la última posición y se elimina al finalizar; la única otra ubicación que se guarda es la de una emergencia o incidencia, solo si la persona pulsa el SOS o reporta, y se elimina 90 días después de cerrarla (ADR 0047). La eliminación de una cuenta, qué se anonimiza y qué se conserva, está en `docs/politicas/eliminacion_de_cuenta.md`; reportar y bloquear en el chat, en `seguimiento_y_privacidad.md`.
+Quién ve qué en cada estado está en `docs/politicas/seguimiento_y_privacidad.md`. La API no recibe ni guarda la ubicación del piloto; la única ubicación que se guarda es la de una emergencia o incidencia, solo si la persona pulsa el SOS o reporta, y se elimina 90 días después de cerrarla (ADR 0047). La eliminación de una cuenta, qué se anonimiza y qué se conserva, está en `docs/politicas/eliminacion_de_cuenta.md`; reportar y bloquear en el chat, en `seguimiento_y_privacidad.md`.
 
 ### 9.3 Incidencias y emergencias
 
@@ -325,11 +322,11 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `GET /catalogos/urgencia` | Tope de días de la fecha límite, umbral de sugerencia y motivos de urgencia (sin token) |
 | `GET /catalogos/productos` | Productos por tipo de insumo, tope de aplicaciones y valores de la limpieza del terreno (sin token) |
 | `GET /clientes/mi/calificaciones` | Cómo lo califican los proveedores: promedio, conteo y reparto por estrellas (de 5 a 1), y sus reseñas paginadas de a 20, las más recientes primero (`resenas`: autor con solo su nombre visible, estrellas, etiquetas, comentario y fecha; sin las ocultas por moderación, ADR 0051) |
-| `GET /solicitudes/{id}/pago-confirmado` | Si el proveedor informó que recibió el pago |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
 | `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`, con `contacto_id` opcional) y edita el borrador |
-| `GET /solicitudes`, `GET /solicitudes/{id}` | Lista y detalle con avance y precio |
-| `POST /solicitudes/{id}/publicar`, `/cancelar` | Abre la solicitud o la cancela |
+| `GET /solicitudes`, `GET /solicitudes/{id}` | Lista y detalle con precio y monto final |
+| `POST /solicitudes/{id}/publicar`, `/cancelar` | Abre la solicitud o la cancela (antes de adjudicar) |
+| `POST /solicitudes/{id}/finalizar`, `POST /solicitudes/{id}/rescindir` | El cliente da por finalizado un servicio adjudicado; cualquiera de las partes lo rescinde con motivo (ADR 0052) |
 | `PUT /solicitudes/{id}/ajustes` | Cambia requisitos y fecha deseada mientras no hay aceptaciones en la bandeja ni en conversación; declara, cambia o quita la urgencia (`urgente`, `fecha_limite`, `motivo_urgencia`) mientras no está adjudicada |
 | `POST /solicitudes/{id}/precio` | Cambia el precio propuesto mientras no está adjudicada |
 | `PUT /solicitudes/{id}/alcance` | «Buscar también en otros departamentos»: amplía el alcance a los demás departamentos o lo vuelve a su departamento, mientras no está adjudicada |
@@ -338,13 +335,11 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `POST /solicitudes/{id}/busqueda/relanzar`, `PUT /solicitudes/{id}/busqueda/programacion` | Vuelve a lanzar la ola de una solicitud «Esperando piloto» y elige los días (mínimo 2 por semana) y la hora del relanzamiento automático |
 | `GET /solicitudes/{id}/ofertas` | Comparador de ofertas con orden recomendado (`orden=recomendado\|precio\|calificacion\|reciente`) y filtros (`precio_ha_min`, `precio_ha_max`, `monto_max`, `calificacion_min`, `tipo_proveedor`, `capacidad_tanque_min`) |
 | `POST /ofertas/{id}/aceptar`, `/contraofertar`, `/rechazar` | Respuesta del cliente a una oferta |
-| `GET /solicitudes/{id}/avance`, `GET /solicitudes/{id}/ubicacion-piloto` | Fotos, avance y última ubicación |
 | `GET/POST /solicitudes/{id}/mensajes` | Chat con el piloto adjudicado |
-| `GET /solicitudes/{id}/precio-final`, `POST /solicitudes/{id}/precio-final/confirmar` | Ver y confirmar el precio final del servicio cerrado |
 | `GET/POST /solicitudes/{id}/calificaciones` | A quién calificar y calificar al proveedor o al piloto (7 días) |
 | `POST /solicitudes/{id}/reclamos`, `GET /solicitudes/{id}/reclamo`, `GET /reclamos`, `GET /reclamos/{id}`, `POST /reclamos/{id}/mensajes`, `/retirar`, `/apelar` | Reclamo |
 | `POST /incidencias`, `POST /emergencias` | Reporte y SOS |
-| `POST /solicitudes/{id}/mensajes/{mensaje}/reportar`, `POST /solicitudes/{id}/chat/reportar`, `POST /solicitudes/{id}/evidencias/{foto}/reportar` | Reportar un mensaje, la conversación o una foto de avance; crea un reclamo de conducta (en línea, sin outbox) |
+| `POST /solicitudes/{id}/mensajes/{mensaje}/reportar`, `POST /solicitudes/{id}/chat/reportar` | Reportar un mensaje o la conversación; crea un reclamo de conducta (en línea, sin outbox) |
 
 ### 10.2 Proveedor
 
@@ -361,9 +356,9 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `POST /solicitudes/{id}/ofertas` | Aceptación: primera oferta de una negociación (acepta el precio o contraoferta); queda en cola o llega a la bandeja del cliente |
 | `GET /ofertas`, `GET /ofertas/{id}` | Mis negociaciones, su estado (en cola, el cliente la está viendo, en conversación, cierres) y su historial |
 | `POST /ofertas/{id}/aceptar`, `/contraofertar`, `/rechazar`, `/retirar` | Respuesta del proveedor |
-| `PUT /ubicacion` | Última ubicación durante la ejecución |
+| `GET /proveedores/mi/servicios` | Los servicios adjudicados a la cuenta (titular o piloto del equipo) en `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión, con terreno, contacto del cliente y `puede_calificar_cliente`; sin paginación (decenas por proveedor), activos primero y luego el más reciente (ADR 0052) |
 | `GET/POST /solicitudes/{id}/mensajes` | Chat con el cliente adjudicado |
-| `POST /solicitudes/{id}/pago-confirmado`, `GET /solicitudes/{id}/pago-confirmado` | El titular informa que recibió el pago; ambas partes lo consultan |
+| `POST /solicitudes/{id}/rescindir`, `POST /solicitudes/{id}/cancelar-proveedor` | Rescindir el servicio adjudicado; `cancelar-proveedor` solo responde 409 `usar_rescindir` |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
 | `GET /proveedores/mi`, `GET /proveedores/drones` | El titular gestiona su proveedor y sus drones (`siguiente_paso` guía el registro: documentos, dron, fotos del dron, revisión); el piloto los ve en solo lectura (el proveedor al que pertenece y los drones de sus equipos) |
 | `GET/PUT /notificaciones/preferencias`, `POST/DELETE /dispositivos` | Preferencias de aviso, filtros de aviso del proveedor y token de push |
@@ -371,15 +366,15 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `GET/POST /solicitudes/{id}/calificar-cliente` | Califica al cliente (7 días); el cliente la ve como reseña (ADR 0051) |
 | Rutas de reclamo e incidencias | Las mismas del cliente; el lado lo decide el tipo de la cuenta |
 
-### 10.3 Sincronización del lote (piloto)
+### 10.3 Servicios del proveedor (piloto)
+
+La API ya no tiene sincronización del lote (`POST /sync`, `GET /sync/catalogo`, `POST /evidencias`): la ejecución salió de la API (ADR 0052). La app del piloto lee sus servicios con una sola llamada.
 
 | Método y ruta | Función |
 |---|---|
-| `POST /sync` | Recibe un lote de registros (`inicio`, `avance`, `cierre`, `mensaje`, `incidencia`); cada registro se aplica una sola vez por `uuid_cliente`, en orden causal fijo sin importar el orden del arreglo, y se devuelve el resultado por registro (`aplicado`, `duplicado` o `rechazado`) |
-| `POST /solicitudes/{id}/evidencias` | Sube fotos de avance, finales o de incidencia comprimidas, en cola separada |
-| `GET /sync/catalogo?desde={cursor}` | Catálogo desde un cursor opaco: servicios adjudicados y en ejecución del equipo con los datos que abre la adjudicación, servicios retirados, personas y mensajes recientes |
+| `GET /proveedores/mi/servicios` | `{"servicios": [...]}`: los servicios adjudicados al proveedor del que la cuenta es titular o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` con `rescindida_por`. Cada ítem trae el terreno, el precio acordado, `monto_final` y la persona de contacto del cliente (solo porque ya está adjudicado a esa cuenta), más `rescindida_por`, `motivo_rescision`, `rescindida_en` y `puede_calificar_cliente` (el proveedor aún no calificó al cliente y el plazo de 7 días sigue abierto). Los activos van primero y luego el más reciente. Sin paginación: un proveedor lleva decenas de servicios, no miles, y la app los pide completos |
 
-La sincronización es idempotente: reaplicar un lote dos, tres o diez veces, en orden o con desorden parcial, deja el mismo estado final.
+El resto de las acciones de la app del piloto son llamadas en línea: ofertar, rescindir, chatear, calificar al cliente.
 
 ### 10.4 Administración y soporte
 
@@ -403,7 +398,7 @@ En una página que no pertenece a ningún ítem (búsqueda, perfil, Mis notifica
 | Módulo | Pantalla | Qué hace |
 |---|---|---|
 | Inicio | `panel/dashboard` | Tablero: solicitudes por estado y por departamento, hectáreas abiertas a ofertas y la cola de lo que espera una decisión |
-| Mercado | `panel/solicitudes` | Lista con filtros por estado y departamento; la ficha muestra cada negociación por proveedor con sus rondas y, con `solicitudes.solicitud.ver_seguimiento`, el chat, el avance, las fotos y la última ubicación del piloto (datos de las partes). Cancela con motivo (`solicitudes.solicitud.cancelar`) o cierra la negociación de un proveedor con motivo (`solicitudes.solicitud.intervenir`) mientras la solicitud sigue abierta a ofertas |
+| Mercado | `panel/solicitudes` | Lista con filtros por estado y departamento; la ficha muestra cada negociación por proveedor con sus rondas y, con `solicitudes.solicitud.ver_seguimiento`, el chat (datos de las partes). Cancela con motivo (`solicitudes.solicitud.cancelar`) o cierra la negociación de un proveedor con motivo (`solicitudes.solicitud.intervenir`) mientras la solicitud sigue abierta a ofertas |
 | Atención | `panel/clientes` | Ficha del cliente con su reputación, sus contactos y sus solicitudes; suspende y reactiva con motivo (`solicitudes.cliente.suspender`); alta a mano de persona o empresa con contactos (`solicitudes.cliente.crear`) |
 | Proveedores | `panel/proveedores/crear`, `panel/pilotos/crear`, `panel/drones-flota/crear` | Alta a mano de proveedor (independiente con su piloto, o tercero), de un piloto de un tercero y del dron de un proveedor, con `proveedores.proveedor.crear`, `proveedores.piloto.crear` y `flota.dron.crear`; quedan `pendientes` y quien los cargó no los aprueba (ADR 0044) |
 | Mercado | `panel/calificaciones` | Oculta o deja visible una calificación con causa y motivo |
@@ -440,7 +435,7 @@ Mecanismo del ADR 0025 con preferencias del ADR 0041: un aviso por cuenta destin
 | Oferta liberada de la cola (`oferta_en_revision`: «El cliente ya está viendo tu oferta») | Proveedor que ofreció | Sí (`ofertas`) |
 | Solicitud «En acuerdo» deshecha porque cayó la última conversación (`acuerdo_deshecho`) | Cliente | No |
 | `SolicitudAdjudicada`, `OfertaCerrada` | Las partes de cada negociación | No |
-| `EjecucionIniciada`, `AvanceRegistrado`, `SolicitudFinalizada` | Cliente | Sí (`avance`) |
+| `SolicitudFinalizada` (el cliente finalizó), `SolicitudRescindida` | La contraparte de quien actúa (el finalizar avisa a las dos partes) | No |
 | `MensajeEnviado` | La contraparte | Sí (`mensajes`) |
 | `SolicitudCancelada` | Las partes involucradas | No |
 | Aviso de solicitud sin respuesta (cuánto lleva, con las opciones de modificarla o retirarla) y aviso de fecha deseada pasada | Cliente | No |
@@ -457,9 +452,9 @@ Mecanismo del ADR 0025 con preferencias del ADR 0041: un aviso por cuenta destin
 | Flavor | Conexión | Qué guarda local |
 |---|---|---|
 | `cliente` | Online primero, sin outbox | Solo caché de lectura |
-| `piloto` | Online para el mapa, las ofertas y el chat de lectura; offline en el lote | Inicio, avance, cierre, fotos y mensajes; outbox con `uuid_cliente` |
+| `piloto` | Online: el mapa, las ofertas, sus servicios y el chat | Solo caché de lectura |
 
-En el lote: todo registro nace con su `uuid_cliente` en el dispositivo, escribir es insertar local y encolar en una sola transacción, el orden causal lo da la `secuencia` local y no el reloj, y un registro ya confirmado por el servidor no se reescribe: se corrige con un registro nuevo con motivo y autor. Publicar, ofertar, contraofertar, aceptar, rechazar y retirar exigen red; se documenta como excepción en ADR 0028.
+La API no tiene cola de sincronización ni registros del lote (ADR 0052). Toda acción exige red: publicar, ofertar, contraofertar, aceptar, rechazar, retirar, finalizar, rescindir y calificar. Los registros que crea una app llevan `uuid_cliente` para que reintentar una petición no los duplique.
 
 ## 14. Métricas
 
@@ -468,8 +463,7 @@ En el lote: todo registro nace con su `uuid_cliente` en el dispositivo, escribir
 - **Oferta**: proveedores activos, drones aprobados, tasa de cancelación del proveedor, tiempo de aprobación de un proveedor.
 - **Volumen**: monto final acumulado de los servicios finalizados e ingreso por hectárea acordado.
 - **Dónde se ve cada cosa**: el tablero (Inicio) muestra cómo está el mercado hoy, de un vistazo: cinco tarjetas y cuatro gráficas (solicitudes por estado, actividad semanal de las últimas 12 semanas —publicadas y adjudicadas—, hectáreas en el mercado por departamento y precio por hectárea acordado, promedio semanal ponderado por hectáreas), más la cola de lo que espera una decisión. Las métricas del mercado (7, 30 o 90 días, permiso `metricas.panel.ver`) suman el análisis del período: las tarjetas, el embudo de la negociación (publicadas, con ofertas, adjudicadas y finalizadas), las solicitudes por departamento según su estado, la distribución del tiempo hasta la adjudicación y de las rondas por negociación, y la tabla de proveedores. Toda gráfica trae su tabla «Ver datos» con las mismas cifras y sale de los lectores de `Metricas`; ninguna cifra se inventa en la vista.
-- **Sincronización**: antigüedad de la cola del outbox, tasa de reintentos, evidencias pendientes.
 
 ## 15. Alcance de la primera versión
 
-Incluye: registro de cuentas de cliente y de proveedor (una persona, una cuenta de cada tipo), verificación de identidad y aprobación de clientes y proveedores con datos de la persona y del dron con fotos, propiedad y lotes en mapa, solicitud con precio por hectárea, mapa de solicitudes abiertas, negociación por rondas, adjudicación, ejecución con fotos y avance, ubicación del piloto, chat, precio final, calificación, reclamos, incidencias y SOS, notificaciones con preferencias y métricas básicas. No incluye: cobro dentro de la app, comisión calculada por la plataforma, cobertura de seguro propia, ruta ni tiempo estimado de llegada, ni facturación electrónica.
+Incluye: registro de cuentas de cliente y de proveedor (una persona, una cuenta de cada tipo), verificación de identidad y aprobación de clientes y proveedores con datos de la persona y del dron con fotos, propiedad y lotes en mapa, solicitud con precio por hectárea, mapa de solicitudes abiertas, negociación por rondas, adjudicación, cierre por el cliente o rescisión con penalización, chat, calificación, reclamos, incidencias y SOS, notificaciones con preferencias y métricas básicas. No incluye: avance, fotos ni ubicación del piloto durante la ejecución, cobro dentro de la app, registro del pago, comisión calculada por la plataforma, cobertura de seguro propia, ruta ni tiempo estimado de llegada, ni facturación electrónica.

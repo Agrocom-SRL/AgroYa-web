@@ -8,8 +8,8 @@ La app conecta al cliente con el proveedor, acuerda el precio por hectárea y re
 
 ## Decisión
 
-1. **La ejecución en la app queda fuera del alcance:** avance, fotos de avance, cierre con hectáreas y ubicación del piloto. Hoy no se borra nada: las apps la ocultan y su código y sus endpoints (`inicio`, `avance`, `cierre`, `evidencias`, `ubicacion`) siguen en el servidor. Se retiran en un PR posterior.
-2. **Rescisión.** `POST /api/solicitudes/{id}/rescindir` con `motivo` (10 a 500 caracteres) la pide el cliente de la solicitud o el proveedor adjudicado (titular o piloto de su equipo), solo con la solicitud `adjudicada` o `en_ejecucion`. En una sola transacción la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y se registra la penalización de quien rescinde. Se cierran las ofertas, se elimina la última ubicación del piloto y se avisa a la contraparte (`solicitud_rescindida`).
+1. **La ejecución en la app queda fuera del alcance:** avance, fotos de avance, cierre con hectáreas y ubicación del piloto. La app deja de acompañarla y el servidor la retira (sección «Retiro de la ejecución del servidor»).
+2. **Rescisión.** `POST /api/solicitudes/{id}/rescindir` con `motivo` (10 a 500 caracteres) la pide el cliente de la solicitud o el proveedor adjudicado (titular o piloto de su equipo), solo con la solicitud `adjudicada` o `en_ejecucion`. En una sola transacción la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y se registra la penalización de quien rescinde. Se cierran las ofertas y se avisa a la contraparte (`solicitud_rescindida`).
 3. **Penalización.** Es un registro propio de quien rescinde (`cal_penalizaciones`, única por solicitud y parte), no una fila de `cal_calificaciones`: nunca dos roles editan la misma fila. Cuenta como una calificación de 1 estrella en el promedio de quien rescinde (el del proveedor, con el peso del proveedor y contando el servicio; el del cliente, como una estrella más de las que recibe), dentro de la misma ventana de 100. `GET /api/reputacion` y `GET /api/clientes/mi/calificaciones` informan `rescisiones`. No hay cobro, restricción de cuenta ni sanción automática: los umbrales existentes siguen generando alertas al panel y decide un administrador.
 4. **Cierre por el cliente.** `POST /api/solicitudes/{id}/finalizar` (sin cuerpo) lo pide solo el cliente, desde `adjudicada` o `en_ejecucion`. Pasa a `finalizada` con `monto_final` = hectáreas solicitadas × precio acordado (decimal exacto), `hectareas_ejecutadas` igual a las solicitadas y `porcentaje_avance` en 100, para que el monto siga siendo hectáreas ejecutadas por precio acordado. Abre el plazo de calificación como lo abre el cierre del piloto.
 5. **Calificar tras rescindir.** Una solicitud `cancelada` por rescisión se califica en los dos sentidos durante el mismo plazo de 7 días, contado desde `rescindida_en`. El proveedor califica sin depender de que el cliente haya calificado antes. Una cancelación común no se califica.
@@ -26,10 +26,33 @@ La app conecta al cliente con el proveedor, acuerda el precio por hectárea y re
 
 - **Escribir una calificación de 1 estrella en la contraparte.** Rompe la regla de un solo escritor por registro.
 - **Sanción automática.** Contradice el ADR 0033; la rescisión solo suma al promedio y a las alertas existentes.
-- **Retirar hoy la ejecución del servidor.** Riesgoso la víspera de una presentación; se hace en un PR aparte.
+- **Retirar la ejecución del servidor la víspera de la presentación.** Riesgoso; se hizo en un PR aparte, una vez que las apps dejaron de usarla (ver el retiro, abajo).
 
 ## Consecuencias
 
 - Tabla `cal_penalizaciones`, columnas `rescindida_por`, `motivo_rescision` y `rescindida_en` en `sol_solicitudes_servicio`, y el tipo de aviso `solicitud_rescindida`.
 - Transiciones nuevas: `adjudicada` → `finalizada` y `en_ejecucion` → `cancelada` (esta solo por rescisión). `adjudicada` → `cancelada` queda solo para rescisión y para soporte desde el panel.
 - Contrato de API y ejemplos actualizados; las políticas de cancelación y calificación describen la rescisión.
+
+## Retiro de la ejecución del servidor
+
+El servidor deja de ofrecer lo que la app ya no acompaña. Se borran:
+
+- **Rutas:** `POST /solicitudes/{id}/inicio`, `GET|POST /solicitudes/{id}/avance`, `POST /solicitudes/{id}/cierre`, `POST /solicitudes/{id}/evidencias`, `POST /evidencias`, `GET /evidencias/{id}/archivo`, `PUT /ubicacion`, `GET /solicitudes/{id}/ubicacion-piloto`, `GET /sync/catalogo`, `POST /sync`, `GET|POST /solicitudes/{id}/pago-confirmado`, `GET /solicitudes/{id}/precio-final` y `POST /solicitudes/{id}/precio-final/confirmar`. En el panel, la ficha de la solicitud ya no muestra avance, fotos ni ubicación (queda el chat) y se borra `panel.evidencias.archivo`.
+- **Tablas** (migración nueva con `down()` que las recrea vacías): `neg_avances`, `neg_evidencias`, `neg_ubicaciones`, `neg_pagos_confirmados` y `neg_precios_finales_confirmados`. Borrar `neg_ubicaciones` elimina las últimas posiciones de piloto que hubieran quedado. La migración borra datos: vale mientras no haya datos reales (invariante 15 de `CLAUDE.md`, beta con datos de prueba).
+- **Código:** el módulo `Sincronizacion`, la escritura del lote de `Operaciones` y `Mezclas`, los casos de uso de seguimiento, ubicación, pago y precio final, el comando `seguimiento:avisar-inactividad` y `config/seguimiento.php` (el peso máximo de una foto del chat pasa a `medios.peso_maximo_kb`). `cancelar-proveedor` y `reputacion` se quedan, en `ProveedorController`, y `cancelar-proveedor` solo responde 409 `usar_rescindir` o `estado_invalido`.
+- **Permisos de las apps:** `negociacion.seguimiento.registrar|ver`, `negociacion.evidencia.subir`, `negociacion.pago.confirmar` y `negociacion.precio_final.confirmar`.
+
+Se conservan el chat (`/solicitudes/{id}/mensajes*`, `/mensajes/{id}/archivo`), los reclamos, las calificaciones, las penalizaciones, rescindir, finalizar por el cliente, la disponibilidad, los drones, los terrenos y las notificaciones.
+
+### Endpoint nuevo: `GET /api/proveedores/mi/servicios`
+
+Reemplaza al pull de catálogo para la app del piloto. Responde `{"servicios": [...]}` con los servicios de la cuenta: los adjudicados al proveedor del que es titular y los de los equipos en los que es piloto con vigencia hoy, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` con `rescindida_por` no nulo. Cada ítem tiene la forma de un servicio asignado del antiguo pull más `rescindida_por`, `motivo_rescision`, `rescindida_en`, `monto_final` y `puede_calificar_cliente`, con el terreno y el contacto del cliente (solo porque cada servicio ya está adjudicado a esa cuenta, invariante 13). Los activos van primero y luego el más reciente. **Sin paginación:** un proveedor lleva decenas de servicios y la app los pide completos; si el volumen creciera, se agrega un cursor sin cambiar la forma del ítem. `calificada` y `en_reclamo` sí se incluyen: la calificación es mutua y, si el cliente califica primero, la solicitud pasa a `calificada`; sin ella el piloto perdería el servicio y no podría calificar al cliente. `puede_calificar_cliente` es verdadero si el proveedor aún no calificó al cliente en esa solicitud y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto (la misma regla de `calificar-cliente`, así que un servicio activo o en reclamo da falso); la app no replica el plazo.
+
+### Lo que queda a propósito
+
+- Las columnas `hectareas_ejecutadas`, `porcentaje_avance`, `iniciada_en`, `ultimo_avance_en` y `cierre_solicitado_en` de `sol_solicitudes_servicio`: las usan el cierre por el cliente y el serializador. Pendiente de revisar.
+- El estado `en_ejecucion` queda en la máquina de estados (finaliza y se rescinde como `adjudicada`), pero nadie lo alcanza desde que `inicio` no existe. Pendiente de revisar si se quita.
+- Los avisos `ejecucion_iniciada`, `avance_registrado`, `precio_final_confirmado` y `solicitud_reabierta` ya no se emiten; el catálogo de tipos y la restricción CHECK de `ntf_notificaciones` los conservan para poder leer los ya entregados (dejar valores sobrantes es inocuo; no se estrecha el CHECK). `trabajo_cerrado` y los avisos del modelo anterior siguen igual.
+- La categoría de aviso `avance` en las preferencias, mientras las apps la envíen.
+- El módulo legado `Operaciones` (trabajos, sesiones, alertas) y sus tablas `ope_*`, sin escritura desde la API: se retira aparte.

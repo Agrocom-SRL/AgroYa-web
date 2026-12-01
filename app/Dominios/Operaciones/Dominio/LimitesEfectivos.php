@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Operaciones\Dominio;
 
-use App\Dominios\Operaciones\Contratos\RegistroCondiciones;
 use Brick\Math\BigDecimal;
 
 /**
@@ -33,6 +32,13 @@ use Brick\Math\BigDecimal;
  */
 final readonly class LimitesEfectivos
 {
+    /** Defaults del sistema de los límites de condiciones de vuelo: se usan solo si el trabajo no fija uno propio. */
+    public const float VIENTO_MAX_KMH = 17.0;
+
+    public const float TEMPERATURA_MAX_C = 30.0;
+
+    public const float HUMEDAD_MAX_PCT = 90.0;
+
     private function __construct(
         public ?string $humedadMinPct,
         public string $humedadMaxPct,
@@ -65,9 +71,9 @@ final readonly class LimitesEfectivos
     ): self {
         return new self(
             humedadMinPct: self::propio($humedadMinPct),
-            humedadMaxPct: self::propio($humedadMaxPct) ?? self::decimal(RegistroCondiciones::HUMEDAD_MAX_PCT),
-            vientoMaxKmh: self::propio($vientoMaxKmh) ?? self::decimal(RegistroCondiciones::VIENTO_MAX_KMH),
-            temperaturaMaxC: self::propio($temperaturaMaxC) ?? self::decimal(RegistroCondiciones::TEMPERATURA_MAX_C),
+            humedadMaxPct: self::propio($humedadMaxPct) ?? self::decimal(self::HUMEDAD_MAX_PCT),
+            vientoMaxKmh: self::propio($vientoMaxKmh) ?? self::decimal(self::VIENTO_MAX_KMH),
+            temperaturaMaxC: self::propio($temperaturaMaxC) ?? self::decimal(self::TEMPERATURA_MAX_C),
             alturaVueloM: self::propio($alturaVueloM),
             velocidadVueloKmh: self::propio($velocidadVueloKmh),
             anchoPasadaM: self::propio($anchoPasadaM),

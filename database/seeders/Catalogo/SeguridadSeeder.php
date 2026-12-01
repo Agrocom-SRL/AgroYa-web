@@ -109,18 +109,13 @@ class SeguridadSeeder extends Seeder
         'solicitudes.cliente.ver' => 'Ver el listado y la ficha de los clientes del marketplace',
         'solicitudes.cliente.aprobar' => 'Aprobar o rechazar a un cliente pendiente, con motivo en el rechazo',
         'solicitudes.cliente.suspender' => 'Suspender a un cliente o reactivarlo, con motivo',
-        'solicitudes.solicitud.ver_seguimiento' => 'Ver el chat, las fotos de avance y la ubicación del piloto de una solicitud',
+        'solicitudes.solicitud.ver_seguimiento' => 'Ver el chat entre el cliente y el proveedor de una solicitud',
         'notificaciones.aviso.ver' => 'Ver los avisos que el sistema envía a clientes, proveedores y administradores',
         'solicitudes.solicitud.intervenir' => 'Cerrar la negociación de un proveedor sobre una solicitud, con motivo',
         // Negociación oferta-demanda (`negociacion-contrato.md`), lado app. El alcance lo hacen los casos de uso (un id ajeno es 404).
         'negociacion.mercado.ver' => 'Ver el mapa de solicitudes abiertas y su detalle antes de ofertar desde la app',
         'negociacion.oferta.proveedor' => 'Ofertar, contraofertar, aceptar, rechazar y retirar ofertas, y cancelar un servicio adjudicado, desde la app del proveedor',
-        'negociacion.oferta.cliente' => 'Comparar las ofertas de sus solicitudes, contraofertar, aceptar y rechazar, y ver dónde está el piloto, desde la app del cliente',
-        'negociacion.seguimiento.registrar' => 'Marcar el inicio, el avance y el cierre de un servicio adjudicado y enviar la ubicación del piloto desde la app',
-        'negociacion.seguimiento.ver' => 'Ver el avance y las fotos de un servicio propio desde la app',
-        'negociacion.evidencia.subir' => 'Subir fotos de avance, finales y de incidencia de un servicio adjudicado desde la app',
-        'negociacion.pago.confirmar' => 'Informar que el proveedor recibió el pago de un servicio finalizado, que ocurre fuera de la aplicación',
-        'negociacion.precio_final.confirmar' => 'Confirmar como cliente el precio final de un servicio cerrado por el piloto, o abrir un reclamo en su lugar',
+        'negociacion.oferta.cliente' => 'Comparar las ofertas de sus solicitudes, contraofertar, aceptar y rechazar, desde la app del cliente',
         'negociacion.mensaje.usar' => 'Leer y escribir mensajes con la otra parte de un servicio adjudicado desde la app',
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta, y las nuevas solicitudes, desde la app',
         // Calificaciones (ADR 0031 y 0039): lado app y cola de moderación del panel.
@@ -163,10 +158,19 @@ class SeguridadSeeder extends Seeder
      *   lo reemplaza `seguridad.usuario.asignar_rol_administrador` (ADR 0046).
      * - `solicitudes.zona.*`: el mercado no tiene zonas (ADR 0045, punto 1); la
      *   pantalla Zonas y el catálogo se retiraron.
+     * - `negociacion.seguimiento.*`, `negociacion.evidencia.subir`,
+     *   `negociacion.pago.confirmar` y `negociacion.precio_final.confirmar`: la
+     *   ejecución (inicio, avance, fotos, cierre, ubicación), el pago confirmado y el
+     *   precio final por hectáreas ejecutadas salieron de la API (ADR 0052).
      *
      * @var list<string>
      */
     private const PERMISOS_RETIRADOS = [
+        'negociacion.seguimiento.registrar',
+        'negociacion.seguimiento.ver',
+        'negociacion.evidencia.subir',
+        'negociacion.pago.confirmar',
+        'negociacion.precio_final.confirmar',
         'solicitudes.zona.ver',
         'solicitudes.zona.gestionar',
         'seguridad.usuario.asignar_rol_dueno',

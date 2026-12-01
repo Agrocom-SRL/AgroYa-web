@@ -17,190 +17,145 @@
                     "recurso_tipo": "cliente",
                     "recurso_id": 1,
                     "leida": false,
-                    "creada_en": "2026-11-30T20:45:52+00:00"
-                },
-                {
-                    "id": 78,
-                    "tipo": "mensaje_nuevo",
-                    "titulo": "Tienes un mensaje nuevo en la solicitud #10.",
-                    "recurso_tipo": "solicitud",
-                    "recurso_id": 10,
-                    "leida": false,
-                    "creada_en": "2026-11-30T19:45:53+00:00"
-                },
-                {
-                    "id": 74,
-                    "tipo": "avance_registrado",
-                    "titulo": "La solicitud #10 lleva 64.00 % de avance.",
-                    "recurso_tipo": "solicitud",
-                    "recurso_id": 10,
-                    "leida": false,
-                    "creada_en": "2026-11-30T18:45:53+00:00"
-                },
-                {
-                    "id": 75,
-                    "tipo": "mensaje_nuevo",
-                    "titulo": "Tienes un mensaje nuevo en la solicitud #10.",
-                    "recurso_tipo": "solicitud",
-                    "recurso_id": 10,
-                    "leida": false,
-                    "creada_en": "2026-11-30T16:45:53+00:00"
+                    "creada_en": "2026-12-01T17:30:38+00:00"
                 },
                 {
                     "id": 73,
-                    "tipo": "avance_registrado",
-                    "titulo": "La solicitud #10 lleva 32.00 % de avance.",
+                    "tipo": "mensaje_nuevo",
+                    "titulo": "Tienes un mensaje nuevo en la solicitud #10.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T16:45:53+00:00"
+                    "creada_en": "2026-12-01T16:30:40+00:00"
                 },
                 {
-                    "id": 72,
-                    "tipo": "ejecucion_iniciada",
-                    "titulo": "El piloto inició el servicio de la solicitud #10.",
+                    "id": 70,
+                    "tipo": "mensaje_nuevo",
+                    "titulo": "Tienes un mensaje nuevo en la solicitud #10.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-30T15:45:53+00:00"
+                    "creada_en": "2026-12-01T13:30:40+00:00"
                 },
                 {
-                    "id": 37,
+                    "id": 35,
                     "tipo": "oferta_recibida",
                     "titulo": "«Agrocom SRL» ofrece 128.0000 por hectárea en la solicitud #6. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-30T10:45:53+00:00"
+                    "creada_en": "2026-12-01T07:30:40+00:00"
                 },
                 {
-                    "id": 145,
-                    "tipo": "solicitud_reabierta",
-                    "titulo": "El proveedor devolvió la solicitud #16: vuelve a estar abierta para recibir ofertas.",
+                    "id": 132,
+                    "tipo": "solicitud_rescindida",
+                    "titulo": "La otra parte rescindió el servicio #16. Motivo: El dron entró a mantenimiento y no llego a la fecha.. Puedes calificarla durante 7 días.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-30T08:45:53+00:00"
+                    "creada_en": "2026-12-01T05:30:40+00:00"
                 },
                 {
-                    "id": 34,
+                    "id": 32,
                     "tipo": "oferta_recibida",
                     "titulo": "«Fumigaciones del Oriente SRL» ofrece 110.0000 por hectárea en la solicitud #6. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-30T00:45:53+00:00"
+                    "creada_en": "2026-11-30T21:30:40+00:00"
                 },
                 {
-                    "id": 33,
+                    "id": 31,
                     "tipo": "oferta_recibida",
                     "titulo": "«Mamani Agroservicios» ofrece 118.0000 por hectárea en la solicitud #6. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-29T22:45:53+00:00"
+                    "creada_en": "2026-11-30T19:30:40+00:00"
                 },
                 {
-                    "id": 32,
+                    "id": 30,
                     "tipo": "oferta_recibida",
                     "titulo": "«Agrocom SRL» ofrece 135.0000 por hectárea en la solicitud #6. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-29T18:45:53+00:00"
+                    "creada_en": "2026-11-30T15:30:40+00:00"
                 },
                 {
-                    "id": 144,
+                    "id": 131,
                     "tipo": "solicitud_adjudicada",
                     "titulo": "La solicitud #16 quedó adjudicada a «Mamani Agroservicios» a 121.0000 por hectárea. Ya pueden coordinar por el chat.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-29T14:45:53+00:00"
+                    "creada_en": "2026-11-30T11:30:40+00:00"
                 },
                 {
-                    "id": 142,
+                    "id": 129,
                     "tipo": "oferta_recibida",
                     "titulo": "«Mamani Agroservicios» ofrece 121.0000 por hectárea en la solicitud #16. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-29T10:45:53+00:00"
+                    "creada_en": "2026-11-30T07:30:40+00:00"
                 },
                 {
-                    "id": 71,
+                    "id": 69,
                     "tipo": "solicitud_adjudicada",
                     "titulo": "La solicitud #10 quedó adjudicada a «Agrocom SRL» a 115.0000 por hectárea. Ya pueden coordinar por el chat.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-28T18:45:53+00:00"
+                    "creada_en": "2026-11-29T15:30:40+00:00"
                 },
                 {
-                    "id": 68,
+                    "id": 66,
                     "tipo": "oferta_recibida",
                     "titulo": "«Agrocom SRL» ofrece 115.0000 por hectárea en la solicitud #10. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-28T10:45:53+00:00"
+                    "creada_en": "2026-11-29T07:30:40+00:00"
                 },
                 {
-                    "id": 111,
+                    "id": 100,
                     "tipo": "solicitud_finalizada",
                     "titulo": "El servicio #13 quedó finalizado. Monto a pagar al proveedor: 14880.00. Puedes calificarlo durante 7 días o abrir un reclamo.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-28T08:45:53+00:00"
+                    "creada_en": "2026-11-29T05:30:40+00:00"
                 },
                 {
-                    "id": 108,
-                    "tipo": "avance_registrado",
-                    "titulo": "La solicitud #13 lleva 50.00 % de avance.",
-                    "recurso_tipo": "solicitud",
-                    "recurso_id": 13,
-                    "leida": false,
-                    "creada_en": "2026-11-26T16:45:53+00:00"
-                },
-                {
-                    "id": 107,
-                    "tipo": "ejecucion_iniciada",
-                    "titulo": "El piloto inició el servicio de la solicitud #13.",
-                    "recurso_tipo": "solicitud",
-                    "recurso_id": 13,
-                    "leida": false,
-                    "creada_en": "2026-11-25T21:45:53+00:00"
-                },
-                {
-                    "id": 114,
+                    "id": 103,
                     "tipo": "mensaje_nuevo",
                     "titulo": "Tienes un mensaje nuevo en la solicitud #13.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-25T01:45:53+00:00"
+                    "creada_en": "2026-11-25T22:30:40+00:00"
                 },
                 {
-                    "id": 106,
+                    "id": 97,
                     "tipo": "solicitud_adjudicada",
                     "titulo": "La solicitud #13 quedó adjudicada a «Agrocom SRL» a 124.0000 por hectárea. Ya pueden coordinar por el chat.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-23T09:45:53+00:00"
+                    "creada_en": "2026-11-24T06:30:40+00:00"
                 },
                 {
-                    "id": 103,
+                    "id": 94,
                     "tipo": "oferta_recibida",
                     "titulo": "«Agrocom SRL» ofrece 124.0000 por hectárea en la solicitud #13. Acéptala, haz una contraoferta o recházala antes de que venza.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-22T23:45:53+00:00"
+                    "creada_en": "2026-11-23T20:30:40+00:00"
                 }
             ],
-            "no_leidas": 21
+            "no_leidas": 16
         }
     }
 }
