@@ -1,21 +1,21 @@
 {
     "operationId": "verSolicitud",
-    "descripcion": "Finalizada: precio final = hectáreas ejecutadas por precio acordado; el pago se acuerda fuera de la app.",
+    "descripcion": "Finalizada por el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/18",
+        "ruta": "/api/solicitudes/20",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 18,
-                "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
+                "id": 20,
+                "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e11",
                 "terreno_id": 11,
                 "contacto_id": 2,
                 "tipo_aplicacion": "herbicida",
-                "hectareas_solicitadas": "100.0000",
+                "hectareas_solicitadas": "60.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
@@ -33,17 +33,17 @@
                 "limpieza": "limpio",
                 "distancia_hacienda_km": "8.50",
                 "observaciones": "Entrar por el portón sur.",
-                "precio_ha_propuesto": "128.0000",
+                "precio_ha_propuesto": "125.0000",
                 "justificacion_precio": null,
                 "precio_ha_acordado": "121.0000",
-                "monto_estimado": "12100.00",
-                "hectareas_ejecutadas": "98.5000",
-                "porcentaje_avance": "98.50",
-                "monto_final": "11918.50",
+                "monto_estimado": "7260.00",
+                "hectareas_ejecutadas": "60.0000",
+                "porcentaje_avance": "100.00",
+                "monto_final": "7260.00",
                 "estado": "finalizada",
-                "oferta_adjudicada_id": 18,
+                "oferta_adjudicada_id": 20,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-01T13:31:40+00:00",
+                "publicada_en": "2026-12-01T14:36:27+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
@@ -80,9 +80,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796132804&signature=848387efae18c3d4f4ce32b975a06701b7af184f61b099967f48f1c9df6212a0",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796132804&variante=miniatura&signature=bee1d890164eb4c40bd96c18e9d74d9784416137fa903d9cb205ac2a03c9f533",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796132804&variante=media&signature=a69b9592bcb7ca303aaae54bd22fa3d9c3d8d066c9b259d46cc3be7516c3c96e"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796136687&signature=70c7adbe46be79066dbd251f2d6dc44f226fd6433ef5ca4cd740b6bfce3ac85b",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796136687&variante=miniatura&signature=2ac29cedf3b3b50a4174760ff639a016f66c1744a37c3f23735a1f20e6ed793a",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796136687&variante=media&signature=b8944c93dd5573762663dabb8c1b2669c09af7fba65c0aafdf63d392e28ed594"
                         }
                     ]
                 },
@@ -92,42 +92,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:40+00:00"
+                        "creado_en": "2026-12-01T14:36:27+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:40+00:00"
+                        "creado_en": "2026-12-01T14:36:27+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:43+00:00"
+                        "creado_en": "2026-12-01T14:36:27+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:43+00:00"
+                        "creado_en": "2026-12-01T14:36:27+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
-                        "estado_nuevo": "en_ejecucion",
-                        "origen": "proveedor",
-                        "motivo": null,
-                        "creado_en": "2026-12-01T13:31:43+00:00"
-                    },
-                    {
-                        "estado_anterior": "en_ejecucion",
                         "estado_nuevo": "finalizada",
-                        "origen": "proveedor",
+                        "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T13:31:44+00:00"
+                        "creado_en": "2026-12-01T14:36:27+00:00"
                     }
                 ]
             }

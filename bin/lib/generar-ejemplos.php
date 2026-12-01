@@ -507,54 +507,8 @@ try {
             registrarFoto('mensajes-foto-enviar', 'enviarFotoDeMensaje', 'El proveedor envía una foto por el chat (multipart, menos de 300 KB, pie opcional); idempotente por uuid_cliente.', 'POST', "/api/solicitudes/{$solicitudNegociada}/mensajes/fotos", ['uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e23', 'texto' => 'Así queda el punto de carga.'], $tokenProveedor, 201, 120);
             [, $conversacion] = registrar('mensajes-lista', 'listarMensajes', 'Mensajes en orden con cursor: el cliente consulta cada pocos segundos con `despues`.', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes", null, $tokenCliente, 200);
 
-            // Ejecución: inicio, avance con foto, última ubicación y cierre del piloto.
-            registrar('seguimiento-inicio', 'iniciarServicio', 'El piloto marca el inicio: la solicitud pasa a en ejecución.', 'POST', "/api/solicitudes/{$solicitudNegociada}/inicio", [
-                'uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e31', 'secuencia' => 1,
-            ], $tokenPilotoCarlos, 201);
-            registrar('seguimiento-avance', 'registrarAvance', 'El piloto marca el avance en porcentaje (o en hectáreas).', 'POST', "/api/solicitudes/{$solicitudNegociada}/avance", [
-                'uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e32', 'secuencia' => 2, 'porcentaje' => '40.00', 'nota' => 'Primera franja cubierta.',
-            ], $tokenPilotoCarlos, 201);
-
-            $foto = tempnam(sys_get_temp_dir(), 'avance');
-            $lienzoAvance = imagecreatetruecolor(320, 240);
-            imagefill($lienzoAvance, 0, 0, imagecolorallocate($lienzoAvance, 90, 140, 60));
-            imagejpeg($lienzoAvance, $foto, 70);
-            $peticionFoto = ['uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e33', 'tipo' => 'foto_avance'];
-            [$estadoFoto, $cuerpoFoto] = llamar('POST', "/api/solicitudes/{$solicitudNegociada}/evidencias", $peticionFoto, $tokenPilotoCarlos, ['archivo' => new UploadedFile($foto, 'avance.jpg', 'image/jpeg', null, true)]);
-            if ($estadoFoto === 201) {
-                file_put_contents("{$salida}/seguimiento-evidencia.json", json_encode([
-                    'operationId' => 'subirEvidenciaDeSolicitud',
-                    'descripcion' => 'Sube una foto de avance comprimida (multipart); cola separada de los registros livianos.',
-                    'peticion' => ['metodo' => 'POST', 'ruta' => "/api/solicitudes/{$solicitudNegociada}/evidencias", 'autenticada' => true, 'cuerpo' => $peticionFoto, 'multipart' => ['archivo' => 'avance.jpg (image/jpeg)']],
-                    'respuesta' => ['estado' => $estadoFoto, 'cuerpo' => sanear($cuerpoFoto)],
-                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION)."\n");
-                $guardados++;
-            } else {
-                $fallos[] = "seguimiento-evidencia: {$estadoFoto} ".substr(json_encode($cuerpoFoto, JSON_UNESCAPED_UNICODE) ?: '', 0, 300);
-            }
-
-            registrar('seguimiento-ubicacion-enviar', 'enviarUbicacion', 'La app del piloto envía su última posición mientras el servicio está en ejecución.', 'PUT', '/api/ubicacion', [
-                'solicitud_id' => $solicitudNegociada, 'latitud' => -17.3395, 'longitud' => -63.2528, 'precision_m' => 12, 'capturado_en' => Carbon::now()->toIso8601String(),
-            ], $tokenPilotoCarlos, 204);
-            registrar('seguimiento-ubicacion-ver', 'verUbicacionDelPiloto', 'El cliente ve el último punto del piloto (sin ruta ni tiempo de llegada).', 'GET', "/api/solicitudes/{$solicitudNegociada}/ubicacion-piloto", null, $tokenCliente, 200);
-            registrar('seguimiento-avance-ver', 'verAvance', 'El cliente ve el avance, el monto estimado y las fotos.', 'GET', "/api/solicitudes/{$solicitudNegociada}/avance", null, $tokenCliente, 200);
-            registrar('seguimiento-cierre', 'cerrarServicio', 'El piloto cierra con las hectáreas ejecutadas: con su foto de avance la solicitud pasa a finalizada y se muestra el monto a pagar.', 'POST', "/api/solicitudes/{$solicitudNegociada}/cierre", [
-                'uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e34', 'secuencia' => 3, 'hectareas_ejecutadas' => '98.5000', 'nota' => 'Servicio terminado.',
-            ], $tokenPilotoCarlos, 201);
-            registrar('solicitudes-finalizada', 'verSolicitud', 'Finalizada: precio final = hectáreas ejecutadas por precio acordado; el pago se acuerda fuera de la app.', 'GET', "/api/solicitudes/{$solicitudNegociada}", null, $tokenCliente, 200);
-            $uuidPago = '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e40';
-            registrar('pago-confirmado-cliente-no-escribe', 'confirmarPagoDeSolicitud', 'El cliente no informa el pago: lo escribe solo el proveedor.', 'POST', "/api/solicitudes/{$solicitudNegociada}/pago-confirmado", ['uuid_cliente' => $uuidPago], $tokenCliente, 403);
-            registrar('pago-confirmado-ver-vacio', 'verPagoConfirmadoDeSolicitud', 'Antes de que el proveedor lo informe, el pago es nulo.', 'GET', "/api/solicitudes/{$solicitudNegociada}/pago-confirmado", null, $tokenCliente, 200);
-            registrar('pago-confirmado', 'confirmarPagoDeSolicitud', 'El proveedor informa que recibió el pago, que ocurre fuera de la aplicación; el monto es el final del servicio.', 'POST', "/api/solicitudes/{$solicitudNegociada}/pago-confirmado", ['uuid_cliente' => $uuidPago, 'metodo' => 'transferencia', 'nota' => 'Recibido en la cuenta del banco.'], $tokenPilotoCarlos, 201);
-            registrar('pago-confirmado-reintento', 'confirmarPagoDeSolicitud', 'Repetir el mismo uuid devuelve el mismo registro (200).', 'POST', "/api/solicitudes/{$solicitudNegociada}/pago-confirmado", ['uuid_cliente' => $uuidPago, 'metodo' => 'transferencia'], $tokenPilotoCarlos, 200);
-            registrar('pago-confirmado-otro-uuid', 'confirmarPagoDeSolicitud', 'Un segundo registro con otro uuid responde 409: lo confirmado no se reescribe.', 'POST', "/api/solicitudes/{$solicitudNegociada}/pago-confirmado", ['uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e41'], $tokenPilotoCarlos, 409);
-            registrar('pago-confirmado-ver', 'verPagoConfirmadoDeSolicitud', 'El cliente ve que el proveedor confirmó el pago.', 'GET', "/api/solicitudes/{$solicitudNegociada}/pago-confirmado", null, $tokenCliente, 200);
-            registrar('precio-final-ver-pendiente', 'verPrecioFinalDeSolicitud', 'El cliente ve el precio final que cerró el piloto, aún sin confirmar.', 'GET', "/api/solicitudes/{$solicitudNegociada}/precio-final", null, $tokenCliente, 200);
-            registrar('precio-final-proveedor-no-confirma', 'confirmarPrecioFinalDeSolicitud', 'El proveedor no confirma el precio final: lo confirma solo el cliente, que es quien paga.', 'POST', "/api/solicitudes/{$solicitudNegociada}/precio-final/confirmar", null, $tokenPilotoCarlos, 403);
-            registrar('precio-final-confirmar', 'confirmarPrecioFinalDeSolicitud', 'El cliente confirma el precio final (hectáreas ejecutadas por precio acordado); sin cuerpo: los valores los pone el servidor.', 'POST', "/api/solicitudes/{$solicitudNegociada}/precio-final/confirmar", null, $tokenCliente, 201);
-            registrar('precio-final-confirmar-reintento', 'confirmarPrecioFinalDeSolicitud', 'Repetir la confirmación devuelve el mismo precio final (200).', 'POST', "/api/solicitudes/{$solicitudNegociada}/precio-final/confirmar", null, $tokenCliente, 200);
-            registrar('precio-final-ver', 'verPrecioFinalDeSolicitud', 'El proveedor ve que el cliente confirmó el precio final.', 'GET', "/api/solicitudes/{$solicitudNegociada}/precio-final", null, $tokenPilotoCarlos, 200);
-            registrar('seguimiento-ubicacion-sin-ejecucion', 'verUbicacionDelPiloto', 'Fuera de la ejecución no hay ubicación: la respuesta viene sin punto.', 'GET', "/api/solicitudes/{$solicitudNegociada}/ubicacion-piloto", null, $tokenCliente, 200);
+            // El cliente da por finalizada esta solicitud: libera al equipo para las adjudicaciones siguientes.
+            llamar('POST', "/api/solicitudes/{$solicitudNegociada}/finalizar", null, $tokenCliente);
         }
     }
 
@@ -587,6 +541,7 @@ try {
             registrar('solicitudes-finalizar-proveedor-no', 'finalizarSolicitud', 'Solo el cliente finaliza: el rol de proveedor no puede.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenProveedor, 403);
             registrar('solicitudes-finalizar', 'finalizarSolicitud', 'El cliente da por finalizado un servicio adjudicado: monto final = hectáreas solicitadas por precio acordado, y se abre el plazo de calificación.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenCliente, 200);
             registrar('solicitudes-finalizar-estado', 'finalizarSolicitud', 'Finalizar una solicitud que ya no está adjudicada ni en ejecución responde 409 con su código.', 'POST', "/api/solicitudes/{$paraFinalizar}/finalizar", null, $tokenCliente, 409);
+            registrar('solicitudes-finalizada', 'verSolicitud', 'Finalizada por el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.', 'GET', "/api/solicitudes/{$paraFinalizar}", null, $tokenCliente, 200);
         }
 
         $paraRescindir = $adjudicarNueva('5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e53', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e54');
@@ -598,6 +553,7 @@ try {
             registrar('solicitudes-rescindir-estado', 'rescindirSolicitud', 'Rescindir otra vez, ya cancelada, responde 409 y no suma otra penalización.', 'POST', "/api/solicitudes/{$paraRescindir}/rescindir", ['motivo' => 'El dron quedó en reparación y no llegamos a la fecha acordada.'], $tokenCliente, 409);
             registrar('ofertas-reputacion-rescision', 'verReputacion', 'La reputación del proveedor tras rescindir: `rescisiones` en 1 y la calificación ya incluye la penalización.', 'GET', '/api/reputacion', null, $tokenProveedor, 200);
             registrar('calificaciones-servicio-rescindido', 'verCalificacionesDelServicio', 'Un servicio rescindido se califica durante el mismo plazo, contado desde la rescisión.', 'GET', "/api/solicitudes/{$paraRescindir}/calificaciones", null, $tokenCliente, 200);
+            registrar('proveedores-mi-servicios', 'listarMisServicios', 'El proveedor ve sus servicios: los activos primero (con el contacto del cliente, porque ya están adjudicados), luego los finalizados y los rescindidos.', 'GET', '/api/proveedores/mi/servicios', null, $tokenProveedor, 200);
         }
     }
 
