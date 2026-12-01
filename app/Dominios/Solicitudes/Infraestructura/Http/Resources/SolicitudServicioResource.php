@@ -56,6 +56,14 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'provincia_codigo', description: 'Ubicación congelada al publicar: código INE de la provincia.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto de referencia copiado del terreno al publicar.', type: 'string', nullable: true),
         new OA\Property(property: 'comunidad', description: 'Texto de referencia copiado del terreno al publicar.', type: 'string', nullable: true),
+        new OA\Property(property: 'oferta_adjudicada', description: 'Solo en el listado (`GET /api/solicitudes`): el proveedor de la oferta adjudicada, con su nombre y teléfono (el cliente ya los recibe al adjudicar); nulo mientras no hay oferta adjudicada.', properties: [
+            new OA\Property(property: 'id', type: 'integer'),
+            new OA\Property(property: 'proveedor_id', type: 'integer'),
+            new OA\Property(property: 'proveedor_nombre', type: 'string'),
+            new OA\Property(property: 'proveedor_telefono', type: 'string', nullable: true),
+        ], type: 'object', nullable: true),
+        new OA\Property(property: 'puntaje_cliente', description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.', type: 'integer', nullable: true),
+        new OA\Property(property: 'ofertas_vigentes', description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.', type: 'integer', example: 2),
         new OA\Property(property: 'contacto', allOf: [new OA\Schema(ref: '#/components/schemas/ClienteContacto')], nullable: true),
         new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno'),
         new OA\Property(property: 'historial', type: 'array', items: new OA\Items(ref: '#/components/schemas/HistorialSolicitud')),
@@ -73,6 +81,30 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'origen', type: 'string', enum: ['cliente', 'proveedor', 'administrador', 'sistema']),
         new OA\Property(property: 'motivo', type: 'string', nullable: true),
         new OA\Property(property: 'creado_en', type: 'string', format: 'date-time'),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'ResumenDeSolicitudes',
+    title: 'Resumen del historial del cliente',
+    description: 'Se calcula sobre TODAS las solicitudes del cliente, no sobre la página ni sobre los filtros. Hectáreas como decimal exacto en string (4 decimales). '
+        .'Una solicitud terminada cuenta en el mes de su fecha deseada (`ventana_desde`) o, si no pidió fecha, en el de su creación.',
+    required: ['hectareas_fumigadas', 'hectareas_por_mes', 'conteos'],
+    properties: [
+        new OA\Property(property: 'hectareas_fumigadas', description: 'Hectáreas ejecutadas de las solicitudes `finalizada` y `calificada`.', type: 'string', example: '312.5000'),
+        new OA\Property(property: 'hectareas_por_mes', description: 'Los últimos 12 meses (el actual incluido), del más antiguo al más reciente; los meses sin servicios van en cero.', type: 'array', items: new OA\Items(
+            required: ['mes', 'hectareas'],
+            properties: [
+                new OA\Property(property: 'mes', type: 'string', example: '2026-11'),
+                new OA\Property(property: 'hectareas', type: 'string', example: '80.0000'),
+            ],
+            type: 'object',
+        )),
+        new OA\Property(property: 'conteos', description: 'Cuántas solicitudes entran en cada filtro de la app: `todas`; `activas` (todas menos `calificada` y `cancelada`); `terminadas` (`finalizada` y `calificada`).', required: ['todas', 'activas', 'terminadas'], properties: [
+            new OA\Property(property: 'todas', type: 'integer', example: 9),
+            new OA\Property(property: 'activas', type: 'integer', example: 4),
+            new OA\Property(property: 'terminadas', type: 'integer', example: 5),
+        ], type: 'object'),
     ],
     type: 'object',
 )]
@@ -122,6 +154,9 @@ final class SolicitudServicioResource extends JsonResource
             'provincia_codigo' => $this->provincia_codigo,
             'municipio' => $this->municipio,
             'comunidad' => $this->comunidad,
+            'oferta_adjudicada' => $this->when(array_key_exists('oferta_adjudicada', $this->getAttributes()), fn () => $this->getAttributes()['oferta_adjudicada']),
+            'puntaje_cliente' => $this->when(array_key_exists('puntaje_cliente', $this->getAttributes()), fn () => $this->getAttributes()['puntaje_cliente']),
+            'ofertas_vigentes' => $this->when(array_key_exists('ofertas_vigentes', $this->getAttributes()), fn () => $this->getAttributes()['ofertas_vigentes']),
             'contacto' => $this->whenLoaded('contacto', fn () => $this->contacto === null ? null : new ClienteContactoResource($this->contacto)),
             'terreno' => $this->whenLoaded('terreno', fn () => new TerrenoResource($this->terreno)),
             'historial' => $this->whenLoaded('historial', fn () => $this->historial->map(fn (HistorialSolicitud $paso): array => [

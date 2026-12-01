@@ -5,6 +5,7 @@ namespace App\Dominios\Calificaciones\Infraestructura;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
 use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
+use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,7 @@ final class CalificacionesServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDePenalizaciones::class, 'eliminacion.participantes');
 
         $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
+        $this->app->bind(PuntajesDelClienteEnSolicitudes::class, PuntajesDelClienteEnSolicitudesEloquent::class);
     }
 
     public function boot(): void

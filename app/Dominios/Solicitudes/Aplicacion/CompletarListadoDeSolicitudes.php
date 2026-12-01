@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Dominios\Solicitudes\Aplicacion;
+
+use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
+use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
+use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+
+/**
+ * Lo que cada fila del listado del cliente (`GET /solicitudes`) trae para que la app no pregunte solicitud por
+ * solicitud: la oferta adjudicada resumida (el proveedor, con su teléfono, que el cliente ya recibe al adjudicar),
+ * el puntaje que el cliente dio y cuántas ofertas vigentes tiene. Las lee de los demás módulos por sus contratos,
+ * en una sola consulta por dato para toda la página.
+ */
+final class CompletarListadoDeSolicitudes
+{
+    public function __construct(
+        private readonly LecturaProveedores $proveedores,
+        private readonly OfertasVigentesPorSolicitud $ofertas,
+        private readonly PuntajesDelClienteEnSolicitudes $puntajes,
+    ) {}
+
+    /**
+     * Deja en cada solicitud los atributos `oferta_adjudicada`, `puntaje_cliente` y `ofertas_vigentes`.
+     *
+     * @param  iterable<SolicitudServicio>  $solicitudes  todas del mismo cliente
+     */
+    public function ejecutar(iterable $solicitudes): void
+    {
+        $lista = [];
+        foreach ($solicitudes as $solicitud) {
+            $lista[] = $solicitud;
+        }
+
+        if ($lista === []) {
+            return;
+        }
+
+        $ids = array_map(fn (SolicitudServicio $s): int => $s->id, $lista);
+        $vigentes = $this->ofertas->contar($ids);
+        $puntajes = $this->puntajes->deLasSolicitudes($lista[0]->cliente_id, $ids);
+
+        $proveedores = [];
+        foreach ($lista as $solicitud) {
+            $proveedorId = $solicitud->oferta_adjudicada_id === null ? null : $solicitud->proveedor_id;
+            if ($proveedorId !== null && ! array_key_exists($proveedorId, $proveedores)) {
+                $proveedores[$proveedorId] = $this->proveedores->proveedor($proveedorId);
+            }
+        }
+
+        foreach ($lista as $solicitud) {
+            $proveedor = $solicitud->oferta_adjudicada_id === null || $solicitud->proveedor_id === null ? null : ($proveedores[$solicitud->proveedor_id] ?? null);
+
+            $solicitud->setAttribute('oferta_adjudicada', $proveedor === null ? null : [
+                'id' => $solicitud->oferta_adjudicada_id,
+                'proveedor_id' => $proveedor->id,
+                'proveedor_nombre' => $proveedor->razonSocial,
+                'proveedor_telefono' => $proveedor->telefono,
+            ]);
+            $solicitud->setAttribute('puntaje_cliente', $puntajes[$solicitud->id] ?? null);
+            $solicitud->setAttribute('ofertas_vigentes', $vigentes[$solicitud->id] ?? 0);
+        }
+    }
+}

@@ -16,6 +16,8 @@ final readonly class DatosProveedor
         public string $tasaAceptacion = '1.0000',
         public string $tasaCancelacion = '0.0000',
         public string $disponibilidad = 'disponible',
+        /** Teléfono del proveedor: dato de contacto, solo para quien tiene un servicio adjudicado con él. */
+        public ?string $telefono = null,
     ) {}
 
     public function estaAprobado(): bool

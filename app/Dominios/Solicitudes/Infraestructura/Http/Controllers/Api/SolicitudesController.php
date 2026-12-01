@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
@@ -13,6 +14,7 @@ use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\ResumirSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -59,6 +61,8 @@ final class SolicitudesController
     public function __construct(
         private readonly CrearSolicitud $crear,
         private readonly ListarSolicitudesDelCliente $listar,
+        private readonly CompletarListadoDeSolicitudes $completar,
+        private readonly ResumirSolicitudesDelCliente $resumir,
         private readonly ObtenerSolicitudDelCliente $obtener,
         private readonly EstimarSolicitudDelCliente $estimar,
         private readonly PublicarSolicitud $publicar,
@@ -135,7 +139,8 @@ final class SolicitudesController
         path: '/api/solicitudes',
         operationId: 'listarSolicitudes',
         description: 'Las solicitudes del cliente de la cuenta, de la más nueva a la más vieja. `vista=activas` deja las que siguen vivas; '
-            .'`vista=historial`, las que terminaron (`calificada` o `cancelada`). `estado` filtra por un estado exacto.',
+            .'`vista=historial`, las que terminaron (`calificada` o `cancelada`). `estado` filtra por un estado exacto. '
+            .'`resumen` se calcula sobre TODAS las solicitudes del cliente, no sobre la página ni sobre los filtros. Cada fila trae además `oferta_adjudicada`, `puntaje_cliente` y `ofertas_vigentes`.',
         summary: 'Mis solicitudes e historial',
         security: [['tokenDispositivo' => []]],
         tags: ['Solicitudes'],
@@ -149,9 +154,10 @@ final class SolicitudesController
                 response: 200,
                 description: 'Página de solicitudes.',
                 content: new OA\JsonContent(
-                    required: ['solicitudes', 'pagina', 'paginas', 'total'],
+                    required: ['solicitudes', 'resumen', 'pagina', 'paginas', 'total'],
                     properties: [
                         new OA\Property(property: 'solicitudes', type: 'array', items: new OA\Items(ref: '#/components/schemas/SolicitudServicio')),
+                        new OA\Property(property: 'resumen', ref: '#/components/schemas/ResumenDeSolicitudes'),
                         new OA\Property(property: 'pagina', type: 'integer', example: 1),
                         new OA\Property(property: 'paginas', type: 'integer', example: 1),
                         new OA\Property(property: 'total', type: 'integer', example: 4),
@@ -174,12 +180,15 @@ final class SolicitudesController
 
         try {
             $pagina = $this->listar->ejecutar($this->usuarioId(), $vista, $estado);
+            $this->completar->ejecutar($pagina->getCollection());
+            $resumen = $this->resumir->ejecutar($this->usuarioId());
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }
 
         return response()->json([
             'solicitudes' => SolicitudServicioResource::collection($pagina->getCollection()),
+            'resumen' => $resumen,
             'pagina' => $pagina->currentPage(),
             'paginas' => $pagina->lastPage(),
             'total' => $pagina->total(),
