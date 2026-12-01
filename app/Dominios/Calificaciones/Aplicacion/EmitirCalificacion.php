@@ -31,17 +31,20 @@ final class EmitirCalificacion
     ) {}
 
     /**
-     * El servicio admite calificaciones: está `finalizada` o `calificada` y el plazo sigue abierto.
+     * El servicio admite calificaciones: está `finalizada` o `calificada`, o `cancelada` por una rescisión
+     * (ADR 0052), y el plazo sigue abierto desde que terminó o se rescindió.
      *
      * @throws CalificacionInvalida
      */
     public function exigirCalificable(DatosServicio $servicio, ?DateTimeImmutable $ahora = null): void
     {
-        if (! in_array($servicio->estado, ['finalizada', 'calificada'], true) || $servicio->finalizadaEn === null) {
+        $desde = $servicio->calificableDesde();
+
+        if ($desde === null) {
             throw CalificacionInvalida::servicioNoCompletado();
         }
 
-        if (! PlazoDeCalificacion::estaAbierto(new DateTimeImmutable($servicio->finalizadaEn), $ahora ?? new DateTimeImmutable, $this->parametros->plazoDias())) {
+        if (! PlazoDeCalificacion::estaAbierto(new DateTimeImmutable($desde), $ahora ?? new DateTimeImmutable, $this->parametros->plazoDias())) {
             throw CalificacionInvalida::plazoVencido($this->parametros->plazoDias());
         }
     }

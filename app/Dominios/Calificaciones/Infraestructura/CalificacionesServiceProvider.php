@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Calificaciones\Infraestructura;
 
+use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
+use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,6 +16,11 @@ use Illuminate\Support\ServiceProvider;
  */
 final class CalificacionesServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
+    }
+
     public function boot(): void
     {
         View::addNamespace('calificaciones', app_path('Dominios/Calificaciones/Infraestructura/Http/Views'));
