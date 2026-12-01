@@ -205,21 +205,44 @@ final class Mensajeria
     }
 
     /**
-     * Los mensajes posteriores al cursor, en orden de creación.
+     * Los mensajes posteriores al cursor, en orden de creación. Con `$antes` (el id de un mensaje, o 0 para
+     * partir del final) trae en cambio los `$limite` mensajes inmediatamente más viejos que él, con el mismo
+     * orden y la misma forma (de más viejo a más nuevo); `cursor_antes` es el id desde el que se pide la página
+     * anterior, o nulo si ya no hay mensajes más viejos.
      *
-     * @return array{mensajes: list<Mensaje>, cursor: int|null, solo_lectura: bool}
+     * @return array{mensajes: list<Mensaje>, cursor: int|null, solo_lectura: bool, cursor_antes?: int|null}
      *
      * @throws NegociacionInvalida
      */
-    public function listar(int $usuarioId, int $solicitudId, ?int $despues, int $limite): array
+    public function listar(int $usuarioId, int $solicitudId, ?int $despues, int $limite, ?int $antes = null): array
     {
         [$solicitud] = $this->participantes->lado($usuarioId, $solicitudId);
+        $limite = max(1, min($limite, 100));
+
+        if ($antes !== null) {
+            $viejos = Mensaje::query()
+                ->where('solicitud_id', $solicitudId)
+                ->when($antes > 0, fn ($q) => $q->where('id', '<', $antes))
+                ->orderByDesc('id')
+                ->limit($limite + 1)
+                ->get();
+
+            $hayMasViejos = $viejos->count() > $limite;
+            $mensajes = $viejos->take($limite)->reverse()->values();
+
+            return [
+                'mensajes' => $mensajes->all(),
+                'cursor' => $mensajes->isEmpty() ? null : $mensajes->last()->id,
+                'solo_lectura' => $this->soloLectura($solicitud),
+                'cursor_antes' => $hayMasViejos ? $mensajes->first()->id : null,
+            ];
+        }
 
         $mensajes = Mensaje::query()
             ->where('solicitud_id', $solicitudId)
             ->when($despues !== null, fn ($q) => $q->where('id', '>', $despues))
             ->orderBy('id')
-            ->limit(max(1, min($limite, 100)))
+            ->limit($limite)
             ->get();
 
         return [

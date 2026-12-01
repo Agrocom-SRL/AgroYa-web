@@ -12,7 +12,7 @@
             "solicitudes": [
                 {
                     "id": 16,
-                    "uuid_cliente": "f6cdd863-874d-5a8e-9325-cb9ba4fb9775",
+                    "uuid_cliente": "10f1d792-107e-5521-8e5b-836b4a2a6df2",
                     "terreno_id": 1,
                     "contacto_id": 1,
                     "tipo_aplicacion": "herbicida",
@@ -35,24 +35,32 @@
                     "observaciones": null,
                     "precio_ha_propuesto": "121.0000",
                     "justificacion_precio": null,
-                    "precio_ha_acordado": null,
+                    "precio_ha_acordado": "121.0000",
                     "monto_estimado": "4840.00",
                     "hectareas_ejecutadas": null,
                     "porcentaje_avance": "0.00",
                     "monto_final": null,
-                    "estado": "abierta",
-                    "oferta_adjudicada_id": null,
-                    "proveedor_id": null,
-                    "publicada_en": "2026-11-30T01:31:36+00:00",
-                    "motivo_cancelacion": null,
-                    "cancelada_por": null,
-                    "rescindida_por": null,
-                    "motivo_rescision": null,
-                    "rescindida_en": null,
+                    "estado": "cancelada",
+                    "oferta_adjudicada_id": 16,
+                    "proveedor_id": 2,
+                    "publicada_en": "2026-11-30T04:43:57+00:00",
+                    "motivo_cancelacion": "El dron entró a mantenimiento y no llego a la fecha.",
+                    "cancelada_por": "proveedor",
+                    "rescindida_por": "proveedor",
+                    "motivo_rescision": "El dron entró a mantenimiento y no llego a la fecha.",
+                    "rescindida_en": "2026-12-01T04:43:52+00:00",
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
                     "comunidad": "Comunidad Lote Norte",
+                    "oferta_adjudicada": {
+                        "id": 16,
+                        "proveedor_id": 2,
+                        "proveedor_nombre": "Mamani Agroservicios",
+                        "proveedor_telefono": "+59170012345"
+                    },
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 1,
                         "uuid_cliente": null,
@@ -130,7 +138,7 @@
                     "estado": "calificada",
                     "oferta_adjudicada_id": 14,
                     "proveedor_id": 1,
-                    "publicada_en": "2026-11-23T05:31:32+00:00",
+                    "publicada_en": "2026-11-23T08:43:55+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
@@ -140,6 +148,14 @@
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
                     "comunidad": "Comunidad Las Palmas",
+                    "oferta_adjudicada": {
+                        "id": 14,
+                        "proveedor_id": 1,
+                        "proveedor_nombre": "Agrocom SRL",
+                        "proveedor_telefono": "+591 3 3512000"
+                    },
+                    "puntaje_cliente": 4,
+                    "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 2,
                         "uuid_cliente": null,
@@ -217,7 +233,7 @@
                     "estado": "en_ejecucion",
                     "oferta_adjudicada_id": 11,
                     "proveedor_id": 1,
-                    "publicada_en": "2026-11-29T01:31:29+00:00",
+                    "publicada_en": "2026-11-29T04:43:54+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
@@ -227,6 +243,14 @@
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
                     "comunidad": "Comunidad Lote Norte",
+                    "oferta_adjudicada": {
+                        "id": 11,
+                        "proveedor_id": 1,
+                        "proveedor_nombre": "Agrocom SRL",
+                        "proveedor_telefono": "+591 3 3512000"
+                    },
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 1,
                         "uuid_cliente": null,
@@ -304,7 +328,7 @@
                     "estado": "con_ofertas",
                     "oferta_adjudicada_id": null,
                     "proveedor_id": null,
-                    "publicada_en": "2026-11-30T07:31:26+00:00",
+                    "publicada_en": "2026-11-30T10:43:53+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
@@ -314,6 +338,9 @@
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
                     "comunidad": "Comunidad Las Palmas",
+                    "oferta_adjudicada": null,
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 3,
                     "terreno": {
                         "id": 2,
                         "uuid_cliente": null,
@@ -391,7 +418,7 @@
                     "estado": "abierta",
                     "oferta_adjudicada_id": null,
                     "proveedor_id": null,
-                    "publicada_en": "2026-12-01T12:31:26+00:00",
+                    "publicada_en": "2026-12-01T15:43:53+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
@@ -401,6 +428,9 @@
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
                     "comunidad": "Comunidad Lote Norte",
+                    "oferta_adjudicada": null,
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 1,
                         "uuid_cliente": null,
@@ -488,6 +518,9 @@
                     "provincia_codigo": null,
                     "municipio": null,
                     "comunidad": null,
+                    "oferta_adjudicada": null,
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 2,
                         "uuid_cliente": null,
@@ -533,6 +566,64 @@
                     }
                 }
             ],
+            "resumen": {
+                "hectareas_fumigadas": "120.0000",
+                "hectareas_por_mes": [
+                    {
+                        "mes": "2026-01",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-02",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-03",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-04",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-05",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-06",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-07",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-08",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-09",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-10",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-11",
+                        "hectareas": "120.0000"
+                    },
+                    {
+                        "mes": "2026-12",
+                        "hectareas": "0.0000"
+                    }
+                ],
+                "conteos": {
+                    "todas": 6,
+                    "activas": 4,
+                    "terminadas": 1
+                }
+            },
             "pagina": 1,
             "paginas": 1,
             "total": 6

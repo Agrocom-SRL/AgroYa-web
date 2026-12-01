@@ -1032,7 +1032,7 @@ paths:
       tags:
         - Mensajes
       summary: 'Leer los mensajes'
-      description: 'Los mensajes posteriores a `despues` (el `cursor` de la respuesta anterior), en orden de creación. `solo_lectura` es verdadero cuando el plazo de escritura cerró. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      description: 'Los mensajes posteriores a `despues` (el `cursor` de la respuesta anterior), en orden de creación. Con `antes` (el id de un mensaje; `0` para partir del final) trae en cambio los `limite` mensajes inmediatamente más viejos, con el mismo orden y la misma forma, para cargar el historial al subir el scroll; la respuesta trae además `cursor_antes` (el `antes` de la página anterior, nulo si ya no hay más viejos). `solo_lectura` es verdadero cuando el plazo de escritura cerró. Solo las dos partes del servicio; otra cuenta recibe 404.'
       operationId: listarMensajes
       parameters:
         -
@@ -1047,6 +1047,14 @@ paths:
           required: false
           schema:
             type: integer
+        -
+          name: antes
+          in: query
+          description: 'Id del mensaje desde el que se piden los más viejos (`0` = los últimos). Tiene prioridad sobre `despues`.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
         -
           name: limite
           in: query
@@ -1074,6 +1082,10 @@ paths:
                     nullable: true
                   solo_lectura:
                     type: boolean
+                  cursor_antes:
+                    description: 'Solo con `antes`: el `antes` para pedir la página anterior; nulo si ya no hay mensajes más viejos.'
+                    type: integer
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -1572,6 +1584,23 @@ paths:
           schema:
             type: string
             example: '30'
+        -
+          name: cursor
+          in: query
+          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.'
+          required: false
+          schema:
+            type: string
+        -
+          name: limite
+          in: query
+          description: 'Filas por página: 20 por defecto, máximo 50.'
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+            minimum: 1
       responses:
         200:
           description: Ofertas.
@@ -1585,6 +1614,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Oferta'
+                  siguiente_cursor:
+                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
+                    type: string
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -1725,6 +1758,23 @@ paths:
           required: false
           schema:
             type: integer
+        -
+          name: cursor
+          in: query
+          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.'
+          required: false
+          schema:
+            type: string
+        -
+          name: limite
+          in: query
+          description: 'Filas por página: 20 por defecto, máximo 50.'
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+            minimum: 1
       responses:
         200:
           description: Ofertas.
@@ -1738,6 +1788,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Oferta'
+                  siguiente_cursor:
+                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
+                    type: string
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -2980,8 +3034,26 @@ paths:
       tags:
         - Notificaciones
       summary: 'Mis avisos'
-      description: 'Los avisos más recientes de la cuenta (hasta 50), los no leídos primero y después por fecha. El texto sale ya armado en español. `no_leidas` cuenta todas las pendientes de la cuenta, aunque no entren en la lista.'
+      description: 'Los avisos más recientes de la cuenta (hasta 50), los no leídos primero y después por fecha. El texto sale ya armado en español. `no_leidas` cuenta todas las pendientes de la cuenta, aunque no entren en la lista. Con `cursor` o `limite` la lista se pagina por cursor opaco, de la más nueva a la más vieja (sin agrupar los no leídos primero, para que el cursor no repita ni salte avisos) y agrega `siguiente_cursor`; sin ninguno responde como antes.'
       operationId: listarNotificaciones
+      parameters:
+        -
+          name: cursor
+          in: query
+          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde como antes.'
+          required: false
+          schema:
+            type: string
+        -
+          name: limite
+          in: query
+          description: 'Filas por página: 20 por defecto, máximo 50.'
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+            minimum: 1
       responses:
         200:
           description: 'Avisos de la cuenta.'
@@ -3029,6 +3101,10 @@ paths:
                   no_leidas:
                     type: integer
                     example: 3
+                  siguiente_cursor:
+                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
+                    type: string
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -5543,8 +5619,26 @@ paths:
       tags:
         - 'Contactos del cliente'
       summary: 'Mis contactos de referencia'
-      description: 'Los contactos de referencia vigentes del cliente de la cuenta, el principal primero.'
+      description: 'Los contactos de referencia vigentes del cliente de la cuenta, el principal primero. Sin `cursor` ni `limite` responde la lista completa; con alguno de los dos pagina por cursor opaco y agrega `siguiente_cursor`.'
       operationId: listarMisContactos
+      parameters:
+        -
+          name: cursor
+          in: query
+          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.'
+          required: false
+          schema:
+            type: string
+        -
+          name: limite
+          in: query
+          description: 'Filas por página: 20 por defecto, máximo 50.'
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+            minimum: 1
       responses:
         200:
           description: 'Contactos vigentes.'
@@ -5558,6 +5652,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/ClienteContacto'
+                  siguiente_cursor:
+                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
+                    type: string
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -5690,7 +5788,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Mis solicitudes e historial'
-      description: 'Las solicitudes del cliente de la cuenta, de la más nueva a la más vieja. `vista=activas` deja las que siguen vivas; `vista=historial`, las que terminaron (`calificada` o `cancelada`). `estado` filtra por un estado exacto.'
+      description: 'Las solicitudes del cliente de la cuenta, de la más nueva a la más vieja. `vista=activas` deja las que siguen vivas; `vista=historial`, las que terminaron (`calificada` o `cancelada`). `estado` filtra por un estado exacto. `resumen` se calcula sobre TODAS las solicitudes del cliente, no sobre la página ni sobre los filtros. Cada fila trae además `oferta_adjudicada`, `puntaje_cliente` y `ofertas_vigentes`.'
       operationId: listarSolicitudes
       parameters:
         -
@@ -5723,6 +5821,7 @@ paths:
               schema:
                 required:
                   - solicitudes
+                  - resumen
                   - pagina
                   - paginas
                   - total
@@ -5731,6 +5830,8 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/SolicitudServicio'
+                  resumen:
+                    $ref: '#/components/schemas/ResumenDeSolicitudes'
                   pagina:
                     type: integer
                     example: 1
@@ -6263,8 +6364,26 @@ paths:
       tags:
         - Terrenos
       summary: 'Mis terrenos'
-      description: 'Los terrenos del cliente de la cuenta del token, por nombre.'
+      description: 'Los terrenos del cliente de la cuenta del token, por nombre. Sin `cursor` ni `limite` responde la lista completa; con alguno de los dos pagina por cursor opaco y agrega `siguiente_cursor`.'
       operationId: listarTerrenos
+      parameters:
+        -
+          name: cursor
+          in: query
+          description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.'
+          required: false
+          schema:
+            type: string
+        -
+          name: limite
+          in: query
+          description: 'Filas por página: 20 por defecto, máximo 50.'
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+            minimum: 1
       responses:
         200:
           description: 'Terrenos del cliente.'
@@ -6278,6 +6397,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Terreno'
+                  siguiente_cursor:
+                    description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.'
+                    type: string
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -9077,6 +9200,28 @@ components:
           description: 'Texto de referencia copiado del terreno al publicar.'
           type: string
           nullable: true
+        oferta_adjudicada:
+          description: 'Solo en el listado (`GET /api/solicitudes`): el proveedor de la oferta adjudicada, con su nombre y teléfono (el cliente ya los recibe al adjudicar); nulo mientras no hay oferta adjudicada.'
+          properties:
+            id:
+              type: integer
+            proveedor_id:
+              type: integer
+            proveedor_nombre:
+              type: string
+            proveedor_telefono:
+              type: string
+              nullable: true
+          type: object
+          nullable: true
+        puntaje_cliente:
+          description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.'
+          type: integer
+          nullable: true
+        ofertas_vigentes:
+          description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
+          type: integer
+          example: 2
         contacto:
           nullable: true
           allOf:
@@ -9115,6 +9260,51 @@ components:
         creado_en:
           type: string
           format: date-time
+      type: object
+    ResumenDeSolicitudes:
+      title: 'Resumen del historial del cliente'
+      description: 'Se calcula sobre TODAS las solicitudes del cliente, no sobre la página ni sobre los filtros. Hectáreas como decimal exacto en string (4 decimales). Una solicitud terminada cuenta en el mes de su fecha deseada (`ventana_desde`) o, si no pidió fecha, en el de su creación.'
+      required:
+        - hectareas_fumigadas
+        - hectareas_por_mes
+        - conteos
+      properties:
+        hectareas_fumigadas:
+          description: 'Hectáreas ejecutadas de las solicitudes `finalizada` y `calificada`.'
+          type: string
+          example: '312.5000'
+        hectareas_por_mes:
+          description: 'Los últimos 12 meses (el actual incluido), del más antiguo al más reciente; los meses sin servicios van en cero.'
+          type: array
+          items:
+            required:
+              - mes
+              - hectareas
+            properties:
+              mes:
+                type: string
+                example: 2026-11
+              hectareas:
+                type: string
+                example: '80.0000'
+            type: object
+        conteos:
+          description: 'Cuántas solicitudes entran en cada filtro de la app: `todas`; `activas` (todas menos `calificada` y `cancelada`); `terminadas` (`finalizada` y `calificada`).'
+          required:
+            - todas
+            - activas
+            - terminadas
+          properties:
+            todas:
+              type: integer
+              example: 9
+            activas:
+              type: integer
+              example: 4
+            terminadas:
+              type: integer
+              example: 5
+          type: object
       type: object
     Terreno:
       title: Terreno

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Illuminate\Database\QueryException;
@@ -25,6 +26,20 @@ final class GestionarTerrenos
         $cliente = $this->clientes->resolver($usuarioId);
 
         return Terreno::query()->where('cliente_id', $cliente->id)->with('fotos')->orderBy('nombre')->get();
+    }
+
+    /**
+     * Una página de los terrenos del cliente, por nombre, por cursor opaco (ver {@see PaginaPorCursor}).
+     *
+     * @return array{terrenos: list<Terreno>, siguiente_cursor: string|null}
+     */
+    public function listarPaginado(int $usuarioId, int $limite, ?string $cursor): array
+    {
+        $cliente = $this->clientes->resolver($usuarioId);
+
+        $pagina = PaginaPorCursor::deConsulta(Terreno::query()->where('cliente_id', $cliente->id)->with('fotos'), 'nombre', false, $limite, $cursor);
+
+        return ['terrenos' => $pagina['filas'], 'siguiente_cursor' => $pagina['siguiente_cursor']];
     }
 
     /** @throws SolicitudInvalida `terrenoAjeno` (404) si no es del cliente. */

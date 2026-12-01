@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,10 +27,15 @@ final class NotificacionesController
         path: '/api/notificaciones',
         operationId: 'listarNotificaciones',
         description: 'Los avisos más recientes de la cuenta (hasta 50), los no leídos primero y después por fecha. El texto sale ya '
-            .'armado en español. `no_leidas` cuenta todas las pendientes de la cuenta, aunque no entren en la lista.',
+            .'armado en español. `no_leidas` cuenta todas las pendientes de la cuenta, aunque no entren en la lista. '
+            .'Con `cursor` o `limite` la lista se pagina por cursor opaco, de la más nueva a la más vieja (sin agrupar los no leídos primero, para que el cursor no repita ni salte avisos) y agrega `siguiente_cursor`; sin ninguno responde como antes.',
         summary: 'Mis avisos',
         security: [['tokenDispositivo' => []]],
         tags: ['Notificaciones'],
+        parameters: [
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde como antes.', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'limite', in: 'query', required: false, description: 'Filas por página: 20 por defecto, máximo 50.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 50, default: 20)),
+        ],
         responses: [
             new OA\Response(
                 response: 200,
@@ -55,6 +61,7 @@ final class NotificacionesController
                             ),
                         ),
                         new OA\Property(property: 'no_leidas', type: 'integer', example: 3),
+                        new OA\Property(property: 'siguiente_cursor', description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.', type: 'string', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -65,27 +72,38 @@ final class NotificacionesController
     public function index(Request $request): JsonResponse
     {
         $usuarioId = (int) Auth::guard('sanctum')->id();
+        $paginada = PaginaPorCursor::pedida($request->query());
+        $siguiente = null;
 
-        $avisos = Notificacion::query()
-            ->deUsuario($usuarioId)
-            ->orderByRaw('CASE WHEN leida_en IS NULL THEN 0 ELSE 1 END')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(self::LIMITE)
-            ->get()
-            ->map(static fn (Notificacion $aviso): array => [
-                'id' => $aviso->id,
-                'tipo' => $aviso->tipo->value,
-                'titulo' => __($aviso->tipo->claveDeTitulo(), $aviso->parametros ?? []),
-                'recurso_tipo' => $aviso->recurso_tipo->value,
-                'recurso_id' => $aviso->recurso_id,
-                'leida' => $aviso->leida_en !== null,
-                'creada_en' => $aviso->created_at?->toIso8601String(),
-            ]);
+        if ($paginada) {
+            $datos = $request->validate(PaginaPorCursor::reglas());
+            $pagina = PaginaPorCursor::deConsulta(Notificacion::query()->deUsuario($usuarioId), 'created_at', true, PaginaPorCursor::limite($datos), $datos['cursor'] ?? null);
+            $filas = collect($pagina['filas']);
+            $siguiente = $pagina['siguiente_cursor'];
+        } else {
+            $filas = Notificacion::query()
+                ->deUsuario($usuarioId)
+                ->orderByRaw('CASE WHEN leida_en IS NULL THEN 0 ELSE 1 END')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(self::LIMITE)
+                ->get();
+        }
+
+        $avisos = $filas->map(static fn (Notificacion $aviso): array => [
+            'id' => $aviso->id,
+            'tipo' => $aviso->tipo->value,
+            'titulo' => __($aviso->tipo->claveDeTitulo(), $aviso->parametros ?? []),
+            'recurso_tipo' => $aviso->recurso_tipo->value,
+            'recurso_id' => $aviso->recurso_id,
+            'leida' => $aviso->leida_en !== null,
+            'creada_en' => $aviso->created_at?->toIso8601String(),
+        ]);
 
         return response()->json([
             'data' => $avisos->all(),
             'no_leidas' => Notificacion::query()->deUsuario($usuarioId)->sinLeer()->count(),
+            ...($paginada ? ['siguiente_cursor' => $siguiente] : []),
         ]);
     }
 

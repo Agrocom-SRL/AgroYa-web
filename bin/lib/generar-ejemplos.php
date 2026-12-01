@@ -232,6 +232,7 @@ try {
     registrar('seguridad-sesion-cliente', 'verSesionCampo', 'Quién es el dispositivo y con qué rol opera.', 'GET', '/api/auth/sesion', null, $tokenCliente, 200);
     registrar('clientes-mi', 'verMiCliente', 'Perfil del cliente de la cuenta.', 'GET', '/api/clientes/mi', null, $tokenCliente, 200);
     [, $contactos] = registrar('contactos-lista', 'listarMisContactos', 'Contactos de referencia vigentes del cliente, el principal primero.', 'GET', '/api/clientes/mi/contactos', null, $tokenCliente, 200);
+    registrar('contactos-pagina', 'listarMisContactos', 'Primera página de los contactos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/clientes/mi/contactos?limite=1', null, $tokenCliente, 200);
     $contactoElegidoId = $contactos['contactos'][1]['id'] ?? ($contactos['contactos'][0]['id'] ?? null);
     [, $contactoNuevo] = registrar('contactos-agregar', 'agregarContacto', 'Agrega una persona de referencia; el primer contacto de un cliente queda como principal.', 'POST', '/api/clientes/mi/contactos', [
         'nombre' => 'Elena Chávez Soliz', 'telefono' => '+591 70011223', 'cargo' => 'Administradora',
@@ -279,6 +280,7 @@ try {
     ], null, 201);
     registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo, reparto por estrellas y sus reseñas con el nombre visible del autor, sin sus datos de contacto (ADR 0051).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);
     registrar('terrenos-lista', 'listarTerrenos', 'Terrenos del cliente.', 'GET', '/api/terrenos', null, $tokenCliente, 200);
+    registrar('terrenos-pagina', 'listarTerrenos', 'Primera página de los terrenos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/terrenos?limite=1', null, $tokenCliente, 200);
 
     // La propiedad marcada con un punto, con su limpieza y la distancia desde la hacienda; idempotente por uuid_cliente.
     $cuerpoPropiedad = [
@@ -404,6 +406,7 @@ try {
 
     registrar('reclamos-lista', 'listarReclamos', 'Reclamos del cliente.', 'GET', '/api/reclamos', null, $tokenCliente, 200);
     registrar('notificaciones-lista', 'listarNotificaciones', 'Bandeja de notificaciones.', 'GET', '/api/notificaciones', null, $tokenCliente, 200);
+    registrar('notificaciones-pagina', 'listarNotificaciones', 'Primera página de la bandeja por cursor (`limite`), de la más nueva a la más vieja; `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/notificaciones?limite=1', null, $tokenCliente, 200);
 
     // ------------------------------------------------------------------ piloto
     [$tokenPiloto] = ingresar('rodrigo.suarez', $clave);
@@ -549,10 +552,12 @@ try {
         $ofertaId = $creada['oferta']['id'] ?? null;
 
         registrar('ofertas-lista', 'listarOfertas', 'Las negociaciones del proveedor: cada oferta con su estado y su ronda.', 'GET', '/api/ofertas', null, $tokenProveedor, 200);
+        registrar('ofertas-pagina', 'listarOfertas', 'Primera página de las ofertas del proveedor por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/ofertas?limite=1', null, $tokenProveedor, 200);
 
         if ($ofertaId !== null) {
             registrar('ofertas-ver', 'verOferta', 'Una oferta con su historial de rondas.', 'GET', "/api/ofertas/{$ofertaId}", null, $tokenProveedor, 200);
             registrar('ofertas-comparar', 'compararOfertas', 'El cliente compara las ofertas de una solicitud: precio, calificación, dron y distancia de cada proveedor.', 'GET', "/api/solicitudes/{$abierta['id']}/ofertas", null, $tokenCliente, 200);
+            registrar('ofertas-comparar-pagina', 'compararOfertas', 'El comparador del cliente por cursor (`limite`), sobre el orden elegido; `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', "/api/solicitudes/{$abierta['id']}/ofertas?limite=1", null, $tokenCliente, 200);
             [, $respuesta] = registrar('ofertas-contraofertar', 'contraofertarOferta', 'El cliente responde con su precio: la oferta anterior queda reemplazada y la nueva es la vigente.', 'POST', "/api/ofertas/{$ofertaId}/contraofertar", [
                 'precio_ha' => '121.0000', 'nota' => '¿Puedes acercarte a este precio?', 'uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e12',
             ], $tokenCliente, 201);
@@ -576,6 +581,7 @@ try {
             ], $tokenProveedor, 201);
             registrarFoto('mensajes-foto-enviar', 'enviarFotoDeMensaje', 'El proveedor envía una foto por el chat (multipart, menos de 300 KB, pie opcional); idempotente por uuid_cliente.', 'POST', "/api/solicitudes/{$solicitudNegociada}/mensajes/fotos", ['uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e23', 'texto' => 'Así queda el punto de carga.'], $tokenProveedor, 201, 120);
             [, $conversacion] = registrar('mensajes-lista', 'listarMensajes', 'Mensajes en orden con cursor: el cliente consulta cada pocos segundos con `despues`.', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes", null, $tokenCliente, 200);
+            registrar('mensajes-antes', 'listarMensajes', 'Mensajes más viejos con `antes` (`0` = los últimos): mismo orden y forma, más `cursor_antes` para la página anterior (nulo si ya no hay).', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes?antes=0&limite=1", null, $tokenCliente, 200);
 
             // Ejecución: inicio, avance con foto, última ubicación y cierre del piloto.
             registrar('seguimiento-inicio', 'iniciarServicio', 'El piloto marca el inicio: la solicitud pasa a en ejecución.', 'POST', "/api/solicitudes/{$solicitudNegociada}/inicio", [

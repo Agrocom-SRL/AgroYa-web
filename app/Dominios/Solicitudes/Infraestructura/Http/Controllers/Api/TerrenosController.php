@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -62,12 +63,16 @@ final class TerrenosController
     #[OA\Get(
         path: '/api/terrenos',
         operationId: 'listarTerrenos',
-        description: 'Los terrenos del cliente de la cuenta del token, por nombre.',
+        description: 'Los terrenos del cliente de la cuenta del token, por nombre. Sin `cursor` ni `limite` responde la lista completa; con alguno de los dos pagina por cursor opaco y agrega `siguiente_cursor`.',
         summary: 'Mis terrenos',
         security: [['tokenDispositivo' => []]],
         tags: ['Terrenos'],
+        parameters: [
+            new OA\Parameter(name: 'cursor', in: 'query', required: false, description: 'Cursor opaco (`siguiente_cursor` de la respuesta anterior). Con `cursor` o `limite` la lista se pagina; sin ninguno responde completa, como antes.', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'limite', in: 'query', required: false, description: 'Filas por página: 20 por defecto, máximo 50.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 50, default: 20)),
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'Terrenos del cliente.', content: new OA\JsonContent(required: ['terrenos'], properties: [new OA\Property(property: 'terrenos', type: 'array', items: new OA\Items(ref: '#/components/schemas/Terreno'))], type: 'object')),
+            new OA\Response(response: 200, description: 'Terrenos del cliente.', content: new OA\JsonContent(required: ['terrenos'], properties: [new OA\Property(property: 'terrenos', type: 'array', items: new OA\Items(ref: '#/components/schemas/Terreno')), new OA\Property(property: 'siguiente_cursor', description: 'Solo cuando la petición trae `cursor` o `limite`: cursor de la página siguiente o nulo si ya no hay más.', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
             new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
@@ -77,7 +82,16 @@ final class TerrenosController
     {
         $this->exigirPermiso($request);
 
+        $paginada = PaginaPorCursor::pedida($request->query());
+        $datos = $paginada ? $request->validate(PaginaPorCursor::reglas()) : [];
+
         try {
+            if ($paginada) {
+                $pagina = $this->terrenos->listarPaginado($this->usuarioId(), PaginaPorCursor::limite($datos), $datos['cursor'] ?? null);
+
+                return response()->json(['terrenos' => TerrenoResource::collection($pagina['terrenos']), 'siguiente_cursor' => $pagina['siguiente_cursor']]);
+            }
+
             $terrenos = $this->terrenos->listar($this->usuarioId());
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);

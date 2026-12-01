@@ -160,6 +160,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             (string) $proveedor->tasa_aceptacion,
             (string) $proveedor->tasa_cancelacion,
             ($proveedor->disponibilidad ?? Disponibilidad::Disponible)->value,
+            $proveedor->telefono,
         );
     }
 

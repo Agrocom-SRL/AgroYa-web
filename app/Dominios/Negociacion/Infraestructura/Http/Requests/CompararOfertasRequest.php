@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Infraestructura\Http\Requests;
 
+use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -30,6 +31,7 @@ final class CompararOfertasRequest extends FormRequest
     public static function reglas(): array
     {
         return [
+            ...PaginaPorCursor::reglas(),
             'orden' => ['nullable', Rule::in(self::ORDENES)],
             'precio_ha_min' => ['nullable', 'numeric', 'gte:0', 'max:99999999', 'decimal:0,4'],
             'precio_ha_max' => ['nullable', 'numeric', 'gte:0', 'max:99999999', 'decimal:0,4'],
