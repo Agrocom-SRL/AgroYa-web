@@ -25,6 +25,8 @@ class CatalogoSeeder extends Seeder
         $this->call(OperacionesCategoriasInsumoSeeder::class);
         // ADR 0045: departamentos y provincias oficiales de Bolivia (INE), de solo lectura.
         $this->call(UbicacionesSeeder::class);
+        // Cultivos que la app del cliente sugiere al describir un terreno (el administrador los mantiene en el panel).
+        $this->call(CultivosSeeder::class);
         // Marketplace (ADR 0028 y 0036): el proveedor propio (Agrocom).
         $this->call(ProveedorPropioSeeder::class);
     }

@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
  * Catálogo del menú de tres niveles del panel (módulos raíz en el riel de nivel
  * 1, ítems hijos en el sidebar de nivel 2), según
  * `docs/especificacion/marketplace.md` §10.4: Inicio (acceso directo), Mercado, Proveedores,
- * Atención, Seguridad y Sistema (15 ítems). El mercado de fumigación es de negociación: no hay trabajos
+ * Atención, Seguridad y Sistema (16 ítems). El mercado de fumigación es de negociación: no hay trabajos
  * internos, cuadrillas, bases, personal propio, baterías ni fichas de dron.
  *
  * Corre en todos los entornos, producción incluida — igual que
@@ -133,6 +133,8 @@ class SecMenuSeeder extends Seeder
         $this->item($mercado, 'solicitudes', 'metricas', 'insights', 1, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
         $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 2, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
         $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 3, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
+        // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
+        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 4, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
         // Proveedores (ADR 0032): el directorio de proveedores y, debajo, quienes
         // los operan (pilotos y drones). Documentos va al final: es la cola de

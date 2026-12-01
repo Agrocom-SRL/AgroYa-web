@@ -103,6 +103,12 @@ Route::get('/catalogos/urgencia', [CatalogosController::class, 'urgencia'])
     ->middleware('throttle:60,1')
     ->name('api.catalogos.urgencia');
 
+// Cultivos que el administrador mantiene en el panel: la app del cliente los ofrece como
+// sugerencias (el cultivo del terreno sigue siendo texto libre). Solo lectura y sin token.
+Route::get('/catalogos/cultivos', [CatalogosController::class, 'cultivos'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.cultivos');
+
 // Foto del estado de un terreno: la URL es firmada y de corta vida (la entregan el terreno del
 // cliente dueño y el detalle de la solicitud abierta), así que la imagen carga sin token.
 Route::get('/terrenos/fotos/{foto}/archivo', [TerrenosController::class, 'archivoDeFoto'])

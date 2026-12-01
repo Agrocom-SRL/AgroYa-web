@@ -4552,6 +4552,37 @@ paths:
                     items:
                       $ref: '#/components/schemas/OpcionDeCatalogo'
                 type: object
+  /api/catalogos/cultivos:
+    get:
+      tags:
+        - Clientes
+      summary: 'Catálogo de cultivos sugeridos'
+      description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos y ordenados por nombre. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.'
+      operationId: listarCatalogoDeCultivos
+      responses:
+        200:
+          description: 'Cultivos activos, por nombre.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - cultivos
+                properties:
+                  cultivos:
+                    type: array
+                    items:
+                      required:
+                        - id
+                        - nombre
+                      properties:
+                        id:
+                          type: integer
+                          example: 1
+                        nombre:
+                          type: string
+                          example: Soya
+                      type: object
+                type: object
   /api/clientes/registro:
     post:
       tags:
@@ -7291,7 +7322,7 @@ components:
         - nombre
       properties:
         codigo:
-          description: "Catálogos públicos de solo lectura que las dos apps necesitan (ADR 0045, punto 3): ubicaciones,\nproductos por tipo de insumo y limpieza del terreno (HU-79, HU-73) y parámetros de la urgencia\n(`negociacion-contrato.md` §3.10). Las apps los leen en vez de llevar una copia propia."
+          description: "Catálogos públicos de solo lectura que las dos apps necesitan (ADR 0045, punto 3): ubicaciones,\nproductos por tipo de insumo y limpieza del terreno (HU-79, HU-73) y parámetros de la urgencia\n(`negociacion-contrato.md` §3.10) y cultivos sugeridos. Las apps los leen en vez de llevar una copia propia."
           type: string
           example: semilla_pasto
         nombre:
