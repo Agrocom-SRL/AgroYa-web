@@ -5757,6 +5757,34 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/proveedores/mi/servicios:
+    get:
+      tags:
+        - Solicitudes
+      summary: 'Mis servicios (proveedor y piloto)'
+      description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada` o `cancelada` por rescisión (`rescindida_por` no nulo). Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.'
+      operationId: listarMisServicios
+      responses:
+        200:
+          description: 'Los servicios de la cuenta.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - servicios
+                properties:
+                  servicios:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ServicioDelProveedor'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de proveedor ni de piloto.'
+      security:
+        -
+          tokenDispositivo: []
   /api/solicitudes:
     get:
       tags:
@@ -8747,6 +8775,167 @@ components:
         es_principal:
           type: boolean
           nullable: true
+      type: object
+    TerrenoDeServicio:
+      title: 'Terreno de un servicio'
+      description: 'El terreno sobre el que se presta el servicio. Hectáreas como decimal exacto en string (invariante 6).'
+      required:
+        - nombre
+        - hectareas
+        - acceso_dificil
+      properties:
+        nombre:
+          description: "Los servicios del proveedor para la app del piloto (ADR 0052). Adaptador delgado (ADR 0008): el\nalcance (solo lo suyo) vive en el caso de uso."
+          type: string
+          example: 'Lote Norte'
+        hectareas:
+          type: string
+          example: '120.5000'
+        geometria:
+          description: 'GeoJSON, o null si no está cargado.'
+          type: object
+          nullable: true
+        referencias_acceso:
+          type: string
+          nullable: true
+        colindantes_sensibles:
+          description: 'Apiarios, cultivos orgánicos, viviendas.'
+          type: string
+          nullable: true
+        acceso_dificil:
+          type: boolean
+          example: false
+      type: object
+    ServicioDelProveedor:
+      title: 'Servicio del proveedor'
+      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).'
+      required:
+        - id
+        - uuid_cliente
+        - estado
+        - equipo_id
+        - tipo_aplicacion
+        - hectareas_solicitadas
+        - producto_indicado
+        - aporta_producto
+        - urgente
+        - terreno
+        - updated_at
+      properties:
+        id:
+          type: integer
+          example: 31
+        uuid_cliente:
+          type: string
+          example: 9a1b7e3e-2f7a-4b3d-8c1e-6f2a1d9c4b0a
+        estado:
+          type: string
+          example: adjudicada
+          enum:
+            - adjudicada
+            - en_ejecucion
+            - finalizada
+            - cancelada
+        equipo_id:
+          type: integer
+          example: 7
+        tipo_aplicacion:
+          type: string
+          enum:
+            - herbicida
+            - insecticida
+            - fungicida
+            - fertilizante_foliar
+            - desecante
+            - otro
+        hectareas_solicitadas:
+          type: string
+          example: '80.0000'
+        cultivo:
+          type: string
+          example: Soya
+          nullable: true
+        producto_indicado:
+          type: string
+          example: 'Glifosato 480 SL, 2 L/ha'
+        aporta_producto:
+          type: string
+          enum:
+            - cliente
+            - proveedor
+        ventana_desde:
+          type: string
+          format: date
+          example: '2026-12-01'
+          nullable: true
+        ventana_hasta:
+          type: string
+          format: date
+          example: '2026-12-10'
+          nullable: true
+        urgente:
+          type: boolean
+          example: false
+        observaciones:
+          type: string
+          nullable: true
+        terreno:
+          $ref: '#/components/schemas/TerrenoDeServicio'
+        precio_ha_propuesto:
+          description: 'Lo que propuso el cliente al abrir la solicitud.'
+          type: string
+          example: '125.0000'
+          nullable: true
+        precio_ha_acordado:
+          description: 'El precio de la oferta adjudicada.'
+          type: string
+          example: '118.0000'
+          nullable: true
+        hectareas_ejecutadas:
+          type: string
+          example: '80.0000'
+          nullable: true
+        porcentaje_avance:
+          type: string
+          example: '100.00'
+        contacto:
+          description: 'La persona de contacto de la solicitud (nombre y teléfono) y, si el cliente es una empresa, su razón social. Las solicitudes sin contacto elegido traen el nombre y el teléfono del cliente.'
+          properties:
+            nombre:
+              type: string
+            telefono:
+              type: string
+              nullable: true
+            cargo:
+              type: string
+              nullable: true
+            empresa:
+              type: string
+              nullable: true
+          type: object
+          nullable: true
+        rescindida_por:
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+        motivo_rescision:
+          type: string
+          nullable: true
+        rescindida_en:
+          type: string
+          format: date-time
+          nullable: true
+        monto_final:
+          description: 'Hectáreas ejecutadas por el precio acordado, congelado al finalizar; es lo que el cliente paga fuera de la app.'
+          type: string
+          example: '9440.00'
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-12-01T12:00:00+00:00'
       type: object
     EstimacionSolicitud:
       title: 'Estimación de una solicitud'

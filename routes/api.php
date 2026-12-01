@@ -34,6 +34,7 @@ use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\SyncControl
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
 use Illuminate\Support\Facades\Route;
@@ -184,6 +185,8 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // del token es la puerta; el alcance (solo sus registros, un id ajeno es
     // 404) lo hacen los casos de uso.
     Route::get('/proveedores/mi', [MiProveedorController::class, 'show'])->name('api.proveedores.mi');
+    // Los servicios adjudicados a la cuenta (titular o piloto del equipo), con su terreno y el contacto del cliente (ADR 0052).
+    Route::get('/proveedores/mi/servicios', [ServiciosDelProveedorController::class, 'index'])->name('api.proveedores.mi.servicios');
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
