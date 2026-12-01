@@ -15,7 +15,7 @@
 
 ## Incidencias
 
-Tipos: deriva de producto, dron caído, lesión, fuga o derrame, intrusión de personas o animales, conflicto con cliente, conflicto con proveedor, falla de equipo, otro. Cualquier participante puede reportarlas con fotos y, si quiere, su ubicación; las del piloto se registran sin conexión y se sincronizan al recuperarla.
+Tipos: deriva de producto, dron caído, lesión, fuga o derrame, intrusión de personas o animales, conflicto con cliente, conflicto con proveedor, falla de equipo, otro. Cualquier participante puede reportarlas con fotos y, si quiere, su ubicación; la incidencia se envía en línea desde la app.
 
 | Severidad | Atención |
 |---|---|
@@ -29,11 +29,11 @@ El botón SOS de las apps avisa a soporte con la ubicación, abre una incidencia
 
 ## Ubicación de una emergencia o incidencia
 
-Es la única ubicación, además de la última posición del piloto durante la ejecución, que el servidor guarda. Se guarda solo si la persona pulsa el SOS o reporta una incidencia, nunca de forma automática ni en segundo plano; la finalidad es la seguridad (dirigir ayuda y atender el caso); la ve soporte y no la contraparte; se elimina **90 días después de cerrar la incidencia** (o del reclamo asociado) y no entra a logs, bitácora ni analíticas. Se declara en la política de privacidad y en las declaraciones de las tiendas (ADR 0047).
+Es la única ubicación que el servidor guarda: desde el retiro de la ejecución (ADR 0052) ya no recibe la del piloto durante el servicio. Se guarda solo si la persona pulsa el SOS o reporta una incidencia, nunca de forma automática ni en segundo plano; la finalidad es la seguridad (dirigir ayuda y atender el caso); la ve soporte y no la contraparte; se elimina **90 días después de cerrar la incidencia** (o del reclamo asociado) y no entra a logs, bitácora ni analíticas. Se declara en la política de privacidad y en las declaraciones de las tiendas (ADR 0047).
 
 ## Conducta en el chat
 
-Reportar un mensaje, una conversación o una foto, y bloquear a la otra parte, se explican en `seguimiento_y_privacidad.md`; el reporte llega a soporte como un reclamo de conducta (`reclamos.md`). Una amenaza o un riesgo físico se atiende como incidencia grave y, ante peligro para la vida, se llama primero a los servicios de emergencia.
+Reportar un mensaje, una conversación o una foto del chat, y bloquear a la otra parte, se explican en `seguimiento_y_privacidad.md`; el reporte llega a soporte como un reclamo de conducta (`reclamos.md`). Una amenaza o un riesgo físico se atiende como incidencia grave y, ante peligro para la vida, se llama primero a los servicios de emergencia.
 
 ## Consecuencias
 

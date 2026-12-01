@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Las rutas que cierran las brechas de la app de campo (token de push, pago confirmado, fotos
+ * Las rutas que cierran las brechas de la app de campo (token de push, servicios del proveedor, fotos
  * de terreno y de perfil) exigen token de dispositivo: sin él ninguna
  * responde datos (ADR 0008). Las dos que sirven imágenes por URL firmada rechazan una URL sin
  * firma o con la firma alterada. El alcance por cuenta (un id ajeno es 404) vive en los casos
@@ -11,8 +11,7 @@
 dataset('rutas con token', [
     ['POST', '/api/dispositivos'],
     ['DELETE', '/api/dispositivos/fcm:abc'],
-    ['POST', '/api/solicitudes/1/pago-confirmado'],
-    ['GET', '/api/solicitudes/1/pago-confirmado'],
+    ['GET', '/api/proveedores/mi/servicios'],
     ['POST', '/api/terrenos/1/fotos'],
     ['DELETE', '/api/terrenos/1/fotos/1'],
     ['PUT', '/api/perfil/foto'],

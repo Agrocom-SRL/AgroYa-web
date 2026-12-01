@@ -1,6 +1,6 @@
 # Política de precio y pago
 
-**Agrocom SRL · Vigente** · Decisión: ADR 0034, ADR 0045 · Especificación: `docs/especificacion/marketplace.md` §8.2
+**Agrocom SRL · Vigente** · Decisión: ADR 0034, ADR 0045, ADR 0052 · Especificación: `docs/especificacion/marketplace.md` §8.2
 
 ## Precio por hectárea
 
@@ -11,13 +11,13 @@
 ## Monto
 
 - **Estimado** al adjudicar: hectáreas solicitadas por precio acordado.
-- **Final** al finalizar: hectáreas ejecutadas por precio acordado, redondeado a 2 decimales. Las hectáreas ejecutadas no superan las solicitadas más la tolerancia (parámetro, 5 %). Todo se calcula en decimal exacto.
+- **Final** al finalizar el cliente: hectáreas solicitadas por precio acordado, redondeado a 2 decimales (la plataforma ya no recibe las hectáreas que el piloto dice haber ejecutado, así que las ejecutadas quedan iguales a las solicitadas, ADR 0052). Todo se calcula en decimal exacto.
 - Si un reclamo resuelto fija un monto ajustado, ese pasa a ser el final vigente.
 
 ## Pago
 
 - La aplicación no procesa cobros. El cliente paga al proveedor fuera de ella (transferencia o efectivo) y la app muestra el monto a pagar.
-- El proveedor puede registrar que recibió el pago; es un aviso informativo que no cambia el estado.
+- La plataforma no registra el pago ni pide confirmar el precio final: el monto final que muestra el servidor es el monto a pagar y cualquier desacuerdo se resuelve por un reclamo.
 - Los reembolsos que resulten de un reclamo se liquidan entre las partes fuera de la aplicación.
 
 ## Comisión

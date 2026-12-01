@@ -9,7 +9,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | Término | Definición | Referencia |
 |---|---|---|
 | **Marketplace** | Plataforma donde clientes publican solicitudes de fumigación con drones y proveedores ofertan; el precio se negocia. Agrocom es el nexo y el registro del resultado | `especificacion/marketplace.md` |
-| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, sigue el avance y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
+| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, finaliza o rescinde el servicio y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
 | **Cuenta de panel** | Cuenta del personal de Agrocom; tiene un solo rol: Administrador (el rol del sistema) u otro rol del panel (Operador o uno creado en Roles) | ADR 0046 |
 | **Cuenta de app** | Cuenta de una persona en una de las dos apps; es de cliente o de proveedor, sin roles ni conversión entre tipos; con su propia verificación y aprobación | ADR 0046 |
 | **Administrador** | Rol del panel que ve todo: verifica y aprueba, atiende, modera y configura | ADR 0046 |
@@ -39,7 +39,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Proveedor propio** | Agrocom como proveedor, con sus pilotos y drones; compite como cualquier otro | ADR 0028 |
 | **Proveedor independiente** | Piloto que es su propio proveedor; se registra solo (o lo registra la oficina) y lo aprueba un administrador | ADR 0028, 0032, 0046 |
 | **Proveedor tercero** | Empresa o dueño de drones con pilotos a su cargo | ADR 0028 |
-| **Piloto** | Persona que opera el dron, ve el mapa de solicitudes abiertas, ofrece y marca el avance | especificación §2 |
+| **Piloto** | Persona que opera el dron, ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron | especificación §2 |
 | **Dron (vehículo)** | Activo que presta el servicio, con dueño y operador; requiere aprobación | ADR 0029 |
 | **Dueño del dron** | Proveedor que posee el dron, aunque lo opere otro | ADR 0029 |
 | **Equipo** | Combinación operativa de piloto y dron que ejecuta una solicitud | especificación §4.4 |
@@ -77,12 +77,10 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Negociación** | Conjunto de ofertas entre el cliente y un proveedor sobre una solicitud; hay una sola oferta vigente y un máximo de ofertas; es asíncrona (cada quien responde cuando puede) y pasa por `en_cola`, `en_bandeja` y `en_conversacion` | ADR 0030, 0045 |
 | **Adjudicación** | Aceptar la oferta vigente de la contraparte: fija el precio acordado, el proveedor y el equipo y cierra las demás negociaciones | ADR 0030 |
 | **Precio por hectárea** | Precio que el cliente propone y que se negocia; se congela al adjudicar como precio acordado. No hay precio de referencia | ADR 0030, 0034, 0045 |
-| **Precio final** | Hectáreas ejecutadas por precio acordado; es el monto a pagar, fuera de la app | ADR 0034 |
-| **Avance** | Registro del piloto con hectáreas acumuladas o porcentaje, junto con fotos; lo ve el cliente | ADR 0040 |
+| **Precio final** | Monto final que congela el cierre del cliente: hectáreas solicitadas por precio acordado; es el monto a pagar, fuera de la app. El cliente ya no lo confirma | ADR 0034, 0052 |
 | **Mensajes** | Chat de texto entre el cliente y el proveedor adjudicado | ADR 0040 |
-| **Ubicación del piloto** | Última posición de la app del piloto durante la ejecución; se elimina al finalizar | ADR 0040 |
 | **Preferencias de notificación** | Categorías de aviso que cada cuenta activa o desactiva; para las nuevas solicitudes, los filtros del proveedor (hectáreas mínimas, tipos de aplicación que no quiere y solicitudes urgentes; los departamentos donde trabaja son su alcance, no un filtro de aviso) | ADR 0041, 0045 |
-| **Evidencia** | Foto comprimida (menos de 300 KB) que respalda un avance, una incidencia o un reclamo | especificación §4.6 |
+| **Rescisión** | Una de las partes da por terminado un servicio adjudicado, con motivo; la solicitud queda `cancelada` y quien rescinde recibe una penalización de 1 estrella en su promedio | ADR 0052 |
 | **Calificación** | Valoración de 1 a 5 estrellas con etiquetas y comentario opcional que el cliente da a un proveedor (que la ve) o el proveedor da al cliente (que la ve como reseña); un administrador la modera | ADR 0031, 0051 |
 | **Moderación** | Ocultamiento con motivo y autor de una calificación que incumple la política | `politicas/calificacion.md` |
 | **Reclamo** | Queja sobre un servicio ya prestado que abre un cliente o un proveedor y atiende un administrador, con evidencia y un monto ajustado | ADR 0033 |

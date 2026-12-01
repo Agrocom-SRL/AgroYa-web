@@ -81,8 +81,8 @@ Cada vez que corre `bin/demo up` o `bin/demo seed`, las ofertas abiertas recuper
 3. **Oferta.** El proveedor acepta el precio propuesto o contraoferta el suyo (`POST /api/solicitudes/{id}/ofertas`).
 4. **Negociación.** El cliente compara (`GET /api/solicitudes/{id}/ofertas`), contraoferta (`POST /api/ofertas/{id}/contraofertar`), rechaza o acepta (`POST /api/ofertas/{id}/aceptar`). Aceptar adjudica: las demás ofertas se cierran y se abren el contacto y el chat.
 5. **Chat.** Cliente y proveedor conversan (`GET` y `POST /api/solicitudes/{id}/mensajes`, con `despues` como cursor).
-6. **Ejecución.** El piloto marca el inicio (`POST /api/solicitudes/{id}/inicio`), el avance (`POST /api/solicitudes/{id}/avance`), sube fotos (`POST /api/solicitudes/{id}/evidencias`) y envía su última ubicación (`PUT /api/ubicacion`). El cliente ve el avance (`GET /api/solicitudes/{id}/avance`) y el punto del piloto (`GET /api/solicitudes/{id}/ubicacion-piloto`).
-7. **Cierre.** El piloto cierra con las hectáreas ejecutadas (`POST /api/solicitudes/{id}/cierre`): la solicitud queda `finalizada` con el monto a pagar. El pago se acuerda fuera de la app.
+6. **Mis servicios.** El proveedor y su piloto ven lo que les adjudicaron, con el contacto del cliente (`GET /api/proveedores/mi/servicios`). Cómo se trabaja en el lote lo acuerdan las partes en persona: la API no recibe avance, fotos ni ubicación (ADR 0052).
+7. **Cierre.** El cliente finaliza (`POST /api/solicitudes/{id}/finalizar`): la solicitud queda `finalizada` con el monto a pagar, que se acuerda fuera de la app. Cualquiera de las partes puede en cambio rescindir con motivo (`POST /api/solicitudes/{id}/rescindir`).
 8. **Calificación.** El cliente califica al proveedor y al piloto (`POST /api/solicitudes/{id}/calificaciones`); el proveedor califica al cliente en privado (`POST /api/solicitudes/{id}/calificar-cliente`) y ve su reputación (`GET /api/reputacion`). Cualquiera de las partes puede abrir un reclamo.
 
 Para probar a mano:
@@ -100,4 +100,3 @@ La respuesta trae `token`; las demás peticiones llevan `Authorization: Bearer <
 - No envía notificaciones push del sistema operativo: los avisos viven en la campana de la app (`GET /api/notificaciones`).
 - Las fotos se guardan en el disco local, no en el almacenamiento de objetos.
 - Las contraseñas de las cuentas demo (`0000`) no cumplen la política de registro público (8 caracteres y una letra): se siembran por los casos de uso, no por el endpoint de registro.
-- La lista `personas` de `GET /api/sync/catalogo` es global: incluye al personal de Agrocom y a los operarios de los demás proveedores.

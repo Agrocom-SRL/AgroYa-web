@@ -18,7 +18,7 @@ Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de pro
 
 La app y la web explican el motivo y la salida:
 
-- Tienes un servicio adjudicado o en ejecución: ciérralo o cancélalo primero.
+- Tienes un servicio adjudicado: finalízalo (el cliente) o rescíndelo primero.
 - Tienes un reclamo abierto: espera a que se resuelva.
 - Tienes una incidencia grave o de emergencia abierta.
 - Eres el encargado de una empresa con pilotos vinculados: libéralos o pide a un administrador el cambio de encargado.
@@ -41,7 +41,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Mensajes que escribiste | Se borra el texto; los de la otra parte siguen en su historial hasta que vence la retención del servicio |
 | Calificaciones | Se conservan el puntaje y las etiquetas sin tu nombre; el comentario se borra |
 | Penalización por rescindir (ADR 0052) | Se conserva, porque cuenta en el promedio de quien rescindió; el motivo que escribiste se reemplaza por un texto neutro, también en la solicitud y en su historial |
-| Servicios, ofertas, precio acordado, avance, cierre y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones, el municipio y la comunidad |
+| Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones, el municipio y la comunidad |
 | Selfie y documento de identidad | Se conservan aislados y se destruyen: a los **90 días** si no tuviste antecedentes; a los **12 meses** si los tuviste |
 | Registro mínimo antifraude | Un código derivado de tu documento con una clave del servidor, el motivo y la fecha; sin imágenes ni nombre. Dura 12 meses sin antecedentes y 36 con ellos |
 | Bitácora de auditoría | Se conserva quién hizo qué y cuándo; los valores con datos personales se redactan |
@@ -52,7 +52,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 
 ## Retención del servicio
 
-Los mensajes, las fotos de avance y los mensajes de un reclamo se conservan hasta 12 meses después de que cierra el plazo de reclamo y de calificación, y luego se eliminan. El precio, el avance, las hectáreas y las calificaciones agregadas quedan como registro del resultado.
+Los mensajes, las fotos del chat y los mensajes de un reclamo se conservan hasta 12 meses después de que cierra el plazo de reclamo y de calificación, y luego se eliminan. El precio, el monto final, las hectáreas y las calificaciones agregadas quedan como registro del resultado.
 
 ## Si vuelves
 
