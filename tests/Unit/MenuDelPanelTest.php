@@ -43,7 +43,7 @@ function menuSembrado(string $raiz): array
 
 it('siembra los módulos con sus ítems en este orden', function () use ($raiz) {
     expect(menuSembrado($raiz))->toBe([
-        'solicitudes' => ['metricas', 'solicitudes', 'calificaciones'],
+        'solicitudes' => ['metricas', 'solicitudes', 'calificaciones', 'cultivos'],
         'proveedores' => ['proveedores', 'pilotos', 'drones_flota', 'documentos'],
         'atencion' => ['clientes', 'reclamos'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
@@ -51,9 +51,9 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
     ]);
 });
 
-it('el menú tiene 15 ítems y Zonas ya no está', function () use ($raiz) {
+it('el menú tiene 16 ítems y Zonas ya no está', function () use ($raiz) {
     $total = array_sum(array_map('count', menuSembrado($raiz)));
-    expect($total)->toBe(15);
+    expect($total)->toBe(16);
 
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
     expect($codigo)

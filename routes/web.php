@@ -26,6 +26,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolesController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SesionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController as SolicitudesPanelController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -319,6 +320,33 @@ Route::middleware('auth:interno')->group(function () {
         // (`notificaciones.aviso.ver`). Solo lectura.
         Route::get('/panel/avisos', [AvisosController::class, 'index'])
             ->name('panel.avisos.index');
+
+        // Cultivos que la app del cliente sugiere al describir un terreno: el administrador los mantiene
+        // (`solicitudes.cultivo.ver` / `.gestionar`). Eliminar es borrado lógico.
+        Route::get('/panel/cultivos', [CultivosController::class, 'index'])
+            ->name('panel.cultivos.index');
+
+        Route::get('/panel/cultivos/crear', [CultivosController::class, 'create'])
+            ->name('panel.cultivos.create');
+
+        Route::post('/panel/cultivos', [CultivosController::class, 'store'])
+            ->name('panel.cultivos.store');
+
+        Route::get('/panel/cultivos/{cultivo}/editar', [CultivosController::class, 'edit'])
+            ->whereNumber('cultivo')
+            ->name('panel.cultivos.edit');
+
+        Route::put('/panel/cultivos/{cultivo}', [CultivosController::class, 'update'])
+            ->whereNumber('cultivo')
+            ->name('panel.cultivos.update');
+
+        Route::post('/panel/cultivos/{cultivo}/activo', [CultivosController::class, 'alternarActivo'])
+            ->whereNumber('cultivo')
+            ->name('panel.cultivos.activo');
+
+        Route::delete('/panel/cultivos/{cultivo}', [CultivosController::class, 'destroy'])
+            ->whereNumber('cultivo')
+            ->name('panel.cultivos.destroy');
 
         Route::get('/panel/calificaciones', [CalificacionesController::class, 'index'])
             ->name('panel.calificaciones.index');

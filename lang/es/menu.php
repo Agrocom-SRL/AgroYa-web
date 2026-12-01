@@ -26,11 +26,12 @@ return [
     // Marketplace (ADR 0027): la solicitud de servicio es la unidad de negocio.
     'solicitudes' => [
         'label' => 'Mercado',
-        'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas y las calificaciones que reciben pilotos y clientes.',
+        'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas, las calificaciones que reciben pilotos y clientes, y los cultivos que sugiere la app.',
         'items' => [
             'metricas' => 'Métricas del mercado',
             'solicitudes' => 'Solicitudes',
             'calificaciones' => 'Calificaciones',
+            'cultivos' => 'Cultivos',
         ],
     ],
 

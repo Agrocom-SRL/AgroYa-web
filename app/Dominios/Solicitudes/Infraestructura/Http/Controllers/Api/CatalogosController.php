@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
 use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
@@ -13,7 +14,7 @@ use OpenApi\Attributes as OA;
 /**
  * Catálogos públicos de solo lectura que las dos apps necesitan (ADR 0045, punto 3): ubicaciones,
  * productos por tipo de insumo y limpieza del terreno (HU-79, HU-73) y parámetros de la urgencia
- * (`negociacion-contrato.md` §3.10). Las apps los leen en vez de llevar una copia propia.
+ * (`negociacion-contrato.md` §3.10) y cultivos sugeridos. Las apps los leen en vez de llevar una copia propia.
  */
 #[OA\Schema(
     schema: 'OpcionDeCatalogo',
@@ -28,7 +29,10 @@ use OpenApi\Attributes as OA;
 )]
 final class CatalogosController
 {
-    public function __construct(private readonly LecturaUbicaciones $ubicaciones) {}
+    public function __construct(
+        private readonly LecturaUbicaciones $ubicaciones,
+        private readonly LecturaCultivos $cultivos,
+    ) {}
 
     #[OA\Get(
         path: '/api/catalogos/ubicaciones',
@@ -157,5 +161,42 @@ final class CatalogosController
             'dias_sugerencia' => (int) config('negociacion.urgencia.dias_sugerencia', 2),
             'motivos' => array_map(fn (string $codigo): array => ['codigo' => $codigo, 'nombre' => __("solicitudes.motivo_urgencia.{$codigo}")], MotivoUrgencia::valores()),
         ]);
+    }
+
+    #[OA\Get(
+        path: '/api/catalogos/cultivos',
+        operationId: 'listarCatalogoDeCultivos',
+        description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos y ordenados por nombre. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: '
+            .'el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.',
+        summary: 'Catálogo de cultivos sugeridos',
+        tags: ['Clientes'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Cultivos activos, por nombre.',
+                content: new OA\JsonContent(
+                    required: ['cultivos'],
+                    properties: [
+                        new OA\Property(
+                            property: 'cultivos',
+                            type: 'array',
+                            items: new OA\Items(
+                                required: ['id', 'nombre'],
+                                properties: [
+                                    new OA\Property(property: 'id', type: 'integer', example: 1),
+                                    new OA\Property(property: 'nombre', type: 'string', example: 'Soya'),
+                                ],
+                                type: 'object',
+                            ),
+                        ),
+                    ],
+                    type: 'object',
+                ),
+            ),
+        ],
+    )]
+    public function cultivos(): JsonResponse
+    {
+        return response()->json(['cultivos' => $this->cultivos->activos()]);
     }
 }
