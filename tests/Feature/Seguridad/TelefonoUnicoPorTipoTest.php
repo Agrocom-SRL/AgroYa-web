@@ -48,6 +48,7 @@ beforeEach(function () {
         'crea_sol_cliente_contactos',
         'create_prv_proveedores_table',
         'create_prv_pilotos_table',
+        'hace_opcional_la_licencia_del_piloto',
         'agrega_negociacion_a_sol_solicitudes_servicio',
         'agrega_ubicacion_a_sol_terrenos',
         'agrega_ubicacion_a_sol_solicitudes_servicio',
@@ -80,7 +81,6 @@ function proveedorSimple(string $username, string $telefono, array $cambios = []
         'tipo' => 'independiente', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
         'razon_social' => 'Luis Antelo', 'documento_fiscal' => "NIT{$secuencia}", 'nombres' => 'Luis', 'apellidos' => 'Antelo',
         'documento_identidad' => "DOC{$secuencia}", 'fecha_nacimiento' => '1985-03-02',
-        'licencia_numero' => 'L-100', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
         ...$cambios,
     ];
 }

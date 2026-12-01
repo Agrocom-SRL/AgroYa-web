@@ -78,7 +78,6 @@ function datosDeProveedor(string $username, string $telefono, array $cambios = [
         'tipo' => 'independiente', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
         'razon_social' => 'Rosa Condori', 'documento_fiscal' => '5566'.crc32($username) % 1000,
         'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'documento_identidad' => '7845123 SC', 'fecha_nacimiento' => '1985-03-02',
-        'licencia_numero' => 'L-100', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
         ...$cambios,
     ];
 }
@@ -224,10 +223,7 @@ it('el número de documento se normaliza igual en un solo lugar', function () {
 });
 
 it('el independiente se registra sin licencia: 201 y su piloto queda sin ella', function () {
-    $datos = datosDeProveedor('rosa.sinlicencia', '+59170000011');
-    unset($datos['licencia_numero'], $datos['licencia_vence'], $datos['categoria_habilitacion']);
-
-    $this->postJson('/api/proveedores/registro', $datos)->assertCreated();
+    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.sinlicencia', '+59170000011'))->assertCreated();
 
     $piloto = DB::table('prv_pilotos')->first();
 
@@ -236,12 +232,16 @@ it('el independiente se registra sin licencia: 201 y su piloto queda sin ella', 
         ->and($piloto->categoria_habilitacion)->toBeNull();
 });
 
-it('la licencia a medias responde 422 y no crea nada', function () {
-    $datos = datosDeProveedor('rosa.amedias', '+59170000012');
-    unset($datos['licencia_vence'], $datos['categoria_habilitacion']);
+it('los datos de licencia que envíe una app anterior no se guardan (ADR 0054)', function () {
+    $datos = datosDeProveedor('rosa.conlicencia', '+59170000012', [
+        'licencia_numero' => 'L-100', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
+    ]);
 
-    $this->postJson('/api/proveedores/registro', $datos)->assertStatus(422)->assertJsonValidationErrors(['licencia_vence', 'categoria_habilitacion']);
+    $this->postJson('/api/proveedores/registro', $datos)->assertCreated();
 
-    expect(DB::table('prv_pilotos')->count())->toBe(0)
-        ->and(DB::table('sec_user')->count())->toBe(0);
+    $piloto = DB::table('prv_pilotos')->first();
+
+    expect($piloto->licencia_numero)->toBeNull()
+        ->and($piloto->licencia_vence)->toBeNull()
+        ->and($piloto->categoria_habilitacion)->toBeNull();
 });
