@@ -43,6 +43,7 @@ beforeEach(function () {
         'crea_sol_cliente_contactos',
         'create_prv_proveedores_table',
         'create_prv_pilotos_table',
+        'hace_opcional_la_licencia_del_piloto',
         'agrega_negociacion_a_sol_solicitudes_servicio',
         'agrega_ubicacion_a_sol_terrenos',
         'agrega_ubicacion_a_sol_solicitudes_servicio',
@@ -220,4 +221,27 @@ it('el número de documento se normaliza igual en un solo lugar', function () {
     expect(TipoDocumento::normalizarNumero('  7.845.123 sc '))->toBe('7845123SC')
         ->and(TipoDocumento::normalizarNumero('ab-12'))->toBe('AB-12')
         ->and(TipoDocumento::normalizarNombre('  Rosa   MARÍA '))->toBe('rosa maría');
+});
+
+it('el independiente se registra sin licencia: 201 y su piloto queda sin ella', function () {
+    $datos = datosDeProveedor('rosa.sinlicencia', '+59170000011');
+    unset($datos['licencia_numero'], $datos['licencia_vence'], $datos['categoria_habilitacion']);
+
+    $this->postJson('/api/proveedores/registro', $datos)->assertCreated();
+
+    $piloto = DB::table('prv_pilotos')->first();
+
+    expect($piloto->licencia_numero)->toBeNull()
+        ->and($piloto->licencia_vence)->toBeNull()
+        ->and($piloto->categoria_habilitacion)->toBeNull();
+});
+
+it('la licencia a medias responde 422 y no crea nada', function () {
+    $datos = datosDeProveedor('rosa.amedias', '+59170000012');
+    unset($datos['licencia_vence'], $datos['categoria_habilitacion']);
+
+    $this->postJson('/api/proveedores/registro', $datos)->assertStatus(422)->assertJsonValidationErrors(['licencia_vence', 'categoria_habilitacion']);
+
+    expect(DB::table('prv_pilotos')->count())->toBe(0)
+        ->and(DB::table('sec_user')->count())->toBe(0);
 });

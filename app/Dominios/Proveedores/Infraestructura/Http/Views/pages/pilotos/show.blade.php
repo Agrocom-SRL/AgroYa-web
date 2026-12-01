@@ -72,7 +72,7 @@
             @endif
 
             @php
-                $licenciaVencida = $piloto->licencia_vence->isPast();
+                $licenciaVencida = $piloto->licencia_vence?->isPast() ?? false;
             @endphp
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
@@ -112,7 +112,7 @@
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_licencia') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $piloto->licencia_numero }} · {{ $piloto->licencia_vence->format('d/m/Y') }}
+                        <p class="ag-detalle__campo-valor">@if ($piloto->licencia_numero){{ $piloto->licencia_numero }} · {{ $piloto->licencia_vence?->format('d/m/Y') }}@else{{ __('proveedores.sin_dato') }}@endif
                             @if ($licenciaVencida)
                                 <x-atoms.badge variant="warning">{{ __('proveedores.pilotos.licencia_vencida') }}</x-atoms.badge>
                             @endif
@@ -120,7 +120,7 @@
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_categoria') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $piloto->categoria_habilitacion }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $piloto->categoria_habilitacion ?? __('proveedores.sin_dato') }}</p>
                     </div>
                 </x-molecules.form-section>
 

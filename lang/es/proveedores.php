@@ -213,7 +213,7 @@ return [
         'campo_licencia_numero' => 'Número de licencia',
         'campo_licencia_vence' => 'Vence el',
         'campo_categoria' => 'Categoría de habilitación',
-        'licencia_ayuda' => 'Obligatoria para un proveedor independiente: es su propio piloto.',
+        'licencia_ayuda' => 'Opcional. Si completas uno de los tres datos, completa los tres.',
         'estado_form' => 'Queda pendiente de aprobación al guardar.',
         'guardar' => 'Registrar',
     ],

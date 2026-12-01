@@ -120,8 +120,10 @@
                             </span>
                             <span role="cell">{{ $proveedores[$fila->proveedor_id] ?? "#{$fila->proveedor_id}" }}</span>
                             <span role="cell">
-                                {{ $fila->licencia_numero }}
-                                <span class="ag-proveedores__sub">{{ __('proveedores.pilotos.licencia_vence', ['fecha' => $fila->licencia_vence->format('d/m/Y')]) }}</span>
+                                {{ $fila->licencia_numero ?? __('proveedores.sin_dato') }}
+                                @if ($fila->licencia_vence)
+                                    <span class="ag-proveedores__sub">{{ __('proveedores.pilotos.licencia_vence', ['fecha' => $fila->licencia_vence->format('d/m/Y')]) }}</span>
+                                @endif
                             </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>

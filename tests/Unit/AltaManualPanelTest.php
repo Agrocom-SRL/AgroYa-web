@@ -196,14 +196,14 @@ test('la separación de funciones solo frena a quien registró y se puede apagar
     expect(true)->toBeTrue();
 });
 
-test('un proveedor independiente exige su licencia, como en el registro de la app', function () {
+test('un proveedor independiente no registra la licencia a medias, como en el registro de la app', function () {
     $this->postJson('/panel/proveedores', proveedorDelPanel(['licencia_numero' => '']))->assertJsonValidationErrors('licencia_numero');
 
     expect(DB::table('prv_proveedores')->count())->toBe(0);
 });
 
 test('el piloto se suma a un proveedor tercero y no a un independiente', function () {
-    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788', 'licencia_numero' => '']))->assertRedirect();
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788', 'licencia_numero' => '', 'licencia_vence' => '', 'categoria_habilitacion' => '']))->assertRedirect();
     $this->post('/panel/proveedores', proveedorDelPanel(['username' => 'indep', 'documento_fiscal' => '9900']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');

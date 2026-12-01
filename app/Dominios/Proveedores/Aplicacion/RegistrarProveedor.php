@@ -107,9 +107,9 @@ final class RegistrarProveedor
                 $this->estados->registrarPiloto([
                     'proveedor_id' => $proveedor->id,
                     'usuario_id' => $usuarioId,
-                    'licencia_numero' => (string) $datos['licencia_numero'],
-                    'licencia_vence' => (string) $datos['licencia_vence'],
-                    'categoria_habilitacion' => (string) $datos['categoria_habilitacion'],
+                    'licencia_numero' => $datos['licencia_numero'] ?? null,
+                    'licencia_vence' => $datos['licencia_vence'] ?? null,
+                    'categoria_habilitacion' => $datos['categoria_habilitacion'] ?? null,
                     'created_by' => $autorId,
                     'updated_by' => $autorId,
                 ]);
