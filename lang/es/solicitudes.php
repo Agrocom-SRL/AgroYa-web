@@ -101,6 +101,9 @@ return [
         'contacto_requerido' => 'Una empresa necesita al menos un contacto de referencia. Agrégalo en tus contactos.',
         'ultimo_contacto_de_empresa' => 'Una empresa necesita al menos un contacto de referencia. Agrega otro antes de eliminar a este.',
         'transicion_no_permitida' => 'La solicitud no puede pasar de «:desde» a «:hacia».',
+        'estado_no_permite_rescindir' => 'Solo se puede rescindir un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
+        'estado_no_permite_finalizar' => 'Solo puedes finalizar un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
+        'sin_permiso_para_finalizar' => 'Solo el cliente de la solicitud puede finalizar el servicio.',
     ],
 
     'estado' => [

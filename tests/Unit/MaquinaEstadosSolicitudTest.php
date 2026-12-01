@@ -16,8 +16,8 @@ function transicionesEsperadas(): array
         'borrador' => ['abierta', 'cancelada'],
         'abierta' => ['con_ofertas', 'adjudicada', 'cancelada'],
         'con_ofertas' => ['abierta', 'adjudicada', 'cancelada'],
-        'adjudicada' => ['en_ejecucion', 'abierta', 'cancelada'],
-        'en_ejecucion' => ['finalizada'],
+        'adjudicada' => ['en_ejecucion', 'abierta', 'cancelada', 'finalizada'],
+        'en_ejecucion' => ['finalizada', 'cancelada'],
         'finalizada' => ['calificada', 'en_reclamo'],
         'calificada' => ['en_reclamo'],
         'en_reclamo' => ['finalizada', 'calificada', 'cancelada'],
@@ -56,9 +56,13 @@ test('calificada y cancelada son terminales para la lista de activas', function 
         ->and(EstadoSolicitud::EnEjecucion->esTerminal())->toBeFalse();
 });
 
-test('no existe cancelación desde en_ejecucion: lo no ejecutado se cierra y, si hay desacuerdo, se reclamo', function () {
-    expect(TransicionesSolicitud::permitida(EstadoSolicitud::EnEjecucion, EstadoSolicitud::Cancelada))->toBeFalse()
-        ->and(TransicionesSolicitud::destinosDesde(EstadoSolicitud::EnEjecucion))->toBe([EstadoSolicitud::Finalizada])
+test('desde en_ejecucion solo se finaliza o se rescinde, y la cancelación común no la admite', function () {
+    expect(TransicionesSolicitud::permitida(EstadoSolicitud::EnEjecucion, EstadoSolicitud::Cancelada))->toBeTrue()
+        ->and(EstadoSolicitud::EnEjecucion->admiteCancelacion())->toBeFalse()
+        ->and(EstadoSolicitud::EnEjecucion->admiteRescision())->toBeTrue()
+        ->and(EstadoSolicitud::Adjudicada->admiteRescision())->toBeTrue()
+        ->and(EstadoSolicitud::Abierta->admiteRescision())->toBeFalse()
+        ->and(TransicionesSolicitud::destinosDesde(EstadoSolicitud::EnEjecucion))->toBe([EstadoSolicitud::Finalizada, EstadoSolicitud::Cancelada])
         ->and(TransicionesSolicitud::permitida(EstadoSolicitud::Finalizada, EstadoSolicitud::EnReclamo))->toBeTrue();
 });
 

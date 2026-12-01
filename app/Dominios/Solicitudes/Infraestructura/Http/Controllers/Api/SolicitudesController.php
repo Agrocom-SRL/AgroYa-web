@@ -8,15 +8,19 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CambiarPrecioRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RescindirSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,6 +53,9 @@ final class SolicitudesController
 {
     private const PERMISO = 'solicitudes.solicitud.gestionar';
 
+    /** El permiso del rol del token de proveedor: el otro lado del servicio que puede rescindir (ADR 0052). */
+    private const PERMISO_PROVEEDOR = 'negociacion.oferta.proveedor';
+
     public function __construct(
         private readonly CrearSolicitud $crear,
         private readonly ListarSolicitudesDelCliente $listar,
@@ -57,6 +64,8 @@ final class SolicitudesController
         private readonly PublicarSolicitud $publicar,
         private readonly CancelarSolicitud $cancelar,
         private readonly CambiarPrecioPropuesto $cambiarPrecio,
+        private readonly RescindirSolicitud $rescindir,
+        private readonly FinalizarPorCliente $finalizar,
         private readonly IdentidadOperarioToken $identidad,
     ) {}
 
@@ -336,6 +345,79 @@ final class SolicitudesController
         }
 
         return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
+    #[OA\Post(
+        path: '/api/solicitudes/{id}/rescindir',
+        operationId: 'rescindirSolicitud',
+        description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o piloto de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
+            .'Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.',
+        summary: 'Rescindir un servicio adjudicado o en ejecución',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(required: ['motivo'], properties: [new OA\Property(property: 'motivo', description: 'Obligatorio, de 10 a 500 caracteres una vez recortado.', type: 'string', minLength: 10, maxLength: 500, example: 'El dron quedó en reparación y no llegamos a la fecha acordada.')], type: 'object'),
+        ),
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Servicio rescindido: la solicitud queda `cancelada` con los campos de rescisión.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente ni de proveedor.'),
+            new OA\Response(response: 404, description: 'No existe o la cuenta no es parte del servicio: no se confirma que existe (invariante 5).'),
+            new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 422, description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function rescindir(RescindirSolicitudRequest $request, int $id): JsonResponse
+    {
+        abort_unless($this->identidad->tienePermiso($request, self::PERMISO) || $this->identidad->tienePermiso($request, self::PERMISO_PROVEEDOR), 403, __('aprobacion.errores.sin_permiso'));
+
+        try {
+            $solicitud = $this->rescindir->ejecutar($this->usuarioId(), $id, (string) $request->validated('motivo'));
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
+        } catch (SolicitudInvalida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+
+        return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
+    #[OA\Post(
+        path: '/api/solicitudes/{id}/finalizar',
+        operationId: 'finalizarSolicitud',
+        description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el piloto registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del piloto y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.',
+        summary: 'Finalizar el servicio (cliente)',
+        security: [['tokenDispositivo' => []]],
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Servicio finalizado, con `monto_final` congelado.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente.'),
+            new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
+            new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_finalizar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+        ],
+    )]
+    public function finalizar(Request $request, int $id): JsonResponse
+    {
+        $this->exigirPermiso($request);
+
+        try {
+            $solicitud = $this->finalizar->ejecutar($this->usuarioId(), $id);
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
+        } catch (SolicitudInvalida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+
+        return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
+    private function conflicto(EstadoNoPermiteAccion $excepcion): JsonResponse
+    {
+        return response()->json(['message' => $excepcion->getMessage(), 'codigo' => $excepcion->codigo], 409);
     }
 
     private function usuarioId(): int

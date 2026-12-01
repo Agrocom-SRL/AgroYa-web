@@ -24,7 +24,23 @@ final readonly class DatosServicio
         public ?string $precioHaAcordado,
         public ?string $hectareasEjecutadas,
         public ?string $finalizadaEn,
+        public ?string $rescindidaPor = null,
+        public ?string $rescindidaEn = null,
     ) {}
+
+    /**
+     * Desde cuándo corre el plazo para calificar, o `null` si el servicio aún no admite calificaciones:
+     * `finalizada_en` si terminó (`finalizada` o `calificada`) o `rescindida_en` si una de las partes lo
+     * rescindió (`cancelada` con rescisión, ADR 0052). Una cancelación común no se califica.
+     */
+    public function calificableDesde(): ?string
+    {
+        if (in_array($this->estado, ['finalizada', 'calificada'], true)) {
+            return $this->finalizadaEn;
+        }
+
+        return $this->estado === 'cancelada' && $this->rescindidaPor !== null ? $this->rescindidaEn : null;
+    }
 
     /** Importe sobre el que se calculan reembolsos: el monto final si ya existe y, si no, el estimado congelado. */
     public function montoDeReferencia(): string

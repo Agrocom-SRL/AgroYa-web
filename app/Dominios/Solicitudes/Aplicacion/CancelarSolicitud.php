@@ -55,6 +55,11 @@ final class CancelarSolicitud
 
         $estadoPrevio = $solicitud->estado;
 
+        // Un servicio en ejecución no se cancela con motivo: se rescinde (ADR 0052), con su penalización.
+        if ($estadoPrevio === EstadoSolicitud::EnEjecucion) {
+            throw TransicionSolicitudNoPermitida::entre($estadoPrevio, EstadoSolicitud::Cancelada);
+        }
+
         $cancelada = $this->estados->transicionar(
             $solicitud,
             EstadoSolicitud::Cancelada,

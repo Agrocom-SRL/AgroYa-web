@@ -67,6 +67,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $municipio
  * @property string|null $comunidad
  * @property ActorSolicitud|null $cancelada_por
+ * @property ActorSolicitud|null $rescindida_por `cliente` o `proveedor`: quién rescindió el servicio (ADR 0052)
+ * @property string|null $motivo_rescision
+ * @property Carbon|null $rescindida_en
  * @property-read Terreno $terreno
  * @property-read Cliente $cliente
  * @property-read ClienteContacto|null $contacto
@@ -122,6 +125,8 @@ class SolicitudServicio extends ModeloDominio
             'aporta_producto' => AportaProducto::class,
             'estado' => EstadoSolicitud::class,
             'cancelada_por' => ActorSolicitud::class,
+            'rescindida_por' => ActorSolicitud::class,
+            'rescindida_en' => 'datetime',
             'hectareas_solicitadas' => 'decimal:4',
             'tarifa_hectarea' => 'decimal:4',
             'monto_estimado' => 'decimal:2',

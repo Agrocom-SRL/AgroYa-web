@@ -344,12 +344,25 @@ final class SeguimientoController
     #[OA\Get(
         path: '/api/reputacion',
         operationId: 'verReputacion',
-        description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador.',
+        description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.',
         summary: 'Mi reputación',
         security: [['tokenDispositivo' => []]],
         tags: ['Seguimiento'],
         responses: [
-            new OA\Response(response: 200, description: 'La reputación.', content: new OA\JsonContent(required: ['reputacion'], properties: [new OA\Property(property: 'reputacion', type: 'object')], type: 'object')),
+            new OA\Response(response: 200, description: 'La reputación.', content: new OA\JsonContent(required: ['reputacion'], properties: [new OA\Property(
+                property: 'reputacion',
+                required: ['calificacion_promedio', 'calificaciones_conteo', 'tasa_cancelacion', 'adjudicadas', 'canceladas', 'alerta_cancelacion', 'rescisiones'],
+                properties: [
+                    new OA\Property(property: 'calificacion_promedio', description: 'Promedio ponderado; cada rescisión suma una calificación de 1 estrella.', type: 'string', example: '4.50'),
+                    new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 12),
+                    new OA\Property(property: 'tasa_cancelacion', type: 'string', example: '0.0500'),
+                    new OA\Property(property: 'adjudicadas', type: 'integer', example: 20),
+                    new OA\Property(property: 'canceladas', type: 'integer', example: 1),
+                    new OA\Property(property: 'alerta_cancelacion', type: 'boolean', example: false),
+                    new OA\Property(property: 'rescisiones', description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052).', type: 'integer', example: 0),
+                ],
+                type: 'object',
+            )], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de proveedor.'),
             new OA\Response(response: 404, description: 'La cuenta no pertenece a ningún proveedor.'),
@@ -372,6 +385,7 @@ final class SeguimientoController
             'adjudicadas' => $r['adjudicadas'],
             'canceladas' => $r['canceladas'],
             'alerta_cancelacion' => $r['alerta_cancelacion'],
+            'rescisiones' => $r['rescisiones'],
         ]]);
     }
 

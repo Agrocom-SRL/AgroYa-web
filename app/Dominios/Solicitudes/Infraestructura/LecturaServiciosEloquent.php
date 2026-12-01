@@ -31,6 +31,8 @@ final class LecturaServiciosEloquent implements LecturaServicios
             precioHaAcordado: $solicitud->precio_ha_acordado,
             hectareasEjecutadas: $solicitud->hectareas_ejecutadas,
             finalizadaEn: $solicitud->finalizada_en?->toIso8601String(),
+            rescindidaPor: $solicitud->rescindida_por?->value,
+            rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
         );
     }
 

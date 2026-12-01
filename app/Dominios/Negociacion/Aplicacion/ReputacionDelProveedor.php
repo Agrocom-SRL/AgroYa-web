@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Cancelacion;
@@ -16,22 +17,25 @@ use Illuminate\Support\Carbon;
  * Reputación del proveedor (`GET /reputacion`, `negociacion-contrato.md` §3.5): su
  * calificación y su tasa de cancelación (cancelaciones tras adjudicar sobre servicios
  * adjudicados, en los últimos 90 días). Sin sanciones ni tasa de aceptación: si una
- * cifra pasa el umbral, solo se alerta al panel y decide el administrador.
+ * cifra pasa el umbral, solo se alerta al panel y decide el administrador. Informa también
+ * sus rescisiones (ADR 0052): servicios adjudicados o en ejecución que rescindió, que ya
+ * cuentan como una calificación de 1 estrella en su promedio.
  */
 final class ReputacionDelProveedor
 {
     public function __construct(
         private readonly LecturaProveedores $proveedores,
         private readonly ParametrosDeNegociacion $parametros,
+        private readonly PenalizacionesPorRescision $penalizaciones,
     ) {}
 
-    /** @return array{proveedor: DatosProveedor, tasa_cancelacion: string, adjudicadas: int, canceladas: int, alerta_cancelacion: bool} */
+    /** @return array{proveedor: DatosProveedor, tasa_cancelacion: string, adjudicadas: int, canceladas: int, alerta_cancelacion: bool, rescisiones: int} */
     public function deLaCuenta(int $usuarioId): array
     {
         $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId)
             ?? throw NegociacionInvalida::ajeno('sin_proveedor');
 
-        return ['proveedor' => $proveedor, ...$this->tasa($proveedor->id)];
+        return ['proveedor' => $proveedor, ...$this->tasa($proveedor->id), 'rescisiones' => $this->penalizaciones->rescisionesDelProveedor($proveedor->id)];
     }
 
     /** @return array{tasa_cancelacion: string, adjudicadas: int, canceladas: int, alerta_cancelacion: bool} */
