@@ -4873,7 +4873,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Mis servicios (proveedor y piloto)'
-      description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada` o `cancelada` por rescisión (`rescindida_por` no nulo). Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.'
+      description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión (`rescindida_por` no nulo); así el piloto sigue viendo el servicio cuando el cliente ya lo calificó y puede calificar al cliente (`puede_calificar_cliente`). Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.'
       operationId: listarMisServicios
       responses:
         200:
@@ -7306,7 +7306,7 @@ components:
       type: object
     ServicioDelProveedor:
       title: 'Servicio del proveedor'
-      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).'
+      description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. `rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. `hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).'
       required:
         - id
         - uuid_cliente
@@ -7318,6 +7318,7 @@ components:
         - aporta_producto
         - urgente
         - terreno
+        - puede_calificar_cliente
         - updated_at
       properties:
         id:
@@ -7333,6 +7334,8 @@ components:
             - adjudicada
             - en_ejecucion
             - finalizada
+            - calificada
+            - en_reclamo
             - cancelada
         equipo_id:
           type: integer
@@ -7430,6 +7433,10 @@ components:
           type: string
           example: '9440.00'
           nullable: true
+        puede_calificar_cliente:
+          description: 'Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.'
+          type: boolean
+          example: false
         updated_at:
           type: string
           format: date-time

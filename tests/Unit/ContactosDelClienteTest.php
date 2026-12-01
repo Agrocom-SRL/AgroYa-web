@@ -44,6 +44,7 @@ function contactosEsquema(): void
         'agrega_ubicacion_a_sol_terrenos',
         'agrega_ubicacion_a_sol_solicitudes_servicio',
         'retira_zonas',
+        'create_cal_calificaciones_table',
     ]);
 }
 

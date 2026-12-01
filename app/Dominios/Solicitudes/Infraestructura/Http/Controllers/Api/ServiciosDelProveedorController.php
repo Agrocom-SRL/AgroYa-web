@@ -33,13 +33,13 @@ use OpenApi\Attributes as OA;
     schema: 'ServicioDelProveedor',
     title: 'Servicio del proveedor',
     description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. '
-        .'`rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`. '
+        .'`rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. '
         .'`hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).',
-    required: ['id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'producto_indicado', 'aporta_producto', 'urgente', 'terreno', 'updated_at'],
+    required: ['id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'producto_indicado', 'aporta_producto', 'urgente', 'terreno', 'puede_calificar_cliente', 'updated_at'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 31),
         new OA\Property(property: 'uuid_cliente', type: 'string', example: '9a1b7e3e-2f7a-4b3d-8c1e-6f2a1d9c4b0a'),
-        new OA\Property(property: 'estado', type: 'string', enum: ['adjudicada', 'en_ejecucion', 'finalizada', 'cancelada'], example: 'adjudicada'),
+        new OA\Property(property: 'estado', type: 'string', enum: ['adjudicada', 'en_ejecucion', 'finalizada', 'calificada', 'en_reclamo', 'cancelada'], example: 'adjudicada'),
         new OA\Property(property: 'equipo_id', type: 'integer', example: 7),
         new OA\Property(property: 'tipo_aplicacion', type: 'string', enum: ['herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro']),
         new OA\Property(property: 'hectareas_solicitadas', type: 'string', example: '80.0000'),
@@ -60,6 +60,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'motivo_rescision', type: 'string', nullable: true),
         new OA\Property(property: 'rescindida_en', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'monto_final', description: 'Hectáreas ejecutadas por el precio acordado, congelado al finalizar; es lo que el cliente paga fuera de la app.', type: 'string', nullable: true, example: '9440.00'),
+        new OA\Property(property: 'puede_calificar_cliente', description: 'Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.', type: 'boolean', example: false),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', example: '2026-12-01T12:00:00+00:00'),
     ],
     type: 'object',
@@ -77,7 +78,7 @@ final class ServiciosDelProveedorController
     #[OA\Get(
         path: '/api/proveedores/mi/servicios',
         operationId: 'listarMisServicios',
-        description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada` o `cancelada` por rescisión (`rescindida_por` no nulo). '
+        description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión (`rescindida_por` no nulo); así el piloto sigue viendo el servicio cuando el cliente ya lo calificó y puede calificar al cliente (`puede_calificar_cliente`). '
             .'Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. '
             .'Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.',
         summary: 'Mis servicios (proveedor y piloto)',

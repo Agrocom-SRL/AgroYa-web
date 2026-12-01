@@ -40,6 +40,7 @@ final readonly class ServicioDelProveedor
         public ?string $motivoRescision = null,
         public ?string $rescindidaEn = null,
         public ?string $montoFinal = null,
+        public bool $puedeCalificarCliente = false,
     ) {}
 
     /** @return array<string, mixed> */
@@ -69,6 +70,7 @@ final readonly class ServicioDelProveedor
             'motivo_rescision' => $this->motivoRescision,
             'rescindida_en' => $this->rescindidaEn,
             'monto_final' => $this->montoFinal,
+            'puede_calificar_cliente' => $this->puedeCalificarCliente,
             'updated_at' => $this->updatedAt,
         ];
     }

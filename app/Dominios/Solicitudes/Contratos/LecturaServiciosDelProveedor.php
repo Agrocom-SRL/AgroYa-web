@@ -9,8 +9,8 @@ namespace App\Dominios\Solicitudes\Contratos;
 interface LecturaServiciosDelProveedor
 {
     /**
-     * Los servicios que un proveedor lleva: las solicitudes `adjudicada`, `en_ejecucion` y `finalizada`,
-     * y las `cancelada` por rescisión, de alguno de `$equipoIds` o adjudicadas a `$proveedorId`.
+     * Los servicios que un proveedor lleva: las solicitudes `adjudicada`, `en_ejecucion`, `finalizada`,
+     * `calificada` y `en_reclamo`, y las `cancelada` por rescisión, de alguno de `$equipoIds` o adjudicadas a `$proveedorId`.
      * Los activos (`adjudicada`, `en_ejecucion`) van primero; dentro de cada grupo, el más reciente
      * primero. Sin proveedor ni equipos: ninguno.
      *

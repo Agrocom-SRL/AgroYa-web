@@ -356,7 +356,7 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `POST /solicitudes/{id}/ofertas` | Aceptación: primera oferta de una negociación (acepta el precio o contraoferta); queda en cola o llega a la bandeja del cliente |
 | `GET /ofertas`, `GET /ofertas/{id}` | Mis negociaciones, su estado (en cola, el cliente la está viendo, en conversación, cierres) y su historial |
 | `POST /ofertas/{id}/aceptar`, `/contraofertar`, `/rechazar`, `/retirar` | Respuesta del proveedor |
-| `GET /proveedores/mi/servicios` | Los servicios adjudicados a la cuenta (titular o piloto del equipo) en `adjudicada`, `en_ejecucion`, `finalizada` y `cancelada` por rescisión, con terreno y contacto del cliente; sin paginación (decenas por proveedor), activos primero y luego el más reciente (ADR 0052) |
+| `GET /proveedores/mi/servicios` | Los servicios adjudicados a la cuenta (titular o piloto del equipo) en `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión, con terreno, contacto del cliente y `puede_calificar_cliente`; sin paginación (decenas por proveedor), activos primero y luego el más reciente (ADR 0052) |
 | `GET/POST /solicitudes/{id}/mensajes` | Chat con el cliente adjudicado |
 | `POST /solicitudes/{id}/rescindir`, `POST /solicitudes/{id}/cancelar-proveedor` | Rescindir el servicio adjudicado; `cancelar-proveedor` solo responde 409 `usar_rescindir` |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
@@ -372,7 +372,7 @@ La API ya no tiene sincronización del lote (`POST /sync`, `GET /sync/catalogo`,
 
 | Método y ruta | Función |
 |---|---|
-| `GET /proveedores/mi/servicios` | `{"servicios": [...]}`: los servicios adjudicados al proveedor del que la cuenta es titular o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada` o `cancelada` con `rescindida_por`. Cada ítem trae el terreno, el precio acordado, `monto_final` y la persona de contacto del cliente (solo porque ya está adjudicado a esa cuenta), más `rescindida_por`, `motivo_rescision` y `rescindida_en`. Los activos van primero y luego el más reciente. Sin paginación: un proveedor lleva decenas de servicios, no miles, y la app los pide completos |
+| `GET /proveedores/mi/servicios` | `{"servicios": [...]}`: los servicios adjudicados al proveedor del que la cuenta es titular o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` con `rescindida_por`. Cada ítem trae el terreno, el precio acordado, `monto_final` y la persona de contacto del cliente (solo porque ya está adjudicado a esa cuenta), más `rescindida_por`, `motivo_rescision`, `rescindida_en` y `puede_calificar_cliente` (el proveedor aún no calificó al cliente y el plazo de 7 días sigue abierto). Los activos van primero y luego el más reciente. Sin paginación: un proveedor lleva decenas de servicios, no miles, y la app los pide completos |
 
 El resto de las acciones de la app del piloto son llamadas en línea: ofertar, rescindir, chatear, calificar al cliente.
 

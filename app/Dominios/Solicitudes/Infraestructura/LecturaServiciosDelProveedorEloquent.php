@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Calificaciones\Contratos\PlazoParaCalificarAlCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -13,6 +14,8 @@ use Illuminate\Support\Carbon;
 /** Implementación Eloquent de {@see LecturaServiciosDelProveedor}. */
 final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelProveedor
 {
+    public function __construct(private readonly PlazoParaCalificarAlCliente $plazo) {}
+
     public function delProveedor(?int $proveedorId, array $equipoIds): array
     {
         if ($proveedorId === null && $equipoIds === []) {
@@ -21,12 +24,12 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
 
         $activos = array_map(fn (EstadoSolicitud $estado): string => $estado->value, EstadoSolicitud::conEquipo());
 
-        return SolicitudServicio::query()
+        $solicitudes = SolicitudServicio::query()
             ->where(fn (Builder $alcance) => $alcance
                 ->when($proveedorId !== null, fn (Builder $consulta) => $consulta->where('proveedor_id', $proveedorId))
                 ->when($equipoIds !== [], fn (Builder $consulta) => $consulta->orWhereIn('equipo_id', $equipoIds)))
             ->where(fn (Builder $estado) => $estado
-                ->whereIn('estado', [...$activos, EstadoSolicitud::Finalizada->value])
+                ->whereIn('estado', [...$activos, EstadoSolicitud::Finalizada->value, EstadoSolicitud::Calificada->value, EstadoSolicitud::EnReclamo->value])
                 ->orWhere(fn (Builder $rescindida) => $rescindida
                     ->where('estado', EstadoSolicitud::Cancelada->value)
                     ->whereNotNull('rescindida_por')))
@@ -34,7 +37,13 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
             ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $activos)
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
-            ->get()
+            ->get();
+
+        // La misma regla que `EmitirCalificacion::exigirCalificable()`: el plazo corre desde `finalizada_en` (finalizada o
+        // calificada) o `rescindida_en` (rescisión); un servicio en reclamo no se califica.
+        $puedenCalificar = $this->plazo->puedenCalificar($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $this->calificableDesde($solicitud)])->all());
+
+        return $solicitudes
             ->map(fn (SolicitudServicio $solicitud): ServicioDelProveedor => new ServicioDelProveedor(
                 id: $solicitud->id,
                 uuidCliente: $solicitud->uuid_cliente,
@@ -69,8 +78,18 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 motivoRescision: $solicitud->motivo_rescision,
                 rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
                 montoFinal: $solicitud->monto_final,
+                puedeCalificarCliente: $puedenCalificar[$solicitud->id] ?? false,
             ))
             ->all();
+    }
+
+    private function calificableDesde(SolicitudServicio $solicitud): ?string
+    {
+        return match (true) {
+            in_array($solicitud->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $solicitud->finalizada_en?->toIso8601String(),
+            $solicitud->estado === EstadoSolicitud::Cancelada && $solicitud->rescindida_por !== null => $solicitud->rescindida_en?->toIso8601String(),
+            default => null,
+        };
     }
 
     /** @return array{nombre: string, telefono: string|null, cargo: string|null, empresa: string|null} */

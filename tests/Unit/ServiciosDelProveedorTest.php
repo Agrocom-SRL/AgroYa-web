@@ -18,9 +18,10 @@ use Tests\TestCase;
  * Lo que se garantiza:
  *
  *   1. Alcance: el titular ve lo adjudicado a su proveedor y el piloto lo de sus equipos; nunca lo de otros.
- *   2. Estados: `adjudicada`, `en_ejecucion`, `finalizada` y `cancelada` por rescisión; ninguno más.
+ *   2. Estados: `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión; ninguno más.
  *   3. Orden: los activos primero y, dentro de cada grupo, el más reciente primero.
  *   4. Forma: la del antiguo servicio asignado del pull de catálogo, más la rescisión y el monto final.
+ *   5. `puede_calificar_cliente`: verdadero hasta que el proveedor califica al cliente o vence el plazo de 7 días.
  */
 
 uses(TestCase::class);
@@ -47,6 +48,7 @@ function serviciosEsquema(): void
         'agrega_ubicacion_a_sol_solicitudes_servicio',
         'retira_zonas',
         'agrega_rescision_a_sol_solicitudes_servicio',
+        'create_cal_calificaciones_table',
     ];
 
     static $instancias = [];
@@ -128,6 +130,7 @@ function misServicios(?int $proveedorId = 3, array $equipos = [7]): array
 beforeEach(function () {
     serviciosEsquema();
     DB::table('sol_solicitudes_servicio')->delete();
+    DB::table('cal_calificaciones')->delete();
     DB::table('sol_terrenos')->delete();
     Carbon::setTestNow('2026-12-02 10:00:00');
 });
@@ -153,11 +156,13 @@ test('una cuenta sin proveedor ni equipo recibe la lista vacía', function () {
     expect(misServicios(null, []))->toBe([]);
 });
 
-test('incluye adjudicada, en ejecución, finalizada y cancelada por rescisión, y ningún otro estado', function () {
+test('incluye adjudicada, en ejecución, finalizada, calificada, en reclamo y cancelada por rescisión, y ningún otro estado', function () {
     $incluidos = [
         servicioSolicitud('adjudicada', 7),
         servicioSolicitud('en_ejecucion', 7),
         servicioSolicitud('finalizada', 7, extra: ['monto_final' => '9440.00', 'hectareas_ejecutadas' => '80.0000', 'porcentaje_avance' => '100.00']),
+        servicioSolicitud('calificada', 7, extra: ['monto_final' => '9440.00', 'finalizada_en' => now()]),
+        servicioSolicitud('en_reclamo', 7, extra: ['monto_final' => '9440.00', 'finalizada_en' => now()]),
         servicioSolicitud('cancelada', 7, extra: ['rescindida_por' => 'cliente', 'motivo_rescision' => 'No se presentó el equipo', 'rescindida_en' => now()]),
     ];
 
@@ -183,8 +188,8 @@ test('cada servicio trae la forma del servicio asignado del catálogo más la re
 
     $servicio = misServicios()[0];
 
-    expect($servicio)->toHaveKeys([...CLAVES_DEL_SERVICIO_ASIGNADO, 'rescindida_por', 'motivo_rescision', 'rescindida_en', 'monto_final'])
-        ->and(array_keys($servicio))->toHaveCount(count(CLAVES_DEL_SERVICIO_ASIGNADO) + 4)
+    expect($servicio)->toHaveKeys([...CLAVES_DEL_SERVICIO_ASIGNADO, 'rescindida_por', 'motivo_rescision', 'rescindida_en', 'monto_final', 'puede_calificar_cliente'])
+        ->and(array_keys($servicio))->toHaveCount(count(CLAVES_DEL_SERVICIO_ASIGNADO) + 5)
         ->and($servicio['estado'])->toBe('cancelada')
         ->and($servicio['equipo_id'])->toBe(7)
         ->and($servicio['hectareas_solicitadas'])->toBe('80.0000')
@@ -209,4 +214,53 @@ test('un servicio finalizado trae su monto final y uno vivo no trae rescisión',
         ->and($porEstado['finalizada']['rescindida_por'])->toBeNull()
         ->and($porEstado['adjudicada']['monto_final'])->toBeNull()
         ->and($porEstado['adjudicada']['rescindida_en'])->toBeNull();
+});
+
+/** La calificación del proveedor al cliente de la solicitud, como la deja `CalificarComoProveedor`. */
+function servicioCalificaAlCliente(int $solicitudId, string $autorRol = 'proveedor', string $sujeto = 'cliente'): void
+{
+    DB::table('cal_calificaciones')->insert([
+        'uuid_cliente' => (string) Str::uuid(), 'solicitud_id' => $solicitudId, 'proveedor_id' => 3, 'cliente_id' => 1,
+        'autor_usuario_id' => 9, 'autor_rol' => $autorRol, 'sujeto_tipo' => $sujeto, 'sujeto_id' => 1, 'estrellas' => 5,
+        'etiquetas' => '[]', 'estado' => 'visible', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+test('puede calificar al cliente mientras no lo calificó y el plazo de 7 días sigue abierto, aunque el cliente ya calificó', function () {
+    $finalizada = servicioSolicitud('finalizada', 7, extra: ['finalizada_en' => now()->subDays(2)]);
+    $calificadaPorElCliente = servicioSolicitud('calificada', 7, extra: ['finalizada_en' => now()->subDays(6)]);
+    $rescindida = servicioSolicitud('cancelada', 7, extra: ['rescindida_por' => 'cliente', 'motivo_rescision' => 'No se presentó el equipo', 'rescindida_en' => now()->subDay()]);
+
+    // La calificación del cliente al proveedor no cuenta: es de otro sentido.
+    servicioCalificaAlCliente($calificadaPorElCliente, 'cliente', 'proveedor');
+
+    $porId = array_column(misServicios(), null, 'id');
+
+    expect($porId[$finalizada]['puede_calificar_cliente'])->toBeTrue()
+        ->and($porId[$calificadaPorElCliente]['puede_calificar_cliente'])->toBeTrue()
+        ->and($porId[$rescindida]['puede_calificar_cliente'])->toBeTrue();
+});
+
+test('deja de poder calificar al cliente cuando ya lo calificó', function () {
+    $solicitud = servicioSolicitud('calificada', 7, extra: ['finalizada_en' => now()->subDay()]);
+
+    expect(misServicios()[0]['puede_calificar_cliente'])->toBeTrue();
+
+    servicioCalificaAlCliente($solicitud);
+
+    expect(misServicios()[0]['puede_calificar_cliente'])->toBeFalse();
+});
+
+test('deja de poder calificar al cliente pasados los 7 días y nunca en un servicio activo, en reclamo o sin fecha', function () {
+    $vencida = servicioSolicitud('finalizada', 7, extra: ['finalizada_en' => now()->subDays(8)]);
+    $rescindidaVencida = servicioSolicitud('cancelada', 7, extra: ['rescindida_por' => 'proveedor', 'motivo_rescision' => 'El dron quedó en mantenimiento', 'rescindida_en' => now()->subDays(9)]);
+    $activa = servicioSolicitud('adjudicada', 7);
+    $enReclamo = servicioSolicitud('en_reclamo', 7, extra: ['finalizada_en' => now()->subDay()]);
+
+    $porId = array_column(misServicios(), null, 'id');
+
+    expect($porId[$vencida]['puede_calificar_cliente'])->toBeFalse()
+        ->and($porId[$rescindidaVencida]['puede_calificar_cliente'])->toBeFalse()
+        ->and($porId[$activa]['puede_calificar_cliente'])->toBeFalse()
+        ->and($porId[$enReclamo]['puede_calificar_cliente'])->toBeFalse();
 });

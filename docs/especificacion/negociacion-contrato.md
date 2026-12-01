@@ -223,7 +223,7 @@ La API no recibe registros de ejecución del piloto: no hay `inicio`, `avance`, 
 
 - **Finalizar.** `POST /solicitudes/{id}/finalizar` (sin cuerpo) lo pide solo el cliente desde `adjudicada` o `en_ejecucion`. La solicitud pasa a `finalizada` con `hectareas_ejecutadas` igual a las solicitadas, `porcentaje_avance` en 100 y `monto_final` = hectáreas × `precio_ha_acordado` (decimal exacto), y se abre el plazo de calificación. Quien no es el cliente de la solicitud recibe 404; un proveedor, 403.
 - **Rescindir.** `POST /solicitudes/{id}/rescindir` con `motivo` lo pide el cliente o el proveedor adjudicado. La solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision` y `rescindida_en`, y quien rescinde recibe la penalización (`cal_penalizaciones`).
-- **Servicios del proveedor.** `GET /proveedores/mi/servicios` entrega a la app del piloto sus servicios en `adjudicada`, `en_ejecucion`, `finalizada` y `cancelada` por rescisión, con el contacto del cliente y el monto final. Reemplaza a `GET /sync/catalogo`.
+- **Servicios del proveedor.** `GET /proveedores/mi/servicios` entrega a la app del piloto sus servicios en `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión, con el contacto del cliente, el monto final y `puede_calificar_cliente`. Reemplaza a `GET /sync/catalogo`.
 
 ## 5. Mensajes
 
