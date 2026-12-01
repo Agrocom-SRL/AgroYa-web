@@ -49,6 +49,7 @@ return [
         'motivo_requerido' => 'Indica el motivo.',
         'filtro_desconocido' => 'Ese filtro de avisos no existe.',
         'filtro_invalido' => 'El valor de ese filtro de avisos no es válido.',
+        'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».',
         'estado_invalido' => 'La solicitud no está en un estado que permita esta acción.',
         'avance_requiere_uno' => 'Indica las hectáreas ejecutadas o el porcentaje, no los dos ni ninguno.',
         'avance_invalido' => 'El avance no puede ser negativo.',

@@ -6,6 +6,7 @@ use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -26,11 +27,17 @@ final class CancelarSolicitud
 
     /**
      * @throws SolicitudInvalida
+     * @throws EstadoNoPermiteAccion `usar_rescindir` si ya está adjudicada o en ejecución
      * @throws TransicionSolicitudNoPermitida
      */
     public function porCliente(int $usuarioId, int $solicitudId, string $motivo): SolicitudServicio
     {
         $solicitud = $this->solicitudes->ejecutar($usuarioId, $solicitudId);
+
+        // Después de adjudicar la única salida es rescindir, con su penalización (ADR 0052).
+        if ($solicitud->estado->admiteRescision()) {
+            throw EstadoNoPermiteAccion::usarRescindir();
+        }
 
         return $this->cancelar($solicitud, ActorSolicitud::Cliente, $usuarioId, $motivo)->load(['terreno', 'historial']);
     }
@@ -54,6 +61,11 @@ final class CancelarSolicitud
         }
 
         $estadoPrevio = $solicitud->estado;
+
+        // Un servicio en ejecución no se cancela con motivo: se rescinde (ADR 0052), con su penalización.
+        if ($estadoPrevio === EstadoSolicitud::EnEjecucion) {
+            throw TransicionSolicitudNoPermitida::entre($estadoPrevio, EstadoSolicitud::Cancelada);
+        }
 
         $cancelada = $this->estados->transicionar(
             $solicitud,

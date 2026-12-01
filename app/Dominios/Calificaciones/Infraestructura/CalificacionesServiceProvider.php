@@ -2,6 +2,9 @@
 
 namespace App\Dominios\Calificaciones\Infraestructura;
 
+use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
+use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
+use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,6 +17,14 @@ use Illuminate\Support\ServiceProvider;
  */
 final class CalificacionesServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
+        $this->app->tag(EliminacionDePenalizaciones::class, 'eliminacion.participantes');
+
+        $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
+    }
+
     public function boot(): void
     {
         View::addNamespace('calificaciones', app_path('Dominios/Calificaciones/Infraestructura/Http/Views'));

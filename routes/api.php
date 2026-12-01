@@ -377,6 +377,13 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/precio', [SolicitudesController::class, 'precio'])
         ->whereNumber('id')
         ->name('api.solicitudes.precio');
+    // ADR 0052: el cliente finaliza el servicio; cualquiera de las dos partes lo rescinde (con penalización).
+    Route::post('/solicitudes/{id}/finalizar', [SolicitudesController::class, 'finalizar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.finalizar');
+    Route::post('/solicitudes/{id}/rescindir', [SolicitudesController::class, 'rescindir'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescindir');
 
     // Calificaciones (ADR 0031 y 0039): el cliente califica al proveedor y al piloto
     // de un servicio completado; el proveedor califica al cliente en

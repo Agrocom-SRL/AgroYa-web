@@ -231,6 +231,7 @@ final class CalificacionesDelClienteController
                             properties: [
                                 new OA\Property(property: 'calificacion_promedio', type: 'string', example: '4.50'),
                                 new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 6),
+                                new OA\Property(property: 'rescisiones', description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052). Cada una cuenta como una calificación de 1 estrella en el promedio, el conteo y el reparto.', type: 'integer', example: 0),
                                 new OA\Property(
                                     property: 'por_estrellas',
                                     description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.',
@@ -280,6 +281,7 @@ final class CalificacionesDelClienteController
             'resumen' => [
                 'calificacion_promedio' => $datos['calificacion_promedio'],
                 'calificaciones_conteo' => $datos['calificaciones_conteo'],
+                'rescisiones' => $datos['rescisiones'],
                 'por_estrellas' => $porEstrellas,
             ],
         ]);

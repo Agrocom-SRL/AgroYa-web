@@ -40,6 +40,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Datos de empresa personales, contactos de referencia, documentos y fotos del dron, integrantes del equipo, terrenos sin servicio vigente | Se borran |
 | Mensajes que escribiste | Se borra el texto; los de la otra parte siguen en su historial hasta que vence la retención del servicio |
 | Calificaciones | Se conservan el puntaje y las etiquetas sin tu nombre; el comentario se borra |
+| Penalización por rescindir (ADR 0052) | Se conserva, porque cuenta en el promedio de quien rescindió; el motivo que escribiste se reemplaza por un texto neutro, también en la solicitud y en su historial |
 | Servicios, ofertas, precio acordado, avance, cierre y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones, el municipio y la comunidad |
 | Selfie y documento de identidad | Se conservan aislados y se destruyen: a los **90 días** si no tuviste antecedentes; a los **12 meses** si los tuviste |
 | Registro mínimo antifraude | Un código derivado de tu documento con una clave del servidor, el motivo y la fecha; sin imágenes ni nombre. Dura 12 meses sin antecedentes y 36 con ellos |

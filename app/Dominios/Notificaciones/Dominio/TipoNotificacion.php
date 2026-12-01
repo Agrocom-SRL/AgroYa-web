@@ -51,6 +51,7 @@ enum TipoNotificacion: string
     case SolicitudFinalizada = 'solicitud_finalizada';
     case MensajeNuevo = 'mensaje_nuevo';
     case PrecioFinalConfirmado = 'precio_final_confirmado';
+    case SolicitudRescindida = 'solicitud_rescindida';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -87,6 +88,7 @@ enum TipoNotificacion: string
             self::SolicitudFinalizada => 'task_alt',
             self::MensajeNuevo => 'chat',
             self::PrecioFinalConfirmado => 'price_check',
+            self::SolicitudRescindida => 'event_busy',
         };
     }
 

@@ -181,6 +181,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'solicitud_finalizada' => ['solicitud', 'monto'],
         'mensaje_nuevo' => ['solicitud'],
         'precio_final_confirmado' => ['solicitud', 'monto'],
+        'solicitud_rescindida' => ['solicitud', 'motivo'],
     ];
 
     foreach (TipoNotificacion::cases() as $tipo) {

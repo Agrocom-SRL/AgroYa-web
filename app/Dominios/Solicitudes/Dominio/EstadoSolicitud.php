@@ -48,10 +48,16 @@ enum EstadoSolicitud: string
         return [self::Adjudicada, self::EnEjecucion];
     }
 
-    /** Estados en que el cliente aún puede cancelar. */
+    /** Estados en que aún se cancela con motivo; un servicio en ejecución solo se cierra por rescisión (ADR 0052). */
     public function admiteCancelacion(): bool
     {
-        return TransicionesSolicitud::permitida($this, self::Cancelada);
+        return $this !== self::EnEjecucion && TransicionesSolicitud::permitida($this, self::Cancelada);
+    }
+
+    /** Estados en que cualquiera de las dos partes puede rescindir el servicio (ADR 0052). */
+    public function admiteRescision(): bool
+    {
+        return in_array($this, self::conEquipo(), true);
     }
 
     /** Tono del badge del panel (`atoms/badge`). */

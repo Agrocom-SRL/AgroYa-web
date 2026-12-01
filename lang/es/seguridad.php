@@ -800,6 +800,7 @@ return [
         'nombre_anonimo' => 'Cuenta eliminada',
         'terreno_anonimo' => 'Terreno eliminado',
         'mensaje_borrado' => '[mensaje eliminado]',
+        'motivo_borrado' => '[motivo eliminado]',
     ],
 
     // Tipo de cuenta (ADR 0046), tal como se le nombra a quien ingresó en la app equivocada.

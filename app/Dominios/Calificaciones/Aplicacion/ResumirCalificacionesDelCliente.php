@@ -8,13 +8,15 @@ use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
 use App\Dominios\Calificaciones\Dominio\PromedioDeCalificaciones;
 use App\Dominios\Calificaciones\Dominio\SujetoCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
+use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 
 /**
  * El resumen de las calificaciones que recibe el cliente de la cuenta
  * (`GET /api/clientes/mi/calificaciones`): promedio, conteo y reparto por
  * estrellas de las mismas calificaciones que entran a su promedio (las últimas
- * 100 que cuentan). Las reseñas una por una salen de `ListarResenasDelCliente`
+ * 100 que cuentan), más una estrella por cada rescisión del cliente (ADR 0052), que también
+ * informa aparte como `rescisiones`. Las reseñas una por una salen de `ListarResenasDelCliente`
  * (ADR 0051). Parte del cliente de la cuenta (invariante 5).
  */
 final class ResumirCalificacionesDelCliente
@@ -25,7 +27,7 @@ final class ResumirCalificacionesDelCliente
     ) {}
 
     /**
-     * @return array{calificacion_promedio: string, calificaciones_conteo: int, por_estrellas: array<int, int>}
+     * @return array{calificacion_promedio: string, calificaciones_conteo: int, por_estrellas: array<int, int>, rescisiones: int}
      *
      * @throws CalificacionInvalida `sinCliente` (404) si la cuenta no tiene ficha de cliente.
      */
@@ -46,6 +48,15 @@ final class ResumirCalificacionesDelCliente
             ->map(fn ($valor): int => (int) $valor)
             ->all();
 
+        $rescisiones = Penalizacion::query()
+            ->where('cliente_id', $clienteId)
+            ->where('parte', AutorCalificacion::Cliente->value)
+            ->orderByDesc('id')
+            ->limit($this->parametros->ventana())
+            ->count();
+
+        $estrellas = [...$estrellas, ...array_fill(0, $rescisiones, 1)];
+
         $porEstrellas = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
         foreach ($estrellas as $valor) {
             $porEstrellas[$valor]++;
@@ -55,6 +66,7 @@ final class ResumirCalificacionesDelCliente
             'calificacion_promedio' => PromedioDeCalificaciones::simple($estrellas),
             'calificaciones_conteo' => count($estrellas),
             'por_estrellas' => $porEstrellas,
+            'rescisiones' => $rescisiones,
         ];
     }
 }

@@ -77,6 +77,8 @@ function calMundo(): CalificacionesGuardadas
         'create_sol_solicitud_historial_table',
         'agrega_reputacion_a_sol_clientes',
         'create_cal_calificaciones_table',
+        'create_cal_penalizaciones_table',
+        'agrega_rescision_a_sol_solicitudes_servicio',
         'create_cal_moderaciones_table',
         'agrega_ubicacion_a_sol_terrenos',
         'agrega_ubicacion_a_sol_solicitudes_servicio',

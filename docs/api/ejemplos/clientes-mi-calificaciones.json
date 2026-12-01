@@ -22,7 +22,7 @@
                         "claridad_pedido"
                     ],
                     "comentario": "Acceso sin problemas y pedido claro.",
-                    "creada_en": "2026-11-30T20:39:45+00:00"
+                    "creada_en": "2026-12-01T13:31:25+00:00"
                 }
             ],
             "pagina": 1,
@@ -31,6 +31,7 @@
             "resumen": {
                 "calificacion_promedio": "5.00",
                 "calificaciones_conteo": 1,
+                "rescisiones": 0,
                 "por_estrellas": [
                     {
                         "estrellas": 5,

@@ -755,24 +755,20 @@ test('el chat pasa a solo lectura al cerrarse el plazo de calificación', functi
     expect(app(Mensajeria::class)->listar(NEG_CLIENTE, $solicitud, null, 50)['solo_lectura'])->toBeFalse();
 });
 
-test('el proveedor adjudicado devuelve la solicitud con motivo y no vuelve a ofertar; el cliente cancela y queda registrado', function () {
+test('el proveedor adjudicado ya no devuelve la solicitud: la única salida es rescindir', function () {
     negMundo();
     [$solicitud, $oferta] = negAdjudicada();
 
     expect(negCodigo(fn () => app(CancelarComoProveedor::class)->ejecutar(NEG_TITULAR_7, $solicitud, '  ')))->toBe('motivo_requerido:422')
-        ->and(negCodigo(fn () => app(CancelarComoProveedor::class)->ejecutar(NEG_TITULAR_8, $solicitud, 'No me toca')))->toBe('solicitud_ajena:404');
+        ->and(negCodigo(fn () => app(CancelarComoProveedor::class)->ejecutar(NEG_TITULAR_8, $solicitud, 'No me toca')))->toBe('solicitud_ajena:404')
+        ->and(negCodigo(fn () => app(CancelarComoProveedor::class)->ejecutar(NEG_TITULAR_7, $solicitud, 'El dron quedó en mantenimiento')))->toBe('usar_rescindir:409');
 
-    app(CancelarComoProveedor::class)->ejecutar(NEG_TITULAR_7, $solicitud, 'El dron quedó en mantenimiento');
-    $fila = DB::table('sol_solicitudes_servicio')->find($solicitud);
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => 'en_ejecucion']);
 
-    expect($fila->estado)->toBe('abierta')->and($fila->proveedor_id)->toBeNull()->and($fila->precio_ha_acordado)->toBeNull()
-        ->and($oferta->refresh()->estado->value)->toBe('cerrada')
-        ->and(DB::table('neg_cancelaciones')->where('solicitud_id', $solicitud)->value('parte'))->toBe('proveedor')
-        ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('negociacion_cerrada:409');
-
-    $otra = negOfertar(NEG_TITULAR_8, $solicitud);
-    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $otra->id);
-    expect(negEstado($solicitud))->toBe('adjudicada');
+    expect(negCodigo(fn () => app(CancelarComoProveedor::class)->ejecutar(NEG_TITULAR_7, $solicitud, 'El dron quedó en mantenimiento')))->toBe('usar_rescindir:409')
+        ->and(negEstado($solicitud))->toBe('en_ejecucion')
+        ->and($oferta->refresh()->estado->value)->toBe('aceptada')
+        ->and(DB::table('neg_cancelaciones')->where('solicitud_id', $solicitud)->count())->toBe(0);
 });
 
 test('las preferencias activan, filtran por hectáreas y apagan los avisos de nuevas solicitudes', function () {

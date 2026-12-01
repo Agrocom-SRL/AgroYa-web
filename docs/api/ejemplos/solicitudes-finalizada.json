@@ -19,8 +19,8 @@
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-20",
-                "ventana_hasta": "2026-12-26",
+                "ventana_desde": "2026-12-21",
+                "ventana_hasta": "2026-12-27",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -43,9 +43,12 @@
                 "estado": "finalizada",
                 "oferta_adjudicada_id": 18,
                 "proveedor_id": 2,
-                "publicada_en": "2026-11-30T20:46:00+00:00",
+                "publicada_en": "2026-12-01T13:31:40+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
+                "rescindida_por": null,
+                "motivo_rescision": null,
+                "rescindida_en": null,
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
@@ -77,9 +80,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796072463&signature=d5b7213935021ee2a7d6bf47a61d44b0622d10bb84e7258ea0d58f90494b9ae4",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796072463&variante=miniatura&signature=9a46c7a19fba23b064b2952461a0dc6df4d69cf7134d28234a8b3dc3b152a127",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796072463&variante=media&signature=492f5db82a48f547f48baeb5a99055aaff326c39a3bb4af30db18e68e7eb0086"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796132804&signature=848387efae18c3d4f4ce32b975a06701b7af184f61b099967f48f1c9df6212a0",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796132804&variante=miniatura&signature=bee1d890164eb4c40bd96c18e9d74d9784416137fa903d9cb205ac2a03c9f533",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796132804&variante=media&signature=a69b9592bcb7ca303aaae54bd22fa3d9c3d8d066c9b259d46cc3be7516c3c96e"
                         }
                     ]
                 },
@@ -89,42 +92,42 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:00+00:00"
+                        "creado_en": "2026-12-01T13:31:40+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:01+00:00"
+                        "creado_en": "2026-12-01T13:31:40+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:03+00:00"
+                        "creado_en": "2026-12-01T13:31:43+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:03+00:00"
+                        "creado_en": "2026-12-01T13:31:43+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "en_ejecucion",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:03+00:00"
+                        "creado_en": "2026-12-01T13:31:43+00:00"
                     },
                     {
                         "estado_anterior": "en_ejecucion",
                         "estado_nuevo": "finalizada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:03+00:00"
+                        "creado_en": "2026-12-01T13:31:44+00:00"
                     }
                 ]
             }

@@ -198,6 +198,10 @@ paths:
                       calificaciones_conteo:
                         type: integer
                         example: 6
+                      rescisiones:
+                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052). Cada una cuenta como una calificación de 1 estrella en el promedio, el conteo y el reparto.'
+                        type: integer
+                        example: 0
                       por_estrellas:
                         description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.'
                         type: array
@@ -2834,7 +2838,7 @@ paths:
       tags:
         - Seguimiento
       summary: 'Cancelar un servicio adjudicado (proveedor)'
-      description: 'El proveedor adjudicado devuelve la solicitud al mercado (vuelve a `abierta`) con motivo obligatorio. Libera al proveedor y al equipo, queda registrado en su tasa de cancelación y no puede volver a ofertar en esa solicitud. Sin penalidad en dinero.'
+      description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.'
       operationId: cancelarComoProveedor
       parameters:
         -
@@ -2856,8 +2860,6 @@ paths:
                   example: 'El dron quedó en mantenimiento.'
               type: object
       responses:
-        204:
-          description: 'Solicitud devuelta al mercado.'
         401:
           description: 'Token ausente o revocado.'
         403:
@@ -2865,7 +2867,7 @@ paths:
         404:
           description: 'La solicitud no es del proveedor de la cuenta.'
         409:
-          description: 'La solicitud ya no está `adjudicada`.'
+          description: 'La solicitud está adjudicada o en ejecución (`usar_rescindir`: se rescinde) o ya no está en un estado que lo admita (`estado_invalido`).'
           content:
             application/json:
               schema:
@@ -2884,7 +2886,7 @@ paths:
       tags:
         - Seguimiento
       summary: 'Mi reputación'
-      description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador.'
+      description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
       operationId: verReputacion
       responses:
         200:
@@ -2896,6 +2898,38 @@ paths:
                   - reputacion
                 properties:
                   reputacion:
+                    required:
+                      - calificacion_promedio
+                      - calificaciones_conteo
+                      - tasa_cancelacion
+                      - adjudicadas
+                      - canceladas
+                      - alerta_cancelacion
+                      - rescisiones
+                    properties:
+                      calificacion_promedio:
+                        description: 'Promedio ponderado; cada rescisión suma una calificación de 1 estrella.'
+                        type: string
+                        example: '4.50'
+                      calificaciones_conteo:
+                        type: integer
+                        example: 12
+                      tasa_cancelacion:
+                        type: string
+                        example: '0.0500'
+                      adjudicadas:
+                        type: integer
+                        example: 20
+                      canceladas:
+                        type: integer
+                        example: 1
+                      alerta_cancelacion:
+                        type: boolean
+                        example: false
+                      rescisiones:
+                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052).'
+                        type: integer
+                        example: 0
                     type: object
                 type: object
         401:
@@ -6082,7 +6116,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Cancelar una solicitud'
-      description: 'Cancela una solicitud propia con motivo. Es gratuita y sin penalidad en dinero; si ya estaba adjudicada, queda registrada en la tasa de cancelación del cliente y el proveedor queda libre. Una solicitud en ejecución o finalizada no se cancela por este camino: si hay desacuerdo, se abre un reclamo.'
+      description: 'Cancela una solicitud propia con motivo, solo antes de adjudicar (`borrador`, `abierta` o `con_ofertas`). Es gratuita y sin penalidad. Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.'
       operationId: cancelarSolicitud
       parameters:
         -
@@ -6121,6 +6155,12 @@ paths:
           description: 'El rol del token no es de cliente.'
         404:
           description: 'No existe o es de otro cliente.'
+        409:
+          description: 'La solicitud ya está adjudicada o en ejecución (`codigo`: `usar_rescindir`): se rescinde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
         422:
           description: 'Falta el motivo o la solicitud ya no admite cancelación.'
           content:
@@ -6184,6 +6224,109 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescindir':
+    post:
+      tags:
+        - Solicitudes
+      summary: 'Rescindir un servicio adjudicado o en ejecución'
+      description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o piloto de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.'
+      operationId: rescindirSolicitud
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+              properties:
+                motivo:
+                  description: 'Obligatorio, de 10 a 500 caracteres una vez recortado.'
+                  type: string
+                  example: 'El dron quedó en reparación y no llegamos a la fecha acordada.'
+                  maxLength: 500
+                  minLength: 10
+              type: object
+      responses:
+        200:
+          description: 'Servicio rescindido: la solicitud queda `cancelada` con los campos de rescisión.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del servicio: no se confirma que existe (invariante 5).'
+        409:
+          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/finalizar':
+    post:
+      tags:
+        - Solicitudes
+      summary: 'Finalizar el servicio (cliente)'
+      description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el piloto registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del piloto y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.'
+      operationId: finalizarSolicitud
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Servicio finalizado, con `monto_final` congelado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente.'
+        404:
+          description: 'No existe o es de otro cliente.'
+        409:
+          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_finalizar`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
       security:
         -
           tokenDispositivo: []
@@ -8978,6 +9121,22 @@ components:
             - proveedor
             - administrador
             - sistema
+        rescindida_por:
+          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización.'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+        motivo_rescision:
+          description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.'
+          type: string
+          nullable: true
+        rescindida_en:
+          description: 'Cuándo se rescindió; desde ahí corre el plazo de calificación. Nulo si no se rescindió.'
+          type: string
+          format: date-time
+          nullable: true
         departamento_codigo:
           description: 'Ubicación congelada al publicar: código INE del departamento. Nulo en `borrador`.'
           type: string

@@ -22,6 +22,8 @@ dataset('rutas del cliente', [
     ['GET', '/api/solicitudes/1/estimacion'],
     ['POST', '/api/solicitudes/1/publicar'],
     ['POST', '/api/solicitudes/1/cancelar'],
+    ['POST', '/api/solicitudes/1/rescindir'],
+    ['POST', '/api/solicitudes/1/finalizar'],
 ]);
 
 it('rechaza sin token las rutas del cliente', function (string $metodo, string $ruta) {

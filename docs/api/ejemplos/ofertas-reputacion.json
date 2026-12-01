@@ -15,7 +15,8 @@
                 "tasa_cancelacion": "0.3333",
                 "adjudicadas": 3,
                 "canceladas": 1,
-                "alerta_cancelacion": true
+                "alerta_cancelacion": true,
+                "rescisiones": 0
             }
         }
     }

@@ -12,7 +12,9 @@ use App\Dominios\Solicitudes\Contratos\SolicitudNoNegociable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El proveedor adjudicado devuelve la solicitud al mercado (`POST
+ * Ya no hay salida del proveedor adjudicado por aquí: con la solicitud `adjudicada` o `en_ejecucion` responde 409
+ * `usar_rescindir` y se usa `POST /solicitudes/{id}/rescindir` (ADR 0052). El resto del flujo que sigue lo conserva
+ * el código por si el contrato vuelve a admitirlo (`POST
  * /solicitudes/{id}/cancelar-proveedor`, `negociacion-contrato.md` §1): motivo
  * obligatorio, libera proveedor y equipo, queda en `neg_cancelaciones` (alimenta la
  * tasa de cancelación) y ya no puede volver a ofertar en esa solicitud. Las demás ofertas
@@ -37,6 +39,11 @@ final class CancelarComoProveedor
 
         DB::transaction(function () use ($usuarioId, $solicitudId, $motivo): void {
             $solicitud = $this->participantes->delEquipo($usuarioId, $solicitudId, true, true);
+
+            // Después de adjudicar la única salida es rescindir, con su penalización (ADR 0052).
+            if (in_array($solicitud->estado, ['adjudicada', 'en_ejecucion'], true)) {
+                throw NegociacionInvalida::conflicto('usar_rescindir');
+            }
 
             if ($solicitud->estado !== 'adjudicada') {
                 throw NegociacionInvalida::conflicto('estado_invalido');

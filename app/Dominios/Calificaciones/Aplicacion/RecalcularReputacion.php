@@ -8,6 +8,7 @@ use App\Dominios\Calificaciones\Dominio\EstadoCalificacion;
 use App\Dominios\Calificaciones\Dominio\PromedioDeCalificaciones;
 use App\Dominios\Calificaciones\Dominio\SujetoCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
+use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,11 @@ use Illuminate\Support\Facades\DB;
  * piloto). Cliente: el promedio de las últimas 100 calificaciones visibles que
  * le dieron los proveedores. Una calificación `oculta` no cuenta; una reportada
  * (`en_moderacion`) sí, hasta que un administrador decide.
+ *
+ * Una rescisión (ADR 0052) suma una calificación de 1 estrella al promedio de quien
+ * rescindió: al proveedor, con el peso del proveedor y su servicio en el conteo; al
+ * cliente, como una estrella más de las que le dieron los proveedores. Las
+ * penalizaciones se acotan a la misma ventana de 100 que las calificaciones.
  */
 final class RecalcularReputacion
 {
@@ -59,8 +65,21 @@ final class RecalcularReputacion
                 ->map(fn (Calificacion $c): array => ['sujeto' => $c->sujeto_tipo->value, 'estrellas' => $c->estrellas])
                 ->all();
 
+        $penalizadas = Penalizacion::query()
+            ->where('proveedor_id', $proveedorId)
+            ->where('parte', AutorCalificacion::Proveedor->value)
+            ->orderByDesc('id')
+            ->limit($this->parametros->ventana())
+            ->pluck('solicitud_id')
+            ->map(fn ($valor): int => (int) $valor)
+            ->all();
+
+        foreach ($penalizadas as $_) {
+            $calificaciones[] = ['sujeto' => SujetoCalificacion::Proveedor->value, 'estrellas' => 1];
+        }
+
         $promedio = PromedioDeCalificaciones::ponderado($calificaciones, $this->parametros->pesos());
-        $conteo = count($solicitudes);
+        $conteo = count(array_unique([...array_map(fn ($valor): int => (int) $valor, $solicitudes), ...$penalizadas]));
 
         DB::transaction(function () use ($proveedorId, $promedio, $conteo): void {
             $this->proveedores->actualizar($proveedorId, $promedio, $conteo);
@@ -86,6 +105,15 @@ final class RecalcularReputacion
             ->pluck('estrellas')
             ->map(fn ($valor): int => (int) $valor)
             ->all();
+
+        $penalizaciones = Penalizacion::query()
+            ->where('cliente_id', $clienteId)
+            ->where('parte', AutorCalificacion::Cliente->value)
+            ->orderByDesc('id')
+            ->limit($this->parametros->ventana())
+            ->count();
+
+        $estrellas = [...$estrellas, ...array_fill(0, $penalizaciones, 1)];
 
         $promedio = PromedioDeCalificaciones::simple($estrellas);
 

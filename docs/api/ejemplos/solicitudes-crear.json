@@ -13,8 +13,8 @@
             "hectareas_solicitadas": "100.0000",
             "producto_indicado": "Glifosato 480 SL, 2 L/ha",
             "aporta_producto": "cliente",
-            "ventana_desde": "2026-12-20",
-            "ventana_hasta": "2026-12-26",
+            "ventana_desde": "2026-12-21",
+            "ventana_hasta": "2026-12-27",
             "urgente": false,
             "tipo_insumo": "liquido",
             "productos": [
@@ -41,8 +41,8 @@
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-20",
-                "ventana_hasta": "2026-12-26",
+                "ventana_desde": "2026-12-21",
+                "ventana_hasta": "2026-12-27",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -68,6 +68,9 @@
                 "publicada_en": null,
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
+                "rescindida_por": null,
+                "motivo_rescision": null,
+                "rescindida_en": null,
                 "departamento_codigo": null,
                 "provincia_codigo": null,
                 "municipio": null,
@@ -102,7 +105,7 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-11-30T20:46:00+00:00"
+                        "creado_en": "2026-12-01T13:31:40+00:00"
                     }
                 ]
             }
