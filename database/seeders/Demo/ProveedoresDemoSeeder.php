@@ -3,6 +3,7 @@
 namespace Database\Seeders\Demo;
 
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Flota\Aplicacion\CrearEquipo;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
@@ -164,25 +165,53 @@ class ProveedoresDemoSeeder extends Seeder
 
     private function independienteAprobado(): void
     {
-        $proveedor = $this->registrarProveedor->ejecutar([
-            'tipo' => 'independiente', 'nombre' => 'Carlos Mamani Quispe', 'username' => 'carlos.mamani',
-            'email' => 'carlos@mamaniagro.example', 'password' => self::PASSWORD, 'telefono' => '+591 70012345',
+        $this->independienteConEquipo([
+            'nombre' => 'Carlos Mamani Quispe', 'username' => 'carlos.mamani',
+            'email' => 'carlos@mamaniagro.example', 'telefono' => '+591 70012345',
             'razon_social' => 'Mamani Agroservicios', 'documento_fiscal' => '4521897012',
             'licencia_numero' => 'RPA-2291', 'licencia_vence' => now()->addMonths(18)->toDateString(),
-            'categoria_habilitacion' => 'RPAS agrícola',
-        ]);
+        ], ['DJI', 'Agras T40', '1WNDH2K00A0417', '40.00', '11.00'], now()->subWeeks(3)->toDateString());
+    }
+
+    /**
+     * Un proveedor independiente aprobado, con su dron aprobado y su equipo vigente desde `$equipoDesde`.
+     * Lo usa también {@see HistorialAnualDemoSeeder} para los pilotos que trabajan desde hace un año.
+     *
+     * @param  array{nombre: string, username: string, email: ?string, telefono: string, razon_social: string, documento_fiscal: string, licencia_numero: string, licencia_vence: string}  $datos
+     * @param  array{0: string, 1: string, 2: string, 3: string, 4: string}  $dron  marca, modelo, serie, litros y ancho de pasada
+     */
+    public function independienteConEquipo(array $datos, array $dron, string $equipoDesde): Proveedor
+    {
+        $this->admin = (int) Auth::guard('interno')->id();
+
+        // Reanudable: si una siembra anterior se cortó a mitad del alta, completa lo que falta.
+        $usuarioId = DB::table('sec_user')->where('username', $datos['username'])->value('id');
+        $proveedor = $usuarioId === null
+            ? $this->registrarProveedor->ejecutar(['tipo' => 'independiente', 'password' => self::PASSWORD, 'categoria_habilitacion' => 'RPAS agrícola', ...$datos])
+            : Proveedor::query()->where('usuario_titular_id', $usuarioId)->firstOrFail();
 
         $piloto = $proveedor->pilotos()->firstOrFail();
-        $this->documentosYAprobacion(TipoSujeto::Proveedor, $proveedor->id);
-        $this->documentosYAprobacion(TipoSujeto::Piloto, $piloto->id);
 
-        $dron = $this->registrarDron->ejecutar($proveedor->usuario_titular_id, [
-            'marca' => 'DJI', 'modelo' => 'Agras T40', 'numero_serie' => '1WNDH2K00A0417',
-            'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00',
-        ]);
-        $this->documentosYAprobacion(TipoSujeto::Dron, $dron->id);
+        if ($proveedor->estado !== EstadoAprobacion::Aprobado) {
+            $this->documentosYAprobacion(TipoSujeto::Proveedor, $proveedor->id);
+        }
 
-        $this->crearEquipo->ejecutar($proveedor->usuario_titular_id, $piloto->id, $dron->id, now()->subWeeks(3)->toDateString());
+        if ($piloto->estado !== EstadoAprobacion::Aprobado) {
+            $this->documentosYAprobacion(TipoSujeto::Piloto, $piloto->id);
+        }
+
+        if (DronMarketplace::query()->where('dueno_proveedor_id', $proveedor->id)->doesntExist()) {
+            [$marca, $modelo, $serie, $litros, $ancho] = $dron;
+            $registrado = $this->registrarDron->ejecutar($proveedor->usuario_titular_id, [
+                'marca' => $marca, 'modelo' => $modelo, 'numero_serie' => $serie,
+                'capacidad_tanque_l' => $litros, 'ancho_pasada_m' => $ancho,
+            ]);
+            $this->documentosYAprobacion(TipoSujeto::Dron, $registrado->id);
+
+            $this->crearEquipo->ejecutar($proveedor->usuario_titular_id, $piloto->id, $registrado->id, $equipoDesde);
+        }
+
+        return $proveedor;
     }
 
     private function terceroAprobado(): void
@@ -273,18 +302,35 @@ class ProveedoresDemoSeeder extends Seeder
                 ['nombre' => 'Gonzalo Parada Egüez', 'telefono' => '+591 3 9452216', 'cargo' => 'Presidente'],
             ]],
         ] as [$tipo, $nombre, $username, $razonSocial, $documento, $telefono, $contactos]) {
-            if (Cliente::query()->where('razon_social', $razonSocial ?? $nombre)->exists()) {
-                continue;
-            }
-
-            $cliente = $this->registrarCliente->ejecutar([
-                'tipo' => $tipo, 'nombre' => $nombre, 'username' => $username, 'email' => null, 'password' => self::PASSWORD,
-                'razon_social' => $razonSocial, 'documento_fiscal' => $documento, 'telefono' => $telefono, 'contactos' => $contactos,
-            ]);
-
-            // Un cliente nace pendiente (ADR 0046): los de la demo ya están aprobados, para recorrer la negociación.
-            $this->cambiarEstadoDeCliente->ejecutar($cliente->id, AccionAprobacion::Aprobar, null, $this->admin);
+            $this->clienteAprobado($tipo, $nombre, $username, $razonSocial, $documento, $telefono, $contactos);
         }
+    }
+
+    /**
+     * Un cliente aprobado, listo para publicar. Idempotente por razón social (o nombre, si es persona).
+     * Lo usa también {@see HistorialAnualDemoSeeder} para los clientes que usan la app desde hace un año.
+     *
+     * @param  list<array<string, mixed>>  $contactos
+     */
+    public function clienteAprobado(string $tipo, string $nombre, string $username, ?string $razonSocial, ?string $documento, string $telefono, array $contactos = []): Cliente
+    {
+        $this->admin = (int) Auth::guard('interno')->id();
+
+        $existente = Cliente::query()->where('razon_social', $razonSocial ?? $nombre)->first();
+
+        if ($existente !== null) {
+            return $existente;
+        }
+
+        $cliente = $this->registrarCliente->ejecutar([
+            'tipo' => $tipo, 'nombre' => $nombre, 'username' => $username, 'email' => null, 'password' => self::PASSWORD,
+            'razon_social' => $razonSocial, 'documento_fiscal' => $documento, 'telefono' => $telefono, 'contactos' => $contactos,
+        ]);
+
+        // Un cliente nace pendiente (ADR 0046): los de la demo ya están aprobados, para recorrer la negociación.
+        $this->cambiarEstadoDeCliente->ejecutar($cliente->id, AccionAprobacion::Aprobar, null, $this->admin);
+
+        return $cliente;
     }
 
     /**

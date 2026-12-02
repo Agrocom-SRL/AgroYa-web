@@ -40,11 +40,13 @@ Contraseña de todos: `0000`. El login es por `username` y pide `uuid_dispositiv
 | Usuario | Rol | Qué muestra |
 |---|---|---|
 | `agro.sanrafael` | cliente | Una solicitud con cuatro ofertas y contraofertas en curso, una en ejecución con fotos y ubicación, una calificada, una rescindida por el proveedor y un borrador. |
-| `luis.antelo` | cliente | Solicitudes abiertas en la Chiquitania, una con una oferta rechazada, una adjudicada con chat, una finalizada sin calificar y una cancelada. |
+| `luis.antelo` | cliente | Un año de servicios con Carlos Mamani (ver «Un año de historial»), solicitudes abiertas en la Chiquitania, una con una oferta rechazada, una adjudicada con chat, una finalizada sin calificar, una cancelada y la negociación de hoy con Jorge Vaca. |
 | `coop.valle.grande` | cliente | Abiertas en valles y en la Chiquitania, una adjudicada con chat, una en ejecución, una en reclamo y una abierta sin trato desde hace nueve días. |
 | `rodrigo.suarez` | piloto (Agrocom) | El mapa de abiertas, su negociación por 100 ha y su servicio en ejecución. |
 | `valeria.montano` | piloto (Agrocom) | Un servicio ya calificado por el cliente. |
 | `carlos.mamani` | piloto y proveedor (independiente) | Ofertas vigentes, un servicio adjudicado y uno finalizado, calificaciones recibidas. |
+| `jorge.vaca`, `daniel.rojas` | pilotos y proveedores (independientes) | Trabajan desde hace un año: servicios calificados, regateos, ofertas rechazadas o retiradas y rescisiones. Jorge negocia hoy con Luis. |
+| `hacienda.chane`, `ana.roca`, `agricola.guarayos`, `pedro.justiniano` | clientes | Un año de solicitudes: las que pagan bien y se adjudican en horas, regateos, rescindidas y las que nadie respondió y el cliente canceló. |
 | `fumigaciones.oriente` | proveedor (tercero) | Su flota y sus negociaciones. |
 | `marcelo.terrazas`, `ivan.cuellar` | pilotos del tercero | Marcelo recibe avisos solo de la Chiquitania y los valles, desde 50 ha; Iván tiene documentos pendientes. |
 | `rosa.condori` | proveedor independiente **pendiente** | La app no le muestra solicitudes hasta que se apruebe. |
@@ -69,6 +71,26 @@ Cada solicitud nace con un `uuid_cliente` determinista, así que volver a sembra
 | `en_reclamo` | `coop.valle.grande`, Lote Este (Marcelo) | Un reclamo abierto con un mensaje de soporte. |
 | `cancelada` | `luis.antelo`, La Esperanza | Sin penalidad. |
 | `abierta`, sin trato | `coop.valle.grande`, Parcela Central | Lleva nueve días abierta, sin ofertas y sin fecha deseada: la solicitud no vence y sigue en el mercado hasta que se adjudique o el cliente la cancele. |
+
+### Un año de historial
+
+`HistorialAnualDemoSeeder` le da un pasado a la demo: tres solicitudes por mes durante once meses entre los clientes y los pilotos de la tabla, más la historia de `luis.antelo` con `carlos.mamani`. Todo pasa por los casos de uso, con el reloj simulado en el instante de cada paso.
+
+| Hace | `luis.antelo` y los pilotos |
+|---|---|
+| 11 meses | Primer servicio con Carlos: Carlos pide 125, Luis contraoferta 118 y Carlos acepta. Calificado 5 y 5. |
+| 10 meses | Carlos acepta el precio propuesto de entrada. |
+| 8 meses | Precio bajo: Jorge regatea tres rondas y Luis lo rechaza; Carlos ofrece 118 y gana. Calificado 4 por la lluvia. |
+| 7 meses | Carlos queda adjudicado y rescinde (penalización); Luis vuelve a publicar y lo toma Daniel. |
+| 6 meses | A 95 Bs/ha nadie oferta: Luis la cancela a las dos semanas. |
+| 5 meses | Paga bien: tres ofertas en tres horas y Luis elige a Carlos. |
+| 4 meses | El regateo más largo: cuatro ofertas hasta 119. |
+| 2 meses y medio | Carlos pierde contra Marcelo, que ofrece 114. Luis le pone 3 estrellas a Marcelo. |
+| 1 mes y medio | Carlos oferta y retira; se queda Jorge. |
+| 3 semanas | El último servicio juntos, calificado 5 y 5. |
+| Hoy | **El juego**: Luis publicó La Esperanza a 118 hace 8 horas; Jorge pidió 135, Luis contraofertó 122 y Jorge bajó a 129. Le toca a Luis. Carlos todavía no ofertó: puede entrar a competir desde la app. |
+
+Mientras siembra, el seeder amplía el plazo para calificar (lo mide la hora real y los servicios son de hace meses) y apaga la separación de funciones del alta de proveedores; los dos se restauran al terminar.
 
 Además: nueve terrenos con departamento, provincia y municipio (todos de Santa Cruz) y polígono, proveedores en cada estado de aprobación con sus documentos, drones y equipos, calificaciones y reputación, y avisos in-app para cada cuenta (nuevas solicitudes, ofertas, mensajes, avance). Cada piloto tiene su persona operativa vinculada (`usuario.persona_id` en `GET /api/auth/sesion`).
 
