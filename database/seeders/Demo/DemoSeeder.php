@@ -59,6 +59,9 @@ class DemoSeeder extends Seeder
         // Negociación completa para las apps (solicitudes en cada estado, ofertas, chat, fotos y
         // ubicación), con las marcas de hora relativas a ahora, y vigencias que se renuevan al re-sembrar.
         $this->call(NegociacionDemoSeeder::class);
+        // Un año de uso: clientes y pilotos con servicios terminados, calificados, rescindidos y
+        // solicitudes sin respuesta, más la negociación de hoy que Carlos encuentra abierta.
+        $this->call(HistorialAnualDemoSeeder::class);
         $this->call(RenovarVigenciaDemoSeeder::class);
     }
 }
