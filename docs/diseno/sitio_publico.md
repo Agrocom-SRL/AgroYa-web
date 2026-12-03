@@ -11,7 +11,19 @@ Inicio (`/`, para quien no tiene sesión en el panel), soporte (`/soporte`) y el
 
 ## Datos de la empresa
 
-Razón social, NIT, canales de soporte, dirección, ciudad, dominio y enlaces de las tiendas se cargan en Sistema › Datos de la empresa (`/panel/datos-empresa`, tabla `sec_datos_sitio`, fila única). Ver con `seguridad.datos_empresa.ver`; guardar con `seguridad.datos_empresa.editar`, reservado al administrador. El sitio y las páginas legales los leen por `DatosPublicosDeLaEmpresa` (caché sin vencimiento que se olvida al guardar); un dato vacío cae a su valor de entorno (`config/legal.php`, `config/sitio.php`) y, si tampoco hay, no se muestra.
+Cada dato que muestra el sitio vive en un solo lugar del panel, todo en Sistema › Organización (`/panel/organizacion`):
+
+| Dato | Pestaña | Tabla |
+|---|---|---|
+| Razón social y NIT | Facturación | `sec_datos_fiscales` (`razon_social_fiscal`, `nit`) |
+| Nombre, correo, teléfono y dirección | Organización | `sec_datos_empresa` (`nombre`, `email`, `telefono`, `direccion`) |
+| WhatsApp de soporte, ciudad, dominio público y las 4 fichas de tienda | Sitio público | `sec_datos_sitio` (fila única, todo opcional) |
+
+`sec_datos_sitio` guarda solo lo que no existe en otra tabla. No hay «correo de soporte» ni «teléfono de soporte» propios: el sitio usa el correo y el teléfono de la empresa, para no tener dos campos que digan casi lo mismo. Organización no tiene ciudad, por eso la ciudad está en «Sitio público». La pestaña «Sitio público» muestra, en solo lectura y con enlace a su pestaña, lo que el sitio toma de las otras dos.
+
+Se eligió una pestaña de Organización y no una página propia en el menú: los datos de la empresa ya viven ahí, con sus permisos (`seguridad.organizacion.ver` abre; `seguridad.organizacion.editar`, reservado al administrador, guarda las tres pestañas). No hay permiso ni ítem de menú nuevos.
+
+El sitio y las páginas legales los leen por `DatosPublicosDeLaEmpresa`, que junta las tres filas en una caché sin vencimiento. `GuardarDatosEmpresa`, `GuardarDatosFiscales` y `GuardarDatosSitio` la olvidan al guardar. Un dato vacío cae a su valor de entorno (`config/legal.php`, `config/sitio.php`) y, si tampoco hay, no se muestra. Si una tabla no existe todavía, el sitio usa los valores de entorno y no guarda nada en caché.
 
 ## Modelo 3D de Blender
 
