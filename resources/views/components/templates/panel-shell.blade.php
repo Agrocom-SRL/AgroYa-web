@@ -62,6 +62,8 @@
     <meta name="ag-preferencias-zona-horaria-url" content="{{ $zonaHorariaUrl ?? route('panel.preferencias.zona-horaria') }}">
     <title>{{ config('app.name', 'AgroYa') }}{{ $title ? ' — '.$title : '' }}</title>
 
+    <x-head-marca :titulo="$title" />
+
     {{-- Antes de `@vite`: fija `data-bs-theme` desde el navegador sin esperar
          al primer pintado (ver el componente). --}}
     <x-atoms.tema-inicial />

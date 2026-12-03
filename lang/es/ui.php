@@ -16,6 +16,11 @@ return [
         'alt' => 'AgroYa',
     ],
 
+    // Vista previa al compartir un enlace (Open Graph / Twitter).
+    'marca' => [
+        'descripcion' => 'AgroYa conecta a quien necesita fumigar con quien opera el dron: publica tu solicitud, negocia el precio por hectárea y elige.',
+    ],
+
     'input' => [
         'show_password' => 'Mostrar contraseña',
         'hide_password' => 'Ocultar contraseña',

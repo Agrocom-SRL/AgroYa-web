@@ -19,6 +19,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name', 'AgroYa') }} — {{ __('seguridad.restablecer.titulo') }}</title>
 
+    <x-head-marca />
+
     <x-atoms.tema-inicial />
 
     @vite('resources/css/app.css')

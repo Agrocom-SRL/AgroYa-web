@@ -16,6 +16,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name', 'AgroYa') }} — {{ __('seguridad.login.tab_ingreso') }}</title>
 
+    <x-head-marca />
+
     <x-atoms.tema-inicial />
 
     {{-- `transicion-vista.css`: mitad SALIENTE del salto login → selección de rol
