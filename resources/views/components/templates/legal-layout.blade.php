@@ -1,7 +1,7 @@
 {{--
     Template: legal-layout (documentos legales públicos: términos y privacidad)
-    Cáscara mínima y pública (sin sesión, sin menú): una cabecera con la marca, el cambio de tema y el regreso al
-    inicio, el contenido en una columna de lectura y un pie con el otro
+    Cáscara mínima y pública (sin sesión, sin menú): una cabecera con el logo horizontal, el regreso al inicio y el cambio de
+    tema (el logo vertical cierra el documento, ver `legal/documento`), el contenido en una columna de lectura y un pie con el otro
     documento legal. Es el hermano de `auth-layout` para texto largo: la
     pantalla dividida con foto de `auth-layout` no sirve para leer un
     documento.

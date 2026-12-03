@@ -154,6 +154,8 @@
                     @endforeach
                 </ul>
             </section>
+
+            <x-atoms.logo variante="vertical" size="md" class="ag-legal__marca" />
         </article>
 
         <x-slot:footer>

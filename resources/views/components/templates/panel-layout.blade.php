@@ -290,7 +290,10 @@
              fechas (badge de lectura, ver molecules/timezone-badge) junto a
              la versión. --}}
         <footer class="ag-panel__footer">
-            <span>{{ __('ui.footer.copyright', ['year' => date('Y')]) }}</span>
+            <span class="ag-panel__footer-marca">
+                <x-atoms.logo variante="simbolo" size="sm" alt="" aria-hidden="true" />
+                <span>{{ __('ui.footer.copyright', ['year' => date('Y')]) }}</span>
+            </span>
             <span class="ag-panel__footer-meta">
                 <x-molecules.timezone-badge :value="$zonaHoraria" />
                 @if ($version)

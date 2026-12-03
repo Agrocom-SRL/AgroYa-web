@@ -61,6 +61,12 @@
     padding: var(--ag-space-6) var(--ag-space-4) var(--ag-space-8);
 }
 
+.ag-legal__marca {
+    display: flex;
+    justify-content: center;
+    margin-top: var(--ag-space-8);
+}
+
 .ag-legal__titulo {
     margin: 0 0 var(--ag-space-3);
     font-family: var(--ag-font-family-display);

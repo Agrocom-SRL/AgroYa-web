@@ -248,9 +248,9 @@
 
 .ag-auth-layout__header {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
-    margin-bottom: var(--ag-space-6);
+    margin-bottom: var(--ag-space-4);
 }
 
 /* Extremo derecho del header (quinta vuelta): agrupa el theme-toggle con lo
@@ -262,16 +262,12 @@
     gap: var(--ag-space-3);
 }
 
-/* El logo del encabezado del panel solo se muestra cuando la foto (con el logo
-   vertical) está oculta: en mobile. */
-.ag-auth-layout__header-logo {
-    display: none;
-}
-
-@media (max-width: 767.98px) {
-    .ag-auth-layout__header-logo {
-        display: inline-flex;
-    }
+/* Logo horizontal centrado arriba de las pestañas (o del título) del formulario. */
+.ag-auth-layout__marca {
+    display: flex;
+    width: fit-content;
+    margin-inline: auto;
+    align-self: center;
 }
 
 .ag-auth-layout__content {

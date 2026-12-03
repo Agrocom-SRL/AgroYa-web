@@ -65,6 +65,30 @@
     color: var(--ag-color-text-muted);
 }
 
+/* Bloque izquierdo del pie: logo horizontal (tema auto) junto a la mención de la
+   empresa titular. */
+.ag-panel__footer-marca {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ag-space-3);
+    white-space: nowrap;
+}
+
+/* El pie es una franja chica: el símbolo va a la altura del texto, no al tamaño sm del átomo. */
+.ag-panel__footer-marca .ag-logo {
+    --ag-logo-height: 1.25rem;
+}
+
+/* En pantallas angostas el pie pasa a dos filas en vez de partir el texto. */
+@media (max-width: 575.98px) {
+    .ag-panel__footer {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: var(--ag-space-1) var(--ag-space-4);
+        padding-block: var(--ag-space-2);
+    }
+}
+
 /* Bloque derecho del pie: zona horaria (molecules/timezone-badge) + versión.
    Van juntos en un solo hijo para que el `justify-content: space-between`
    del pie siga siendo de dos bloques — con tres hijos sueltos, la zona
