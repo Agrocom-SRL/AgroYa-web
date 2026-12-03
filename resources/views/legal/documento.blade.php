@@ -87,7 +87,6 @@
         :pie-aria-label="__('legal.comun.pie_aria_label')"
     >
         <article class="ag-legal__documento">
-            <x-atoms.logo variante="vertical" size="md" class="ag-legal__marca" />
             <h1 class="ag-legal__titulo">{{ __("legal.{$documento}.titulo") }}</h1>
 
             <p class="ag-legal__meta" data-ag-legal-version>
@@ -155,6 +154,8 @@
                     @endforeach
                 </ul>
             </section>
+
+            <x-atoms.logo variante="vertical" size="md" class="ag-legal__marca" />
         </article>
 
         <x-slot:footer>

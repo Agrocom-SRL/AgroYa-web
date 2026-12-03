@@ -18,7 +18,7 @@
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     gap: var(--ag-space-4);
     min-height: var(--ag-size-topbar-height);
     padding: var(--ag-space-2) var(--ag-space-4);
@@ -64,7 +64,7 @@
 .ag-legal__marca {
     display: flex;
     justify-content: center;
-    margin-bottom: var(--ag-space-5);
+    margin-top: var(--ag-space-8);
 }
 
 .ag-legal__titulo {
