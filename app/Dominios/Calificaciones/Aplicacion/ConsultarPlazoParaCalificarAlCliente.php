@@ -27,7 +27,7 @@ final class ConsultarPlazoParaCalificarAlCliente implements PlazoParaCalificarAl
             ->pluck('solicitud_id')
             ->all();
 
-        $ahora = new DateTimeImmutable;
+        $ahora = now()->toDateTimeImmutable();
         $resultado = [];
 
         foreach ($calificableDesde as $solicitudId => $desde) {
