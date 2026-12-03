@@ -5,10 +5,10 @@
 # ubicaciones) para recorrer las apps (cliente y operador) en el
 # simulador o en un teléfono. Ver docs/gestion/demo-local.md.
 #
-#   bin/demo up      # postgres en docker + migra + siembra + sirve la API
+#   bin/demo up      # MariaDB en docker + migra + siembra + sirve la API
 #   bin/demo seed    # (re)siembra catálogo y demo; renueva el plazo de las ofertas abiertas
 #   bin/demo reset   # borra la base, migra y siembra de cero
-#   bin/demo down    # detiene la API y el postgres (conserva los datos)
+#   bin/demo down    # detiene la API y la MariaDB (conserva los datos)
 #   bin/demo down --borrar   # además elimina el contenedor y sus datos
 #   bin/demo estado  # qué está corriendo y a qué direcciones apuntar las apps
 #   bin/demo logs    # sigue el log de la API
@@ -16,9 +16,9 @@
 # Configuración por variables de entorno (todas opcionales):
 #   DEMO_PORT        puerto de la API                          (8000)
 #   DEMO_HOST        interfaz donde escucha la API             (0.0.0.0)
-#   DEMO_DB_PORT     puerto de postgres en el host             (el del contenedor si
+#   DEMO_DB_PORT     puerto de MariaDB en el host              (el del contenedor si
 #                    existe; si no, el primero libre desde 55440)
-#   DEMO_NOMBRE      nombre del contenedor de postgres         (agrocom-demo-pg)
+#   DEMO_NOMBRE      nombre del contenedor de MariaDB          (agrocom-demo-mariadb)
 #   DEMO_PHP         binario de PHP del host                   (php)
 #   DEMO_SCHEDULER   1 para correr también `schedule:work`; las ofertas y
 #                    solicitudes entonces vencen como en producción (0)
@@ -31,12 +31,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-NOMBRE="${DEMO_NOMBRE:-agrocom-demo-pg}"
+NOMBRE="${DEMO_NOMBRE:-agrocom-demo-mariadb}"
 PUERTO="${DEMO_PORT:-8000}"
 HOST="${DEMO_HOST:-0.0.0.0}"
 PHP="${DEMO_PHP:-php}"
 SCHEDULER="${DEMO_SCHEDULER:-0}"
-IMAGEN="postgres:16"
+# Imagen con la versión de producción (docker/mariadb/Dockerfile, ADR 0055).
+IMAGEN="agrocom-mariadb:local"
 DB_NOMBRE="agrocom"
 DB_USUARIO="agrocom"
 DB_CLAVE="agrocom"
@@ -59,7 +60,7 @@ existe_contenedor() { docker ps -a --format '{{.Names}}' | grep -qx "$NOMBRE"; }
 esta_corriendo() { docker ps --format '{{.Names}}' | grep -qx "$NOMBRE"; }
 
 puerto_de_contenedor() {
-    docker port "$NOMBRE" 5432/tcp 2>/dev/null | head -n1 | sed -E 's/.*:([0-9]+)$/\1/'
+    docker port "$NOMBRE" 3306/tcp 2>/dev/null | head -n1 | sed -E 's/.*:([0-9]+)$/\1/'
 }
 
 primer_puerto_libre() {
@@ -82,12 +83,12 @@ DB_PUERTO=""
 
 # Exporta el entorno que Laravel necesita; `.env` no interviene.
 exportar_entorno() {
-    [ -n "$DB_PUERTO" ] || falla "postgres no está levantado: corre 'bin/demo up'"
+    [ -n "$DB_PUERTO" ] || falla "la base no está levantada: corre 'bin/demo up'"
     export APP_ENV=local APP_DEBUG=true APP_NAME=Agrocom APP_KEY
     APP_KEY="$(app_key)"
     export APP_URL="http://localhost:${PUERTO}"
     export APP_LOCALE=es APP_FALLBACK_LOCALE=es
-    export DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT="$DB_PUERTO"
+    export DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_PORT="$DB_PUERTO"
     export DB_DATABASE="$DB_NOMBRE" DB_USERNAME="$DB_USUARIO" DB_PASSWORD="$DB_CLAVE"
     export SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync
     export MAIL_MAILER=log LOG_CHANNEL=single LOG_LEVEL=debug FILESYSTEM_DISK=local
@@ -96,7 +97,7 @@ exportar_entorno() {
 
 artisan() { "$PHP" artisan "$@"; }
 
-levantar_postgres() {
+levantar_base() {
     requiere docker
     docker info >/dev/null 2>&1 || falla "docker no está corriendo"
 
@@ -106,23 +107,25 @@ levantar_postgres() {
     else
         DB_PUERTO="${DEMO_DB_PORT:-$(primer_puerto_libre)}"
         puerto_ocupado "$DB_PUERTO" && falla "el puerto $DB_PUERTO ya está en uso (DEMO_DB_PORT)"
-        info "creando postgres en el puerto $DB_PUERTO ($NOMBRE)"
+        info "creando MariaDB en el puerto $DB_PUERTO ($NOMBRE)"
+        docker build -q -t "$IMAGEN" docker/mariadb >/dev/null
         docker run -d --name "$NOMBRE" \
-            -e POSTGRES_DB="$DB_NOMBRE" -e POSTGRES_USER="$DB_USUARIO" -e POSTGRES_PASSWORD="$DB_CLAVE" \
-            -p "${DB_PUERTO}:5432" -v "${NOMBRE}-datos:/var/lib/postgresql/data" "$IMAGEN" >/dev/null
+            -e MARIADB_DATABASE="$DB_NOMBRE" -e MARIADB_USER="$DB_USUARIO" -e MARIADB_PASSWORD="$DB_CLAVE" \
+            -e MARIADB_ROOT_PASSWORD="${DB_CLAVE}_root" \
+            -p "127.0.0.1:${DB_PUERTO}:3306" -v "${NOMBRE}-datos:/var/lib/mysql" "$IMAGEN" >/dev/null
     fi
 
-    info "esperando a postgres en el puerto $DB_PUERTO"
+    info "esperando a MariaDB en el puerto $DB_PUERTO"
     local i
     for i in $(seq 1 60); do
-        docker exec "$NOMBRE" pg_isready -U "$DB_USUARIO" -d "$DB_NOMBRE" >/dev/null 2>&1 && return 0
+        docker exec "$NOMBRE" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && return 0
         sleep 1
     done
-    falla "postgres no respondió a tiempo"
+    falla "MariaDB no respondió a tiempo"
 }
 
-# Detecta el postgres de una corrida anterior sin crearlo.
-detectar_postgres() {
+# Detecta la base de una corrida anterior sin crearla.
+detectar_base() {
     DB_PUERTO=""
     if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && esta_corriendo; then
         DB_PUERTO="$(puerto_de_contenedor)"
@@ -204,7 +207,7 @@ API de demo lista.
   Simulador de iOS / emulador de escritorio:  http://localhost:${PUERTO}
   Teléfono en la misma red:                   http://${ip:-<ip-de-tu-equipo>}:${PUERTO}
   Emulador de Android:                        http://10.0.2.2:${PUERTO}
-  Postgres:                                   127.0.0.1:${DB_PUERTO} (${DB_USUARIO}/${DB_CLAVE}, base ${DB_NOMBRE})
+  MariaDB:                                    127.0.0.1:${DB_PUERTO} (${DB_USUARIO}/${DB_CLAVE}, base ${DB_NOMBRE})
   Log:                                        ${LOG_API}
 
 Usuarios (contraseña 0000): ver docs/gestion/demo-local.md
@@ -222,7 +225,7 @@ case "$orden" in
     up)
         requiere "$PHP"; requiere curl; requiere lsof
         [ -d vendor ] || falla "faltan las dependencias: corre 'composer install'"
-        levantar_postgres
+        levantar_base
         # Migrar y sembrar son idempotentes: sobre una base ya sembrada solo
         # completan lo que falta y renuevan la vigencia de las ofertas.
         migrar
@@ -231,18 +234,17 @@ case "$orden" in
         resumen
         ;;
     seed)
-        detectar_postgres
+        detectar_base
         migrar
         sembrar
         ;;
     reset)
-        detectar_postgres
-        [ -n "$DB_PUERTO" ] || levantar_postgres
+        detectar_base
+        [ -n "$DB_PUERTO" ] || levantar_base
         exportar_entorno
         info "recreando la base desde cero"
-        # `migrate:fresh` solo borra el esquema público y las migraciones de retiro
-        # crean esquemas de respaldo: se elimina todo esquema de usuario y se recrea `public`.
-        docker exec "$NOMBRE" psql -U "$DB_USUARIO" -d "$DB_NOMBRE" -q -c "DO \$\$ DECLARE s text; BEGIN FOR s IN SELECT nspname FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema' LOOP EXECUTE format('DROP SCHEMA %I CASCADE', s); END LOOP; CREATE SCHEMA public; END \$\$" >/dev/null 2>&1
+        # Se recrea la base entera (vistas y triggers incluidos), como root del contenedor de la demo.
+        docker exec -e MYSQL_PWD="${DB_CLAVE}_root" "$NOMBRE" mariadb -uroot -e "DROP DATABASE IF EXISTS \`$DB_NOMBRE\`; CREATE DATABASE \`$DB_NOMBRE\`" >/dev/null 2>&1
         artisan migrate --force --no-interaction
         sembrar
         api_corriendo || levantar_api
@@ -262,8 +264,8 @@ case "$orden" in
         fi
         ;;
     estado)
-        detectar_postgres
-        if [ -n "$DB_PUERTO" ]; then echo "postgres: corriendo en el puerto $DB_PUERTO ($NOMBRE)"; else echo "postgres: detenido"; fi
+        detectar_base
+        if [ -n "$DB_PUERTO" ]; then echo "MariaDB: corriendo en el puerto $DB_PUERTO ($NOMBRE)"; else echo "MariaDB: detenida"; fi
         if api_corriendo; then echo "api:      corriendo en ${HOST}:${PUERTO} (pid $(cat "$PID_API"))"; else echo "api:      detenida"; fi
         ;;
     logs)
