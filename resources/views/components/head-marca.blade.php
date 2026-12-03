@@ -22,8 +22,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ asset('site.webmanifest') }}">
 <meta name="msapplication-TileImage" content="{{ asset('mstile-150x150.png') }}">
-<meta name="msapplication-TileColor" content="#1E7D32">
-<meta name="theme-color" content="#1E7D32">
+<meta name="msapplication-TileColor" content="{{ config('marca.color_tema') }}">
+<meta name="theme-color" content="{{ config('marca.color_tema') }}">
 <meta name="description" content="{{ __('ui.marca.descripcion') }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ __('ui.logo.alt') }}">
