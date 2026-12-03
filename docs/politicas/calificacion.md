@@ -4,10 +4,10 @@
 
 ## Quién califica a quién
 
-- El **cliente** califica al proveedor y al piloto al terminar un servicio `finalizada`, durante 7 días; al hacerlo, la solicitud pasa a `calificada`.
+- El **cliente** califica al proveedor y al operador al terminar un servicio `finalizada`, durante 7 días; al hacerlo, la solicitud pasa a `calificada`.
 - El **proveedor** califica al cliente al terminar el servicio, durante el mismo plazo de 7 días.
 - Un servicio **rescindido** (`cancelada` con rescisión) se califica en los dos sentidos durante los mismos 7 días, contados desde la rescisión; el proveedor no necesita que el cliente haya calificado primero. Una cancelación común no se califica.
-- El **cliente** ve cómo lo califican: su promedio, el conteo, cuántas calificaciones tiene de cada cantidad de estrellas y cada reseña que recibe, con su puntaje, sus etiquetas, su comentario, su fecha y el nombre visible de quien la escribió (el piloto o, si la escribió el titular, el proveedor). Ya conoce a esa parte: solo se califica un servicio adjudicado y completado.
+- El **cliente** ve cómo lo califican: su promedio, el conteo, cuántas calificaciones tiene de cada cantidad de estrellas y cada reseña que recibe, con su puntaje, sus etiquetas, su comentario, su fecha y el nombre visible de quien la escribió (el operador o, si la escribió el titular, el proveedor). Ya conoce a esa parte: solo se califica un servicio adjudicado y completado.
 - De quien escribió la reseña, el cliente ve solo el nombre: nunca su teléfono, su correo ni su documento.
 - El proveedor ve las calificaciones que recibe; el administrador modera.
 - Ninguna parte ve las calificaciones de otros clientes ni de otros proveedores, salvo el promedio, los servicios y la tasa de cancelación del proveedor en cada oferta.

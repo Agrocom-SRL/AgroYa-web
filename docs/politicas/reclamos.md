@@ -18,7 +18,7 @@ Cobertura incompleta, mala aplicación (franjas sin cubrir o doble pasada), dañ
 
 ## Evidencia
 
-La plataforma conserva los mensajes y las fotos del chat, la oferta aceptada y el cierre o la rescisión con su motivo, hasta 12 meses después de que cierra el plazo de reclamo (`seguimiento_y_privacidad.md`). Ya no hay fotos de avance, hectáreas que el piloto declare ni ubicación (ADR 0052): el cierre lo da el cliente y las hectáreas ejecutadas quedan iguales a las solicitadas, así que un desacuerdo sobre lo realmente cubierto se sustenta con el chat y lo que cada parte aporte. Una cuenta con un reclamo abierto no puede eliminarse hasta que se resuelva (`eliminacion_de_cuenta.md`). Quien abre el reclamo agrega sus pruebas.
+La plataforma conserva los mensajes y las fotos del chat, la oferta aceptada y el cierre o la rescisión con su motivo, hasta 12 meses después de que cierra el plazo de reclamo (`seguimiento_y_privacidad.md`). Ya no hay fotos de avance, hectáreas que el operador declare ni ubicación (ADR 0052): el cierre lo da el cliente y las hectáreas ejecutadas quedan iguales a las solicitadas, así que un desacuerdo sobre lo realmente cubierto se sustenta con el chat y lo que cada parte aporte. Una cuenta con un reclamo abierto no puede eliminarse hasta que se resuelva (`eliminacion_de_cuenta.md`). Quien abre el reclamo agrega sus pruebas.
 
 ## Proceso
 

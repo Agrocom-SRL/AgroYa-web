@@ -10,7 +10,7 @@ La confianza del marketplace se apoya en reputación. En la movilidad ambas part
 
 ## Decisión
 
-1. El **cliente** califica al proveedor, al piloto y al auxiliar (1 a 5 estrellas, etiquetas y comentario) solo cuando la solicitud está `finalizada`; al hacerlo pasa a `calificada`. Es un registro propio (`cal_calificaciones`) escrito por el cliente; el proveedor solo lo ve.
+1. El **cliente** califica al proveedor, al operador y al auxiliar (1 a 5 estrellas, etiquetas y comentario) solo cuando la solicitud está `finalizada`; al hacerlo pasa a `calificada`. Es un registro propio (`cal_calificaciones`) escrito por el cliente; el proveedor solo lo ve.
 2. El **proveedor** califica al cliente en un registro propio. El cliente la ve como reseña, con el nombre visible del autor y sin sus datos de contacto (ADR 0051); no se muestra a terceros.
 3. La calificación nunca se edita. El **administrador modera** (oculta con motivo y autor) las que incumplen la política: insultos, calificación por causas ajenas al proveedor (clima, demora del cliente), represalia.
 4. El promedio de un proveedor se calcula sobre sus últimas 100 calificaciones visibles, con un mínimo de 10 para activar umbrales. Bajo el umbral (por defecto 4.0) se emite una alerta al panel y un administrador decide, con aviso previo y vía de apelación; no hay restricción automática.

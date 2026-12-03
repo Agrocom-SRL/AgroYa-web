@@ -138,7 +138,7 @@ le inventa una.
    `danger-outline`**. Toda otra acción es un cambio de estado y lleva **el tono
    del estado al que lleva** (`<tono>-outline`), el mismo de su badge y de su
    modal — el mapa vive una sola vez en `TONO_POR_ESTADO`.
-   **Revisar** (colas de aprobación de proveedores, pilotos, auxiliares y
+   **Revisar** (colas de aprobación de proveedores, operadores, auxiliares y
    drones pendientes) no cambia ningún estado, así que no hereda tono: lleva
    `distintivo-1-outline` (violeta) con el ícono `fact_check`, para que no se
    confunda con Ver. Al usuario la baja lógica no le importa: la acción y el

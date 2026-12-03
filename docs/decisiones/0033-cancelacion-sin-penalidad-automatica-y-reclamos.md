@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El precio y las condiciones se acuerdan entre cliente y piloto, y el cobro ocurre fuera de la app. La plataforma no cobra, así que no puede aplicar penalidades en dinero; sí puede registrar quién cancela y dar un cauce a los desacuerdos.
+El precio y las condiciones se acuerdan entre cliente y operador, y el cobro ocurre fuera de la app. La plataforma no cobra, así que no puede aplicar penalidades en dinero; sí puede registrar quién cancela y dar un cauce a los desacuerdos.
 
 ## Decisión
 

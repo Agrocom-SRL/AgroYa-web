@@ -9,7 +9,7 @@ Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la a
 | Vía | Quién | Cómo se confirma |
 |---|---|---|
 | En la app (Perfil, Privacidad y datos, «Eliminar mi cuenta») | Quien puede entrar | La contraseña o un código de 6 dígitos que llega por WhatsApp, SMS o correo (el que la persona elija) |
-| Web `/eliminar-cuenta` | Quien no puede entrar a la app | Teléfono, usuario o correo y la app (cliente o piloto), más el código por el canal que elija; la respuesta es siempre la misma exista o no la cuenta |
+| Web `/eliminar-cuenta` | Quien no puede entrar a la app | Teléfono, usuario o correo y la app (cliente o operador), más el código por el canal que elija; la respuesta es siempre la misma exista o no la cuenta |
 | Oficina | Quien perdió el acceso a su correo | Un administrador compara la selfie y el documento y registra la solicitud con su nombre y motivo |
 
 Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de proveedor de la misma persona.
@@ -21,7 +21,7 @@ La app y la web explican el motivo y la salida:
 - Tienes un servicio adjudicado: finalízalo (el cliente) o rescíndelo primero.
 - Tienes un reclamo abierto: espera a que se resuelva.
 - Tienes una incidencia grave o de emergencia abierta.
-- Eres el encargado de una empresa con pilotos vinculados: libéralos o pide a un administrador el cambio de encargado.
+- Eres el encargado de una empresa con operadores vinculados: libéralos o pide a un administrador el cambio de encargado.
 - Tu app tiene registros del lote sin sincronizar: sincronízalos antes (la app lo exige).
 
 Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la eliminación espera a que se resuelva. Las cuentas que aún no fueron aprobadas se eliminan sin condiciones.

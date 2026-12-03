@@ -18,7 +18,7 @@ Leé primero:
 |---|---|
 | Reglas del marketplace: roles, solicitud, precio, calificaciones, backlog | `producto-marketplace` |
 | Negociación: precio por hectárea, ofertas, contraofertas, adjudicación y vigencias | `negociacion-ofertas` |
-| Operación de campo, banco de preguntas, economía del piloto | `negocio` |
+| Operación de campo, banco de preguntas, economía del operador | `negocio` |
 | Verificación de proveedores, abuso, privacidad, seguridad de API y apps | `confianza-seguridad` |
 | Dónde encaja el código, ADR | `arquitectura` |
 | Esquema nuevo | `modelo-datos` |

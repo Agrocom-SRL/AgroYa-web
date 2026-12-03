@@ -1,10 +1,10 @@
-# Política de verificación de proveedores, pilotos y drones
+# Política de verificación de proveedores, operadores y drones
 
 **Agrocom SRL · Vigente** · Decisión: ADR 0032, ADR 0042, ADR 0046, ADR 0047 · Especificación: `docs/especificacion/marketplace.md` §4.3, §5.2, §9.1
 
 ## Quién se verifica
 
-Hay dos apps y dos tipos de cuenta: **cliente** y **proveedor** (el piloto). Cada app admite solo su tipo; cada cuenta tiene su propio usuario y contraseña, su propia verificación y su propia aprobación. Quien es cliente y quiere ser proveedor se registra de nuevo en la app del piloto; no hay conversión de una cuenta en otra.
+Hay dos apps y dos tipos de cuenta: **cliente** y **proveedor** (el operador). Cada app admite solo su tipo; cada cuenta tiene su propio usuario y contraseña, su propia verificación y su propia aprobación. Quien es cliente y quiere ser proveedor se registra de nuevo en la app del operador; no hay conversión de una cuenta en otra.
 
 Cualquiera puede registrarse, entrar y ver las pantallas de su app. Pero **sin la cuenta aprobada** el cliente no publica solicitudes ni acepta o contraoferta ofertas, y el proveedor no ofrece, contraoferta ni acepta. El proveedor que aún no está aprobado no ve el mapa, ni lotes, clientes o ubicaciones: ve solo un número, «hay N solicitudes abiertas que no puedes ver hasta que te aprueben», que puede filtrar por departamento, para saber cuántos trabajos está perdiendo.
 
@@ -27,7 +27,7 @@ Quien se registró y dejó el registro a medias inicia sesión y `GET /api/prove
 3. `subir_fotos_dron`: tiene un dron, pero ninguno con las fotos obligatorias (frontal, lateral y placa de serie) subidas; una foto en revisión o aprobada cuenta, una rechazada no.
 4. `en_revision`: todo subido; espera a un administrador.
 
-Los pasos 2 y 3 los pide solo el titular que opera drones propios (proveedor independiente o tercero). El piloto de una empresa nunca los recibe, porque no registra un dron suyo, y Agrocom (proveedor propio) carga sus drones por la oficina. Los demás valores son `corregir` (rechazado), `suspendido`, `baja` y `listo` (aprobado). Los documentos del dron y del piloto los revisa el administrador; no son un paso de la app.
+Los pasos 2 y 3 los pide solo el titular que opera drones propios (proveedor independiente o tercero). El operador de una empresa nunca los recibe, porque no registra un dron suyo, y Agrocom (proveedor propio) carga sus drones por la oficina. Los demás valores son `corregir` (rechazado), `suspendido`, `baja` y `listo` (aprobado). Los documentos del dron y del operador los revisa el administrador; no son un paso de la app.
 
 ## Verificación de identidad (cliente y proveedor)
 
@@ -44,17 +44,17 @@ Los documentos que se piden son solo dos, y se suben como **fotos** (JPG, PNG o 
 
 | Documento | Código | Exigencia |
 |---|---|---|
-| Selfie del piloto (con la cámara de la app) | `selfie` | Obligatoria, para el proveedor y para cada piloto |
-| Cédula de identidad, anverso | `cedula_anverso` | Obligatoria, para el proveedor y para cada piloto |
-| Cédula de identidad, reverso | `cedula_reverso` | Obligatoria, para el proveedor y para cada piloto |
+| Selfie del operador (con la cámara de la app) | `selfie` | Obligatoria, para el proveedor y para cada operador |
+| Cédula de identidad, anverso | `cedula_anverso` | Obligatoria, para el proveedor y para cada operador |
+| Cédula de identidad, reverso | `cedula_reverso` | Obligatoria, para el proveedor y para cada operador |
 
 | Sujeto | Qué se pide |
 |---|---|
 | Proveedor | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias); documento fiscal si es empresa y domicilio de operación como datos del registro |
-| Piloto | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias) |
+| Operador | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias) |
 | Dron | Número de serie, marca y modelo y fotos del equipo (frontal, lateral y placa de serie como mínimo). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
 
-La identidad del titular y del piloto la cubre además la verificación de identidad (selfie y documento). El piloto registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un piloto y un dron con sus fotos obligatorias; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
+La identidad del titular y del operador la cubre además la verificación de identidad (selfie y documento). El operador registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un operador y un dron con sus fotos obligatorias; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
 
 Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, logo, NIT, razón social y nombre comercial.
 
@@ -62,26 +62,26 @@ Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, log
 
 1. El solicitante carga su verificación de identidad y las tres fotos de respaldo: selfie y cédula, anverso y reverso (ADR 0054). La cuenta queda `pendiente`.
 2. Un administrador revisa la verificación y cada documento y los aprueba o rechaza con motivo.
-3. Un cliente con su verificación aprobada pasa a `aprobado` y puede publicar y aceptar ofertas. Un proveedor con su verificación aprobada, al menos un piloto y un dron aprobados (el dron con sus fotos obligatorias aprobadas) pasa a `aprobado`, ve el mapa de solicitudes abiertas y puede ofertar. Mientras no está aprobado, el proveedor no ve el mapa de solicitudes abiertas.
+3. Un cliente con su verificación aprobada pasa a `aprobado` y puede publicar y aceptar ofertas. Un proveedor con su verificación aprobada, al menos un operador y un dron aprobados (el dron con sus fotos obligatorias aprobadas) pasa a `aprobado`, ve el mapa de solicitudes abiertas y puede ofertar. Mientras no está aprobado, el proveedor no ve el mapa de solicitudes abiertas.
 4. Los proveedores propios pasan por el mismo proceso.
 
 ## Alta desde el panel
 
 El administrador puede crear cuentas de app desde el panel y aprobarlas él mismo, con la misma regla de una cuenta de cada tipo por persona; nadie aprueba su propia cuenta desde la app. Si la persona no tiene su documento a la mano, el administrador adjunta el que tenga o deja un archivo marcador que genera el sistema, y escribe el motivo («verificado en persona en la oficina»). La verificación queda marcada como **«cargada por administrador, sin documento de la persona»** en la ficha, la cola de revisión, el historial y la bitácora, y la app le pide a la persona completar su selfie y su documento. La marca existe para que nadie confunda una aprobación por decisión de la oficina con una verificación documental.
 
-## Pilotos de una empresa
+## Operadores de una empresa
 
-Cada piloto de una empresa tiene su **cuenta propia** de proveedor, con su verificación de identidad y su licencia, y la empresa tiene un **encargado** con su propia cuenta, que gestiona el vínculo. El vínculo se crea por invitación del encargado o por solicitud del piloto con el código de la empresa, y necesita el consentimiento de los dos. El encargado puede **liberar** al piloto para que trabaje por su cuenta con la misma cuenta, sin volver a registrarse como piloto ni repetir su selfie y su documento; para ofrecer por su cuenta, el piloto liberado completa lo que pide un proveedor independiente (dron con fotos, domicilio de operación) y un administrador lo aprueba. El cliente ve el equipo, y quién es el piloto, solo después de adjudicar. En nombre de la empresa **ofrece el encargado**, con un equipo de la empresa; puede delegar la oferta a pilotos concretos (opción apagada por defecto) y el piloto sin delegación ve el mapa pero no ofrece (ADR 0045, punto 36; ADR 0046, punto 38).
+Cada operador de una empresa tiene su **cuenta propia** de proveedor, con su verificación de identidad y su licencia, y la empresa tiene un **encargado** con su propia cuenta, que gestiona el vínculo. El vínculo se crea por invitación del encargado o por solicitud del operador con el código de la empresa, y necesita el consentimiento de los dos. El encargado puede **liberar** al operador para que trabaje por su cuenta con la misma cuenta, sin volver a registrarse como operador ni repetir su selfie y su documento; para ofrecer por su cuenta, el operador liberado completa lo que pide un proveedor independiente (dron con fotos, domicilio de operación) y un administrador lo aprueba. El cliente ve el equipo, y quién es el operador, solo después de adjudicar. En nombre de la empresa **ofrece el encargado**, con un equipo de la empresa; puede delegar la oferta a operadores concretos (opción apagada por defecto) y el operador sin delegación ve el mapa pero no ofrece (ADR 0045, punto 36; ADR 0046, punto 38).
 
 ## Equipo del servicio
 
-El proveedor puede registrar, de forma opcional, nombre y celular de las personas que forman su equipo. Son datos informativos, sin cuenta ni verificación. El cliente los ve junto al piloto solo después de adjudicar.
+El proveedor puede registrar, de forma opcional, nombre y celular de las personas que forman su equipo. Son datos informativos, sin cuenta ni verificación. El cliente los ve junto al operador solo después de adjudicar.
 
 ## Vigencia
 
 - Avisos 30 y 7 días antes del vencimiento.
 - Si el documento tiene fecha de vencimiento y vence: el sujeto queda suspendido de forma automática hasta que se cargue uno vigente.
-- Un dron o piloto suspendido saca a su equipo de las ofertas.
+- Un dron o operador suspendido saca a su equipo de las ofertas.
 
 ## Reverificación y baja
 
@@ -93,4 +93,4 @@ El proveedor puede registrar, de forma opcional, nombre y celular de las persona
 
 ## Privacidad
 
-Los documentos, la selfie y el documento de identidad se guardan con acceso restringido a quien tiene permiso para revisarlos (ADR 0026) y no se escriben en logs ni en la bitácora (sí queda registrado cada acceso); la app borra su copia local al subirlos. **Se conservan mientras exista la cuenta.** Después: **12 meses** tras una baja administrativa, una eliminación con antecedentes (suspensión, rechazo por fraude, incidencia grave o reclamo con responsabilidad de la cuenta) o la eliminación de una cuenta falsa; **90 días** tras una eliminación voluntaria sin antecedentes, el plazo de reclamos; y 90 días las verificaciones rechazadas o reemplazadas. El motivo es prevenir la suplantación y defender a Agrocom y a la contraparte en un reclamo. Cumplido el plazo se eliminan los archivos y, si la persona ya no tiene ninguna cuenta viva ni un reclamo abierto, se anonimizan sus datos de identidad; queda solo un registro mínimo antifraude (una huella del documento con clave del servidor, el motivo y la fecha, sin imágenes ni nombre). Cada purga queda registrada en la bitácora sin los datos eliminados. El cliente ve el nombre, la foto de perfil, la calificación, el modelo y las fotos aprobadas del dron y que el proveedor está verificado, no los documentos. El teléfono y el documento del piloto, y los datos de su equipo, los ve solo tras adjudicar.
+Los documentos, la selfie y el documento de identidad se guardan con acceso restringido a quien tiene permiso para revisarlos (ADR 0026) y no se escriben en logs ni en la bitácora (sí queda registrado cada acceso); la app borra su copia local al subirlos. **Se conservan mientras exista la cuenta.** Después: **12 meses** tras una baja administrativa, una eliminación con antecedentes (suspensión, rechazo por fraude, incidencia grave o reclamo con responsabilidad de la cuenta) o la eliminación de una cuenta falsa; **90 días** tras una eliminación voluntaria sin antecedentes, el plazo de reclamos; y 90 días las verificaciones rechazadas o reemplazadas. El motivo es prevenir la suplantación y defender a Agrocom y a la contraparte en un reclamo. Cumplido el plazo se eliminan los archivos y, si la persona ya no tiene ninguna cuenta viva ni un reclamo abierto, se anonimizan sus datos de identidad; queda solo un registro mínimo antifraude (una huella del documento con clave del servidor, el motivo y la fecha, sin imágenes ni nombre). Cada purga queda registrada en la bitácora sin los datos eliminados. El cliente ve el nombre, la foto de perfil, la calificación, el modelo y las fotos aprobadas del dron y que el proveedor está verificado, no los documentos. El teléfono y el documento del operador, y los datos de su equipo, los ve solo tras adjudicar.

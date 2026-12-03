@@ -2,7 +2,7 @@
 
 **Agrocom SRL · Documento vigente**
 
-Una API local con datos de ejemplo para recorrer las dos apps (`cliente` y `piloto` de `agrocom-field`) de punta a punta: el cliente abre una solicitud con su precio por hectárea, los pilotos la ven en el mapa y ofertan o contraofertan, el cliente compara y elige, el piloto ejecuta y sube fotos de avance, el cliente ve el avance, conversa por el chat y ve la última ubicación del piloto, y al final califica o abre un reclamo.
+Una API local con datos de ejemplo para recorrer las dos apps (`cliente` y `operador` de `agrocom-field`) de punta a punta: el cliente abre una solicitud con su precio por hectárea, los operadores la ven en el mapa y ofertan o contraofertan, el cliente compara y elige, el operador ejecuta y sube fotos de avance, el cliente ve el avance, conversa por el chat y ve la última ubicación del operador, y al final califica o abre un reclamo.
 
 ## Un solo comando
 
@@ -42,13 +42,13 @@ Contraseña de todos: `0000`. El login es por `username` y pide `uuid_dispositiv
 | `agro.sanrafael` | cliente | Una solicitud con cuatro ofertas y contraofertas en curso, una en ejecución con fotos y ubicación, una calificada, una rescindida por el proveedor y un borrador. |
 | `luis.antelo` | cliente | Un año de servicios con Carlos Mamani (ver «Un año de historial»), solicitudes abiertas en la Chiquitania, una con una oferta rechazada, una adjudicada con chat, una finalizada sin calificar, una cancelada y la negociación de hoy con Jorge Vaca. |
 | `coop.valle.grande` | cliente | Abiertas en valles y en la Chiquitania, una adjudicada con chat, una en ejecución, una en reclamo y una abierta sin trato desde hace nueve días. |
-| `rodrigo.suarez` | piloto (Agrocom) | El mapa de abiertas, su negociación por 100 ha y su servicio en ejecución. |
-| `valeria.montano` | piloto (Agrocom) | Un servicio ya calificado por el cliente. |
-| `carlos.mamani` | piloto y proveedor (independiente) | Ofertas vigentes, un servicio adjudicado y uno finalizado, calificaciones recibidas. |
-| `jorge.vaca`, `daniel.rojas` | pilotos y proveedores (independientes) | Trabajan desde hace un año: servicios calificados, regateos, ofertas rechazadas o retiradas y rescisiones. Jorge negocia hoy con Luis. |
+| `rodrigo.suarez` | operador (Agrocom) | El mapa de abiertas, su negociación por 100 ha y su servicio en ejecución. |
+| `valeria.montano` | operador (Agrocom) | Un servicio ya calificado por el cliente. |
+| `carlos.mamani` | operador y proveedor (independiente) | Ofertas vigentes, un servicio adjudicado y uno finalizado, calificaciones recibidas. |
+| `jorge.vaca`, `daniel.rojas` | operadores y proveedores (independientes) | Trabajan desde hace un año: servicios calificados, regateos, ofertas rechazadas o retiradas y rescisiones. Jorge negocia hoy con Luis. |
 | `hacienda.chane`, `ana.roca`, `agricola.guarayos`, `pedro.justiniano` | clientes | Un año de solicitudes: las que pagan bien y se adjudican en horas, regateos, rescindidas y las que nadie respondió y el cliente canceló. |
 | `fumigaciones.oriente` | proveedor (tercero) | Su flota y sus negociaciones. |
-| `marcelo.terrazas`, `ivan.cuellar` | pilotos del tercero | Marcelo recibe avisos solo de la Chiquitania y los valles, desde 50 ha; Iván tiene documentos pendientes. |
+| `marcelo.terrazas`, `ivan.cuellar` | operadores del tercero | Marcelo recibe avisos solo de la Chiquitania y los valles, desde 50 ha; Iván tiene documentos pendientes. |
 | `rosa.condori` | proveedor independiente **pendiente** | La app no le muestra solicitudes hasta que se apruebe. |
 | `alberto.hurtado` | proveedor tercero **rechazado** | El motivo del rechazo y cómo reenviar. |
 
@@ -61,11 +61,11 @@ Cada solicitud nace con un `uuid_cliente` determinista, así que volver a sembra
 | Estado | Solicitud | Qué muestra |
 |---|---|---|
 | `borrador` | `agro.sanrafael`, Las Palmas, 30 ha | Antes de abrirla. |
-| `abierta`, sin ofertas | `luis.antelo` (Estancia El Cerro, San José de Chiquitos), `coop.valle.grande` (Hacienda Velasco, San Ignacio de Velasco; Fundo Los Valles, Vallegrande), `agro.sanrafael` (Lote Norte, Warnes) | El mapa del piloto con terrenos de varias provincias de Santa Cruz; la de Warnes es urgente y otra se reabrió porque el proveedor devolvió el servicio. |
+| `abierta`, sin ofertas | `luis.antelo` (Estancia El Cerro, San José de Chiquitos), `coop.valle.grande` (Hacienda Velasco, San Ignacio de Velasco; Fundo Los Valles, Vallegrande), `agro.sanrafael` (Lote Norte, Warnes) | El mapa del operador con terrenos de varias provincias de Santa Cruz; la de Warnes es urgente y otra se reabrió porque el proveedor devolvió el servicio. |
 | `con_ofertas` | `agro.sanrafael`, Las Palmas, 100 ha | Tres proveedores ofertan; el cliente y Agrocom negocian por rondas (135, 122, 128) y Carlos baja a 118 y recibe 115. |
 | `con_ofertas` | `luis.antelo`, Lote Sur, 90 ha | Una oferta que acepta el precio propuesto y otra que el cliente rechazó. |
 | `adjudicada` | `coop.valle.grande` (Marcelo, 118 por ha), `luis.antelo` (Carlos, 120 por ha) | Precio acordado congelado, datos de contacto entregados y chat con mensajes. |
-| `en_ejecucion` | `agro.sanrafael` (Rodrigo, 64 %), `coop.valle.grande` (Marcelo, 25 %) | Fotos de avance, chat y la última ubicación del piloto. |
+| `en_ejecucion` | `agro.sanrafael` (Rodrigo, 64 %), `coop.valle.grande` (Marcelo, 25 %) | Fotos de avance, chat y la última ubicación del operador. |
 | `finalizada` | `luis.antelo`, Lote Sur (Carlos) | Hectáreas ejecutadas y monto final a pagar; el cliente aún no califica. |
 | `calificada` | `agro.sanrafael`, Las Palmas (Valeria) | Calificación del cliente y del proveedor. |
 | `en_reclamo` | `coop.valle.grande`, Lote Este (Marcelo) | Un reclamo abierto con un mensaje de soporte. |
@@ -74,9 +74,9 @@ Cada solicitud nace con un `uuid_cliente` determinista, así que volver a sembra
 
 ### Un año de historial
 
-`HistorialAnualDemoSeeder` le da un pasado a la demo: tres solicitudes por mes durante once meses entre los clientes y los pilotos de la tabla, más la historia de `luis.antelo` con `carlos.mamani`. Todo pasa por los casos de uso, con el reloj simulado en el instante de cada paso.
+`HistorialAnualDemoSeeder` le da un pasado a la demo: tres solicitudes por mes durante once meses entre los clientes y los operadores de la tabla, más la historia de `luis.antelo` con `carlos.mamani`. Todo pasa por los casos de uso, con el reloj simulado en el instante de cada paso.
 
-| Hace | `luis.antelo` y los pilotos |
+| Hace | `luis.antelo` y los operadores |
 |---|---|
 | 11 meses | Primer servicio con Carlos: Carlos pide 125, Luis contraoferta 118 y Carlos acepta. Calificado 5 y 5. |
 | 10 meses | Carlos acepta el precio propuesto de entrada. |
@@ -92,20 +92,20 @@ Cada solicitud nace con un `uuid_cliente` determinista, así que volver a sembra
 
 Mientras siembra, el seeder amplía el plazo para calificar (lo mide la hora real y los servicios son de hace meses) y apaga la separación de funciones del alta de proveedores; los dos se restauran al terminar.
 
-Además: nueve terrenos con departamento, provincia y municipio (todos de Santa Cruz) y polígono, proveedores en cada estado de aprobación con sus documentos, drones y equipos, calificaciones y reputación, y avisos in-app para cada cuenta (nuevas solicitudes, ofertas, mensajes, avance). Cada piloto tiene su persona operativa vinculada (`usuario.persona_id` en `GET /api/auth/sesion`).
+Además: nueve terrenos con departamento, provincia y municipio (todos de Santa Cruz) y polígono, proveedores en cada estado de aprobación con sus documentos, drones y equipos, calificaciones y reputación, y avisos in-app para cada cuenta (nuevas solicitudes, ofertas, mensajes, avance). Cada operador tiene su persona operativa vinculada (`usuario.persona_id` en `GET /api/auth/sesion`).
 
 Cada vez que corre `bin/demo up` o `bin/demo seed`, las ofertas abiertas recuperan su plazo (24 horas); las solicitudes no tienen vigencia.
 
 ## El recorrido
 
-1. **Cliente.** `agro.sanrafael` crea una solicitud sobre su terreno con `precio_ha_propuesto` (`POST /api/solicitudes`), ve la estimación (`GET /api/solicitudes/{id}/estimacion`) y la abre (`POST /api/solicitudes/{id}/publicar`). Los pilotos con avisos activos reciben la notificación.
-2. **Mapa.** Un piloto o proveedor ve las solicitudes abiertas (`GET /api/solicitudes-abiertas`, con filtros de hectáreas y precio) y el detalle con los lotes antes de ofertar (`GET /api/solicitudes-abiertas/{id}`). Nada de eso trae datos del cliente.
+1. **Cliente.** `agro.sanrafael` crea una solicitud sobre su terreno con `precio_ha_propuesto` (`POST /api/solicitudes`), ve la estimación (`GET /api/solicitudes/{id}/estimacion`) y la abre (`POST /api/solicitudes/{id}/publicar`). Los operadores con avisos activos reciben la notificación.
+2. **Mapa.** Un operador o proveedor ve las solicitudes abiertas (`GET /api/solicitudes-abiertas`, con filtros de hectáreas y precio) y el detalle con los lotes antes de ofertar (`GET /api/solicitudes-abiertas/{id}`). Nada de eso trae datos del cliente.
 3. **Oferta.** El proveedor acepta el precio propuesto o contraoferta el suyo (`POST /api/solicitudes/{id}/ofertas`).
 4. **Negociación.** El cliente compara (`GET /api/solicitudes/{id}/ofertas`), contraoferta (`POST /api/ofertas/{id}/contraofertar`), rechaza o acepta (`POST /api/ofertas/{id}/aceptar`). Aceptar adjudica: las demás ofertas se cierran y se abren el contacto y el chat.
 5. **Chat.** Cliente y proveedor conversan (`GET` y `POST /api/solicitudes/{id}/mensajes`, con `despues` como cursor).
-6. **Mis servicios.** El proveedor y su piloto ven lo que les adjudicaron, con el contacto del cliente (`GET /api/proveedores/mi/servicios`). Cómo se trabaja en el lote lo acuerdan las partes en persona: la API no recibe avance, fotos ni ubicación (ADR 0052).
+6. **Mis servicios.** El proveedor y su operador ven lo que les adjudicaron, con el contacto del cliente (`GET /api/proveedores/mi/servicios`). Cómo se trabaja en el lote lo acuerdan las partes en persona: la API no recibe avance, fotos ni ubicación (ADR 0052).
 7. **Cierre.** El cliente finaliza (`POST /api/solicitudes/{id}/finalizar`): la solicitud queda `finalizada` con el monto a pagar, que se acuerda fuera de la app. Cualquiera de las partes puede en cambio rescindir con motivo (`POST /api/solicitudes/{id}/rescindir`).
-8. **Calificación.** El cliente califica al proveedor y al piloto (`POST /api/solicitudes/{id}/calificaciones`); el proveedor califica al cliente en privado (`POST /api/solicitudes/{id}/calificar-cliente`) y ve su reputación (`GET /api/reputacion`). Cualquiera de las partes puede abrir un reclamo.
+8. **Calificación.** El cliente califica al proveedor y al operador (`POST /api/solicitudes/{id}/calificaciones`); el proveedor califica al cliente en privado (`POST /api/solicitudes/{id}/calificar-cliente`) y ve su reputación (`GET /api/reputacion`). Cualquiera de las partes puede abrir un reclamo.
 
 Para probar a mano:
 

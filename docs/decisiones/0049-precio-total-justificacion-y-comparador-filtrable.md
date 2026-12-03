@@ -4,7 +4,7 @@
 
 ## Contexto
 
-La política de precio no cambia: el cliente propone un precio por hectárea y los proveedores lo aceptan o contraofertan, por rondas. Faltaban tres cosas visibles para ambas apps: que el **total** del servicio quede explícito y no editable, que cada parte pueda **explicar** su precio con un texto corto, y que el cliente pueda **ordenar y filtrar** las ofertas que le llegan. «Buscar pilotos» no significa un directorio de pilotos: es que el servidor le muestra al cliente las ofertas encontradas para su solicitud (el comparador).
+La política de precio no cambia: el cliente propone un precio por hectárea y los proveedores lo aceptan o contraofertan, por rondas. Faltaban tres cosas visibles para ambas apps: que el **total** del servicio quede explícito y no editable, que cada parte pueda **explicar** su precio con un texto corto, y que el cliente pueda **ordenar y filtrar** las ofertas que le llegan. «Buscar operadores» no significa un directorio de operadores: es que el servidor le muestra al cliente las ofertas encontradas para su solicitud (el comparador).
 
 ## Decisión
 
@@ -24,7 +24,7 @@ La política de precio no cambia: el cliente propone un precio por hectárea y l
 
 ## Auditoría de la disponibilidad del proveedor (27/11/2026)
 
-Lo que el contrato ya cubre: el proveedor se apaga a mano con `PUT /proveedores/mi/disponibilidad` (`disponible`, `ocupado`, `en_trabajo`); el encargado de la empresa marca a un piloto con `PUT /proveedores/pilotos/{id}/disponibilidad`; `GET /proveedores/mi` devuelve `disponibilidad` y `disponibilidad_empresa` con `cambiada_en`, `cambiada_por_usuario_id` y `cambiada_por_propia` (la app distingue «lo cambié yo» de «lo cambió mi empresa»); `GET/PUT /notificaciones/preferencias` trae `nuevas_solicitudes` con los filtros de aviso `hectareas_minimas` y `tipos_aplicacion_excluidos` y la lista `filtros_disponibles`.
+Lo que el contrato ya cubre: el proveedor se apaga a mano con `PUT /proveedores/mi/disponibilidad` (`disponible`, `ocupado`, `en_trabajo`); el encargado de la empresa marca a un operador con `PUT /proveedores/operadores/{id}/disponibilidad`; `GET /proveedores/mi` devuelve `disponibilidad` y `disponibilidad_empresa` con `cambiada_en`, `cambiada_por_usuario_id` y `cambiada_por_propia` (la app distingue «lo cambié yo» de «lo cambió mi empresa»); `GET/PUT /notificaciones/preferencias` trae `nuevas_solicitudes` con los filtros de aviso `hectareas_minimas` y `tipos_aplicacion_excluidos` y la lista `filtros_disponibles`.
 
 Huecos, sin cambiarlos en este ADR:
 

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El cliente puede ser una persona o una empresa. Con una empresa, el proveedor no coordina con la razón social sino con una persona: el encargado de campo, el administrador. Hasta ahora el servicio adjudicado entregaba al piloto el nombre de la empresa y su teléfono.
+El cliente puede ser una persona o una empresa. Con una empresa, el proveedor no coordina con la razón social sino con una persona: el encargado de campo, el administrador. Hasta ahora el servicio adjudicado entregaba al operador el nombre de la empresa y su teléfono.
 
 ## Decisión
 

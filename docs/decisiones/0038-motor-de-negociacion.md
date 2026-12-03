@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El ADR 0030 fija el qué de la negociación: el cliente propone un precio por hectárea, los pilotos aceptan o contraofertan, el cliente elige. Falta el cómo en el código: en qué módulo vive, qué tablas y eventos tiene, cómo se serializa la adjudicación y cómo se comunica con la solicitud, la flota y los proveedores sin importar sus modelos.
+El ADR 0030 fija el qué de la negociación: el cliente propone un precio por hectárea, los operadores aceptan o contraofertan, el cliente elige. Falta el cómo en el código: en qué módulo vive, qué tablas y eventos tiene, cómo se serializa la adjudicación y cómo se comunica con la solicitud, la flota y los proveedores sin importar sus modelos.
 
 ## Decisión
 
@@ -14,7 +14,7 @@ El ADR 0030 fija el qué de la negociación: el cliente propone un precio por he
 4. **Idempotencia.** Toda oferta nace con `uuid_cliente` generado en el dispositivo; reintentar el mismo uuid devuelve la misma oferta.
 5. **Alcance.** Todo parte de la cuenta autenticada (invariante 5): el proveedor ve sus negociaciones, el cliente las de sus solicitudes, y un id ajeno responde 404. El proveedor ve de las demás solo el conteo de ofertas vigentes.
 6. **Vencimiento por proceso programado.** `negociacion:procesar` corre cada minuto (`withoutOverlapping`, `onOneServer`): vence ofertas, expira solicitudes sin adjudicar, devuelve `con_ofertas` a `abierta` si no queda oferta vigente y cierra las ofertas de lo que expiró o se canceló. Es idempotente; un fallo en una solicitud se reporta y no detiene a las demás.
-7. **Mapa de solicitudes abiertas.** Una lectura (`LecturaSolicitudesAbiertas`) con filtros por encuadre, zona, región, hectáreas, precio, fecha y cultivo, y un resumen por zona. Calcula la distancia con Haversine desde la posición que el piloto envía en la consulta, que no se guarda.
+7. **Mapa de solicitudes abiertas.** Una lectura (`LecturaSolicitudesAbiertas`) con filtros por encuadre, zona, región, hectáreas, precio, fecha y cultivo, y un resumen por zona. Calcula la distancia con Haversine desde la posición que el operador envía en la consulta, que no se guarda.
 8. **Cancelación del proveedor** (`POST /solicitudes/{id}/cancelar-proveedor`): solo desde `adjudicada`; reabre la solicitud, registra la cancelación en `neg_cancelaciones` y marca al proveedor como no elegible en esa solicitud. No se aplican restricciones automáticas.
 9. **Alertas, no sanciones.** Tras cada cancelación y cada cambio de reputación se evalúan los umbrales de calificación y de tasa de cancelación; si se superan, se emite `ProveedorEnAlerta` para el panel. La suspensión sigue siendo una decisión del administrador (ADR 0032).
 10. **Eventos** como DTO de primitivos, anunciados al confirmar la transacción: `SolicitudAbierta`, `OfertaRecibida`, `ContraofertaRecibida`, `OfertaRechazada`, `OfertaRetirada`, `OfertaVencida`, `OfertaCerrada`, `SolicitudAdjudicada`, `SolicitudExpirada`, `SolicitudRenovada`, `ProveedorEnAlerta`. El motor de notificaciones (ADR 0025) los traduce según las preferencias (ADR 0041).
@@ -26,7 +26,7 @@ El ADR 0030 fija el qué de la negociación: el cliente propone un precio por he
 - **Poner el motor dentro de `Solicitudes`**: mezcla el ciclo de la solicitud con el de las ofertas; `Solicitudes` ya no podría explicarse sin la negociación.
 - **Un job en cola por oferta con retraso** en lugar de un proceso cada minuto: más piezas para un vencimiento que tolera un minuto de holgura.
 - **Aplicar restricciones desde el motor**: la política exige revisión y apelación (ADR 0032).
-- **Guardar la ubicación del piloto cada vez que consulta el mapa**: dato personal sin función.
+- **Guardar la ubicación del operador cada vez que consulta el mapa**: dato personal sin función.
 
 ## Consecuencias
 

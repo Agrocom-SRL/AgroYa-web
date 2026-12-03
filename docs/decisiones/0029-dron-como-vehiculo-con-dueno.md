@@ -8,7 +8,7 @@ Como los vehículos en una plataforma de transporte, los drones son el activo qu
 
 ## Decisión
 
-1. `flo_drones` guarda `dueno_proveedor_id` y `operador_proveedor_id`. Un dron solo ejecuta solicitudes dentro de un equipo (`flo_equipos`) con piloto aprobado.
+1. `flo_drones` guarda `dueno_proveedor_id` y `operador_proveedor_id`. Un dron solo ejecuta solicitudes dentro de un equipo (`flo_equipos`) con operador aprobado.
 2. Un dron necesita aprobación de un administrador (documentos de registro, habilitación y seguro, y las fotos obligatorias, ADR 0042) antes de ofertar.
 3. Un dron en dos equipos vigentes a la vez no se admite.
 4. Del mantenimiento y el inventario internos solo se conserva el contador de **ciclos de batería** dentro del dron. No hay módulo de mantenimiento, inventario, planilla ni contabilidad interna.
@@ -16,7 +16,7 @@ Como los vehículos en una plataforma de transporte, los drones son el activo qu
 
 ## Alternativas descartadas
 
-- Drones sin dueño, solo asignados a pilotos: no permite al dueño tercero gestionar su flota ni cobrar.
+- Drones sin dueño, solo asignados a operadores: no permite al dueño tercero gestionar su flota ni cobrar.
 - Conservar mantenimiento completo: es operación interna de Agrocom, no producto del marketplace.
 
 ## Consecuencias

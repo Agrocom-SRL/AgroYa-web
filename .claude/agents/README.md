@@ -13,7 +13,7 @@ Skills que los agentes cargan: `marketplace-politicas`, `contrato-api`, `ciclo-s
 | `producto-marketplace` | Reglas del marketplace: roles, solicitud, precio, calificaciones, aprobaciones, backlog |
 | `negociacion-ofertas` | Negociación: precio por hectárea, ofertas, contraofertas, adjudicación y vigencias |
 | `confianza-seguridad` | Verificación de proveedores, abuso, privacidad, seguridad de API, panel y apps |
-| `negocio` | Operación de campo, banco de preguntas, economía del piloto |
+| `negocio` | Operación de campo, banco de preguntas, economía del operador |
 
 ## Juicio técnico (modelo mediano: `claude-sonnet-5`)
 

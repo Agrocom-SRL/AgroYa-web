@@ -32,7 +32,7 @@
 ## Sin registro para nadie
 
 - Una causa de fuerza mayor declarada con motivo y reconocida por soporte: clima fuera de lo operable, emergencia o incidencia de seguridad, falla comprobada del equipo, error de datos de la solicitud.
-- Falta de ofertas: el cliente cancela una solicitud que sigue esperando piloto. La solicitud no vence sola.
+- Falta de ofertas: el cliente cancela una solicitud que sigue esperando operador. La solicitud no vence sola.
 
 ## Alertas y decisiones
 

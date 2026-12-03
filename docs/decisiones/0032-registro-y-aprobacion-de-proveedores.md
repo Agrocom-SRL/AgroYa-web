@@ -1,4 +1,4 @@
-# ADR 0032 — Registro y aprobación de proveedores, pilotos, auxiliares y drones
+# ADR 0032 — Registro y aprobación de proveedores, operadores, auxiliares y drones
 
 **Estado:** aceptada, revisable; complementada por el ADR 0046 (verificación de identidad por cuenta, y el cliente también se aprueba) · **Fecha:** 2026-11-23 · **Decide:** el dueño (autonomía delegada)
 
@@ -11,8 +11,8 @@ Un servicio de fumigación aérea implica riesgo para personas, cultivos vecinos
 ## Decisión
 
 1. El proveedor independiente o tercero **se registra por sí mismo** en la app o la web. Su estado inicial es `pendiente`; solo un administrador lo pasa a `aprobado`.
-2. El piloto de un proveedor registra a su auxiliar; un administrador lo aprueba.
-3. Cada piloto, auxiliar y dron tiene documentos propios con vencimiento (identidad, licencia o habilitación, registro del dron, seguro de responsabilidad civil, certificado de fumigación y antecedentes según la normativa local). El registro pide además los datos de la persona y el modelo y las fotos del dron (ADR 0042).
+2. El operador de un proveedor registra a su auxiliar; un administrador lo aprueba.
+3. Cada operador, auxiliar y dron tiene documentos propios con vencimiento (identidad, licencia o habilitación, registro del dron, seguro de responsabilidad civil, certificado de fumigación y antecedentes según la normativa local). El registro pide además los datos de la persona y el modelo y las fotos del dron (ADR 0042).
 4. Un documento vencido suspende de forma automática al sujeto; un aviso previo (30 y 7 días) se envía al proveedor.
 5. El administrador deja motivo en cada rechazo, suspensión o baja; el sujeto puede reenviar o apelar. Un proveedor que no está `aprobado` no ve el mapa de solicitudes abiertas ni ofrece; ve solo un contador de cuántas hay abiertas (ADR 0046).
 6. Los proveedores propios pasan por el mismo flujo.

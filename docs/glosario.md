@@ -20,8 +20,8 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Recuperar mi acceso** | Pantalla de la app que, con un código enviado por WhatsApp, SMS o al correo de respaldo (el que la persona elige), permite fijar una contraseña nueva y ver el usuario; no hay página web de restablecimiento | ADR 0046 |
 | **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó al registrarse | ADR 0046 |
 | **Contador de solicitudes abiertas** | Número que ve el proveedor no aprobado en lugar del mapa, filtrable por departamento, para saber cuántos trabajos no puede ver todavía | ADR 0045, 0046 |
-| **Encargado de la empresa** | Titular de un proveedor tercero, con su propia cuenta; gestiona el vínculo de los pilotos de la empresa y puede liberarlos | ADR 0046 |
-| **Vínculo de piloto** | Relación entre la cuenta de un piloto y una empresa, con el consentimiento de ambos; el encargado la libera para que el piloto trabaje por su cuenta | ADR 0046 |
+| **Encargado de la empresa** | Titular de un proveedor tercero, con su propia cuenta; gestiona el vínculo de los operadores de la empresa y puede liberarlos | ADR 0046 |
+| **Vínculo de operador** | Relación entre la cuenta de un operador y una empresa, con el consentimiento de ambos; el encargado la libera para que el operador trabaje por su cuenta | ADR 0046 |
 | **Verificación de identidad** | Selfie tomada con la cámara y documento (carnet de identidad, licencia de conducir o pasaporte) que cada cuenta de app necesita para ser aprobada | ADR 0046; `politicas/verificacion_proveedores.md` |
 | **Selfie** | Foto del rostro tomada en el momento con la cámara de la app, distinta de la foto de perfil; solo la ve quien revisa, con permiso; se conserva mientras exista la cuenta y después 12 meses si hubo antecedentes o 90 días si la persona eliminó su cuenta sin antecedentes | ADR 0046, 0047 |
 | **Cargada por administrador** | Marca de una verificación que el administrador creó desde el panel; si no hay documento de la persona, lleva un archivo marcador generado por el sistema y el motivo | ADR 0046 |
@@ -36,24 +36,24 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Solicitud de servicio** | Pedido del cliente sobre sus lotes: hectáreas, tipo de aplicación, producto, fecha deseada y precio por hectárea propuesto. Es la unidad de negocio | especificación §4.2; ADR 0027 |
 | **Terreno** | Superficie del cliente con geometría y hectáreas, sobre la que se pide un servicio | especificación §4.1 |
 | **Proveedor** | Entidad que presta el servicio: propio, independiente o tercero | ADR 0028 |
-| **Proveedor propio** | Agrocom como proveedor, con sus pilotos y drones; compite como cualquier otro | ADR 0028 |
-| **Proveedor independiente** | Piloto que es su propio proveedor; se registra solo (o lo registra la oficina) y lo aprueba un administrador | ADR 0028, 0032, 0046 |
-| **Proveedor tercero** | Empresa o dueño de drones con pilotos a su cargo | ADR 0028 |
-| **Piloto** | Persona que opera el dron, ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron | especificación §2 |
+| **Proveedor propio** | Agrocom como proveedor, con sus operadores y drones; compite como cualquier otro | ADR 0028 |
+| **Proveedor independiente** | Operador que es su propio proveedor; se registra solo (o lo registra la oficina) y lo aprueba un administrador | ADR 0028, 0032, 0046 |
+| **Proveedor tercero** | Empresa o dueño de drones con operadores a su cargo | ADR 0028 |
+| **Operador** | Persona que opera el dron, ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron | especificación §2 |
 | **Dron (vehículo)** | Activo que presta el servicio, con dueño y operador; requiere aprobación | ADR 0029 |
 | **Dueño del dron** | Proveedor que posee el dron, aunque lo opere otro | ADR 0029 |
-| **Equipo** | Combinación operativa de piloto y dron que ejecuta una solicitud | especificación §4.4 |
-| **Integrantes del equipo del servicio** | Personas que el proveedor anota, de forma opcional y solo como información, junto al piloto (nombre y celular opcional); sin cuenta ni verificación; el cliente las ve solo tras adjudicar | ADR 0046 |
-| **Mapa de solicitudes abiertas** | Vista del piloto con las solicitudes `abierta` y `con_ofertas` que le son visibles, con filtros por departamento, hectáreas, precio, fecha y cultivo; el proveedor aún no aprobado ve solo un contador de solicitudes abiertas | ADR 0041, 0045 |
+| **Equipo** | Combinación operativa de operador y dron que ejecuta una solicitud | especificación §4.4 |
+| **Integrantes del equipo del servicio** | Personas que el proveedor anota, de forma opcional y solo como información, junto al operador (nombre y celular opcional); sin cuenta ni verificación; el cliente las ve solo tras adjudicar | ADR 0046 |
+| **Mapa de solicitudes abiertas** | Vista del operador con las solicitudes `abierta` y `con_ofertas` que le son visibles, con filtros por departamento, hectáreas, precio, fecha y cultivo; el proveedor aún no aprobado ve solo un contador de solicitudes abiertas | ADR 0041, 0045 |
 | **Departamento y provincia** | Ubicación de la solicitud, elegida de un catálogo oficial de Bolivia, de solo lectura (el departamento es el único filtro geográfico); el municipio y la comunidad son texto libre. No hay zonas, regiones, radio ni distancia | ADR 0045 |
 | **Departamentos donde trabaja** | Los departamentos (uno o más, al menos uno) que un proveedor declara en su cuenta; una solicitud solo le llega, y solo la ve en su mapa, si es de uno de ellos o si el cliente la amplió. En una empresa los define el encargado | ADR 0045 (punto 47) |
 | **Alcance de la solicitud** | `departamento` (se ofrece a los proveedores que trabajan en su departamento) o `ampliado` (el cliente autorizó ofrecerla también en otros departamentos). Solo lo cambia el cliente, y de forma reversible hasta adjudicar | ADR 0045 (punto 48) |
-| **Buscar también en otros departamentos** | Acción del cliente que amplía el alcance de su solicitud a los demás departamentos; típicamente cuando está «Esperando piloto». Ni el sistema, ni la urgencia, ni un administrador la activan | ADR 0045 (punto 48) |
+| **Buscar también en otros departamentos** | Acción del cliente que amplía el alcance de su solicitud a los demás departamentos; típicamente cuando está «Esperando operador». Ni el sistema, ni la urgencia, ni un administrador la activan | ADR 0045 (punto 48) |
 | **En otro departamento** | Indicación que ve el proveedor en el mapa, el detalle y el aviso de una solicitud ampliada cuyo departamento no es de los que trabaja; no necesita estar allí y el viaje se negocia | ADR 0045 (punto 49) |
 | **Criterio de alcance (filtro)** | Regla que decide si un proveedor es alcanzable por una solicitud; hay del sistema (entre ellos `departamento`), del cliente y del proveedor, y la lista crece sin migraciones | ADR 0045 |
 | **Oleada de aviso** | Aviso de una nueva solicitud por anillos de prioridad («sistema solar»): primero a quienes cumplen todos los filtros (propios y mejor calificados primero) y, pasado un intervalo, a los nuevos que cumplen tras relajar un filtro; a nadie dos veces por ciclo | ADR 0045 |
 | **Súper ola** | Último paso de la escalera (o único paso de un aviso forzado por el administrador): aviso a todos los elegibles del alcance autorizado (aprobados, disponibles, que trabajan en el departamento de la solicitud o en cualquiera si el cliente amplió, y que no excluyeron la solicitud con sus filtros); nunca a quien está ocupado o en trabajo, y no abre sola a otros departamentos | ADR 0045 |
-| **Esperando piloto** | Etapa de la solicitud a la que nadie aceptó tras la súper ola; no se desactiva ni vence, y el cliente la relanza a mano o por su horario, o busca también en otros departamentos; al cliente solo se le avisa cuánto lleva sin respuesta (nombre visible confirmado) | ADR 0045 |
+| **Esperando operador** | Etapa de la solicitud a la que nadie aceptó tras la súper ola; no se desactiva ni vence, y el cliente la relanza a mano o por su horario, o busca también en otros departamentos; al cliente solo se le avisa cuánto lleva sin respuesta (nombre visible confirmado) | ADR 0045 |
 | **Relanzamiento** | Ciclo nuevo de oleadas desde el primer anillo; lo pide el cliente o lo hace el sistema según los días y la hora que el cliente eligió (mínimo 2 días por semana, a lo más uno por día) | ADR 0045 |
 | **Escalera de oleadas** | Lista ordenada de pasos que dice qué filtro se relaja en cada oleada | ADR 0045 |
 | **Aceptación** | Primera oferta de un proveedor sobre una solicitud (acepta el precio o contraoferta); llega a la bandeja del cliente o espera en la cola | ADR 0045 |
@@ -61,19 +61,19 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Cupo de negociaciones** | Cuántos proveedores conversan a la vez con el cliente en una solicitud (`cupo_negociaciones`, 3 por defecto) | ADR 0045 |
 | **Cola** | Aceptaciones que superan el cupo o cuyo proveedor no está disponible; el cliente no las ve ni sabe cuántas son; se ordenan por propios, calificación y llegada y pasan a la bandeja cuando se libera un lugar | ADR 0045 |
 | **Casilla** | Lugar de la bandeja que ocupa una negociación `en_bandeja` o `en_conversacion`; hay tantas como el cupo | ADR 0045 |
-| **En acuerdo** | Estado de la solicitud que el cliente marca cuando la conversación llega a un punto sólido: ya no se avisa a más pilotos y la cola se congela; se puede volver a buscar (el término «tomada» no se usa) | ADR 0045 |
-| **Solicitud urgente** | Solicitud que el cliente declara urgente porque pisa una ventana agronómica que se pierde (siembra, cosecha, plaga); lleva una fecha límite obligatoria y un motivo opcional. La declara el cliente, nunca el sistema. Para el piloto cambia la insignia, el orden y la frecuencia de los avisos; no lleva recargo | ADR 0045 (punto K) |
-| **Fecha límite** | Día después del cual el servicio ya no sirve al cliente urgente; es dura y distinta de la fecha deseada (una preferencia). Pasada sin trato, la solicitud no se cancela: deja de recibir olas y queda «Esperando piloto» | ADR 0045 (puntos 38 y 42) |
+| **En acuerdo** | Estado de la solicitud que el cliente marca cuando la conversación llega a un punto sólido: ya no se avisa a más operadores y la cola se congela; se puede volver a buscar (el término «tomada» no se usa) | ADR 0045 |
+| **Solicitud urgente** | Solicitud que el cliente declara urgente porque pisa una ventana agronómica que se pierde (siembra, cosecha, plaga); lleva una fecha límite obligatoria y un motivo opcional. La declara el cliente, nunca el sistema. Para el operador cambia la insignia, el orden y la frecuencia de los avisos; no lleva recargo | ADR 0045 (punto K) |
+| **Fecha límite** | Día después del cual el servicio ya no sirve al cliente urgente; es dura y distinta de la fecha deseada (una preferencia). Pasada sin trato, la solicitud no se cancela: deja de recibir olas y queda «Esperando operador» | ADR 0045 (puntos 38 y 42) |
 | **Motivo de urgencia** | Causa opcional de la urgencia: plaga, siembra, cosecha, clima u otro | ADR 0045 (punto 37) |
 | **Perfil de la oleada** | `normal` o `urgente`; fija por ciclo el intervalo T, la escalera y el relanzamiento por defecto (los de urgencia son más cortos) | ADR 0045 (punto 40) |
 | **Avisar ahora a todos** | Acción manual del administrador, con motivo y en la bitácora, que fuerza una súper ola en un ciclo propio y dentro del alcance autorizado | ADR 0045 (punto 43) |
 | **Recibir solicitudes urgentes** | Filtro del proveedor (`recibir_urgentes`): si lo apaga no recibe avisos de urgentes; nunca se relaja en las oleadas | ADR 0045 (punto 39) |
-| **Disponibilidad** | Interruptor manual de cada cuenta de proveedor (`disponible`, `ocupado`, `en_trabajo`); un piloto de una empresa tiene el suyo y el encargado puede marcarlo; los dos últimos estados no reciben avisos | ADR 0045 |
+| **Disponibilidad** | Interruptor manual de cada cuenta de proveedor (`disponible`, `ocupado`, `en_trabajo`); un operador de una empresa tiene el suyo y el encargado puede marcarlo; los dos últimos estados no reciben avisos | ADR 0045 |
 | **Oferta que no cumple** | Oferta de un equipo que no cumple un requisito del cliente (p. ej. la capacidad del dron); se marca y el cliente decide | ADR 0045 |
 | **Oferta** | Precio por hectárea que una parte propone en una negociación, con vencimiento; se acepta, se contraoferta o se rechaza | especificación §4.5, §5.3 |
 | **Total estimado** | Hectáreas por precio por hectárea (`monto_estimado`); lo calcula el servidor con decimal exacto y ninguna parte lo edita | ADR 0049 |
 | **Justificación del precio** | Texto opcional de hasta 500 caracteres con que una parte explica su precio (`justificacion_precio`); cada parte escribe el suyo y la contraparte lo ve | ADR 0049 |
-| **Comparador** | Lista que el servidor arma al cliente con las ofertas encontradas para su solicitud, ordenable (`orden`) y filtrable por precio, total, calificación, tipo de proveedor y capacidad del dron; no es un directorio de pilotos | ADR 0045, 0049 |
+| **Comparador** | Lista que el servidor arma al cliente con las ofertas encontradas para su solicitud, ordenable (`orden`) y filtrable por precio, total, calificación, tipo de proveedor y capacidad del dron; no es un directorio de operadores | ADR 0045, 0049 |
 | **Negociación** | Conjunto de ofertas entre el cliente y un proveedor sobre una solicitud; hay una sola oferta vigente y un máximo de ofertas; es asíncrona (cada quien responde cuando puede) y pasa por `en_cola`, `en_bandeja` y `en_conversacion` | ADR 0030, 0045 |
 | **Adjudicación** | Aceptar la oferta vigente de la contraparte: fija el precio acordado, el proveedor y el equipo y cierra las demás negociaciones | ADR 0030 |
 | **Precio por hectárea** | Precio que el cliente propone y que se negocia; se congela al adjudicar como precio acordado. No hay precio de referencia | ADR 0030, 0034, 0045 |
@@ -85,7 +85,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Moderación** | Ocultamiento con motivo y autor de una calificación que incumple la política | `politicas/calificacion.md` |
 | **Reclamo** | Queja sobre un servicio ya prestado que abre un cliente o un proveedor y atiende un administrador, con evidencia y un monto ajustado | ADR 0033 |
 | **Incidencia** | Evento anómalo (deriva, caída, lesión, derrame, conflicto) reportado durante o tras un servicio | `politicas/seguridad.md` |
-| **SOS** | Botón de emergencia que avisa a soporte con la ubicación (la del dispositivo en el piloto; la del terreno en el cliente) | `politicas/seguridad.md`; ADR 0047 |
+| **SOS** | Botón de emergencia que avisa a soporte con la ubicación (la del dispositivo en el operador; la del terreno en el cliente) | `politicas/seguridad.md`; ADR 0047 |
 | **Tasa de cancelación** | Proporción de servicios adjudicados que cancela una parte; es visible y alimenta alertas, no sanciones automáticas | ADR 0033 |
 | **Suspensión** | Retiro de la cuenta por documentos vencidos, incidencia grave o decisión de un administrador | `politicas/verificacion_proveedores.md` |
 | **Ciclos de batería** | Contador conservado dentro del dron | ADR 0029 |
@@ -100,7 +100,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Outbox** | Cola local donde toda escritura offline se encola antes de sincronizar | especificación §13 |
 | **Idempotencia** | Reintentar la misma operación no cambia el resultado; se logra con `UNIQUE (uuid_cliente)` | ADR 0001 |
 | **`secuencia`** | Contador local de cada dispositivo que ordena sus registros; el orden causal no usa el reloj | especificación §4.6 |
-| **Flavor** | Variante de la app móvil: `cliente` o `piloto` | especificación §13 |
+| **Flavor** | Variante de la app móvil: `cliente` o `operador` | especificación §13 |
 | **`sec_permission`** | Código de permiso abstracto que el menú referencia | ADR 0004 |
 | **Policy** | Clase de Laravel que responde si un usuario puede actuar sobre un registro concreto | ADR 0004 |
 | **ADR** | Documento corto en `docs/decisiones/` con contexto, decisión, alternativas y consecuencias | `README.md` |
