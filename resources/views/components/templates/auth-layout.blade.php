@@ -89,6 +89,11 @@
 <div class="ag-auth-layout">
     <div class="ag-auth-layout__visual" data-ag-auth-gallery>
         <div class="ag-auth-layout__slides">
+            {{-- Fondo 3D compartido con el inicio del sitio (`resources/js/sitio/fondo.js`, modo
+                 `fondo`): se pinta debajo de los slides y, cuando está listo, las fotos se ocultan y
+                 quedan el scrim y los textos encima. Sin WebGL, con «reducir movimiento» o en
+                 pantallas chicas (donde este panel visual no se muestra) siguen las fotos. --}}
+            <div class="ag-escena ag-auth-layout__escena" data-ag-escena aria-hidden="true"></div>
             @foreach ($galeria as $indice => $slide)
                 <div
                     class="ag-auth-layout__slide{{ $indice === 0 ? ' is-active' : '' }}"
@@ -162,3 +167,5 @@
         </div>
     </div>
 </div>
+
+@vite(['resources/css/escena.css', 'resources/js/sitio/fondo.js'])

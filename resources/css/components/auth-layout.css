@@ -399,3 +399,11 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Fondo 3D (misma escena del sitio, `resources/css/escena.css`): cuando pintó su
+   primer cuadro, las fotos de los slides se apagan y el scrim y los textos quedan
+   encima de la escena. */
+.ag-auth-layout__visual:has(.ag-escena--lista) .ag-auth-layout__image {
+    opacity: 0;
+    transition: opacity 600ms ease-out;
+}
