@@ -1,0 +1,276 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Prueba contra una MariaDB real (la del compose o el servicio de CI) que las
+ * garantías del esquema que MariaDB no expresa de forma nativa siguen en pie
+ * (ADR 0055):
+ *
+ *   - cada índice único «parcial» emulado con columnas generadas rechaza el
+ *     duplicado y acepta el caso permitido (otro estado, borrado lógico…);
+ *   - un CHECK de ejemplo rechaza un valor fuera del catálogo;
+ *   - los triggers de bitácora y de sesión validada inmutable actúan.
+ *
+ *   php bin/probar-esquema-mariadb
+ *
+ * Necesita la base migrada (`php artisan migrate`). Todo corre dentro de una
+ * transacción que se revierte: no deja filas. Para no tener que armar cada
+ * fila con sus dependencias, desactiva en la sesión las claves foráneas y los
+ * CHECK mientras arma los casos de unicidad, y completa con valores neutros
+ * las columnas obligatorias que el caso no fija.
+ */
+
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+require __DIR__.'/../vendor/autoload.php';
+$app = require __DIR__.'/../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+if (DB::getDriverName() !== 'mariadb') {
+    fwrite(STDERR, 'La conexión por defecto no es mariadb (es '.DB::getDriverName().").\n");
+    exit(2);
+}
+
+$fallas = 0;
+$casos = 0;
+$p = DB::getTablePrefix();
+
+/** @var array<string, list<object>> */
+$columnas = [];
+$columnasDe = function (string $tabla) use (&$columnas, $p): array {
+    return $columnas[$tabla] ??= DB::select(
+        'select column_name, data_type, is_nullable, column_default, extra, character_maximum_length
+         from information_schema.columns where table_schema = database() and table_name = ? order by ordinal_position',
+        [$p.$tabla]
+    );
+};
+
+$secuencia = 1000;
+/** Inserta una fila con los valores dados y completa lo obligatorio; devuelve el id. */
+$insertar = function (string $tabla, array $valores) use ($columnasDe, &$secuencia): int {
+    foreach ($columnasDe($tabla) as $c) {
+        $n = $c->column_name;
+        if (array_key_exists($n, $valores) || $c->is_nullable === 'YES' || $c->column_default !== null
+            || str_contains($c->extra, 'auto_increment') || str_contains($c->extra, 'GENERATED')) {
+            continue;
+        }
+        $secuencia++;
+        $valores[$n] = match (true) {
+            in_array($c->data_type, ['bigint', 'int', 'smallint', 'tinyint', 'decimal'], true) => 1,
+            in_array($c->data_type, ['datetime', 'timestamp'], true) => '2026-01-01 00:00:00',
+            $c->data_type === 'date' => '2026-01-01',
+            $c->data_type === 'time' => '08:00:00',
+            $c->data_type === 'uuid' => sprintf('00000000-0000-4000-8000-%012d', $secuencia),
+            in_array($c->data_type, ['longtext', 'json'], true) && $n !== 'texto' => '{}',
+            default => substr('v'.$secuencia, 0, (int) ($c->character_maximum_length ?? 20)),
+        };
+    }
+
+    return (int) DB::table($tabla)->insertGetId($valores);
+};
+
+$verificar = function (string $nombre, bool $ok, string $detalle = '') use (&$fallas, &$casos): void {
+    $casos++;
+    if ($ok) {
+        echo "  ok    {$nombre}\n";
+
+        return;
+    }
+    $fallas++;
+    echo "  FALLA {$nombre}".($detalle !== '' ? " — {$detalle}" : '')."\n";
+};
+
+/** ¿La inserción choca con el índice dado? */
+$choca = function (callable $accion, string $indice): bool|string {
+    try {
+        $accion();
+
+        return false;
+    } catch (UniqueConstraintViolationException $e) {
+        return str_contains($e->getMessage(), $indice) ? true : 'chocó con otro índice: '.$e->getMessage();
+    }
+};
+
+/**
+ * Caso de unicidad: inserta `base`, comprueba que `duplicado` choca con
+ * `indice` y que cada fila de `permitidos` entra sin chocar.
+ *
+ * @param  array<string, mixed>  $base
+ * @param  array<string, mixed>  $duplicado
+ * @param  array<string, array<string, mixed>>  $permitidos
+ */
+$unico = function (string $tabla, string $indice, array $base, array $duplicado, array $permitidos) use ($insertar, $choca, $verificar): void {
+    DB::statement('SAVEPOINT caso');
+    $insertar($tabla, $base);
+    $r = $choca(fn () => $insertar($tabla, $duplicado), $indice);
+    $verificar("{$indice}: rechaza el duplicado", $r === true, is_string($r) ? $r : 'se insertó');
+    foreach ($permitidos as $nombre => $fila) {
+        $r = $choca(fn () => $insertar($tabla, $fila), $indice);
+        $verificar("{$indice}: acepta {$nombre}", $r === false, is_string($r) ? $r : 'chocó');
+    }
+    DB::statement('ROLLBACK TO SAVEPOINT caso');
+};
+
+$borrado = '2026-01-02 00:00:00';
+
+DB::beginTransaction();
+try {
+    DB::statement('SET SESSION foreign_key_checks = 0');
+    DB::statement('SET SESSION check_constraint_checks = 0');
+
+    echo "Índices únicos condicionales\n";
+
+    // Negociación: una sola oferta vigente por par, una sola aceptada por solicitud.
+    $unico('neg_ofertas', 'neg_ofertas_vigente_unica',
+        ['solicitud_id' => 900001, 'proveedor_id' => 900001, 'estado' => 'vigente', 'numero' => 1],
+        ['solicitud_id' => 900001, 'proveedor_id' => 900001, 'estado' => 'vigente', 'numero' => 2],
+        [
+            'otra vigente de otro proveedor' => ['solicitud_id' => 900001, 'proveedor_id' => 900002, 'estado' => 'vigente', 'numero' => 1],
+            'una reemplazada del mismo par' => ['solicitud_id' => 900001, 'proveedor_id' => 900001, 'estado' => 'reemplazada', 'numero' => 3],
+            'una vigente borrada del mismo par' => ['solicitud_id' => 900001, 'proveedor_id' => 900001, 'estado' => 'vigente', 'numero' => 4, 'deleted_at' => $borrado],
+        ]);
+    $unico('neg_ofertas', 'neg_ofertas_aceptada_unica',
+        ['solicitud_id' => 900011, 'proveedor_id' => 900001, 'estado' => 'aceptada', 'numero' => 1],
+        ['solicitud_id' => 900011, 'proveedor_id' => 900002, 'estado' => 'aceptada', 'numero' => 1],
+        [
+            'una cerrada en la misma solicitud' => ['solicitud_id' => 900011, 'proveedor_id' => 900003, 'estado' => 'cerrada', 'numero' => 1],
+            'una aceptada borrada' => ['solicitud_id' => 900011, 'proveedor_id' => 900004, 'estado' => 'aceptada', 'numero' => 1, 'deleted_at' => $borrado],
+            'una aceptada en otra solicitud' => ['solicitud_id' => 900012, 'proveedor_id' => 900001, 'estado' => 'aceptada', 'numero' => 1],
+        ]);
+    // Rondas: el número de oferta es único por solicitud y proveedor.
+    $unico('neg_ofertas', 'neg_ofertas_numero_unico',
+        ['solicitud_id' => 900021, 'proveedor_id' => 900001, 'estado' => 'reemplazada', 'numero' => 1],
+        ['solicitud_id' => 900021, 'proveedor_id' => 900001, 'estado' => 'rechazada', 'numero' => 1],
+        [
+            'la ronda siguiente' => ['solicitud_id' => 900021, 'proveedor_id' => 900001, 'estado' => 'rechazada', 'numero' => 2],
+            'la misma ronda borrada' => ['solicitud_id' => 900021, 'proveedor_id' => 900001, 'estado' => 'rechazada', 'numero' => 1, 'deleted_at' => $borrado],
+        ]);
+    $unico('neg_ofertas', 'neg_ofertas_uuid_cliente_unico',
+        ['uuid_cliente' => 'a0000000-0000-4000-8000-000000000001', 'solicitud_id' => 900031, 'numero' => 1, 'estado' => 'rechazada'],
+        ['uuid_cliente' => 'a0000000-0000-4000-8000-000000000001', 'solicitud_id' => 900032, 'numero' => 1, 'estado' => 'rechazada'],
+        ['el mismo uuid borrado' => ['uuid_cliente' => 'a0000000-0000-4000-8000-000000000001', 'solicitud_id' => 900033, 'numero' => 1, 'estado' => 'rechazada', 'deleted_at' => $borrado]]);
+    $unico('neg_mensajes', 'neg_mensajes_uuid_cliente_unico',
+        ['uuid_cliente' => 'b0000000-0000-4000-8000-000000000001'],
+        ['uuid_cliente' => 'b0000000-0000-4000-8000-000000000001'],
+        ['el mismo uuid borrado' => ['uuid_cliente' => 'b0000000-0000-4000-8000-000000000001', 'deleted_at' => $borrado]]);
+
+    // Calificaciones y penalizaciones: una por parte.
+    $unico('cal_penalizaciones', 'cal_penalizaciones_parte_unica',
+        ['solicitud_id' => 900041, 'parte' => 'cliente'],
+        ['solicitud_id' => 900041, 'parte' => 'cliente'],
+        [
+            'la otra parte' => ['solicitud_id' => 900041, 'parte' => 'proveedor'],
+            'la misma parte borrada' => ['solicitud_id' => 900041, 'parte' => 'cliente', 'deleted_at' => $borrado],
+        ]);
+    $unico('cal_calificaciones', 'cal_calificaciones_sujeto_unico',
+        ['solicitud_id' => 900051, 'autor_rol' => 'cliente', 'sujeto_tipo' => 'proveedor', 'sujeto_id' => 7],
+        ['solicitud_id' => 900051, 'autor_rol' => 'cliente', 'sujeto_tipo' => 'proveedor', 'sujeto_id' => 7],
+        ['otro sujeto' => ['solicitud_id' => 900051, 'autor_rol' => 'cliente', 'sujeto_tipo' => 'operador', 'sujeto_id' => 7]]);
+
+    // Dispositivos: un token push y un dispositivo por usuario, vivos.
+    $unico('ntf_dispositivos', 'ntf_dispositivos_token_unico',
+        ['token' => 'tok-1'],
+        ['token' => 'tok-1'],
+        ['el mismo token borrado' => ['token' => 'tok-1', 'deleted_at' => $borrado]]);
+    $unico('sec_token_dispositivo', 'sec_token_dispositivo_unico',
+        ['user_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
+        ['user_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
+        [
+            'otro usuario en el mismo dispositivo' => ['user_id' => 900062, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
+            'el mismo par borrado' => ['user_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001', 'deleted_at' => $borrado],
+        ]);
+
+    // Cuentas: teléfono, correo y persona únicos por tipo de cuenta.
+    $unico('sec_user', 'sec_user_telefono_tipo_unico',
+        ['username' => 'u-a', 'telefono' => '70000001', 'tipo_cuenta' => 'cliente'],
+        ['username' => 'u-b', 'telefono' => '70000001', 'tipo_cuenta' => 'cliente'],
+        [
+            'el mismo teléfono en una cuenta de proveedor' => ['username' => 'u-c', 'telefono' => '70000001', 'tipo_cuenta' => 'proveedor'],
+            'el mismo teléfono en una cuenta borrada' => ['username' => 'u-d', 'telefono' => '70000001', 'tipo_cuenta' => 'cliente', 'deleted_at' => $borrado],
+            'dos cuentas sin teléfono' => ['username' => 'u-e', 'telefono' => null, 'tipo_cuenta' => 'cliente'],
+        ]);
+    $unico('sec_user', 'sec_user_email_tipo_unico',
+        ['username' => 'u-f', 'email' => 'a@ejemplo.test', 'tipo_cuenta' => 'cliente'],
+        ['username' => 'u-g', 'email' => 'A@Ejemplo.test', 'tipo_cuenta' => 'cliente'],
+        ['el mismo correo en una cuenta de proveedor' => ['username' => 'u-h', 'email' => 'a@ejemplo.test', 'tipo_cuenta' => 'proveedor']]);
+    $unico('sec_user', 'sec_user_persona_tipo_unico',
+        ['username' => 'u-i', 'persona_id' => 900071, 'tipo_cuenta' => 'proveedor'],
+        ['username' => 'u-j', 'persona_id' => 900071, 'tipo_cuenta' => 'proveedor'],
+        ['la misma persona como cliente' => ['username' => 'u-k', 'persona_id' => 900071, 'tipo_cuenta' => 'cliente']]);
+
+    // Flota y proveedores.
+    $unico('flo_equipos', 'flo_equipos_dron_abierto_unico',
+        ['dron_id' => 900081, 'operador_id' => 900081, 'vigente_hasta' => null],
+        ['dron_id' => 900081, 'operador_id' => 900082, 'vigente_hasta' => null],
+        ['el mismo dron en un equipo cerrado' => ['dron_id' => 900081, 'operador_id' => 900083, 'vigente_hasta' => '2026-02-01 00:00:00']]);
+    // La siembra ya trae el proveedor propio: se aparta dentro de la transacción.
+    DB::table('prv_proveedores')->where('tipo', 'propio')->update(['deleted_at' => $borrado]);
+    $unico('prv_proveedores', 'prv_proveedores_propio_unico',
+        ['tipo' => 'propio', 'razon_social' => 'Propio de prueba'],
+        ['tipo' => 'propio', 'razon_social' => 'Otro propio'],
+        ['un independiente' => ['tipo' => 'independiente', 'razon_social' => 'Independiente']]);
+    $unico('sol_cliente_contactos', 'sol_cliente_contactos_principal_unico',
+        ['cliente_id' => 900091, 'es_principal' => true],
+        ['cliente_id' => 900091, 'es_principal' => true],
+        ['un contacto no principal' => ['cliente_id' => 900091, 'es_principal' => false]]);
+
+    // Catálogo: el nombre no distingue mayúsculas (antes, lower(nombre)).
+    $unico('sol_cultivos', 'sol_cultivos_nombre_unico',
+        ['nombre' => 'Cultivo de prueba'],
+        ['nombre' => 'CULTIVO DE PRUEBA'],
+        ['el mismo nombre borrado' => ['nombre' => 'Cultivo de prueba', 'deleted_at' => $borrado]]);
+
+    DB::statement('SET SESSION check_constraint_checks = 1');
+
+    echo "CHECK\n";
+    DB::statement('SAVEPOINT caso');
+    try {
+        $insertar('neg_ofertas', ['estado' => 'inventado', 'numero' => 1, 'autor' => 'cliente', 'tipo' => 'contraoferta']);
+        $verificar('neg_ofertas_estado_chk rechaza un estado fuera del catálogo', false, 'se insertó');
+    } catch (QueryException $e) {
+        $verificar('neg_ofertas_estado_chk rechaza un estado fuera del catálogo', str_contains($e->getMessage(), 'neg_ofertas_estado_chk'), $e->getMessage());
+    }
+    DB::statement('ROLLBACK TO SAVEPOINT caso');
+
+    echo "Triggers\n";
+    DB::statement('SAVEPOINT caso');
+    $antes = DB::table('plt_bitacoras')->where('tabla', 'ope_pausas')->count();
+    $pausa = $insertar('ope_pausas', ['inicio' => '2026-01-01 08:00:00', 'fin' => '2026-01-01 08:30:00', 'duracion_minutos' => 30, 'causa' => 'clima']);
+    DB::table('ope_pausas')->where('id', $pausa)->update(['causa' => 'logistica']);
+    DB::table('ope_pausas')->where('id', $pausa)->update(['deleted_at' => $borrado]);
+    $acciones = DB::table('plt_bitacoras')->where('tabla', 'ope_pausas')->where('registro_id', $pausa)->orderBy('id')->pluck('accion')->all();
+    $verificar('bitácora de ope_pausas registra alta, cambio y borrado', $acciones === ['creado', 'actualizado', 'eliminado'], json_encode($acciones) ?: '');
+    $cambio = DB::table('plt_bitacoras')->where('tabla', 'ope_pausas')->where('registro_id', $pausa)->where('accion', 'actualizado')->first();
+    $verificar('bitácora guarda solo lo que cambió', $cambio !== null && json_decode((string) $cambio->antes, true) === ['causa' => 'clima'] && json_decode((string) $cambio->despues, true) === ['causa' => 'logistica'], (string) ($cambio->antes ?? '').' → '.(string) ($cambio->despues ?? ''));
+    DB::statement('ROLLBACK TO SAVEPOINT caso');
+
+    DB::statement('SAVEPOINT caso');
+    $sesion = $insertar('ope_sesiones', ['estado' => 'validado']);
+    try {
+        DB::table('ope_sesiones')->where('id', $sesion)->update(['estado' => 'abierto']);
+        $verificar('una sesión validada no se reescribe', false, 'se actualizó');
+    } catch (QueryException $e) {
+        $verificar('una sesión validada no se reescribe', str_contains($e->getMessage(), '55000'), $e->getMessage());
+    }
+    DB::table('ope_sesiones')->where('id', $sesion)->update(['deleted_at' => $borrado]);
+    $verificar('una sesión validada admite el borrado lógico', DB::table('ope_sesiones')->where('id', $sesion)->value('deleted_at') !== null);
+    try {
+        DB::table('ope_sesiones')->where('id', $sesion)->delete();
+        $verificar('una sesión validada no se borra', false, 'se borró');
+    } catch (QueryException $e) {
+        $verificar('una sesión validada no se borra', str_contains($e->getMessage(), '55000'), $e->getMessage());
+    }
+    DB::statement('ROLLBACK TO SAVEPOINT caso');
+} finally {
+    DB::rollBack();
+    DB::statement('SET SESSION foreign_key_checks = 1');
+    DB::statement('SET SESSION check_constraint_checks = 1');
+}
+
+echo "\n{$casos} casos, {$fallas} fallas\n";
+exit($fallas === 0 ? 0 : 1);
