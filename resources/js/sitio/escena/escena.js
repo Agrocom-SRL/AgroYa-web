@@ -46,7 +46,11 @@ const suave = (a, b, x) => {
 
 function leerColores() {
     const estilos = getComputedStyle(document.documentElement);
-    const color = (nombre) => new THREE.Color(estilos.getPropertyValue(nombre).trim() || '#808080');
+    const color = (nombre) => {
+        const valor = estilos.getPropertyValue(nombre).trim();
+        // Sin el token (hoja de estilos aún no cargada): gris neutro, no un color de marca.
+        return valor ? new THREE.Color(valor) : new THREE.Color().setScalar(0.5);
+    };
 
     return {
         cieloAlto: color('--ag-escena-cielo-alto'),
@@ -91,14 +95,15 @@ function texturaSuelo(colores, movil) {
 }
 
 function texturaGota() {
+    const estilos = getComputedStyle(document.documentElement);
     const lienzo = document.createElement('canvas');
     lienzo.width = 32;
     lienzo.height = 32;
     const ctx = lienzo.getContext('2d');
     const degradado = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-    degradado.addColorStop(0, 'rgba(255,255,255,1)');
-    degradado.addColorStop(0.4, 'rgba(255,255,255,0.5)');
-    degradado.addColorStop(1, 'rgba(255,255,255,0)');
+    degradado.addColorStop(0, estilos.getPropertyValue('--ag-escena-particula').trim());
+    degradado.addColorStop(0.4, estilos.getPropertyValue('--ag-escena-particula-media').trim());
+    degradado.addColorStop(1, estilos.getPropertyValue('--ag-escena-particula-nula').trim());
     ctx.fillStyle = degradado;
     ctx.fillRect(0, 0, 32, 32);
     const textura = new THREE.CanvasTexture(lienzo);

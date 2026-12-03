@@ -22,6 +22,10 @@
     --ag-escena-tratado: #1c6457;
     --ag-escena-arbol: #3f6236;
     --ag-escena-rocio: #e8f4f2;
+    /* Máscara de cada gota: blanco que se desvanece (el color lo pone el material). */
+    --ag-escena-particula: #ffffff;
+    --ag-escena-particula-media: #ffffff80;
+    --ag-escena-particula-nula: #ffffff00;
     --ag-escena-dron-cuerpo: #2a3136;
     --ag-escena-dron-brazo: #3b444a;
     --ag-escena-tanque: #e6ece9;
