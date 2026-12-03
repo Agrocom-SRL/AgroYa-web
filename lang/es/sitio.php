@@ -1,0 +1,304 @@
+<?php
+
+/*
+ * Texto del sitio web público de AgroYa: inicio (`/`), soporte (`/soporte`) y
+ * eliminación de cuenta (`/eliminar-cuenta`). Ningún texto visible va en duro
+ * en las vistas (ADR 0013). Tuteo neutro (skill `redaccion-neutra`).
+ *
+ * Lo que dice cada sección sale de las políticas del repo: negociación y
+ * cierre (`docs/especificacion/marketplace.md`), verificación
+ * (`docs/politicas/verificacion_proveedores.md`), calificación y rescisión
+ * (ADR 0052) y eliminación de cuenta (`docs/politicas/eliminacion_de_cuenta.md`).
+ * Los marcadores `:gracia`, `:plazo`, `:dias`, `:meses` y `:respaldos` salen
+ * de `config/legal.php`.
+ */
+
+return [
+
+    'comun' => [
+        'saltar' => 'Saltar al contenido',
+        'menu_aria_label' => 'Navegación principal',
+        'inicio_aria_label' => 'AgroYa, ir al inicio',
+        'nav' => [
+            'como_funciona' => 'Cómo funciona',
+            'operadores' => 'Operadores',
+            'confianza' => 'Confianza',
+            'soporte' => 'Soporte',
+            'descargar' => 'Descargar',
+        ],
+        'pie' => [
+            'descripcion' => 'Fumigación con drones por negociación en Bolivia. AgroYa es un servicio de :titular.',
+            'aria_label' => 'Enlaces legales y de ayuda',
+            'producto' => 'Producto',
+            'legal' => 'Legal y ayuda',
+            'privacidad' => 'Política de privacidad',
+            'terminos' => 'Términos y condiciones',
+            'soporte' => 'Soporte y preguntas',
+            'eliminar_cuenta' => 'Eliminar tu cuenta',
+            'acceso_equipo' => 'Acceso del equipo',
+            'derechos' => '© :year :titular. Todos los derechos reservados.',
+            'nit' => 'NIT :nit',
+            'atribucion' => 'Ilustraciones de Storyset.',
+        ],
+        'tiendas' => [
+            'google_play_pre' => 'Disponible en',
+            'google_play' => 'Google Play',
+            'app_store_pre' => 'Descárgala en',
+            'app_store' => 'App Store',
+            'pronto' => 'Muy pronto',
+            'aria' => ':app en :tienda',
+            'aria_pronto' => ':app en :tienda, muy pronto',
+        ],
+    ],
+
+    'inicio' => [
+        'titulo_pestana' => 'AgroYa · Fumigación con drones al precio que acuerdas',
+        'descripcion' => 'Publica tu lote, recibe ofertas de operadores de drones verificados y elige con quién trabajar. Sin comisión en la app.',
+
+        'hero' => [
+            'etiqueta' => 'Marketplace de fumigación con drones · Bolivia',
+            'titulo' => 'Fumiga con drones al precio que acuerdas.',
+            'texto' => 'Publica tu lote con el precio por hectárea que quieres pagar. Operadores verificados aceptan o te contraofertan, y tú eliges.',
+            'cta' => 'Descarga la app',
+            'cta_secundario' => 'Soy operador de drones',
+            'escena_alt' => 'Un dron agrícola fumiga un campo de cultivo en hileras al amanecer.',
+            'desplazar' => 'Desliza para ver cómo funciona',
+        ],
+
+        'relato' => [
+            'aria_label' => 'Cómo funciona, paso a paso',
+            'pasos' => [
+                [
+                    'numero' => '01',
+                    'titulo' => 'Publica tu solicitud',
+                    'texto' => 'Marca tu propiedad, las hectáreas, el cultivo y la fecha. Propón tu precio por hectárea: tú pones el punto de partida.',
+                    'dato' => '120 ha · Bs 85/ha',
+                ],
+                [
+                    'numero' => '02',
+                    'titulo' => 'Recibe ofertas',
+                    'texto' => 'Los operadores de tu departamento ven tu lote y aceptan tu precio o te contraofertan con su dron. Compara calificación, dron y precio.',
+                    'dato' => '3 ofertas',
+                ],
+                [
+                    'numero' => '03',
+                    'titulo' => 'Cierra el acuerdo',
+                    'texto' => 'Acepta la oferta que te convenga. El precio queda registrado y recién entonces ves el contacto del operador para coordinar en persona.',
+                    'dato' => 'Bs 10.200 acordados',
+                ],
+                [
+                    'numero' => '04',
+                    'titulo' => 'Trabajo terminado y calificación',
+                    'texto' => 'Cuando el trabajo está hecho, lo marcas como terminado y pagas directo al operador. Luego cada parte califica a la otra.',
+                    'dato' => '★ 4,9',
+                ],
+            ],
+        ],
+
+        'roles' => [
+            'titulo' => 'Dos apps, un mismo acuerdo',
+            'texto' => 'Cada persona usa la app de su rol, con su propia cuenta y su propia verificación.',
+            'cliente' => [
+                'distintivo' => 'Cliente',
+                'nombre' => 'AgroYa',
+                'para' => 'Para dueños de campo y encargados',
+                'items' => [
+                    'Publica solicitudes con tu precio por hectárea y la fecha que necesitas.',
+                    'Recibe ofertas y conversa con hasta tres operadores a la vez.',
+                    'Marca una solicitud como urgente cuando el tiempo apremia.',
+                    'Ve el contrato con el operador, el dron, el precio y el monto acordado.',
+                    'Marca el trabajo terminado y califica al operador.',
+                ],
+            ],
+            'operador' => [
+                'distintivo' => 'Operador',
+                'nombre' => 'AgroYa Operador',
+                'para' => 'Para operadores independientes, dueños de drones y empresas',
+                'items' => [
+                    'Mira en el mapa las solicitudes abiertas de los departamentos donde trabajas.',
+                    'Acepta el precio o contraoferta, y explica por qué ese precio.',
+                    'Elige qué avisos recibir: hectáreas mínimas, tipos de aplicación y urgentes.',
+                    'Indica si estás disponible, ocupado o en trabajo.',
+                    'Sigue tus contratos con el contacto del cliente y el chat.',
+                ],
+            ],
+        ],
+
+        'confianza' => [
+            'titulo' => 'Confianza de los dos lados',
+            'texto' => 'Agrocom no ejecuta el trabajo: conecta a las partes, registra el acuerdo y su resultado.',
+            'items' => [
+                [
+                    'titulo' => 'Cuentas verificadas',
+                    'texto' => 'Cada persona sube una selfie tomada en el momento y su documento de identidad. Nadie publica ni oferta hasta que el equipo aprueba la cuenta.',
+                ],
+                [
+                    'titulo' => 'Calificaciones reales',
+                    'texto' => 'Tras cada servicio, cliente y operador se califican. Quien rescinde un contrato recibe una penalización que cuenta en su promedio.',
+                ],
+                [
+                    'titulo' => 'Precio negociado, sin comisión',
+                    'texto' => 'El precio lo acuerdan las partes. La app no cobra ni procesa pagos: pagas el monto acordado directo al operador.',
+                ],
+            ],
+            'calculo' => [
+                'titulo' => 'Así se calcula el monto acordado',
+                'hectareas' => '120 ha',
+                'precio' => 'Bs 85/ha',
+                'total' => 'Bs 10.200',
+                'nota' => 'Hectáreas solicitadas por el precio acordado. Lo calcula el sistema y se paga fuera de la app.',
+                'por' => 'por',
+                'igual' => 'igual a',
+            ],
+            'privacidad' => 'Tu nombre y tu teléfono se muestran a la otra parte solo después de cerrar el acuerdo.',
+        ],
+
+        'descarga' => [
+            'titulo' => 'Descarga la app de tu rol',
+            'texto' => 'Disponible para Android e iOS. Necesitas ser mayor de 18 años.',
+            'cliente' => 'Para quien necesita fumigar su campo.',
+            'operador' => 'Para quien fumiga con su dron.',
+        ],
+
+        'contacto' => [
+            'titulo' => '¿Tienes preguntas?',
+            'texto' => 'Revisa las preguntas frecuentes o escríbenos. Te respondemos en horario de oficina.',
+            'enlace_soporte' => 'Ver soporte y preguntas frecuentes',
+            'correo' => 'Correo',
+            'telefono' => 'Teléfono',
+            'whatsapp' => 'WhatsApp',
+            'oficina' => 'Oficina',
+        ],
+    ],
+
+    'soporte' => [
+        'titulo_pestana' => 'Soporte',
+        'descripcion' => 'Contacto de soporte y preguntas frecuentes de las apps AgroYa y AgroYa Operador.',
+        'titulo' => 'Soporte',
+        'texto' => 'Ayuda para las apps AgroYa (cliente) y AgroYa Operador, de :titular.',
+        'contacto_titulo' => 'Escríbenos',
+        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud. Nunca te pediremos tu contraseña ni un código de verificación.',
+        'preguntas_titulo' => 'Preguntas frecuentes',
+        'preguntas' => [
+            [
+                'pregunta' => '¿Cuánto cuesta usar AgroYa?',
+                'respuesta' => 'Las apps son gratuitas y no cobran comisión. El precio del servicio lo acuerdan el cliente y el operador, y se paga directo entre ellos, fuera de la app.',
+            ],
+            [
+                'pregunta' => '¿Cómo se calcula lo que pago?',
+                'respuesta' => 'El monto acordado es igual a las hectáreas solicitadas por el precio por hectárea que aceptaron las dos partes. La app lo muestra en el contrato y al marcar el trabajo terminado.',
+            ],
+            [
+                'pregunta' => '¿Por qué me piden una selfie y mi documento?',
+                'respuesta' => 'Para que cada cuenta sea de una persona real. El equipo de :titular compara la selfie con el documento antes de aprobar la cuenta. Las otras personas solo ven la insignia «Verificado», nunca tus imágenes.',
+            ],
+            [
+                'pregunta' => '¿Por qué no puedo publicar ni ofertar todavía?',
+                'respuesta' => 'Tu cuenta tiene que estar aprobada. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué falta.',
+            ],
+            [
+                'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
+                'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con contraseña y verificación propias, y pueden tener el mismo teléfono.',
+            ],
+            [
+                'pregunta' => '¿Olvidaste tu usuario o tu contraseña?',
+                'respuesta' => 'En la pantalla de ingreso de la app elige «¿Olvidaste tu contraseña?». Te enviamos un código a tu correo de respaldo para recuperar el acceso.',
+            ],
+            [
+                'pregunta' => '¿Qué pasa si una de las partes no cumple?',
+                'respuesta' => 'Cualquiera de las dos puede rescindir el contrato con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
+            ],
+            [
+                'pregunta' => '¿Funciona sin señal?',
+                'respuesta' => 'No. Publicar, ofertar, aceptar y calificar necesitan conexión. Sin señal la app te avisa y no envía nada hasta que vuelvas a tener red.',
+            ],
+            [
+                'pregunta' => '¿Cómo elimino mi cuenta?',
+                'respuesta' => 'Desde la app, en Perfil › Privacidad y datos. Todos los detalles están en la página de eliminación de cuenta.',
+                'enlace' => 'Ver cómo eliminar tu cuenta',
+            ],
+        ],
+    ],
+
+    'eliminar_cuenta' => [
+        'titulo_pestana' => 'Eliminar tu cuenta',
+        'descripcion' => 'Cómo eliminar tu cuenta de AgroYa o AgroYa Operador, qué datos se borran y cuáles se conservan.',
+        'titulo' => 'Eliminar tu cuenta de AgroYa',
+        'texto' => 'Esta página explica cómo eliminar tu cuenta de las apps AgroYa (cliente) y AgroYa Operador, de :titular, y qué pasa con tus datos.',
+        'separadas' => 'Cada cuenta se elimina por separado: si tienes una cuenta de cliente y otra de operador, eliminar una no elimina la otra.',
+
+        'como' => [
+            'titulo' => 'Cómo eliminarla desde la app',
+            'pasos' => [
+                'Abre la app (AgroYa o AgroYa Operador) e inicia sesión.',
+                'Entra a Perfil › Privacidad y datos.',
+                'Elige «Eliminar mi cuenta».',
+                'Confirma con tu contraseña y el código que te enviamos a tu correo de respaldo.',
+            ],
+        ],
+
+        'sin_acceso' => [
+            'titulo' => 'Si no puedes entrar a la app',
+            'texto' => 'Primero recupera tu acceso desde la app con «¿Olvidaste tu contraseña?». Si ya no tienes acceso a tu correo de respaldo, acércate a la oficina con tu documento: el equipo compara tu identidad y registra la solicitud.',
+            'correo' => 'También puedes escribirnos desde tu correo de respaldo a :correo indicando qué app usas.',
+        ],
+
+        'impedimentos' => [
+            'titulo' => 'Cuándo todavía no se puede',
+            'texto' => 'La app te explica el motivo y qué hacer:',
+            'items' => [
+                'Tienes un servicio adjudicado: finalízalo (si eres el cliente) o rescíndelo primero.',
+                'Tienes un reclamo abierto: espera a que se resuelva.',
+                'Tienes una incidencia grave o de emergencia abierta.',
+                'Eres el encargado de una empresa con operadores vinculados: libéralos o pide el cambio de encargado.',
+            ],
+            'nota' => 'Las cuentas que todavía no fueron aprobadas se eliminan sin condiciones.',
+        ],
+
+        'proceso' => [
+            'titulo' => 'Qué pasa al pedirla',
+            'pasos' => [
+                [
+                    'titulo' => 'Al pedirla',
+                    'texto' => 'Se cierran tus sesiones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Esto no se deshace.',
+                ],
+                [
+                    'titulo' => ':gracia días para arrepentirte',
+                    'texto' => 'Entra a la app y elige «Conservar mi cuenta». Mientras tanto la cuenta no opera.',
+                ],
+                [
+                    'titulo' => 'Eliminación',
+                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo. Como máximo, :plazo días desde tu pedido.',
+                ],
+            ],
+        ],
+
+        'datos' => [
+            'titulo' => 'Qué se elimina y qué se conserva',
+            'columna_dato' => 'Dato',
+            'columna_destino' => 'Qué pasa',
+            'filas' => [
+                ['dato' => 'Nombre, usuario, teléfono, correo, contraseña, foto de perfil y logo', 'destino' => 'Se borran o se anonimizan. El teléfono y el correo quedan libres.'],
+                ['dato' => 'Datos de empresa, contactos, documentos y fotos del dron, integrantes del equipo y terrenos sin servicio vigente', 'destino' => 'Se borran.'],
+                ['dato' => 'Mensajes que escribiste', 'destino' => 'Se borra el texto.'],
+                ['dato' => 'Calificaciones', 'destino' => 'Se conservan el puntaje y las etiquetas, sin tu nombre. El comentario se borra.'],
+                ['dato' => 'Penalización por rescindir', 'destino' => 'Se conserva, porque cuenta en el promedio; tu motivo se reemplaza por un texto neutro.'],
+                ['dato' => 'Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada». Se borran los lotes, las fotos del terreno, los accesos y las observaciones.'],
+                ['dato' => 'Selfie y documento de identidad', 'destino' => 'Se guardan aislados y se destruyen a los :dias días; a los :meses meses si tu cuenta tuvo suspensiones, reclamos o incidencias graves.'],
+                ['dato' => 'Registro mínimo antifraude', 'destino' => 'Un código derivado de tu documento, el motivo y la fecha, sin imágenes ni nombre: 12 meses (36 con antecedentes).'],
+                ['dato' => 'Aceptación de términos y privacidad', 'destino' => 'Se conservan la versión, la fecha y la app de cada aceptación durante 36 meses, como prueba de lo aceptado.'],
+                ['dato' => 'Respaldos', 'destino' => 'Rotan en :respaldos días.'],
+            ],
+            'nota' => 'Lo conservado no se usa para otro fin, no se vende ni se comparte, y solo lo ve personal autorizado, con registro de cada acceso.',
+        ],
+
+        'volver' => [
+            'titulo' => 'Si vuelves',
+            'texto' => 'Puedes registrarte de nuevo y empiezas de cero: ni la reputación ni los servicios anteriores se recuperan.',
+        ],
+
+        'mas' => 'Más detalle en la',
+        'politica' => 'política de privacidad',
+    ],
+
+];

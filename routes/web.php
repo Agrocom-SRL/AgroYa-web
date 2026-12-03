@@ -48,9 +48,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Inicio: quien no tiene sesión en el panel ve el sitio público de AgroYa
+// (`resources/views/sitio/inicio`); el personal con sesión sigue a su panel.
 Route::get('/', function (AutorizacionPanelWeb $autorizacion, Request $request) {
     if (! auth('interno')->check()) {
-        return redirect()->route('login.form');
+        return view('sitio.inicio');
     }
 
     // Primer ítem visible del menú del rol activo (tarea 62, fuga 2): un
@@ -58,7 +60,12 @@ Route::get('/', function (AutorizacionPanelWeb $autorizacion, Request $request) 
     // rebotar a un `panel.dashboard` fijo si su rol activo no tiene ese
     // permiso — mismo destino que ya resuelven login y cambio de rol.
     return redirect()->to($autorizacion->primerDestinoVisible($request));
-});
+})->name('sitio.inicio');
+
+// Sitio público (sin sesión): soporte y eliminación de cuenta, que exigen las
+// fichas de Google Play y App Store (docs/politicas/tiendas-y-privacidad.md).
+Route::view('/soporte', 'sitio.soporte')->name('sitio.soporte');
+Route::view('/eliminar-cuenta', 'sitio.eliminar-cuenta')->name('sitio.eliminar-cuenta');
 
 // Entrada del panel: solo cuentas de tipo `panel` (ADR 0046). Las cuentas de
 // app ingresan por `POST /api/auth/token`, desde su app; el portal web del

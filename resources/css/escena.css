@@ -1,0 +1,43 @@
+/*
+ * Contenedor de la escena 3D (sitio público y acceso al panel).
+ * La imagen de respaldo está siempre debajo; el lienzo aparece encima con un
+ * fundido cuando la escena pintó su primer cuadro (`.ag-escena--lista`).
+ * Sin JS, sin WebGL o con «reducir movimiento», solo se ve la imagen.
+ */
+@import './tokens/primitives/escena.css';
+
+.ag-escena {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--ag-escena-cielo-alto);
+}
+
+.ag-escena__respaldo,
+.ag-escena__respaldo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ag-escena__lienzo {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    opacity: 0;
+    transition: opacity 600ms ease-out;
+}
+
+.ag-escena--lista .ag-escena__lienzo {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ag-escena__lienzo {
+        display: none;
+    }
+}

@@ -1,0 +1,28 @@
+/*
+ * Tokens de la escena 3D del sitio público (capa 1 — primitivos, solo sitio)
+ * ---------------------------------------------------------------------------
+ * Colores del paisaje al amanecer que dibuja `resources/js/sitio/escena.js`:
+ * cielo, sol, suelo, cultivo y rocío. No son de marca ni los usa el panel;
+ * viven aquí para que la escena no declare un hex suelto (invariante 11) y se
+ * puedan ajustar sin tocar el JS. La escena los lee con `getComputedStyle`.
+ * Los acentos (verde, ámbar, grafito) salen de `brand.css`.
+ */
+
+:root {
+    --ag-escena-cielo-alto: #213b45;
+    --ag-escena-cielo-medio: #6f8f8a;
+    --ag-escena-horizonte: #f2b97a;
+    --ag-escena-sol: #ffd29a;
+    --ag-escena-luz-cielo: #b9d3d6;
+    --ag-escena-luz-suelo: #5a4630;
+    --ag-escena-suelo: #4b3a28;
+    --ag-escena-surco: #3a2c1f;
+    --ag-escena-cultivo: #4f8f3a;
+    --ag-escena-cultivo-claro: #7fb05a;
+    --ag-escena-tratado: #1c6457;
+    --ag-escena-arbol: #3f6236;
+    --ag-escena-rocio: #e8f4f2;
+    --ag-escena-dron-cuerpo: #2a3136;
+    --ag-escena-dron-brazo: #3b444a;
+    --ag-escena-tanque: #e6ece9;
+}

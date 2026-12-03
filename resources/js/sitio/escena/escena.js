@@ -1,0 +1,655 @@
+/**
+ * Escena 3D del sitio: un dron agrícola sobrevuela un campo en hileras al
+ * amanecer, con niebla y rocío de aspersión.
+ *
+ * Dos modos:
+ * - `relato` (inicio): la cámara recorre el proceso según el avance del scroll
+ *   (`fijarAvance(0..4)`): 0 portada, 1 publicar la solicitud (se dibuja el
+ *   lote), 2 ofertas de operadores (aparecen tres marcadores), 3 acuerdo (uno
+ *   queda elegido y se une al lote), 4 trabajo terminado (el dron fumiga y las
+ *   hileras tratadas cambian de tono).
+ * - `fondo` (acceso al panel): la cámara orbita despacio alrededor del dron,
+ *   sin relato.
+ *
+ * Se carga solo después del primer render y solo si hay WebGL y no se pidió
+ * reducir el movimiento (`arranque.js`). Los colores salen de los tokens CSS
+ * (`tokens/primitives/escena.css` y `brand.css`), nunca de un hex en este archivo.
+ */
+import * as THREE from 'three';
+import { cargarDronGlb, crearDronProcedimental } from './dron.js';
+
+const LOTE = { ancho: 44, fondo: 30 };
+
+const MARCADORES = [
+    new THREE.Vector3(-31, 0, 9),
+    new THREE.Vector3(29, 0, -12),
+    new THREE.Vector3(5, 0, 25),
+];
+const ELEGIDO = 1;
+
+/**
+ * Cámara por capítulo del relato. `seguir` = 1: posición y mira relativas al
+ * dron; 0: absolutas en el mundo.
+ */
+const TOMAS = [
+    { pos: [-8.5, 1.6, 8.5], mira: [-2.6, 0.9, 0], seguir: 1 },
+    { pos: [0, 50, 36], mira: [0, 0, 1], seguir: 0 },
+    { pos: [-24, 58, 66], mira: [0, 0, 2], seguir: 0 },
+    { pos: [44, 15, 18], mira: [14, 1, -6], seguir: 0 },
+    { pos: [7.5, 4.2, 8.5], mira: [0, -0.8, 0], seguir: 1 },
+];
+
+const suave = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+};
+
+function leerColores() {
+    const estilos = getComputedStyle(document.documentElement);
+    const color = (nombre) => new THREE.Color(estilos.getPropertyValue(nombre).trim() || '#808080');
+
+    return {
+        cieloAlto: color('--ag-escena-cielo-alto'),
+        cieloMedio: color('--ag-escena-cielo-medio'),
+        horizonte: color('--ag-escena-horizonte'),
+        sol: color('--ag-escena-sol'),
+        luzCielo: color('--ag-escena-luz-cielo'),
+        luzSuelo: color('--ag-escena-luz-suelo'),
+        suelo: color('--ag-escena-suelo'),
+        surco: color('--ag-escena-surco'),
+        cultivo: color('--ag-escena-cultivo'),
+        cultivoClaro: color('--ag-escena-cultivo-claro'),
+        tratado: color('--ag-escena-tratado'),
+        arbol: color('--ag-escena-arbol'),
+        rocio: color('--ag-escena-rocio'),
+        dronCuerpo: color('--ag-escena-dron-cuerpo'),
+        dronBrazo: color('--ag-escena-dron-brazo'),
+        tanque: color('--ag-escena-tanque'),
+        ambar: color('--ag-brand-light-amber'),
+        verde: color('--ag-brand-dark-primary'),
+    };
+}
+
+function texturaSuelo(colores, movil) {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 64;
+    lienzo.height = 64;
+    const ctx = lienzo.getContext('2d');
+    ctx.fillStyle = `#${colores.suelo.getHexString(THREE.SRGBColorSpace)}`;
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = `#${colores.surco.getHexString(THREE.SRGBColorSpace)}`;
+    for (let y = 0; y < 64; y += 16) {
+        ctx.fillRect(0, y, 64, 6);
+    }
+    const textura = new THREE.CanvasTexture(lienzo);
+    textura.colorSpace = THREE.SRGBColorSpace;
+    textura.wrapS = THREE.RepeatWrapping;
+    textura.wrapT = THREE.RepeatWrapping;
+    textura.repeat.set(140, 140);
+    textura.anisotropy = movil ? 1 : 4;
+    return textura;
+}
+
+function texturaGota() {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 32;
+    lienzo.height = 32;
+    const ctx = lienzo.getContext('2d');
+    const degradado = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    degradado.addColorStop(0, 'rgba(255,255,255,1)');
+    degradado.addColorStop(0.4, 'rgba(255,255,255,0.5)');
+    degradado.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = degradado;
+    ctx.fillRect(0, 0, 32, 32);
+    const textura = new THREE.CanvasTexture(lienzo);
+    textura.colorSpace = THREE.SRGBColorSpace;
+    return textura;
+}
+
+function crearCielo(colores, direccionSol) {
+    const material = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: {
+            alto: { value: colores.cieloAlto },
+            medio: { value: colores.cieloMedio },
+            horizonte: { value: colores.horizonte },
+            sol: { value: colores.sol },
+            direccionSol: { value: direccionSol },
+        },
+        vertexShader: /* glsl */ `
+            varying vec3 vDireccion;
+            void main() {
+                vDireccion = normalize(position);
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `,
+        fragmentShader: /* glsl */ `
+            uniform vec3 alto;
+            uniform vec3 medio;
+            uniform vec3 horizonte;
+            uniform vec3 sol;
+            uniform vec3 direccionSol;
+            varying vec3 vDireccion;
+            void main() {
+                float h = clamp(vDireccion.y, 0.0, 1.0);
+                vec3 color = mix(horizonte, medio, smoothstep(0.0, 0.18, h));
+                color = mix(color, alto, smoothstep(0.18, 0.7, h));
+                float brillo = max(dot(normalize(vDireccion), normalize(direccionSol)), 0.0);
+                color += sol * (pow(brillo, 24.0) * 0.9 + pow(brillo, 4.0) * 0.18);
+                gl_FragColor = vec4(color, 1.0);
+                #include <colorspace_fragment>
+            }
+        `,
+    });
+    return new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), material);
+}
+
+/**
+ * @param {HTMLElement} contenedor
+ * @param {{ modo?: 'relato'|'fondo', movil?: boolean, modeloUrl?: string }} opciones
+ */
+export async function crearEscena(contenedor, { modo = 'relato', movil = false, modeloUrl = null } = {}) {
+    const colores = leerColores();
+    const sombras = !movil;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: !movil, powerPreference: movil ? 'low-power' : 'high-performance', alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, movil ? 1.25 : 1.75));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = sombras;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.domElement.className = 'ag-escena__lienzo';
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+
+    const escena = new THREE.Scene();
+    escena.fog = new THREE.Fog(colores.horizonte.clone().lerp(colores.cieloMedio, 0.35), 40, 230);
+
+    const camara = new THREE.PerspectiveCamera(45, 1, 0.1, 900);
+
+    // Luz de amanecer: sol bajo detrás del dron para que el rocío brille a contraluz.
+    const direccionSol = new THREE.Vector3(70, 16, -80).normalize();
+    escena.add(new THREE.HemisphereLight(colores.luzCielo, colores.luzSuelo, 1.25));
+    const sol = new THREE.DirectionalLight(colores.sol, 2.8);
+    sol.position.copy(direccionSol).multiplyScalar(60);
+    sol.castShadow = sombras;
+    if (sombras) {
+        sol.shadow.mapSize.set(1024, 1024);
+        sol.shadow.camera.left = -8;
+        sol.shadow.camera.right = 8;
+        sol.shadow.camera.top = 8;
+        sol.shadow.camera.bottom = -8;
+        sol.shadow.camera.far = 140;
+        sol.shadow.bias = -0.0008;
+    }
+    escena.add(sol, sol.target);
+
+    escena.add(crearCielo(colores, direccionSol));
+
+    // Suelo con surcos hasta el horizonte.
+    const suelo = new THREE.Mesh(
+        new THREE.PlaneGeometry(700, 700),
+        new THREE.MeshStandardMaterial({ map: texturaSuelo(colores, movil), roughness: 1 }),
+    );
+    suelo.rotation.x = -Math.PI / 2;
+    suelo.receiveShadow = sombras;
+    escena.add(suelo);
+
+    // Cultivo en hileras: una mata por instancia, en grilla.
+    const paso = movil ? { x: 1.35, z: 1.7 } : { x: 0.95, z: 1.15 };
+    const extension = movil ? { x: 92, z: 64 } : { x: 120, z: 84 };
+    const columnas = Math.floor(extension.x / paso.x);
+    const filas = Math.floor(extension.z / paso.z);
+    const origen = { x: -extension.x / 2, z: -extension.z / 2 };
+    const geoMata = new THREE.IcosahedronGeometry(0.4, movil ? 0 : 1);
+    geoMata.scale(1, 0.8, 1);
+    geoMata.translate(0, 0.3, 0);
+    const matas = new THREE.InstancedMesh(geoMata, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), columnas * filas);
+    matas.receiveShadow = sombras;
+    const base = new Float32Array(columnas * filas * 3);
+    const tratadas = new Uint8Array(columnas * filas);
+    {
+        const matriz = new THREE.Matrix4();
+        const cuaternion = new THREE.Quaternion();
+        const escala = new THREE.Vector3();
+        const posicion = new THREE.Vector3();
+        const color = new THREE.Color();
+        let i = 0;
+        for (let f = 0; f < filas; f++) {
+            for (let c = 0; c < columnas; c++) {
+                const azar = Math.sin(f * 12.9898 + c * 78.233) * 43758.5453;
+                const r = azar - Math.floor(azar);
+                posicion.set(origen.x + c * paso.x + (r - 0.5) * 0.25, 0, origen.z + f * paso.z);
+                cuaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r * Math.PI * 2);
+                const s = 0.75 + r * 0.5;
+                escala.set(s, s * (0.85 + r * 0.3), s);
+                matriz.compose(posicion, cuaternion, escala);
+                matas.setMatrixAt(i, matriz);
+                color.copy(colores.cultivo).lerp(colores.cultivoClaro, r * 0.7);
+                matas.setColorAt(i, color);
+                base[i * 3] = color.r;
+                base[i * 3 + 1] = color.g;
+                base[i * 3 + 2] = color.b;
+                i++;
+            }
+        }
+        matas.instanceMatrix.needsUpdate = true;
+    }
+    escena.add(matas);
+
+    // Árboles en el borde, para dar profundidad.
+    {
+        const cantidad = movil ? 24 : 60;
+        const copa = new THREE.IcosahedronGeometry(2.6, 1);
+        copa.scale(1, 0.85, 1);
+        copa.translate(0, 2.3, 0);
+        const arboles = new THREE.InstancedMesh(
+            copa,
+            new THREE.MeshStandardMaterial({ color: colores.arbol, roughness: 0.95, flatShading: true }),
+            cantidad,
+        );
+        const matriz = new THREE.Matrix4();
+        for (let i = 0; i < cantidad; i++) {
+            const angulo = (i / cantidad) * Math.PI * 2 + Math.sin(i * 3.1) * 0.08;
+            const radio = 78 + Math.abs(Math.sin(i * 7.7)) * 40;
+            const s = 0.8 + Math.abs(Math.sin(i * 5.3)) * 0.9;
+            matriz.makeScale(s, s, s).setPosition(Math.cos(angulo) * radio, 0, Math.sin(angulo) * radio);
+            arboles.setMatrixAt(i, matriz);
+        }
+        escena.add(arboles);
+    }
+
+    // Lote de la solicitud: borde ámbar que se dibuja en el capítulo 1.
+    const borde = new THREE.Group();
+    {
+        const material = new THREE.MeshBasicMaterial({ color: colores.ambar, transparent: true, opacity: 0.95, fog: false });
+        const lados = [
+            { largo: LOTE.ancho, pos: [0, LOTE.fondo / 2], rot: 0 },
+            { largo: LOTE.fondo, pos: [LOTE.ancho / 2, 0], rot: Math.PI / 2 },
+            { largo: LOTE.ancho, pos: [0, -LOTE.fondo / 2], rot: Math.PI },
+            { largo: LOTE.fondo, pos: [-LOTE.ancho / 2, 0], rot: -Math.PI / 2 },
+        ];
+        for (const lado of lados) {
+            const tramo = new THREE.Mesh(new THREE.BoxGeometry(lado.largo, 0.12, 0.32), material);
+            tramo.position.set(lado.pos[0], 1.15, lado.pos[1]);
+            tramo.rotation.y = lado.rot;
+            borde.add(tramo);
+        }
+    }
+    borde.visible = false;
+    escena.add(borde);
+
+    // Marcadores de los operadores que ofertan (capítulo 2) y el elegido (capítulo 3).
+    const marcadores = MARCADORES.map((punto) => {
+        const grupo = new THREE.Group();
+        grupo.position.copy(punto);
+        const material = new THREE.MeshBasicMaterial({ color: colores.ambar.clone(), transparent: true, fog: false });
+        const haz = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.7, 0.7, 14, 16, 1, true).translate(0, 7, 0),
+            new THREE.MeshBasicMaterial({ color: colores.ambar.clone(), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+        );
+        const cabeza = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), material);
+        cabeza.position.y = 6;
+        const aro = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 40).rotateX(-Math.PI / 2), material);
+        aro.position.y = 1.2;
+        grupo.add(haz, cabeza, aro);
+        grupo.visible = false;
+        escena.add(grupo);
+        return { grupo, material, haz, cabeza, aro };
+    });
+
+    // Enlace del operador elegido con el lote (capítulo 3).
+    const curva = new THREE.QuadraticBezierCurve3(
+        MARCADORES[ELEGIDO].clone().setY(6),
+        MARCADORES[ELEGIDO].clone().multiplyScalar(0.5).setY(14),
+        new THREE.Vector3(0, 2, 0),
+    );
+    const geoEnlace = new THREE.TubeGeometry(curva, 64, 0.16, 6, false);
+    const enlace = new THREE.Mesh(geoEnlace, new THREE.MeshBasicMaterial({ color: colores.verde, transparent: true, opacity: 0.95, fog: false }));
+    const indicesEnlace = geoEnlace.index.count;
+    enlace.visible = false;
+    escena.add(enlace);
+
+    // Dron: el de Blender si existe; si no, el procedimental.
+    const dron = (modeloUrl && (await cargarDronGlb(modeloUrl, { sombras }))) || crearDronProcedimental(colores, { sombras });
+    escena.add(dron.objeto);
+
+    // Rocío de aspersión.
+    const cantidadGotas = movil ? 550 : 1700;
+    const posiciones = new Float32Array(cantidadGotas * 3).fill(-200);
+    const velocidades = new Float32Array(cantidadGotas * 3);
+    const vidas = Float32Array.from({ length: cantidadGotas }, () => Math.random() * 1.5);
+    const geoGotas = new THREE.BufferGeometry();
+    geoGotas.setAttribute('position', new THREE.BufferAttribute(posiciones, 3));
+    const gotas = new THREE.Points(
+        geoGotas,
+        new THREE.PointsMaterial({ color: colores.rocio, map: texturaGota(), size: movil ? 0.22 : 0.16, transparent: true, opacity: 0.4, depthWrite: false, sizeAttenuation: true }),
+    );
+    gotas.frustumCulled = false;
+    escena.add(gotas);
+
+    contenedor.appendChild(renderer.domElement);
+
+    // Estado de la animación.
+    let avanceObjetivo = 0;
+    let avance = 0;
+    let anterior = performance.now();
+    let tiempo = Math.random() * 30;
+    let cuadro = 0;
+    let activo = true;
+    let visible = true;
+    let lista = false;
+    let acumulado = 0;
+    // Vigilancia de rendimiento: si en el primer segundo y medio visible no llega a
+    // ~12 cuadros por segundo (un equipo sin aceleración gráfica), la escena se
+    // retira sola y queda la imagen de respaldo.
+    let cuadrosMedidos = 0;
+    let tiempoMedido = 0;
+    let medido = false;
+    const intervalo = movil ? 1 / 30 : 0;
+
+    const posDron = new THREE.Vector3();
+    const posPrevia = new THREE.Vector3();
+    const velocidad = new THREE.Vector3();
+    const salida = new THREE.Vector3();
+    const posCamara = new THREE.Vector3();
+    const miraCamara = new THREE.Vector3();
+    const auxA = new THREE.Vector3();
+    const auxB = new THREE.Vector3();
+    const auxC = new THREE.Vector3();
+    const auxD = new THREE.Vector3();
+    const distancia = new THREE.Vector3();
+    const colorAux = new THREE.Color();
+    let hayTratadas = false;
+
+    function trayectoria(t, destino) {
+        return destino.set(17 * Math.sin(t * 0.16), 3.3 + Math.sin(t * 1.3) * 0.08, 10.5 * Math.sin(t * 0.07 + 0.6));
+    }
+
+    function toma(indice, destinoPos, destinoMira) {
+        const k = TOMAS[indice];
+        destinoPos.fromArray(k.pos);
+        destinoMira.fromArray(k.mira);
+        if (k.seguir) {
+            // Relativa al dron, girada con su rumbo para que siempre se vea de lado.
+            const rumbo = dron.objeto.rotation.y;
+            destinoPos.applyAxisAngle(THREE.Object3D.DEFAULT_UP, rumbo * 0.35).add(posDron);
+            destinoMira.add(posDron);
+        }
+        if (movil && k.seguir) {
+            // Pantalla vertical: el dron arriba del texto de la portada.
+            destinoMira.y -= 2.4;
+        }
+        if (movil) {
+            // Pantalla vertical: un poco más lejos para que entre el dron completo.
+            distancia.copy(destinoPos).sub(destinoMira).multiplyScalar(1.3);
+            destinoPos.copy(destinoMira).add(distancia);
+        }
+    }
+
+    function ubicarCamara(dt) {
+        if (modo === 'fondo') {
+            const angulo = tiempo * 0.05;
+            posCamara.set(Math.cos(angulo) * 11, 3.2, Math.sin(angulo) * 11).add(posDron);
+            miraCamara.copy(posDron);
+            camara.position.lerp(posCamara, 1 - Math.exp(-dt * 2));
+            camara.lookAt(miraCamara);
+            return;
+        }
+
+        const i = Math.min(TOMAS.length - 2, Math.floor(avance));
+        const f = suave(0, 1, avance - i);
+        toma(i, auxA, auxB);
+        toma(i + 1, auxC, auxD);
+        posCamara.copy(auxA).lerp(auxC, f);
+        miraCamara.copy(auxB).lerp(auxD, f);
+        camara.position.lerp(posCamara, 1 - Math.exp(-dt * 5));
+        camara.lookAt(miraCamara);
+    }
+
+    function relato() {
+        if (modo !== 'relato') {
+            return { rocio: 1, tratar: false };
+        }
+        const p = avance;
+
+        const dibujo = suave(0.35, 1.05, p);
+        borde.visible = dibujo > 0.001;
+        borde.scale.setScalar(0.6 + dibujo * 0.4);
+        borde.children.forEach((tramo) => {
+            tramo.material.opacity = dibujo * (1 - suave(3.4, 4, p) * 0.6);
+        });
+
+        const eleccion = suave(2.35, 2.95, p);
+        marcadores.forEach((m, i) => {
+            const aparicion = suave(1.25 + i * 0.18, 1.75 + i * 0.18, p);
+            const elegido = i === ELEGIDO;
+            const opacidad = aparicion * (elegido ? 1 : 1 - eleccion * 0.85) * (1 - suave(3.5, 4, p) * (elegido ? 0.7 : 1));
+            m.grupo.visible = opacidad > 0.01;
+            m.grupo.scale.setScalar(0.4 + aparicion * 0.6);
+            m.material.opacity = opacidad;
+            m.haz.material.opacity = opacidad * 0.35;
+            if (elegido) {
+                m.material.color.copy(colores.ambar).lerp(colores.verde, eleccion);
+                m.haz.material.color.copy(m.material.color);
+            }
+            m.cabeza.rotation.y = tiempo * 1.2 + i;
+            m.cabeza.position.y = 6 + Math.sin(tiempo * 2 + i) * 0.35;
+            const pulso = 1 + ((tiempo * 0.8 + i * 0.3) % 1) * 0.6;
+            m.aro.scale.set(pulso, 1, pulso);
+        });
+
+        const trazo = suave(2.5, 3.15, p) * (1 - suave(3.6, 4, p));
+        enlace.visible = trazo > 0.01;
+        geoEnlace.setDrawRange(0, Math.floor((indicesEnlace * trazo) / 3) * 3);
+
+        return {
+            rocio: Math.max(1 - suave(0.25, 0.7, p), suave(3.2, 3.6, p)),
+            tratar: p > 3.25,
+        };
+    }
+
+    function tratarHileras(activar) {
+        if (!activar) {
+            if (hayTratadas) {
+                tratadas.fill(0);
+                for (let i = 0; i < tratadas.length; i++) {
+                    colorAux.setRGB(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]);
+                    matas.setColorAt(i, colorAux);
+                }
+                matas.instanceColor.needsUpdate = true;
+                hayTratadas = false;
+            }
+            return;
+        }
+        const radio = 1.5;
+        const c0 = Math.max(0, Math.floor((posDron.x - radio - origen.x) / paso.x));
+        const c1 = Math.min(columnas - 1, Math.ceil((posDron.x + radio - origen.x) / paso.x));
+        const f0 = Math.max(0, Math.floor((posDron.z - radio - origen.z) / paso.z));
+        const f1 = Math.min(filas - 1, Math.ceil((posDron.z + radio - origen.z) / paso.z));
+        let cambio = false;
+        for (let f = f0; f <= f1; f++) {
+            for (let c = c0; c <= c1; c++) {
+                const i = f * columnas + c;
+                if (tratadas[i]) {
+                    continue;
+                }
+                tratadas[i] = 1;
+                colorAux.setRGB(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]).lerp(colores.tratado, 0.9);
+                matas.setColorAt(i, colorAux);
+                cambio = true;
+            }
+        }
+        if (cambio) {
+            matas.instanceColor.needsUpdate = true;
+            hayTratadas = true;
+        }
+    }
+
+    function rociar(dt, intensidad) {
+        const activas = Math.floor(cantidadGotas * intensidad);
+        const boquillas = dron.boquillas;
+        for (let i = 0; i < cantidadGotas; i++) {
+            const j = i * 3;
+            vidas[i] -= dt;
+            if (vidas[i] <= 0 || posiciones[j + 1] < 0.35) {
+                if (i >= activas) {
+                    posiciones[j + 1] = -200;
+                    vidas[i] = 1;
+                    continue;
+                }
+                boquillas[i % boquillas.length].getWorldPosition(salida);
+                posiciones[j] = salida.x + (Math.random() - 0.5) * 0.15;
+                posiciones[j + 1] = salida.y;
+                posiciones[j + 2] = salida.z + (Math.random() - 0.5) * 0.15;
+                velocidades[j] = (Math.random() - 0.5) * 2.2 - velocidad.x * 0.3;
+                velocidades[j + 1] = -1.6 - Math.random() * 1.8;
+                velocidades[j + 2] = (Math.random() - 0.5) * 2.2 - velocidad.z * 0.3;
+                vidas[i] = 0.6 + Math.random() * 0.9;
+                continue;
+            }
+            // Arrastre del aire y viento suave.
+            velocidades[j] = velocidades[j] * (1 - dt * 1.5) + dt * 0.6;
+            velocidades[j + 1] -= dt * 1.2;
+            velocidades[j + 2] *= 1 - dt * 1.5;
+            posiciones[j] += velocidades[j] * dt;
+            posiciones[j + 1] += velocidades[j + 1] * dt;
+            posiciones[j + 2] += velocidades[j + 2] * dt;
+        }
+        geoGotas.attributes.position.needsUpdate = true;
+    }
+
+    function ajustarTamano() {
+        const ancho = contenedor.clientWidth || window.innerWidth;
+        const alto = contenedor.clientHeight || window.innerHeight;
+        renderer.setSize(ancho, alto, false);
+        camara.aspect = ancho / alto;
+        camara.fov = camara.aspect < 0.8 ? 62 : 45;
+        camara.updateProjectionMatrix();
+    }
+
+    function cuadroDeAnimacion(ahora) {
+        if (!activo) {
+            return;
+        }
+        cuadro = requestAnimationFrame(cuadroDeAnimacion);
+        const real = (ahora - anterior) / 1000;
+        const dt = Math.min(0.05, real);
+        anterior = ahora;
+        if (!medido && lista) {
+            cuadrosMedidos++;
+            tiempoMedido += real;
+            if (tiempoMedido > 1.5) {
+                medido = true;
+                if (cuadrosMedidos / tiempoMedido < 12) {
+                    api.destruir();
+                    return;
+                }
+            }
+        }
+        acumulado += dt;
+        if (acumulado < intervalo) {
+            return;
+        }
+        const delta = Math.max(dt, acumulado);
+        acumulado = 0;
+        tiempo += delta;
+
+        avance += (avanceObjetivo - avance) * (1 - Math.exp(-delta * 4));
+
+        posPrevia.copy(posDron);
+        trayectoria(tiempo, posDron);
+        velocidad.copy(posDron).sub(posPrevia).divideScalar(Math.max(delta, 1e-3));
+        dron.objeto.position.copy(posDron);
+        const rumbo = Math.atan2(velocidad.x, velocidad.z);
+        dron.objeto.rotation.y = rumbo;
+        const rapidez = Math.hypot(velocidad.x, velocidad.z);
+        dron.objeto.rotation.x = Math.min(0.22, rapidez * 0.05);
+        for (const rotor of dron.rotores) {
+            rotor.rotation.y += delta * 38;
+        }
+
+        if (sombras) {
+            sol.target.position.copy(posDron);
+            sol.position.copy(direccionSol).multiplyScalar(60).add(posDron);
+        }
+
+        const estado = relato();
+        tratarHileras(estado.tratar);
+        rociar(delta, estado.rocio);
+        ubicarCamara(delta);
+
+        renderer.render(escena, camara);
+
+        if (!lista) {
+            lista = true;
+            contenedor.classList.add('ag-escena--lista');
+        }
+    }
+
+    function reanudar() {
+        if (activo && visible && !document.hidden && !cuadro) {
+            anterior = performance.now();
+            cuadro = requestAnimationFrame(cuadroDeAnimacion);
+        }
+    }
+
+    function pausar() {
+        cancelAnimationFrame(cuadro);
+        cuadro = 0;
+    }
+
+    const observadorTamano = new ResizeObserver(ajustarTamano);
+    observadorTamano.observe(contenedor);
+    const observadorVista = new IntersectionObserver(([entrada]) => {
+        visible = entrada.isIntersecting;
+        if (visible) {
+            reanudar();
+        } else {
+            pausar();
+        }
+    });
+    observadorVista.observe(contenedor);
+    const alCambiarPestana = () => (document.hidden ? pausar() : reanudar());
+    document.addEventListener('visibilitychange', alCambiarPestana);
+
+    ajustarTamano();
+    // Primera ubicación de la cámara sin transición.
+    trayectoria(tiempo, posDron);
+    dron.objeto.position.copy(posDron);
+    toma(0, camara.position, miraCamara);
+    if (modo === 'fondo') {
+        camara.position.set(11, 3.2, 0).add(posDron);
+    }
+    camara.lookAt(modo === 'fondo' ? posDron : miraCamara);
+    reanudar();
+
+    const api = {
+        /** @param {number} valor avance del relato, de 0 a 4 */
+        fijarAvance(valor) {
+            avanceObjetivo = Math.min(4, Math.max(0, valor));
+        },
+        destruir() {
+            activo = false;
+            pausar();
+            observadorTamano.disconnect();
+            observadorVista.disconnect();
+            document.removeEventListener('visibilitychange', alCambiarPestana);
+            escena.traverse((objeto) => {
+                objeto.geometry?.dispose();
+                const materiales = Array.isArray(objeto.material) ? objeto.material : [objeto.material];
+                materiales.forEach((m) => {
+                    m?.map?.dispose();
+                    m?.dispose();
+                });
+            });
+            renderer.dispose();
+            renderer.domElement.remove();
+            contenedor.classList.remove('ag-escena--lista');
+        },
+    };
+
+    return api;
+}
