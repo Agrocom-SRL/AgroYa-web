@@ -7,19 +7,15 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 
 /**
- * Datos públicos de la empresa (Sistema › Datos de la empresa): razón social,
- * NIT, canales de soporte, domicilio, ciudad, dirección web y fichas de las
- * apps en las tiendas. Fila única, todo opcional. Los lee el sitio público
- * por {@see DatosPublicosDeLaEmpresa}.
+ * Datos que solo usa el sitio público (Organización › «Sitio público»): WhatsApp
+ * de soporte, ciudad, dominio público y fichas de las apps en las tiendas. Fila
+ * única, todo opcional. Razón social y NIT son de {@see SecDatosFiscales};
+ * nombre, correo, teléfono y dirección, de {@see SecDatosEmpresa}. El sitio los
+ * junta en {@see DatosPublicosDeLaEmpresa}.
  *
  * No son secretos: `RegistraBitacora` audita los valores completos.
  *
- * @property string|null $razon_social
- * @property string|null $nit
- * @property string|null $correo_soporte
- * @property string|null $telefono_soporte
  * @property string|null $whatsapp_soporte
- * @property string|null $direccion
  * @property string|null $ciudad
  * @property string|null $url_publica
  * @property string|null $play_cliente_url
@@ -33,12 +29,7 @@ final class SecDatosSitio extends ModeloDominio
 
     /** Los campos editables, en el orden del formulario. */
     public const CAMPOS = [
-        'razon_social',
-        'nit',
-        'correo_soporte',
-        'telefono_soporte',
         'whatsapp_soporte',
-        'direccion',
         'ciudad',
         'url_publica',
         'play_cliente_url',

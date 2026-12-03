@@ -64,6 +64,14 @@
     top: var(--ag-space-4);
 }
 
+/* Pestaña «Sitio público»: aclara que los datos de la tarjeta se editan en
+   su propia pestaña. */
+.ag-organizacion__nota {
+    margin: 0 0 var(--ag-space-3);
+    font-size: var(--ag-font-size-sm);
+    color: var(--ag-color-text-muted);
+}
+
 .ag-organizacion__plan-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));

@@ -423,8 +423,35 @@ return [
         'tabs_aria' => 'Secciones de organización',
         'tab_organizacion' => 'Organización',
         'tab_facturacion' => 'Facturación',
+        'tab_sitio' => 'Sitio público',
 
         'campos_contador' => ':cantidad campos',
+
+        // Pestaña «Sitio público»: solo lo que no existe en las otras dos
+        // pestañas. Razón social y NIT salen de Facturación; nombre, correo,
+        // teléfono y dirección, de Organización (DatosPublicosDeLaEmpresa).
+        'sitio_seccion_origen' => 'Lo que ya publica el sitio',
+        'sitio_origen_ayuda' => 'Estos datos se editan en su pestaña y el sitio los toma de ahí. Un dato vacío no se muestra.',
+        'sitio_origen_vacio' => 'Sin dato',
+        'sitio_editar_en_organizacion' => 'Editar en Organización',
+        'sitio_editar_en_facturacion' => 'Editar en Facturación',
+        'sitio_seccion_soporte' => 'Soporte y ubicación',
+        'sitio_seccion_tiendas' => 'Apps en las tiendas',
+        'sitio_campo_whatsapp_soporte' => 'WhatsApp de soporte',
+        'sitio_campo_whatsapp_soporte_ayuda' => 'Opcional. Con código de país, por ejemplo +591 7…',
+        'sitio_campo_ciudad' => 'Ciudad',
+        'sitio_campo_ciudad_ayuda' => 'Por ejemplo, Santa Cruz de la Sierra.',
+        'sitio_campo_url_publica' => 'Dirección web pública',
+        'sitio_campo_url_publica_ayuda' => 'El dominio del sitio, con https://.',
+        'sitio_campo_play_cliente_url' => 'Google Play · AgroYa',
+        'sitio_campo_appstore_cliente_url' => 'App Store · AgroYa',
+        'sitio_campo_play_operador_url' => 'Google Play · AgroYa Operador',
+        'sitio_campo_appstore_operador_url' => 'App Store · AgroYa Operador',
+        'sitio_campo_tienda_ayuda' => 'Ficha de la app en la tienda. Vacío: «Muy pronto».',
+        'sitio_estado' => 'El sitio muestra los cambios en la próxima visita.',
+        'sitio_guardado' => 'Datos del sitio público actualizados.',
+        'sitio_error_url' => 'Escribe una dirección completa que empiece con https://.',
+        'sitio_error_largo' => 'El texto es demasiado largo.',
 
         // Pestaña Facturación (tarea 78, HU-55): datos fiscales REALES, no mock.
         'seccion_facturacion' => 'Datos fiscales',

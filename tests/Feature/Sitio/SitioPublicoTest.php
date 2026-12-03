@@ -1,20 +1,26 @@
 <?php
 
+use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosSitio;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\ViewErrorBag;
+use Illuminate\Support\Facades\Schema;
 use Tests\Soporte\Esquema;
 
 /*
- * Sitio público de AgroYa (inicio, soporte y eliminación de cuenta) y la página
- * del panel «Datos de la empresa» que lo alimenta: las páginas responden sin
- * sesión, lo guardado en el panel se ve en el sitio y en las páginas legales
+ * Sitio público de AgroYa (inicio, soporte y eliminación de cuenta) y lo que lo
+ * alimenta en el panel, todo en Organización: razón social y NIT en
+ * «Facturación», nombre, correo, teléfono y dirección en «Organización», y
+ * WhatsApp, ciudad, dominio y tiendas en «Sitio público». Las páginas responden
+ * sin sesión, lo guardado en cualquiera de las tres pestañas se ve en el sitio
  * sin esperar a que venza la caché, lo vacío no se muestra y solo quien tiene
  * el permiso de editar guarda.
  */
@@ -32,8 +38,14 @@ function permisosDatosEmpresa(?array $nuevos = null): array
 }
 
 beforeEach(function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'agrega_tipo_cuenta_a_sec_user', 'create_sec_user_preferencia_table', 'create_sec_datos_sitio_table']);
-    DB::table('sec_datos_sitio')->delete();
+    Esquema::migrar([
+        'create_plt_bitacoras_table', 'create_sec_user_table', 'agrega_tipo_cuenta_a_sec_user', 'create_sec_user_preferencia_table',
+        'create_sec_permission_table', 'create_sec_menu_table', 'create_sec_role_table', 'create_sec_role_permission_table', 'create_sec_user_role_table',
+        'create_sec_datos_empresa_table', 'create_sec_datos_fiscales_table', 'create_sec_datos_sitio_table',
+    ]);
+    foreach (['sec_datos_sitio', 'sec_datos_empresa', 'sec_datos_fiscales'] as $tabla) {
+        DB::table($tabla)->delete();
+    }
     cache()->flush();
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
@@ -58,7 +70,27 @@ beforeEach(function () {
             return '/panel';
         }
     });
-    permisosDatosEmpresa(['seguridad.datos_empresa.ver', 'seguridad.datos_empresa.editar']);
+    // La cáscara del panel (Organización) pide estas dos lecturas de otros módulos.
+    app()->instance(LecturaContextoSolicitudes::class, new class implements LecturaContextoSolicitudes
+    {
+        public function porIds(array $ids): array
+        {
+            return [];
+        }
+
+        public function conteoPorEstado(): array
+        {
+            return [];
+        }
+    });
+    app()->instance(LecturaNotificaciones::class, new class implements LecturaNotificaciones
+    {
+        public function recientesDe(int $usuarioId, int $limite): array
+        {
+            return [];
+        }
+    });
+    permisosDatosEmpresa(['seguridad.organizacion.ver', 'seguridad.organizacion.editar']);
 
     $this->withoutVite();
     app()->setLocale('es');
@@ -67,7 +99,9 @@ beforeEach(function () {
 
 function comoAdministradorDelPanel(): void
 {
-    test()->withoutMiddleware();
+    // La sesión se queda (el rol activo vive en ella); fuera el CSRF, el rol activo y la pila de navegación.
+    test()->withoutMiddleware([ValidateCsrfToken::class, ResolverRolActivo::class, RecordarOrigenNavegacion::class]);
+    test()->withSession(['sec_rol_activo_id' => 1]);
     test()->actingAs((new SecUser)->forceFill(['id' => 1, 'name' => 'Admin', 'email' => 'admin@correo.test']), 'interno');
 }
 
@@ -100,23 +134,32 @@ it('explica la eliminación desde la app con los días de arrepentimiento', func
         ->assertSee(config('legal.eliminacion_gracia_dias').' días para arrepentirte');
 });
 
-it('guarda los datos de la empresa desde el panel y el sitio los muestra al instante', function () {
-    // Se lee una vez antes de guardar para que la caché quede con la fila vacía.
+it('el sitio toma cada dato de su única pestaña y lo muestra al instante', function () {
+    // Se lee una vez antes de guardar para que la caché quede con las filas vacías.
     $this->get('/soporte')->assertOk()->assertDontSee('soporte@agroya.test');
 
     comoAdministradorDelPanel();
 
-    $this->post('/panel/datos-empresa', [
-        'razon_social' => 'Agrocom S.R.L.',
-        'nit' => '123456789',
-        'correo_soporte' => 'soporte@agroya.test',
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas', 'email' => 'soporte@agroya.test',
+        'telefono' => '+591 70000000', 'direccion' => 'Av. Banzer 123',
+    ])->assertRedirect(route('panel.organizacion.index'));
+
+    $this->post('/panel/organizacion/facturacion', [
+        'razon_social_fiscal' => 'Agrocom S.R.L.', 'nit' => '123456789',
+        'domicilio_fiscal' => 'Av. Banzer 123', 'actividad_economica' => 'Servicios',
+    ])->assertRedirect(route('panel.organizacion.index', ['tab' => 'facturacion']));
+
+    $this->post('/panel/organizacion/sitio', [
         'ciudad' => 'Santa Cruz de la Sierra',
         'play_cliente_url' => 'https://play.google.com/store/apps/details?id=com.agrocom.agroya.cliente',
-    ])->assertRedirect(route('panel.datos-empresa.index'));
+    ])->assertRedirect(route('panel.organizacion.index', ['tab' => 'sitio']));
 
     expect(SecDatosSitio::query()->count())->toBe(1);
 
-    $this->get('/soporte')->assertOk()->assertSee('soporte@agroya.test')->assertSee('mailto:soporte@agroya.test', false);
+    $this->get('/soporte')->assertOk()
+        ->assertSee('soporte@agroya.test')->assertSee('mailto:soporte@agroya.test', false)
+        ->assertSee('Av. Banzer 123')->assertSee('Santa Cruz de la Sierra');
     $this->get('/privacidad')->assertOk()->assertSee('Agrocom S.R.L.')->assertSee('soporte@agroya.test');
 
     // El inicio público es para quien no tiene sesión en el panel.
@@ -126,46 +169,55 @@ it('guarda los datos de la empresa desde el panel y el sitio los muestra al inst
         ->assertSee('NIT 123456789');
 });
 
+it('no repite en la tabla del sitio los datos de Organización ni de Facturación', function () {
+    $columnas = Schema::getColumnListing('sec_datos_sitio');
+
+    expect($columnas)->not->toContain('razon_social', 'nit', 'correo_soporte', 'telefono_soporte', 'direccion', 'nombre', 'email', 'telefono')
+        ->and(SecDatosSitio::CAMPOS)->toBe([
+            'whatsapp_soporte', 'ciudad', 'url_publica',
+            'play_cliente_url', 'play_operador_url', 'appstore_cliente_url', 'appstore_operador_url',
+        ]);
+});
+
 it('oculta un dato que se vació en vez de mostrar un marcador', function () {
     comoAdministradorDelPanel();
 
-    $this->post('/panel/datos-empresa', ['correo_soporte' => 'soporte@agroya.test'])->assertRedirect();
-    $this->get('/soporte')->assertSee('soporte@agroya.test');
+    $this->post('/panel/organizacion/sitio', ['whatsapp_soporte' => '+591 71111111'])->assertRedirect();
+    $this->get('/soporte')->assertSee('+591 71111111');
 
-    $this->post('/panel/datos-empresa', ['correo_soporte' => ''])->assertRedirect();
+    $this->post('/panel/organizacion/sitio', ['whatsapp_soporte' => ''])->assertRedirect();
 
-    expect(SecDatosSitio::query()->value('correo_soporte'))->toBeNull();
-    $this->get('/soporte')->assertOk()->assertDontSee('soporte@agroya.test')->assertDontSee('mailto:', false);
-    $this->get('/eliminar-cuenta')->assertOk()->assertDontSee('data-ag-correo-eliminacion', false);
+    expect(SecDatosSitio::query()->value('whatsapp_soporte'))->toBeNull();
+    $this->get('/soporte')->assertOk()->assertDontSee('+591 71111111');
 });
 
-it('abre la pantalla del panel con los campos, y sin el botón de guardar si solo puede ver', function () {
+it('abre la pestaña «Sitio público» con sus campos y el origen de lo demás, sin guardar si solo puede ver', function () {
     comoAdministradorDelPanel();
-    // Sin middleware no corre ShareErrorsFromSession: la vista igual espera `$errors`.
-    View::share('errors', new ViewErrorBag);
 
-    $pantalla = $this->get('/panel/datos-empresa')->assertOk()
-        ->assertSee(__('datos_empresa.titulo'))
-        ->assertSee('name="correo_soporte"', false)
+    $pantalla = $this->get('/panel/organizacion?tab=sitio')->assertOk()
+        ->assertSee(__('seguridad.organizacion.tab_sitio'))
+        ->assertSee('name="whatsapp_soporte"', false)
         ->assertSee('name="play_operador_url"', false)
-        ->assertSee(__('ui.action.save'));
+        ->assertDontSee('name="correo_soporte"', false)
+        ->assertSee(__('seguridad.organizacion.sitio_editar_en_facturacion'))
+        ->assertSee(route('panel.organizacion.sitio.actualizar'), false);
 
     if ($ruta = getenv('CAPTURA_DATOS_EMPRESA')) {
         file_put_contents($ruta, $pantalla->getContent());
     }
 
-    permisosDatosEmpresa(['seguridad.datos_empresa.ver']);
-    $this->get('/panel/datos-empresa')->assertOk()->assertDontSee('type="submit"', false);
+    permisosDatosEmpresa(['seguridad.organizacion.ver']);
+    $this->get('/panel/organizacion?tab=sitio')->assertOk()->assertDontSee('type="submit"', false);
 
     permisosDatosEmpresa([]);
-    $this->get('/panel/datos-empresa')->assertForbidden();
+    $this->get('/panel/organizacion?tab=sitio')->assertForbidden();
 });
 
 it('no deja guardar sin el permiso de editar', function () {
     comoAdministradorDelPanel();
-    permisosDatosEmpresa(['seguridad.datos_empresa.ver']);
+    permisosDatosEmpresa(['seguridad.organizacion.ver']);
 
-    $this->post('/panel/datos-empresa', ['correo_soporte' => 'intruso@correo.test'])->assertForbidden();
+    $this->post('/panel/organizacion/sitio', ['ciudad' => 'Intrusa'])->assertForbidden();
 
     expect(SecDatosSitio::query()->count())->toBe(0);
 });
@@ -173,7 +225,7 @@ it('no deja guardar sin el permiso de editar', function () {
 it('rechaza un enlace de tienda que no es una dirección web', function () {
     comoAdministradorDelPanel();
 
-    $this->postJson('/panel/datos-empresa', ['play_cliente_url' => 'no es una url'])
+    $this->postJson('/panel/organizacion/sitio', ['play_cliente_url' => 'no es una url'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('play_cliente_url');
 
@@ -181,5 +233,5 @@ it('rechaza un enlace de tienda que no es una dirección web', function () {
 });
 
 it('reserva la edición al administrador', function () {
-    expect(PermisosReservados::esReservado('seguridad.datos_empresa.editar'))->toBeTrue();
+    expect(PermisosReservados::esReservado('seguridad.organizacion.editar'))->toBeTrue();
 });

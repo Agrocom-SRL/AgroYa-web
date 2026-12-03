@@ -5,9 +5,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `sec_datos_sitio` — datos públicos de la empresa que muestran el sitio web,
- * el pie, las páginas legales, soporte y eliminación de cuenta (Sistema ›
- * Datos de la empresa). Fila única, todo opcional: lo vacío no se muestra.
+ * `sec_datos_sitio` — lo que solo usa el sitio público y no existe en otra
+ * tabla (Organización › pestaña «Sitio público»): WhatsApp de soporte, ciudad,
+ * dominio público y las fichas de las dos apps en las tiendas. Razón social y
+ * NIT viven en `sec_datos_fiscales`; nombre, correo, teléfono y dirección, en
+ * `sec_datos_empresa`: no se repiten aquí. Fila única, todo opcional.
  *
  * Solo Schema builder, sin SQL propio de un motor: corre igual en PostgreSQL,
  * MariaDB y la SQLite de las pruebas.
@@ -22,12 +24,7 @@ return new class extends Migration
 
         Schema::create('sec_datos_sitio', function (Blueprint $table) {
             $table->id();
-            $table->string('razon_social')->nullable();
-            $table->string('nit', 50)->nullable();
-            $table->string('correo_soporte')->nullable();
-            $table->string('telefono_soporte', 50)->nullable();
             $table->string('whatsapp_soporte', 50)->nullable();
-            $table->string('direccion')->nullable();
             $table->string('ciudad', 120)->nullable();
             $table->string('url_publica')->nullable();
             $table->string('play_cliente_url')->nullable();

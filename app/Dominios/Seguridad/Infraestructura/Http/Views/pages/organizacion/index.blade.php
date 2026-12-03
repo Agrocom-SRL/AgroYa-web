@@ -338,6 +338,145 @@
                         @endif
                     </form>
                 </div>
+
+                {{-- Sitio público: solo lo que no existe en las otras pestañas. Lo
+                     demás que muestra el sitio se lee de Organización y Facturación
+                     (DatosPublicosDeLaEmpresa) y aquí se ve en solo lectura. --}}
+                <div class="tab-pane fade {{ $tabActiva === 'sitio' ? 'show active' : '' }}" id="ag-tab-sitio" role="tabpanel" tabindex="0">
+                    <div class="ag-organizacion__layout">
+                        <div class="ag-organizacion__main">
+                            <form
+                                class="ag-organizacion__form"
+                                method="POST"
+                                action="{{ route('panel.organizacion.sitio.actualizar') }}"
+                            >
+                                @csrf
+                                <x-molecules.form-section
+                                    :title="__('seguridad.organizacion.sitio_seccion_soporte')"
+                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 3])"
+                                >
+                                    <x-atoms.input
+                                        type="tel"
+                                        name="whatsapp_soporte"
+                                        :label="__('seguridad.organizacion.sitio_campo_whatsapp_soporte')"
+                                        :value="old('whatsapp_soporte', $datosSitio?->whatsapp_soporte)"
+                                        :help="__('seguridad.organizacion.sitio_campo_whatsapp_soporte_ayuda')"
+                                        :error="$errors->first('whatsapp_soporte')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        type="text"
+                                        name="ciudad"
+                                        :label="__('seguridad.organizacion.sitio_campo_ciudad')"
+                                        :value="old('ciudad', $datosSitio?->ciudad)"
+                                        :help="__('seguridad.organizacion.sitio_campo_ciudad_ayuda')"
+                                        :error="$errors->first('ciudad')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        class="ag-form-section__field--full"
+                                        type="url"
+                                        name="url_publica"
+                                        :label="__('seguridad.organizacion.sitio_campo_url_publica')"
+                                        :value="old('url_publica', $datosSitio?->url_publica)"
+                                        :help="__('seguridad.organizacion.sitio_campo_url_publica_ayuda')"
+                                        :error="$errors->first('url_publica')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+                                </x-molecules.form-section>
+
+                                <x-molecules.form-section
+                                    :title="__('seguridad.organizacion.sitio_seccion_tiendas')"
+                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 4])"
+                                >
+                                    <x-atoms.input
+                                        class="ag-form-section__field--full"
+                                        type="url"
+                                        name="play_cliente_url"
+                                        :label="__('seguridad.organizacion.sitio_campo_play_cliente_url')"
+                                        :value="old('play_cliente_url', $datosSitio?->play_cliente_url)"
+                                        :help="__('seguridad.organizacion.sitio_campo_tienda_ayuda')"
+                                        :error="$errors->first('play_cliente_url')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        class="ag-form-section__field--full"
+                                        type="url"
+                                        name="appstore_cliente_url"
+                                        :label="__('seguridad.organizacion.sitio_campo_appstore_cliente_url')"
+                                        :value="old('appstore_cliente_url', $datosSitio?->appstore_cliente_url)"
+                                        :help="__('seguridad.organizacion.sitio_campo_tienda_ayuda')"
+                                        :error="$errors->first('appstore_cliente_url')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        class="ag-form-section__field--full"
+                                        type="url"
+                                        name="play_operador_url"
+                                        :label="__('seguridad.organizacion.sitio_campo_play_operador_url')"
+                                        :value="old('play_operador_url', $datosSitio?->play_operador_url)"
+                                        :help="__('seguridad.organizacion.sitio_campo_tienda_ayuda')"
+                                        :error="$errors->first('play_operador_url')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        class="ag-form-section__field--full"
+                                        type="url"
+                                        name="appstore_operador_url"
+                                        :label="__('seguridad.organizacion.sitio_campo_appstore_operador_url')"
+                                        :value="old('appstore_operador_url', $datosSitio?->appstore_operador_url)"
+                                        :help="__('seguridad.organizacion.sitio_campo_tienda_ayuda')"
+                                        :error="$errors->first('appstore_operador_url')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+                                </x-molecules.form-section>
+
+                                @if ($puedeEditarOrganizacion)
+                                    <x-organisms.form-actions-bar :status="__('seguridad.organizacion.sitio_estado')">
+                                        <x-slot:actions>
+                                            <x-atoms.button type="submit" variant="primary">
+                                                {{ __('ui.action.save') }}
+                                            </x-atoms.button>
+                                        </x-slot:actions>
+                                    </x-organisms.form-actions-bar>
+                                @endif
+                            </form>
+                        </div>
+
+                        <aside class="ag-organizacion__aside">
+                            @php
+                                $sinDato = __('seguridad.organizacion.sitio_origen_vacio');
+                                $origen = [
+                                    ['label' => __('seguridad.organizacion.campo_nombre'), 'value' => $datosEmpresa?->nombre ?: $sinDato],
+                                    ['label' => __('seguridad.organizacion.campo_email'), 'value' => $datosEmpresa?->email ?: $sinDato],
+                                    ['label' => __('seguridad.organizacion.campo_telefono'), 'value' => $datosEmpresa?->telefono ?: $sinDato, 'mono' => true],
+                                    ['label' => __('seguridad.organizacion.campo_direccion'), 'value' => $datosEmpresa?->direccion ?: $sinDato],
+                                    ['label' => __('seguridad.organizacion.campo_razon_social_fiscal'), 'value' => $datosFiscales?->razon_social_fiscal ?: $sinDato],
+                                    ['label' => __('seguridad.organizacion.campo_nit'), 'value' => $datosFiscales?->nit ?: $sinDato, 'mono' => true],
+                                ];
+                            @endphp
+                            <x-molecules.summary-card
+                                :title="__('seguridad.organizacion.sitio_seccion_origen')"
+                                :items="$origen"
+                            >
+                                <x-slot:action>
+                                    <p class="ag-organizacion__nota">{{ __('seguridad.organizacion.sitio_origen_ayuda') }}</p>
+                                    <x-atoms.button :href="route('panel.organizacion.index')" variant="outline" block>
+                                        {{ __('seguridad.organizacion.sitio_editar_en_organizacion') }}
+                                    </x-atoms.button>
+                                    <x-atoms.button :href="route('panel.organizacion.index', ['tab' => 'facturacion'])" variant="outline" block>
+                                        {{ __('seguridad.organizacion.sitio_editar_en_facturacion') }}
+                                    </x-atoms.button>
+                                </x-slot:action>
+                            </x-molecules.summary-card>
+                        </aside>
+                    </div>
+                </div>
             </div>
         </div>
     </x-templates.panel-layout>

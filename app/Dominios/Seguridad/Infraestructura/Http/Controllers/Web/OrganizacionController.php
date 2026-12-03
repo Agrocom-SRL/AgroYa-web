@@ -2,15 +2,19 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 
+use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosEmpresa;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosFiscales;
+use App\Dominios\Seguridad\Aplicacion\GuardarDatosSitio;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosFiscales;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosSitio;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosEmpresaRequest;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosFiscalesRequest;
+use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosSitioRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -41,9 +45,15 @@ use Illuminate\View\View;
  * (`/panel/configuracion`, llaves y tokens). Tiene su propio formulario, su propio
  * botón "Guardar" y persiste en {@see SecDatosFiscales} vía {@see GuardarDatosFiscales}.
  *
+ * La pestaña "Sitio público" guarda solo lo que el sitio necesita y no existe en
+ * las otras dos ({@see SecDatosSitio}: WhatsApp, ciudad, dominio y fichas de
+ * tienda) y muestra, en solo lectura y con enlace a su pestaña, los datos que el
+ * sitio toma de Organización y Facturación. Cada dato vive en un solo lugar del
+ * panel; el sitio los junta en {@see DatosPublicosDeLaEmpresa}.
+ *
  * Autorización: `ver` gatea la pantalla completa (tarea 62, fuga 2: antes era visible
  * sin permiso propio para cualquier usuario autenticado). `editar` gatea el guardado
- * de "Datos de empresa"/"Datos de contacto" y de "Facturación" por igual (es la misma
+ * de "Datos de empresa"/"Datos de contacto", de "Facturación" y de "Sitio público" por igual (es la misma
  * mutación de fondo: datos de presentación de la empresa) — mismo criterio de grano
  * fino que el resto del panel (ver/crear/editar separados). El ítem de menú en
  * `sec_menus` sigue gateado por `ver` ({@see Database\Seeders\Catalogo\SecMenuSeeder}).
@@ -74,7 +84,7 @@ final class OrganizacionController
         /** @var SecUser $usuario */
         $usuario = $request->user('interno');
         $idRolActivo = (int) $request->session()->get('sec_rol_activo_id');
-        $tabActiva = $request->query('tab') === 'facturacion' ? 'facturacion' : 'organizacion';
+        $tabActiva = in_array($request->query('tab'), ['facturacion', 'sitio'], true) ? (string) $request->query('tab') : 'organizacion';
 
         $datosEmpresa = SecDatosEmpresa::query()->first();
 
@@ -84,6 +94,7 @@ final class OrganizacionController
             [
                 'datosEmpresa' => $datosEmpresa,
                 'datosFiscales' => SecDatosFiscales::query()->first(),
+                'datosSitio' => SecDatosSitio::query()->first(),
                 'puedeEditarOrganizacion' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
                 'logoArchivo' => $this->logoArchivo($datosEmpresa),
             ],
@@ -168,6 +179,24 @@ final class OrganizacionController
     }
 
     /**
+     * `POST /panel/organizacion/sitio` (`panel.organizacion.sitio.actualizar`).
+     * Redirige a la propia pestaña (`?tab=sitio`).
+     */
+    public function actualizarSitio(
+        ActualizarDatosSitioRequest $request,
+        AutorizacionPanelWeb $autorizacion,
+        GuardarDatosSitio $guardar,
+    ): RedirectResponse {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
+
+        $guardar->ejecutar($request->validated());
+
+        return redirect()
+            ->route('panel.organizacion.index', ['tab' => 'sitio'])
+            ->with('estado', __('seguridad.organizacion.sitio_guardado'));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function datosMock(string $tabActiva): array
@@ -180,6 +209,7 @@ final class OrganizacionController
             'tabs' => [
                 ['id' => 'ag-tab-organizacion', 'label' => __('seguridad.organizacion.tab_organizacion'), 'active' => $tabActiva === 'organizacion'],
                 ['id' => 'ag-tab-facturacion', 'label' => __('seguridad.organizacion.tab_facturacion'), 'active' => $tabActiva === 'facturacion'],
+                ['id' => 'ag-tab-sitio', 'label' => __('seguridad.organizacion.tab_sitio'), 'active' => $tabActiva === 'sitio'],
             ],
             'progreso' => [
                 'percent' => (int) round($completos / $total * 100),
