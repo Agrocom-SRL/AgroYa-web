@@ -30,6 +30,7 @@
         <div class="ag-login-form">
             <div class="ag-login-form__panel">
                 <div class="ag-login-form__header">
+                    <x-atoms.logo variante="vertical" size="md" class="ag-auth-layout__marca" />
                     <h1 class="ag-login-form__title">{{ __('seguridad.restablecer.titulo') }}</h1>
                     <p class="ag-login-form__subtitle">{{ __('seguridad.restablecer.subtitulo') }}</p>
                 </div>

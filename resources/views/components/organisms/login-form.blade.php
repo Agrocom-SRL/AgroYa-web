@@ -128,6 +128,7 @@
         @if ($arrancaEnRecuperar) hidden @endif
     >
         <div class="ag-login-form__header">
+            <x-atoms.logo variante="vertical" size="md" class="ag-auth-layout__marca" />
             <h1 class="ag-login-form__title">{{ $titulo ?? __('seguridad.login.titulo') }}</h1>
             <p class="ag-login-form__subtitle">{{ $subtitulo ?? __('seguridad.login.subtitulo') }}</p>
         </div>
@@ -208,6 +209,7 @@
         @unless ($arrancaEnRecuperar) hidden @endunless
     >
         <div class="ag-login-form__header">
+            <x-atoms.logo variante="vertical" size="md" class="ag-auth-layout__marca" />
             <h1 class="ag-login-form__title">{{ __('seguridad.recuperar.titulo') }}</h1>
             <p class="ag-login-form__subtitle">{{ __('seguridad.recuperar.subtitulo') }}</p>
         </div>
