@@ -28,7 +28,7 @@
 <body>
     <x-templates.auth-layout>
         <div class="ag-login-form">
-            <x-atoms.logo variante="simbolo" size="md" class="ag-auth-layout__marca" />
+            <x-atoms.logo variante="horizontal" size="md" class="ag-auth-layout__marca" />
             <div class="ag-login-form__panel">
                 <div class="ag-login-form__header">
                     <h1 class="ag-login-form__title">{{ __('seguridad.restablecer.titulo') }}</h1>

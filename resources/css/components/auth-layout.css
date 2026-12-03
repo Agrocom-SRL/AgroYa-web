@@ -262,7 +262,7 @@
     gap: var(--ag-space-3);
 }
 
-/* Símbolo centrado arriba de las pestañas (o del título) del formulario. */
+/* Logo horizontal centrado arriba de las pestañas (o del título) del formulario. */
 .ag-auth-layout__marca {
     display: flex;
     width: fit-content;
