@@ -215,6 +215,62 @@ jobs:
         if: needs.detectar.outputs.assets == 'true'
         run: npm run build
 
+  # El esquema contra una MariaDB real, con la versión y la configuración de
+  # servidor de producción (docker/mariadb, ADR 0055): migra de cero, siembra,
+  # prueba las garantías que MariaDB no expresa de forma nativa (únicos
+  # condicionales, CHECK, triggers; bin/probar-esquema-mariadb), revierte todo
+  # y vuelve a migrar. Las pruebas de Pest siguen en SQLite en memoria.
+  esquema-mariadb:
+    name: esquema-mariadb
+    needs: [detect-laravel]
+    if: needs.detect-laravel.outputs.exists == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: agrocom
+      DB_USERNAME: agrocom
+      DB_PASSWORD: agrocom
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
+
+      - name: Levantar MariaDB (docker/mariadb)
+        run: |
+          docker build -q -t agrocom-mariadb:ci docker/mariadb
+          docker run -d --name mariadb -p 127.0.0.1:3306:3306 \
+            -e MARIADB_DATABASE=agrocom -e MARIADB_USER=agrocom -e MARIADB_PASSWORD=agrocom \
+            -e MARIADB_ROOT_PASSWORD=agrocom_root agrocom-mariadb:ci
+          for _ in $(seq 1 60); do
+            if docker exec mariadb healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then
+              docker exec mariadb mariadb -uagrocom -pagrocom -N -e "SELECT VERSION(), @@collation_server"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs mariadb
+          exit 1
+
+      - uses: ./.github/actions/preparar-php
+
+      - name: Migrar y sembrar
+        run: |
+          php artisan key:generate --force --no-interaction
+          php artisan migrate --force --no-interaction
+          php artisan db:seed --force --no-interaction
+
+      - name: Garantías del esquema
+        run: php bin/probar-esquema-mariadb
+
+      - name: Revertir y volver a migrar
+        run: |
+          php artisan migrate:rollback --force --no-interaction
+          test "$(docker exec mariadb mariadb -uagrocom -pagrocom -N agrocom -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'agrocom' AND table_name <> 'migrations'")" = "0"
+          php artisan migrate --force --no-interaction
+
   # PR hacia develop: solo las pruebas que el selector eligió (más el humo).
   laravel-tests-afectados:
     name: laravel-tests-afectados
@@ -242,8 +298,9 @@ jobs:
   # Bajar la cobertura para ganar minutos no es una opción — de noche la suite
   # es el único revisor despierto.
   #
-  # Sin servicio de Postgres, y no es un olvido: tests/bootstrap.php fija
-  # sqlite en memoria en $_ENV/$_SERVER antes de que arranque Laravel.
+  # Sin servicio de base, y no es un olvido: tests/bootstrap.php fija sqlite
+  # en memoria en $_ENV/$_SERVER antes de que arranque Laravel. La MariaDB real
+  # la ejercita el job esquema-mariadb.
   laravel-tests-completo:
     name: laravel-tests-completo (${{ matrix.shard }})
     needs: [detect-laravel, detectar]
@@ -274,7 +331,7 @@ jobs:
   # verde).
   laravel-tests:
     name: laravel-tests
-    needs: [detect-laravel, detectar, laravel-calidad, laravel-tests-afectados, laravel-tests-completo]
+    needs: [detect-laravel, detectar, laravel-calidad, esquema-mariadb, laravel-tests-afectados, laravel-tests-completo]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -284,10 +341,11 @@ jobs:
           MODO: ${{ needs.detectar.outputs.modo }}
           R_DETECTAR: ${{ needs.detectar.result }}
           R_CALIDAD: ${{ needs.laravel-calidad.result }}
+          R_ESQUEMA: ${{ needs.esquema-mariadb.result }}
           R_AFECTADOS: ${{ needs.laravel-tests-afectados.result }}
           R_COMPLETO: ${{ needs.laravel-tests-completo.result }}
         run: |
-          echo "existe=$EXISTE modo=$MODO detectar=$R_DETECTAR calidad=$R_CALIDAD afectados=$R_AFECTADOS completo=$R_COMPLETO"
+          echo "existe=$EXISTE modo=$MODO detectar=$R_DETECTAR calidad=$R_CALIDAD esquema=$R_ESQUEMA afectados=$R_AFECTADOS completo=$R_COMPLETO"
           if [ "$EXISTE" = "false" ]; then
             echo "Sin composer.json: no hay proyecto Laravel que probar."
             exit 0
@@ -296,6 +354,7 @@ jobs:
           FALLO=0
           [ "$R_DETECTAR" = "success" ] || { echo "::error::detectar: $R_DETECTAR"; FALLO=1; }
           [ "$R_CALIDAD" = "success" ] || { echo "::error::laravel-calidad: $R_CALIDAD"; FALLO=1; }
+          [ "$R_ESQUEMA" = "success" ] || { echo "::error::esquema-mariadb: $R_ESQUEMA"; FALLO=1; }
           case "$MODO" in
             afectados)
               [ "$R_AFECTADOS" = "success" ] || { echo "::error::laravel-tests-afectados: $R_AFECTADOS"; FALLO=1; }
