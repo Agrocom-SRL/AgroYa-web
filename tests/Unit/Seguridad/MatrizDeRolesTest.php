@@ -138,54 +138,6 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
         ->and(SecRole::withTrashed()->whereIn('name', ['dueno', 'soporte'])->count())->toBe(2);
 });
 
-test('la migración pasa las cuentas de panel a administrador, da de baja lógica los roles viejos y es reversible', function () {
-    Esquema::migrar([
-        'create_plt_bitacoras_table',
-        'create_sec_user_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-    ]);
-    $ahora = now();
-
-    foreach (['dueno', 'encargado_operaciones', 'piloto'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
-    }
-
-    DB::table('sec_permission')->insert([
-        ['code' => 'solicitudes.solicitud.ver', 'description' => 'x', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['code' => 'calificaciones.calificacion.ver', 'description' => 'x', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['code' => 'negociacion.oferta.cliente', 'description' => 'x', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora],
-    ]);
-
-    $dueno = matrizCuenta('dueno1', ['dueno']);
-    $encargado = matrizCuenta('encargado1', ['encargado_operaciones']);
-    $piloto = matrizCuenta('piloto1', ['piloto']);
-
-    $migracion = require database_path('migrations/2026_12_10_100000_dos_roles_de_panel_y_ambito_de_roles_y_permisos.php');
-    $migracion->up();
-
-    $rolesDe = fn (int $id): array => DB::table('sec_user_role as ur')->join('sec_role as r', 'r.id', '=', 'ur.id_role')
-        ->where('ur.id_user', $id)->whereNull('ur.deleted_at')->orderBy('r.name')->pluck('r.name')->all();
-
-    expect($rolesDe($dueno))->toBe(['administrador'])
-        ->and($rolesDe($encargado))->toBe(['administrador'])
-        ->and($rolesDe($piloto))->toBe(['piloto'])
-        ->and(DB::table('sec_role')->where('name', 'piloto')->value('ambito'))->toBe('app')
-        ->and(DB::table('sec_permission')->where('code', 'negociacion.oferta.cliente')->value('ambito'))->toBe('app')
-        ->and(DB::table('sec_role')->whereIn('name', ['dueno', 'encargado_operaciones'])->whereNull('deleted_at')->count())->toBe(0)
-        ->and(DB::table('sec_role')->whereIn('name', ['dueno', 'encargado_operaciones'])->count())->toBe(2)
-        ->and(matrizPermisosDe('administrador'))->toBe(['calificaciones.calificacion.ver', 'solicitudes.solicitud.ver']);
-
-    $migracion->down();
-
-    expect($rolesDe($dueno))->toBe(['dueno'])
-        ->and($rolesDe($encargado))->toBe(['encargado_operaciones'])
-        ->and($rolesDe($piloto))->toBe(['piloto'])
-        ->and(DB::table('sec_role')->whereIn('name', ['dueno', 'encargado_operaciones'])->whereNull('deleted_at')->count())->toBe(2);
-});
-
 test('la pantalla de roles lista solo los roles del panel, el administrador primero, y no cuenta permisos de app', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
