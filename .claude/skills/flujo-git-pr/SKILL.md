@@ -72,7 +72,7 @@ Consecuencias prácticas:
 - Abrir un PR equivale a decidir que ese código entra a `develop`. Si no está
   listo, no se abre el PR todavía.
 - El gate real es `ci.yml` → `laravel-tests` (Pint + Larastan + Pest sobre PHP 8.3
-  con Postgres 16). Lo mismo que corre `bin/verify` localmente — por eso conviene
+  en SQLite, más el esquema contra MariaDB 10.11 en `esquema-mariadb`). Lo mismo que corre `bin/verify` localmente — por eso conviene
   que la cascada esté en verde **antes** de pushear, no después.
 - **Un PR en draft NO se integra.** El job `merge-when-green` se saltea los
   borradores (`if: github.event.pull_request.draft == false`); al marcarlo

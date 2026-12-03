@@ -48,4 +48,4 @@ Los archivos son generados: no se editan a mano. Se regeneran con `bin/generar-e
 bin/generar-ejemplos
 ```
 
-El script levanta un PostgreSQL desechable en Docker, migra, siembra el catálogo y los datos de demostración, recorre los flujos y destruye el contenedor. Para usar una base propia (siempre vacía y desechable, porque el script escribe en ella): `GENERAR_EJEMPLOS_EN_HOST=1 DB_HOST=... DB_PORT=... DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=... bin/generar-ejemplos`.
+El script levanta una MariaDB desechable en Docker (`docker/mariadb`), migra, siembra el catálogo y los datos de demostración, recorre los flujos y destruye el contenedor. Para usar una base propia (siempre vacía y desechable, porque el script escribe en ella): `GENERAR_EJEMPLOS_EN_HOST=1 DB_HOST=... DB_PORT=... DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=... bin/generar-ejemplos`.

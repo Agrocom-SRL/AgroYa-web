@@ -1,5 +1,7 @@
 # ADR 0012 — Lecturas complejas: vistas SQL de PostgreSQL expuestas como modelos Eloquent de solo lectura
 
+> **Vigente desde el ADR 0055:** las vistas `vw_*` son vistas de MariaDB (sin vistas materializadas: MariaDB no las tiene; si una lectura las necesitara, se resuelve con una tabla resumen que se recalcula). El resto de la decisión sigue igual.
+
 **Estado:** Aceptada.
 
 ## Contexto
