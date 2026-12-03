@@ -531,12 +531,9 @@
     cursor: pointer;
 }
 
-/* `contain` — mismo motivo que .ag-rail__logo (wordmark bajo el isotipo). */
+/* Símbolo `-oscuro` de 32 px sobre la barra grafito. */
 .ag-mobile-topbar__logo {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 9px;
-    object-fit: contain;
+    flex: 0 0 auto;
 }
 
 .ag-mobile-topbar__id {

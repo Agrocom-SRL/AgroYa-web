@@ -38,14 +38,10 @@
     (ahí la foto es decorativa en segundo plano, no compite con el
     formulario en pantallas chicas).
 
-    El wordmark NO usa el átomo `logo` (aunque `public/logo.png` ya es
-    transparente — la limitación de fondo horneado que forzaba esto antes
-    está resuelta, ver logo.css): sobre la foto el mockup pide el tratamiento
-    tipográfico bicromía "Dron"/"Agro" en `--ag-font-family-display`, no el
-    isotipo cuadrado del logo — es una decisión de diseño, no una limitación
-    técnica. Se resuelve como texto tipográfico con `--ag-font-family-display`,
-    partiendo "Dron" (blanco) de "Agro" (ámbar) para marcar el branding de
-    marca. El color del wordmark, el scrim y el headline son tokens CONSTANTES
+    El wordmark de la foto es el logo vertical del átomo `logo`, en su variante
+    `-oscuro` (la foto lleva scrim oscuro en los dos temas). Solo se ve donde se ve
+    la foto; en mobile, donde la foto se oculta, el logo horizontal del encabezado
+    del panel toma su lugar, así la marca no se duplica. marca. El color del wordmark, el scrim y el headline son tokens CONSTANTES
     entre temas (`--ag-color-text-on-scrim`, `--ag-color-scrim*`,
     `--ag-color-wordmark-accent`, `--ag-color-chip-icon`) — la foto no
     reasigna por tema, así que lo que va montado sobre ella tampoco. Ver
@@ -118,7 +114,7 @@
         {{-- Wordmark/chip: fijos, no cambian por slide. --}}
         <div class="ag-auth-layout__top">
             <div class="ag-auth-layout__wordmark">
-                <span class="ag-auth-layout__wordmark-agro">Agro</span><span class="ag-auth-layout__wordmark-ya">Ya</span>
+                <x-atoms.logo variante="vertical" tema="oscuro" size="sm" />
             </div>
 
             <div class="ag-auth-layout__chip">
@@ -142,7 +138,7 @@
 
     <div class="ag-auth-layout__panel">
         <div class="ag-auth-layout__header">
-            <x-atoms.logo size="md" />
+            <x-atoms.logo variante="horizontal" size="md" class="ag-auth-layout__header-logo" />
             <span class="ag-auth-layout__header-end">
                 <x-molecules.theme-toggle />
                 @isset($headerEnd)

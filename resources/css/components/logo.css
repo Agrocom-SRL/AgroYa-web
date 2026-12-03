@@ -1,10 +1,9 @@
 /*
  * Átomo: logo (resources/views/components/atoms/logo.blade.php)
- * Un único `<img>` (`public/logo.png`, PNG con canal alfa) — ya no hay
- * bifurcación por `[data-bs-theme]`: la limitación que motivaba dos archivos
- * (JPEG con fondo sólido horneado blanco/dark, sin transparencia) ya no
- * existe, así que tampoco hace falta el CSS que alternaba `display: none`
- * entre una imagen y otra.
+ * PNG con alfa en 1x/2x/3x (`public/marca/`). Las alturas (horizontal y
+ * símbolo) y los anchos (vertical) coinciden con los de los archivos: 32/40/48 px
+ * y 120/160/240 px. Con tema `auto` el átomo trae las dos variantes y acá se
+ * muestra la del tema del panel.
  */
 
 .ag-logo {
@@ -16,14 +15,35 @@
     width: auto;
 }
 
+.ag-logo--vertical .ag-logo__image {
+    width: var(--ag-logo-width, 10rem);
+    height: auto;
+}
+
 .ag-logo--sm {
-    --ag-logo-height: 1.75rem;
+    --ag-logo-height: 2rem;
+    --ag-logo-width: 7.5rem;
 }
 
 .ag-logo--md {
     --ag-logo-height: 2.5rem;
+    --ag-logo-width: 10rem;
 }
 
 .ag-logo--lg {
-    --ag-logo-height: 4rem;
+    --ag-logo-height: 3rem;
+    --ag-logo-width: 15rem;
+}
+
+/* Tema `auto`: la variante clara por defecto, la oscura en el tema oscuro. */
+.ag-logo__image--oscuro {
+    display: none;
+}
+
+[data-bs-theme='dark'] .ag-logo__image--claro {
+    display: none;
+}
+
+[data-bs-theme='dark'] .ag-logo__image--oscuro {
+    display: inline;
 }

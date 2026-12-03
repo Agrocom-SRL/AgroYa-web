@@ -27,8 +27,8 @@
 >
     <div class="ag-drawer__header">
         <span class="ag-drawer__brand">
-            <x-atoms.logo size="sm" />
-            <span class="ag-drawer__brand-name" id="{{ $id }}-label">{{ __('ui.logo.alt') }}</span>
+            <x-atoms.logo variante="horizontal" size="sm" alt="" aria-hidden="true" />
+            <span class="visually-hidden" id="{{ $id }}-label">{{ __('ui.logo.alt') }}</span>
         </span>
 
         <button

@@ -19,18 +19,16 @@
 
 .ag-rail__logo {
     display: block;
-    width: 2.375rem;
-    height: 2.375rem;
     margin-bottom: var(--ag-space-3);
-    border-radius: 10px;
-    overflow: hidden;
 }
 
-/* `contain`, nunca `cover`: public/logo.png trae el wordmark bajo el
-   isotipo — recortarlo deja letras cortadas. */
+/* El símbolo `-oscuro` (el riel es grafito en los dos temas), sin recorte. */
+.ag-rail__logo .ag-logo {
+    --ag-logo-height: 2.5rem;
+}
+
 .ag-rail__logo img {
-    width: 100%;
-    height: 100%;
+    display: block;
     object-fit: contain;
 }
 
@@ -92,10 +90,8 @@
         padding: var(--ag-space-3) 0;
     }
 
-    .ag-rail__logo {
-        width: 2.125rem;
-        height: 2.125rem;
-        border-radius: 9px;
+    .ag-rail__logo .ag-logo {
+        --ag-logo-height: 2rem;
     }
 }
 

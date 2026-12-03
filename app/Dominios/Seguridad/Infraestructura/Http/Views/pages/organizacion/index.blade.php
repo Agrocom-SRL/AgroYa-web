@@ -119,7 +119,7 @@
                                         :disabled="! $puedeEditarOrganizacion"
                                         :error="$errors->first('logo')"
                                     >
-                                        <x-atoms.logo size="md" />
+                                        <x-atoms.logo variante="horizontal" size="md" />
                                     </x-molecules.file-field>
                                 </x-molecules.form-section>
 
