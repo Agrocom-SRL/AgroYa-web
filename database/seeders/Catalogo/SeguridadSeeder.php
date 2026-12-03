@@ -67,8 +67,6 @@ class SeguridadSeeder extends Seeder
         'seguridad.dashboard.ver' => 'Ver el tablero del mercado',
         'seguridad.organizacion.ver' => 'Ver los datos de la empresa (Organización)',
         'seguridad.organizacion.editar' => 'Editar los datos fiscales de la empresa (pestaña Facturación)',
-        'seguridad.datos_empresa.ver' => 'Ver los datos públicos de la empresa que muestra el sitio web (Datos de la empresa)',
-        'seguridad.datos_empresa.editar' => 'Editar los datos públicos de la empresa que muestra el sitio web',
         'seguridad.configuracion.ver' => 'Ver la configuración del sistema (claves y tokens)',
         'seguridad.configuracion.editar' => 'Editar la configuración del sistema (claves y tokens)',
         'seguridad.bitacora.ver' => 'Ver la bitácora de auditoría (quién hizo qué, cuándo y en qué zona horaria)',

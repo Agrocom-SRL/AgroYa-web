@@ -47,13 +47,13 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
         'proveedores' => ['proveedores', 'operadores', 'drones_flota', 'documentos'],
         'atencion' => ['clientes', 'reclamos'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
-        'sistema' => ['organizacion', 'datos_empresa', 'avisos', 'configuracion'],
+        'sistema' => ['organizacion', 'avisos', 'configuracion'],
     ]);
 });
 
-it('el menú tiene 17 ítems y Zonas ya no está', function () use ($raiz) {
+it('el menú tiene 16 ítems y Zonas ya no está', function () use ($raiz) {
     $total = array_sum(array_map('count', menuSembrado($raiz)));
-    expect($total)->toBe(17);
+    expect($total)->toBe(16);
 
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
     expect($codigo)

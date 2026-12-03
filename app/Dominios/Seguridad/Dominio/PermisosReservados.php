@@ -50,7 +50,6 @@ final class PermisosReservados
         'seguridad.configuracion.ver',
         'seguridad.configuracion.editar',
         'seguridad.organizacion.editar',
-        'seguridad.datos_empresa.editar',
         'seguridad.verificacion.cargar',
     ];
 
