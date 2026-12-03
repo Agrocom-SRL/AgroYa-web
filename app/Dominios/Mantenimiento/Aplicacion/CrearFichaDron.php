@@ -56,7 +56,7 @@ final class CrearFichaDron
      * Traduce la violación del índice único parcial a una excepción de
      * dominio legible — mismo criterio que
      * `CrearBateria::relanzarComoDuplicada`. El formato del mensaje difiere
-     * por driver: Postgres nombra el índice
+     * por driver: MariaDB nombra el índice
      * (`man_drones_identificador_dron_unico`); SQLite (motor de los tests)
      * nombra tabla.columna (`man_drones.identificador_dron`).
      *

@@ -74,8 +74,8 @@ final class EntregarNotificacion
 
         try {
             // Transacción propia: dentro de una mayor es un SAVEPOINT, así una
-            // violación de unicidad atrapada no deja abortada la de afuera en
-            // Postgres.
+            // violación de unicidad atrapada solo deshace este intento y no la
+            // transacción de afuera.
             DB::transaction(static fn (): Notificacion => Notificacion::create([
                 'usuario_id' => $usuarioId,
                 'tipo' => $armada->tipo,

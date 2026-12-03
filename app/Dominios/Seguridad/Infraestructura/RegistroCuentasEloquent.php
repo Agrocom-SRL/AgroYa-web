@@ -163,8 +163,8 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
         if ($existente === null) {
             try {
                 // Transacción anidada = punto de guardado: si el índice único rechaza el alta,
-                // la transacción de afuera sigue viva para volver a buscarla (Postgres la
-                // marcaría abortada si el error saliera sin él).
+                // la transacción de afuera sigue viva para volver a buscarla (sin él,
+                // el error desharía también lo de afuera).
                 $existente = DB::transaction(fn (): SecPersona => SecPersona::query()->create([
                     'documento_tipo' => $tipo,
                     'documento_numero' => $numero,
@@ -204,7 +204,7 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
     }
 
     /**
-     * El formato del mensaje difiere por driver: Postgres nombra el índice; SQLite, el
+     * El formato del mensaje difiere por driver: MariaDB nombra el índice; SQLite, el
      * motor de los tests, nombra tabla.columna. Se revisan ambos. Una carrera entre dos
      * registros iguales cae acá porque el índice único es la última defensa.
      */
