@@ -74,6 +74,11 @@
     white-space: nowrap;
 }
 
+/* El pie es una franja chica: el símbolo va a la altura del texto, no al tamaño sm del átomo. */
+.ag-panel__footer-marca .ag-logo {
+    --ag-logo-height: 1.25rem;
+}
+
 /* En pantallas angostas el pie pasa a dos filas en vez de partir el texto. */
 @media (max-width: 575.98px) {
     .ag-panel__footer {
