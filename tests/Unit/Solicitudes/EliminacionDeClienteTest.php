@@ -19,10 +19,14 @@ const EC_USUARIO = 501;
 function ecMundo(): void
 {
     Esquema::migrar([
-        'create_plt_bitacoras_table', 'create_sol_zonas_table', 'create_sol_clientes_table', 'create_sol_terrenos_table',
-        'create_prv_proveedores_table', 'create_sol_solicitudes_servicio_table', 'create_sol_terreno_fotos_table',
-        'crea_sol_cliente_contactos', 'agrega_ubicacion_a_sol_terrenos', 'agrega_ubicacion_a_sol_solicitudes_servicio',
-        'agrega_negociacion_a_sol_solicitudes_servicio', 'retira_zonas',
+        'create_plt_bitacoras_table',
+        'create_sol_clientes_table',
+        'create_sol_terrenos_table',
+        'create_prv_proveedores_table',
+        'create_sol_solicitudes_servicio_table',
+        'create_sol_terreno_fotos_table',
+        'create_sol_cliente_contactos_table',
+        'create_flo_drones_table',
     ]);
 
     foreach (['sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_cliente_contactos', 'sol_terrenos', 'sol_clientes'] as $tabla) {

@@ -33,28 +33,10 @@ final class Esquema
             try {
                 self::$instancias[$archivos[0]]->up();
             } catch (QueryException $excepcion) {
-                if (! str_contains($excepcion->getMessage(), 'already exists')
-                    && ! str_contains($excepcion->getMessage(), 'USING btree')
-                    && ! str_contains($excepcion->getMessage(), 'duplicate column')) {
+                if (! str_contains($excepcion->getMessage(), 'already exists')) {
                     throw $excepcion;
                 }
             }
-        }
-
-        self::aplicarRenombreDeOperador();
-    }
-
-    /**
-     * Las migraciones viejas crean `prv_pilotos` y `piloto_id`; el código usa los nombres nuevos. La migración que
-     * los renombra se aplica al final, tolerando las tablas que esta prueba no levantó.
-     */
-    private static function aplicarRenombreDeOperador(): void
-    {
-        $archivos = glob(database_path('migrations/*_renombra_piloto_a_operador.php')) ?: [];
-
-        if (count($archivos) === 1) {
-            self::$instancias[$archivos[0]] ??= require $archivos[0];
-            self::$instancias[$archivos[0]]->up();
         }
     }
 }

@@ -26,13 +26,9 @@ function terrenosEsquema(): void
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
-        'agrega_ubicacion_a_sol_terrenos',
-        'retira_zonas',
-        'agrega_limpieza_distancia_y_uuid_a_sol_terrenos',
     ]);
 
     foreach (['sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {

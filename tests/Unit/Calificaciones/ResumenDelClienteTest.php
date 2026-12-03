@@ -24,11 +24,9 @@ const RESUMEN_USUARIO_SIN_FICHA = 423;
 beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'agrega_reputacion_a_sol_clientes',
         'create_cal_calificaciones_table',
         'create_cal_penalizaciones_table',
     ]);

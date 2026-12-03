@@ -26,11 +26,9 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'crea_sec_eliminaciones',
+        'create_sec_eliminaciones_table',
         'create_sec_user_table',
-        'agrega_foto_perfil_a_sec_user',
-        'agrega_tipo_cuenta_a_sec_user',
-        'crea_sec_personas_y_telefono_de_cuenta',
+        'create_sec_personas_table',
         'create_sec_role_table',
         'create_sec_permission_table',
         'create_sec_role_permission_table',

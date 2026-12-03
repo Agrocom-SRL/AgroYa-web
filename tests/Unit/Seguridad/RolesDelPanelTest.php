@@ -37,14 +37,12 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_user_table',
-        'agrega_tipo_cuenta_a_sec_user',
         'create_sec_user_preferencia_table',
         'create_sec_role_table',
         'create_sec_permission_table',
         'create_sec_role_permission_table',
         'create_sec_user_role_table',
         'create_sec_menu_table',
-        'dos_roles_de_panel_y_ambito_de_roles_y_permisos',
     ]);
 
     (new SeguridadSeeder)->run();

@@ -20,7 +20,7 @@ uses(TestCase::class);
 function cuadriculaMundo(): void
 {
     app()->setLocale('es');
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'create_sec_user_preferencia_table', 'create_sol_zonas_table', 'create_prv_proveedores_table', 'create_prv_documentos_table', 'retira_zonas']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'create_sec_user_preferencia_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
 
     foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_user'] as $tabla) {
         DB::table($tabla)->delete();

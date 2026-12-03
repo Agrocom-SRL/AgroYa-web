@@ -81,14 +81,26 @@ beforeEach(function () {
     config(['verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.whatsapp.adaptador' => WhatsappDePruebaEliminacion::class]);
 
     Esquema::migrar([
-        'create_plt_bitacoras_table', 'create_sec_user_table', ...Autorregistro::MIGRACIONES, 'agrega_foto_perfil_a_sec_user', 'agrega_tipo_cuenta_a_sec_user',
-        'crea_sec_personas_y_telefono_de_cuenta', 'create_sec_role_table', 'create_sec_permission_table', 'create_sec_role_permission_table',
-        'create_sec_user_role_table', 'create_sec_token_dispositivo_table', 'create_sol_zonas_table', 'create_sol_clientes_table',
-        'create_sol_terrenos_table', 'create_sol_solicitudes_servicio_table', 'agrega_reputacion_a_sol_clientes',
-        'lleva_sol_clientes_al_ciclo_de_aprobacion', 'agrega_motivo_estado_a_sol_clientes', 'crea_sol_cliente_contactos',
-        'create_prv_proveedores_table', 'create_prv_pilotos_table', 'agrega_negociacion_a_sol_solicitudes_servicio',
-        'agrega_ubicacion_a_sol_terrenos', 'agrega_ubicacion_a_sol_solicitudes_servicio', 'retira_zonas', 'create_sec_user_preferencia_table',
-        'crea_sec_codigos_verificacion', 'crea_sec_eliminaciones',
+        'create_plt_bitacoras_table',
+        'create_sec_user_table',
+        'create_sec_personas_table',
+        'create_sec_role_table',
+        'create_sec_permission_table',
+        'create_sec_role_permission_table',
+        'create_sec_user_role_table',
+        'create_sec_token_dispositivo_table',
+        'create_sol_clientes_table',
+        'create_sol_terrenos_table',
+        'create_sol_solicitudes_servicio_table',
+        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_contactos_table',
+        'create_prv_proveedores_table',
+        'create_prv_operadores_table',
+        'create_flo_drones_table',
+        'create_sec_user_preferencia_table',
+        'create_sec_codigos_verificacion_table',
+        'create_sec_eliminaciones_table',
+        ...Autorregistro::MIGRACIONES,
     ]);
 
     foreach (['sec_eliminaciones', 'sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {

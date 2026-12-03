@@ -52,7 +52,7 @@ function fpCodigo(callable $accion): string
 
 function fpMundo(): void
 {
-    Esquema::migrar(['create_neg_tablas_de_negociacion', 'agrega_disponibilidad_y_filtros_de_proveedor']);
+    Esquema::migrar(['create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table', 'create_flo_dron_fotos_table']);
     DB::table('neg_preferencias')->delete();
 }
 

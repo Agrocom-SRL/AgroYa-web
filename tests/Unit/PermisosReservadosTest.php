@@ -54,7 +54,6 @@ function reservadosEsquema(): void
         'create_sec_role_permission_table',
         'create_sec_user_role_table',
         'create_sec_user_preferencia_table',
-        'dos_roles_de_panel_y_ambito_de_roles_y_permisos',
     ];
 
     // Cada archivo se incluye una sola vez por proceso: la migración es una clase anónima.
@@ -114,7 +113,8 @@ function reservadosRol(string $nombre, array $permisos = []): SecRole
  */
 function reservadosActor(string $nombreRol, array $permisos): array
 {
-    $rol = reservadosRol($nombreRol, $permisos);
+    // Sin repetidos: el esquema no admite dos veces el mismo permiso vivo en un rol.
+    $rol = reservadosRol($nombreRol, array_values(array_unique($permisos)));
     $ahora = now();
 
     $id = DB::table('sec_user')->insertGetId([

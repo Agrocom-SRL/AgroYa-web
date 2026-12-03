@@ -17,7 +17,7 @@ uses(TestCase::class);
 
 function perfilFotoMundo(): void
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'agrega_foto_perfil_a_sec_user']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table']);
     DB::table('sec_user')->delete();
     Storage::fake('local');
 

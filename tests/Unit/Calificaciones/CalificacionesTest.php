@@ -69,20 +69,15 @@ function calMundo(): CalificacionesGuardadas
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'agrega_negociacion_a_sol_solicitudes_servicio',
+        'create_flo_drones_table',
+        'create_prv_proveedores_table',
         'create_sol_solicitud_historial_table',
-        'agrega_reputacion_a_sol_clientes',
         'create_cal_calificaciones_table',
         'create_cal_penalizaciones_table',
-        'agrega_rescision_a_sol_solicitudes_servicio',
         'create_cal_moderaciones_table',
-        'agrega_ubicacion_a_sol_terrenos',
-        'agrega_ubicacion_a_sol_solicitudes_servicio',
-        'retira_zonas',
     ]);
 
     foreach (['cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {

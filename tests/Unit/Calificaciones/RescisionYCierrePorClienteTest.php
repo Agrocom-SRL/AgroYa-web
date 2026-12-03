@@ -75,22 +75,17 @@ function rcMundo(): PromediosDelProveedor
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'agrega_negociacion_a_sol_solicitudes_servicio',
+        'create_flo_drones_table',
+        'create_prv_proveedores_table',
         'create_sol_solicitud_historial_table',
-        'agrega_reputacion_a_sol_clientes',
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
         'create_cal_penalizaciones_table',
-        'agrega_ubicacion_a_sol_terrenos',
-        'agrega_ubicacion_a_sol_solicitudes_servicio',
-        'agrega_rescision_a_sol_solicitudes_servicio',
         'create_sol_terreno_fotos_table',
-        'crea_sol_cliente_contactos',
-        'retira_zonas',
+        'create_sol_cliente_contactos_table',
         'create_sec_user_preferencia_table',
     ]);
 

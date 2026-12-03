@@ -18,7 +18,7 @@ const EP_OPERADOR = 602;
 
 function epMundo(string $estadoDelOtroOperador = 'aprobado'): void
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sol_zonas_table', 'create_prv_proveedores_table', 'create_prv_pilotos_table', 'create_prv_documentos_table', 'retira_zonas']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table']);
 
     foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();

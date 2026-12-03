@@ -22,8 +22,8 @@ final class Ubicaciones
         return [
             'create_sol_departamentos_table',
             'create_sol_provincias_table',
-            'agrega_ubicacion_a_sol_terrenos',
-            'agrega_ubicacion_a_sol_solicitudes_servicio',
+            'create_sol_terrenos_table',
+            'create_sol_solicitudes_servicio_table',
         ];
     }
 

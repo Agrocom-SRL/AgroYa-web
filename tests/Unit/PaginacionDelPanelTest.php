@@ -113,7 +113,7 @@ function paginaDeDocumentos(array $consulta): LengthAwarePaginator
 }
 
 it('la cola de documentos sirve la página 2 con «todos» (?estado=) sin reaplicar En revisión', function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'create_sec_user_preferencia_table', 'create_sol_zonas_table', 'create_prv_proveedores_table', 'create_prv_documentos_table', 'retira_zonas']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'create_sec_user_preferencia_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
 
     foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_user'] as $tabla) {
         DB::table($tabla)->delete();

@@ -28,13 +28,11 @@ function matrizMundo(): void
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_user_table',
-        'agrega_tipo_cuenta_a_sec_user',
         'create_sec_role_table',
         'create_sec_permission_table',
         'create_sec_role_permission_table',
         'create_sec_user_role_table',
         'create_sec_menu_table',
-        'dos_roles_de_panel_y_ambito_de_roles_y_permisos',
     ]);
 }
 
@@ -142,8 +140,12 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
 
 test('la migración pasa las cuentas de panel a administrador, da de baja lógica los roles viejos y es reversible', function () {
     Esquema::migrar([
-        'create_plt_bitacoras_table', 'create_sec_user_table', 'create_sec_role_table', 'create_sec_permission_table',
-        'create_sec_role_permission_table', 'create_sec_user_role_table',
+        'create_plt_bitacoras_table',
+        'create_sec_user_table',
+        'create_sec_role_table',
+        'create_sec_permission_table',
+        'create_sec_role_permission_table',
+        'create_sec_user_role_table',
     ]);
     $ahora = now();
 
