@@ -1,7 +1,7 @@
 {{--
     Template: legal-layout (documentos legales públicos: términos y privacidad)
-    Cáscara mínima y pública (sin sesión, sin menú): una cabecera con la marca, el cambio de tema y el regreso al
-    inicio, el contenido en una columna de lectura y un pie con el otro
+    Cáscara mínima y pública (sin sesión, sin menú): una cabecera con el regreso al inicio y el cambio de tema (la marca
+    va como logo vertical dentro del documento, no en la cabecera), el contenido en una columna de lectura y un pie con el otro
     documento legal. Es el hermano de `auth-layout` para texto largo: la
     pantalla dividida con foto de `auth-layout` no sirve para leer un
     documento.
@@ -21,8 +21,6 @@
 
 <div class="ag-legal">
     <header class="ag-legal__header">
-        <x-atoms.logo variante="horizontal" size="md" />
-
         <span class="ag-legal__header-end">
             <a href="{{ url('/') }}" class="ag-legal__volver">
                 <x-atoms.icon name="arrow_back" size="sm" />
