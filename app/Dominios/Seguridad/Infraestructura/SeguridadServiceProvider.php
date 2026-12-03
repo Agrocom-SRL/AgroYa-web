@@ -5,6 +5,7 @@ namespace App\Dominios\Seguridad\Infraestructura;
 use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Aplicacion\BuscarEnElPanel;
 use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
+use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
@@ -128,6 +129,11 @@ final class SeguridadServiceProvider extends ServiceProvider
         // activo de la sesión, nunca contra la unión de roles del usuario
         // (CLAUDE.md invariante 10).
         Blade::if('puede', fn (string $codigo): bool => PermisoVista::puede($codigo));
+
+        // Datos públicos de la empresa (Sistema › Datos de la empresa) para el sitio y las páginas legales.
+        View::composer(['sitio.*', 'legal.documento', 'components.templates.sitio-layout'], function ($vista): void {
+            $vista->with('empresa', $this->app->make(DatosPublicosDeLaEmpresa::class)->todos());
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([EjecutarEliminacionesDeCuentaCommand::class]);

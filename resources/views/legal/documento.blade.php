@@ -8,7 +8,9 @@
       vive en `lang/es/legal.php`; su versión y su vigencia, en `config/legal.php`.
 
     Los marcadores del texto (`:producto`, `:titular`, `:meses`…) se reemplazan
-    con `config/legal.php`. Cada sección puede traer `condicionales`: líneas que
+    con `config/legal.php`. Razón social, NIT, domicilio, ciudad, sitio y canales
+    de contacto salen de `$empresa` (Sistema › Datos de la empresa, con los valores
+    de entorno de respaldo; view composer de `DatosPublicosDeLaEmpresa`). Cada sección puede traer `condicionales`: líneas que
     solo salen si el dato de contacto está configurado. La última sección,
     «Contacto y datos del titular», se arma con lo que esté configurado y omite
     lo nulo. El texto se escapa siempre: no hay HTML crudo.
@@ -25,8 +27,8 @@
         ':producto' => $producto,
         ':titular' => (string) config('legal.titular'),
         ':sitio_empresa' => (string) config('legal.sitio_empresa'),
-        ':sitio' => (string) config('legal.sitio'),
-        ':direccion' => (string) config('legal.direccion'),
+        ':sitio' => (string) ($empresa['url_publica'] ?? config('legal.sitio')),
+        ':direccion' => (string) ($empresa['direccion'] ?? ''),
         ':meses' => (string) config('legal.conservacion_verificacion_meses'),
         ':dias_sin_antecedentes' => (string) config('legal.conservacion_verificacion_dias_sin_antecedentes'),
         ':gracia' => (string) config('legal.eliminacion_gracia_dias'),
@@ -44,9 +46,9 @@
         ->values();
     $valores = array_filter([
         'jurisdiccion' => config('legal.empresa.jurisdiccion'),
-        'correo' => config('legal.contacto.correo'),
-        'telefono' => config('legal.contacto.telefono'),
-        'whatsapp' => config('legal.contacto.whatsapp'),
+        'correo' => $empresa['correo'],
+        'telefono' => $empresa['telefono'],
+        'whatsapp' => $empresa['whatsapp'],
         'redes' => $redes->isNotEmpty() ? $redes->implode(', ') : null,
     ], $presente);
 
@@ -55,14 +57,15 @@
     // Sección final de contacto: etiqueta => valor, sin nulos.
     $contacto = array_filter([
         'titular' => config('legal.titular'),
-        'razon_social' => config('legal.empresa.razon_social'),
-        'nit' => config('legal.empresa.nit'),
+        'razon_social' => $empresa['razon_social'],
+        'nit' => $empresa['nit'],
         'representante' => config('legal.empresa.representante'),
-        'direccion' => config('legal.direccion'),
-        'correo' => config('legal.contacto.correo'),
-        'telefono' => config('legal.contacto.telefono'),
-        'whatsapp' => config('legal.contacto.whatsapp'),
-        'sitio' => config('legal.sitio'),
+        'direccion' => $empresa['direccion'],
+        'ciudad' => $empresa['ciudad'],
+        'correo' => $empresa['correo'],
+        'telefono' => $empresa['telefono'],
+        'whatsapp' => $empresa['whatsapp'],
+        'sitio' => $empresa['url_publica'],
         'sitio_empresa' => config('legal.sitio_empresa'),
         'redes' => $valores['redes'] ?? null,
     ], $presente);

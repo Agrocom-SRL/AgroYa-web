@@ -16,6 +16,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\BitacoraControll
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\BusquedaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\ConfiguracionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\DashboardController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\DatosEmpresaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\OrganizacionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\PerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\PreferenciasController;
@@ -249,6 +250,14 @@ Route::middleware('auth:interno')->group(function () {
 
         Route::post('/panel/organizacion/facturacion', [OrganizacionController::class, 'actualizarFacturacion'])
             ->name('panel.organizacion.facturacion.actualizar');
+
+        // Datos públicos de la empresa (razón social, NIT, soporte, dirección, tiendas) que
+        // muestran el sitio web y las páginas legales. `ver` abre; `editar` es del administrador.
+        Route::get('/panel/datos-empresa', [DatosEmpresaController::class, 'index'])
+            ->name('panel.datos-empresa.index');
+
+        Route::post('/panel/datos-empresa', [DatosEmpresaController::class, 'actualizar'])
+            ->name('panel.datos-empresa.actualizar');
 
         // Tarea 78 (HU-55): configuración del sistema (llaves y tokens),
         // exclusiva del dueño — separada de "Organización" de arriba (datos

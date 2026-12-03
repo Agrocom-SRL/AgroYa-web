@@ -160,8 +160,9 @@ class SecMenuSeeder extends Seeder
         // Sistema: la organización, los avisos del sistema (una herramienta de
         // auditoría: ven los de todas las cuentas) y la configuración, que se toca poco.
         $this->item($sistema, 'sistema', 'organizacion', 'apartment', 1, ruta: 'panel.organizacion.index', codigoPermiso: 'seguridad.organizacion.ver');
-        $this->item($sistema, 'sistema', 'avisos', 'notifications_active', 2, ruta: 'panel.avisos.index', codigoPermiso: 'notificaciones.aviso.ver');
-        $this->item($sistema, 'sistema', 'configuracion', 'tune', 3, ruta: 'panel.configuracion.index', codigoPermiso: 'seguridad.configuracion.ver');
+        $this->item($sistema, 'sistema', 'datos_empresa', 'storefront', 2, ruta: 'panel.datos-empresa.index', codigoPermiso: 'seguridad.datos_empresa.ver');
+        $this->item($sistema, 'sistema', 'avisos', 'notifications_active', 3, ruta: 'panel.avisos.index', codigoPermiso: 'notificaciones.aviso.ver');
+        $this->item($sistema, 'sistema', 'configuracion', 'tune', 4, ruta: 'panel.configuracion.index', codigoPermiso: 'seguridad.configuracion.ver');
     }
 
     /**
