@@ -7,10 +7,10 @@ use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
 | Proveedores del marketplace (ADR 0032 y 0036)
 |--------------------------------------------------------------------------
 |
-| Parámetros de la verificación de proveedores, pilotos y drones.
+| Parámetros de la verificación de proveedores, operadores y drones.
 | «El catálogo de documentos se ajusta por parámetro» (política de verificación):
 | la normativa local de una región puede pedir, por ejemplo, el certificado de
-| aplicador de agroquímicos al piloto. Los valores de aquí son el piso; no hay
+| aplicador de agroquímicos al operador. Los valores de aquí son el piso; no hay
 | secretos.
 |
 */
@@ -35,11 +35,11 @@ return [
      */
     'documentos_requeridos' => [
         'proveedor' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_PROVEEDOR', implode(',', RequisitosDocumentales::POR_DEFECTO['proveedor']))))),
-        'piloto' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_PILOTO', implode(',', RequisitosDocumentales::POR_DEFECTO['piloto']))))),
+        'operador' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_OPERADOR', implode(',', RequisitosDocumentales::POR_DEFECTO['operador']))))),
     ],
 
     /*
-     * Separación de funciones: quien registra a mano un proveedor, piloto o
+     * Separación de funciones: quien registra a mano un proveedor, operador o
      * dron en el panel no lo aprueba él mismo. `false` lo permite (decisión del dueño).
      */
     'separar_funciones' => (bool) env('PROVEEDORES_SEPARAR_FUNCIONES', true),

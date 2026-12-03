@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Equipo de trabajo (tarea 72, HU-49, ADR 0015 punto 3): el piloto y su
+ * Equipo de trabajo (tarea 72, HU-49, ADR 0015 punto 3): el operador y su
  * auxiliar, con el equipamiento que tienen asignado — no "dónde están
  * trabajando". Ver el docblock de la migración
  * `2026_09_08_500001_create_per_equipos_trabajo_table.php` para el detalle

@@ -11,13 +11,13 @@ use Tests\TestCase;
 
 /*
  * `siguiente_paso` de `GET /api/proveedores/mi` guía el registro cortado antes del dron: documentos, dron, fotos del dron y
- * revisión. Lo piden el titular independiente y el tercero; Agrocom y el piloto de una empresa no.
+ * revisión. Lo piden el titular independiente y el tercero; Agrocom y el operador de una empresa no.
  */
 
 uses(TestCase::class);
 
 const SD_TITULAR = 701;
-const SD_PILOTO = 702;
+const SD_OPERADOR = 702;
 
 /** Un proveedor pendiente con todos sus documentos aprobados (para llegar a los pasos del dron). */
 function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
@@ -27,13 +27,13 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
         'create_flo_drones_table', 'create_flo_equipos_table', 'create_neg_tablas_de_negociacion',
     ]);
 
-    foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'prv_documentos', 'prv_pilotos', 'prv_proveedores'] as $tabla) {
+    foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => SD_TITULAR, 'tipo' => $tipo, 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_pilotos')->insert(['id' => 11, 'proveedor_id' => 1, 'usuario_id' => SD_PILOTO, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_operadores')->insert(['id' => 11, 'proveedor_id' => 1, 'usuario_id' => SD_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     if ($documentos) {
         foreach (['selfie', 'cedula_anverso', 'cedula_reverso'] as $tipoDocumento) {
@@ -41,7 +41,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
         }
 
         foreach (['selfie', 'cedula_anverso', 'cedula_reverso'] as $tipoDocumento) {
-            sdDocumento('piloto', 11, $tipoDocumento);
+            sdDocumento('operador', 11, $tipoDocumento);
         }
     }
 }
@@ -135,10 +135,10 @@ test('Agrocom, proveedor propio, no recibe pasos de dron', function () {
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('en_revision');
 });
 
-test('el piloto de una empresa nunca recibe pasos de dron', function () {
+test('el operador de una empresa nunca recibe pasos de dron', function () {
     sdMundo('tercero');
 
-    expect(sdPaso(SD_PILOTO, ['proveedores.cuenta.ver']))->toBe('en_revision');
+    expect(sdPaso(SD_OPERADOR, ['proveedores.cuenta.ver']))->toBe('en_revision');
 });
 
 test('un dron dado de baja no cuenta como dron registrado', function () {

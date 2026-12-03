@@ -63,7 +63,7 @@ final class RolProtegido extends DomainException
     /**
      * Permiso reservado al administrador (`PermisosReservados`: usuarios,
      * roles, configuración, «ver como», carga de verificación) que se quiere
-     * otorgar a otro rol: el operador nunca los tiene.
+     * otorgar a otro rol: ningún otro rol los tiene.
      */
     public static function porPermisoReservado(string $codigoPermiso, string $nombreRol): self
     {

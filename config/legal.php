@@ -84,7 +84,7 @@ return [
      * responde por los datos y presta la plataforma; `sitio` y `sitio_empresa`
      * son los dominios públicos.
      */
-    'producto' => env('LEGAL_PRODUCTO', 'DronAgro'),
+    'producto' => env('LEGAL_PRODUCTO', 'AgroYa'),
     'titular' => env('LEGAL_TITULAR', 'Agrocom'),
     'sitio' => env('LEGAL_SITIO', 'https://drones.agrocom.com.bo'),
     'sitio_empresa' => env('LEGAL_SITIO_EMPRESA', 'https://agrocom.com.bo'),

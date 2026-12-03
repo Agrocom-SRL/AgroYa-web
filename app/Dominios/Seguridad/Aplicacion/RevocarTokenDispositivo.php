@@ -28,7 +28,7 @@ final class RevocarTokenDispositivo
     public function ejecutar(SecTokenDispositivo $token, SecUser $actor): void
     {
         if ($token->trashed()) {
-            // Revocar dos veces no es un error (dos operadores del panel
+            // Revocar dos veces no es un error (dos personas del panel
             // pueden apretar el botón sobre la misma fila), pero tampoco
             // debe reescribir quién lo revocó primero.
             return;

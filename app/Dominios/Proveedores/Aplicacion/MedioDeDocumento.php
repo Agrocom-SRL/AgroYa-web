@@ -7,7 +7,7 @@ use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 
 /**
- * El documento de un proveedor, piloto o dron como {@see ArchivoDeMedio} para el panel: la miniatura y la vista
+ * El documento de un proveedor, operador o dron como {@see ArchivoDeMedio} para el panel: la miniatura y la vista
  * media para la cuadrícula del modal de aprobación, el original para el visor y, si quien mira puede, la descarga
  * auditada. Las URL son rutas del panel (con sesión y permiso); no se guarda ninguna.
  */

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-La app de campo (`agrocom-field`, repositorio separado) corre en el RC del dron Agras (piloto) y en un celular Android (auxiliar), sin conectividad en el lote. Necesita flujos con estados explícitos (el checklist bloqueante de mezcla, la sesión con sus transiciones abierta→cerrada) y una estructura que rinda bien con agentes de IA como implementadores.
+La app de campo (`agrocom-field`, repositorio separado) corre en el RC del dron Agras (operador) y en un celular Android (auxiliar), sin conectividad en el lote. Necesita flujos con estados explícitos (el checklist bloqueante de mezcla, la sesión con sus transiciones abierta→cerrada) y una estructura que rinda bien con agentes de IA como implementadores.
 
 ## Decisión
 
@@ -18,10 +18,10 @@ lib/
 │   ├── auth/  evidencias/  catalogo/  ui/
 │   └── di/                # get_it: registro de lo compartido
 ├── features/
-│   ├── sesion_vuelo/       # flavor piloto: presentation/ (SesionBloc) + domain/ (reglas puras) + data/ (repo → drift + outbox)
+│   ├── sesion_vuelo/       # flavor operador: presentation/ (SesionBloc) + domain/ (reglas puras) + data/ (repo → drift + outbox)
 │   ├── preparacion_mezcla/ # flavor auxiliar, misma estructura
 │   └── recargas/ incidencias/ cierre_lote/ ...
-└── main_piloto.dart / main_auxiliar.dart
+└── main_operador.dart / main_auxiliar.dart
 ```
 
 Reglas que sostienen el offline-first:
@@ -32,7 +32,7 @@ Reglas que sostienen el offline-first:
 4. Cubit para pantallas simples (lista/detalle); Bloc para flujos con secuencia y transiciones (checklist de mezcla, sesión).
 5. DI con `get_it` (registro manual; `injectable` si crece). `domain/` de cada feature es Dart puro, testeable sin emulador.
 
-`piloto/` y `auxiliar/` no se importan entre sí; solo importan `nucleo/`.
+`operador/` y `auxiliar/` no se importan entre sí; solo importan `nucleo/`.
 
 ## Alternativas descartadas
 

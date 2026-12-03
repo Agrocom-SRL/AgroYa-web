@@ -1281,7 +1281,7 @@ test('Usuarios sigue la plantilla de las demás páginas, sin exenciones', funct
         fn (array $pantalla): bool => $pantalla['modulo'] === 'Seguridad' && $pantalla['directorio'] === 'usuarios',
     ));
 
-    // Listado, formulario y ficha se evalúan con las mismas reglas que Proveedores, Pilotos o Clientes.
+    // Listado, formulario y ficha se evalúan con las mismas reglas que Proveedores, Operadores o Clientes.
     expect(array_column($propias, 'tipo'))->toEqualCanonicalizing(['listado', 'formulario', 'ficha'])
         ->and(panelHomogeneoPendientes($raizProyecto))->not->toContain('Seguridad/usuarios/index.blade.php')
         ->and(array_keys(panelHomogeneoListadosSinBuscador()))->not->toContain('Seguridad/usuarios/index.blade.php');

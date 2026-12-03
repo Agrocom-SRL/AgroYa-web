@@ -44,7 +44,7 @@ final class EmitirCalificacion
             throw CalificacionInvalida::servicioNoCompletado();
         }
 
-        if (! PlazoDeCalificacion::estaAbierto(new DateTimeImmutable($desde), $ahora ?? new DateTimeImmutable, $this->parametros->plazoDias())) {
+        if (! PlazoDeCalificacion::estaAbierto(new DateTimeImmutable($desde), $ahora ?? now()->toDateTimeImmutable(), $this->parametros->plazoDias())) {
             throw CalificacionInvalida::plazoVencido($this->parametros->plazoDias());
         }
     }

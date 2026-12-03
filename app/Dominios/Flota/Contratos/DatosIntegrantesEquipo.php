@@ -11,7 +11,7 @@ final readonly class DatosIntegrantesEquipo
     public function __construct(
         public int $equipoId,
         public int $proveedorId,
-        public int $pilotoId,
+        public int $operadorId,
         public int $dronId,
         public string $dronOrigen,
     ) {}

@@ -71,17 +71,17 @@ return [
         'guia_titulo' => 'Cómo crear una contraseña de aplicación en Gmail',
         'guia_paso_1' => 'Entra a tu cuenta de Google y activa la verificación en dos pasos (Seguridad > Verificación en dos pasos).',
         'guia_paso_2' => 'Abre myaccount.google.com/apppasswords e inicia sesión de nuevo si te lo pide.',
-        'guia_paso_3' => 'Escribe un nombre, por ejemplo «DronAgro», y pulsa Crear.',
+        'guia_paso_3' => 'Escribe un nombre, por ejemplo «AgroYa», y pulsa Crear.',
         'guia_paso_4' => 'Copia las 16 letras que muestra Google y pégalas aquí; los espacios no importan. Solo se muestran una vez.',
         'prueba_ayuda' => 'Guarda los cambios y luego envía un correo de prueba a la dirección de tu cuenta.',
         'prueba_boton' => 'Enviar correo de prueba',
     ],
 
     'correo_prueba' => [
-        'asunto' => 'Correo de prueba de DronAgro',
-        'cuerpo' => 'Si lees esto, el servidor de correo de DronAgro está bien configurado.',
+        'asunto' => 'Correo de prueba de AgroYa',
+        'cuerpo' => 'Si lees esto, el servidor de correo de AgroYa está bien configurado.',
         'nota' => 'Ya puede enviar códigos de verificación y enlaces para recuperar el acceso.',
-        'despedida' => 'Saludos, DronAgro.',
+        'despedida' => 'Saludos, AgroYa.',
         'exito' => 'Correo de prueba enviado a :destino. Revisa tu bandeja de entrada.',
         'error' => [
             'sin_configurar' => 'Todavía no hay un servidor de correo configurado. Guarda los datos del servidor y vuelve a intentarlo.',

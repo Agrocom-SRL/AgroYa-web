@@ -5,7 +5,7 @@ use App\Dominios\Flota\Dominio\MotivoNoApto;
 use App\Dominios\Flota\Dominio\Vigencia;
 
 /*
- * Un equipo (piloto + dron) recibe ofertas solo si todo lo
+ * Un equipo (operador + dron) recibe ofertas solo si todo lo
  * que lo compone está aprobado, con documentos vigentes y dentro de su vigencia
  * (especificación del marketplace §5.2 y §6; ADR 0029). Puro.
  */
@@ -13,8 +13,8 @@ use App\Dominios\Flota\Dominio\Vigencia;
 function motivosDelEquipo(array $cambios = []): array
 {
     $base = [
-        'estadoProveedor' => 'aprobado', 'estadoPiloto' => 'aprobado', 'estadoDron' => 'aprobado',
-        'documentosPilotoCompletos' => true,
+        'estadoProveedor' => 'aprobado', 'estadoOperador' => 'aprobado', 'estadoDron' => 'aprobado',
+        'documentosOperadorCompletos' => true,
         'vigencia' => new Vigencia('2026-01-01'), 'hoy' => '2026-11-23',
     ];
 
@@ -27,12 +27,12 @@ test('un equipo con todo aprobado, documentos vigentes y vigencia abierta es apt
 
 test('cada componente no aprobado deja su propio motivo', function () {
     expect(motivosDelEquipo(['estadoProveedor' => 'suspendido']))->toBe([MotivoNoApto::ProveedorNoAprobado])
-        ->and(motivosDelEquipo(['estadoPiloto' => 'pendiente']))->toBe([MotivoNoApto::PilotoNoAprobado])
+        ->and(motivosDelEquipo(['estadoOperador' => 'pendiente']))->toBe([MotivoNoApto::OperadorNoAprobado])
         ->and(motivosDelEquipo(['estadoDron' => 'rechazado']))->toBe([MotivoNoApto::DronNoAprobado]);
 });
 
-test('documentos incompletos del piloto vuelven no apto al equipo', function () {
-    expect(motivosDelEquipo(['documentosPilotoCompletos' => false]))->toBe([MotivoNoApto::DocumentosPilotoVencidos]);
+test('documentos incompletos del operador vuelven no apto al equipo', function () {
+    expect(motivosDelEquipo(['documentosOperadorCompletos' => false]))->toBe([MotivoNoApto::DocumentosOperadorVencidos]);
 });
 
 test('fuera de su vigencia el equipo no es apto, y los motivos se acumulan', function () {

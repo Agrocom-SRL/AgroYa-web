@@ -70,7 +70,7 @@
             <x-atoms.icon name="menu" />
         </button>
 
-        <img src="{{ asset('logo.png') }}" alt="" aria-hidden="true" class="ag-mobile-topbar__logo">
+        <x-atoms.logo variante="simbolo" tema="oscuro" size="sm" alt="" class="ag-mobile-topbar__logo" aria-hidden="true" />
 
         <div class="ag-mobile-topbar__id">
             <span class="ag-mobile-topbar__app">{{ __('ui.logo.alt') }}</span>

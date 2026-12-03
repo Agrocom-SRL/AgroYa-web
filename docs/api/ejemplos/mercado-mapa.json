@@ -1,6 +1,6 @@
 {
     "operationId": "listarSolicitudesAbiertas",
-    "descripcion": "Solicitudes abiertas para el mapa del piloto, con sus filtros; sin nombre ni teléfono del cliente.",
+    "descripcion": "Solicitudes abiertas para el mapa del operador, con sus filtros; sin nombre ni teléfono del cliente.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/solicitudes-abiertas?hectareas_min=50",

@@ -71,10 +71,10 @@ function guardarCorreo(array $cambios = []): array
             'correo.host' => 'smtp.gmail.com',
             'correo.puerto' => '587',
             'correo.cifrado' => 'tls',
-            'correo.usuario' => 'dronagro@gmail.com',
+            'correo.usuario' => 'agroya@gmail.com',
             'correo.password' => CLAVE_APLICACION,
-            'correo.remitente' => 'dronagro@gmail.com',
-            'correo.remitente_nombre' => 'DronAgro',
+            'correo.remitente' => 'agroya@gmail.com',
+            'correo.remitente_nombre' => 'AgroYa',
             ...$cambios,
         ],
     ];
@@ -109,7 +109,7 @@ it('guarda el correo, cifra la contraseña de aplicación y la aplica al mailer'
         ->and(config('mail.mailers.smtp.scheme'))->toBe('smtp')
         ->and(config('mail.mailers.smtp.require_tls'))->toBeTrue()
         ->and(config('mail.mailers.smtp.password'))->toBe('abcdefghijklmnop')
-        ->and(config('mail.from.name'))->toBe('DronAgro');
+        ->and(config('mail.from.name'))->toBe('AgroYa');
 });
 
 it('cifrado ssl usa smtps y ninguno desactiva STARTTLS', function () {

@@ -13,7 +13,7 @@ use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Dominio\VencimientoDocumento;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use DateTimeImmutable;
 use Illuminate\Support\Carbon;
@@ -156,7 +156,7 @@ final class ProcesarVencimientos
     {
         return match ($tipo) {
             TipoSujeto::Proveedor => Proveedor::query()->find($id)?->estado,
-            TipoSujeto::Piloto => Piloto::query()->find($id)?->estado,
+            TipoSujeto::Operador => Operador::query()->find($id)?->estado,
             TipoSujeto::Dron => null,
         };
     }

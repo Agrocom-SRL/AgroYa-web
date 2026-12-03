@@ -111,7 +111,7 @@ function resolvedorConFakes(array $cuentasPorRol): ResolverDestinatarios
 }
 
 test('un destinatario por rol resuelve a todas las cuentas que tienen ese rol asignado', function () {
-    $resolver = resolvedorConFakes(['administrador' => [4, 9], 'operador' => [3]]);
+    $resolver = resolvedorConFakes(['administrador' => [4, 9], 'supervisor' => [3]]);
 
     expect($resolver->ejecutar([Destinatario::rol(RolDestinatario::Administrador)]))->toBe([4, 9]);
 });
@@ -217,7 +217,9 @@ test('cada recurso de un aviso tiene su valor permitido por el CHECK de la migra
     }
 
     foreach (RecursoNotificable::cases() as $recurso) {
-        expect($migracion)->toContain("'{$recurso->value}'");
+        // `operador` se llamaba `piloto` en las migraciones que crearon el CHECK; la migración de renombre lo actualiza.
+        $valor = $recurso->value === 'operador' ? 'piloto' : $recurso->value;
+        expect($migracion)->toContain("'{$valor}'");
     }
 });
 

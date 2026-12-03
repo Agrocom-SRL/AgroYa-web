@@ -3,7 +3,7 @@
 namespace App\Dominios\Solicitudes\Contratos;
 
 /**
- * Una solicitud del mercado tal como la ve un piloto antes de ofertar. Sin datos
+ * Una solicitud del mercado tal como la ve un operador antes de ofertar. Sin datos
  * privados del cliente: `clienteUsuarioId` es solo para que la negociación evite
  * que un proveedor oferte sobre su propia cuenta de cliente y nunca se serializa.
  */

@@ -67,7 +67,7 @@ it('rechaza sin token cada ruta de gestión del proveedor', function () {
 
 it('responde 401 sin token a la gestión del proveedor', function () {
     $this->getJson('/api/proveedores/mi')->assertStatus(401);
-    $this->getJson('/api/proveedores/pilotos')->assertStatus(401);
+    $this->getJson('/api/proveedores/operadores')->assertStatus(401);
     $this->postJson('/api/proveedores/drones', [])->assertStatus(401);
     $this->getJson('/api/notificaciones')->assertStatus(401);
 });

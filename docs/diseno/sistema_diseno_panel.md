@@ -120,7 +120,7 @@ Regla operativa: **un chip tenue usa siempre el par `-subtle` (fondo) + `-strong
 | `--ag-color-track`, `--ag-color-bar-unassigned` | Pista de las barras y barra «sin causa asignada» |
 | `--ag-color-bg-rail`, `-bg-rail-active`, `-text-rail`, `-text-rail-active` | Riel de módulos y header móvil: grafito en ambos temas; el activo usa el verde claro del tema oscuro |
 | `--ag-color-scrim-strong`, `-scrim`, `-text-on-scrim`, `-text-on-scrim-muted`, `-chip-border`, `-chip-text` | Overlay y texto sobre la fotografía de `auth-layout`; constantes entre temas (nunca usar `-text-inverse` sobre la foto) |
-| `--ag-color-wordmark-accent`, `--ag-color-chip-icon` | Ámbar del «Agro» del wordmark «DronAgro» y verde del ícono del chip de `auth-layout`; constantes entre temas |
+| `--ag-color-wordmark-accent`, `--ag-color-chip-icon` | Ámbar del «Ya» del wordmark «AgroYa» y verde del ícono del chip de `auth-layout`; constantes entre temas |
 | `--ag-color-focus-ring` | Contorno de foco de teclado |
 | `--ag-color-overlay` | Velo de modales |
 | `--ag-space-1`…`--ag-space-8` | Espaciado, escala de 8 px |
@@ -1442,7 +1442,7 @@ Escribir "esperanza" alcanza.
 
 El buscador **no tiene permiso propio**. Cada bloque se gatea con el permiso
 de la entidad que muestra, evaluado contra el **rol activo** (CLAUDE.md
-invariante 10). Un piloto escribe el nombre de un cliente y no le aparece
+invariante 10). Un operador escribe el nombre de un cliente y no le aparece
 ningún cliente. Un permiso "buscar" separado solo habría creado una forma de
 tener el buscador prendido y vacío, o de creer que gatea algo que en realidad
 gatean los proveedores.
@@ -1985,9 +1985,9 @@ Cada acción es un `<x-molecules.row-action kind="ver|revisar|editar|permisos|ap
 - Las acciones llevan **ícono y texto, nunca solo ícono** (pedido explícito, 15/9/2026). En pantallas de 768 px o más se ven hasta 2 sueltas; el resto va en el menú «⋮» de la fila, con ícono y texto, en el mismo orden. En móvil van todas en el menú. El organism pinta el contenido dos veces (mitad visible y menú) y el CSS decide por breakpoint cuáles se ven; por eso la columna de acciones mide `--ag-row-actions-width` en todas las tablas. El menú se abre con clic o teclado, se cierra con Esc o clic fuera y no lo recorta el desborde de la tabla (Popper con `strategy: fixed`).
 - Solo se ofrecen las acciones válidas para el estado actual y permitidas al rol; el llamador las filtra con `@puede`/`@if`, igual que en la ficha.
 - Los `<form>` y los modales de confirmación van fuera del componente, en la celda.
-- Un objeto con máquina de estados de aprobación (proveedor, piloto, dron) usa `organisms/row-actions-aprobacion`, que arma las acciones y los modales de la ficha (`_modales-aprobacion`) y vuelve al listado tras resolver (`desde=listado`). El «Revisar» aparte desapareció: revisar es abrir la ficha (Ver) y aprobar es una transición. «Dar de baja» se muestra como Eliminar.
+- Un objeto con máquina de estados de aprobación (proveedor, operador, dron) usa `organisms/row-actions-aprobacion`, que arma las acciones y los modales de la ficha (`_modales-aprobacion`) y vuelve al listado tras resolver (`desde=listado`). El «Revisar» aparte desapareció: revisar es abrir la ficha (Ver) y aprobar es una transición. «Dar de baja» se muestra como Eliminar.
 - Clientes, calificaciones, documentos y usuarios exponen sus transiciones con el mismo componente. Los reclamos y las solicitudes tienen transiciones con formularios propios (resultado, reembolso, motivo) y siguen en su ficha.
-- **Excepción: «Revisar» en la cola de documentos** (`/panel/documentos`). `kind="revisar"` (`distintivo-1-outline`, violeta, ícono `fact_check`) ocupa la posición de Ver (slot `ver`) solo mientras el documento está EN REVISIÓN y quien mira tiene `proveedores.documento.revisar`; abre el modal de revisión de medios con aprobar, rechazar y descargar. Motivo: ahí sí lleva a una acción distinta de Ver (decidir sobre el archivo), mientras que en proveedores, pilotos y drones revisar era un duplicado de Ver y no se reintroduce. Cuando el documento deja de estar en revisión (aprobado, rechazado, vencido) o falta el permiso, la misma posición es «Ver» (`info-outline`) y abre el mismo modal en solo lectura. Eliminar sigue siendo la última acción.
+- **Excepción: «Revisar» en la cola de documentos** (`/panel/documentos`). `kind="revisar"` (`distintivo-1-outline`, violeta, ícono `fact_check`) ocupa la posición de Ver (slot `ver`) solo mientras el documento está EN REVISIÓN y quien mira tiene `proveedores.documento.revisar`; abre el modal de revisión de medios con aprobar, rechazar y descargar. Motivo: ahí sí lleva a una acción distinta de Ver (decidir sobre el archivo), mientras que en proveedores, operadores y drones revisar era un duplicado de Ver y no se reintroduce. Cuando el documento deja de estar en revisión (aprobado, rechazado, vencido) o falta el permiso, la misma posición es «Ver» (`info-outline`) y abre el mismo modal en solo lectura. Eliminar sigue siendo la última acción.
 - Clientes, calificaciones, documentos y usuarios exponen sus transiciones con el mismo componente. Los reclamos y las solicitudes tienen transiciones con formularios propios (resultado, reembolso, motivo) y siguen en su ficha.
 
 #### Tabla acción → variante
@@ -2005,7 +2005,7 @@ El rojo vino (`danger`) es solo de **Eliminar**. Lo que no elimina nada nunca lo
 | Eliminar, «Dar de baja» (eliminación definitiva) | `danger-outline` en la fila; `danger` sólido en el encabezado de la ficha | **última** acción de la fila; en la ficha, botón del encabezado |
 
 - `molecules/row-action` traduce una transición de tono `danger` a `alert`: ninguna transición puede heredar el rojo vino por el tono de su estado de llegada.
-- **Eliminar no es un paso de la máquina de estados.** En las fichas de proveedor, piloto y dron «Dar de baja» sale de `step-arrow` (la baja solo se dibuja si ya es el estado actual) y es un botón del encabezado: Volver, Editar y, al final, Eliminar en `danger`, solo con permiso y solo si el servidor ofreció la acción (`_boton-eliminar-aprobacion`); abre el mismo modal con motivo que usaba el paso.
+- **Eliminar no es un paso de la máquina de estados.** En las fichas de proveedor, operador y dron «Dar de baja» sale de `step-arrow` (la baja solo se dibuja si ya es el estado actual) y es un botón del encabezado: Volver, Editar y, al final, Eliminar en `danger`, solo con permiso y solo si el servidor ofreció la acción (`_boton-eliminar-aprobacion`); abre el mismo modal con motivo que usaba el paso.
 - **Toda tabla termina en Eliminar cuando su entidad lo admite.** Si la política no lo admite (bitácora de auditoría, métricas, historiales, avisos, solicitudes con negociación, reclamos, calificaciones) la fila queda sin él: no se inventa. Roles sí lo admite, salvo el rol 1 (administrador, el rol del sistema), que no lo ofrece ni en la fila ni en la ficha; el servidor lo rechaza igual si llega un `DELETE` a mano.
 - **Documentos** (`proveedores.documento.eliminar`, permiso sensible): borrado lógico con motivo obligatorio y archivo retirado del almacén; no se elimina el documento aprobado y vigente de un sujeto aprobado. La cuadrícula y el modal de revisión de medios no llevan Eliminar.
 
@@ -2017,7 +2017,7 @@ Todo listado que pagina llama a `->withQueryString()` y los enlaces de `molecule
 
 ### Imágenes y documentos: cuadrícula y modal de revisión (`organisms/cuadricula-medios` + `organisms/modal-revision-medio`)
 
-Toda ficha con imágenes o documentos por aprobar (fotos del dron; documentos de proveedor, piloto y dron) los muestra como un lienzo de bloques, no como miniaturas con botones debajo, y la revisión ocurre en un modal con el contenido completo. Nunca se actúa sobre una miniatura.
+Toda ficha con imágenes o documentos por aprobar (fotos del dron; documentos de proveedor, operador y dron) los muestra como un lienzo de bloques, no como miniaturas con botones debajo, y la revisión ocurre en un modal con el contenido completo. Nunca se actúa sobre una miniatura.
 
 - **Cuadrícula.** Rectángulos de `--ag-color-surface-card` sobre `--ag-color-bg`, con separación pequeña y uniforme (`--ag-space-2`). El primer bloque es el grande (2x2 desde 768 px) y el primero pendiente de aprobación se resalta con `--ag-color-success-subtle`. Cada bloque lleva la miniatura (`url_miniatura`, `cover` centrada), el nombre del tipo, el badge de estado y las marcas «Obligatoria» y «Pendiente de aprobación» (ícono y texto, el color no es la única señal). Un PDF u otro archivo sin vista previa muestra un ícono por tipo y la etiqueta «Sin vista previa»; un archivo ausente, «Archivo no disponible». El bloque es un botón que abre el modal: sin formularios, sin Aprobar, Rechazar ni Descargar.
 - **Modal.** Contenido completo (`url_media`; imagen ajustada con «Ampliar», que pide el original; PDF embebido con enlace a la pestaña nueva), datos (tipo, estado, fecha, peso, formato, obligatoria), Aprobar, Rechazar (el motivo es obligatorio y aparece al pulsar Rechazar) y Descargar original. Anterior y Siguiente (y las flechas del teclado) recorren los archivos de la ficha. Es el modal de Bootstrap: foco atrapado, Esc cierra, el foco vuelve al bloque, y sin movimiento con `prefers-reduced-motion`.

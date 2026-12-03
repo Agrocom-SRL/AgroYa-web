@@ -26,7 +26,7 @@ return [
     // Marketplace (ADR 0027): la solicitud de servicio es la unidad de negocio.
     'solicitudes' => [
         'label' => 'Mercado',
-        'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas, las calificaciones que reciben pilotos y clientes, y los cultivos que sugiere la app.',
+        'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas, las calificaciones que reciben operadores y clientes, y los cultivos que sugiere la app.',
         'items' => [
             'metricas' => 'Métricas del mercado',
             'solicitudes' => 'Solicitudes',
@@ -38,10 +38,10 @@ return [
     // Marketplace (ADR 0028, 0029, 0032): aprobación de quienes prestan el servicio.
     'proveedores' => [
         'label' => 'Proveedores',
-        'descripcion' => 'Aprobación de las cuentas de proveedores (personas y empresas que ofrecen el servicio), sus pilotos, sus drones y los documentos de verificación.',
+        'descripcion' => 'Aprobación de las cuentas de proveedores (personas y empresas que ofrecen el servicio), sus operadores, sus drones y los documentos de verificación.',
         'items' => [
             'proveedores' => 'Cuentas',
-            'pilotos' => 'Pilotos',
+            'operadores' => 'Operadores',
             'drones_flota' => 'Drones',
             'documentos' => 'Documentos',
         ],

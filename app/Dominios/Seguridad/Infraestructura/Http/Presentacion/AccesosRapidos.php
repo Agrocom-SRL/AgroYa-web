@@ -37,14 +37,6 @@ final class AccesosRapidos
             'panel.reclamos.index',
             'panel.usuarios.index',
         ],
-        'operador' => [
-            'panel.documentos.index',
-            'panel.proveedores.index',
-            'panel.solicitudes.index',
-            'panel.clientes.index',
-            'panel.calificaciones.index',
-            'panel.reclamos.index',
-        ],
     ];
 
     private const RUTA_TABLERO = 'panel.dashboard';

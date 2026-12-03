@@ -2,7 +2,7 @@
 
 /*
  * Genera los ejemplos reales de `docs/api/ejemplos/`: ejecuta el recorrido de
- * las apps (cliente y piloto) contra la API de verdad, request por
+ * las apps (cliente y operador) contra la API de verdad, request por
  * request, y guarda cada intercambio como un fixture JSON.
  *
  * No va dentro de `app/`: es una herramienta de contrato, no código de
@@ -326,7 +326,7 @@ try {
             'nombre' => 'Lote Los Álamos', 'hectareas' => '118.2500', 'cultivo' => 'Soya',
         ], $tokenCliente, 200);
 
-        registrarFoto('terrenos-foto-subir', 'subirFotoDeTerreno', 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB); el piloto la ve antes de ofertar.', 'POST', "/api/terrenos/{$terrenoId}/fotos", ['descripcion' => 'Borde norte con maleza alta'], $tokenCliente, 201);
+        registrarFoto('terrenos-foto-subir', 'subirFotoDeTerreno', 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB); el operador la ve antes de ofertar.', 'POST', "/api/terrenos/{$terrenoId}/fotos", ['descripcion' => 'Borde norte con maleza alta'], $tokenCliente, 201);
         registrar('terrenos-ver-con-fotos', 'verTerreno', 'El terreno trae sus fotos con URL firmada de corta vida.', 'GET', "/api/terrenos/{$terrenoId}", null, $tokenCliente, 200);
     }
 
@@ -378,7 +378,7 @@ try {
 
     if ($solicitudId !== null) {
         registrar('solicitudes-estimacion', 'estimarSolicitud', 'Monto estimado con el precio propuesto, antes de abrirla.', 'GET', "/api/solicitudes/{$solicitudId}/estimacion", null, $tokenCliente, 200);
-        registrar('solicitudes-publicar', 'publicarSolicitud', 'La deja abierta a ofertas: los pilotos la ven en el mapa y reciben el aviso.', 'POST', "/api/solicitudes/{$solicitudId}/publicar", null, $tokenCliente, 200);
+        registrar('solicitudes-publicar', 'publicarSolicitud', 'La deja abierta a ofertas: los operadores la ven en el mapa y reciben el aviso.', 'POST', "/api/solicitudes/{$solicitudId}/publicar", null, $tokenCliente, 200);
         registrar('solicitudes-precio', 'cambiarPrecioSolicitud', 'El cliente cambia el precio propuesto mientras la solicitud sigue abierta; las ofertas vigentes no cambian.', 'POST', "/api/solicitudes/{$solicitudId}/precio", ['precio_ha_propuesto' => '128.0000'], $tokenCliente, 200);
         registrar('solicitudes-ver', 'verSolicitud', 'Detalle con su historial de estados.', 'GET', "/api/solicitudes/{$solicitudId}", null, $tokenCliente, 200);
     }
@@ -407,28 +407,28 @@ try {
     registrar('notificaciones-lista', 'listarNotificaciones', 'Bandeja de notificaciones.', 'GET', '/api/notificaciones', null, $tokenCliente, 200);
     registrar('notificaciones-pagina', 'listarNotificaciones', 'Primera página de la bandeja por cursor (`limite`), de la más nueva a la más vieja; `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/notificaciones?limite=1', null, $tokenCliente, 200);
 
-    // ------------------------------------------------------------------ piloto
-    [$tokenPiloto] = ingresar('rodrigo.suarez', $clave);
-    registrar('seguridad-token-piloto', 'emitirTokenDispositivo', 'El piloto ingresa con su rol.', 'POST', '/api/auth/token', [
+    // ------------------------------------------------------------------ operador
+    [$tokenOperador] = ingresar('rodrigo.suarez', $clave);
+    registrar('seguridad-token-operador', 'emitirTokenDispositivo', 'El operador ingresa con su rol.', 'POST', '/api/auth/token', [
         'username' => 'rodrigo.suarez', 'password' => $clave, 'uuid_dispositivo' => UUID_DISPOSITIVO, 'nombre_dispositivo' => 'Control remoto del dron',
     ], null, 201);
-    [$tokenPiloto, $emisionPiloto] = ingresar('rodrigo.suarez', $clave, 'Control remoto del dron');
+    [$tokenOperador, $emisionOperador] = ingresar('rodrigo.suarez', $clave, 'Control remoto del dron');
 
-    registrar('seguridad-sesion-piloto', 'verSesionCampo', 'Sesión vigente del piloto.', 'GET', '/api/auth/sesion', null, $tokenPiloto, 200);
-    registrar('seguridad-dispositivos', 'listarDispositivosPropios', 'Dispositivos con token vivo de la cuenta.', 'GET', '/api/dispositivos', null, $tokenPiloto, 200);
-    registrar('proveedores-mi-piloto', 'verMiProveedor', 'El piloto propio de Agrocom ve en solo lectura el proveedor al que pertenece.', 'GET', '/api/proveedores/mi', null, $tokenPiloto, 200);
-    registrar('proveedores-drones-piloto', 'listarDrones', 'El piloto ve los drones de su equipo.', 'GET', '/api/proveedores/drones', null, $tokenPiloto, 200);
-    registrar('dispositivos-push-registrar', 'registrarDispositivoPush', 'La app registra el token de push de su aparato al iniciar sesión.', 'POST', '/api/dispositivos', ['token' => 'fcm:ejemplo-token-de-push', 'plataforma' => 'android'], $tokenPiloto, 201);
-    registrar('dispositivos-push-repetido', 'registrarDispositivoPush', 'Repetir el token no duplica: responde 200.', 'POST', '/api/dispositivos', ['token' => 'fcm:ejemplo-token-de-push', 'plataforma' => 'android'], $tokenPiloto, 200);
-    registrar('dispositivos-push-plataforma-invalida', 'registrarDispositivoPush', 'Validación: plataforma desconocida.', 'POST', '/api/dispositivos', ['token' => 'fcm:otro', 'plataforma' => 'web'], $tokenPiloto, 422);
-    registrar('dispositivos-push-retirar', 'retirarDispositivoPush', 'Al cerrar sesión la app retira el token de push.', 'DELETE', '/api/dispositivos/'.rawurlencode('fcm:ejemplo-token-de-push'), null, $tokenPiloto, 204);
-    registrar('dispositivos-push-retirar-ajeno', 'retirarDispositivoPush', 'Un token que no existe o es de otra cuenta responde 404.', 'DELETE', '/api/dispositivos/'.rawurlencode('fcm:ejemplo-token-de-push'), null, $tokenPiloto, 404);
-    registrarFoto('perfil-foto-subir', 'subirFotoDePerfil', 'La cuenta sube su foto de perfil (multipart, menos de 300 KB).', 'PUT', '/api/perfil/foto', [], $tokenPiloto, 200, 140);
-    registrar('perfil-foto-quitar', 'quitarFotoDePerfil', 'Quita la foto de perfil.', 'DELETE', '/api/perfil/foto', null, $tokenPiloto, 204);
+    registrar('seguridad-sesion-operador', 'verSesionCampo', 'Sesión vigente del operador.', 'GET', '/api/auth/sesion', null, $tokenOperador, 200);
+    registrar('seguridad-dispositivos', 'listarDispositivosPropios', 'Dispositivos con token vivo de la cuenta.', 'GET', '/api/dispositivos', null, $tokenOperador, 200);
+    registrar('proveedores-mi-operador', 'verMiProveedor', 'El operador propio de Agrocom ve en solo lectura el proveedor al que pertenece.', 'GET', '/api/proveedores/mi', null, $tokenOperador, 200);
+    registrar('proveedores-drones-operador', 'listarDrones', 'El operador ve los drones de su equipo.', 'GET', '/api/proveedores/drones', null, $tokenOperador, 200);
+    registrar('dispositivos-push-registrar', 'registrarDispositivoPush', 'La app registra el token de push de su aparato al iniciar sesión.', 'POST', '/api/dispositivos', ['token' => 'fcm:ejemplo-token-de-push', 'plataforma' => 'android'], $tokenOperador, 201);
+    registrar('dispositivos-push-repetido', 'registrarDispositivoPush', 'Repetir el token no duplica: responde 200.', 'POST', '/api/dispositivos', ['token' => 'fcm:ejemplo-token-de-push', 'plataforma' => 'android'], $tokenOperador, 200);
+    registrar('dispositivos-push-plataforma-invalida', 'registrarDispositivoPush', 'Validación: plataforma desconocida.', 'POST', '/api/dispositivos', ['token' => 'fcm:otro', 'plataforma' => 'web'], $tokenOperador, 422);
+    registrar('dispositivos-push-retirar', 'retirarDispositivoPush', 'Al cerrar sesión la app retira el token de push.', 'DELETE', '/api/dispositivos/'.rawurlencode('fcm:ejemplo-token-de-push'), null, $tokenOperador, 204);
+    registrar('dispositivos-push-retirar-ajeno', 'retirarDispositivoPush', 'Un token que no existe o es de otra cuenta responde 404.', 'DELETE', '/api/dispositivos/'.rawurlencode('fcm:ejemplo-token-de-push'), null, $tokenOperador, 404);
+    registrarFoto('perfil-foto-subir', 'subirFotoDePerfil', 'La cuenta sube su foto de perfil (multipart, menos de 300 KB).', 'PUT', '/api/perfil/foto', [], $tokenOperador, 200, 140);
+    registrar('perfil-foto-quitar', 'quitarFotoDePerfil', 'Quita la foto de perfil.', 'DELETE', '/api/perfil/foto', null, $tokenOperador, 204);
 
     // --------------------------------------------------------------- proveedor
     $rolProveedor = (int) DB::table('sec_role')->where('name', 'proveedor')->value('id');
-    $rolPiloto = (int) DB::table('sec_role')->where('name', 'piloto')->value('id');
+    $rolOperador = (int) DB::table('sec_role')->where('name', 'operador')->value('id');
     $emitir = function (string $usuario, int $rol, string $dispositivo, string $nombre) use ($clave): string {
         [$estado, $emision] = llamar('POST', '/api/auth/token', [
             'username' => $usuario, 'password' => $clave, 'uuid_dispositivo' => $dispositivo, 'nombre_dispositivo' => $nombre, 'role_id' => $rol,
@@ -440,7 +440,7 @@ try {
         return $emision['token'];
     };
     $tokenProveedor = $emitir('carlos.mamani', $rolProveedor, UUID_DISPOSITIVO, 'Celular del proveedor');
-    $tokenPilotoCarlos = $emitir('carlos.mamani', $rolPiloto, '7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a43', 'Control remoto del dron');
+    $tokenOperadorCarlos = $emitir('carlos.mamani', $rolOperador, '7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a43', 'Control remoto del dron');
     registrar('seguridad-token-proveedor', 'emitirTokenDispositivo', 'El mismo usuario elige con qué rol opera mediante `role_id`.', 'POST', '/api/auth/token', [
         'username' => 'carlos.mamani', 'password' => $clave, 'uuid_dispositivo' => '7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a42', 'nombre_dispositivo' => 'Celular del proveedor', 'role_id' => $rolProveedor,
     ], null, 201);
@@ -449,12 +449,12 @@ try {
     registrar('proveedores-documentos', 'listarDocumentosProveedor', 'Documentos del proveedor: se consultan por sujeto.', 'GET', '/api/proveedores/documentos?sujeto_tipo=proveedor&sujeto_id='.($mi['proveedor']['id'] ?? 0), null, $tokenProveedor, 200);
     [, $drones] = registrar('flota-drones', 'listarDrones', 'Drones del proveedor, con su modelo.', 'GET', '/api/proveedores/drones', null, $tokenProveedor, 200);
     registrar('flota-equipos', 'listarEquipos', 'Equipos del proveedor.', 'GET', '/api/proveedores/equipos', null, $tokenProveedor, 200);
-    [, $pilotosDelProveedor] = registrar('proveedores-pilotos', 'listarPilotos', 'Pilotos del proveedor.', 'GET', '/api/proveedores/pilotos', null, $tokenProveedor, 200);
-    // Disponibilidad (ADR 0045, punto 8): el encargado marca a un piloto, la propia cuenta se marca, y se vuelve a `disponible`.
-    $pilotoDelProveedorId = (int) ($pilotosDelProveedor['data'][0]['id'] ?? 0);
-    registrar('proveedores-piloto-disponibilidad', 'cambiarDisponibilidadDePiloto', 'El encargado marca a un piloto de su proveedor como ocupado: a ese piloto no se le avisa de nuevas solicitudes.', 'PUT', "/api/proveedores/pilotos/{$pilotoDelProveedorId}/disponibilidad", ['disponibilidad' => 'ocupado'], $tokenProveedor, 200);
-    registrar('proveedores-piloto-disponibilidad-volver', 'cambiarDisponibilidadDePiloto', 'El encargado vuelve a marcar al piloto como disponible; no llegan avisos atrasados.', 'PUT', "/api/proveedores/pilotos/{$pilotoDelProveedorId}/disponibilidad", ['disponibilidad' => 'disponible'], $tokenProveedor, 200);
-    registrar('proveedores-mi-disponibilidad', 'cambiarMiDisponibilidad', 'El titular se marca «en trabajo»: ni él ni sus pilotos reciben avisos de nuevas solicitudes, pero ve el mapa y puede ofertar.', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'en_trabajo'], $tokenProveedor, 200);
+    [, $operadoresDelProveedor] = registrar('proveedores-operadores', 'listarOperadores', 'Operadores del proveedor.', 'GET', '/api/proveedores/operadores', null, $tokenProveedor, 200);
+    // Disponibilidad (ADR 0045, punto 8): el encargado marca a un operador, la propia cuenta se marca, y se vuelve a `disponible`.
+    $operadorDelProveedorId = (int) ($operadoresDelProveedor['data'][0]['id'] ?? 0);
+    registrar('proveedores-operador-disponibilidad', 'cambiarDisponibilidadDeOperador', 'El encargado marca a un operador de su proveedor como ocupado: a ese operador no se le avisa de nuevas solicitudes.', 'PUT', "/api/proveedores/operadores/{$operadorDelProveedorId}/disponibilidad", ['disponibilidad' => 'ocupado'], $tokenProveedor, 200);
+    registrar('proveedores-operador-disponibilidad-volver', 'cambiarDisponibilidadDeOperador', 'El encargado vuelve a marcar al operador como disponible; no llegan avisos atrasados.', 'PUT', "/api/proveedores/operadores/{$operadorDelProveedorId}/disponibilidad", ['disponibilidad' => 'disponible'], $tokenProveedor, 200);
+    registrar('proveedores-mi-disponibilidad', 'cambiarMiDisponibilidad', 'El titular se marca «en trabajo»: ni él ni sus operadores reciben avisos de nuevas solicitudes, pero ve el mapa y puede ofertar.', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'en_trabajo'], $tokenProveedor, 200);
     registrar('proveedores-mi-disponibilidad-invalida', 'cambiarMiDisponibilidad', 'Un valor que no es disponible, ocupado ni en_trabajo se rechaza con 422.', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'vacaciones'], $tokenProveedor, 422);
     registrar('proveedores-mi-disponibilidad-volver', 'cambiarMiDisponibilidad', 'El titular vuelve a «disponible».', 'PUT', '/api/proveedores/mi/disponibilidad', ['disponibilidad' => 'disponible'], $tokenProveedor, 200);
     registrar('ofertas-reputacion', 'verReputacion', 'Calificación, tasa de cancelación y alertas propias; sin sanciones automáticas.', 'GET', '/api/reputacion', null, $tokenProveedor, 200);
@@ -466,7 +466,7 @@ try {
     ], $tokenProveedor, 200);
 
     // Mapa de solicitudes abiertas: sin datos privados del cliente.
-    [, $mapa] = registrar('mercado-mapa', 'listarSolicitudesAbiertas', 'Solicitudes abiertas para el mapa del piloto, con sus filtros; sin nombre ni teléfono del cliente.', 'GET', '/api/solicitudes-abiertas?hectareas_min=50', null, $tokenProveedor, 200);
+    [, $mapa] = registrar('mercado-mapa', 'listarSolicitudesAbiertas', 'Solicitudes abiertas para el mapa del operador, con sus filtros; sin nombre ni teléfono del cliente.', 'GET', '/api/solicitudes-abiertas?hectareas_min=50', null, $tokenProveedor, 200);
     $abierta = $solicitudId !== null ? ['id' => $solicitudId] : buscar($mapa['solicitudes'] ?? [], fn ($fila) => ($fila['mi_negociacion'] ?? null) === null);
 
     if ($abierta !== null) {
@@ -576,7 +576,7 @@ try {
     registrar('terrenos-rol-equivocado', 'listarTerrenos', 'Un rol de proveedor no alcanza los terrenos del cliente.', 'GET', '/api/terrenos', null, $tokenProveedor, 403);
 
     // ---------------------------------------------------------------- cierre
-    llamar('DELETE', '/api/auth/token', null, $tokenPiloto);
+    llamar('DELETE', '/api/auth/token', null, $tokenOperador);
     registrar('seguridad-cerrar-sesion', 'cerrarSesionCampo', 'Cierra la sesión: el token deja de valer.', 'DELETE', '/api/auth/token', null, $tokenCliente, 204);
     registrar('seguridad-token-revocado', 'verSesionCampo', 'Con el token ya revocado, la sesión responde 401.', 'GET', '/api/auth/sesion', null, $tokenCliente, 401);
 } catch (Throwable $excepcion) {

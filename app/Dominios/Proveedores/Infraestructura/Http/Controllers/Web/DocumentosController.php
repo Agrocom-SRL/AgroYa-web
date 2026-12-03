@@ -46,7 +46,7 @@ final class DocumentosController
 
     private const RUTA_FICHA = [
         'proveedor' => 'panel.proveedores.show',
-        'piloto' => 'panel.pilotos.show',
+        'operador' => 'panel.operadores.show',
         'dron' => 'panel.drones-flota.show',
     ];
 

@@ -13,7 +13,7 @@ use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorDesdePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -90,7 +90,7 @@ final class ProveedoresController
     }
 
     /**
-     * `POST /panel/proveedores`: registra al proveedor (y, si es independiente, a su piloto)
+     * `POST /panel/proveedores`: registra al proveedor (y, si es independiente, a su operador)
      * con el mismo caso de uso que el registro de la app. Queda `pendiente`: otra persona de
      * la oficina lo aprueba, con sus documentos.
      */
@@ -121,8 +121,8 @@ final class ProveedoresController
 
         $titular = $proveedor->usuario_titular_id === null ? null : ($cuentas->porIds([$proveedor->usuario_titular_id])[$proveedor->usuario_titular_id] ?? null);
 
-        $pilotos = Piloto::query()->where('proveedor_id', $proveedor->id)->orderBy('id')->get();
-        $nombres = $cuentas->porIds($pilotos->pluck('usuario_id')->all());
+        $operadores = Operador::query()->where('proveedor_id', $proveedor->id)->orderBy('id')->get();
+        $nombres = $cuentas->porIds($operadores->pluck('usuario_id')->all());
 
         $historial = HistorialEstado::query()
             ->where('sujeto_tipo', TipoSujeto::Proveedor->value)
@@ -137,7 +137,7 @@ final class ProveedoresController
             ...$cascara,
             'proveedor' => $proveedor,
             'titular' => $titular,
-            'pilotos' => $pilotos,
+            'operadores' => $operadores,
             'nombres' => $nombres,
             'documentos' => $documentos,
             'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
@@ -146,13 +146,13 @@ final class ProveedoresController
             'acciones' => $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.proveedor', $proveedor->estado),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
-            'puedeRegistrarPiloto' => $proveedor->tipo === TipoProveedor::Tercero && $this->autorizacion->tienePermiso($request, 'proveedores.piloto.crear'),
+            'puedeRegistrarOperador' => $proveedor->tipo === TipoProveedor::Tercero && $this->autorizacion->tienePermiso($request, 'proveedores.operador.crear'),
             'puedeRegistrarDron' => $this->autorizacion->tienePermiso($request, 'flota.dron.crear'),
             // Si lo cargó la oficina (no su propia cuenta), quién fue: esa persona no lo puede aprobar.
             'registradoPor' => $proveedor->created_by !== null && $proveedor->created_by !== $proveedor->usuario_titular_id
                 ? ($cuentas->porIds([$proveedor->created_by])[$proveedor->created_by]->nombre ?? null)
                 : null,
-            'puedeVerPilotos' => $this->autorizacion->tienePermiso($request, 'proveedores.piloto.ver'),
+            'puedeVerOperadores' => $this->autorizacion->tienePermiso($request, 'proveedores.operador.ver'),
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
         ]);
     }

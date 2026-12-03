@@ -7,7 +7,7 @@ use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 
 /**
  * Cuando la negociación avisa de un hecho de la solicitud (adjudicación, inicio y fin del servicio,
- * precio final confirmado) deja la línea correspondiente en el chat: «El piloto inició el servicio».
+ * precio final confirmado) deja la línea correspondiente en el chat: «El operador inició el servicio».
  * Los demás avisos no tocan el chat.
  */
 final class RegistrarEventoEnElChat

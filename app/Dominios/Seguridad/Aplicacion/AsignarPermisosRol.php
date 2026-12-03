@@ -57,7 +57,7 @@ use Illuminate\Support\Facades\DB;
  * - PERMISO RESERVADO ({@see PermisosReservados}) — usuarios, roles, configuración,
  *   «ver como» y la carga de verificación solo los tiene el `administrador`. La
  *   anti-escalada no alcanza: un administrador los tiene todos y podría delegar
- *   cualquiera al operador. Solo frena el OTORGAMIENTO: quitarlo de donde no
+ *   cualquiera a otro rol. Solo frena el OTORGAMIENTO: quitarlo de donde no
  *   debería estar siempre se puede.
  * - PERMISO DE APP — los permisos que ejercen las apps (`ambito = app`, ver
  *   `config/permisos_app.php`) no pertenecen a ningún rol del panel.

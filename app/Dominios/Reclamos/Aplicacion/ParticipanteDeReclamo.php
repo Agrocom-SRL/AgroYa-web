@@ -9,7 +9,7 @@ use App\Dominios\Reclamos\Infraestructura\Eloquent\Reclamo;
 
 /**
  * Quién es la cuenta dentro de un reclamo: el cliente de la solicitud o el
- * proveedor que la prestó (titular o piloto). Todo lo que la API de reclamos
+ * proveedor que la prestó (titular o operador). Todo lo que la API de reclamos
  * devuelve parte de acá (invariante 5 de CLAUDE.md): un reclamo de otro responde
  * 404. Resuelve el proveedor por el contrato de `Proveedores`.
  */

@@ -4,14 +4,14 @@
 
 ## Precio por hectárea
 
-- Lo propone el cliente al publicar y se negocia con cada piloto (política de negociación).
+- Lo propone el cliente al publicar y se negocia con cada operador (política de negociación).
 - Al adjudicar queda congelado como `precio_ha_acordado`; no cambia después, salvo por la resolución de un reclamo.
 - No hay precio de referencia: lo ponen el cliente y el proveedor. El sistema solo rechaza un precio por encima de un máximo de sanidad (parámetro) para evitar errores de digitación.
 
 ## Monto
 
 - **Estimado** al adjudicar: hectáreas solicitadas por precio acordado.
-- **Final** al finalizar el cliente: hectáreas solicitadas por precio acordado, redondeado a 2 decimales (la plataforma ya no recibe las hectáreas que el piloto dice haber ejecutado, así que las ejecutadas quedan iguales a las solicitadas, ADR 0052). Todo se calcula en decimal exacto.
+- **Final** al finalizar el cliente: hectáreas solicitadas por precio acordado, redondeado a 2 decimales (la plataforma ya no recibe las hectáreas que el operador dice haber ejecutado, así que las ejecutadas quedan iguales a las solicitadas, ADR 0052). Todo se calcula en decimal exacto.
 - Si un reclamo resuelto fija un monto ajustado, ese pasa a ser el final vigente.
 
 ## Pago

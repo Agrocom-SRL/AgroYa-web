@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * lote. El servidor congela el monto con decimal exacto: `monto_final` = hectáreas solicitadas por
  * el precio acordado; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance`
  * en 100, para que el monto siga siendo hectáreas ejecutadas por precio acordado. Abre el plazo de
- * calificación (`finalizada_en`) igual que el cierre del piloto. Solo el cliente de la solicitud
+ * calificación (`finalizada_en`) igual que el cierre del operador. Solo el cliente de la solicitud
  * (un id ajeno es 404, invariante 5 de CLAUDE.md).
  */
 final class FinalizarPorCliente

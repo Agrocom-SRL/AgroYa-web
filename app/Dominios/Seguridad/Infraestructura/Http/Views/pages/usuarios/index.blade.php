@@ -3,7 +3,7 @@
     Listado de cuentas del panel, solo personal de Agrocom (HU-45, tarea 39; ADR 0046): arquetipo
     Listado, §6.2 de docs/diseno/guia_pantalla_panel.md — cabecera → buscador y
     filtros → tabla → paginación. Mismo molde que clientes/index.blade.php y
-    pilotos/index.blade.php, con una columna de roles (chips) y el estado de acceso
+    operadores/index.blade.php, con una columna de roles (chips) y el estado de acceso
     de la cuenta (activo/bloqueado).
 
     Datos esperados (ver UsuariosController::index()): la cáscara de CascaraPanel, más

@@ -23,7 +23,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Cablea el módulo `Negociacion` (`docs/especificacion/negociacion-contrato.md`): ofertas y
- * contraofertas, adjudicación, seguimiento con fotos, mensajes, ubicación del piloto, mapa
+ * contraofertas, adjudicación, seguimiento con fotos, mensajes, ubicación del operador, mapa
  * de solicitudes abiertas y preferencias de aviso. Reacciona a los hechos de `Solicitudes`
  * por eventos de dominio (abrir, cancelar, cambiar el precio) y habla con los demás módulos
  * solo por sus contratos.

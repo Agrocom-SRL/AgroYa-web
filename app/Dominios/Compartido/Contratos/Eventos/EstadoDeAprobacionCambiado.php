@@ -7,13 +7,13 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
 /**
  * Hecho de dominio: un administrador (o el sistema) cambió el estado de
- * aprobación de un proveedor, piloto o dron. Lo emite el módulo dueño
+ * aprobación de un proveedor, operador o dron. Lo emite el módulo dueño
  * del sujeto (`Proveedores` o `Flota`) después de persistir; `Notificaciones`
  * avisa a la cuenta afectada (especificación §7 y §12: `ProveedorAprobado`,
  * `ProveedorSuspendido`) y `Flota` reacciona a los documentos por separado.
  *
  * DTO de primitivos, sin modelos Eloquent (ADR 0003). `usuariosDestinatarios`
- * son las cuentas a las que se avisa: la propia del piloto y el
+ * son las cuentas a las que se avisa: la propia del operador y el
  * titular de su proveedor, el titular del proveedor, o el del proveedor dueño
  * del dron.
  */

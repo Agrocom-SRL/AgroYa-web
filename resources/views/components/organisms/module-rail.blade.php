@@ -30,7 +30,7 @@
 
 <nav class="ag-rail" aria-label="{{ __('ui.rail.aria') }}">
     <a class="ag-rail__logo" href="{{ route('panel.dashboard') }}" aria-label="{{ __('ui.logo.alt') }}">
-        <img src="{{ asset('logo.png') }}" alt="" aria-hidden="true">
+        <x-atoms.logo variante="simbolo" tema="oscuro" alt="" />
     </a>
 
     <ul class="ag-rail__list">

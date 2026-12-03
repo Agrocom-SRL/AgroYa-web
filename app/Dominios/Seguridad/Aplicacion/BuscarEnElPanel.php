@@ -18,7 +18,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
  * sensible como la pantalla de la que sale, así que cada bloque se gatea con
  * el permiso que declara su proveedor, evaluado contra el **rol activo** de la
  * sesión y nunca contra la unión de roles del usuario (CLAUDE.md invariante
- * 10). Un jefe de campo que además es piloto busca con lo que le da el rol
+ * 10). Un jefe de campo que además es operador busca con lo que le da el rol
  * con el que entró, no con la suma de los dos.
  *
  * El agregador no conoce ninguna tabla: recorre los proveedores que cada

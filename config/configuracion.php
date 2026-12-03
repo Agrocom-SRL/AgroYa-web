@@ -95,7 +95,7 @@ return [
             'grupo' => 'correo',
             'es_secreto' => false,
             'respaldo' => null,
-            'predeterminado' => 'DronAgro',
+            'predeterminado' => 'AgroYa',
         ],
     ],
 

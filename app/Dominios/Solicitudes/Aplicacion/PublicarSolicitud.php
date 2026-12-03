@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
  * las del terreno, terreno con departamento y provincia coherentes entre sí (se
  * congelan en la solicitud, ADR 0045 punto 3), fecha deseada (opcional) no pasada ni
  * más allá de la anticipación máxima, y cuenta con teléfono. El aviso a los
- * pilotos lo da la negociación al escuchar {@see SolicitudAbierta}.
+ * operadores lo da la negociación al escuchar {@see SolicitudAbierta}.
  */
 final class PublicarSolicitud
 {

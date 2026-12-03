@@ -75,9 +75,9 @@ class Proveedor extends ModeloDominio
         ];
     }
 
-    /** @return HasMany<Piloto, $this> */
-    public function pilotos(): HasMany
+    /** @return HasMany<Operador, $this> */
+    public function operadores(): HasMany
     {
-        return $this->hasMany(Piloto::class, 'proveedor_id');
+        return $this->hasMany(Operador::class, 'proveedor_id');
     }
 }

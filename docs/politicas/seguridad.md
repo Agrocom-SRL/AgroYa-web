@@ -4,13 +4,13 @@
 
 ## Antes de operar
 
-- Solo ofrece y opera un equipo con piloto y dron aprobados y documentos vigentes.
-- El cliente declara los colindantes sensibles (apiarios, cultivos orgánicos, viviendas, fuentes de agua) al crear el terreno; el piloto los ve antes de ofertar.
-- Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el piloto y el cliente en el lote; la plataforma no los controla.
+- Solo ofrece y opera un equipo con operador y dron aprobados y documentos vigentes.
+- El cliente declara los colindantes sensibles (apiarios, cultivos orgánicos, viviendas, fuentes de agua) al crear el terreno; el operador los ve antes de ofertar.
+- Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el operador y el cliente en el lote; la plataforma no los controla.
 
 ## Durante el servicio
 
-- Ante personas o animales en el lote o deriva visible, el piloto detiene la aplicación y reporta una incidencia.
+- Ante personas o animales en el lote o deriva visible, el operador detiene la aplicación y reporta una incidencia.
 - Cualquier participante puede pedir ayuda con el botón SOS.
 
 ## Incidencias
@@ -25,11 +25,11 @@ Tipos: deriva de producto, dron caído, lesión, fuga o derrame, intrusión de p
 
 ## Emergencias y SOS
 
-El botón SOS de las apps avisa a soporte con la ubicación, abre una incidencia de severidad emergencia y muestra el número de emergencias local. En el piloto la ubicación es la del dispositivo en ese momento; en el cliente, la del terreno del servicio (su app no pide permiso de ubicación). En caso de peligro para la vida se llama primero a los servicios de emergencia. Soporte contacta al equipo y al cliente.
+El botón SOS de las apps avisa a soporte con la ubicación, abre una incidencia de severidad emergencia y muestra el número de emergencias local. En el operador la ubicación es la del dispositivo en ese momento; en el cliente, la del terreno del servicio (su app no pide permiso de ubicación). En caso de peligro para la vida se llama primero a los servicios de emergencia. Soporte contacta al equipo y al cliente.
 
 ## Ubicación de una emergencia o incidencia
 
-Es la única ubicación que el servidor guarda: desde el retiro de la ejecución (ADR 0052) ya no recibe la del piloto durante el servicio. Se guarda solo si la persona pulsa el SOS o reporta una incidencia, nunca de forma automática ni en segundo plano; la finalidad es la seguridad (dirigir ayuda y atender el caso); la ve soporte y no la contraparte; se elimina **90 días después de cerrar la incidencia** (o del reclamo asociado) y no entra a logs, bitácora ni analíticas. Se declara en la política de privacidad y en las declaraciones de las tiendas (ADR 0047).
+Es la única ubicación que el servidor guarda: desde el retiro de la ejecución (ADR 0052) ya no recibe la del operador durante el servicio. Se guarda solo si la persona pulsa el SOS o reporta una incidencia, nunca de forma automática ni en segundo plano; la finalidad es la seguridad (dirigir ayuda y atender el caso); la ve soporte y no la contraparte; se elimina **90 días después de cerrar la incidencia** (o del reclamo asociado) y no entra a logs, bitácora ni analíticas. Se declara en la política de privacidad y en las declaraciones de las tiendas (ADR 0047).
 
 ## Conducta en el chat
 

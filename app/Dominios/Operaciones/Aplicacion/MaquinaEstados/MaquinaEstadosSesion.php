@@ -23,12 +23,12 @@ use Illuminate\Support\Facades\DB;
  * {@see TransicionesSesion::permitida()} antes de escribir y lanza
  * {@see TransicionSesionNoPermitida} si la transición no está permitida.
  * `$motivoCierre` es la columna simple del catálogo de la espec §4.3
- * (completado / relevo_piloto / cambio_dron / falla_equipo / clima /
+ * (completado / relevo_operador / cambio_dron / falla_equipo / clima /
  * fin_jornada / otro) — sin la lógica de relevo de HU-07, que esta tarea no
  * implementa. `$hectareasDeclaradas` es la condición central de la
  * transición (espec §5: "Sesión → cerrada | Hectáreas de la sesión + ...") —
  * pisa el valor de la apertura (que en el caso normal llega en `'0'`, porque
- * el piloto no sabe cuánto va a cubrir antes de volar) con lo realmente
+ * el operador no sabe cuánto va a cubrir antes de volar) con lo realmente
  * cubierto.
  *
  * `validar()` (HU-14, tarea 14) es la contraparte de `cerrar()`: mismo
@@ -73,7 +73,7 @@ final class MaquinaEstadosSesion
 
     /**
      * `validar()` (HU-14, tarea 14): aprueba una sesión `cerrado` desde el
-     * panel. La policy "validador ≠ piloto de esa sesión" (invariante 4) NO
+     * panel. La policy "validador ≠ operador de esa sesión" (invariante 4) NO
      * vive acá — esta clase es solo la que escribe `estado` (invariante 7);
      * la autorización vive en `Aplicacion/ValidarSesion.php`, mismo criterio
      * que `EscrituraSincronizacionEloquent::operarioPuedeCerrarTrabajo()`

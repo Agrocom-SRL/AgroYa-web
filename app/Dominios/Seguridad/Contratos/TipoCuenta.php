@@ -5,7 +5,7 @@ namespace App\Dominios\Seguridad\Contratos;
 /**
  * Tipo de cuenta de `sec_user` (ADR 0046, punto 1): `panel` es el personal de
  * Agrocom (un solo rol del panel), `cliente` entra solo a la app
- * del cliente y `proveedor` solo a la app del piloto. Una cuenta tiene un solo
+ * del cliente y `proveedor` solo a la app del operador. Una cuenta tiene un solo
  * tipo para siempre: no hay conversión, ni selector de rol, ni un login que sirva
  * a las dos apps.
  *
@@ -25,7 +25,7 @@ enum TipoCuenta: string
     }
 
     /**
-     * La app desde la que se ingresa. El flavor del piloto se llama `piloto` y
+     * La app desde la que se ingresa. El flavor del operador se llama `operador` y
      * su tipo de cuenta `proveedor` (ADR 0046): se acepta cualquiera de los dos
      * nombres y se normaliza.
      */
@@ -33,7 +33,7 @@ enum TipoCuenta: string
     {
         return match (mb_strtolower(trim($app))) {
             'cliente' => self::Cliente,
-            'proveedor', 'piloto' => self::Proveedor,
+            'proveedor', 'operador' => self::Proveedor,
             default => null,
         };
     }
@@ -42,8 +42,8 @@ enum TipoCuenta: string
     public function nombreDeApp(): string
     {
         return match ($this) {
-            self::Cliente => 'Agrocom',
-            self::Proveedor => 'Agrocom Piloto',
+            self::Cliente => 'AgroYa',
+            self::Proveedor => 'AgroYa Operador',
             self::Panel => 'el panel',
         };
     }

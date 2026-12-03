@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /*
  * Roles del panel (ADR 0046, punto 4; plan de cuentas, fase A1): `administrador` y
- * `operador`, una matriz por rol. Contra el esquema real (SQLite en memoria) y el
+ * los que crea el usuario, una matriz por rol. Contra el esquema real (SQLite en memoria) y el
  * seeder y los casos de uso reales.
  */
 
@@ -68,12 +68,12 @@ function matrizCuenta(string $username, array $roles, array $extra = []): int
     return $id;
 }
 
-test('el catálogo siembra solo dos roles de panel y deja los de app aparte', function () {
+test('el catálogo siembra solo el rol de panel administrador y deja los de app aparte', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
 
-    expect(SecRole::query()->where('ambito', 'panel')->orderBy('name')->pluck('name')->all())->toBe(['administrador', 'operador'])
-        ->and(SecRole::query()->where('ambito', 'app')->orderBy('name')->pluck('name')->all())->toBe(['cliente', 'piloto', 'proveedor']);
+    expect(SecRole::query()->where('ambito', 'panel')->orderBy('name')->pluck('name')->all())->toBe(['administrador'])
+        ->and(SecRole::query()->where('ambito', 'app')->orderBy('name')->pluck('name')->all())->toBe(['cliente', 'operador', 'proveedor']);
 });
 
 test('el administrador tiene todos los permisos del panel y ninguno de las apps', function () {
@@ -101,38 +101,17 @@ test('los permisos reservados existen en el catálogo y el administrador los tie
     expect(array_diff($sembrados, matrizPermisosDe('administrador')))->toBe([]);
 });
 
-test('el operador nace con su preset de solo lectura, sin reservados ni sensibles', function () {
+test('sembrar de nuevo repone la matriz del administrador', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
 
-    $operador = matrizPermisosDe('operador');
-    $preset = PermisosReservados::PRESET_OPERADOR;
-    sort($preset);
-
-    expect($operador)->toBe($preset);
-
-    foreach ($operador as $codigo) {
-        expect($codigo)->toEndWith('.ver')
-            ->and(PermisosReservados::esReservado($codigo))->toBeFalse()
-            ->and(PermisosReservados::esSensible($codigo))->toBeFalse();
-    }
-});
-
-test('sembrar de nuevo no pisa lo que el administrador marcó en la matriz del operador, pero repone la suya', function () {
-    matrizMundo();
-    (new SeguridadSeeder)->run();
-
-    $operadorId = DB::table('sec_role')->where('name', 'operador')->value('id');
     $permisoQuitado = DB::table('sec_permission')->where('code', 'reclamos.reclamo.ver')->value('id');
-    DB::table('sec_role_permission')->where('id_role', $operadorId)->where('id_permission', $permisoQuitado)->update(['deleted_at' => now()]);
-
     $adminId = DB::table('sec_role')->where('name', 'administrador')->value('id');
     DB::table('sec_role_permission')->where('id_role', $adminId)->where('id_permission', $permisoQuitado)->update(['deleted_at' => now()]);
 
     (new SeguridadSeeder)->run();
 
-    expect(matrizPermisosDe('operador'))->not->toContain('reclamos.reclamo.ver')
-        ->and(matrizPermisosDe('administrador'))->toContain('reclamos.reclamo.ver');
+    expect(matrizPermisosDe('administrador'))->toContain('reclamos.reclamo.ver');
 });
 
 test('los roles retirados se dan de baja con sus cuentas, que pasan a administrador', function () {
@@ -146,7 +125,7 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
     $miguelo = matrizCuenta('miguelo', ['admin_plataforma']);
     $ana = matrizCuenta('ana', ['encargado_operaciones', 'jefe_campo']);
     $beto = matrizCuenta('beto', ['soporte']);
-    $piloto = matrizCuenta('rodrigo', ['piloto']);
+    $operador = matrizCuenta('rodrigo', ['operador']);
 
     (new SeguridadSeeder)->run();
 
@@ -156,7 +135,7 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
     expect($rolesDe($miguelo))->toBe(['administrador'])
         ->and($rolesDe($ana))->toBe(['administrador'])
         ->and($rolesDe($beto))->toBe(['administrador'])
-        ->and($rolesDe($piloto))->toBe(['piloto'])
+        ->and($rolesDe($operador))->toBe(['operador'])
         ->and(SecRole::query()->whereIn('name', ['dueno', 'encargado_operaciones', 'jefe_campo', 'soporte', 'admin_plataforma'])->count())->toBe(0)
         ->and(SecRole::withTrashed()->whereIn('name', ['dueno', 'soporte'])->count())->toBe(2);
 });
@@ -192,12 +171,10 @@ test('la migración pasa las cuentas de panel a administrador, da de baja lógic
         ->and($rolesDe($encargado))->toBe(['administrador'])
         ->and($rolesDe($piloto))->toBe(['piloto'])
         ->and(DB::table('sec_role')->where('name', 'piloto')->value('ambito'))->toBe('app')
-        ->and(DB::table('sec_role')->where('name', 'operador')->value('ambito'))->toBe('panel')
         ->and(DB::table('sec_permission')->where('code', 'negociacion.oferta.cliente')->value('ambito'))->toBe('app')
         ->and(DB::table('sec_role')->whereIn('name', ['dueno', 'encargado_operaciones'])->whereNull('deleted_at')->count())->toBe(0)
         ->and(DB::table('sec_role')->whereIn('name', ['dueno', 'encargado_operaciones'])->count())->toBe(2)
-        ->and(matrizPermisosDe('administrador'))->toBe(['calificaciones.calificacion.ver', 'solicitudes.solicitud.ver'])
-        ->and(matrizPermisosDe('operador'))->toBe(['calificaciones.calificacion.ver', 'solicitudes.solicitud.ver']);
+        ->and(matrizPermisosDe('administrador'))->toBe(['calificaciones.calificacion.ver', 'solicitudes.solicitud.ver']);
 
     $migracion->down();
 
@@ -213,43 +190,43 @@ test('la pantalla de roles lista solo los roles del panel, el administrador prim
 
     $filas = app(ListarRolesConPermisos::class)->ejecutar();
 
-    expect(array_map(fn (array $fila): string => $fila['rol']->name, $filas->items()))->toBe(['administrador', 'operador'])
-        ->and(array_map(fn (array $fila): string => $fila['rol']->name, app(ListarRolesConPermisos::class)->ejecutar('oper')->items()))->toBe(['operador'])
+    expect(array_map(fn (array $fila): string => $fila['rol']->name, $filas->items()))->toBe(['administrador'])
+        ->and(app(ListarRolesConPermisos::class)->ejecutar('oper')->total())->toBe(0)
         ->and(app(ListarRolesConPermisos::class)->ejecutar(null, 'inactivo')->total())->toBe(0);
 });
 
-test('una cuenta de panel tiene un solo rol, de los dos del panel', function () {
+test('una cuenta de panel tiene un solo rol, del panel', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
     $administradorId = (int) DB::table('sec_role')->where('name', 'administrador')->value('id');
+    $supervisorId = (int) DB::table('sec_role')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     $operadorId = (int) DB::table('sec_role')->where('name', 'operador')->value('id');
-    $pilotoId = (int) DB::table('sec_role')->where('name', 'piloto')->value('id');
     $actor = SecUser::query()->findOrFail(matrizCuenta('actor', ['administrador']));
     $asignar = app(AsignarRolesUsuario::class);
 
     $alta = fn (array $roles): SecUser => $asignar->ejecutar($actor, null, 'nuevo.'.uniqid(), null, 'secreto123', 'Nuevo', TipoUsuario::Interno, $roles, null);
 
-    expect($alta([$operadorId]))->toBeInstanceOf(SecUser::class)
+    expect($alta([$supervisorId]))->toBeInstanceOf(SecUser::class)
         ->and(fn () => $alta([]))->toThrow(RolProtegido::class)
-        ->and(fn () => $alta([$operadorId, $administradorId]))->toThrow(RolProtegido::class)
-        ->and(fn () => $alta([$pilotoId]))->toThrow(RolProtegido::class);
+        ->and(fn () => $alta([$supervisorId, $administradorId]))->toThrow(RolProtegido::class)
+        ->and(fn () => $alta([$operadorId]))->toThrow(RolProtegido::class);
 });
 
 test('asignar el rol administrador exige asignar_rol_administrador', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
     $administradorId = (int) DB::table('sec_role')->where('name', 'administrador')->value('id');
-    $operadorId = (int) DB::table('sec_role')->where('name', 'operador')->value('id');
+    $supervisorId = (int) DB::table('sec_role')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
-    // Un operador al que se le marcó (indebidamente) crear usuarios pero no asignar_rol_administrador.
+    // Un supervisor al que se le marcó (indebidamente) crear usuarios pero no asignar_rol_administrador.
     $permisoCrear = DB::table('sec_permission')->where('code', 'seguridad.usuario.crear')->value('id');
-    DB::table('sec_role_permission')->insert(['id_role' => $operadorId, 'id_permission' => $permisoCrear, 'created_at' => now(), 'updated_at' => now()]);
-    $operador = SecUser::query()->findOrFail(matrizCuenta('op', ['operador']));
+    DB::table('sec_role_permission')->insert(['id_role' => $supervisorId, 'id_permission' => $permisoCrear, 'created_at' => now(), 'updated_at' => now()]);
+    $operador = SecUser::query()->findOrFail(matrizCuenta('op', ['supervisor']));
 
     expect(fn () => app(AsignarRolesUsuario::class)->ejecutar($operador, null, 'nuevo.admin', null, 'secreto123', 'Nuevo', TipoUsuario::Interno, [$administradorId], null))
         ->toThrow(PermisoDenegado::class);
 
-    expect(app(AsignarRolesUsuario::class)->ejecutar($operador, null, 'nuevo.op', null, 'secreto123', 'Nuevo', TipoUsuario::Interno, [$operadorId], null))
+    expect(app(AsignarRolesUsuario::class)->ejecutar($operador, null, 'nuevo.op', null, 'secreto123', 'Nuevo', TipoUsuario::Interno, [$supervisorId], null))
         ->toBeInstanceOf(SecUser::class);
 });
 

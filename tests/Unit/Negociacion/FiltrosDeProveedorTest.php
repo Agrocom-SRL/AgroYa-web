@@ -11,7 +11,7 @@ use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
@@ -31,7 +31,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 const FP_TITULAR = 801;
-const FP_PILOTO = 811;
+const FP_OPERADOR = 811;
 const FP_CLIENTE = 890;
 
 function fpSolicitud(string $hectareas = '100', ?string $departamento = null, ?string $tipo = null): SolicitudParaAviso
@@ -239,23 +239,23 @@ test('el aviso de nueva solicitud llega solo a cuentas disponibles que los filtr
         ->and(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, fpSolicitud('100', '07')))->toBeTrue();
 });
 
-test('un proveedor ocupado o en trabajo no recibe el aviso; el piloto ocupado silencia solo a él', function () {
+test('un proveedor ocupado o en trabajo no recibe el aviso; el operador ocupado silencia solo a él', function () {
     fpMundo();
     $disponible = new DatosProveedor(1, FP_TITULAR, 'tercero', 'Empresa', 'aprobado');
-    $piloto = new DatosPiloto(11, 1, FP_PILOTO, 'Piloto', 'aprobado');
+    $operador = new DatosOperador(11, 1, FP_OPERADOR, 'Operador', 'aprobado');
 
-    expect(fpAvisados(new ProveedoresFalsos([1 => $disponible], [11 => $piloto])))->toBe([FP_TITULAR, FP_PILOTO]);
+    expect(fpAvisados(new ProveedoresFalsos([1 => $disponible], [11 => $operador])))->toBe([FP_TITULAR, FP_OPERADOR]);
 
-    $pilotoOcupado = new DatosPiloto(11, 1, FP_PILOTO, 'Piloto', 'aprobado', 'ocupado');
-    expect(fpAvisados(new ProveedoresFalsos([1 => $disponible], [11 => $pilotoOcupado])))->toBe([FP_TITULAR]);
+    $operadorOcupado = new DatosOperador(11, 1, FP_OPERADOR, 'Operador', 'aprobado', 'ocupado');
+    expect(fpAvisados(new ProveedoresFalsos([1 => $disponible], [11 => $operadorOcupado])))->toBe([FP_TITULAR]);
 
     foreach (['ocupado', 'en_trabajo'] as $estado) {
         $empresa = new DatosProveedor(1, FP_TITULAR, 'tercero', 'Empresa', 'aprobado', disponibilidad: $estado);
         Event::fake([AvisoDeNegociacion::class]);
-        app()->instance(LecturaProveedores::class, new ProveedoresFalsos([1 => $empresa], [11 => $piloto]));
+        app()->instance(LecturaProveedores::class, new ProveedoresFalsos([1 => $empresa], [11 => $operador]));
         app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta(7, 1, FP_CLIENTE, '100', '120.0000', 'herbicida'));
 
-        // Con la empresa no disponible no avisa a ningún piloto suyo, aunque el piloto esté disponible.
+        // Con la empresa no disponible no avisa a ningún operador suyo, aunque el operador esté disponible.
         Event::assertNotDispatched(AvisoDeNegociacion::class);
     }
 });

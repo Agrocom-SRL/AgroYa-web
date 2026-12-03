@@ -14,7 +14,7 @@ interface LecturaServiciosDelProveedor
      * Los activos (`adjudicada`, `en_ejecucion`) van primero; dentro de cada grupo, el más reciente
      * primero. Sin proveedor ni equipos: ninguno.
      *
-     * @param  list<int>  $equipoIds  equipos en los que la cuenta es piloto.
+     * @param  list<int>  $equipoIds  equipos en los que la cuenta es operador.
      * @return list<ServicioDelProveedor>
      */
     public function delProveedor(?int $proveedorId, array $equipoIds): array;

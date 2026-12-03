@@ -35,10 +35,10 @@ final class MiProveedorController
 
     private const PERMISO = 'proveedores.cuenta.gestionar';
 
-    /** Solo lectura: el piloto de un proveedor ve a qué proveedor pertenece. */
+    /** Solo lectura: el operador de un proveedor ve a qué proveedor pertenece. */
     private const PERMISO_VER = 'proveedores.cuenta.ver';
 
-    /** Cambiar el interruptor propio: lo tiene el piloto, y el titular lo cubre con `PERMISO`. */
+    /** Cambiar el interruptor propio: lo tiene el operador, y el titular lo cubre con `PERMISO`. */
     private const PERMISO_DISPONIBILIDAD = 'proveedores.disponibilidad.gestionar';
 
     public function __construct(
@@ -57,10 +57,10 @@ final class MiProveedorController
         description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o '
             .'suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede '
             .'recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para '
-            .'mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El piloto de un proveedor (por ejemplo, el '
-            .'piloto propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, '
-            .'y `documentos_faltantes` son los suyos como piloto. `disponibilidad` es el interruptor de la propia cuenta '
-            .'(el del proveedor para el titular, el suyo para el piloto, con quién y cuándo lo cambió) y '
+            .'mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el '
+            .'operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, '
+            .'y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta '
+            .'(el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y '
             .'`disponibilidad_empresa` el de su proveedor.',
         summary: 'Mi proveedor y su estado de verificación',
         security: [['tokenDispositivo' => []]],
@@ -74,7 +74,7 @@ final class MiProveedorController
                     properties: [
                         new OA\Property(property: 'proveedor', ref: '#/components/schemas/Proveedor'),
                         new OA\Property(property: 'documentos_faltantes', description: 'Tipos de documento obligatorios del proveedor sin uno aprobado y vigente.', type: 'array', items: new OA\Items(type: 'string', example: 'selfie')),
-                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el piloto de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
+                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
                         new OA\Property(property: 'apto_para_ofertas', type: 'boolean', example: false),
                         new OA\Property(property: 'disponibilidad', ref: '#/components/schemas/Disponibilidad'),
                         new OA\Property(property: 'disponibilidad_empresa', ref: '#/components/schemas/Disponibilidad'),
@@ -84,13 +84,13 @@ final class MiProveedorController
             ),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona ni ve un proveedor.'),
-            new OA\Response(response: 404, description: 'La cuenta no es titular ni piloto de ningún proveedor.'),
+            new OA\Response(response: 404, description: 'La cuenta no es titular ni operador de ningún proveedor.'),
         ],
     )]
     public function show(Request $request): JsonResponse
     {
         if (! $this->identidad->tienePermiso($request, self::PERMISO)) {
-            return $this->verComoPiloto($request);
+            return $this->verComoOperador($request);
         }
 
         $proveedor = $this->alcance->proveedorDelTitular($this->usuarioId($request));
@@ -116,7 +116,7 @@ final class MiProveedorController
         path: '/api/proveedores/mi/disponibilidad',
         operationId: 'cambiarMiDisponibilidad',
         description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se '
-            .'avisa a ningún piloto suyo) y el piloto de una empresa el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de '
+            .'avisa a ningún operador suyo) y el operador de una empresa el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de '
             .'nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos '
             .'atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.',
         summary: 'Cambia mi disponibilidad',
@@ -127,7 +127,7 @@ final class MiProveedorController
             new OA\Response(response: 200, description: 'El interruptor tras el cambio.', content: new OA\JsonContent(required: ['disponibilidad'], properties: [new OA\Property(property: 'disponibilidad', ref: '#/components/schemas/Disponibilidad')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona su disponibilidad.'),
-            new OA\Response(response: 404, description: 'La cuenta no es titular ni piloto de ningún proveedor.'),
+            new OA\Response(response: 404, description: 'La cuenta no es titular ni operador de ningún proveedor.'),
             new OA\Response(response: 422, description: 'Valor de disponibilidad inválido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -181,7 +181,7 @@ final class MiProveedorController
 
     /**
      * El titular que opera drones propios (independiente o tercero) agrega al registro el dron y sus fotos; Agrocom (`propio`) los
-     * carga la oficina, y el piloto de una empresa nunca los pide (ver {@see verComoPiloto()}).
+     * carga la oficina, y el operador de una empresa nunca los pide (ver {@see verComoOperador()}).
      *
      * @param  list<string>  $faltantes
      */
@@ -196,27 +196,27 @@ final class MiProveedorController
         return SiguientePasoDelRegistro::de($proveedor->estado, $faltantes, $conDron, $conDron && $this->drones->tieneDronConFotosSubidas($proveedor->id))->value;
     }
 
-    /** El piloto ve su proveedor en solo lectura; el alcance sale de su propio registro de piloto. */
-    private function verComoPiloto(Request $request): JsonResponse
+    /** El operador ve su proveedor en solo lectura; el alcance sale de su propio registro de operador. */
+    private function verComoOperador(Request $request): JsonResponse
     {
         $this->exigirPermiso($this->identidad, $request, self::PERMISO_VER);
 
-        $piloto = $this->alcance->pilotoDeLaCuenta($this->usuarioId($request));
+        $operador = $this->alcance->operadorDeLaCuenta($this->usuarioId($request));
 
-        abort_if($piloto === null, 404, __('proveedores.errores.sin_proveedor'));
+        abort_if($operador === null, 404, __('proveedores.errores.sin_proveedor'));
 
-        $proveedor = $piloto->proveedor;
+        $proveedor = $operador->proveedor;
         $faltantes = array_map(
             static fn ($tipo): string => $tipo->value,
-            $this->estadoDocumental->faltantesDe(TipoSujeto::Piloto, $piloto->id),
+            $this->estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id),
         );
 
         return response()->json([
             'proveedor' => [...(new ProveedorResource($proveedor))->resolve($request), 'documento_fiscal' => null],
             'documentos_faltantes' => $faltantes,
-            'siguiente_paso' => SiguientePasoDelRegistro::de($piloto->estado, $faltantes)->value,
+            'siguiente_paso' => SiguientePasoDelRegistro::de($operador->estado, $faltantes)->value,
             'apto_para_ofertas' => $this->equipos->tieneEquipoApto($proveedor->id),
-            'disponibilidad' => DisponibilidadResource::de($piloto),
+            'disponibilidad' => DisponibilidadResource::de($operador),
             'disponibilidad_empresa' => DisponibilidadResource::de($proveedor),
         ]);
     }

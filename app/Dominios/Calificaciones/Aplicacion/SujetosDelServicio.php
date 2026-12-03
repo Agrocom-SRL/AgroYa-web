@@ -9,7 +9,7 @@ use App\Dominios\Solicitudes\Contratos\DatosServicio;
 
 /**
  * A quiénes puede calificar el cliente en un servicio (ADR 0031): al proveedor que
- * lo prestó, y al piloto del equipo. Los
+ * lo prestó, y al operador del equipo. Los
  * ids salen de los contratos de `Solicitudes`, `Flota` y `Proveedores`.
  */
 final class SujetosDelServicio
@@ -20,7 +20,7 @@ final class SujetosDelServicio
     ) {}
 
     /**
-     * @return array<string, array{id: int, nombre: string}> por tipo de sujeto (`proveedor`, `piloto`).
+     * @return array<string, array{id: int, nombre: string}> por tipo de sujeto (`proveedor`, `operador`).
      */
     public function delLadoProveedor(DatosServicio $servicio): array
     {
@@ -36,9 +36,9 @@ final class SujetosDelServicio
         $equipo = $servicio->equipoId === null ? null : $this->equipos->integrantes($servicio->equipoId);
 
         if ($equipo !== null) {
-            $sujetos[SujetoCalificacion::Piloto->value] = [
-                'id' => $equipo->pilotoId,
-                'nombre' => $this->proveedores->piloto($equipo->pilotoId)->nombre ?? "#{$equipo->pilotoId}",
+            $sujetos[SujetoCalificacion::Operador->value] = [
+                'id' => $equipo->operadorId,
+                'nombre' => $this->proveedores->operador($equipo->operadorId)->nombre ?? "#{$equipo->operadorId}",
             ];
         }
 

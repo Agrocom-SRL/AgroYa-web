@@ -10,7 +10,7 @@ namespace App\Dominios\Seguridad\Contratos;
 interface ParticipanteDeEliminacion
 {
     /**
-     * Motivos que impiden eliminar la cuenta ahora: `servicio_en_curso`, `reclamo_abierto`, `pilotos_vinculados`.
+     * Motivos que impiden eliminar la cuenta ahora: `servicio_en_curso`, `reclamo_abierto`, `operadores_vinculados`.
      *
      * @return list<string>
      */

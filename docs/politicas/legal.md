@@ -2,7 +2,7 @@
 
 **Agrocom · Vigente** · Decisión: ADR 0046 (cuentas y verificación), ADR 0040 (ubicación y contacto) · Política hermana de `seguimiento_y_privacidad.md` y `verificacion_proveedores.md`
 
-Las tiendas de aplicaciones y las apps necesitan dos páginas web públicas que puedan enlazar: los **términos y condiciones del servicio** y la **política de privacidad** de DronAgro. Esta política describe cómo se publican, cómo se versionan y cómo se actualizan.
+Las tiendas de aplicaciones y las apps necesitan dos páginas web públicas que puedan enlazar: los **términos y condiciones del servicio** y la **política de privacidad** de AgroYa. Esta política describe cómo se publican, cómo se versionan y cómo se actualizan.
 
 ## Páginas
 
@@ -19,7 +19,7 @@ Las tiendas de aplicaciones y las apps necesitan dos páginas web públicas que 
 
 ## Producto y titular
 
-El producto se llama **DronAgro** y el titular es **Agrocom**. DronAgro es un servicio que **conecta** a clientes con quienes prestan la fumigación (pilotos propios, pilotos independientes y dueños de drones), al estilo de un marketplace: Agrocom es el nexo y el registro del estado y del resultado, y no fumiga ni presta el servicio operativo. Los textos nunca dicen lo contrario. El sitio del servicio es `https://drones.agrocom.com.bo` y el de la empresa, `https://agrocom.com.bo`.
+El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servicio que **conecta** a clientes con quienes prestan la fumigación (operadores propios, operadores independientes y dueños de drones), al estilo de un marketplace: Agrocom es el nexo y el registro del estado y del resultado, y no fumiga ni presta el servicio operativo. Los textos nunca dicen lo contrario. El sitio del servicio es `https://drones.agrocom.com.bo` y el de la empresa, `https://agrocom.com.bo`.
 
 ## Versión, vigencia y datos del titular
 
@@ -43,7 +43,7 @@ Las apps leen lo vigente de `GET /api/legal/vigentes` (público, sin token): por
 - `acepta_terminos_version` y `acepta_privacidad_version`: las versiones que la app mostró y la persona aceptó. Si alguna no es la vigente, no se crea nada y la API responde `422` con `codigo: version_legal_desactualizada`, los campos en `errors` y las versiones en `vigentes`, para que la app recargue los textos.
 - `uuid_dispositivo` (opcional): el identificador del dispositivo, que se guarda con la aceptación.
 
-La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_user.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del piloto que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Ese paso, y pedir aceptar de nuevo cuando sube una versión (`legal_pendiente` en la sesión y `POST /api/cuenta/aceptaciones`), todavía no existen (`tiendas-y-privacidad.md`, T16).
+La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_user.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del operador que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Ese paso, y pedir aceptar de nuevo cuando sube una versión (`legal_pendiente` en la sesión y `POST /api/cuenta/aceptaciones`), todavía no existen (`tiendas-y-privacidad.md`, T16).
 
 ## Cómo se actualiza un documento
 
@@ -76,7 +76,7 @@ Los documentos se van actualizando versión a versión.
 | Suspensión, baja, apelación, alertas sin restricción automática | `verificacion_proveedores.md`, `calificacion.md`, `cancelacion.md`, ADR 0046 §4 punto 12 |
 | Datos que se recogen | ADR 0042, ADR 0043, ADR 0046, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md` |
 | Quién ve qué y cuándo | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4 |
-| Ubicación: el servidor no recibe la del piloto durante el servicio; solo guarda la de un SOS o una incidencia, 90 días tras cerrarla, sin historial ni logs | `seguimiento_y_privacidad.md`, ADR 0052, invariante 13 |
+| Ubicación: el servidor no recibe la del operador durante el servicio; solo guarda la de un SOS o una incidencia, 90 días tras cerrarla, sin historial ni logs | `seguimiento_y_privacidad.md`, ADR 0052, invariante 13 |
 | Conservación de mensajes y fotos, calificación inmutable, sin reescribir lo confirmado | `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
 | Protección: acceso restringido, URL firmada, borrado de la copia local de la selfie | ADR 0026, ADR 0046 §4 punto 16 |
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |

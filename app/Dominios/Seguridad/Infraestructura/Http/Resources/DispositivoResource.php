@@ -25,7 +25,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'id', description: 'Identificador del token de dispositivo.', type: 'integer', example: 1),
         new OA\Property(property: 'uuid_dispositivo', description: 'UUID generado por el dispositivo.', type: 'string', format: 'uuid', example: '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31'),
-        new OA\Property(property: 'nombre_dispositivo', description: 'Nombre legible informado por la app.', type: 'string', example: 'Moto G84 — piloto 2', nullable: true),
+        new OA\Property(property: 'nombre_dispositivo', description: 'Nombre legible informado por la app.', type: 'string', example: 'Moto G84 — operador 2', nullable: true),
         new OA\Property(
             property: 'rol',
             description: 'Rol activo con el que opera este dispositivo (nunca la unión de roles del usuario).',

@@ -2,7 +2,7 @@
 #
 # Demo local del marketplace por negociación: una API con datos de ejemplo
 # (solicitudes en todos los estados, ofertas y contraofertas, chat, fotos y
-# ubicaciones) para recorrer las apps (cliente y piloto) en el
+# ubicaciones) para recorrer las apps (cliente y operador) en el
 # simulador o en un teléfono. Ver docs/gestion/demo-local.md.
 #
 #   bin/demo up      # postgres en docker + migra + siembra + sirve la API
@@ -209,9 +209,9 @@ API de demo lista.
 
 Usuarios (contraseña 0000): ver docs/gestion/demo-local.md
   cliente   agro.sanrafael · luis.antelo · coop.valle.grande
-  piloto    rodrigo.suarez · valeria.montano
+  operador    rodrigo.suarez · valeria.montano
   proveedor carlos.mamani
-  tercero   fumigaciones.oriente (pilotos marcelo.terrazas, ivan.cuellar)
+  tercero   fumigaciones.oriente (operadores marcelo.terrazas, ivan.cuellar)
 EOF
 }
 

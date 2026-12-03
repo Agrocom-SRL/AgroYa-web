@@ -41,8 +41,8 @@ test('ofrece las pantallas preferidas del rol, en su orden, y no las que el men�
         ]),
     ];
 
-    // `operador` prefiere documentos → proveedores → solicitudes…; sin proveedores en su menú, no aparecen.
-    expect(rutasDe(AccesosRapidos::para('operador', $menu)))
+    // Un rol sin lista propia recibe las pantallas de su menú, en el orden del menú.
+    expect(rutasDe(AccesosRapidos::para('supervisor', $menu)))
         ->toBe(['panel.documentos.index', 'panel.solicitudes.index']);
 });
 
@@ -100,7 +100,7 @@ test('encuentra las pantallas anidadas a cualquier profundidad y una pantalla su
 test('una ruta repetida en el menú se ofrece una sola vez, y sin menú no hay accesos', function () {
     $menu = [moduloMenu('a', [itemMenu('panel.solicitudes.index')]), moduloMenu('b', [itemMenu('panel.solicitudes.index')])];
 
-    expect(rutasDe(AccesosRapidos::para('operador', $menu)))->toBe(['panel.solicitudes.index'])
+    expect(rutasDe(AccesosRapidos::para('supervisor', $menu)))->toBe(['panel.solicitudes.index'])
         ->and(AccesosRapidos::para('administrador', []))->toBe([]);
 });
 

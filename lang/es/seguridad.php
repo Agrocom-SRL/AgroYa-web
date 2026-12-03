@@ -17,7 +17,7 @@ return [
     // Copy del panel editorial de templates/auth-layout (galería de fotos +
     // wordmark + headline) — compartido por login y selección de rol, ambos
     // armados sobre ese mismo template. El wordmark reutiliza `ui.logo.alt`
-    // ("DronAgro"), no hace falta una clave nueva para eso.
+    // ("AgroYa"), no hace falta una clave nueva para eso.
     'auth' => [
         // Galería de 3 imágenes (rediseño de login, cuarta vuelta): un
         // headline/subheadline por slide, en el mismo orden que
@@ -44,7 +44,7 @@ return [
         ],
         'galeria_aria_label' => 'Elige qué imagen mostrar',
         'galeria_dot' => 'Mostrar imagen :numero de :total',
-        'tagline' => 'Conectamos tu campo con pilotos de drones',
+        'tagline' => 'Conectamos tu campo con operadores de drones',
         'sin_alta_publica' => '¿No tienes cuenta? Las cuentas las crea el administrador de tu operación.',
     ],
 
@@ -79,13 +79,13 @@ return [
         'estado_generico' => 'Si el correo existe en el sistema, recibirás un enlace para restablecer tu contraseña.',
 
         // Correo enviado por RestablecerContrasena (Notification).
-        'correo_asunto' => 'Restablece tu contraseña — DronAgro',
+        'correo_asunto' => 'Restablece tu contraseña — AgroYa',
         'correo_saludo' => 'Hola, :nombre.',
         'correo_cuerpo' => 'Recibimos la petición de restablecer la contraseña de tu cuenta. Si fuiste tú, haz clic en el botón de abajo para elegir una nueva.',
         'correo_boton' => 'Restablecer contraseña',
         'correo_expiracion' => 'Este enlace vence en 60 minutos.',
         'correo_ignorar' => 'Si no pediste este cambio, ignora este correo: tu contraseña actual sigue funcionando.',
-        'correo_despedida' => 'Saludos, DronAgro.',
+        'correo_despedida' => 'Saludos, AgroYa.',
         'correo_no_configurado' => 'Por ahora no podemos enviar correos desde este sistema. Pide al administrador que termine de configurar el correo, o que te ayude a recuperar tu acceso.',
     ],
 
@@ -249,14 +249,9 @@ return [
                 'descripcion' => 'Ve y hace todo en el panel, incluidos usuarios, roles y configuración.',
                 'permisos' => ['Todos los módulos', 'Usuarios y roles', 'Configuración'],
             ],
-            'operador' => [
-                'nombre' => 'Operador',
-                'descripcion' => 'Ve y hace lo que el administrador marca en la matriz de su rol.',
-                'permisos' => ['Lo que marque la matriz'],
-            ],
             // Roles de app, transitorios hasta la fase A5: no son del panel.
-            'piloto' => [
-                'nombre' => 'Piloto de dron',
+            'operador' => [
+                'nombre' => 'Operador de dron',
                 'descripcion' => 'Ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app.',
                 'permisos' => ['Ofertas', 'Servicios', 'Fotos'],
             ],
@@ -267,7 +262,7 @@ return [
             ],
             'proveedor' => [
                 'nombre' => 'Proveedor',
-                'descripcion' => 'Cuenta de la app del piloto: ofrece, ejecuta los servicios y gestiona su equipo.',
+                'descripcion' => 'Cuenta de la app del operador: ofrece, ejecuta los servicios y gestiona su equipo.',
                 'permisos' => [],
             ],
         ],
@@ -310,7 +305,7 @@ return [
         'pendientes_ver' => 'Revisar',
         'pendiente' => [
             'proveedores' => 'Proveedores por aprobar',
-            'pilotos' => 'Pilotos por aprobar',
+            'operadores' => 'Operadores por aprobar',
             'drones' => 'Drones por aprobar',
             'fotos_de_dron' => 'Fotos de dron por revisar',
             'documentos' => 'Documentos por revisar',
@@ -673,7 +668,7 @@ return [
             'neg_pagos_confirmados' => 'Pagos confirmados',
             'neg_precios_finales_confirmados' => 'Precios finales confirmados',
             'neg_preferencias' => 'Preferencias de negociación',
-            'neg_ubicaciones' => 'Ubicaciones del piloto',
+            'neg_ubicaciones' => 'Ubicaciones del operador',
             'ntf_dispositivos' => 'Dispositivos de avisos',
             'ntf_notificaciones' => 'Avisos',
             'per_accesorios' => 'Accesorios',
@@ -681,7 +676,7 @@ return [
             'prv_auxiliares' => 'Auxiliares',
             'prv_documentos' => 'Documentos de proveedor',
             'prv_historial_estados' => 'Historial de estados del proveedor',
-            'prv_pilotos' => 'Pilotos',
+            'prv_operadores' => 'Operadores',
             'prv_proveedores' => 'Proveedores',
             'rcl_historial' => 'Historial de reclamos',
             'rcl_mensajes' => 'Mensajes de reclamo',
@@ -776,7 +771,7 @@ return [
         'acceso_recuperado' => 'Tu contraseña se cambió. Ya puedes iniciar sesión con tu usuario.',
         'telefono_verificado' => 'Tu teléfono quedó verificado.',
         'login_bloqueado' => 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
-        'correo_asunto' => 'Tu código de DronAgro',
+        'correo_asunto' => 'Tu código de AgroYa',
         'correo_saludo' => 'Hola, :nombre.',
         'correo_motivo' => [
             'verificar_telefono' => 'Usa este código para verificar tu teléfono.',
@@ -788,7 +783,7 @@ return [
         'correo_codigo' => 'Tu código es :codigo',
         'correo_vigencia' => 'Vence en :minutos minutos y sirve una sola vez.',
         'correo_ignorar' => 'Si no lo pediste tú, ignora este correo: tu cuenta sigue segura.',
-        'correo_despedida' => 'Saludos, DronAgro.',
+        'correo_despedida' => 'Saludos, AgroYa.',
     ],
 
     // Eliminar mi cuenta (ADR 0047).

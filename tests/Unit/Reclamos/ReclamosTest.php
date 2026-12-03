@@ -2,7 +2,7 @@
 
 use App\Dominios\Flota\Contratos\DatosIntegrantesEquipo;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Reclamos\Aplicacion\AbrirReclamo;
@@ -39,7 +39,7 @@ use Tests\TestCase;
  * vecinos de proveedores y flota entran por sus contratos.
  *
  * Mundo: cliente 1 (cuenta 900) con otra cuenta de cliente 2 (901); proveedor 7
- * (titular 700, piloto con cuenta 710), proveedor tercero que cobra 15 %; otro
+ * (titular 700, operador con cuenta 710), proveedor tercero que cobra 15 %; otro
  * proveedor 8 (titular 800). El servicio vale 12.000,00.
  */
 
@@ -48,7 +48,7 @@ uses(TestCase::class);
 const RCL_CLIENTE = 900;
 const RCL_OTRO_CLIENTE = 901;
 const RCL_TITULAR = 700;
-const RCL_PILOTO = 710;
+const RCL_OPERADOR = 710;
 const RCL_OTRO_PROVEEDOR = 800;
 const RCL_ADMIN = 5;
 
@@ -87,7 +87,7 @@ function rclMundo(): void
             7 => new DatosProveedor(7, RCL_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado'),
             8 => new DatosProveedor(8, RCL_OTRO_PROVEEDOR, 'tercero', 'Proveedor Ocho', 'aprobado'),
         ],
-        [71 => new DatosPiloto(71, 7, RCL_PILOTO, 'Piloto Pedro', 'aprobado')],
+        [71 => new DatosOperador(71, 7, RCL_OPERADOR, 'Operador Pedro', 'aprobado')],
     ));
 
     app()->instance(LecturaIntegrantesDeEquipo::class, new class implements LecturaIntegrantesDeEquipo
@@ -199,7 +199,7 @@ test('el cliente abre un reclamo sobre un servicio ejecutado: la solicitud pasa 
         ->and(rclEstadoDeSolicitud($solicitud))->toBe('en_reclamo')
         ->and(DB::table('rcl_historial')->where('reclamo_id', $reclamo->id)->count())->toBe(1)
         ->and(DB::table('sol_solicitud_historial')->where('solicitud_id', $solicitud)->orderByDesc('id')->value('origen'))->toBe('cliente');
-    Event::assertDispatched(ReclamoAbierto::class, fn (ReclamoAbierto $e): bool => $e->abiertaPor === 'cliente' && $e->usuariosContraparte === [RCL_TITULAR, RCL_PILOTO]);
+    Event::assertDispatched(ReclamoAbierto::class, fn (ReclamoAbierto $e): bool => $e->abiertaPor === 'cliente' && $e->usuariosContraparte === [RCL_TITULAR, RCL_OPERADOR]);
 });
 
 test('el monto en reclamo no pasa del monto del servicio', function () {
@@ -257,7 +257,7 @@ test('el proveedor reclama un cobro pendiente sobre un servicio calificado y la 
     rclMundo();
     $solicitud = rclSolicitud('calificada');
 
-    $reclamo = app(AbrirReclamo::class)->ejecutar(RCL_PILOTO, ParteDeReclamo::Proveedor, $solicitud, 'cobro_pendiente', 'El cliente no pagó');
+    $reclamo = app(AbrirReclamo::class)->ejecutar(RCL_OPERADOR, ParteDeReclamo::Proveedor, $solicitud, 'cobro_pendiente', 'El cliente no pagó');
 
     expect($reclamo->abierta_por_rol)->toBe(ParteDeReclamo::Proveedor)
         ->and($reclamo->movio_solicitud)->toBeTrue()
@@ -305,7 +305,7 @@ test('las partes y soporte escriben mientras el reclamo está viva, y nadie ajen
     rclMundo();
     $reclamo = rclAbrirComoCliente(rclSolicitud('finalizada'));
 
-    app(AgregarMensajeDeReclamo::class)->comoParte(RCL_PILOTO, ParteDeReclamo::Proveedor, $reclamo->id, 'El vuelo cubrió todo');
+    app(AgregarMensajeDeReclamo::class)->comoParte(RCL_OPERADOR, ParteDeReclamo::Proveedor, $reclamo->id, 'El vuelo cubrió todo');
     app(AgregarMensajeDeReclamo::class)->comoSoporte(RCL_ADMIN, $reclamo->id, '¿Tienen el registro del dron?', true);
 
     expect(DB::table('rcl_mensajes')->where('reclamo_id', $reclamo->id)->orderBy('id')->get(['autor_rol', 'tipo'])->map(fn ($m): string => $m->autor_rol.':'.$m->tipo)->all())->toBe(['proveedor:mensaje', 'soporte:informacion']);
@@ -350,7 +350,7 @@ test('un reembolso parcial devuelve la solicitud a finalizada con el reembolso r
         ->and($resolucion->monto_reembolso)->toEqual('3000.00')
         ->and($resolucion->resuelta_por)->toBe(RCL_ADMIN)
         ->and(DB::table('rcl_historial')->where('reclamo_id', $reclamo->id)->pluck('estado_nuevo')->all())->toBe(['abierta', 'en_revision', 'resuelta']);
-    Event::assertDispatched(ReclamoResuelto::class, fn (ReclamoResuelto $e): bool => $e->resultado === 'parcial' && $e->montoReembolso === '3000.00' && $e->usuariosDestinatarios === [RCL_CLIENTE, RCL_TITULAR, RCL_PILOTO]);
+    Event::assertDispatched(ReclamoResuelto::class, fn (ReclamoResuelto $e): bool => $e->resultado === 'parcial' && $e->montoReembolso === '3000.00' && $e->usuariosDestinatarios === [RCL_CLIENTE, RCL_TITULAR, RCL_OPERADOR]);
 });
 
 test('un reembolso total a favor del cliente cancela la solicitud sin comisión que ajustar', function () {
@@ -468,7 +468,7 @@ test('las partes apelan una sola vez dentro de siete días y la segunda resoluci
         ->and($apelada->ronda)->toBe(2)
         ->and($apelada->apelable_hasta)->toBeNull()
         ->and(DB::table('rcl_mensajes')->where('reclamo_id', $reclamo->id)->value('tipo'))->toBe('apelacion');
-    Event::assertDispatched(ReclamoApelado::class, fn (ReclamoApelado $e): bool => $e->apeladaPor === 'cliente' && $e->usuariosContraparte === [RCL_TITULAR, RCL_PILOTO]);
+    Event::assertDispatched(ReclamoApelado::class, fn (ReclamoApelado $e): bool => $e->apeladaPor === 'cliente' && $e->usuariosContraparte === [RCL_TITULAR, RCL_OPERADOR]);
 
     app(ResolverReclamo::class)->ejecutar(RCL_ADMIN, $reclamo->id, ResultadoReclamo::Parcial, 'La prueba nueva lo justifica', '2000');
 
@@ -503,7 +503,7 @@ test('cada lado ve solo sus reclamos y una ajena responde como si no existiera',
 
     expect($consulta->propias(RCL_CLIENTE, ParteDeReclamo::Cliente)->total())->toBe(1)
         ->and($consulta->propias(RCL_OTRO_CLIENTE, ParteDeReclamo::Cliente)->total())->toBe(0)
-        ->and($consulta->propias(RCL_PILOTO, ParteDeReclamo::Proveedor)->total())->toBe(1)
+        ->and($consulta->propias(RCL_OPERADOR, ParteDeReclamo::Proveedor)->total())->toBe(1)
         ->and($consulta->propias(RCL_OTRO_PROVEEDOR, ParteDeReclamo::Proveedor)->total())->toBe(0)
         ->and($consulta->propias(RCL_CLIENTE, ParteDeReclamo::Cliente, 'resuelta')->total())->toBe(0)
         ->and($consulta->una(RCL_TITULAR, ParteDeReclamo::Proveedor, $propia->id)->id)->toBe($propia->id)

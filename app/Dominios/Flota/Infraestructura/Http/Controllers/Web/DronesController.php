@@ -157,9 +157,9 @@ final class DronesController
         $actores = $cuentas->porIds($historial->pluck('actor_usuario_id')->filter()->unique()->values()->all());
 
         $equipos = Equipo::query()->where('dron_id', $dron->id)->orderByDesc('id')->get();
-        $pilotos = [];
+        $operadores = [];
         foreach ($equipos as $equipo) {
-            $pilotos[$equipo->piloto_id] = $this->proveedores->piloto($equipo->piloto_id)->nombre ?? "#{$equipo->piloto_id}";
+            $operadores[$equipo->operador_id] = $this->proveedores->operador($equipo->operador_id)->nombre ?? "#{$equipo->operador_id}";
         }
 
         $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, 'flota.dron.revisar_foto');
@@ -170,7 +170,7 @@ final class DronesController
             'dueno' => $this->proveedores->proveedor($dron->dueno_proveedor_id),
             'operador' => $this->proveedores->proveedor($dron->operador_proveedor_id),
             'equipos' => $equipos,
-            'pilotos' => $pilotos,
+            'operadores' => $operadores,
             'acciones' => $acciones,
             'itemsFotos' => ItemsDeRevisionDeFotos::de(
                 DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'tipo', 'estado', 'motivo', 'archivo', 'created_at'])->all(),

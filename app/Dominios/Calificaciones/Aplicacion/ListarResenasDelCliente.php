@@ -15,7 +15,7 @@ use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
  * Las reseñas que recibe el cliente de la cuenta (`GET
  * /api/clientes/mi/calificaciones`, ADR 0051): cada calificación que un
  * proveedor le dio, con su puntaje, etiquetas, comentario, fecha y el nombre
- * visible de quien la escribió (el piloto si la escribió un piloto del
+ * visible de quien la escribió (el operador si la escribió un operador del
  * proveedor, si no la razón social del proveedor). El cliente ya conoce a ese
  * proveedor: solo se califica un servicio adjudicado y completado. Nunca salen
  * datos de contacto ni el documento del autor. Las ocultas por moderación no
@@ -77,7 +77,7 @@ final class ListarResenasDelCliente
     }
 
     /**
-     * El nombre visible de quien escribió la calificación: el piloto del
+     * El nombre visible de quien escribió la calificación: el operador del
      * proveedor si la escribió él, si no la razón social del proveedor. Solo el
      * nombre: ni teléfono, ni correo, ni documento.
      *
@@ -96,9 +96,9 @@ final class ListarResenasDelCliente
             $porUsuario = [];
 
             if ($proveedor !== null) {
-                foreach ($this->proveedores->pilotosDe($proveedorId) as $piloto) {
-                    if ($piloto->usuarioId !== $proveedor->usuarioTitularId && trim($piloto->nombre) !== '') {
-                        $porUsuario[$piloto->usuarioId] = $piloto->nombre;
+                foreach ($this->proveedores->operadoresDe($proveedorId) as $operador) {
+                    if ($operador->usuarioId !== $proveedor->usuarioTitularId && trim($operador->nombre) !== '') {
+                        $porUsuario[$operador->usuarioId] = $operador->nombre;
                     }
                 }
 

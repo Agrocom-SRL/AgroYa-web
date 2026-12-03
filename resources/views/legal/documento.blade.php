@@ -75,6 +75,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $producto }} — {{ __("legal.{$documento}.titulo_pestana") }}</title>
 
+    <x-head-marca :titulo="$producto" />
+
     <x-atoms.tema-inicial />
 
     @vite(['resources/css/app.css'])

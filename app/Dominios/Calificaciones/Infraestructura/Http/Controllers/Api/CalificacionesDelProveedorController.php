@@ -22,7 +22,7 @@ use OpenApi\Attributes as OA;
 /**
  * Calificaciones del lado del proveedor (especificación §10.2, ADR 0031 y 0051):
  * califica al cliente (que ve esa reseña), ve las calificaciones que recibe y reporta las abusivas.
- * Requiere red. El titular de un proveedor y sus pilotos hablan por el proveedor;
+ * Requiere red. El titular de un proveedor y sus operadores hablan por el proveedor;
  * todo parte del proveedor de la cuenta y un registro ajeno responde 404
  * (invariante 5 de CLAUDE.md).
  */
@@ -120,7 +120,7 @@ final class CalificacionesDelProveedorController
     #[OA\Get(
         path: '/api/calificaciones/recibidas',
         operationId: 'listarCalificacionesRecibidas',
-        description: 'Las calificaciones que recibe tu proveedor (él y su piloto), de la más nueva a la más vieja, sin las que un administrador ocultó. '
+        description: 'Las calificaciones que recibe tu proveedor (él y su operador), de la más nueva a la más vieja, sin las que un administrador ocultó. '
             .'Incluye el resumen que muestra la app: promedio y conteo (los de tu reputación), distribución por estrellas y etiquetas más frecuentes de las últimas 100.',
         summary: 'Calificaciones que recibo',
         security: [['tokenDispositivo' => []]],

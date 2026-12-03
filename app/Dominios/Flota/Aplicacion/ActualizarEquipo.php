@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * El titular cierra un equipo suyo poniéndole fin de vigencia (el equipo no se
- * borra: queda el historial de quién operó). El piloto y el dron de un equipo no
+ * borra: queda el historial de quién operó). El operador y el dron de un equipo no
  * se cambian: ese es otro equipo.
  */
 final class ActualizarEquipo
@@ -36,7 +36,7 @@ final class ActualizarEquipo
             }
 
             // Solo se acorta: alargar o reabrir una vigencia podría pisar a otro equipo
-            // del mismo piloto o dron. Para eso se crea un equipo nuevo.
+            // del mismo operador o dron. Para eso se crea un equipo nuevo.
             $actual = $equipo->vigente_hasta?->toDateString();
 
             if ($actual !== null && ($cambios['vigente_hasta'] === null || $cambios['vigente_hasta'] > $actual)) {

@@ -21,7 +21,7 @@
 
 <div class="ag-legal">
     <header class="ag-legal__header">
-        <x-atoms.logo size="md" />
+        <x-atoms.logo variante="horizontal" size="md" />
 
         <span class="ag-legal__header-end">
             <a href="{{ url('/') }}" class="ag-legal__volver">

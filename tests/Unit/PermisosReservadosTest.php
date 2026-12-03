@@ -16,19 +16,18 @@ use Tests\TestCase;
 
 /*
  * Permisos reservados al administrador (ADR 0046, punto 4; plan de cuentas §7). El
- * panel tiene dos roles: `administrador` (todo) y `operador` (su matriz). Usuarios,
+ * panel siembra `administrador` (todo) y el resto de roles los crea el usuario (su matriz). Usuarios,
  * roles, configuración, «ver como» y la carga de verificación solo los tiene el
- * administrador: sin esto, quien edita la matriz podría delegárselos al operador.
+ * administrador: sin esto, quien edita la matriz podría delegárselos a un rol creado.
  *
  * Contra el ESQUEMA REAL (las migraciones de seguridad y de la bitácora, en SQLite
  * en memoria) y el caso de uso real:
  *
  *   1. No se otorga un reservado a un rol que no es `administrador`, aunque quien lo
  *      otorga lo tenga — y la operación entera se rechaza: no queda escrito ni el resto.
- *   2. Cualquier otro permiso (también los sensibles) sigue otorgándose al operador.
+ *   2. Cualquier otro permiso (también los sensibles) sigue otorgándose a un rol creado.
  *   3. Quitar un reservado de donde no debería estar siempre se puede.
  *   4. La matriz del administrador no se edita y un permiso de app no se otorga a un rol del panel.
- *   5. El preset del operador es solo lectura de lo no sensible.
  */
 
 uses(TestCase::class);
@@ -166,27 +165,19 @@ it('solo el rol administrador admite los permisos reservados', function () {
         ->and(PermisosReservados::esReservado(RESERVADOS_ELIMINAR_USUARIO))->toBeTrue()
         ->and(PermisosReservados::esReservado('solicitudes.solicitud.ver'))->toBeFalse()
         ->and(PermisosReservados::admiteElRol('administrador'))->toBeTrue()
-        ->and(PermisosReservados::admiteElRol('operador'))->toBeFalse()
+        ->and(PermisosReservados::admiteElRol('supervisor'))->toBeFalse()
         ->and(PermisosReservados::admiteElRol('admin_plataforma'))->toBeFalse()
         ->and(PermisosReservados::admiteElRol('Administrador'))->toBeFalse()
-        ->and(PermisosReservados::ROLES_DEL_PANEL)->toBe(['administrador', 'operador']);
+        ->and(PermisosReservados::ROLES_DEL_PANEL)->toBe(['administrador']);
 });
 
-it('los sensibles se asignan al operador con aviso y no son reservados', function () {
+it('los sensibles se asignan a un rol creado con aviso y no son reservados', function () {
     foreach (PermisosReservados::SENSIBLES as $codigo) {
         expect(PermisosReservados::esSensible($codigo))->toBeTrue()
             ->and(PermisosReservados::esReservado($codigo))->toBeFalse();
     }
 
     expect(PermisosReservados::SENSIBLES)->toContain('seguridad.verificacion.ver', 'proveedores.documento.ver', 'solicitudes.solicitud.ver_seguimiento', 'seguridad.bitacora.ver');
-});
-
-it('el preset del operador es solo lectura: sin escritura, reservados ni sensibles', function () {
-    foreach (PermisosReservados::PRESET_OPERADOR as $codigo) {
-        expect($codigo)->toEndWith('.ver')
-            ->and(PermisosReservados::esReservado($codigo))->toBeFalse()
-            ->and(PermisosReservados::esSensible($codigo))->toBeFalse();
-    }
 });
 
 // --- 1. No se delega ---------------------------------------------------------------
@@ -200,17 +191,17 @@ it('no otorga un reservado a un rol que no es administrador, aunque quien lo oto
 
     expect(reservadosDelRol($destino))->toBe([]);
 })->with([
-    'operador y eliminar usuarios' => ['operador', RESERVADOS_ELIMINAR_USUARIO],
-    'operador y editar usuarios' => ['operador', 'seguridad.usuario.editar'],
-    'operador y editar la matriz' => ['operador', RESERVADOS_ASIGNAR],
-    'operador y configuración' => ['operador', 'seguridad.configuracion.editar'],
-    'operador y carga de verificación' => ['operador', 'seguridad.verificacion.cargar'],
+    'supervisor y eliminar usuarios' => ['supervisor', RESERVADOS_ELIMINAR_USUARIO],
+    'supervisor y editar usuarios' => ['supervisor', 'seguridad.usuario.editar'],
+    'supervisor y editar la matriz' => ['supervisor', RESERVADOS_ASIGNAR],
+    'supervisor y configuración' => ['supervisor', 'seguridad.configuracion.editar'],
+    'supervisor y carga de verificación' => ['supervisor', 'seguridad.verificacion.cargar'],
     'un rol cualquiera' => ['un_rol_nuevo', RESERVADOS_ELIMINAR_USUARIO],
 ]);
 
 it('rechaza la operación entera: junto a un reservado no se escribe ni el resto', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, RESERVADOS_ELIMINAR_USUARIO, 'solicitudes.solicitud.ver']);
-    $destino = reservadosRol('operador');
+    $destino = reservadosRol('supervisor');
 
     expect(fn () => reservadosAsignar($actor, $rolActor, $destino, ['solicitudes.solicitud.ver', RESERVADOS_ELIMINAR_USUARIO]))
         ->toThrow(RolProtegido::class);
@@ -220,7 +211,7 @@ it('rechaza la operación entera: junto a un reservado no se escribe ni el resto
 
 it('el mensaje dice qué permiso y qué rol', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, RESERVADOS_ELIMINAR_USUARIO]);
-    $destino = reservadosRol('operador');
+    $destino = reservadosRol('supervisor');
 
     try {
         reservadosAsignar($actor, $rolActor, $destino, [RESERVADOS_ELIMINAR_USUARIO]);
@@ -228,16 +219,16 @@ it('el mensaje dice qué permiso y qué rol', function () {
     } catch (RolProtegido $excepcion) {
         expect($excepcion->getMessage())
             ->toContain(RESERVADOS_ELIMINAR_USUARIO)
-            ->toContain('operador')
+            ->toContain('supervisor')
             ->toContain('exclusivo del administrador');
     }
 });
 
 // --- 2. Lo que sí se puede ---------------------------------------------------------------
 
-it('otorga al operador los permisos asignables y también los sensibles', function () {
+it('otorga a un rol creado los permisos asignables y también los sensibles', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver', 'proveedores.documento.ver']);
-    $destino = reservadosRol('operador');
+    $destino = reservadosRol('supervisor');
 
     reservadosAsignar($actor, $rolActor, $destino, ['solicitudes.solicitud.ver', 'proveedores.documento.ver']);
 
@@ -248,7 +239,7 @@ it('otorga al operador los permisos asignables y también los sensibles', functi
 
 it('quita un reservado de un rol que lo tenía por un otorgamiento anterior', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, RESERVADOS_ELIMINAR_USUARIO]);
-    $destino = reservadosRol('operador', [RESERVADOS_ELIMINAR_USUARIO]);
+    $destino = reservadosRol('supervisor', [RESERVADOS_ELIMINAR_USUARIO]);
 
     reservadosAsignar($actor, $rolActor, $destino, []);
 
@@ -257,7 +248,7 @@ it('quita un reservado de un rol que lo tenía por un otorgamiento anterior', fu
 
 it('conservar un reservado ya otorgado no cuenta como otorgarlo de nuevo', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, RESERVADOS_ELIMINAR_USUARIO, 'solicitudes.solicitud.ver']);
-    $destino = reservadosRol('operador', [RESERVADOS_ELIMINAR_USUARIO]);
+    $destino = reservadosRol('supervisor', [RESERVADOS_ELIMINAR_USUARIO]);
 
     reservadosAsignar($actor, $rolActor, $destino, [RESERVADOS_ELIMINAR_USUARIO, 'solicitudes.solicitud.ver']);
 
@@ -267,7 +258,7 @@ it('conservar un reservado ya otorgado no cuenta como otorgarlo de nuevo', funct
 // --- 4. Matriz del administrador y permisos de app ---------------------------------------------------------------
 
 it('la matriz del administrador no se edita', function () {
-    [$actor, $rolActor] = reservadosActor('operador_que_edita', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver']);
+    [$actor, $rolActor] = reservadosActor('supervisor_que_edita', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver']);
     $administrador = reservadosRol('administrador', ['solicitudes.solicitud.ver', 'solicitudes.cliente.ver']);
 
     expect(fn () => reservadosAsignar($actor, $rolActor, $administrador, ['solicitudes.solicitud.ver']))
@@ -279,7 +270,7 @@ it('la matriz del administrador no se edita', function () {
 it('un permiso de app no se otorga a un rol del panel', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, 'negociacion.oferta.cliente']);
     DB::table('sec_permission')->where('code', 'negociacion.oferta.cliente')->update(['ambito' => 'app']);
-    $destino = reservadosRol('operador');
+    $destino = reservadosRol('supervisor');
 
     expect(fn () => reservadosAsignar($actor, $rolActor, $destino, ['negociacion.oferta.cliente']))
         ->toThrow(RolProtegido::class, 'negociacion.oferta.cliente');
@@ -290,7 +281,7 @@ it('un permiso de app no se otorga a un rol del panel', function () {
 // --- 5. Quien no tiene el permiso tampoco lo concede ---------------------------------------------------------------
 
 it('quien edita la matriz no concede un permiso que no tiene (anti-escalada)', function () {
-    [$actor, $rolActor] = reservadosActor('operador_que_edita', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver']);
+    [$actor, $rolActor] = reservadosActor('supervisor_que_edita', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver']);
     $destino = reservadosRol('otro_rol');
 
     expect(fn () => reservadosAsignar($actor, $rolActor, $destino, ['solicitudes.cliente.ver']))

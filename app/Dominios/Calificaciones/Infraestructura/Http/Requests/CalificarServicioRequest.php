@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Cuerpo de `POST /api/solicitudes/{id}/calificaciones`: de una a dos
- * calificaciones (proveedor y piloto), cada una con el `uuid_cliente` que
+ * calificaciones (proveedor y operador), cada una con el `uuid_cliente` que
  * nace en el dispositivo y hace idempotente el reintento.
  */
 final class CalificarServicioRequest extends FormRequest
@@ -23,7 +23,7 @@ final class CalificarServicioRequest extends FormRequest
         return [
             'calificaciones' => ['required', 'array', 'min:1', 'max:2'],
             'calificaciones.*.uuid_cliente' => ['required', 'uuid'],
-            'calificaciones.*.sujeto_tipo' => ['required', 'string', 'in:proveedor,piloto'],
+            'calificaciones.*.sujeto_tipo' => ['required', 'string', 'in:proveedor,operador'],
             'calificaciones.*.estrellas' => ['required', 'integer', 'between:1,5'],
             'calificaciones.*.etiquetas' => ['nullable', 'array', 'max:7'],
             'calificaciones.*.etiquetas.*' => ['string', 'max:30'],

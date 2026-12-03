@@ -22,13 +22,13 @@ Exclusivo del administrador (`seguridad.configuracion.ver` y `.editar`). Campos 
 | Usuario | `correo.usuario` | Normalmente la dirección completa. |
 | Contraseña de aplicación | `correo.password` | Secreto. |
 | Remitente | `correo.remitente` | En Gmail, la misma cuenta o un alias. |
-| Nombre visible | `correo.remitente_nombre` | «DronAgro» por defecto. |
+| Nombre visible | `correo.remitente_nombre` | «AgroYa» por defecto. |
 
 El catálogo vive en `config/configuracion.php` (grupo `correo`, presets en `proveedores_correo`); la validación (opciones, puerto 1 a 65535, servidor sin espacios, remitente con formato de correo) está en `ActualizarConfiguracionRequest`.
 
 ### Contraseña de aplicación de Gmail
 
-Gmail no acepta la contraseña de la cuenta por SMTP. Hace falta activar la verificación en dos pasos, abrir `myaccount.google.com/apppasswords`, crear una con el nombre «DronAgro» y pegar las 16 letras (los espacios se ignoran en Gmail). Google la muestra una sola vez.
+Gmail no acepta la contraseña de la cuenta por SMTP. Hace falta activar la verificación en dos pasos, abrir `myaccount.google.com/apppasswords`, crear una con el nombre «AgroYa» y pegar las 16 letras (los espacios se ignoran en Gmail). Google la muestra una sola vez.
 
 ### Cómo se guarda y qué nunca se muestra
 
@@ -52,4 +52,4 @@ Solo para cuentas de panel; las cuentas de app recuperan su acceso desde la app 
 - Si el correo todavía no está configurado, el login lo dice sin culpar a quien pregunta («Por ahora no podemos enviar correos desde este sistema…») y no se genera ningún enlace.
 - Al restablecer se cierran las demás sesiones del usuario.
 
-Los correos salen con la marca «DronAgro» (remitente, asunto y despedida).
+Los correos salen con la marca «AgroYa» (remitente, asunto y despedida).

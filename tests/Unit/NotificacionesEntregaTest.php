@@ -400,22 +400,22 @@ test('el controlador toma la cuenta de la sesión: el id de aviso de la petició
 
 // ── 3. Por rol asignado, no por rol activo ─────────────────────────────────
 
-test('«por rol» alcanza a la cuenta que tiene el rol asignado aunque también tenga otros (piloto y administrador)', function () {
-    $piloto = ntfRol('piloto');
+test('«por rol» alcanza a la cuenta que tiene el rol asignado aunque también tenga otros (operador y administrador)', function () {
+    $operador = ntfRol('operador');
     $jefe = ntfRol('administrador');
-    $abraham = ntfCuenta([$piloto, $jefe]);
-    $soloPiloto = ntfCuenta([$piloto]);
+    $abraham = ntfCuenta([$operador, $jefe]);
+    $soloOperador = ntfCuenta([$operador]);
 
     $ids = app(LecturaUsuariosPorRol::class)->idsConRol('administrador');
 
     expect($ids)->toBe([$abraham->id])
-        ->and(app(LecturaUsuariosPorRol::class)->idsConRol('piloto'))->toBe([$abraham->id, $soloPiloto->id]);
+        ->and(app(LecturaUsuariosPorRol::class)->idsConRol('operador'))->toBe([$abraham->id, $soloOperador->id]);
 
     // Y el aviso le llega: el rol activo de su sesión no interviene en el reparto.
     event(new TrabajoCerrado(9, 3, 7, 2, '12'));
 
     expect(Notificacion::query()->deUsuario($abraham->id)->count())->toBe(1)
-        ->and(Notificacion::query()->deUsuario($soloPiloto->id)->count())->toBe(0);
+        ->and(Notificacion::query()->deUsuario($soloOperador->id)->count())->toBe(0);
 });
 
 test('quedan fuera del reparto por rol: cuenta bloqueada, de app, dada de baja, con la asignación revocada o con el rol inactivo', function () {

@@ -44,7 +44,7 @@ return [
         'buscar_placeholder' => 'Buscar por número de solicitud',
         'filtro_vacio_detalle' => 'Cambia el estado o el número de solicitud para ver más trabajos.',
         'vacio_titulo' => 'Todavía no llegó ningún trabajo sincronizado',
-        'vacio_detalle' => 'Los trabajos se sincronizan automáticamente desde la app de campo cuando un piloto cierra una sesión. Vuelve a esta pantalla cuando llegue el primero.',
+        'vacio_detalle' => 'Los trabajos se sincronizan automáticamente desde la app de campo cuando un operador cierra una sesión. Vuelve a esta pantalla cuando llegue el primero.',
         // HU-15 (tarea 15): sin resultados por los filtros aplicados —
         // distinto de "vacio" (no hay NADA todavía), para no confundir al
         // jefe con un tablero que en realidad tiene datos.
@@ -55,7 +55,7 @@ return [
         'col_inicio' => 'Inicio',
         'col_fin' => 'Fin',
         'col_sesiones' => 'Sesiones',
-        'col_piloto' => 'Piloto',
+        'col_operador' => 'Operador',
         'col_detalle' => 'Detalle',
         'ver_detalle' => 'Ver detalle',
         'sesiones_ver' => 'Ver sesiones (:cantidad)',
@@ -167,18 +167,18 @@ return [
             'validado' => 'Validado',
         ],
         // Pasos de estado de la ficha de edición (tarea 114). El panel no
-        // cierra un trabajo: eso lo hace el piloto desde la app de campo, así
+        // cierra un trabajo: eso lo hace el operador desde la app de campo, así
         // que los pasos solo dicen dónde está.
         'estado_pasos_aria' => 'Estado del trabajo',
-        'estado_pista_cierre_en_campo' => 'El cierre lo registra el piloto desde la app de campo, no el panel.',
+        'estado_pista_cierre_en_campo' => 'El cierre lo registra el operador desde la app de campo, no el panel.',
         'estado_ayuda' => [
             'abierto' => 'El trabajo está en curso: el equipo todavía puede sumar sesiones desde la app de campo. Mientras siga abierto puedes corregir su lote, su cuadrilla, sus hectáreas y su turno.',
-            'cerrado' => 'El piloto ya cerró el trabajo en campo. Sus sesiones pasan a la cola de validación y, cuando estén todas validadas, el trabajo deja de admitir cambios.',
+            'cerrado' => 'El operador ya cerró el trabajo en campo. Sus sesiones pasan a la cola de validación y, cuando estén todas validadas, el trabajo deja de admitir cambios.',
         ],
         // Resumen relacionado del aside de la ficha de edición: sus dos
         // órdenes, lo registrado en campo y la cuadrilla asignada.
         'aside_abierto_titulo' => 'Todavía no hay nada que resumir',
-        'aside_abierto_detalle' => 'El trabajo sigue abierto. Cuando el piloto lo cierre desde la app de campo vas a ver acá sus sesiones, sus órdenes y la cuadrilla que lo voló.',
+        'aside_abierto_detalle' => 'El trabajo sigue abierto. Cuando el operador lo cierre desde la app de campo vas a ver acá sus sesiones, sus órdenes y la cuadrilla que lo voló.',
         'aside_orden_titulo' => 'Orden de aplicación',
         'aside_orden_nro' => 'Aplicación',
         'aside_orden_tipo' => 'Tipo',
@@ -204,7 +204,7 @@ return [
         // Catálogo espec §4.3.
         'motivo_cierre' => [
             'completado' => 'Completado',
-            'relevo_piloto' => 'Relevo de piloto',
+            'relevo_operador' => 'Relevo de operador',
             'cambio_dron' => 'Cambio de dron',
             'falla_equipo' => 'Falla de equipo',
             'clima' => 'Clima',
@@ -246,11 +246,11 @@ return [
         'titulo' => 'Validación de sesiones',
         'subtitulo' => 'Sesiones cerradas pendientes de aprobación del jefe de campo.',
         'vacio_titulo' => 'No hay sesiones pendientes de validación',
-        'vacio_detalle' => 'Esta cola se llena cuando un piloto cierra una sesión. Vuelve a esta pantalla cuando haya una lista para aprobar o rechazar.',
+        'vacio_detalle' => 'Esta cola se llena cuando un operador cierra una sesión. Vuelve a esta pantalla cuando haya una lista para aprobar o rechazar.',
         'sesion_titulo' => 'Sesión #:id',
         'col_sesion' => 'Sesión',
         'col_trabajo' => 'Trabajo',
-        'col_piloto' => 'Piloto',
+        'col_operador' => 'Operador',
         'col_hectareas' => 'Hectáreas',
         'col_fin' => 'Fin',
         'col_motivo_cierre' => 'Motivo de cierre',
@@ -260,15 +260,15 @@ return [
         'confirmar_validar_titulo' => 'Validar sesión',
         'confirmar_validar' => '¿Confirmas la sesión #:id? Al validarla ya no admite cambios.',
         'confirmar_rechazar_titulo' => 'Rechazar sesión',
-        'confirmar_rechazar' => 'La sesión #:id vuelve al piloto con el motivo que indiques. Es obligatorio.',
+        'confirmar_rechazar' => 'La sesión #:id vuelve al operador con el motivo que indiques. Es obligatorio.',
         'motivo_label' => 'Motivo del rechazo',
         'motivo_placeholder' => 'Por qué se rechaza esta sesión…',
         // El campo vive dentro de la confirmación del rechazo: la ayuda
         // aclara a quién le llega lo que se escriba.
-        'motivo_ayuda' => 'El piloto lo ve al recibir la sesión de vuelta.',
-        // Invariante 4: el piloto de la sesión no puede decidir sobre su
+        'motivo_ayuda' => 'El operador lo ve al recibir la sesión de vuelta.',
+        // Invariante 4: el operador de la sesión no puede decidir sobre su
         // propio vuelo, ni para aprobar ni para rechazar.
-        'propia' => 'Eres el piloto de esta sesión: no puedes validarla ni rechazarla.',
+        'propia' => 'Eres el operador de esta sesión: no puedes validarla ni rechazarla.',
         'propia_corto' => 'Tu sesión',
         'validada' => 'Sesión validada correctamente.',
         'rechazada' => 'Sesión rechazada: se registró la corrección con el motivo indicado.',
@@ -284,7 +284,7 @@ return [
         'creada' => 'Pausa registrada correctamente.',
         'filtro_periodo' => 'Período',
         'vacio_titulo' => 'Sin pausas registradas',
-        'vacio_detalle' => 'Las pausas se registran cuando un piloto o supervisor pausan una sesión en la app de campo, con su causa atribuible. Vuelve a esta pantalla cuando se registre la primera.',
+        'vacio_detalle' => 'Las pausas se registran cuando un operador o supervisor pausan una sesión en la app de campo, con su causa atribuible. Vuelve a esta pantalla cuando se registre la primera.',
         'filtro_vacio_titulo' => 'Sin resultados para este período',
         'filtro_vacio_detalle' => 'No hay pausas registradas en el período elegido. Prueba con otro mes o limpia el filtro.',
         'tablero_titulo' => 'Total por causa',
@@ -392,7 +392,7 @@ return [
         'motivo_pausa_requerido' => 'Escribe el motivo de la pausa.',
         'motivo_cancelacion_requerido' => 'Escribe el motivo de la cancelación.',
         'pausa_fin_anterior_a_inicio' => 'El fin de la pausa debe ser posterior a su inicio.',
-        'piloto_no_puede_decidir_su_propia_sesion' => 'El piloto de la sesión #:id no puede validar ni rechazar su propia sesión.',
+        'operador_no_puede_decidir_su_propia_sesion' => 'El operador de la sesión #:id no puede validar ni rechazar su propia sesión.',
         'sesion_no_disponible_por_estado' => "La sesión #:id está ':estado': solo una sesión 'cerrado' admite validación o rechazo.",
         'sesion_no_disponible_por_anulada' => 'La sesión #:id ya fue rechazada — no admite una nueva decisión.',
         'cierre_orden_hectareas_sin_asignar' => 'No se puede cerrar la orden: faltan :hectareas ha por asignar a algún equipo.',
@@ -423,7 +423,7 @@ return [
         'evidencia_datos_invalidos' => 'evidencia con datos incompletos o inválidos',
     ],
 
-    // Motivos de rechazo que recibe la app de campo: cambiar el texto cambia lo que lee el piloto.
+    // Motivos de rechazo que recibe la app de campo: cambiar el texto cambia lo que lee el operador.
     'sync' => [
         'solicitud_no_vigente' => 'La solicitud no existe, todavía no tiene un equipo asignado o ya terminó.',
         'trabajo_no_existe_aun' => 'el trabajo referenciado no existe todavía',
@@ -439,7 +439,7 @@ return [
         'trabajo_cierre_invalido' => 'no se pudo cerrar el trabajo: referencia o dato inválido',
         'sesion_no_existe' => 'la sesión referenciada no existe',
         'sesion_ya_cerrada' => 'la sesión ya está cerrada',
-        'piloto_no_corresponde' => 'el piloto de la sesión no corresponde al operario autenticado',
+        'operador_no_corresponde' => 'el operador de la sesión no corresponde al operario autenticado',
         'sesion_cierre_invalido' => 'no se pudo cerrar la sesión: referencia o dato inválido',
         'registro_invalido' => 'no se pudo aplicar el registro: referencia o dato inválido',
         'estadia_no_existe' => 'la estadía referenciada no existe',

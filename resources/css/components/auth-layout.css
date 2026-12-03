@@ -134,21 +134,7 @@
 
 .ag-auth-layout__wordmark {
     margin: 0;
-    font-family: var(--ag-font-family-display);
-    font-optical-sizing: auto;
-    font-size: clamp(1.75rem, 0.5rem + 3.5vw, 28px);
-    letter-spacing: 0.04em;
-    font-weight: var(--ag-font-weight-regular);
     display: flex;
-    gap: 0;
-}
-
-.ag-auth-layout__wordmark-dron {
-    color: var(--ag-color-text-on-scrim);
-}
-
-.ag-auth-layout__wordmark-agro {
-    color: var(--ag-color-wordmark-accent);
 }
 
 .ag-auth-layout__chip {
@@ -276,17 +262,16 @@
     gap: var(--ag-space-3);
 }
 
-/* Logo del header de auth-layout un poco más grande que el resto del panel
-   (pedido puntual, cuarta vuelta) — override LOCAL vía la custom property
-   que ya expone el átomo (`--ag-logo-height`, ver atoms/logo.blade.php/css),
-   nunca tocando `.ag-logo--md` global (eso afectaría sidebar-nav/topbar en
-   todo el panel). +15% sobre los 2.5rem de `size="md"` (2.5rem * 1.15 =
-   2.875rem) — incremento moderado, no el salto a `size="lg"` (4rem). Mayor
-   especificidad (`.ag-auth-layout__header .ag-logo`, dos clases) que
-   `.ag-logo--md` (una clase) gana el empate sin depender del orden de los
-   imports. */
-.ag-auth-layout__header .ag-logo {
-    --ag-logo-height: 2.875rem;
+/* El logo del encabezado del panel solo se muestra cuando la foto (con el logo
+   vertical) está oculta: en mobile. */
+.ag-auth-layout__header-logo {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .ag-auth-layout__header-logo {
+        display: inline-flex;
+    }
 }
 
 .ag-auth-layout__content {

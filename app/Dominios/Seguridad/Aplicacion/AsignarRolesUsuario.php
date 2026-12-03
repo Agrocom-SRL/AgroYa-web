@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * Caso de uso único para alta y edición de cuentas del panel con su rol (HU-01).
  * Cubre alta y edición con la MISMA guarda de permisos a propósito (diseño
- * `modulos-roles` §3): si solo se protegiera "crear", un operador lograría
+ * `modulos-roles` §3): si solo se protegiera "crear", un rol sin ese permiso lograría
  * asignarse el rol `administrador` editando después de la creación — la guarda
  * tiene que estar en un único lugar que ambos caminos atraviesen.
  *
- * Una cuenta de panel tiene UN solo rol, y es un rol del panel (`administrador`,
- * `operador` o uno creado desde /panel/roles; ADR 0046, punto 4). Asignar o quitar `administrador` exige además
+ * Una cuenta de panel tiene UN solo rol, y es un rol del panel (`administrador`
+ * o uno creado desde /panel/roles; ADR 0046, punto 4). Asignar o quitar `administrador` exige además
  * `seguridad.usuario.asignar_rol_administrador`.
  *
  * No hay controlador ni ruta HTTP en HU-01 (es puro backend, ADR 0008): lo

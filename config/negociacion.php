@@ -5,7 +5,7 @@
 | Negociación oferta-demanda (`docs/especificacion/negociacion-contrato.md`)
 |--------------------------------------------------------------------------
 |
-| El cliente abre una solicitud con un precio por hectárea; los pilotos
+| El cliente abre una solicitud con un precio por hectárea; los operadores
 | aceptan ese precio o contraofertan; el cliente elige. Los valores de aquí
 | son el respaldo y no hay secretos. Los importes son cadenas decimales
 | exactas (invariante 6 de CLAUDE.md).

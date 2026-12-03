@@ -50,6 +50,13 @@ beforeEach(function () {
     (new SeguridadSeeder)->run();
     (new SecMenuSeeder)->run();
 
+    // Un rol del panel creado por el administrador, con permisos de solo lectura.
+    $supervisor = SecRole::query()->create(['name' => 'supervisor', 'description' => 'Rol de prueba', 'ambito' => 'panel', 'state' => true]);
+    $codigos = ['seguridad.dashboard.ver', 'solicitudes.solicitud.ver', 'solicitudes.cliente.ver', 'proveedores.proveedor.ver', 'flota.dron.ver', 'calificaciones.calificacion.ver', 'reclamos.reclamo.ver'];
+    foreach (DB::table('sec_permission')->whereIn('code', $codigos)->pluck('id') as $idPermiso) {
+        DB::table('sec_role_permission')->insert(['id_role' => $supervisor->id, 'id_permission' => $idPermiso, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
     {
         public function tienePermiso(Request $request, string $codigoPermiso): bool
@@ -118,9 +125,9 @@ function rolesCrear(string $nombre, bool $conPermisos = false): SecRole
 
 test('el listado de roles pide seguridad.rol.ver y lo ve el administrador con sus acciones de fila', function () {
     $admin = rolesCuenta('admin', 'administrador');
-    $operador = rolesCuenta('op', 'operador');
+    $supervisor = rolesCuenta('op', 'supervisor');
 
-    rolesEntrar($this, $operador, 'operador');
+    rolesEntrar($this, $supervisor, 'supervisor');
     $this->get('/panel/roles')->assertForbidden();
 
     rolesEntrar($this, $admin);
@@ -128,25 +135,25 @@ test('el listado de roles pide seguridad.rol.ver y lo ve el administrador con su
     $html = $respuesta->getContent();
 
     // Las acciones de la fila en el orden del panel: Ver, Editar, Permisos y Eliminar al final.
-    $filaOperador = substr($html, (int) strpos($html, 'rol-eliminar-form') ?: 0);
+    $filaSupervisor = substr($html, (int) strpos($html, 'rol-eliminar-form') ?: 0);
     expect($html)->toContain('ag-table-toolbar')
         ->toContain('Limpiar')
         ->and(strpos($html, 'data-ag-row-action="ver"'))->toBeLessThan(strpos($html, 'data-ag-row-action="editar"'))
         ->and(strpos($html, 'data-ag-row-action="editar"'))->toBeLessThan(strpos($html, 'data-ag-row-action="permisos"'))
         ->and(strpos($html, 'data-ag-row-action="permisos"'))->toBeLessThan(strpos($html, 'data-ag-row-action="eliminar"'))
-        ->and($filaOperador)->not->toBe('');
+        ->and($filaSupervisor)->not->toBe('');
 });
 
 test('el listado no ofrece Eliminar para el rol 1 (administrador) y sí para los demás', function () {
     $admin = rolesCuenta('admin', 'administrador');
-    $operador = SecRole::query()->where('name', 'operador')->firstOrFail();
+    $supervisor = SecRole::query()->where('name', 'supervisor')->firstOrFail();
     $administrador = SecRole::query()->where('name', 'administrador')->firstOrFail();
     rolesEntrar($this, $admin);
 
     $html = $this->get('/panel/roles')->assertOk()->getContent();
 
     expect($administrador->id)->toBe(1)
-        ->and($html)->toContain('id="rol-eliminar-modal-'.$operador->id.'"')
+        ->and($html)->toContain('id="rol-eliminar-modal-'.$supervisor->id.'"')
         ->and($html)->not->toContain('rol-eliminar-modal-'.$administrador->id.'"')
         ->and($html)->not->toContain('id="rol-eliminar-'.$administrador->id.'"')
         ->and($html)->toContain(route('panel.roles.show', $administrador))
@@ -166,18 +173,18 @@ test('el buscador y el filtro de estado acotan el listado y el vacío orienta', 
 
 test('la ficha del rol muestra sus datos, las cuentas que lo tienen enlazadas y el resumen por módulo con su color', function () {
     $admin = rolesCuenta('admin', 'administrador');
-    $ana = rolesCuenta('ana', 'operador');
-    $operador = SecRole::query()->where('name', 'operador')->firstOrFail();
+    $ana = rolesCuenta('ana', 'supervisor');
+    $supervisor = SecRole::query()->where('name', 'supervisor')->firstOrFail();
     rolesEntrar($this, $admin);
 
-    $html = $this->get(route('panel.roles.show', $operador))->assertOk()->getContent();
+    $html = $this->get(route('panel.roles.show', $supervisor))->assertOk()->getContent();
 
     expect($html)->toContain('Ana')
         ->toContain(route('panel.usuarios.show', $ana->id))
         ->toContain('ag-modulo-tono--success')
         ->toContain('ag-modulo-tono--info')
-        ->toContain(route('panel.roles.edit', $operador))
-        ->toContain(route('panel.roles.permisos.edit', $operador))
+        ->toContain(route('panel.roles.edit', $supervisor))
+        ->toContain(route('panel.roles.permisos.edit', $supervisor))
         ->toContain('rol-eliminar-modal');
 
     // La del administrador no ofrece Eliminar.
@@ -185,19 +192,19 @@ test('la ficha del rol muestra sus datos, las cuentas que lo tienen enlazadas y 
     $this->get(route('panel.roles.show', $administrador))->assertOk()->assertDontSee('rol-eliminar-modal')->assertSee('Sistema');
 
     // Un rol de app no es del panel: no hay ficha.
-    $this->get(route('panel.roles.show', SecRole::query()->where('name', 'piloto')->firstOrFail()))->assertNotFound();
+    $this->get(route('panel.roles.show', SecRole::query()->where('name', 'cliente')->firstOrFail()))->assertNotFound();
 });
 
 test('la ficha sin seguridad.rol.ver responde 403', function () {
-    rolesEntrar($this, rolesCuenta('op', 'operador'), 'operador');
+    rolesEntrar($this, rolesCuenta('op', 'supervisor'), 'supervisor');
 
-    $this->get(route('panel.roles.show', SecRole::query()->where('name', 'operador')->firstOrFail()))->assertForbidden();
+    $this->get(route('panel.roles.show', SecRole::query()->where('name', 'supervisor')->firstOrFail()))->assertForbidden();
 });
 
 // --- Alta y edición ------------------------------------------------------------------------
 
 test('crear un rol lo deja sin permisos y aterriza en su matriz; sin seguridad.rol.crear responde 403', function () {
-    rolesEntrar($this, rolesCuenta('op', 'operador'), 'operador');
+    rolesEntrar($this, rolesCuenta('op', 'supervisor'), 'supervisor');
     $this->get('/panel/roles/crear')->assertForbidden();
     $this->post('/panel/roles', ['name' => 'Taller', 'description' => 'x', 'state' => '1'])->assertForbidden();
 
@@ -272,7 +279,7 @@ test('eliminar el rol 1 por URL directa se rechaza con un mensaje y no borra nad
 
 test('eliminar exige seguridad.rol.eliminar: sin él responde 403 y el rol sigue vivo', function () {
     $rol = rolesCrear('Taller');
-    rolesEntrar($this, rolesCuenta('op', 'operador'), 'operador');
+    rolesEntrar($this, rolesCuenta('op', 'supervisor'), 'supervisor');
 
     $this->delete(route('panel.roles.destroy', $rol))->assertForbidden();
 
@@ -292,24 +299,24 @@ test('un rol sin cuentas se elimina con sus permisos, queda en la bitácora y su
 
     // El nombre del rol eliminado no se libera: crearlo de nuevo se rechaza en el campo.
     $this->post('/panel/roles', ['name' => 'Taller', 'description' => 'x'])->assertSessionHasErrors('name');
-    // Y el sembrado no choca con un rol sembrado y eliminado (el operador).
-    $operador = SecRole::query()->where('name', 'operador')->firstOrFail();
-    $this->delete(route('panel.roles.destroy', $operador))->assertSessionHas('estado');
+    // Y el sembrado no resucita un rol eliminado.
+    $supervisor = SecRole::query()->where('name', 'supervisor')->firstOrFail();
+    $this->delete(route('panel.roles.destroy', $supervisor))->assertSessionHas('estado');
     (new SeguridadSeeder)->run();
-    expect(SecRole::query()->where('name', 'operador')->exists())->toBeFalse();
+    expect(SecRole::query()->where('name', 'supervisor')->exists())->toBeFalse();
 });
 
 test('un rol con cuentas asignadas no se elimina: hay que reasignarlas antes', function () {
     rolesEntrar($this, rolesCuenta('admin', 'administrador'));
     $rol = rolesCrear('Taller');
-    $cuenta = rolesCuenta('beto', 'operador');
+    $cuenta = rolesCuenta('beto', 'supervisor');
     DB::table('sec_user_role')->where('id_user', $cuenta->id)->update(['id_role' => $rol->id]);
 
     $this->from('/panel/roles')->delete(route('panel.roles.destroy', $rol))->assertSessionHasErrors('estado');
     expect(SecRole::query()->whereKey($rol->id)->exists())->toBeTrue();
 
     // Con la cuenta ya reasignada se puede.
-    DB::table('sec_user_role')->where('id_user', $cuenta->id)->update(['id_role' => SecRole::query()->where('name', 'operador')->value('id')]);
+    DB::table('sec_user_role')->where('id_user', $cuenta->id)->update(['id_role' => SecRole::query()->where('name', 'supervisor')->value('id')]);
     $this->delete(route('panel.roles.destroy', $rol))->assertSessionHas('estado');
     expect(SecRole::query()->whereKey($rol->id)->exists())->toBeFalse();
 });
@@ -443,12 +450,12 @@ test('cada módulo del menú tiene un color propio, estable y distinto del de lo
     }
 });
 
-test('los permisos seguridad.rol.* existen, son reservados al administrador y el operador no los recibe', function () {
+test('los permisos seguridad.rol.* existen, son reservados al administrador y ningún otro rol los recibe', function () {
     $codigos = ['seguridad.rol.ver', 'seguridad.rol.crear', 'seguridad.rol.editar', 'seguridad.rol.eliminar', 'seguridad.rol.asignar_permiso'];
 
     foreach ($codigos as $codigo) {
         expect(DB::table('sec_permission')->where('code', $codigo)->whereNull('deleted_at')->exists())->toBeTrue()
             ->and(PermisosReservados::esReservado($codigo))->toBeTrue()
-            ->and(PermisosReservados::PRESET_OPERADOR)->not->toContain($codigo);
+            ->and(PermisosReservados::admiteElRol('supervisor'))->toBeFalse();
     }
 });

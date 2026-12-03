@@ -30,7 +30,7 @@ final class DashboardController
     /** Cada tipo de pendiente, su pantalla y el permiso que la abre. */
     private const PENDIENTES = [
         'proveedores' => ['panel.proveedores.index', 'proveedores.proveedor.ver'],
-        'pilotos' => ['panel.pilotos.index', 'proveedores.piloto.ver'],
+        'operadores' => ['panel.operadores.index', 'proveedores.operador.ver'],
         'drones' => ['panel.drones-flota.index', 'flota.dron.ver'],
         'fotos_de_dron' => ['panel.drones-flota.index', 'flota.dron.ver'],
         'documentos' => ['panel.documentos.index', 'proveedores.documento.ver'],

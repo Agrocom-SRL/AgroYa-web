@@ -1,6 +1,6 @@
 ---
 name: distribucion
-description: Usar para CI/CD (GitHub Actions), configuración por entorno, despliegue a staging/producción, y todo lo relacionado con `agrocom-field` y sus dos flavors (`cliente` y `piloto`): versionado SemVer, distribución de las apps por las tiendas. No usar para decidir arquitectura de aplicación (`arquitectura`) ni para el modelo de datos (`modelo-datos`).
+description: Usar para CI/CD (GitHub Actions), configuración por entorno, despliegue a staging/producción, y todo lo relacionado con `agrocom-field` y sus dos flavors (`cliente` y `operador`): versionado SemVer, distribución de las apps por las tiendas. No usar para decidir arquitectura de aplicación (`arquitectura`) ni para el modelo de datos (`modelo-datos`).
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: claude-haiku-4-5-20251001
 ---

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 /**
- * Preferencias de aviso (`negociacion-contrato.md` §7): el piloto activa o desactiva los
+ * Preferencias de aviso (`negociacion-contrato.md` §7): el operador activa o desactiva los
  * avisos de nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de
  * trabajo) y cada cuenta elige qué categorías recibe. Las obligatorias no se apagan.
  */

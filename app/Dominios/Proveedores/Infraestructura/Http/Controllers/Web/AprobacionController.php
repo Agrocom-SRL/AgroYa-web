@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * `POST /panel/{proveedores|pilotos}/{id}/resolver`: aprobar,
+ * `POST /panel/{proveedores|operadores}/{id}/resolver`: aprobar,
  * rechazar, suspender, rehabilitar o dar de baja, con motivo donde corresponde
  * (ADR 0032). El permiso es por entidad y por acción y se verifica contra el
  * ROL ACTIVO; la transición la valida {@see ResolverAprobacion}, nunca esta
@@ -27,17 +27,17 @@ final class AprobacionController
 
     private const PERMISO_POR_SUJETO = [
         'proveedor' => 'proveedores.proveedor',
-        'piloto' => 'proveedores.piloto',
+        'operador' => 'proveedores.operador',
     ];
 
     private const RUTA_LISTADO_POR_SUJETO = [
         'proveedor' => 'panel.proveedores.index',
-        'piloto' => 'panel.pilotos.index',
+        'operador' => 'panel.operadores.index',
     ];
 
     private const RUTA_POR_SUJETO = [
         'proveedor' => 'panel.proveedores.show',
-        'piloto' => 'panel.pilotos.show',
+        'operador' => 'panel.operadores.show',
     ];
 
     public function __construct(
@@ -50,9 +50,9 @@ final class AprobacionController
         return $this->resolver($request, TipoSujeto::Proveedor, $id);
     }
 
-    public function piloto(ResolverAprobacionRequest $request, int $id): RedirectResponse
+    public function operador(ResolverAprobacionRequest $request, int $id): RedirectResponse
     {
-        return $this->resolver($request, TipoSujeto::Piloto, $id);
+        return $this->resolver($request, TipoSujeto::Operador, $id);
     }
 
     private function resolver(ResolverAprobacionRequest $request, TipoSujeto $tipo, int $id): RedirectResponse

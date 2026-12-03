@@ -26,7 +26,7 @@ return [
      * - `por_subida`: cuántos archivos puede traer UNA petición de subida.
      * - `por_entidad`: cuántos archivos activos puede tener a la vez cada entidad
      *   dueña, por categoría: fotos de un dron, fotos de un terreno, documentos
-     *   EN REVISIÓN de un proveedor, piloto o dron (el historial aprobado no
+     *   EN REVISIÓN de un proveedor, operador o dron (el historial aprobado no
      *   cuenta), y fotos del chat de un servicio.
      *   Pasarse responde 422 con el mensaje de la categoría.
      */

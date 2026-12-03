@@ -79,7 +79,7 @@ test('solo los estados con equipo fijado llegan a la app de campo', function () 
         ->and(EstadoSolicitud::EnEjecucion->tieneEquipo())->toBeTrue();
 });
 
-test('solo abierta y con_ofertas están en el mercado de los pilotos', function () {
+test('solo abierta y con_ofertas están en el mercado de los operadores', function () {
     $enMercado = array_filter(EstadoSolicitud::cases(), fn (EstadoSolicitud $e) => $e->enMercado());
 
     expect(array_map(fn (EstadoSolicitud $e) => $e->value, array_values($enMercado)))->toBe(['abierta', 'con_ofertas']);

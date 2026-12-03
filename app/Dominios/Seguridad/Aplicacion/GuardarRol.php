@@ -13,7 +13,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
  * permisos NO se tocan acá — eso es {@see AsignarPermisosRol}, que tiene sus
  * propias guardas; un rol nuevo nace sin ningún permiso.
  *
- * El panel parte de dos roles sembrados, `administrador` (id 1) y `operador`, y
+ * El panel parte de un solo rol sembrado, `administrador` (id 1), y
  * el administrador puede crear más, editarlos y —salvo el suyo— eliminarlos
  * ({@see EliminarRol}). Una cuenta de panel tiene un solo rol, así que cada rol
  * nuevo es un perfil que se asigna desde Usuarios. Reglas:

@@ -12,7 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
  *
  * `name` es el nombre con el que se ve el rol en el panel («Supervisor de
  * campo»): letras, dígitos, espacios, guion y guion bajo, entre 3 y 40
- * caracteres. Los roles sembrados (`administrador`, `operador`) conservan su
+ * caracteres. El rol sembrado (`administrador`) conserva su
  * nombre en minúsculas, y su texto legible sale de `seguridad.rol.meta.*`.
  *
  * La unicidad se valida acá para dar el mensaje en el campo, sin distinguir

@@ -14,7 +14,7 @@ Los usuarios de las apps suben documentos, fotos del dron, del terreno, de avanc
 
    | Archivo | Ruta (disco privado) |
    |---|---|
-   | Documentos del proveedor, piloto o dron | `proveedores/{id}/documentos/`, `pilotos/{id}/documentos/`, `drones/{id}/documentos/` |
+   | Documentos del proveedor, operador o dron | `proveedores/{id}/documentos/`, `operadores/{id}/documentos/`, `drones/{id}/documentos/` |
    | Fotos del dron | `drones/{id}/fotos/` |
    | Fotos del terreno | `terrenos/{id}/fotos/` |
    | Fotos de avance del servicio | `servicios/{solicitud_id}/avance/{uuid_cliente}.{ext}` |
@@ -27,7 +27,7 @@ Los usuarios de las apps suben documentos, fotos del dron, del terreno, de avanc
 6. **Límite de archivos: por entidad dueña y por categoría**, en `config/medios.php`, validado por el servidor con 422 y mensaje en español, y legible por las apps en `GET /api/medios/limites`. Hoy 10 en: fotos por dron, fotos por terreno, documentos EN REVISIÓN por sujeto (el historial aprobado no cuenta), fotos de avance por servicio y fotos del chat por servicio. `por_subida` (10) acota los archivos de una sola petición; hoy cada endpoint acepta uno. Reintentar una foto ya subida (mismo `uuid_cliente`) no cuenta.
 7. **Archivo que falta: sin error.** `existe()` responde `false`; el recurso `ArchivoDeMedio` marca `existe: false` y apunta las miniaturas a `images/medio-no-disponible.svg`; los endpoints de archivo responden 404 sin 500.
 8. **Descarga del original con permiso propio y bitácora.** `GET /panel/documentos/{id}/descargar` exige `proveedores.documento.descargar` (sensible: solo administrador, o el operador al que se le asigne con aviso), responde con `Content-Disposition: attachment` y un nombre armado por el servidor (`{tipo}-{id}.{ext}`), `X-Content-Type-Options: nosniff` y `Cache-Control: private, no-store`. El visor `/panel/documentos/{id}/archivo` sigue; abrir o descargar el ORIGINAL deja una fila `descargado` en `plt_bitacoras` (quién, cuándo, qué registro, sin contenido ni nombre de archivo). La miniatura de la cuadrícula no se registra.
-9. **Eliminación de cuenta (ADR 0047):** borra original y derivados de los documentos (del proveedor, piloto y dron), las fotos del dron, las fotos del terreno y la foto de perfil. Las fotos de avance y del chat se conservan según el plazo de retención de la política (12 meses tras el cierre del plazo de reclamo); su purga programada no forma parte de este ADR.
+9. **Eliminación de cuenta (ADR 0047):** borra original y derivados de los documentos (del proveedor, operador y dron), las fotos del dron, las fotos del terreno y la foto de perfil. Las fotos de avance y del chat se conservan según el plazo de retención de la política (12 meses tras el cierre del plazo de reclamo); su purga programada no forma parte de este ADR.
 10. **`storage/demo/` queda sin ignorar** durante el desarrollo para versionar medios de ejemplo; solo ficticios, nunca de personas reales. `storage/app/private` sigue ignorado.
 
 ## Contrato interno para las pantallas: `ArchivoDeMedio`

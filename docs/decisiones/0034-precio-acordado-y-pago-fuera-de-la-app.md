@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El precio por hectárea se negocia entre cliente y piloto. Integrar pasarelas de pago exige cumplimiento y tiempo que no son necesarios para validar el mercado, y el modelo de ingresos de Agrocom se define en el negocio, no en el código.
+El precio por hectárea se negocia entre cliente y operador. Integrar pasarelas de pago exige cumplimiento y tiempo que no son necesarios para validar el mercado, y el modelo de ingresos de Agrocom se define en el negocio, no en el código.
 
 ## Decisión
 

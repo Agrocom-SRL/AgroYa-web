@@ -23,14 +23,14 @@ use Illuminate\Support\Facades\Auth;
 use Ramsey\Uuid\Uuid;
 
 /**
- * Un año de uso del marketplace: cómo se ve la app cuando ya la usaron clientes y pilotos durante
+ * Un año de uso del marketplace: cómo se ve la app cuando ya la usaron clientes y operadores durante
  * doce meses. Se suma a {@see NegociacionDemoSeeder} (que deja una solicitud en cada estado de hoy)
  * y le da a cada cuenta un pasado:
  *
  * - `luis.antelo` y `carlos.mamani` tienen una relación de un año: servicios terminados y
- *   calificados, regateos por rondas, una vez que Carlos ganó, otras que perdió contra otro piloto
+ *   calificados, regateos por rondas, una vez que Carlos ganó, otras que perdió contra otro operador
  *   más barato, una que retiró su oferta y una que rescindió ya adjudicada (con su penalización).
- * - Cuatro clientes y dos pilotos independientes más, que trabajan desde hace un año: solicitudes
+ * - Cuatro clientes y dos operadores independientes más, que trabajan desde hace un año: solicitudes
  *   que pagan bien y se adjudican en horas, regateos, ofertas rechazadas o retiradas, servicios
  *   rescindidos y solicitudes que nadie respondió y el cliente terminó cancelando.
  * - El juego de hoy: una solicitud de Luis abierta hace unas horas en la que Jorge Vaca y Luis van
@@ -51,8 +51,8 @@ class HistorialAnualDemoSeeder extends Seeder
     /** Días de historia: las cuentas nuevas se registran un poco antes del primer servicio. */
     private const DIAS_DE_HISTORIA = 365;
 
-    /** Pilotos independientes que se suman al mercado hace un año. */
-    private const PILOTOS = [
+    /** Operadores independientes que se suman al mercado hace un año. */
+    private const OPERADORES = [
         [
             'datos' => [
                 'nombre' => 'Jorge Vaca Saucedo', 'username' => 'jorge.vaca', 'email' => 'jorge@vacadrones.example',
@@ -191,7 +191,7 @@ class HistorialAnualDemoSeeder extends Seeder
         $this->historia('antelo-03', 'luis.antelo', 'Estancia El Cerro', 180, '105', 250, [
             ['oferta', 4, 'jorge.vaca', '130', 'Son 6 km de tierra: el traslado cuesta.'],
             ['cliente', 9, 'jorge.vaca', '112'],
-            ['piloto', 14, 'jorge.vaca', '124'],
+            ['operador', 14, 'jorge.vaca', '124'],
             ['rechaza', 18, 'jorge.vaca'],
             ['oferta', 20, 'carlos.mamani', '118', 'Puedo ir el lunes si no llueve.'],
             ['acepta', 23, 'carlos.mamani'],
@@ -236,7 +236,7 @@ class HistorialAnualDemoSeeder extends Seeder
         $this->historia('antelo-08', 'luis.antelo', 'Estancia El Cerro', 200, '110', 110, [
             ['oferta', 2, 'carlos.mamani', '128', 'Son 200 ha y 6 km de tierra.'],
             ['cliente', 7, 'carlos.mamani', '115', 'Con el volumen te debería alcanzar.'],
-            ['piloto', 12, 'carlos.mamani', '122'],
+            ['operador', 12, 'carlos.mamani', '122'],
             ['cliente', 16, 'carlos.mamani', '119', 'Última: 119 y te paso el lote del año que viene.'],
             ['acepta', 19, 'carlos.mamani'],
             ['chat', 22, 'p', 'carlos.mamani', 'Trato hecho, don Luis. Entramos el martes.'],
@@ -268,11 +268,11 @@ class HistorialAnualDemoSeeder extends Seeder
             ['oferta', 1, 'carlos.mamani', null, 'Como siempre, don Luis.'],
             ['acepta', 3, 'carlos.mamani'],
             ['finaliza', 72],
-            ['califica', 75, 'carlos.mamani', 5, ['puntualidad', 'cobertura_pareja', 'comunicacion'], 'Ya es nuestro piloto de confianza.', 5, ['acceso_lote', 'claridad_pedido'], null],
+            ['califica', 75, 'carlos.mamani', 5, ['puntualidad', 'cobertura_pareja', 'comunicacion'], 'Ya es nuestro operador de confianza.', 5, ['acceso_lote', 'claridad_pedido'], null],
         ]);
     }
 
-    // ── Los demás clientes y pilotos durante el año ──────────────────────────
+    // ── Los demás clientes y operadores durante el año ──────────────────────────
 
     private function anioDeLosDemas(): void
     {
@@ -316,7 +316,7 @@ class HistorialAnualDemoSeeder extends Seeder
             'regateo' => ['106', [
                 ['oferta', 3, $a, '126', 'A ese precio no me cubre el combustible.'],
                 ['cliente', 8, $a, '112'],
-                ['piloto', 13, $a, '118'],
+                ['operador', 13, $a, '118'],
                 ['acepta', 17, $a],
                 ['finaliza', 110],
                 ['califica', 114, $a, $estrellas, $estrellas >= 4 ? ['cobertura_pareja'] : [], $estrellas >= 4 ? null : 'Llegó un día tarde.', 4, [], null],
@@ -360,7 +360,7 @@ class HistorialAnualDemoSeeder extends Seeder
         $this->historia('juego-hoy', 'luis.antelo', 'La Esperanza', 60, '118', 0, [
             ['oferta', 1, 'jorge.vaca', '135', 'Puedo ir el fin de semana.'],
             ['cliente', 3, 'jorge.vaca', '122', 'Me parece alto; ¿te acercas a 122?'],
-            ['piloto', 5, 'jorge.vaca', '129', 'Lo mínimo que puedo es 129.'],
+            ['operador', 5, 'jorge.vaca', '129', 'Lo mínimo que puedo es 129.'],
         ], horasAtras: 8, ventana: [4, 8]);
     }
 
@@ -420,7 +420,7 @@ class HistorialAnualDemoSeeder extends Seeder
 
     /**
      * @param  array<int, mixed>  $paso
-     * @param  array<string, Oferta>  $ultimas  la última oferta de cada piloto en la negociación
+     * @param  array<string, Oferta>  $ultimas  la última oferta de cada operador en la negociación
      */
     private function paso(int $id, string $cliente, array $paso, string $uuid, array &$ultimas): void
     {
@@ -428,8 +428,8 @@ class HistorialAnualDemoSeeder extends Seeder
 
         switch ($paso[0]) {
             case 'oferta':
-                [, , $piloto, $precioHa] = $paso;
-                $ultimas[$piloto] = $this->negociar->ofertar($this->usuarios[$piloto], $id, array_filter([
+                [, , $operador, $precioHa] = $paso;
+                $ultimas[$operador] = $this->negociar->ofertar($this->usuarios[$operador], $id, array_filter([
                     'uuid_cliente' => $uuid,
                     'tipo' => $precioHa === null ? 'acepta_propuesta' : 'contraoferta',
                     'precio_ha' => $precioHa,
@@ -438,17 +438,17 @@ class HistorialAnualDemoSeeder extends Seeder
                 break;
 
             case 'cliente':
-                [, , $piloto, $precioHa] = $paso;
-                $ultimas[$piloto] = $this->negociar->contraofertar(Negociar::LADO_CLIENTE, $clienteId, $ultimas[$piloto]->id, $precioHa, $paso[4] ?? null, $uuid)[0];
+                [, , $operador, $precioHa] = $paso;
+                $ultimas[$operador] = $this->negociar->contraofertar(Negociar::LADO_CLIENTE, $clienteId, $ultimas[$operador]->id, $precioHa, $paso[4] ?? null, $uuid)[0];
                 break;
 
-            case 'piloto':
-                [, , $piloto, $precioHa] = $paso;
-                $ultimas[$piloto] = $this->negociar->contraofertar(Negociar::LADO_PROVEEDOR, $this->usuarios[$piloto], $ultimas[$piloto]->id, $precioHa, $paso[4] ?? null, $uuid)[0];
+            case 'operador':
+                [, , $operador, $precioHa] = $paso;
+                $ultimas[$operador] = $this->negociar->contraofertar(Negociar::LADO_PROVEEDOR, $this->usuarios[$operador], $ultimas[$operador]->id, $precioHa, $paso[4] ?? null, $uuid)[0];
                 break;
 
             case 'acepta':
-                // Acepta quien tiene el turno: el piloto si la última la escribió el cliente, y al revés.
+                // Acepta quien tiene el turno: el operador si la última la escribió el cliente, y al revés.
                 $oferta = $ultimas[$paso[2]];
                 $esDelCliente = $oferta->autor === Negociar::LADO_CLIENTE;
                 $this->negociar->aceptar(
@@ -467,8 +467,8 @@ class HistorialAnualDemoSeeder extends Seeder
                 break;
 
             case 'chat':
-                [, , $autor, $piloto, $texto] = $paso;
-                $this->mensajeria->enviar($autor === 'c' ? $clienteId : $this->usuarios[$piloto], $id, $uuid, $texto);
+                [, , $autor, $operador, $texto] = $paso;
+                $this->mensajeria->enviar($autor === 'c' ? $clienteId : $this->usuarios[$operador], $id, $uuid, $texto);
                 break;
 
             case 'finaliza':
@@ -485,12 +485,12 @@ class HistorialAnualDemoSeeder extends Seeder
                 break;
 
             case 'califica':
-                [, , $piloto, $alProveedor, $etiquetasProveedor, $comentarioProveedor, $alCliente, $etiquetasCliente, $comentarioCliente] = $paso;
+                [, , $operador, $alProveedor, $etiquetasProveedor, $comentarioProveedor, $alCliente, $etiquetasCliente, $comentarioCliente] = $paso;
                 $this->calificarComoCliente->ejecutar($clienteId, $id, [[
                     'uuid_cliente' => $this->uuid("{$uuid}:proveedor"), 'sujeto_tipo' => 'proveedor',
                     'estrellas' => $alProveedor, 'etiquetas' => $etiquetasProveedor, 'comentario' => $comentarioProveedor,
                 ]]);
-                $this->calificarComoProveedor->ejecutar($this->usuarios[$piloto], $id, [
+                $this->calificarComoProveedor->ejecutar($this->usuarios[$operador], $id, [
                     'uuid_cliente' => $this->uuid("{$uuid}:cliente"),
                     'estrellas' => $alCliente, 'etiquetas' => $etiquetasCliente, 'comentario' => $comentarioCliente,
                 ]);
@@ -498,17 +498,17 @@ class HistorialAnualDemoSeeder extends Seeder
         }
     }
 
-    /** Los pilotos y clientes nuevos se registran antes del primer servicio del año. */
+    /** Los operadores y clientes nuevos se registran antes del primer servicio del año. */
     private function cuentasNuevas(): void
     {
         $alta = app(ProveedoresDemoSeeder::class);
         Carbon::setTestNow($this->origen()->copy()->subDays(self::DIAS_DE_HISTORIA + 15));
         $equipoDesde = $this->origen()->copy()->subDays(self::DIAS_DE_HISTORIA + 10)->toDateString();
 
-        foreach (self::PILOTOS as $piloto) {
+        foreach (self::OPERADORES as $operador) {
             $alta->independienteConEquipo(
-                [...$piloto['datos'], 'licencia_vence' => $this->origen()->copy()->addMonths(10)->toDateString()],
-                $piloto['dron'],
+                [...$operador['datos'], 'licencia_vence' => $this->origen()->copy()->addMonths(10)->toDateString()],
+                $operador['dron'],
                 $equipoDesde,
             );
         }

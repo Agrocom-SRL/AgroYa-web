@@ -6,7 +6,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
 /**
  * Hecho de dominio: una solicitud quedó `abierta` y es visible para
- * los pilotos. La negociación avisa a los pilotos cuyas preferencias coinciden con
+ * los operadores. La negociación avisa a los operadores cuyas preferencias coinciden con
  * las hectáreas, el departamento y el tipo de aplicación. DTO de primitivos.
  *
  * `tipoAplicacion` y `departamentoCodigo` alimentan los filtros del proveedor (ADR 0045); el

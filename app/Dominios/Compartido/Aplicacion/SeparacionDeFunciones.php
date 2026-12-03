@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 
 /**
- * Quien registra a un proveedor, piloto o dron no lo aprueba (invariante 4,
+ * Quien registra a un proveedor, operador o dron no lo aprueba (invariante 4,
  * por analogía: el que captura no valida). Un registro que se autorregistra
  * desde la app lo crea su propia cuenta, que no es administrador; el que se
  * carga a mano en el panel lo crea el administrador, y ese mismo

@@ -6,7 +6,7 @@ use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Registro público de un proveedor independiente o tercero (ADR 0032, punto 1):
- * crea la cuenta (rol `proveedor`, más `piloto` si es independiente), el
- * proveedor `pendiente` y, para el independiente, su propio piloto `pendiente`.
+ * crea la cuenta (rol `proveedor`, más `operador` si es independiente), el
+ * proveedor `pendiente` y, para el independiente, su propio operador `pendiente`.
  * Nada queda aprobado: solo un administrador aprueba. Todo en una transacción:
  * si algo falla no queda una cuenta huérfana.
  *
@@ -62,7 +62,7 @@ final class RegistrarProveedor
         }
 
         $proveedor = DB::transaction(function () use ($datos, $tipo, $constancia): Proveedor {
-            $roles = $tipo->titularEsPiloto() ? ['proveedor', 'piloto'] : ['proveedor'];
+            $roles = $tipo->titularEsOperador() ? ['proveedor', 'operador'] : ['proveedor'];
 
             // Teléfono en E.164 (único por tipo) y persona por documento (ADR 0046): quien ya tiene una cuenta
             // de proveedor, por teléfono o por documento, no abre otra. `documento_identidad` es el nombre de
@@ -103,8 +103,8 @@ final class RegistrarProveedor
                 throw $excepcion;
             }
 
-            if ($tipo->titularEsPiloto()) {
-                $this->estados->registrarPiloto([
+            if ($tipo->titularEsOperador()) {
+                $this->estados->registrarOperador([
                     'proveedor_id' => $proveedor->id,
                     'usuario_id' => $usuarioId,
                     'created_by' => $autorId,

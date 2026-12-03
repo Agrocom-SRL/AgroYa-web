@@ -13,7 +13,7 @@ final class SolicitarRecuperacionRequest extends FormRequest
     {
         return [
             'identificador' => ['required', 'string', 'max:150'],
-            'app' => ['required', 'string', Rule::in(['cliente', 'proveedor', 'piloto'])],
+            'app' => ['required', 'string', Rule::in(['cliente', 'proveedor', 'operador'])],
             'canal' => ['required', 'string', Rule::in(['whatsapp', 'sms', 'correo'])],
         ];
     }

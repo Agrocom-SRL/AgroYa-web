@@ -3,7 +3,7 @@
 namespace App\Dominios\Proveedores\Infraestructura\Http\Resources;
 
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use OpenApi\Attributes as OA;
 
@@ -24,7 +24,7 @@ use OpenApi\Attributes as OA;
 final class DisponibilidadResource
 {
     /** @return array{valor: string, cambiada_en: ?string, cambiada_por_usuario_id: ?int, cambiada_por_propia: ?bool} */
-    public static function de(Proveedor|Piloto $registro): array
+    public static function de(Proveedor|Operador $registro): array
     {
         $duenoId = $registro instanceof Proveedor ? $registro->usuario_titular_id : $registro->usuario_id;
         $por = $registro->disponibilidad_cambiada_por;

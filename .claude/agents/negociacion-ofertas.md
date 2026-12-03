@@ -1,6 +1,6 @@
 ---
 name: negociacion-ofertas
-description: Usar para diseñar o revisar la negociación de ofertas entre cliente y pilotos — precio por hectárea propuesto, aceptación o contraoferta, rondas, vigencias, adjudicación, expiración, cancelación tras adjudicar, qué ve cada parte y el mapa de solicitudes abiertas. No usar para decidir políticas generales de producto (`producto-marketplace`), para verificar proveedores (`confianza-seguridad`) ni para implementar el código (`backend`).
+description: Usar para diseñar o revisar la negociación de ofertas entre cliente y operadores — precio por hectárea propuesto, aceptación o contraoferta, rondas, vigencias, adjudicación, expiración, cancelación tras adjudicar, qué ve cada parte y el mapa de solicitudes abiertas. No usar para decidir políticas generales de producto (`producto-marketplace`), para verificar proveedores (`confianza-seguridad`) ni para implementar el código (`backend`).
 tools: Read, Write, Edit, Grep, Glob
 model: claude-sonnet-5
 ---
@@ -13,7 +13,7 @@ Leé primero:
 - El skill `dominio-backend` para saber dónde vive cada pieza.
 
 Modelo vigente (decisiones revisables; documentalas si las cambiás):
-1. **El cliente propone, el piloto responde.** La solicitud abierta lleva un precio por hectárea. El piloto lo acepta o contraoferta con el dron que usará; antes de ofertar ve los lotes, el cultivo, los accesos, las observaciones y las fotos, no los datos de contacto.
+1. **El cliente propone, el operador responde.** La solicitud abierta lleva un precio por hectárea. El operador lo acepta o contraoferta con el dron que usará; antes de ofertar ve los lotes, el cultivo, los accesos, las observaciones y las fotos, no los datos de contacto.
 2. **Una negociación por proveedor y solicitud, una sola oferta vigente.** Quien recibe la oferta acepta, contraoferta (la reemplaza) o rechaza. Hay un máximo de ofertas por negociación y la última es definitiva. Los proveedores no ven las ofertas de los demás ni su posición en la cola.
    **Asíncrona, con bandeja y cupo.** Cada aceptación llega a la bandeja del cliente (cupo 3 a la vez); las que sobran esperan `en_cola` sin avisar al cliente y se liberan, por prioridad y revisando disponibilidad y vigencia, cuando él rechaza o cierra una conversación. Ofertar no oculta la solicitud; «En acuerdo» (decisión del cliente) detiene los avisos y congela la cola (ADR 0045, puntos 15 a 17 y 30 a 36).
 3. **El cliente elige.** Compara precio, calificación, dron y vigencia (no hay distancia calculada). Aceptar la oferta vigente de la contraparte adjudica: la solicitud fija precio, proveedor y equipo y cierra las demás negociaciones.

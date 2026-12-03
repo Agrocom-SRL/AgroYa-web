@@ -79,7 +79,7 @@ class SecMenuSeeder extends Seeder
         'menu.operacion.items.tablero',
         // Páginas del panel eliminadas (también su código): las apps salen por Play
         // Store y App Store, así que no hay versiones ni lista de dispositivos; el
-        // auxiliar ya no existe; el equipo (piloto + dron) no se administra desde una
+        // auxiliar ya no existe; el equipo (operador + dron) no se administra desde una
         // pantalla.
         'menu.seguridad.items.dispositivos',
         'menu.seguridad.items.versiones_apk',
@@ -137,12 +137,12 @@ class SecMenuSeeder extends Seeder
         $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 4, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
         // Proveedores (ADR 0032): el directorio de proveedores y, debajo, quienes
-        // los operan (pilotos y drones). Documentos va al final: es la cola de
+        // los operan (operadores y drones). Documentos va al final: es la cola de
         // revisión que se abre desde la ficha o cuando llega algo. Aprobar,
         // suspender y eliminar rigen los botones de la ficha, no la visibilidad
-        // del ítem. El equipo de un piloto se ve en su ficha, no en un ítem propio.
+        // del ítem. El equipo de un operador se ve en su ficha, no en un ítem propio.
         $this->item($proveedores, 'proveedores', 'proveedores', 'local_shipping', 1, ruta: 'panel.proveedores.index', codigoPermiso: 'proveedores.proveedor.ver');
-        $this->item($proveedores, 'proveedores', 'pilotos', 'sports_esports', 2, ruta: 'panel.pilotos.index', codigoPermiso: 'proveedores.piloto.ver');
+        $this->item($proveedores, 'proveedores', 'operadores', 'sports_esports', 2, ruta: 'panel.operadores.index', codigoPermiso: 'proveedores.operador.ver');
         $this->item($proveedores, 'proveedores', 'drones_flota', 'airplanemode_active', 3, ruta: 'panel.drones-flota.index', codigoPermiso: 'flota.dron.ver');
         $this->item($proveedores, 'proveedores', 'documentos', 'folder_open', 4, ruta: 'panel.documentos.index', codigoPermiso: 'proveedores.documento.ver');
 

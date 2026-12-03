@@ -12,7 +12,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
  *
  * Orden de los pasos de un proveedor `pendiente` (el primero que no está cumplido): `subir_documentos`, `registrar_dron`,
  * `subir_fotos_dron` y `en_revision`. Los dos del dron solo los pide quien opera drones propios (independiente o tercero
- * titular); el piloto de una empresa y el proveedor propio no registran un dron suyo en el registro.
+ * titular); el operador de una empresa y el proveedor propio no registran un dron suyo en el registro.
  */
 enum SiguientePasoDelRegistro: string
 {

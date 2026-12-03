@@ -4,7 +4,7 @@ namespace App\Dominios\Flota\Dominio;
 
 /**
  * Vigencia de un equipo: un rango de fechas con inicio y fin opcional (`null`
- * = sin fin). Pura. Sirve para la regla «un piloto y un dron no pueden estar
+ * = sin fin). Pura. Sirve para la regla «un operador y un dron no pueden estar
  * en dos equipos vigentes a la vez» (especificación §4.4): dos vigencias se
  * solapan si comparten al menos un día.
  */

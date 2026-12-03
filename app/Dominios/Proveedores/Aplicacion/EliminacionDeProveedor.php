@@ -4,13 +4,13 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lo que Proveedores aporta a la eliminación de una cuenta de proveedor o piloto (ADR 0047, puntos 3 y 6): los pilotos
+ * Lo que Proveedores aporta a la eliminación de una cuenta de proveedor o operador (ADR 0047, puntos 3 y 6): los operadores
  * vinculados activos de la empresa de la que la cuenta es titular la impiden (hay que liberarlos); al ejecutarla se borran los
  * documentos (con sus archivos) y los datos personales de la ficha: razón social, documento fiscal, teléfono y licencia. La
  * ficha y su historial de estados se conservan porque los servicios y las calificaciones la referencian.
@@ -21,13 +21,13 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
 
     public function impedimentos(int $usuarioId): array
     {
-        $vinculados = Piloto::query()
+        $vinculados = Operador::query()
             ->whereIn('proveedor_id', $this->proveedores($usuarioId))
             ->where('usuario_id', '!=', $usuarioId)
             ->where('estado', 'aprobado')
             ->exists();
 
-        return $vinculados ? ['pilotos_vinculados'] : [];
+        return $vinculados ? ['operadores_vinculados'] : [];
     }
 
     public function alSolicitar(int $usuarioId): void {}
@@ -35,9 +35,9 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
     public function anonimizar(int $usuarioId): void
     {
         $proveedores = $this->proveedores($usuarioId);
-        $pilotos = Piloto::query()->where('usuario_id', $usuarioId)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $operadores = Operador::query()->where('usuario_id', $usuarioId)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $disco = (string) config('proveedores.disco_documentos', 'local');
-        foreach ([[TipoSujeto::Proveedor->value, $proveedores], [TipoSujeto::Piloto->value, $pilotos]] as [$tipo, $ids]) {
+        foreach ([[TipoSujeto::Proveedor->value, $proveedores], [TipoSujeto::Operador->value, $operadores]] as [$tipo, $ids]) {
             foreach (DB::table('prv_documentos')->where('sujeto_tipo', $tipo)->whereIn('sujeto_id', $ids)->get(['id', 'archivo_ref']) as $documento) {
                 $this->almacen->borrar($documento->archivo_ref, $disco);
                 DB::table('prv_documentos')->where('id', $documento->id)->delete();
@@ -50,7 +50,7 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
             'telefono' => null,
         ]);
 
-        DB::table('prv_pilotos')->whereIn('id', $pilotos)->update([
+        DB::table('prv_operadores')->whereIn('id', $operadores)->update([
             'licencia_numero' => '-',
             'categoria_habilitacion' => '-',
         ]);

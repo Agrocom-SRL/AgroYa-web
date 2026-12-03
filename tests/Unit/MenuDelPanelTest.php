@@ -44,7 +44,7 @@ function menuSembrado(string $raiz): array
 it('siembra los módulos con sus ítems en este orden', function () use ($raiz) {
     expect(menuSembrado($raiz))->toBe([
         'solicitudes' => ['metricas', 'solicitudes', 'calificaciones', 'cultivos'],
-        'proveedores' => ['proveedores', 'pilotos', 'drones_flota', 'documentos'],
+        'proveedores' => ['proveedores', 'operadores', 'drones_flota', 'documentos'],
         'atencion' => ['clientes', 'reclamos'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
         'sistema' => ['organizacion', 'avisos', 'configuracion'],
@@ -68,7 +68,7 @@ it('las etiquetas dicen lo que hay, sin adjetivos obvios ni repetir el módulo',
     // Dentro de Proveedores, «Cuentas» son las cuentas de proveedores; la descripción del módulo lo aclara.
     expect($lang['proveedores']['items']['proveedores'])->toBe('Cuentas')
         ->and($lang['proveedores']['descripcion'])->toContain('personas y empresas que ofrecen el servicio')
-        ->and($lang['solicitudes']['descripcion'])->toContain('calificaciones que reciben pilotos y clientes');
+        ->and($lang['solicitudes']['descripcion'])->toContain('calificaciones que reciben operadores y clientes');
 
     foreach (['solicitudes', 'proveedores', 'atencion', 'seguridad', 'sistema'] as $modulo) {
         foreach ($lang[$modulo]['items'] as $etiqueta) {

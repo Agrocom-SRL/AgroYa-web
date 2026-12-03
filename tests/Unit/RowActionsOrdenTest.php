@@ -145,7 +145,7 @@ test('la máquina de estados de una ficha no ofrece la baja como paso y el encab
 
     expect($maquina)->toContain('! in_array($hacia, [EstadoAprobacion::Pendiente, EstadoAprobacion::Baja], true)');
 
-    foreach (['Proveedores/Infraestructura/Http/Views/pages/proveedores/show', 'Proveedores/Infraestructura/Http/Views/pages/pilotos/show', 'Flota/Infraestructura/Http/Views/pages/drones/show'] as $ficha) {
+    foreach (['Proveedores/Infraestructura/Http/Views/pages/proveedores/show', 'Proveedores/Infraestructura/Http/Views/pages/operadores/show', 'Flota/Infraestructura/Http/Views/pages/drones/show'] as $ficha) {
         $contenido = (string) file_get_contents($raiz.'/'.$ficha.'.blade.php');
         $volver = strpos($contenido, 'boton-volver');
         $eliminar = strpos($contenido, '_boton-eliminar-aprobacion');

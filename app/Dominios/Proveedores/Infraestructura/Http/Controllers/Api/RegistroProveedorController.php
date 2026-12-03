@@ -30,9 +30,9 @@ final class RegistroProveedorController
     #[OA\Post(
         path: '/api/proveedores/registro',
         operationId: 'registrarProveedor',
-        description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es '
+        description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `operador` si es '
             .'independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El '
-            .'independiente es su propio piloto; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por '
+            .'independiente es su propio operador; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por '
             .'`POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la '
             .'declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de '
             .'`GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.',
@@ -49,7 +49,7 @@ final class RegistroProveedorController
                     new OA\Property(property: 'password', description: 'Mínimo 4 caracteres, sin otras reglas.', type: 'string', format: 'password'),
                     new OA\Property(property: 'telefono', description: 'Teléfono de la cuenta: un celular de Bolivia de 8 dígitos o un número con su código de país. Se guarda en E.164 y es único entre las cuentas de proveedor.', type: 'string', example: '+591 70012345'),
                     new OA\Property(property: 'razon_social', type: 'string', example: 'Mamani Agroservicios'),
-                    new OA\Property(property: 'nombres', description: 'Datos de la persona (piloto o titular); el administrador los revisa al aprobar.', type: 'string', example: 'Carlos'),
+                    new OA\Property(property: 'nombres', description: 'Datos de la persona (operador o titular); el administrador los revisa al aprobar.', type: 'string', example: 'Carlos'),
                     new OA\Property(property: 'apellidos', type: 'string', example: 'Mamani Quispe'),
                     new OA\Property(property: 'documento_tipo', description: 'Tipo del documento de la persona (por defecto `ci`).', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], example: 'ci', nullable: true),
                     new OA\Property(property: 'documento_numero', description: 'Número del documento. Es el nombre nuevo de `documento_identidad`: si llegan los dos, manda este. La persona es única por tipo y número normalizado (mayúsculas, sin espacios ni puntos).', type: 'string', example: '7845123 SC', nullable: true),

@@ -1,7 +1,7 @@
 {{--
     Organism: row-actions-aprobacion
     Las acciones de fila de un sujeto con la máquina de estados de aprobación
-    (proveedor, piloto, dron; ADR 0032): Ver, Aprobar, las transiciones que el estado
+    (proveedor, operador, dron; ADR 0032): Ver, Aprobar, las transiciones que el estado
     y el permiso admiten y, al final, Eliminar (dar de baja). Arma sus propios
     `<form>` y modales de confirmación (los mismos de la ficha, `_modales-aprobacion`)
     FUERA de `organisms/row-actions` y delega en él el orden y el formato.

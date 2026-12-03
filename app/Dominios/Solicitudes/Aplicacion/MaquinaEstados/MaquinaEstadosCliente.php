@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Única clase que crea y cambia el `estado` de un cliente (invariante 7 de CLAUDE.md): el
- * ciclo único de aprobación que comparten proveedores, pilotos y drones (ADR 0046, punto 11),
+ * ciclo único de aprobación que comparten proveedores, operadores y drones (ADR 0046, punto 11),
  * con su tabla de transiciones ({@see DecisionDeAprobacion}). `pendiente → aprobado ⇄
  * suspendido`, `pendiente → rechazado → pendiente` y cualquiera → `baja`. Un cliente nace
  * `pendiente`; el estado nunca llega de un formulario.

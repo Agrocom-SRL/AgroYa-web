@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Una de las dos partes rescinde un servicio adjudicado o en ejecución (`POST
  * /solicitudes/{id}/rescindir`, ADR 0052): el cliente dueño de la solicitud o la cuenta del
- * proveedor adjudicado (titular o piloto de su equipo, el mismo alcance que cancelar como proveedor).
+ * proveedor adjudicado (titular o operador de su equipo, el mismo alcance que cancelar como proveedor).
  * En una sola transacción con la fila bloqueada, la solicitud pasa a `cancelada` con
  * `rescindida_por`, `motivo_rescision` y `rescindida_en`, y se registra la penalización de quien
  * rescinde en su registro propio (única por solicitud y parte); nunca se escribe en las

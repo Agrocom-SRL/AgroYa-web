@@ -72,7 +72,7 @@ return [
         'titulo' => 'Términos y condiciones del servicio',
         'enlace_otro' => 'Política de privacidad',
         'introduccion' => [
-            ':producto es un servicio de :titular que conecta a quienes necesitan una fumigación con drones (clientes) con quienes prestan ese servicio (proveedores: pilotos propios, pilotos independientes y dueños de drones). Estos términos explican cómo funciona, qué puedes esperar de :titular y qué se espera de ti.',
+            ':producto es un servicio de :titular que conecta a quienes necesitan una fumigación con drones (clientes) con quienes prestan ese servicio (proveedores: operadores propios, operadores independientes y dueños de drones). Estos términos explican cómo funciona, qué puedes esperar de :titular y qué se espera de ti.',
             'Al crear una cuenta o usar las apps y el sitio de :producto aceptas estos términos y la política de privacidad. Si no estás de acuerdo, no uses el servicio.',
         ],
         'secciones' => [
@@ -80,7 +80,7 @@ return [
                 'titulo' => 'Qué es :producto y qué no es',
                 'parrafos' => [
                     ':producto es una plataforma de intermediación: un cliente publica una solicitud sobre su terreno con un precio por hectárea; los proveedores la ven, aceptan ese precio o proponen el suyo con su dron, y el cliente elige. :titular es el nexo entre las partes y el registro del estado y del resultado del servicio.',
-                    ':titular no fumiga ni presta el servicio operativo en el lote: lo prestan los proveedores, de forma independiente y bajo su propia responsabilidad. Algunos proveedores tienen un vínculo propio con :titular (pilotos propios); en la plataforma pasan por la misma verificación y se rigen por las mismas reglas que los demás, no tienen prioridad y el cliente decide libremente con quién trabaja.',
+                    ':titular no fumiga ni presta el servicio operativo en el lote: lo prestan los proveedores, de forma independiente y bajo su propia responsabilidad. Algunos proveedores tienen un vínculo propio con :titular (operadores propios); en la plataforma pasan por la misma verificación y se rigen por las mismas reglas que los demás, no tienen prioridad y el cliente decide libremente con quién trabaja.',
                     'Cómo se trabaja en el lote, cuándo se vuela y con qué condiciones lo acuerdan en persona el cliente y el proveedor. El servicio de fumigación es un acuerdo entre ellos; :titular no es parte de ese acuerdo.',
                 ],
             ],
@@ -95,13 +95,13 @@ return [
             [
                 'titulo' => 'Cuentas y verificación de identidad',
                 'parrafos' => [
-                    ':producto tiene dos apps, y cada una admite un solo tipo de cuenta: la app del cliente, para quien tiene el terreno, y la app del proveedor, para quien presta el servicio con un dron (pilotos independientes, dueños de drones y pilotos propios). Cada cuenta tiene su propio usuario, su propia contraseña, su propia verificación y su propia aprobación. Una cuenta no se convierte en la otra: quien es cliente y quiere ser proveedor se registra de nuevo en la app del proveedor.',
+                    ':producto tiene dos apps, y cada una admite un solo tipo de cuenta: la app del cliente, para quien tiene el terreno, y la app del proveedor, para quien presta el servicio con un dron (operadores independientes, dueños de drones y operadores propios). Cada cuenta tiene su propio usuario, su propia contraseña, su propia verificación y su propia aprobación. Una cuenta no se convierte en la otra: quien es cliente y quiere ser proveedor se registra de nuevo en la app del proveedor.',
                     'Una misma persona puede tener, como máximo, una cuenta de cliente y una de proveedor. Eres responsable de guardar tu contraseña y de lo que se haga con tu cuenta.',
                 ],
                 'items' => [
                     'Puedes registrarte y recorrer la app sin que te hayan aprobado. Para operar en el mercado, es decir, publicar solicitudes y aceptar ofertas como cliente, u ofertar como proveedor, tu cuenta debe estar aprobada por :titular.',
                     'Para aprobarte, :titular verifica tu identidad con una selfie tomada con la cámara de la app en ese momento y una foto de tu documento (cédula de identidad, licencia de conducir o pasaporte). Cada cuenta sube su propia selfie y su propio documento. Una persona del equipo de :titular compara la selfie con el documento; el sistema no hace reconocimiento facial automático.',
-                    'Si eres proveedor, además se revisan tu licencia o habilitación de piloto, los registros o matrículas del dron, los seguros vigentes y las fotos del equipo. Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. Si eres piloto, el registro pide tu fecha de nacimiento porque quien vuela debe ser mayor de edad.',
+                    'Si eres proveedor, además se revisan tu licencia o habilitación de operador, los registros o matrículas del dron, los seguros vigentes y las fotos del equipo. Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. Si eres operador, el registro pide tu fecha de nacimiento porque quien vuela debe ser mayor de edad.',
                     'Los datos y documentos que cargas deben ser verdaderos y estar vigentes. Una falsedad documental puede llevar a la suspensión o a la baja de la cuenta.',
                     'Una cuenta no puede ofertar sobre una solicitud publicada por ella misma ni por otra cuenta de la misma persona, y tampoco puede calificarse a sí misma.',
                 ],
@@ -135,10 +135,10 @@ return [
             [
                 'titulo' => 'Durante el servicio',
                 'items' => [
-                    'Después de adjudicar, el piloto marca el inicio, sube fotos de su avance, marca el progreso y cierra el servicio con las hectáreas ejecutadas. El cierre exige las fotos mínimas de avance.',
-                    'El cliente ve las fotos, el avance, la última ubicación de la app del piloto mientras el servicio está en ejecución (si el piloto la tiene activada) y los mensajes con el piloto adjudicado.',
-                    'Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el piloto y el cliente en el lote; :titular no los controla. El cliente declara los colindantes sensibles de su terreno (apiarios, cultivos orgánicos, viviendas, fuentes de agua) y el piloto los ve antes de ofertar.',
-                    'Si hay personas o animales en el lote, o se ve deriva del producto, el piloto detiene la aplicación y reporta una incidencia. Cualquier participante puede pedir ayuda con el botón de auxilio de la app, que avisa a soporte con la ubicación. El botón de auxilio no reemplaza a los servicios de emergencia: si hay peligro para la vida, llama primero a ellos.',
+                    'Después de adjudicar, el operador marca el inicio, sube fotos de su avance, marca el progreso y cierra el servicio con las hectáreas ejecutadas. El cierre exige las fotos mínimas de avance.',
+                    'El cliente ve las fotos, el avance, la última ubicación de la app del operador mientras el servicio está en ejecución (si el operador la tiene activada) y los mensajes con el operador adjudicado.',
+                    'Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el operador y el cliente en el lote; :titular no los controla. El cliente declara los colindantes sensibles de su terreno (apiarios, cultivos orgánicos, viviendas, fuentes de agua) y el operador los ve antes de ofertar.',
+                    'Si hay personas o animales en el lote, o se ve deriva del producto, el operador detiene la aplicación y reporta una incidencia. Cualquier participante puede pedir ayuda con el botón de auxilio de la app, que avisa a soporte con la ubicación. El botón de auxilio no reemplaza a los servicios de emergencia: si hay peligro para la vida, llama primero a ellos.',
                 ],
             ],
             [
@@ -156,8 +156,8 @@ return [
             [
                 'titulo' => 'Calificaciones',
                 'items' => [
-                    'El cliente califica al proveedor y al piloto durante los 7 días siguientes a que el servicio finaliza, con estrellas de 1 a 5, etiquetas de un catálogo cerrado y un comentario opcional.',
-                    'El proveedor califica al cliente con estrellas, etiquetas y un comentario opcional. El cliente ve cada calificación que recibe, con el nombre del piloto o del proveedor que la escribió, su comentario y su fecha, sin sus datos de contacto. El proveedor ve las calificaciones que recibe.',
+                    'El cliente califica al proveedor y al operador durante los 7 días siguientes a que el servicio finaliza, con estrellas de 1 a 5, etiquetas de un catálogo cerrado y un comentario opcional.',
+                    'El proveedor califica al cliente con estrellas, etiquetas y un comentario opcional. El cliente ve cada calificación que recibe, con el nombre del operador o del proveedor que la escribió, su comentario y su fecha, sin sus datos de contacto. El proveedor ve las calificaciones que recibe.',
                     'Una calificación no se edita. Un administrador puede ocultarla, con motivo y autor, si tiene insultos o datos personales, si responde a factores ajenos al proveedor, si es una represalia por un reclamo o si viene de una cuenta sin servicio real. Ocultar no borra el registro: la calificación deja de contar para el promedio. Cualquier persona puede reportar una calificación.',
                     'Ninguna calificación restringe una cuenta de forma automática.',
                 ],
@@ -184,7 +184,7 @@ return [
                 ],
                 'items' => [
                     'El cliente puede abrirlo desde que el servicio finaliza y hasta 72 horas después. El proveedor puede abrirlo por cobro pendiente, por acceso negado al lote o por una calificación abusiva.',
-                    'Al abrirlo indicas el motivo y el monto reclamado, y agregas tus pruebas. :titular conserva las fotos de avance con su fecha, los registros de avance y cierre, y los mensajes. La ubicación del piloto no se conserva.',
+                    'Al abrirlo indicas el motivo y el monto reclamado, y agregas tus pruebas. :titular conserva las fotos de avance con su fecha, los registros de avance y cierre, y los mensajes. La ubicación del operador no se conserva.',
                     'Soporte pide información a la otra parte, que responde en 48 horas. Un administrador resuelve a favor del cliente, a favor del proveedor, de forma parcial o sin lugar, y deja la decisión por escrito, con su autor y su motivo.',
                     'Cualquiera de las partes puede apelar una vez, dentro de los 7 días siguientes, con pruebas nuevas.',
                     'Si la resolución fija un monto ajustado, ese pasa a ser el precio final. Si hay un daño probado, se deriva al seguro del proveedor y :titular facilita el expediente.',
@@ -208,7 +208,7 @@ return [
                     'Estas reglas buscan que cada quien responda por lo que de verdad controla.',
                 ],
                 'items' => [
-                    'El proveedor responde por el servicio que presta: su licencia o habilitación de piloto, los registros del dron, los seguros, los permisos que la ley exija para volar y aplicar productos, el producto que usa, la forma en que opera y los daños que cause. Un daño probado se deriva a su seguro y :titular facilita el expediente.',
+                    'El proveedor responde por el servicio que presta: su licencia o habilitación de operador, los registros del dron, los seguros, los permisos que la ley exija para volar y aplicar productos, el producto que usa, la forma en que opera y los daños que cause. Un daño probado se deriva a su seguro y :titular facilita el expediente.',
                     'El cliente responde por la veracidad de los datos de su terreno (lotes, hectáreas, cultivo, accesos y colindantes sensibles), por tener derecho a que se trabaje en él y por pagar al proveedor el monto acordado.',
                     'Lo que se hace en el lote lo acuerdan y lo asumen el cliente y el proveedor. El pago se acuerda y se hace entre ellos, fuera de la app.',
                     ':titular responde por mantener la plataforma, por verificar a las cuentas con los medios descritos en estos términos, por registrar con fidelidad lo que las partes hacen en ella y por proteger tus datos como dice la política de privacidad.',
@@ -262,14 +262,14 @@ return [
             [
                 'titulo' => 'Qué datos recogemos',
                 'items' => [
-                    'Tu cuenta y tu persona: nombres, apellidos, tipo y número de documento (cédula de identidad, licencia de conducir o pasaporte), celular, usuario y correo electrónico, que sirve de respaldo para recuperar tu acceso. Si eres proveedor y piloto, también tu fecha de nacimiento. Tu contraseña se guarda solo como un hash irreversible (ver «Cómo protegemos tus datos»).',
+                    'Tu cuenta y tu persona: nombres, apellidos, tipo y número de documento (cédula de identidad, licencia de conducir o pasaporte), celular, usuario y correo electrónico, que sirve de respaldo para recuperar tu acceso. Si eres proveedor y operador, también tu fecha de nacimiento. Tu contraseña se guarda solo como un hash irreversible (ver «Cómo protegemos tus datos»).',
                     'Tu verificación: la selfie que tomas con la cámara de la app y la foto de tu documento. Es distinta de tu foto de perfil, que sí ven las otras partes.',
                     'Si eres una empresa (opcional): razón social, documento fiscal, nombre comercial, logo y personas de contacto de referencia, con su nombre, teléfono y cargo.',
-                    'Si eres proveedor: licencia o habilitación de piloto, registros o matrículas, seguros, certificados, y los datos y las fotos de tu dron. Opcionalmente, el nombre y el celular de las personas que forman tu equipo.',
+                    'Si eres proveedor: licencia o habilitación de operador, registros o matrículas, seguros, certificados, y los datos y las fotos de tu dron. Opcionalmente, el nombre y el celular de las personas que forman tu equipo.',
                     'Si eres cliente: tus terrenos con los lotes dibujados, las hectáreas, el cultivo, el departamento, la provincia, el municipio y la comunidad, los accesos, las observaciones, los colindantes sensibles, las fotos del terreno y la referencia de tu dirección.',
                     'Tu actividad en el mercado: solicitudes, ofertas y su historial, calificaciones y reclamos con sus pruebas, reportes y bloqueos, incidencias con sus fotos, y tus preferencias de aviso y filtros.',
                     'Durante el servicio: las fotos de avance (comprimidas a menos de 300 KB), el avance, las hectáreas ejecutadas y los mensajes de texto entre cliente y proveedor adjudicado.',
-                    'La ubicación del piloto, solo mientras el servicio está en ejecución, y la ubicación que se adjunta a una incidencia o a un aviso de auxilio (ver «Tu ubicación»).',
+                    'La ubicación del operador, solo mientras el servicio está en ejecución, y la ubicación que se adjunta a una incidencia o a un aviso de auxilio (ver «Tu ubicación»).',
                     'Datos técnicos: un identificador de tu dispositivo y un token para mantener tu sesión; la versión y fecha de los términos y la privacidad que aceptaste; la dirección IP y los registros del servidor que usamos para seguridad y para limitar intentos abusivos; y un registro de las acciones relevantes sobre cuentas y servicios (quién, cuándo y qué).',
                 ],
                 'parrafos' => [
@@ -283,7 +283,7 @@ return [
                 ],
                 'items' => [
                     'Crear tu cuenta, verificar que eres quien dices ser y evitar cuentas repetidas o fraudes. Por eso una misma persona tiene, como máximo, una cuenta de cliente y una de proveedor.',
-                    'Mostrar solicitudes a los pilotos habilitados, avisarles de las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes.',
+                    'Mostrar solicitudes a los operadores habilitados, avisarles de las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes.',
                     'Registrar el estado y el resultado de cada servicio: avance, fotos, mensajes, monto final, calificaciones.',
                     'Atender reclamos, reportes e incidencias, moderar calificaciones, mensajes y fotos, y decidir sobre suspensiones y bajas.',
                     'Avisarte de los vencimientos de tus documentos de proveedor, 30 y 7 días antes, y enviarte los códigos de seguridad que pides.',
@@ -295,12 +295,12 @@ return [
                 'titulo' => 'Quién ve tus datos y cuándo',
                 'parrafos' => [
                     'Dentro de :titular, tus datos los ve solo el equipo autorizado, y cada persona del equipo solo accede a lo que su función necesita. Las otras partes del servicio ven únicamente lo que sigue.',
-                    'Antes de ofertar, el piloto ve los lotes dibujados, el departamento, la provincia, el municipio y la comunidad, las hectáreas, el cultivo, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ve quién es el cliente.',
+                    'Antes de ofertar, el operador ve los lotes dibujados, el departamento, la provincia, el municipio y la comunidad, las hectáreas, el cultivo, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ve quién es el cliente.',
                 ],
                 'items' => [
                     'Los datos de contacto del cliente (nombre, teléfono, documento y dirección; en una empresa, la persona de contacto y la razón social) se entregan solo al proveedor adjudicado, y solo después de adjudicar. Un proveedor nunca ve datos de clientes que no le fueron adjudicados.',
-                    'El teléfono y el documento del piloto los ve el cliente solo después de adjudicar. Antes, en cada oferta el cliente ve el nombre y la foto del piloto, la calificación, los servicios y la tasa de cancelación del proveedor, los datos y las fotos aprobadas del dron, y que el proveedor está verificado. Después de adjudicar ve también a las personas del equipo.',
-                    'Un proveedor nunca ve las ofertas de otros proveedores. Los demás pilotos no ven las fotos, el avance, los mensajes ni la ubicación de un servicio que no es suyo.',
+                    'El teléfono y el documento del operador los ve el cliente solo después de adjudicar. Antes, en cada oferta el cliente ve el nombre y la foto del operador, la calificación, los servicios y la tasa de cancelación del proveedor, los datos y las fotos aprobadas del dron, y que el proveedor está verificado. Después de adjudicar ve también a las personas del equipo.',
+                    'Un proveedor nunca ve las ofertas de otros proveedores. Los demás operadores no ven las fotos, el avance, los mensajes ni la ubicación de un servicio que no es suyo.',
                     'Los mensajes los ven solo el cliente y el proveedor adjudicado. Soporte puede leer una conversación únicamente si hay un reclamo abierto, o solo la parte reportada si alguien reporta un mensaje, una conversación o una foto; cada lectura queda registrada.',
                     'Tu selfie y tus documentos los ven solo los administradores y el soporte de :titular que revisan tu cuenta, con un permiso específico, y cada acceso queda registrado. Las otras partes ven únicamente la insignia «Verificado», sin los documentos.',
                     'La calificación que el cliente escribe la ve el proveedor, y la que el proveedor escribe sobre el cliente la ve el cliente, con el nombre visible de quien la escribió y sin sus datos de contacto. Las que oculta la moderación no las ve ninguna de las partes.',
@@ -325,10 +325,10 @@ return [
                 'titulo' => 'Tu ubicación',
                 'items' => [
                     'La app te pide permiso de ubicación solo cuando una función la necesita, y antes te explica para qué. Puedes negar o retirar el permiso en los ajustes de tu teléfono; la app sigue funcionando.',
-                    'La app del piloto comparte su última posición con el cliente únicamente mientras el servicio está en ejecución y la app está abierta. El piloto puede desactivarla; entonces el cliente ve «sin ubicación reciente».',
+                    'La app del operador comparte su última posición con el cliente únicamente mientras el servicio está en ejecución y la app está abierta. El operador puede desactivarla; entonces el cliente ve «sin ubicación reciente».',
                     'El servidor guarda solo la última posición, no la ruta, y la elimina cuando el servicio finaliza o se cancela. El cliente no ve ruta, velocidad ni tiempo estimado.',
-                    'Si pulsas el botón de auxilio o reportas una incidencia, la ubicación que acompaña ese aviso se guarda para que soporte te ayude y atienda el caso. Es solo si tú lo haces, nunca de forma automática ni en segundo plano. La ve soporte, no la otra parte, y se elimina :emergencia_dias días después de cerrar la incidencia. En la app del piloto es la posición del dispositivo en ese momento; en la del cliente, la ubicación del terreno del servicio.',
-                    'La ubicación nunca se escribe en historiales, registros técnicos, reportes de error ni analíticas. El mapa de solicitudes no recibe la posición del piloto.',
+                    'Si pulsas el botón de auxilio o reportas una incidencia, la ubicación que acompaña ese aviso se guarda para que soporte te ayude y atienda el caso. Es solo si tú lo haces, nunca de forma automática ni en segundo plano. La ve soporte, no la otra parte, y se elimina :emergencia_dias días después de cerrar la incidencia. En la app del operador es la posición del dispositivo en ese momento; en la del cliente, la ubicación del terreno del servicio.',
+                    'La ubicación nunca se escribe en historiales, registros técnicos, reportes de error ni analíticas. El mapa de solicitudes no recibe la posición del operador.',
                 ],
             ],
             [
@@ -345,7 +345,7 @@ return [
                     'Los datos se conservan mientras tu cuenta esté activa. Cuando la eliminas, los datos personales se borran o se anonimizan, salvo lo que se detalla aquí, que se conserva por el plazo indicado y no se usa para otro fin.',
                 ],
                 'items' => [
-                    'La ubicación del piloto no se conserva: se elimina al finalizar o cancelar el servicio. La ubicación de un aviso de auxilio o una incidencia se elimina :emergencia_dias días después de cerrarla.',
+                    'La ubicación del operador no se conserva: se elimina al finalizar o cancelar el servicio. La ubicación de un aviso de auxilio o una incidencia se elimina :emergencia_dias días después de cerrarla.',
                     'La selfie y el documento de verificación de una cuenta eliminada se conservan aislados, para defendernos de un reclamo y prevenir fraude, :dias_sin_antecedentes días si no tuviste antecedentes y :meses meses si los tuviste (una suspensión, un rechazo por fraude o falsedad documental, una incidencia grave o un reclamo resuelto con tu responsabilidad, o una baja administrativa); luego se destruyen. Las que se rechazan o se reemplazan se destruyen a los :dias_sin_antecedentes días.',
                     'Después queda solo un registro mínimo antifraude: un código derivado de tu documento con una clave del servidor, el motivo y la fecha, sin imágenes ni nombre. Dura 12 meses si no tuviste antecedentes y 36 si los tuviste.',
                     'Los mensajes y las fotos de un servicio se conservan hasta :servicio_meses meses después de que cierra el plazo de reclamo y de calificación, y luego se eliminan. El precio acordado, el avance, las hectáreas y las calificaciones quedan como registro del resultado del servicio, sin tus datos identificables cuando eliminas tu cuenta.',
@@ -362,7 +362,7 @@ return [
                     'En la app: Perfil, Privacidad y datos, «Eliminar mi cuenta». Lo confirmas con tu contraseña o con un código que te enviamos por WhatsApp, SMS o correo. Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de proveedor.',
                     'Si no puedes entrar a la app, escríbenos por los medios de contacto de esta página; un administrador verifica tu identidad y registra la solicitud.',
                     'Al pedirla se cierran tus sesiones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Tienes :gracia días para arrepentirte: entras a la app y eliges «Conservar mi cuenta». Pasado ese tiempo la eliminación se ejecuta, te avisamos por correo y se completa como máximo a los :plazo días de tu pedido.',
-                    'No puedes eliminar tu cuenta mientras tengas un servicio adjudicado o en ejecución, un reclamo abierto, una incidencia grave abierta o pilotos vinculados a tu empresa; la app te explica el motivo y la salida. Las cuentas que todavía no fueron aprobadas se eliminan sin condiciones.',
+                    'No puedes eliminar tu cuenta mientras tengas un servicio adjudicado o en ejecución, un reclamo abierto, una incidencia grave abierta o operadores vinculados a tu empresa; la app te explica el motivo y la salida. Las cuentas que todavía no fueron aprobadas se eliminan sin condiciones.',
                     'Se borran o se anonimizan tu nombre, usuario, teléfono, correo, contraseña, fotos, tokens y avisos, los datos de empresa y del dron, los documentos del proveedor, los terrenos sin servicio vigente y el texto de los mensajes que escribiste. Los servicios, ofertas y calificaciones se conservan sin datos identificables y aparecen como «Cuenta eliminada». Lo que se conserva y por cuánto tiempo está en la sección anterior.',
                     'Si después vuelves, te registras de nuevo y empiezas de cero: no se recuperan la reputación ni los servicios anteriores.',
                 ],

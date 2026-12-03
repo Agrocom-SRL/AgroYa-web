@@ -1,15 +1,15 @@
 # Agrocom — Marketplace de fumigación con drones
 
-**Agrocom SRL** conecta a quien necesita fumigar un cultivo con quien sabe y puede hacerlo. Un cliente publica el servicio sobre su propiedad con un precio por hectárea; los pilotos lo ven en un mapa y aceptan el precio o contraofertan; el cliente elige y, al terminar, califica. El precio nace de la negociación entre las partes. Los drones cumplen el papel del vehículo. Agrocom capta a los clientes, es el nexo entre las partes y el registro del estado y del resultado, y además es proveedor con su propia flota y sus propios pilotos.
+**Agrocom SRL** conecta a quien necesita fumigar un cultivo con quien sabe y puede hacerlo. Un cliente publica el servicio sobre su propiedad con un precio por hectárea; los operadores lo ven en un mapa y aceptan el precio o contraofertan; el cliente elige y, al terminar, califica. El precio nace de la negociación entre las partes. Los drones cumplen el papel del vehículo. Agrocom capta a los clientes, es el nexo entre las partes y el registro del estado y del resultado, y además es proveedor con su propia flota y sus propios operadores.
 
 Este repositorio es el backend (API REST) y el panel web de administración. Las apps móviles viven en el repo hermano [`agrocom-field`](https://github.com/agrocom-developer/agrocom-field).
 
 ## Cómo funciona
 
 1. El cliente marca su propiedad y sus lotes en el mapa y publica una **solicitud** con las hectáreas, los datos previos y un **precio por hectárea**.
-2. Los pilotos ven las solicitudes abiertas en un **mapa** (sin zonas: cada solicitud lleva su departamento y su provincia), revisan el estado de la propiedad y **aceptan el precio o contraofertan**.
+2. Los operadores ven las solicitudes abiertas en un **mapa** (sin zonas: cada solicitud lleva su departamento y su provincia), revisan el estado de la propiedad y **aceptan el precio o contraofertan**.
 3. El cliente compara las ofertas (precio, calificación, dron, distancia), negocia ronda por ronda y **elige una**: la solicitud queda adjudicada y se abren el contacto y el chat.
-4. El piloto marca el inicio, **sube fotos y marca su avance**, sin conexión si hace falta, y al final cierra con las hectáreas ejecutadas. El cliente ve las fotos, el chat y la última ubicación del piloto.
+4. El operador marca el inicio, **sube fotos y marca su avance**, sin conexión si hace falta, y al final cierra con las hectáreas ejecutadas. El cliente ve las fotos, el chat y la última ubicación del operador.
 5. El sistema muestra el **precio final** (hectáreas ejecutadas por precio acordado). Después el cliente califica al proveedor y el proveedor califica al cliente de forma privada; cualquiera puede abrir un reclamo.
 
 La app no cobra: el pago se hace fuera de ella.
@@ -19,7 +19,7 @@ La app no cobra: el pago se hace fuera de ella.
 | Quién | Dónde | Para qué |
 |---|---|---|
 | **Cliente** | App móvil `cliente` (online) | Propiedad, solicitudes, comparar y elegir ofertas, seguimiento, chat y calificación |
-| **Piloto** | App móvil `piloto` (offline en el lote) | Mapa de solicitudes, ofertas, avance, fotos y chat |
+| **Operador** | App móvil `operador` (offline en el lote) | Mapa de solicitudes, ofertas, avance, fotos y chat |
 | **Proveedor** | Web y app | Flota, equipo, documentos y reputación |
 | **Administrador y soporte** | Panel web | Aprobaciones, moderación, reclamos, parámetros y métricas |
 

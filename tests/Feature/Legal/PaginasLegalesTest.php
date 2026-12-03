@@ -66,7 +66,7 @@ it('trae la versión 2026-3 vigente desde el 30 de noviembre de 2026', function 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
     $this->get($ruta)
         ->assertOk()
-        ->assertSee('DronAgro')
+        ->assertSee('AgroYa')
         ->assertSee('Ciudad Comercio, pasillo J, oficina 229')
         ->assertDontSee(':producto')
         ->assertDontSee(':titular')
@@ -99,7 +99,7 @@ it('omite sin marcas los datos de contacto que no están configurados', function
 it('muestra los datos de contacto cuando están configurados', function (string $documento, string $ruta) {
     config([
         'legal.contacto' => ['correo' => 'soporte@ejemplo.test', 'telefono' => '+591 70000000', 'whatsapp' => null],
-        'legal.redes' => ['facebook' => 'dronagro.bo', 'instagram' => null, 'tiktok' => null, 'youtube' => null],
+        'legal.redes' => ['facebook' => 'agroya.bo', 'instagram' => null, 'tiktok' => null, 'youtube' => null],
         'legal.empresa' => ['razon_social' => 'Agrocom Ejemplo S.R.L.', 'nit' => '123456', 'representante' => null, 'jurisdiccion' => 'Santa Cruz de la Sierra'],
     ]);
 
@@ -109,14 +109,14 @@ it('muestra los datos de contacto cuando están configurados', function (string 
         ->assertSee('+591 70000000')
         ->assertSee('Agrocom Ejemplo S.R.L.')
         ->assertSee('123456')
-        ->assertSee('Facebook (dronagro.bo)')
+        ->assertSee('Facebook (agroya.bo)')
         ->assertDontSee('WhatsApp:');
 })->with('documentos legales');
 
 it('los términos dicen que el uso es sin costo por ahora y que los precios se avisarán', function () {
     $this->get('/terminos')
         ->assertOk()
-        ->assertSee('Por ahora, usar DronAgro no tiene costo')
+        ->assertSee('Por ahora, usar AgroYa no tiene costo')
         ->assertSee('con anticipación');
 });
 

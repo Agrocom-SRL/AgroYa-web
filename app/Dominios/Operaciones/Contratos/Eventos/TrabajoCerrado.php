@@ -7,7 +7,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 /**
  * Evento de dominio (ADR 0003, regla 2; tarea 141, ADR 0025), mismo molde que
  * {@see SesionValidada}: se anuncia que un trabajo
- * pasó de `abierto` a `cerrado` — el piloto lo cerró en campo (el «trabajo
+ * pasó de `abierto` a `cerrado` — el operador lo cerró en campo (el «trabajo
  * realizado» del pedido del dueño). DTO de primitivos.
  *
  * Lo dispara `Aplicacion/MaquinaEstados/MaquinaEstadosTrabajo::cerrar()`

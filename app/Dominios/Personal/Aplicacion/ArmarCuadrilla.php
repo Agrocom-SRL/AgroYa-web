@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Alta de una cuadrilla completa en un solo paso (pedido del dueño,
- * 19/9/2026): un piloto, un ayudante (con posible segundo) y su dron —
+ * 19/9/2026): un operador, un ayudante (con posible segundo) y su dron —
  * obligatorios— y, opcionalmente, baterías. Reutiliza
  * los casos de uso ya existentes ({@see CrearEquipoTrabajo},
  * {@see AsignarIntegranteEquipo}, {@see AsignarRecursoEquipo}) — ninguna
@@ -47,7 +47,7 @@ final class ArmarCuadrilla
         int $baseId,
         string $desde,
         ?string $hasta,
-        int $pilotoId,
+        int $operadorId,
         int $ayudanteId,
         ?int $ayudante2Id,
         int $dronId,
@@ -55,7 +55,7 @@ final class ArmarCuadrilla
     ): ResultadoArmarCuadrilla {
         return DB::transaction(function () use (
             $codigo, $nombre, $baseId, $desde, $hasta,
-            $pilotoId, $ayudanteId, $ayudante2Id,
+            $operadorId, $ayudanteId, $ayudante2Id,
             $dronId, $bateriaIds,
         ): ResultadoArmarCuadrilla {
             $equipo = $this->crearEquipoTrabajo->ejecutar($codigo, $nombre, $baseId, $desde, $hasta);
@@ -65,7 +65,7 @@ final class ArmarCuadrilla
                 $equiposEnAviso = [...$equiposEnAviso, ...$resultado->equiposEnAviso];
             };
 
-            $acumular($this->asignarIntegranteEquipo->ejecutar($equipo, $pilotoId, RolEquipo::Piloto, $desde, null));
+            $acumular($this->asignarIntegranteEquipo->ejecutar($equipo, $operadorId, RolEquipo::Operador, $desde, null));
             $acumular($this->asignarIntegranteEquipo->ejecutar($equipo, $ayudanteId, RolEquipo::Auxiliar, $desde, null));
 
             if ($ayudante2Id !== null) {

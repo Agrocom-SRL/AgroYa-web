@@ -10,7 +10,7 @@ use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 
 /**
  * Quién es quién en una solicitud adjudicada (invariante 5 de CLAUDE.md): el cliente
- * de la solicitud, o la cuenta del proveedor adjudicado (titular o piloto). Cualquier otra cuenta recibe 404: no se revela
+ * de la solicitud, o la cuenta del proveedor adjudicado (titular o operador). Cualquier otra cuenta recibe 404: no se revela
  * que la solicitud existe.
  */
 final class Participantes
@@ -49,11 +49,11 @@ final class Participantes
     }
 
     /**
-     * La solicitud, si la cuenta es del equipo adjudicado (titular o piloto del equipo).
+     * La solicitud, si la cuenta es del equipo adjudicado (titular o operador del equipo).
      *
      * @throws NegociacionInvalida `solicitud_ajena` (404), `equipo_ajeno` (403)
      */
-    public function delEquipo(int $usuarioId, int $solicitudId, bool $soloPiloto, bool $bloquear = false): DatosSolicitudNegociable
+    public function delEquipo(int $usuarioId, int $solicitudId, bool $soloOperador, bool $bloquear = false): DatosSolicitudNegociable
     {
         $solicitud = $this->solicitudes->datos($solicitudId, $bloquear) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
 
@@ -66,7 +66,7 @@ final class Participantes
             return $solicitud;
         }
 
-        if (! $soloPiloto) {
+        if (! $soloOperador) {
             if ($solicitud->equipoId !== null && in_array($solicitud->equipoId, $this->equipos->equiposDeCuenta($usuarioId), true)) {
                 return $solicitud;
             }

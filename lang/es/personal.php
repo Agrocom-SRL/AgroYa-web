@@ -12,7 +12,7 @@ return [
     // Clasificación operativa de una persona (RolOperativoPersona, espec
     // §4.2) — compartido por el listado y el formulario de personas.
     'roles' => [
-        'piloto' => 'Piloto',
+        'operador' => 'Operador',
         'auxiliar' => 'Ayudante',
         'jefe_campo' => 'Jefe de campo',
         'encargado_operaciones' => 'Encargado de operaciones',
@@ -29,7 +29,7 @@ return [
     // Tarea 72 (HU-49, ADR 0015 punto 3), pasada a «cuadrilla» y ampliada con
     // alta de una sola vez, máquina de estados y accesorios por la tarea
     // "cuadrillas-estadias" (pedido del dueño, 19/9/2026): la cuadrilla es el
-    // piloto, su ayudante (con posible segundo) y su equipamiento (dron,
+    // operador, su ayudante (con posible segundo) y su equipamiento (dron,
     // baterías, accesorios). Sin campaña (la cuadrilla
     // es de Agrocom, trabaja para varias a la vez) — la vigencia es la de la
     // cuadrilla y la de cada integrante/recurso, no un período de campaña.
@@ -61,7 +61,7 @@ return [
         'error_recurso_desde_requerida' => 'Elige la fecha desde la que se asigna el recurso.',
         'error_vigencia_hasta_requerida' => 'Elige la fecha en que termina la vigencia.',
         // Alta de una sola vez (ArmarCuadrilla, "cuadrillas-estadias").
-        'error_piloto_requerido' => 'Elige el piloto de la cuadrilla.',
+        'error_operador_requerido' => 'Elige el operador de la cuadrilla.',
         'error_ayudante_requerido' => 'Elige el ayudante de la cuadrilla.',
         'error_persona_repetida' => 'La misma persona no puede ocupar dos puestos de la cuadrilla.',
         'error_dron_requerido' => 'Elige el dron de la cuadrilla.',
@@ -86,13 +86,13 @@ return [
         'filtro_vacio_titulo' => 'Sin resultados',
         'filtro_vacio_detalle' => 'Ninguna cuadrilla coincide con esta búsqueda. Prueba con otro término o quita los filtros.',
         'vacio_titulo' => 'Todavía no hay cuadrillas',
-        'vacio_detalle' => 'Una cuadrilla se arma con su piloto, su ayudante y su equipamiento (dron, baterías) desde un único formulario de alta.',
+        'vacio_detalle' => 'Una cuadrilla se arma con su operador, su ayudante y su equipamiento (dron, baterías) desde un único formulario de alta.',
         'col_codigo' => 'Código',
         'col_nombre' => 'Nombre',
         'col_integrantes' => 'Integrantes',
         'col_dron' => 'Dron',
         'sin_integrantes' => 'Sin integrantes',
-        'sin_piloto' => 'Sin piloto',
+        'sin_operador' => 'Sin operador',
         'sin_dron' => 'Sin dron',
         'confirmar_eliminar_titulo' => 'Eliminar cuadrilla',
         'col_base' => 'Base',
@@ -148,9 +148,9 @@ return [
         'campo_nombre_ayuda' => 'Opcional. Un nombre para reconocerla más fácil.',
         'campo_base_ayuda' => 'La base de la que sale la cuadrilla.',
         'campo_desde_ayuda' => 'Desde cuándo trabaja esta formación. Sus integrantes y su equipamiento nacen con esta misma fecha.',
-        'campo_piloto' => 'Piloto',
-        'campo_piloto_placeholder' => 'Elige al piloto…',
-        'campo_piloto_ayuda' => 'Quien vuela el dron. Solo figura el personal con puesto de piloto.',
+        'campo_operador' => 'Operador',
+        'campo_operador_placeholder' => 'Elige al operador…',
+        'campo_operador_ayuda' => 'Quien vuela el dron. Solo figura el personal con puesto de operador.',
         'campo_ayudante' => 'Ayudante',
         'campo_ayudante_placeholder' => 'Elige al ayudante…',
         'campo_ayudante_ayuda' => 'Quien prepara el tanque y rota las baterías.',
@@ -181,7 +181,7 @@ return [
         'detalle_accesorios_vacio_titulo' => 'Sin accesorios',
         'detalle_agregar_integrante' => 'Agregar integrante',
         'detalle_agregar_integrante_mensaje' => 'Elige a la persona y el puesto que ocupa en la cuadrilla.',
-        'detalle_integrantes_vacio_detalle' => 'Agrega al piloto y a su ayudante para que la cuadrilla pueda recibir trabajos.',
+        'detalle_integrantes_vacio_detalle' => 'Agrega al operador y a su ayudante para que la cuadrilla pueda recibir trabajos.',
         'detalle_integrantes_paginacion' => 'Paginación de integrantes',
         'ficha_campo_rol_placeholder' => 'Elige el puesto…',
         'detalle_finalizar_integrante_titulo' => 'Finalizar integrante',

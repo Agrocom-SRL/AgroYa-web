@@ -2,8 +2,8 @@
     Partial: formulario de usuario, compartido por create.blade.php y edit.blade.php
     (HU-45, tarea 39). Arquetipo Formulario, §6.3 de docs/diseno/guia_pantalla_panel.md.
 
-    Solo cuentas de panel (ADR 0046): datos de la cuenta y un solo rol, administrador u
-    operador. El alta termina en la ficha (`show`); desde la edición, Volver y Cancelar
+    Solo cuentas de panel (ADR 0046): datos de la cuenta y un solo rol, administrador o
+    un rol creado en /panel/roles. El alta termina en la ficha (`show`); desde la edición, Volver y Cancelar
     regresan a la ficha de la cuenta.
 
     Espera:

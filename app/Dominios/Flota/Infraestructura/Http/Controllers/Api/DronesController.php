@@ -42,7 +42,7 @@ final class DronesController
         path: '/api/proveedores/drones',
         operationId: 'listarDrones',
         description: 'Drones que el proveedor del que la cuenta es titular opera, con su estado de aprobación y sus ciclos de batería. '
-            .'El piloto de un proveedor recibe, en solo lectura, los drones de sus equipos vigentes.',
+            .'El operador de un proveedor recibe, en solo lectura, los drones de sus equipos vigentes.',
         summary: 'Drones de mi proveedor',
         security: [['tokenDispositivo' => []]],
         tags: ['Flota'],
@@ -194,7 +194,7 @@ final class DronesController
         abort_unless($this->identidad->tienePermiso($request, self::PERMISO), 403, __('aprobacion.errores.sin_permiso'));
     }
 
-    /** Solo lectura para el piloto: los drones de los equipos vigentes en los que la cuenta es piloto. */
+    /** Solo lectura para el operador: los drones de los equipos vigentes en los que la cuenta es operador. */
     private function deMisEquipos(Request $request): JsonResponse
     {
         abort_unless($this->identidad->tienePermiso($request, 'proveedores.cuenta.ver'), 403, __('aprobacion.errores.sin_permiso'));

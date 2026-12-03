@@ -132,10 +132,10 @@ it('sin contraseña ni código no acepta nada, y con una contraseña incorrecta 
 
 it('algo que la impide responde 409 con los motivos y no cambia nada', function () {
     $token = entrarParaEliminar();
-    ParticipanteDePrueba::$impedimentos = ['servicio_en_curso', 'pilotos_vinculados'];
+    ParticipanteDePrueba::$impedimentos = ['servicio_en_curso', 'operadores_vinculados'];
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])
-        ->assertStatus(409)->assertJsonPath('codigo', 'eliminacion_bloqueada')->assertJsonPath('motivos', ['servicio_en_curso', 'pilotos_vinculados']);
+        ->assertStatus(409)->assertJsonPath('codigo', 'eliminacion_bloqueada')->assertJsonPath('motivos', ['servicio_en_curso', 'operadores_vinculados']);
 
     expect(DB::table('sec_eliminaciones')->count())->toBe(0);
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();

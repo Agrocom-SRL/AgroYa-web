@@ -15,8 +15,8 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * Alta a mano en el panel (clientes, proveedores, pilotos y drones): reutiliza los casos de uso del
- * registro de la app, deja al proveedor, piloto y dron `pendientes`, guarda a quien los cargó y esa
+ * Alta a mano en el panel (clientes, proveedores, operadores y drones): reutiliza los casos de uso del
+ * registro de la app, deja al proveedor, operador y dron `pendientes`, guarda a quien los cargó y esa
  * persona no puede aprobarlos. Contra el ESQUEMA REAL (SQLite en memoria); la autorización del
  * panel se reemplaza por una que concede los permisos de la prueba.
  */
@@ -63,10 +63,10 @@ beforeEach(function () {
         'retira_zonas',
     ]);
 
-    foreach (['flo_drones', 'prv_pilotos', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_user_role', 'sec_user', 'sec_role'] as $tabla) {
+    foreach (['flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_user_role', 'sec_user', 'sec_role'] as $tabla) {
         DB::table($tabla)->delete();
     }
-    foreach (['cliente', 'proveedor', 'piloto'] as $rol) {
+    foreach (['cliente', 'proveedor', 'operador'] as $rol) {
         DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 
@@ -95,7 +95,7 @@ beforeEach(function () {
         }
     });
 
-    permisosDeLaPrueba(['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.piloto.crear', 'flota.dron.crear']);
+    permisosDeLaPrueba(['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear', 'flota.dron.crear']);
 
     $this->withoutMiddleware();
     $this->actingAs((new SecUser)->forceFill(['id' => ADMIN_OFICINA, 'name' => 'Oficina']), 'interno');
@@ -161,22 +161,22 @@ test('sin el permiso de crear, el alta a mano responde 403', function () {
 
     $this->post('/panel/clientes', clienteDelPanel())->assertForbidden();
     $this->post('/panel/proveedores', proveedorDelPanel())->assertForbidden();
-    $this->post('/panel/pilotos', [])->assertForbidden();
+    $this->post('/panel/operadores', [])->assertForbidden();
     $this->post('/panel/drones-flota', [])->assertForbidden();
 
     expect(DB::table('sol_clientes')->count())->toBe(0);
 });
 
-test('un proveedor independiente queda pendiente con su piloto, igual que desde la app, y quien lo cargó no lo aprueba', function () {
+test('un proveedor independiente queda pendiente con su operador, igual que desde la app, y quien lo cargó no lo aprueba', function () {
     $this->post('/panel/proveedores', proveedorDelPanel())->assertRedirect();
 
     $proveedor = DB::table('prv_proveedores')->first();
-    $piloto = DB::table('prv_pilotos')->first();
+    $operador = DB::table('prv_operadores')->first();
 
     expect($proveedor->estado)->toBe('pendiente')
         ->and((int) $proveedor->created_by)->toBe(ADMIN_OFICINA)
-        ->and($piloto->estado)->toBe('pendiente')
-        ->and((int) $piloto->created_by)->toBe(ADMIN_OFICINA)
+        ->and($operador->estado)->toBe('pendiente')
+        ->and((int) $operador->created_by)->toBe(ADMIN_OFICINA)
         ->and(DB::table('sec_user_role')->count())->toBe(2);
 
     expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, ADMIN_OFICINA))
@@ -200,21 +200,21 @@ test('un proveedor independiente se registra sin licencia', function () {
     $this->post('/panel/proveedores', proveedorDelPanel())->assertRedirect();
 
     expect(DB::table('prv_proveedores')->count())->toBe(1)
-        ->and(DB::table('prv_pilotos')->whereNotNull('licencia_numero')->count())->toBe(0);
+        ->and(DB::table('prv_operadores')->whereNotNull('licencia_numero')->count())->toBe(0);
 });
 
-test('el piloto se suma a un proveedor tercero y no a un independiente', function () {
+test('el operador se suma a un proveedor tercero y no a un independiente', function () {
     $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
     $this->post('/panel/proveedores', proveedorDelPanel(['username' => 'indep', 'documento_fiscal' => '9900']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');
 
-    $piloto = ['nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
+    $operador = ['nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
 
-    $this->postJson('/panel/pilotos', [...$piloto, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
-    $this->post('/panel/pilotos', [...$piloto, 'proveedor_id' => $tercero])->assertRedirect();
+    $this->postJson('/panel/operadores', [...$operador, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
+    $this->post('/panel/operadores', [...$operador, 'proveedor_id' => $tercero])->assertRedirect();
 
-    $registrado = DB::table('prv_pilotos')->where('proveedor_id', $tercero)->first();
+    $registrado = DB::table('prv_operadores')->where('proveedor_id', $tercero)->first();
     expect($registrado->estado)->toBe('pendiente')->and((int) $registrado->created_by)->toBe(ADMIN_OFICINA);
 });
 

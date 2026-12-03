@@ -65,7 +65,7 @@ Hay tres representaciones de la misma cosa que conviene unificar. No se eliminar
 |---|---|---|
 | Dron: `ope_drones`, `man_drones` (ficha), `flo_drones` (con `ope_dron_id`) | `Operaciones`, `Mantenimiento`, `Flota` | Una sola tabla `flo_drones`; el sync referencia `flo_drones.id` y los ciclos de batería viven en `flo_baterias` |
 | Equipo: `per_equipos_trabajo` (y sus integrantes, recursos y accesorios) frente a `flo_equipos` | `Personal`, `Flota` | `ope_trabajos.equipo_trabajo_id` pasa a `flo_equipos.id`; retirar `per_equipo_*` |
-| Persona: `per_personas` frente a `prv_pilotos` y `prv_auxiliares` | `Personal`, `Proveedores` | Un único origen de la persona de campo; el catálogo de sync deja de leer `per_personas` |
+| Persona: `per_personas` frente a `prv_operadores` y `prv_auxiliares` | `Personal`, `Proveedores` | Un único origen de la persona de campo; el catálogo de sync deja de leer `per_personas` |
 
 Código sin entrada que se conservó a propósito (sin ruta ni controlador, pero parte de invariantes o usado por pruebas del motor de sync): `ValidarSesion`, `RechazarSesion`, `PoliticaValidacionSesion` y sus excepciones (invariantes 3 y 4), `AtenderAlerta` con `MaquinaEstadosAlerta`, y `EliminarTrabajo` con `TrabajoValidadoNoEliminable` (lo ejercita `CierreTrabajoDadoDeBajaTest`). Hay que decidir si se les da una pantalla del panel o se retiran junto con la unificación anterior.
 
