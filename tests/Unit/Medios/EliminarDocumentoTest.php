@@ -137,7 +137,7 @@ test('eliminar exige su propio permiso: revisar y descargar no alcanzan', functi
         ->and(Documento::query()->find($documento->id))->not->toBeNull();
 });
 
-test('el permiso de eliminar es sensible: el operador no lo recibe en su preset', function () {
+test('el permiso de eliminar es sensible: no es de los asignables sin aviso', function () {
     expect(PermisosReservados::esSensible('proveedores.documento.eliminar'))->toBeTrue()
-        ->and(PermisosReservados::PRESET_OPERADOR)->not->toContain('proveedores.documento.eliminar');
+        ->and(PermisosReservados::esReservado('proveedores.documento.eliminar'))->toBeFalse();
 });

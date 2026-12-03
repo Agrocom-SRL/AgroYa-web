@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\Catalogo;
 
-use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPermission;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRolePermission;
@@ -14,9 +13,8 @@ use Illuminate\Database\Seeder;
  * todos los entornos, producción incluida — sin roles ni permisos no hay con
  * qué autorizar al primer usuario.
  *
- * Roles del panel (ADR 0046, punto 4): siembra `administrador` (id 1, todos los
- * permisos del panel, siempre) y `operador` (su preset de solo lectura; el
- * resto lo marca el administrador en la matriz); el administrador crea, edita y
+ * Roles del panel (ADR 0046, punto 4): siembra solo `administrador` (id 1, todos
+ * los permisos del panel, siempre); el administrador crea, edita y
  * elimina los demás desde /panel/roles con `seguridad.rol.crear|editar|eliminar`
  * (reservados al administrador: ningún preset los incluye). Los roles `cliente`,
  * `proveedor` y `piloto` son de ámbito `app`: TRANSITORIOS hasta la fase A5,
@@ -38,7 +36,6 @@ class SeguridadSeeder extends Seeder
     /** @var array<string, string> */
     private const ROLES_DEL_PANEL = [
         'administrador' => 'Administrador del panel: ve y hace todo, incluidos usuarios, roles y configuración.',
-        'operador' => 'Operador del panel: ve y hace lo que el administrador marca en la matriz de este rol.',
     ];
 
     /**
@@ -318,8 +315,8 @@ class SeguridadSeeder extends Seeder
      * - `auxiliar`: el auxiliar ya no es un rol del sistema (ni usuario móvil ni
      *   cuenta del panel).
      * - `dueno`, `encargado_operaciones`, `jefe_campo`, `soporte`,
-     *   `admin_plataforma` y `operario`: el panel tiene dos roles,
-     *   `administrador` y `operador` (ADR 0046, punto 4). La migración
+     *   `admin_plataforma` y `operario`: el panel siembra un solo rol,
+     *   `administrador` (ADR 0046, punto 4). La migración
      *   `dos_roles_de_panel_y_ambito_de_roles_y_permisos` ya pasó a
      *   `administrador` a las cuentas que los tenían; esto cubre una base que
      *   los trae de nuevo (un restablecimiento, un seeder previo).
@@ -366,9 +363,6 @@ class SeguridadSeeder extends Seeder
             $permisos->filter(fn (SecPermission $permiso, string $codigo): bool => ! $this->esDeApp($codigo))->values()->all(),
         );
 
-        // Operador: su preset de solo lectura, una sola vez; después manda la matriz.
-        $this->asignar($roles['operador'], $permisos->only(PermisosReservados::PRESET_OPERADOR)->values()->all());
-
         // Roles de app (transitorios hasta A5): sus permisos salen de config/permisos_app.php.
         foreach (self::ROLES_DE_APP as $nombre => $_) {
             $this->asignar($roles[$nombre], $permisos->only(config("permisos_app.{$nombre}", []))->values()->all());
@@ -393,7 +387,7 @@ class SeguridadSeeder extends Seeder
 
     private function rol(string $name, string $description, string $ambito): SecRole
     {
-        // `withTrashed()`: un rol eliminado desde el panel (el operador, por ejemplo) sigue
+        // `withTrashed()`: un rol eliminado desde el panel (uno creado por el administrador, por ejemplo) sigue
         // ocupando su nombre —el índice único no lo libera—, así que sembrar de nuevo no lo
         // resucita ni intenta crearlo otra vez.
         $rol = SecRole::withTrashed()->firstOrCreate(

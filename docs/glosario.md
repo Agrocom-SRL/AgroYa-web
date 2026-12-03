@@ -10,10 +10,10 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 |---|---|---|
 | **Marketplace** | Plataforma donde clientes publican solicitudes de fumigación con drones y proveedores ofertan; el precio se negocia. Agrocom es el nexo y el registro del resultado | `especificacion/marketplace.md` |
 | **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, finaliza o rescinde el servicio y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
-| **Cuenta de panel** | Cuenta del personal de Agrocom; tiene un solo rol: Administrador (el rol del sistema) u otro rol del panel (Operador o uno creado en Roles) | ADR 0046 |
+| **Cuenta de panel** | Cuenta del personal de Agrocom; tiene un solo rol: Administrador (el rol del sistema) u otro rol del panel (uno creado en Roles) | ADR 0046 |
 | **Cuenta de app** | Cuenta de una persona en una de las dos apps; es de cliente o de proveedor, sin roles ni conversión entre tipos; con su propia verificación y aprobación | ADR 0046 |
 | **Administrador** | Rol del panel que ve todo: verifica y aprueba, atiende, modera y configura | ADR 0046 |
-| **Operador** | Rol del panel que ve las partes de algunos módulos que el administrador le asigna | ADR 0046 |
+| **Operador** | Quien opera el dron en campo; es la cuenta de proveedor de la app `operador` | ADR 0046 |
 | **Persona** (`sec_personas`) | Persona real dueña de una o dos cuentas de app, identificada por su documento (único): nombres, apellidos y documento. Tiene a lo sumo una cuenta de cliente y una de proveedor | ADR 0046 |
 | **Teléfono de la cuenta** | Dato de referencia para entrar a una cuenta de app; único por tipo de cuenta (el mismo teléfono puede estar en una cuenta de cliente y una de proveedor); no prueba posesión hasta que exista un código por SMS o WhatsApp | ADR 0046 |
 | **Correo de respaldo** | Correo de la cuenta de app al que llegan los códigos para recuperar el acceso y cambiar el teléfono | ADR 0046 |

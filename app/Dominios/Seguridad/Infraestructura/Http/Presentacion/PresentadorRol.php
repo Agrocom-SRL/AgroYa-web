@@ -28,7 +28,6 @@ final class PresentadorRol
     /** @var array<string, string> Ícono Material Symbols por slug de rol. */
     private const ICONOS = [
         'administrador' => 'shield_person',
-        'operador' => 'manage_accounts',
         'piloto' => 'flight_takeoff',
     ];
 

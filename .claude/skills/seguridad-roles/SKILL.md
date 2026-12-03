@@ -1,6 +1,6 @@
 ---
 name: seguridad-roles
-description: Modelo de seguridad sec_* de agrocom-api — cuentas de panel (un rol del panel: administrador, operador o uno creado en /panel/roles) y cuentas de app (cliente o proveedor, cada una con verificación), permisos efectivos y menú dinámico. Usar antes de tocar autenticación, permisos, roles, menú del panel o cualquier pantalla que dependa de quién está mirando.
+description: Modelo de seguridad sec_* de agrocom-api — cuentas de panel (un rol del panel: administrador o uno creado en /panel/roles) y cuentas de app (cliente o proveedor, cada una con verificación), permisos efectivos y menú dinámico. Usar antes de tocar autenticación, permisos, roles, menú del panel o cualquier pantalla que dependa de quién está mirando.
 ---
 
 # Seguridad y roles — agrocom-api
@@ -14,9 +14,8 @@ ya está implementado y las trampas conocidas; donde diga «rol activo», «guar
 
 **Un usuario, un login. El panel es del personal; cada app admite un solo tipo de cuenta.**
 
-- Cuenta `panel` (`sec_user.tipo_cuenta`): un solo rol, `administrador` (todo) u
-  `operador` (los permisos que el administrador le asigna en la matriz, salvo los
-  reservados). Los permisos son los de ese rol.
+- Cuenta `panel` (`sec_user.tipo_cuenta`): un solo rol, `administrador` (todo) o uno creado en /panel/roles (los permisos que el administrador le
+  asigna en la matriz, salvo los reservados). Los permisos son los de ese rol.
 - Cuenta `cliente` o `proveedor`: sin roles ni conversión entre tipos. El token
   no lleva rol; el login declara la app de origen y un tipo distinto responde 403
   `tipo_de_cuenta_incorrecto`. Lo que puede hacer lo decide el caso de uso según

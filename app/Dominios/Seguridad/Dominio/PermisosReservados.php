@@ -5,19 +5,19 @@ namespace App\Dominios\Seguridad\Dominio;
 /**
  * Clases de permiso del panel (ADR 0046, puntos 4 y 5; plan de cuentas §7).
  *
- * El panel parte de dos roles sembrados. El `administrador` (id 1, el rol del
- * sistema) ve y hace todo; el `operador` y cualquier rol que el administrador
- * cree tienen los permisos que él marca en la matriz de su rol (una matriz por
- * rol, no por persona). Tres clases de permiso:
+ * El panel parte de un solo rol sembrado, el `administrador` (id 1, el rol del
+ * sistema), que ve y hace todo; cualquier otro rol lo crea el administrador en
+ * /panel/roles y tiene los permisos que él marca en la matriz de su rol (una
+ * matriz por rol, no por persona). Tres clases de permiso:
  *
  * - **Reservados** ({@see self::SOLO_ADMINISTRADOR}): usuarios, roles,
  *   configuración, edición de la organización, «ver como» y la carga de
- *   verificación por el administrador. Nunca los tiene el operador, aunque
+ *   verificación por el administrador. Nunca los tiene otro rol, aunque
  *   quien edita la matriz los tenga: `AsignarPermisosRol` rechaza otorgarlos y
  *   la matriz los muestra trabados.
  * - **Sensibles** ({@see self::SENSIBLES}): datos personales (selfie y
  *   documento, documentos del proveedor, chat y ubicación del servicio,
- *   bitácora). Se pueden asignar al operador, con aviso; no van en el preset.
+ *   bitácora). Se pueden asignar a un rol creado, con aviso.
  * - **Asignables**: el resto de los permisos del panel.
  *
  * Una sola lista para las piezas que la necesitan: el seeder (a quién se
@@ -28,13 +28,11 @@ final class PermisosReservados
 {
     public const ROL_ADMINISTRADOR = 'administrador';
 
-    public const ROL_OPERADOR = 'operador';
-
     /** El rol del sistema: el administrador es el id 1 y no se elimina, renombra ni desactiva. */
     public const ID_ROL_ADMINISTRADOR = 1;
 
-    /** @var list<string> Los dos roles que siembra el catálogo (ADR 0046, punto 4). */
-    public const ROLES_DEL_PANEL = [self::ROL_ADMINISTRADOR, self::ROL_OPERADOR];
+    /** @var list<string> El único rol del panel que siembra el catálogo (ADR 0046, punto 4). */
+    public const ROLES_DEL_PANEL = [self::ROL_ADMINISTRADOR];
 
     /** @var list<string> */
     public const SOLO_ADMINISTRADOR = [
@@ -63,23 +61,6 @@ final class PermisosReservados
         'proveedores.documento.eliminar',
         'solicitudes.solicitud.ver_seguimiento',
         'seguridad.bitacora.ver',
-    ];
-
-    /**
-     * Lo que recibe el rol `operador` al sembrarse: solo lectura de lo no
-     * sensible. No hay escritura, reservados ni sensibles (una prueba lo asegura).
-     *
-     * @var list<string>
-     */
-    public const PRESET_OPERADOR = [
-        'seguridad.dashboard.ver',
-        'solicitudes.solicitud.ver',
-        'solicitudes.cliente.ver',
-        'proveedores.proveedor.ver',
-        'proveedores.piloto.ver',
-        'flota.dron.ver',
-        'calificaciones.calificacion.ver',
-        'reclamos.reclamo.ver',
     ];
 
     public static function esReservado(string $codigoPermiso): bool

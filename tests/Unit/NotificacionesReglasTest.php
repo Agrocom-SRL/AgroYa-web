@@ -111,7 +111,7 @@ function resolvedorConFakes(array $cuentasPorRol): ResolverDestinatarios
 }
 
 test('un destinatario por rol resuelve a todas las cuentas que tienen ese rol asignado', function () {
-    $resolver = resolvedorConFakes(['administrador' => [4, 9], 'operador' => [3]]);
+    $resolver = resolvedorConFakes(['administrador' => [4, 9], 'supervisor' => [3]]);
 
     expect($resolver->ejecutar([Destinatario::rol(RolDestinatario::Administrador)]))->toBe([4, 9]);
 });

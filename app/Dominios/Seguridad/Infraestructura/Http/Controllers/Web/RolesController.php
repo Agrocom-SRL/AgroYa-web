@@ -41,7 +41,7 @@ use Illuminate\View\View;
  * Los permisos de grano fino (`seguridad.rol.ver`/`.crear`/`.editar`/`.eliminar`/
  * `.asignar_permiso`) son reservados al administrador (`PermisosReservados`):
  * quien edita la matriz puede concederse cualquier permiso del panel, así que
- * no es una responsabilidad delegable al operador.
+ * no es una responsabilidad delegable a otro rol.
  *
  * Por qué `PermisoDenegado` es 403 y `RolProtegido` vuelve como mensaje: al
  * actor le falta un permiso vs. el actor tiene todos los permisos y lo que

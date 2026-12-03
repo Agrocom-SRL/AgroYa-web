@@ -249,11 +249,6 @@ return [
                 'descripcion' => 'Ve y hace todo en el panel, incluidos usuarios, roles y configuración.',
                 'permisos' => ['Todos los módulos', 'Usuarios y roles', 'Configuración'],
             ],
-            'operador' => [
-                'nombre' => 'Operador',
-                'descripcion' => 'Ve y hace lo que el administrador marca en la matriz de su rol.',
-                'permisos' => ['Lo que marque la matriz'],
-            ],
             // Roles de app, transitorios hasta la fase A5: no son del panel.
             'piloto' => [
                 'nombre' => 'Piloto de dron',

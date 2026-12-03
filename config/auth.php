@@ -27,7 +27,7 @@ return [
     ],
 
     'guards' => [
-        // Panel web: personal de Agrocom (administrador y operador).
+        // Panel web: personal de Agrocom (administrador y los roles que él crea).
         'interno' => [
             'driver' => 'session',
             'provider' => 'usuarios_internos',
