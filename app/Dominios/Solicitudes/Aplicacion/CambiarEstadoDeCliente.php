@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Aprueba, rechaza, suspende, rehabilita o da de baja a un cliente desde el panel (ADR 0046,
- * punto 11), con el mismo ciclo de aprobación que proveedores y pilotos. Un cliente que no
+ * punto 11), con el mismo ciclo de aprobación que proveedores y operadores. Un cliente que no
  * está `aprobado` no publica solicitudes ni acepta o contraoferta; lo que ya tiene en curso
  * sigue su camino y se atiende por solicitud (cancelar o intervenir). No es una sanción
  * automática: la decide una persona, con motivo cuando es un rechazo, una suspensión o una

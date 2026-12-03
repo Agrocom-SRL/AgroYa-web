@@ -3,12 +3,12 @@
 namespace App\Dominios\Proveedores\Infraestructura;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 
@@ -38,26 +38,26 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
         return $proveedor === null ? null : $this->datos($proveedor);
     }
 
-    public function piloto(int $id): ?DatosPiloto
+    public function operador(int $id): ?DatosOperador
     {
-        $piloto = Piloto::query()->find($id);
+        $operador = Operador::query()->find($id);
 
-        return $piloto === null ? null : $this->datosPiloto($piloto, $this->nombres([$piloto->usuario_id]));
+        return $operador === null ? null : $this->datosOperador($operador, $this->nombres([$operador->usuario_id]));
     }
 
     public function registrosDeCuenta(int $usuarioId): array
     {
         return [
-            'pilotos' => array_map('intval', Piloto::query()->where('usuario_id', $usuarioId)->pluck('id')->all()),
+            'operadores' => array_map('intval', Operador::query()->where('usuario_id', $usuarioId)->pluck('id')->all()),
         ];
     }
 
-    public function pilotosDe(int $proveedorId): array
+    public function operadoresDe(int $proveedorId): array
     {
-        $pilotos = Piloto::query()->where('proveedor_id', $proveedorId)->orderBy('id')->get();
-        $nombres = $this->nombres($pilotos->pluck('usuario_id')->all());
+        $operadores = Operador::query()->where('proveedor_id', $proveedorId)->orderBy('id')->get();
+        $nombres = $this->nombres($operadores->pluck('usuario_id')->all());
 
-        return $pilotos->map(fn (Piloto $piloto): DatosPiloto => $this->datosPiloto($piloto, $nombres))->all();
+        return $operadores->map(fn (Operador $operador): DatosOperador => $this->datosOperador($operador, $nombres))->all();
     }
 
     public function admitenAltas(): array
@@ -92,7 +92,7 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             return [];
         }
 
-        $cuentas = Piloto::query()
+        $cuentas = Operador::query()
             ->where('proveedor_id', $proveedorId)
             ->where('estado', EstadoAprobacion::Aprobado->value)
             ->pluck('usuario_id')
@@ -119,15 +119,15 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             $cuentas[] = $proveedor->usuario_titular_id;
         }
 
-        $pilotos = Piloto::query()
+        $operadores = Operador::query()
             ->where('proveedor_id', $proveedorId)
             ->where('estado', EstadoAprobacion::Aprobado->value)
             ->get();
 
-        foreach ($pilotos as $piloto) {
-            // El titular que también es piloto (el independiente) se rige por el interruptor del proveedor.
-            if ($piloto->usuario_id !== $proveedor->usuario_titular_id && ($piloto->disponibilidad ?? Disponibilidad::Disponible)->recibeAvisos()) {
-                $cuentas[] = $piloto->usuario_id;
+        foreach ($operadores as $operador) {
+            // El titular que también es operador (el independiente) se rige por el interruptor del proveedor.
+            if ($operador->usuario_id !== $proveedor->usuario_titular_id && ($operador->disponibilidad ?? Disponibilidad::Disponible)->recibeAvisos()) {
+                $cuentas[] = $operador->usuario_id;
             }
         }
 
@@ -142,9 +142,9 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             return $titular;
         }
 
-        $piloto = Piloto::query()->where('usuario_id', $usuarioId)->first();
+        $operador = Operador::query()->where('usuario_id', $usuarioId)->first();
 
-        return $piloto === null ? null : $this->proveedor($piloto->proveedor_id);
+        return $operador === null ? null : $this->proveedor($operador->proveedor_id);
     }
 
     private function datos(Proveedor $proveedor): DatosProveedor
@@ -165,9 +165,9 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     }
 
     /** @param  array<int, string>  $nombres */
-    private function datosPiloto(Piloto $piloto, array $nombres): DatosPiloto
+    private function datosOperador(Operador $operador, array $nombres): DatosOperador
     {
-        return new DatosPiloto($piloto->id, $piloto->proveedor_id, $piloto->usuario_id, $nombres[$piloto->usuario_id] ?? "#{$piloto->usuario_id}", $piloto->estado->value, ($piloto->disponibilidad ?? Disponibilidad::Disponible)->value);
+        return new DatosOperador($operador->id, $operador->proveedor_id, $operador->usuario_id, $nombres[$operador->usuario_id] ?? "#{$operador->usuario_id}", $operador->estado->value, ($operador->disponibilidad ?? Disponibilidad::Disponible)->value);
     }
 
     /**

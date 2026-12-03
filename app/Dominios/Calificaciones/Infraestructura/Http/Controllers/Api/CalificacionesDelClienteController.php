@@ -28,13 +28,13 @@ use OpenApi\Attributes as OA;
  */
 #[OA\Tag(
     name: 'Calificaciones',
-    description: 'El cliente califica al proveedor y al piloto de un servicio completado, durante 7 días; el proveedor califica al cliente y ve las calificaciones que recibe, y el cliente ve las reseñas que le dejan los proveedores (ADR 0031 y 0051).',
+    description: 'El cliente califica al proveedor y al operador de un servicio completado, durante 7 días; el proveedor califica al cliente y ve las calificaciones que recibe, y el cliente ve las reseñas que le dejan los proveedores (ADR 0031 y 0051).',
 )]
 #[OA\Schema(
     schema: 'ResenaDelCliente',
     title: 'Reseña que recibe el cliente',
     description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. '
-        .'El autor es solo el nombre visible: el piloto que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. '
+        .'El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. '
         .'Las ocultas por moderación no salen.',
     required: ['id', 'solicitud_id', 'autor', 'estrellas', 'etiquetas', 'comentario', 'creada_en'],
     properties: [
@@ -68,7 +68,7 @@ use OpenApi\Attributes as OA;
             items: new OA\Items(
                 required: ['tipo', 'id', 'nombre'],
                 properties: [
-                    new OA\Property(property: 'tipo', type: 'string', enum: ['proveedor', 'piloto', 'cliente']),
+                    new OA\Property(property: 'tipo', type: 'string', enum: ['proveedor', 'operador', 'cliente']),
                     new OA\Property(property: 'id', type: 'integer'),
                     new OA\Property(property: 'nombre', type: 'string'),
                     new OA\Property(property: 'calificacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Calificacion')]),
@@ -96,7 +96,7 @@ final class CalificacionesDelClienteController
     #[OA\Get(
         path: '/api/solicitudes/{id}/calificaciones',
         operationId: 'verCalificacionesDelServicio',
-        description: 'A quiénes puedes calificar en un servicio tuyo (el proveedor y el piloto), a quiénes ya calificaste y hasta cuándo. '
+        description: 'A quiénes puedes calificar en un servicio tuyo (el proveedor y el operador), a quiénes ya calificaste y hasta cuándo. '
             .'Solo un servicio `completada` se califica, durante 7 días desde que se completó.',
         summary: 'Estado de la calificación de un servicio',
         security: [['tokenDispositivo' => []]],
@@ -125,7 +125,7 @@ final class CalificacionesDelClienteController
     #[OA\Post(
         path: '/api/solicitudes/{id}/calificaciones',
         operationId: 'calificarServicio',
-        description: 'Califica al proveedor y al piloto de un servicio completado: de 1 a 5 estrellas, etiquetas de un catálogo cerrado y un comentario opcional. '
+        description: 'Califica al proveedor y al operador de un servicio completado: de 1 a 5 estrellas, etiquetas de un catálogo cerrado y un comentario opcional. '
             .'Cada calificación lleva su `uuid_cliente` (idempotente: reintentar el mismo devuelve la calificación ya guardada) y se guarda una sola vez por sujeto: no se edita. '
             .'Las de una misma llamada se guardan juntas o ninguna. Responde 201 si se creó alguna y 200 si todas eran reintentos.',
         summary: 'Calificar un servicio completado',
@@ -144,7 +144,7 @@ final class CalificacionesDelClienteController
                             required: ['uuid_cliente', 'sujeto_tipo', 'estrellas'],
                             properties: [
                                 new OA\Property(property: 'uuid_cliente', type: 'string', format: 'uuid'),
-                                new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'piloto']),
+                                new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'operador']),
                                 new OA\Property(property: 'estrellas', type: 'integer', minimum: 1, maximum: 5, example: 5),
                                 new OA\Property(property: 'etiquetas', type: 'array', items: new OA\Items(type: 'string', enum: ['puntualidad', 'cobertura_pareja', 'comunicacion', 'cuidado_entorno', 'orden_lote']), nullable: true),
                                 new OA\Property(property: 'comentario', type: 'string', nullable: true),

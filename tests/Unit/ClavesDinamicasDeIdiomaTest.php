@@ -175,7 +175,7 @@ function familiasDinamicasIdioma(): array
         // Valores de columnas de texto (no son enum): estados de la foto de dron, tipos de avance y de foto
         // del seguimiento, autores del chat y del reclamo, categorías del correo de prueba y causas del reembolso.
         'flota.fotos.estado.' => ['en_revision', 'aprobada', 'rechazada'],
-        'flota.equipos.rol.' => ['piloto', 'dron'],
+        'flota.equipos.rol.' => ['operador', 'dron'],
         'solicitudes.panel.neg_autor.' => ['cliente', 'proveedor'],
         'solicitudes.panel.chat_autor.' => ['cliente', 'proveedor', 'sistema'],
         'reclamos.panel.autor_' => ['cliente', 'proveedor', 'soporte'],

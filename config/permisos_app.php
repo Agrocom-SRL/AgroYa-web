@@ -11,9 +11,9 @@
 | roles no los ofrezca. El alcance (qué es «lo suyo») lo hacen los casos de uso.
 |
 | TRANSITORIO hasta la fase A5 (contrato del token): el token de dispositivo
-| sigue resolviendo permisos por los roles `cliente`, `proveedor` y `piloto`
+| sigue resolviendo permisos por los roles `cliente`, `proveedor` y `operador`
 | de `sec_role` (ámbito `app`), que `SeguridadSeeder` siembra desde esta lista.
-| La clave `piloto` desaparece cuando el piloto con cuenta propia de un tercero
+| La clave `operador` desaparece cuando el operador con cuenta propia de un tercero
 | sea una cuenta `proveedor` (A5); `IdentidadOperarioTokenSanctum` pasará a
 | leer esta lista por tipo y estado de la cuenta.
 */
@@ -44,8 +44,8 @@ return [
         'reclamos.reclamo.gestionar_proveedor',
     ],
 
-    // Piloto con cuenta propia de un tercero: lo que hace desde `agrocom-field`.
-    'piloto' => [
+    // Operador con cuenta propia de un tercero: lo que hace desde `agrocom-field`.
+    'operador' => [
         'proveedores.cuenta.ver',
         'proveedores.disponibilidad.gestionar',
         'proveedores.documento.cargar',

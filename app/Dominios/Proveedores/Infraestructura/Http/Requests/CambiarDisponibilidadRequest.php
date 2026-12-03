@@ -6,7 +6,7 @@ use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Cuerpo de `PUT /api/proveedores/mi/disponibilidad` y de `PUT /api/proveedores/pilotos/{id}/disponibilidad`. */
+/** Cuerpo de `PUT /api/proveedores/mi/disponibilidad` y de `PUT /api/proveedores/operadores/{id}/disponibilidad`. */
 final class CambiarDisponibilidadRequest extends FormRequest
 {
     public function authorize(): bool

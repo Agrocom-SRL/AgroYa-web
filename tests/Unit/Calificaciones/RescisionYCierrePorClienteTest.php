@@ -11,7 +11,7 @@ use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Flota\Contratos\DatosIntegrantesEquipo;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -46,7 +46,7 @@ use Tests\TestCase;
  * Rescisión y cierre por el cliente (ADR 0052), contra el esquema real de solicitudes y calificaciones
  * (SQLite en memoria); los módulos vecinos entran por sus contratos con datos de la prueba.
  *
- * Mundo: cliente 1 (cuenta 900), otro cliente 2 (cuenta 901), proveedor 7 (titular 700, piloto 71 con
+ * Mundo: cliente 1 (cuenta 900), otro cliente 2 (cuenta 901), proveedor 7 (titular 700, operador 71 con
  * cuenta 710) y otro proveedor 8 (titular 800). Las solicitudes nacen `adjudicada` con proveedor 7.
  */
 
@@ -55,7 +55,7 @@ uses(TestCase::class);
 const RC_CLIENTE = 900;
 const RC_OTRO_CLIENTE = 901;
 const RC_TITULAR = 700;
-const RC_PILOTO = 710;
+const RC_OPERADOR = 710;
 const RC_OTRO_TITULAR = 800;
 const MOTIVO_VALIDO = 'El dron quedó en reparación y no llegamos a la fecha.';
 
@@ -110,7 +110,7 @@ function rcMundo(): PromediosDelProveedor
             7 => new DatosProveedor(7, RC_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado'),
             8 => new DatosProveedor(8, RC_OTRO_TITULAR, 'tercero', 'Proveedor Ocho', 'aprobado'),
         ],
-        [71 => new DatosPiloto(71, 7, RC_PILOTO, 'Piloto Pedro', 'aprobado')],
+        [71 => new DatosOperador(71, 7, RC_OPERADOR, 'Operador Pedro', 'aprobado')],
     ));
 
     app()->instance(LecturaIntegrantesDeEquipo::class, new class implements LecturaIntegrantesDeEquipo
@@ -175,7 +175,7 @@ test('el cliente rescinde una solicitud adjudicada: queda cancelada, con su moti
     Event::assertDispatched(SolicitudRescindida::class, fn (SolicitudRescindida $e): bool => $e->rescindidaPor === 'cliente' && $e->estadoPrevio === 'adjudicada' && $e->clienteUsuarioId === RC_CLIENTE && $e->proveedorId === 7);
 });
 
-test('el proveedor rescinde un servicio en ejecución, también desde la cuenta de su piloto', function (int $usuario) {
+test('el proveedor rescinde un servicio en ejecución, también desde la cuenta de su operador', function (int $usuario) {
     Event::fake([SolicitudRescindida::class]);
     rcMundo();
     $id = rcSolicitud('en_ejecucion');
@@ -188,7 +188,7 @@ test('el proveedor rescinde un servicio en ejecución, también desde la cuenta 
         ->and(Penalizacion::query()->where('solicitud_id', $id)->value('parte'))->toBe('proveedor');
 
     Event::assertDispatched(SolicitudRescindida::class, fn (SolicitudRescindida $e): bool => $e->rescindidaPor === 'proveedor' && $e->estadoPrevio === 'en_ejecucion');
-})->with([[RC_TITULAR], [RC_PILOTO]]);
+})->with([[RC_TITULAR], [RC_OPERADOR]]);
 
 test('la penalización del proveedor cuenta como 1 estrella en su promedio y no escribe calificaciones', function () {
     $promedios = rcMundo();
@@ -427,7 +427,7 @@ test('finalizar con hectáreas y precio grandes no pierde decimales', function (
     expect(app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id)->monto_final)->toBe('3937.50');
 });
 
-test('finalizar abre el plazo de calificación como lo abre el cierre del piloto', function () {
+test('finalizar abre el plazo de calificación como lo abre el cierre del operador', function () {
     $promedios = rcMundo();
     $id = rcSolicitud('adjudicada');
     app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);

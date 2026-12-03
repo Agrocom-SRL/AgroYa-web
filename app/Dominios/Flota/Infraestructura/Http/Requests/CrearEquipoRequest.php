@@ -16,7 +16,7 @@ final class CrearEquipoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'piloto_id' => ['required', 'integer', 'min:1'],
+            'operador_id' => ['required', 'integer', 'min:1'],
             'dron_id' => ['required', 'integer', 'min:1'],
             'vigente_desde' => ['required', 'date_format:Y-m-d'],
             'vigente_hasta' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:vigente_desde'],

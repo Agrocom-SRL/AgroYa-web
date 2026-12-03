@@ -7,7 +7,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 /**
  * Hecho de dominio (ADR 0052): una de las dos partes rescindió un servicio adjudicado o
  * en ejecución y la solicitud pasó a `cancelada`. La negociación cierra la oferta
- * adjudicada, libera la ubicación del piloto y avisa a la contraparte. `rescindidaPor` es
+ * adjudicada, libera la ubicación del operador y avisa a la contraparte. `rescindidaPor` es
  * `cliente` o `proveedor`. DTO de primitivos.
  */
 final readonly class SolicitudRescindida implements ShouldDispatchAfterCommit

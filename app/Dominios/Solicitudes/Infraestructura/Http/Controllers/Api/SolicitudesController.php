@@ -262,8 +262,8 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/publicar',
         operationId: 'publicarSolicitud',
-        description: 'Abre la solicitud a los pilotos: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. '
-            .'Avisa a los pilotos cuyas preferencias coinciden con las hectáreas.',
+        description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. '
+            .'Avisa a los operadores cuyas preferencias coinciden con las hectáreas.',
         summary: 'Abrir una solicitud al mercado',
         security: [['tokenDispositivo' => []]],
         tags: ['Solicitudes'],
@@ -362,7 +362,7 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/rescindir',
         operationId: 'rescindirSolicitud',
-        description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o piloto de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
+        description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
             .'Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.',
         summary: 'Rescindir un servicio adjudicado o en ejecución',
         security: [['tokenDispositivo' => []]],
@@ -399,7 +399,7 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/finalizar',
         operationId: 'finalizarSolicitud',
-        description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el piloto registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del piloto y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.',
+        description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el operador registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del operador y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.',
         summary: 'Finalizar el servicio (cliente)',
         security: [['tokenDispositivo' => []]],
         tags: ['Solicitudes'],

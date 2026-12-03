@@ -1,20 +1,20 @@
 {{--
-    Partial: formulario de alta a mano de un piloto de un proveedor tercero.
+    Partial: formulario de alta a mano de un operador de un proveedor tercero.
     Arquetipo Formulario, §6.3 de docs/diseno/guia_pantalla_panel.md. Solo alta.
 
     Espera: $proveedores (array<int, string>, id => razón social, solo terceros
     que admiten altas) y $proveedorElegido (?int). Sin proveedores terceros no
-    hay a quién sumarle un piloto: se muestra el estado vacío con la salida.
+    hay a quién sumarle un operador: se muestra el estado vacío con la salida.
 --}}
-<form method="POST" action="{{ route('panel.pilotos.store') }}" class="ag-proveedores" novalidate>
+<form method="POST" action="{{ route('panel.operadores.store') }}" class="ag-proveedores" novalidate>
     @csrf
 
     <x-organisms.page-header
-        :title="__('proveedores.alta_manual.piloto_titulo')"
-        :subtitle="__('proveedores.alta_manual.piloto_subtitulo')"
+        :title="__('proveedores.alta_manual.operador_titulo')"
+        :subtitle="__('proveedores.alta_manual.operador_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.pilotos.index')" :label="__('proveedores.pilotos.volver')" />
+            <x-molecules.boton-volver :href="route('panel.operadores.index')" :label="__('proveedores.operadores.volver')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -40,12 +40,12 @@
         <x-molecules.form-layout>
             <x-molecules.form-section
                 accent="primary-2"
-                :title="__('proveedores.alta_manual.seccion_piloto')"
+                :title="__('proveedores.alta_manual.seccion_operador')"
                 :count="__('proveedores.campos_contador', ['cantidad' => 4])"
             >
                 <x-atoms.select
                     name="proveedor_id"
-                    id="piloto-proveedor"
+                    id="operador-proveedor"
                     :label="__('proveedores.alta_manual.campo_proveedor')"
                     :options="$proveedores"
                     :value="old('proveedor_id', $proveedorElegido)"
@@ -72,7 +72,7 @@
 
             <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.pilotos.index')" cancelar />
+                    <x-molecules.boton-volver :href="route('panel.operadores.index')" cancelar />
                     <x-atoms.button type="submit" variant="primary">{{ __('proveedores.alta_manual.guardar') }}</x-atoms.button>
                 </x-slot:actions>
             </x-organisms.form-actions-bar>

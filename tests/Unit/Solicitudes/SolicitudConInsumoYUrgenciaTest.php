@@ -20,7 +20,7 @@ use Tests\TestCase;
  * Lo que el cliente pide al publicar, como campos propios de la solicitud (`POST /api/solicitudes`):
  * tipo de insumo y productos del catálogo (HU-79), número de aplicaciones, la urgencia que declara
  * el cliente con su fecha límite y motivo (`negociacion-contrato.md` §3.10) y la limpieza y la
- * distancia del terreno congeladas en la solicitud. También lo que ve el piloto antes de ofertar
+ * distancia del terreno congeladas en la solicitud. También lo que ve el operador antes de ofertar
  * y el catálogo público. Contra el ESQUEMA REAL (las migraciones, en SQLite en memoria).
  */
 
@@ -267,7 +267,7 @@ test('una urgente con fecha límite hoy o en el tope exacto es válida', functio
         ->and($tope->motivo_urgencia)->toBeNull();
 });
 
-test('al publicar, la limpieza y la distancia que faltaban se congelan desde el terreno y el piloto las ve antes de ofertar', function () {
+test('al publicar, la limpieza y la distancia que faltaban se congelan desde el terreno y el operador las ve antes de ofertar', function () {
     $terreno = insumoEsquemaConTerreno();
     [$solicitud] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
         'tipo_insumo' => 'liquido',
@@ -280,7 +280,7 @@ test('al publicar, la limpieza y la distancia que faltaban se congelan desde el 
     DB::table('sol_terrenos')->where('id', $terreno)->update(['limpieza' => 'algunos_obstaculos', 'distancia_hacienda_km' => '4.50']);
 
     app(PublicarSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, $solicitud->id);
-    // Corregir el terreno después no cambia lo que ve el piloto.
+    // Corregir el terreno después no cambia lo que ve el operador.
     DB::table('sol_terrenos')->where('id', $terreno)->update(['limpieza' => 'limpio', 'distancia_hacienda_km' => '99']);
 
     $abierta = app(LecturaMercado::class)->abierta($solicitud->id);

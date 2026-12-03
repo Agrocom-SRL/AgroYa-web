@@ -4,7 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 
@@ -25,7 +25,7 @@ final class ResolverSujeto
     {
         return match ($tipo) {
             TipoSujeto::Proveedor => $this->deProveedor($id),
-            TipoSujeto::Piloto => $this->dePiloto($id),
+            TipoSujeto::Operador => $this->deOperador($id),
             TipoSujeto::Dron => $this->deDron($id),
         };
     }
@@ -40,14 +40,14 @@ final class ResolverSujeto
         );
     }
 
-    private function dePiloto(int $id): ?SujetoResuelto
+    private function deOperador(int $id): ?SujetoResuelto
     {
-        $piloto = Piloto::query()->with('proveedor')->find($id);
+        $operador = Operador::query()->with('proveedor')->find($id);
 
-        return $piloto === null ? null : new SujetoResuelto(
-            TipoSujeto::Piloto, $piloto->id, $piloto->proveedor_id,
-            $this->nombreDeCuenta($piloto->usuario_id), $this->cuentasUnicas([$piloto->usuario_id, $piloto->proveedor->usuario_titular_id]),
-            $piloto->estado->value,
+        return $operador === null ? null : new SujetoResuelto(
+            TipoSujeto::Operador, $operador->id, $operador->proveedor_id,
+            $this->nombreDeCuenta($operador->usuario_id), $this->cuentasUnicas([$operador->usuario_id, $operador->proveedor->usuario_titular_id]),
+            $operador->estado->value,
         );
     }
 

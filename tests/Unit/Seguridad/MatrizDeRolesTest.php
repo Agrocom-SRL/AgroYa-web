@@ -73,7 +73,7 @@ test('el catálogo siembra solo el rol de panel administrador y deja los de app 
     (new SeguridadSeeder)->run();
 
     expect(SecRole::query()->where('ambito', 'panel')->orderBy('name')->pluck('name')->all())->toBe(['administrador'])
-        ->and(SecRole::query()->where('ambito', 'app')->orderBy('name')->pluck('name')->all())->toBe(['cliente', 'piloto', 'proveedor']);
+        ->and(SecRole::query()->where('ambito', 'app')->orderBy('name')->pluck('name')->all())->toBe(['cliente', 'operador', 'proveedor']);
 });
 
 test('el administrador tiene todos los permisos del panel y ninguno de las apps', function () {
@@ -125,7 +125,7 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
     $miguelo = matrizCuenta('miguelo', ['admin_plataforma']);
     $ana = matrizCuenta('ana', ['encargado_operaciones', 'jefe_campo']);
     $beto = matrizCuenta('beto', ['soporte']);
-    $piloto = matrizCuenta('rodrigo', ['piloto']);
+    $operador = matrizCuenta('rodrigo', ['operador']);
 
     (new SeguridadSeeder)->run();
 
@@ -135,7 +135,7 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
     expect($rolesDe($miguelo))->toBe(['administrador'])
         ->and($rolesDe($ana))->toBe(['administrador'])
         ->and($rolesDe($beto))->toBe(['administrador'])
-        ->and($rolesDe($piloto))->toBe(['piloto'])
+        ->and($rolesDe($operador))->toBe(['operador'])
         ->and(SecRole::query()->whereIn('name', ['dueno', 'encargado_operaciones', 'jefe_campo', 'soporte', 'admin_plataforma'])->count())->toBe(0)
         ->and(SecRole::withTrashed()->whereIn('name', ['dueno', 'soporte'])->count())->toBe(2);
 });
@@ -200,7 +200,7 @@ test('una cuenta de panel tiene un solo rol, del panel', function () {
     (new SeguridadSeeder)->run();
     $administradorId = (int) DB::table('sec_role')->where('name', 'administrador')->value('id');
     $supervisorId = (int) DB::table('sec_role')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
-    $pilotoId = (int) DB::table('sec_role')->where('name', 'piloto')->value('id');
+    $operadorId = (int) DB::table('sec_role')->where('name', 'operador')->value('id');
     $actor = SecUser::query()->findOrFail(matrizCuenta('actor', ['administrador']));
     $asignar = app(AsignarRolesUsuario::class);
 
@@ -209,7 +209,7 @@ test('una cuenta de panel tiene un solo rol, del panel', function () {
     expect($alta([$supervisorId]))->toBeInstanceOf(SecUser::class)
         ->and(fn () => $alta([]))->toThrow(RolProtegido::class)
         ->and(fn () => $alta([$supervisorId, $administradorId]))->toThrow(RolProtegido::class)
-        ->and(fn () => $alta([$pilotoId]))->toThrow(RolProtegido::class);
+        ->and(fn () => $alta([$operadorId]))->toThrow(RolProtegido::class);
 });
 
 test('asignar el rol administrador exige asignar_rol_administrador', function () {

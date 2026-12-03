@@ -22,7 +22,7 @@ use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
 use App\Dominios\Flota\Contratos\DatosIntegrantesEquipo;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use Illuminate\Support\Carbon;
@@ -35,13 +35,13 @@ use Tests\TestCase;
 
 /*
  * Calificación bidireccional del servicio (ADR 0031 y 0039): el cliente califica al
- * proveedor y al piloto; el proveedor califica al cliente en privado;
+ * proveedor y al operador; el proveedor califica al cliente en privado;
  * el proveedor reporta y el administrador modera; la reputación se recalcula en
  * decimal exacto. Contra el ESQUEMA REAL de solicitudes y calificaciones (las
  * migraciones, en SQLite en memoria); los módulos vecinos entran por sus contratos,
  * con datos controlados por la prueba.
  *
- * Mundo: cliente 1 (cuenta 900), proveedor 7 (titular 700, piloto 71 con cuenta 710),
+ * Mundo: cliente 1 (cuenta 900), proveedor 7 (titular 700, operador 71 con cuenta 710),
  * otro proveedor 8 (titular 800). La solicitud 1 está completada ayer.
  */
 
@@ -49,7 +49,7 @@ uses(TestCase::class);
 
 const CAL_CLIENTE_USUARIO = 900;
 const CAL_TITULAR = 700;
-const CAL_PILOTO_USUARIO = 710;
+const CAL_OPERADOR_USUARIO = 710;
 const CAL_OTRO_TITULAR = 800;
 const CAL_ADMIN = 5;
 
@@ -99,7 +99,7 @@ function calMundo(): CalificacionesGuardadas
             7 => new DatosProveedor(7, CAL_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado'),
             8 => new DatosProveedor(8, CAL_OTRO_TITULAR, 'tercero', 'Proveedor Ocho', 'aprobado'),
         ],
-        [71 => new DatosPiloto(71, 7, CAL_PILOTO_USUARIO, 'Piloto Pedro', 'aprobado')],
+        [71 => new DatosOperador(71, 7, CAL_OPERADOR_USUARIO, 'Operador Pedro', 'aprobado')],
     ));
 
     app()->instance(LecturaIntegrantesDeEquipo::class, new class implements LecturaIntegrantesDeEquipo
@@ -144,14 +144,14 @@ function calItem(string $sujeto, int $estrellas, array $etiquetas = ['puntualida
 // --- Dominio puro ---------------------------------------------------------
 
 test('el promedio del proveedor pondera por sujeto y el del cliente es simple', function () {
-    $pesos = ['proveedor' => '0.50', 'piloto' => '0.35'];
+    $pesos = ['proveedor' => '0.50', 'operador' => '0.35'];
 
     expect(PromedioDeCalificaciones::ponderado([
         ['sujeto' => 'proveedor', 'estrellas' => 5],
-        ['sujeto' => 'piloto', 'estrellas' => 4],
+        ['sujeto' => 'operador', 'estrellas' => 4],
         ['sujeto' => 'auxiliar', 'estrellas' => 3],
     ], $pesos))->toBe('4.59')
-        ->and(PromedioDeCalificaciones::ponderado([['sujeto' => 'proveedor', 'estrellas' => 4], ['sujeto' => 'piloto', 'estrellas' => 5]], $pesos))->toBe('4.41')
+        ->and(PromedioDeCalificaciones::ponderado([['sujeto' => 'proveedor', 'estrellas' => 4], ['sujeto' => 'operador', 'estrellas' => 5]], $pesos))->toBe('4.41')
         ->and(PromedioDeCalificaciones::ponderado([], $pesos))->toBe('0.00')
         ->and(PromedioDeCalificaciones::ponderado([['sujeto' => 'cliente', 'estrellas' => 5]], $pesos))->toBe('0.00')
         ->and(PromedioDeCalificaciones::simple([5, 4, 4]))->toBe('4.33')
@@ -176,23 +176,23 @@ test('el plazo para calificar son siete días desde que se completó', function 
 
 // --- El cliente califica --------------------------------------------------
 
-test('el cliente califica al proveedor y al piloto y la reputación del proveedor se pondera', function () {
+test('el cliente califica al proveedor y al operador y la reputación del proveedor se pondera', function () {
     Event::fake([CalificacionRegistrada::class, ReputacionDeProveedorActualizada::class]);
     $guardadas = calMundo();
     $id = calCompletada();
 
     $resultado = app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [
         calItem('proveedor', 5, ['puntualidad', 'comunicacion']),
-        calItem('piloto', 4, ['cobertura_pareja']),
+        calItem('operador', 4, ['cobertura_pareja']),
     ]);
 
     expect($resultado)->toHaveCount(2)
         ->and(array_column($resultado, 'creada'))->toBe([true, true])
-        ->and(Calificacion::query()->where('solicitud_id', $id)->pluck('sujeto_id', 'sujeto_tipo')->all())->toEqual(['proveedor' => 7, 'piloto' => 71])
+        ->and(Calificacion::query()->where('solicitud_id', $id)->pluck('sujeto_id', 'sujeto_tipo')->all())->toEqual(['proveedor' => 7, 'operador' => 71])
         ->and($guardadas->porProveedor[7])->toBe(['promedio' => '4.59', 'conteo' => 1]);
 
     Event::assertDispatchedTimes(CalificacionRegistrada::class, 2);
-    Event::assertDispatched(CalificacionRegistrada::class, fn (CalificacionRegistrada $e): bool => $e->sujetoTipo === 'proveedor' && $e->usuariosDestinatarios === [CAL_TITULAR, CAL_PILOTO_USUARIO]);
+    Event::assertDispatched(CalificacionRegistrada::class, fn (CalificacionRegistrada $e): bool => $e->sujetoTipo === 'proveedor' && $e->usuariosDestinatarios === [CAL_TITULAR, CAL_OPERADOR_USUARIO]);
     Event::assertDispatched(ReputacionDeProveedorActualizada::class, fn (ReputacionDeProveedorActualizada $e): bool => $e->proveedorId === 7 && $e->promedio === '4.59');
 });
 
@@ -233,7 +233,7 @@ test('un uuid ya usado en otra calificación se rechaza', function () {
     $uuid = (string) Str::uuid();
     app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [calItem('proveedor', 5, [], $uuid)]);
 
-    expect(fn () => app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [calItem('piloto', 4, [], $uuid)]))
+    expect(fn () => app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [calItem('operador', 4, [], $uuid)]))
         ->toRechazarCon(CalificacionInvalida::class, 'calificaciones.errores.uuid_en_uso');
 });
 
@@ -297,7 +297,7 @@ test('el proveedor califica al cliente en privado y la reputación del cliente s
     calMundo();
     $id = calCompletada();
 
-    $resultado = app(CalificarComoProveedor::class)->ejecutar(CAL_PILOTO_USUARIO, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 2, 'etiquetas' => ['acceso_lote'], 'comentario' => 'No había acceso']);
+    $resultado = app(CalificarComoProveedor::class)->ejecutar(CAL_OPERADOR_USUARIO, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 2, 'etiquetas' => ['acceso_lote'], 'comentario' => 'No había acceso']);
 
     expect($resultado['creada'])->toBeTrue()
         ->and($resultado['calificacion']->sujeto_tipo->value)->toBe('cliente')
@@ -340,8 +340,8 @@ test('el proveedor reporta una calificación suya, sigue contando y un administr
     $resultado = app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [calItem('proveedor', 1)]);
     $calificacionId = $resultado[0]['calificacion']->id;
 
-    $reportada = app(ReportarCalificacion::class)->ejecutar(CAL_PILOTO_USUARIO, $calificacionId, 'Insultos en el comentario');
-    app(ReportarCalificacion::class)->ejecutar(CAL_PILOTO_USUARIO, $calificacionId, 'Insultos en el comentario');
+    $reportada = app(ReportarCalificacion::class)->ejecutar(CAL_OPERADOR_USUARIO, $calificacionId, 'Insultos en el comentario');
+    app(ReportarCalificacion::class)->ejecutar(CAL_OPERADOR_USUARIO, $calificacionId, 'Insultos en el comentario');
 
     expect($reportada->estado)->toBe(EstadoCalificacion::EnModeracion)
         ->and($guardadas->porProveedor[7]['promedio'])->toBe('1.00');
@@ -418,7 +418,7 @@ test('el proveedor ve lo que recibe, sin lo oculto, con su resumen', function ()
     $oculta = Calificacion::query()->where('estrellas', 1)->first();
     app(ModerarCalificacion::class)->ocultar(CAL_ADMIN, $oculta->id, CausaModeracion::SinServicioReal, 'Cuenta sin servicio');
 
-    $datos = app(ListarCalificacionesRecibidas::class)->ejecutar(CAL_PILOTO_USUARIO);
+    $datos = app(ListarCalificacionesRecibidas::class)->ejecutar(CAL_OPERADOR_USUARIO);
 
     expect($datos['pagina']->total())->toBe(2)
         ->and(collect($datos['pagina']->items())->pluck('estrellas')->sort()->values()->all())->toBe([4, 5])
@@ -449,7 +449,7 @@ test('el estado del servicio dice a quién falta calificar y hasta cuándo', fun
     $proveedor = app(ConsultarCalificacionesDelServicio::class)->paraProveedor(CAL_TITULAR, $id);
 
     expect($cliente['puede_calificar'])->toBeTrue()
-        ->and(collect($cliente['sujetos'])->pluck('tipo')->all())->toBe(['proveedor', 'piloto'])
+        ->and(collect($cliente['sujetos'])->pluck('tipo')->all())->toBe(['proveedor', 'operador'])
         ->and($cliente['sujetos'][0]['calificacion']?->estrellas)->toBe(5)
         ->and($cliente['sujetos'][1]['calificacion'])->toBeNull()
         ->and($cliente['vence_en'])->not->toBeNull()
@@ -464,7 +464,7 @@ test('el estado del servicio dice a quién falta calificar y hasta cuándo', fun
 
 test('recalcular la reputación dos veces deja el mismo resultado', function () {
     $guardadas = calMundo();
-    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, calCompletada(), [calItem('proveedor', 4), calItem('piloto', 5)]);
+    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, calCompletada(), [calItem('proveedor', 4), calItem('operador', 5)]);
 
     $primera = app(RecalcularReputacion::class)->deProveedor(7);
     $segunda = app(RecalcularReputacion::class)->deProveedor(7);

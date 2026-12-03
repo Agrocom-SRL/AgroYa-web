@@ -5,7 +5,7 @@ namespace App\Dominios\Calificaciones\Contratos\Eventos;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
 /**
- * Hecho de dominio (especificación §7): el cliente calificó al proveedor o al piloto,
+ * Hecho de dominio (especificación §7): el cliente calificó al proveedor o al operador,
  * o el proveedor calificó al cliente. Solo avisa al proveedor cuando lo califican
  * a él; el cliente ve las reseñas que recibe en su app (ADR 0051), sin aviso. DTO
  * de primitivos.

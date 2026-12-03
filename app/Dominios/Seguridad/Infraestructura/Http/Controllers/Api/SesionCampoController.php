@@ -75,9 +75,9 @@ final class SesionCampoController
                     new OA\Property(property: 'username', description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: sin `app`, un teléfono que sirve a dos cuentas (cliente y proveedor) no entra.', type: 'string', example: 'camila.rojas'),
                     new OA\Property(property: 'password', description: 'Mínimo 4 caracteres, sin otras reglas de composición.', type: 'string', format: 'password', example: 'password'),
                     new OA\Property(property: 'uuid_dispositivo', description: 'UUID generado en el dispositivo.', type: 'string', format: 'uuid', example: '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31'),
-                    new OA\Property(property: 'nombre_dispositivo', description: 'Nombre legible del equipo, para que el panel sepa cuál revoca.', type: 'string', example: 'Moto G84 — piloto 2', nullable: true),
+                    new OA\Property(property: 'nombre_dispositivo', description: 'Nombre legible del equipo, para que el panel sepa cuál revoca.', type: 'string', example: 'Moto G84 — operador 2', nullable: true),
                     new OA\Property(property: 'role_id', description: 'Rol con el que se quiere operar. Opcional si el usuario tiene un único rol vivo.', type: 'integer', example: 1, nullable: true),
-                    new OA\Property(property: 'app', description: 'App desde la que se ingresa (ADR 0046): `cliente` o `proveedor`; `piloto` se acepta como alias de `proveedor` (es el nombre del flavor). Si no coincide con el tipo de la cuenta, responde `403 tipo_de_cuenta_incorrecto` y no emite token. TRANSITORIO: si falta, el tipo se deduce de la cuenta.', type: 'string', enum: ['cliente', 'proveedor', 'piloto'], example: 'proveedor', nullable: true),
+                    new OA\Property(property: 'app', description: 'App desde la que se ingresa (ADR 0046): `cliente` o `proveedor`; `operador` se acepta como alias de `proveedor` (es el nombre del flavor). Si no coincide con el tipo de la cuenta, responde `403 tipo_de_cuenta_incorrecto` y no emite token. TRANSITORIO: si falta, el tipo se deduce de la cuenta.', type: 'string', enum: ['cliente', 'proveedor', 'operador'], example: 'proveedor', nullable: true),
                 ],
                 type: 'object',
             ),
@@ -103,7 +103,7 @@ final class SesionCampoController
             new OA\Response(
                 response: 403,
                 description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo '
-                    .'que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app Agrocom Piloto»); '
+                    .'que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app Agrocom Operador»); '
                     .'no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.',
                 content: new OA\JsonContent(
                     required: ['message'],

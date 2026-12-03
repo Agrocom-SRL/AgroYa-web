@@ -44,7 +44,7 @@ return [
         ],
         'galeria_aria_label' => 'Elige qué imagen mostrar',
         'galeria_dot' => 'Mostrar imagen :numero de :total',
-        'tagline' => 'Conectamos tu campo con pilotos de drones',
+        'tagline' => 'Conectamos tu campo con operadores de drones',
         'sin_alta_publica' => '¿No tienes cuenta? Las cuentas las crea el administrador de tu operación.',
     ],
 
@@ -250,8 +250,8 @@ return [
                 'permisos' => ['Todos los módulos', 'Usuarios y roles', 'Configuración'],
             ],
             // Roles de app, transitorios hasta la fase A5: no son del panel.
-            'piloto' => [
-                'nombre' => 'Piloto de dron',
+            'operador' => [
+                'nombre' => 'Operador de dron',
                 'descripcion' => 'Ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app.',
                 'permisos' => ['Ofertas', 'Servicios', 'Fotos'],
             ],
@@ -262,7 +262,7 @@ return [
             ],
             'proveedor' => [
                 'nombre' => 'Proveedor',
-                'descripcion' => 'Cuenta de la app del piloto: ofrece, ejecuta los servicios y gestiona su equipo.',
+                'descripcion' => 'Cuenta de la app del operador: ofrece, ejecuta los servicios y gestiona su equipo.',
                 'permisos' => [],
             ],
         ],
@@ -305,7 +305,7 @@ return [
         'pendientes_ver' => 'Revisar',
         'pendiente' => [
             'proveedores' => 'Proveedores por aprobar',
-            'pilotos' => 'Pilotos por aprobar',
+            'operadores' => 'Operadores por aprobar',
             'drones' => 'Drones por aprobar',
             'fotos_de_dron' => 'Fotos de dron por revisar',
             'documentos' => 'Documentos por revisar',
@@ -668,7 +668,7 @@ return [
             'neg_pagos_confirmados' => 'Pagos confirmados',
             'neg_precios_finales_confirmados' => 'Precios finales confirmados',
             'neg_preferencias' => 'Preferencias de negociación',
-            'neg_ubicaciones' => 'Ubicaciones del piloto',
+            'neg_ubicaciones' => 'Ubicaciones del operador',
             'ntf_dispositivos' => 'Dispositivos de avisos',
             'ntf_notificaciones' => 'Avisos',
             'per_accesorios' => 'Accesorios',
@@ -676,7 +676,7 @@ return [
             'prv_auxiliares' => 'Auxiliares',
             'prv_documentos' => 'Documentos de proveedor',
             'prv_historial_estados' => 'Historial de estados del proveedor',
-            'prv_pilotos' => 'Pilotos',
+            'prv_operadores' => 'Operadores',
             'prv_proveedores' => 'Proveedores',
             'rcl_historial' => 'Historial de reclamos',
             'rcl_mensajes' => 'Mensajes de reclamo',

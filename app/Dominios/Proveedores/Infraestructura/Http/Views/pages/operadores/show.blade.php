@@ -1,22 +1,22 @@
 {{--
-    Page: pilotos/show (GET /panel/pilotos/{piloto}, panel.pilotos.show)
-    Ficha de revisión de un piloto — arquetipo Detalle (§6.4 de
+    Page: operadores/show (GET /panel/operadores/{operador}, panel.operadores.show)
+    Ficha de revisión de un operador — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones de
     aprobación que el rol activo puede hacer, KPIs, los datos de la licencia, los
     documentos con su revisión y el historial.
 
-    Datos esperados (ver PilotosController::show()): la cáscara de CascaraPanel,
-    más $piloto (con `proveedor`), $cuenta (?DatosCuenta), $documentos
+    Datos esperados (ver OperadoresController::show()): la cáscara de CascaraPanel,
+    más $operador (con `proveedor`), $cuenta (?DatosCuenta), $documentos
     (list<DatosDocumento>), $documentosFaltantes, $acciones, los permisos
     `$puede*` y $lineaDeTiempo.
 
-    Gateada por `proveedores.piloto.ver`, verificado server-side en el
+    Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
 --}}
 @php
-    $nombrePiloto = $cuenta->nombre ?? "#{$piloto->usuario_id}";
+    $nombreOperador = $cuenta->nombre ?? "#{$operador->usuario_id}";
 @endphp
-<x-templates.panel-shell :title="$nombrePiloto" :tema="$tema">
+<x-templates.panel-shell :title="$nombreOperador" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
         :roles="$roles"
@@ -27,30 +27,30 @@
         :notifications="$notifications"
         :menu-badges="$menuBadges"
         :version="$version"
-        :vista-actual="$nombrePiloto"
+        :vista-actual="$nombreOperador"
     >
         <div class="ag-detalle">
             <x-organisms.page-header
-                :title="$nombrePiloto"
-                :subtitle="__('proveedores.pilotos.detalle_subtitulo', ['proveedor' => $piloto->proveedor->razon_social])"
+                :title="$nombreOperador"
+                :subtitle="__('proveedores.operadores.detalle_subtitulo', ['proveedor' => $operador->proveedor->razon_social])"
             >
                 <x-slot:chip>
-                    <x-atoms.badge :variant="$piloto->estado->tono()">{{ __('aprobacion.estado.'.$piloto->estado->value) }}</x-atoms.badge>
+                    <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.pilotos.index')" :label="__('proveedores.pilotos.volver')" />
-                @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'piloto'])
+                    <x-molecules.boton-volver :href="route('panel.operadores.index')" :label="__('proveedores.operadores.volver')" />
+                @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'operador'])
                 </x-slot:actions>
             </x-organisms.page-header>
 
-            @include('proveedores::pages._maquina-estado-aprobacion', ['acciones' => $acciones, 'estado' => $piloto->estado, 'modalBase' => 'piloto'])
+            @include('proveedores::pages._maquina-estado-aprobacion', ['acciones' => $acciones, 'estado' => $operador->estado, 'modalBase' => 'operador'])
 
             @include('proveedores::pages._modales-aprobacion', [
                 'acciones' => $acciones,
-                'estado' => $piloto->estado,
-                'nombre' => $nombrePiloto,
-                'urlResolver' => route('panel.pilotos.resolver', $piloto),
-                'modalBase' => 'piloto',
+                'estado' => $operador->estado,
+                'nombre' => $nombreOperador,
+                'urlResolver' => route('panel.operadores.resolver', $operador),
+                'modalBase' => 'operador',
             ])
 
             @if ($errors->any())
@@ -65,18 +65,18 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @if ($piloto->motivo_estado && in_array($piloto->estado->value, ['rechazado', 'suspendido', 'baja'], true))
+            @if ($operador->motivo_estado && in_array($operador->estado->value, ['rechazado', 'suspendido', 'baja'], true))
                 <x-molecules.alert-strip variant="danger" icon="info">
-                    {{ __('proveedores.proveedores.motivo_estado', ['estado' => mb_strtolower(__('aprobacion.estado.'.$piloto->estado->value)), 'motivo' => $piloto->motivo_estado]) }}
+                    {{ __('proveedores.proveedores.motivo_estado', ['estado' => mb_strtolower(__('aprobacion.estado.'.$operador->estado->value)), 'motivo' => $operador->motivo_estado]) }}
                 </x-molecules.alert-strip>
             @endif
 
             @php
-                $licenciaVencida = $piloto->licencia_vence?->isPast() ?? false;
+                $licenciaVencida = $operador->licencia_vence?->isPast() ?? false;
             @endphp
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
-                    :label="__('proveedores.pilotos.kpi_documentos')"
+                    :label="__('proveedores.operadores.kpi_documentos')"
                     icon="folder_open"
                     :value="(string) count($documentos)"
                     :foot="$documentosFaltantes === [] ? __('proveedores.documentos.completos') : __('proveedores.documentos.faltan', ['cantidad' => count($documentosFaltantes)])"
@@ -86,13 +86,13 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.pilotos.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 5])">
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_nombre') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $nombrePiloto }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_cuenta') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_cuenta') }}</p>
                         <p class="ag-detalle__campo-valor">
                             {{ $cuenta->username ?? __('proveedores.sin_dato') }}
                             @if ($cuenta?->email)
@@ -101,26 +101,26 @@
                         </p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_proveedor') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_proveedor') }}</p>
                         <p class="ag-detalle__campo-valor">
                             @if ($puedeVerProveedor)
-                                <a href="{{ route('panel.proveedores.show', $piloto->proveedor) }}">{{ $piloto->proveedor->razon_social }}</a>
+                                <a href="{{ route('panel.proveedores.show', $operador->proveedor) }}">{{ $operador->proveedor->razon_social }}</a>
                             @else
-                                {{ $piloto->proveedor->razon_social }}
+                                {{ $operador->proveedor->razon_social }}
                             @endif
                         </p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_licencia') }}</p>
-                        <p class="ag-detalle__campo-valor">@if ($piloto->licencia_numero){{ $piloto->licencia_numero }} · {{ $piloto->licencia_vence?->format('d/m/Y') }}@else{{ __('proveedores.sin_dato') }}@endif
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_licencia') }}</p>
+                        <p class="ag-detalle__campo-valor">@if ($operador->licencia_numero){{ $operador->licencia_numero }} · {{ $operador->licencia_vence?->format('d/m/Y') }}@else{{ __('proveedores.sin_dato') }}@endif
                             @if ($licenciaVencida)
-                                <x-atoms.badge variant="warning">{{ __('proveedores.pilotos.licencia_vencida') }}</x-atoms.badge>
+                                <x-atoms.badge variant="warning">{{ __('proveedores.operadores.licencia_vencida') }}</x-atoms.badge>
                             @endif
                         </p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.pilotos.campo_categoria') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $piloto->categoria_habilitacion ?? __('proveedores.sin_dato') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_categoria') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $operador->categoria_habilitacion ?? __('proveedores.sin_dato') }}</p>
                     </div>
                 </x-molecules.form-section>
 

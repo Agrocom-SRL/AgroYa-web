@@ -2,23 +2,23 @@
 
 namespace Tests\Soporte;
 
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 
 /**
  * `LecturaProveedores` con datos controlados por la prueba: la cuenta titular de
- * cada proveedor es su `usuarioTitularId`; los pilotos se dan por separado.
+ * cada proveedor es su `usuarioTitularId`; los operadores se dan por separado.
  */
 final class ProveedoresFalsos implements LecturaProveedores
 {
     /**
      * @param  array<int, DatosProveedor>  $proveedores
-     * @param  array<int, DatosPiloto>  $pilotos
+     * @param  array<int, DatosOperador>  $operadores
      */
     public function __construct(
         private readonly array $proveedores,
-        private readonly array $pilotos = [],
+        private readonly array $operadores = [],
     ) {}
 
     public function proveedor(int $id): ?DatosProveedor
@@ -53,21 +53,21 @@ final class ProveedoresFalsos implements LecturaProveedores
         return null;
     }
 
-    public function piloto(int $id): ?DatosPiloto
+    public function operador(int $id): ?DatosOperador
     {
-        return $this->pilotos[$id] ?? null;
+        return $this->operadores[$id] ?? null;
     }
 
     public function registrosDeCuenta(int $usuarioId): array
     {
         return [
-            'pilotos' => array_values(array_map(fn (DatosPiloto $p): int => $p->id, array_filter($this->pilotos, fn (DatosPiloto $p): bool => $p->usuarioId === $usuarioId))),
+            'operadores' => array_values(array_map(fn (DatosOperador $p): int => $p->id, array_filter($this->operadores, fn (DatosOperador $p): bool => $p->usuarioId === $usuarioId))),
         ];
     }
 
-    public function pilotosDe(int $proveedorId): array
+    public function operadoresDe(int $proveedorId): array
     {
-        return array_values(array_filter($this->pilotos, fn (DatosPiloto $p): bool => $p->proveedorId === $proveedorId));
+        return array_values(array_filter($this->operadores, fn (DatosOperador $p): bool => $p->proveedorId === $proveedorId));
     }
 
     public function aprobadosDelGrupo(string $grupo): array
@@ -81,9 +81,9 @@ final class ProveedoresFalsos implements LecturaProveedores
     public function usuariosDeAviso(int $proveedorId): array
     {
         $titular = $this->proveedores[$proveedorId]->usuarioTitularId ?? null;
-        $pilotos = array_map(fn (DatosPiloto $p): int => $p->usuarioId, $this->pilotosDe($proveedorId));
+        $operadores = array_map(fn (DatosOperador $p): int => $p->usuarioId, $this->operadoresDe($proveedorId));
 
-        return array_values(array_unique(array_filter([$titular, ...$pilotos])));
+        return array_values(array_unique(array_filter([$titular, ...$operadores])));
     }
 
     public function usuariosParaAvisoDeNuevasSolicitudes(int $proveedorId): array
@@ -96,9 +96,9 @@ final class ProveedoresFalsos implements LecturaProveedores
 
         $cuentas = $proveedor->usuarioTitularId === null ? [] : [$proveedor->usuarioTitularId];
 
-        foreach ($this->pilotosDe($proveedorId) as $piloto) {
-            if ($piloto->usuarioId !== $proveedor->usuarioTitularId && $piloto->disponibilidad === 'disponible') {
-                $cuentas[] = $piloto->usuarioId;
+        foreach ($this->operadoresDe($proveedorId) as $operador) {
+            if ($operador->usuarioId !== $proveedor->usuarioTitularId && $operador->disponibilidad === 'disponible') {
+                $cuentas[] = $operador->usuarioId;
             }
         }
 
@@ -113,9 +113,9 @@ final class ProveedoresFalsos implements LecturaProveedores
             return $titular;
         }
 
-        foreach ($this->pilotos as $piloto) {
-            if ($piloto->usuarioId === $usuarioId) {
-                return $this->proveedores[$piloto->proveedorId] ?? null;
+        foreach ($this->operadores as $operador) {
+            if ($operador->usuarioId === $usuarioId) {
+                return $this->proveedores[$operador->proveedorId] ?? null;
             }
         }
 

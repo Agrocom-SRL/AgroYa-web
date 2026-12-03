@@ -4,7 +4,7 @@ namespace App\Dominios\Proveedores\Contratos;
 
 /**
  * Lo que `Flota` (y `Negociacion`) necesita saber de proveedores y
- * pilotos sin importar sus modelos (ADR 0003, regla 2).
+ * operadores sin importar sus modelos (ADR 0003, regla 2).
  */
 interface LecturaProveedores
 {
@@ -24,22 +24,22 @@ interface LecturaProveedores
     /** El proveedor Agrocom (único, tipo `propio`), si ya existe. */
     public function proveedorPropio(): ?DatosProveedor;
 
-    public function piloto(int $id): ?DatosPiloto;
+    public function operador(int $id): ?DatosOperador;
 
     /**
-     * Ids de los registros de piloto de una cuenta. El equipo de flota los
+     * Ids de los registros de operador de una cuenta. El equipo de flota los
      * referencia por esos ids; la app de campo conoce a la persona por su cuenta.
      *
-     * @return array{pilotos: list<int>}
+     * @return array{operadores: list<int>}
      */
     public function registrosDeCuenta(int $usuarioId): array;
 
     /**
-     * Pilotos vivos de un proveedor.
+     * Operadores vivos de un proveedor.
      *
-     * @return list<DatosPiloto>
+     * @return list<DatosOperador>
      */
-    public function pilotosDe(int $proveedorId): array;
+    public function operadoresDe(int $proveedorId): array;
 
     /**
      * Proveedores aprobados de un grupo: `propio` (Agrocom) o `tercero`
@@ -52,7 +52,7 @@ interface LecturaProveedores
 
     /**
      * Cuentas a las que se avisa de una oferta o de un asunto del proveedor: el
-     * titular y las de sus pilotos aprobados, sin repetir.
+     * titular y las de sus operadores aprobados, sin repetir.
      *
      * @return list<int>
      */
@@ -60,8 +60,8 @@ interface LecturaProveedores
 
     /**
      * Cuentas a las que se avisa de una NUEVA solicitud (ADR 0045, punto 8): solo las que tienen su
-     * interruptor en `disponible` y, si son pilotos de una empresa, también el de su empresa. Con la
-     * empresa en `ocupado` o `en_trabajo` no recibe ningún piloto suyo; con un piloto en ese estado
+     * interruptor en `disponible` y, si son operadores de una empresa, también el de su empresa. Con la
+     * empresa en `ocupado` o `en_trabajo` no recibe ningún operador suyo; con un operador en ese estado
      * se silencia solo a él. A diferencia de {@see usuariosDeAviso()} (ofertas y asuntos del
      * proveedor, que llegan siempre), no incluye a quien no puede tomar trabajo nuevo.
      *
@@ -69,6 +69,6 @@ interface LecturaProveedores
      */
     public function usuariosParaAvisoDeNuevasSolicitudes(int $proveedorId): array;
 
-    /** El proveedor al que pertenece la cuenta: el que titula o el de su registro de piloto. */
+    /** El proveedor al que pertenece la cuenta: el que titula o el de su registro de operador. */
     public function proveedorDeLaCuenta(int $usuarioId): ?DatosProveedor;
 }

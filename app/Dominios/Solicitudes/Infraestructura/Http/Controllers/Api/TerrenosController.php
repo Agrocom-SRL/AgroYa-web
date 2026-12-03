@@ -191,7 +191,7 @@ final class TerrenosController
         path: '/api/terrenos/{id}/fotos',
         operationId: 'subirFotoDeTerreno',
         description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. '
-            .'El piloto la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.',
+            .'El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.',
         summary: 'Subir una foto del terreno',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
@@ -257,7 +257,7 @@ final class TerrenosController
         path: '/api/terrenos/fotos/{foto}/archivo',
         operationId: 'descargarFotoDeTerreno',
         description: 'El archivo de una foto de terreno. No lleva token: la URL es firmada y de corta vida (15 minutos), y solo la entregan el terreno del cliente dueño '
-            .'y el detalle de una solicitud abierta al piloto habilitado. Una firma inválida o vencida responde 403.',
+            .'y el detalle de una solicitud abierta al operador habilitado. Una firma inválida o vencida responde 403.',
         summary: 'Descargar una foto del terreno',
         tags: ['Terrenos'],
         parameters: [

@@ -121,7 +121,7 @@ class NegociacionDemoSeeder extends Seeder
 
         $this->origen();
         $this->terrenos();
-        $this->preferenciasDeLosPilotos();
+        $this->preferenciasDeLosOperadores();
 
         $ahora = $this->origen();
 
@@ -208,7 +208,7 @@ class NegociacionDemoSeeder extends Seeder
             ]);
         }, ventana: [16, 19]);
 
-        // Más adjudicadas, con el chat ya andando: el piloto y el cliente coordinan el día.
+        // Más adjudicadas, con el chat ya andando: el operador y el cliente coordinan el día.
         $this->solicitud('neg-adjudicada-norte', 'agro.sanrafael', 'Lote Norte', 80, '115', hace: 60, despues: function (int $id): void {
             $oferta = $this->tras(58, fn () => $this->negociar->ofertar($this->usuarios['rodrigo.suarez'], $id, ['uuid_cliente' => $this->uuid("{$id}:rodrigo-1"), 'tipo' => 'acepta_propuesta']))[0];
             $this->tras(50, fn () => $this->negociar->aceptar(Negociar::LADO_CLIENTE, $this->usuarios['agro.sanrafael'], $oferta->id));
@@ -242,7 +242,7 @@ class NegociacionDemoSeeder extends Seeder
             $this->tras(0, function () use ($id, $cliente): void {
                 app(CalificarComoCliente::class)->ejecutar($cliente, $id, [
                     ['uuid_cliente' => $this->uuid("{$id}:cal-proveedor"), 'sujeto_tipo' => 'proveedor', 'estrellas' => 5, 'etiquetas' => ['puntualidad', 'cobertura_pareja'], 'comentario' => 'Cumplieron el precio y la cobertura quedó pareja.'],
-                    ['uuid_cliente' => $this->uuid("{$id}:cal-piloto"), 'sujeto_tipo' => 'piloto', 'estrellas' => 4, 'etiquetas' => ['comunicacion'], 'comentario' => null],
+                    ['uuid_cliente' => $this->uuid("{$id}:cal-operador"), 'sujeto_tipo' => 'operador', 'estrellas' => 4, 'etiquetas' => ['comunicacion'], 'comentario' => null],
                 ]);
                 app(CalificarComoProveedor::class)->ejecutar($this->usuarios['valeria.montano'], $id, [
                     'uuid_cliente' => $this->uuid("{$id}:cal-cliente"), 'estrellas' => 5, 'etiquetas' => ['acceso_lote', 'claridad_pedido'], 'comentario' => 'Acceso sin problemas y pedido claro.',
@@ -374,11 +374,11 @@ class NegociacionDemoSeeder extends Seeder
         return $this->origenReal ??= Carbon::now();
     }
 
-    /** @param  list<array{0: int, 1: string, 2: string}>  $mensajes  horas atrás, autor (`c` cliente, `p` piloto) y texto */
-    private function conversacion(int $solicitudId, string $cliente, string $piloto, array $mensajes): void
+    /** @param  list<array{0: int, 1: string, 2: string}>  $mensajes  horas atrás, autor (`c` cliente, `p` operador) y texto */
+    private function conversacion(int $solicitudId, string $cliente, string $operador, array $mensajes): void
     {
         foreach ($mensajes as $indice => [$horas, $autor, $texto]) {
-            $usuario = $autor === 'c' ? $this->usuarios[$cliente] : $this->usuarios[$piloto];
+            $usuario = $autor === 'c' ? $this->usuarios[$cliente] : $this->usuarios[$operador];
 
             $this->tras($horas, fn () => $this->mensajeria->enviar($usuario, $solicitudId, $this->uuid("{$solicitudId}:mensaje-{$indice}"), $texto));
         }
@@ -388,19 +388,19 @@ class NegociacionDemoSeeder extends Seeder
      * Lleva una solicitud ya abierta hasta `finalizada`: oferta, adjudicación y cierre por el cliente.
      * El reloj parte de la hora de la solicitud y avanza hasta «hace unas horas».
      */
-    private function recorridoCompleto(int $id, string $cliente, string $piloto, string $tipo, ?string $precioOferta, ?int $equipo = null): void
+    private function recorridoCompleto(int $id, string $cliente, string $operador, string $tipo, ?string $precioOferta, ?int $equipo = null): void
     {
         $uuid = fn (string $clave): string => $this->uuid("{$id}:{$clave}");
         $horas = (int) max(1, $this->origen()->diffInHours(Carbon::now(), true));
         // La solicitud nació en `Carbon::now()` (simulado): todo lo demás ocurre después.
         $t = fn (float $fraccion): int => (int) round($horas * (1 - $fraccion));
 
-        $oferta = $this->tras($t(0.05), fn () => $this->negociar->ofertar($this->usuarios[$piloto], $id, array_filter(['uuid_cliente' => $uuid('oferta'), 'tipo' => $tipo, 'precio_ha' => $precioOferta, 'equipo_id' => $equipo])))[0];
+        $oferta = $this->tras($t(0.05), fn () => $this->negociar->ofertar($this->usuarios[$operador], $id, array_filter(['uuid_cliente' => $uuid('oferta'), 'tipo' => $tipo, 'precio_ha' => $precioOferta, 'equipo_id' => $equipo])))[0];
         $this->tras($t(0.1), fn () => $this->negociar->aceptar(Negociar::LADO_CLIENTE, $this->usuarios[$cliente], $oferta->id));
 
         $this->tras($t(0.7), fn () => $this->finalizar->ejecutar($this->usuarios[$cliente], $id));
 
-        $this->conversacion($id, $cliente, $piloto, [
+        $this->conversacion($id, $cliente, $operador, [
             [$t(0.3), 'c', 'Gracias por el servicio, quedó muy bien.'],
             [$t(0.3), 'p', 'A usted. Cualquier cosa nos avisa por aquí.'],
         ]);
@@ -454,8 +454,8 @@ class NegociacionDemoSeeder extends Seeder
         ];
     }
 
-    /** Los pilotos reciben avisos de nuevas solicitudes: Marcelo no quiere menos de 50 ha ni desecantes, el resto de todo. */
-    private function preferenciasDeLosPilotos(): void
+    /** Los operadores reciben avisos de nuevas solicitudes: Marcelo no quiere menos de 50 ha ni desecantes, el resto de todo. */
+    private function preferenciasDeLosOperadores(): void
     {
         $this->preferencias->guardar($this->usuarios['marcelo.terrazas'], [
             'nuevas_solicitudes' => ['activo' => true, 'hectareas_minimas' => '50', 'tipos_aplicacion_excluidos' => ['desecante']],

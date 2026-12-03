@@ -3,7 +3,7 @@
 namespace App\Dominios\Operaciones\Aplicacion;
 
 use App\Dominios\Operaciones\Aplicacion\MaquinaEstados\MaquinaEstadosSesion;
-use App\Dominios\Operaciones\Dominio\Excepciones\PilotoNoPuedeDecidirSuPropiaSesion;
+use App\Dominios\Operaciones\Dominio\Excepciones\OperadorNoPuedeDecidirSuPropiaSesion;
 use App\Dominios\Operaciones\Dominio\Excepciones\SesionNoDisponibleParaDecision;
 use App\Dominios\Operaciones\Dominio\Excepciones\TransicionSesionNoPermitida;
 use App\Dominios\Operaciones\Dominio\PoliticaValidacionSesion;
@@ -31,7 +31,7 @@ final class ValidarSesion
 
     /**
      * @throws SesionNoDisponibleParaDecision si `$sesion` ya fue anulada por un rechazo.
-     * @throws PilotoNoPuedeDecidirSuPropiaSesion si `$validadorPersonaId` es el piloto de `$sesion`.
+     * @throws OperadorNoPuedeDecidirSuPropiaSesion si `$validadorPersonaId` es el operador de `$sesion`.
      * @throws TransicionSesionNoPermitida si `$sesion` no está `cerrado` ni `validado`.
      */
     public function ejecutar(Sesion $sesion, int $validadorPersonaId): Sesion
@@ -40,8 +40,8 @@ final class ValidarSesion
             throw SesionNoDisponibleParaDecision::porYaAnulada($sesion->id);
         }
 
-        if (! PoliticaValidacionSesion::puedeDecidir((int) $sesion->piloto_id, $validadorPersonaId)) {
-            throw PilotoNoPuedeDecidirSuPropiaSesion::paraSesion($sesion->id);
+        if (! PoliticaValidacionSesion::puedeDecidir((int) $sesion->operador_id, $validadorPersonaId)) {
+            throw OperadorNoPuedeDecidirSuPropiaSesion::paraSesion($sesion->id);
         }
 
         return $this->maquina->validar($sesion, $validadorPersonaId);

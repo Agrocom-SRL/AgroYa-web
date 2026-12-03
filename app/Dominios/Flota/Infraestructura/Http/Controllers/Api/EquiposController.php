@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
-/** Equipos (piloto + dron) del proveedor del token; el alcance sale del titular autenticado. */
+/** Equipos (operador + dron) del proveedor del token; el alcance sale del titular autenticado. */
 final class EquiposController
 {
     private const PERMISO = 'proveedores.cuenta.gestionar';
@@ -58,7 +58,7 @@ final class EquiposController
     #[OA\Post(
         path: '/api/proveedores/equipos',
         operationId: 'crearEquipo',
-        description: 'El titular arma un equipo con un piloto y un dron de su proveedor. Un piloto '
+        description: 'El titular arma un equipo con un operador y un dron de su proveedor. Un operador '
             .'y un dron no pueden estar en dos equipos vigentes a la vez; el equipo no recibe ofertas hasta que todos sus '
             .'integrantes estén aprobados con documentos vigentes.',
         summary: 'Crea un equipo',
@@ -66,9 +66,9 @@ final class EquiposController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['piloto_id', 'dron_id', 'vigente_desde'],
+                required: ['operador_id', 'dron_id', 'vigente_desde'],
                 properties: [
-                    new OA\Property(property: 'piloto_id', type: 'integer', example: 5),
+                    new OA\Property(property: 'operador_id', type: 'integer', example: 5),
                     new OA\Property(property: 'dron_id', type: 'integer', example: 9),
                     new OA\Property(property: 'vigente_desde', type: 'string', format: 'date', example: '2026-11-23'),
                     new OA\Property(property: 'vigente_hasta', type: 'string', format: 'date', nullable: true),
@@ -93,7 +93,7 @@ final class EquiposController
         try {
             $equipo = $this->crear->ejecutar(
                 $this->usuarioId($request),
-                (int) $datos['piloto_id'],
+                (int) $datos['operador_id'],
                 (int) $datos['dron_id'],
                 $datos['vigente_desde'],
                 $datos['vigente_hasta'] ?? null,
@@ -108,8 +108,8 @@ final class EquiposController
     #[OA\Put(
         path: '/api/proveedores/equipos/{id}',
         operationId: 'actualizarEquipo',
-        description: 'Cierra el equipo poniéndole fin de vigencia. El piloto y el dron de un equipo '
-            .'no se cambian (otro piloto u otro dron es otro equipo) y una vigencia solo se acorta, nunca se alarga.',
+        description: 'Cierra el equipo poniéndole fin de vigencia. El operador y el dron de un equipo '
+            .'no se cambian (otro operador u otro dron es otro equipo) y una vigencia solo se acorta, nunca se alarga.',
         summary: 'Cierra un equipo',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(

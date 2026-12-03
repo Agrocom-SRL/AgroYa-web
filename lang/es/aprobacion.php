@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Vocabulario común del ciclo de aprobación de proveedores, pilotos
+ * Vocabulario común del ciclo de aprobación de proveedores, operadores
  * y drones (ADR 0032). Lo comparten `Proveedores`, `Flota` y las pantallas del
  * panel, por eso vive aparte de los catálogos de cada módulo.
  */
@@ -32,7 +32,7 @@ return [
     ],
     'sujeto' => [
         'proveedor' => 'Proveedor',
-        'piloto' => 'Piloto',
+        'operador' => 'Operador',
         'dron' => 'Dron',
         'cliente' => 'Cliente',
     ],

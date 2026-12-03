@@ -3,7 +3,7 @@
 namespace App\Dominios\Solicitudes\Contratos;
 
 /**
- * Forma de dato primitiva de un servicio del proveedor para la app del piloto (ADR 0003, regla 2;
+ * Forma de dato primitiva de un servicio del proveedor para la app del operador (ADR 0003, regla 2;
  * ADR 0052): una solicitud ya adjudicada a su equipo, con el terreno y el contacto del cliente que
  * se entrega solo porque el servicio ya está adjudicado. Hectáreas y montos como string (invariante 6
  * de CLAUDE.md). Trae lo mismo que traía el servicio asignado del antiguo pull de catálogo, más la

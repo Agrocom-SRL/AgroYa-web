@@ -50,7 +50,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'creada_en', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'departamento_codigo', description: 'Solo para el proveedor: código INE del departamento de la solicitud (`GET /api/catalogos/ubicaciones`).', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'lote', description: 'Solo para el proveedor: nombre del lote del cliente. Viene solo cuando la solicitud quedó adjudicada a ese proveedor; antes es `null`.', type: 'string', nullable: true, example: 'Lote Norte'),
-        new OA\Property(property: 'proveedor', description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del piloto del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, tasa de cancelación y dron con fotos aprobadas.', type: 'object', nullable: true),
+        new OA\Property(property: 'proveedor', description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del operador del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, tasa de cancelación y dron con fotos aprobadas.', type: 'object', nullable: true),
         new OA\Property(property: 'historial', description: 'Solo en el comparador del cliente: las ofertas de esa negociación.', type: 'array', items: new OA\Items(type: 'object'), nullable: true),
     ],
     type: 'object',

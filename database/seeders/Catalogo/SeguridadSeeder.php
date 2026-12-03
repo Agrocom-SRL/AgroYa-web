@@ -17,7 +17,7 @@ use Illuminate\Database\Seeder;
  * los permisos del panel, siempre); el administrador crea, edita y
  * elimina los demás desde /panel/roles con `seguridad.rol.crear|editar|eliminar`
  * (reservados al administrador: ningún preset los incluye). Los roles `cliente`,
- * `proveedor` y `piloto` son de ámbito `app`: TRANSITORIOS hasta la fase A5,
+ * `proveedor` y `operador` son de ámbito `app`: TRANSITORIOS hasta la fase A5,
  * porque el token del dispositivo aún resuelve permisos por ellos; sus
  * permisos salen de `config/permisos_app.php`.
  *
@@ -45,7 +45,7 @@ class SeguridadSeeder extends Seeder
      * @var array<string, string>
      */
     private const ROLES_DE_APP = [
-        'piloto' => 'Piloto de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app.',
+        'operador' => 'Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app.',
         'cliente' => 'Cliente del marketplace: solicita servicios de fumigación y califica al proveedor.',
         'proveedor' => 'Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app.',
     ];
@@ -72,16 +72,16 @@ class SeguridadSeeder extends Seeder
         'seguridad.bitacora.ver' => 'Ver la bitácora de auditoría (quién hizo qué, cuándo y en qué zona horaria)',
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a mano a un proveedor que llega a la oficina (queda pendiente; quien lo registra no lo aprueba)',
-        'proveedores.piloto.crear' => 'Registrar a mano a un piloto de un proveedor tercero (queda pendiente)',
+        'proveedores.operador.crear' => 'Registrar a mano a un operador de un proveedor tercero (queda pendiente)',
         'flota.dron.crear' => 'Registrar a mano el dron de un proveedor (queda pendiente)',
         'proveedores.proveedor.ver' => 'Ver el listado y la ficha de proveedores',
         'proveedores.proveedor.aprobar' => 'Aprobar o rechazar a un proveedor y rehabilitar a uno suspendido',
         'proveedores.proveedor.suspender' => 'Suspender a un proveedor, con motivo',
         'proveedores.proveedor.dar_baja' => 'Eliminar a un proveedor, con motivo',
-        'proveedores.piloto.ver' => 'Ver el listado y la ficha de pilotos',
-        'proveedores.piloto.aprobar' => 'Aprobar o rechazar a un piloto y rehabilitar a uno suspendido',
-        'proveedores.piloto.suspender' => 'Suspender a un piloto, con motivo',
-        'proveedores.piloto.dar_baja' => 'Eliminar a un piloto, con motivo',
+        'proveedores.operador.ver' => 'Ver el listado y la ficha de operadores',
+        'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
+        'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
+        'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
         'proveedores.documento.ver' => 'Ver los documentos por revisar y abrir su archivo en el visor (acceso restringido; cada apertura del original queda en la bitácora)',
         'proveedores.documento.descargar' => 'Descargar el ORIGINAL de un documento (queda en la bitácora: quién, qué y cuándo)',
         'proveedores.documento.eliminar' => 'Eliminar un documento, con motivo (borrado lógico: se retira el archivo y queda constancia en la bitácora de quién y cuándo, sin el contenido)',
@@ -92,9 +92,9 @@ class SeguridadSeeder extends Seeder
         'flota.dron.dar_baja' => 'Eliminar un dron, con motivo',
         'flota.dron.revisar_foto' => 'Aprobar o rechazar las fotos de un dron, con motivo en el rechazo',
         // Marketplace, lado app (token de dispositivo): lo que cada rol hace sobre lo SUYO. El alcance lo hacen los casos de uso; el permiso es la puerta.
-        'proveedores.cuenta.gestionar' => 'Gestionar su propio proveedor desde la app: pilotos, drones, equipos y documentos',
+        'proveedores.cuenta.gestionar' => 'Gestionar su propio proveedor desde la app: operadores, drones, equipos y documentos',
         'proveedores.disponibilidad.gestionar' => 'Cambiar su propia disponibilidad (disponible, ocupado, en trabajo) para recibir o no avisos de nuevas solicitudes desde la app',
-        'proveedores.cuenta.ver' => 'Ver, solo lectura, el proveedor al que pertenece y los drones de sus equipos desde la app (piloto)',
+        'proveedores.cuenta.ver' => 'Ver, solo lectura, el proveedor al que pertenece y los drones de sus equipos desde la app (operador)',
         'proveedores.documento.cargar' => 'Cargar los documentos propios o de lo que uno registró',
         'solicitudes.cliente.gestionar' => 'Gestionar su propio perfil de cliente desde la app',
         'solicitudes.terreno.gestionar' => 'Registrar y consultar sus propios terrenos desde la app',
@@ -118,7 +118,7 @@ class SeguridadSeeder extends Seeder
         'negociacion.mensaje.usar' => 'Leer y escribir mensajes con la otra parte de un servicio adjudicado desde la app',
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta, y las nuevas solicitudes, desde la app',
         // Calificaciones (ADR 0031 y 0039): lado app y cola de moderación del panel.
-        'calificaciones.calificacion.calificar_proveedor' => 'Calificar al proveedor y al piloto de un servicio completado desde la app',
+        'calificaciones.calificacion.calificar_proveedor' => 'Calificar al proveedor y al operador de un servicio completado desde la app',
         'calificaciones.calificacion.calificar_cliente' => 'Calificar en privado al cliente de un servicio completado desde la app',
         'calificaciones.calificacion.ver_recibidas' => 'Ver las calificaciones que recibe su proveedor desde la app',
         'calificaciones.calificacion.reportar' => 'Reportar desde la app una calificación recibida que considera abusiva',
@@ -151,7 +151,7 @@ class SeguridadSeeder extends Seeder
      *   Store; el panel ya no sube ni autoriza versiones del APK.
      * - `seguridad.dispositivo.*` y `flota.equipo.ver`: el panel ya no tiene las
      *   páginas Dispositivos ni Equipos; el token por dispositivo del login y el
-     *   equipo (piloto + dron) de la solicitud siguen en la API.
+     *   equipo (operador + dron) de la solicitud siguen en la API.
      * - `proveedores.auxiliar.*`: el auxiliar ya no existe en el sistema.
      * - `seguridad.usuario.asignar_rol_dueno`: el rol `dueno` sale del panel;
      *   lo reemplaza `seguridad.usuario.asignar_rol_administrador` (ADR 0046).
@@ -368,9 +368,9 @@ class SeguridadSeeder extends Seeder
             $this->asignar($roles[$nombre], $permisos->only(config("permisos_app.{$nombre}", []))->values()->all());
         }
 
-        // El piloto no entra al tablero del panel: una base ya sembrada
+        // El operador no entra al tablero del panel: una base ya sembrada
         // conserva ese otorgamiento y hay que quitarlo.
-        $this->quitarAsignacion($roles['piloto'], 'seguridad.dashboard.ver');
+        $this->quitarAsignacion($roles['operador'], 'seguridad.dashboard.ver');
     }
 
     /** Si el código lo ejerce una cuenta de app (config/permisos_app.php). */

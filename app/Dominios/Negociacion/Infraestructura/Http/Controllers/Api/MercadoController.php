@@ -11,15 +11,15 @@ use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 /**
- * El mapa de solicitudes abiertas del piloto (`negociacion-contrato.md` §8): todas las
+ * El mapa de solicitudes abiertas del operador (`negociacion-contrato.md` §8): todas las
  * solicitudes `abierta` y `con_ofertas` de Santa Cruz con filtros del usuario, sin radio
  * fijo de operación y sin datos privados del cliente. Requiere red.
  */
-#[OA\Tag(name: 'Mercado', description: 'El piloto ve en un mapa las solicitudes abiertas para decidir a cuáles ofertar.')]
+#[OA\Tag(name: 'Mercado', description: 'El operador ve en un mapa las solicitudes abiertas para decidir a cuáles ofertar.')]
 #[OA\Schema(
     schema: 'SolicitudAbierta',
     title: 'Solicitud abierta (mapa)',
-    description: 'Lo que un piloto ve de una solicitud antes de ofertar. Nunca incluye nombre, teléfono, documento ni dirección del cliente, ni los precios de las ofertas de otros proveedores.',
+    description: 'Lo que un operador ve de una solicitud antes de ofertar. Nunca incluye nombre, teléfono, documento ni dirección del cliente, ni los precios de las ofertas de otros proveedores.',
     required: ['id', 'hectareas_solicitadas', 'precio_ha_propuesto', 'ofertas_vigentes'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 31),
@@ -80,8 +80,8 @@ final class MercadoController
             new OA\Parameter(name: 'cultivo', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'tipo_aplicacion', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'orden', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['distancia', 'precio_ha', 'hectareas', 'reciente'])),
-            new OA\Parameter(name: 'lat', in: 'query', required: false, description: 'Latitud del piloto para `orden=distancia`; no se guarda.', schema: new OA\Schema(type: 'number')),
-            new OA\Parameter(name: 'lon', in: 'query', required: false, description: 'Longitud del piloto para `orden=distancia`; no se guarda.', schema: new OA\Schema(type: 'number')),
+            new OA\Parameter(name: 'lat', in: 'query', required: false, description: 'Latitud del operador para `orden=distancia`; no se guarda.', schema: new OA\Schema(type: 'number')),
+            new OA\Parameter(name: 'lon', in: 'query', required: false, description: 'Longitud del operador para `orden=distancia`; no se guarda.', schema: new OA\Schema(type: 'number')),
             new OA\Parameter(name: 'cursor', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'limite', in: 'query', required: false, schema: new OA\Schema(type: 'integer', maximum: 100)),
         ],

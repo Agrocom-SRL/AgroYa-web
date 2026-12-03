@@ -6,8 +6,8 @@ use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Cuerpo de `POST /api/proveedores/pilotos`: el titular de un tercero registra a un piloto. */
-final class RegistrarPilotoRequest extends FormRequest
+/** Cuerpo de `POST /api/proveedores/operadores`: el titular de un tercero registra a un operador. */
+final class RegistrarOperadorRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -29,7 +29,7 @@ final class RegistrarPilotoRequest extends FormRequest
     {
         return [
             ...ReglasDeCuenta::reglas(),
-            // El teléfono y el documento del piloto (ADR 0046). TRANSITORIO: opcionales hasta que la app del piloto
+            // El teléfono y el documento del operador (ADR 0046). TRANSITORIO: opcionales hasta que la app del operador
             // los envíe (fase F4 de field); si llegan, se normalizan y cuentan para la unicidad por tipo y por persona.
             'telefono' => ['nullable', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
             'documento_tipo' => ['nullable', 'string', Rule::in(ReglasDeContacto::tiposDeDocumento())],

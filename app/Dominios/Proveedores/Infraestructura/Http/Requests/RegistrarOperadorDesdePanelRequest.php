@@ -8,13 +8,13 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Cuerpo de `POST /panel/pilotos`: la oficina suma un piloto a un proveedor
- * tercero que ya existe. Las reglas del piloto son las del registro por la API
- * ({@see RegistrarPilotoRequest::reglasDeRegistro()}).
+ * Cuerpo de `POST /panel/operadores`: la oficina suma un operador a un proveedor
+ * tercero que ya existe. Las reglas del operador son las del registro por la API
+ * ({@see RegistrarOperadorRequest::reglasDeRegistro()}).
  */
-final class RegistrarPilotoDesdePanelRequest extends FormRequest
+final class RegistrarOperadorDesdePanelRequest extends FormRequest
 {
-    public const PERMISO = 'proveedores.piloto.crear';
+    public const PERMISO = 'proveedores.operador.crear';
 
     public function authorize(): bool
     {
@@ -26,7 +26,7 @@ final class RegistrarPilotoDesdePanelRequest extends FormRequest
     {
         return [
             'proveedor_id' => ['required', 'integer', Rule::exists('prv_proveedores', 'id')->where('tipo', TipoProveedor::Tercero->value)->whereNull('deleted_at')],
-            ...RegistrarPilotoRequest::reglasDeRegistro(),
+            ...RegistrarOperadorRequest::reglasDeRegistro(),
         ];
     }
 

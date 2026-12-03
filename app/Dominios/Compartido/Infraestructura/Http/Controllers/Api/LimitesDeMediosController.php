@@ -16,7 +16,7 @@ final class LimitesDeMediosController
         path: '/api/medios/limites',
         operationId: 'verLimitesDeMedios',
         description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: '
-            .'`dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, piloto o dron) y '
+            .'`dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y '
             .'`servicio_chat` (fotos del chat de un servicio). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.',
         summary: 'Límites de archivos multimedia',
         security: [['tokenDispositivo' => []]],

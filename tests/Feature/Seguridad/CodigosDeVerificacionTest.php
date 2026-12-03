@@ -85,7 +85,7 @@ beforeEach(function () {
         DB::table($tabla)->delete();
     }
 
-    foreach (['cliente', 'proveedor', 'piloto'] as $rol) {
+    foreach (['cliente', 'proveedor', 'operador'] as $rol) {
         DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
@@ -127,7 +127,7 @@ it('recuperar responde igual exista o no la cuenta y no envía nada si no existe
 
     $existe = $this->postJson('/api/auth/recuperar', ['identificador' => '70012345', 'app' => 'cliente', 'canal' => 'whatsapp']);
     $noExiste = $this->postJson('/api/auth/recuperar', ['identificador' => '79999999', 'app' => 'cliente', 'canal' => 'whatsapp']);
-    $otraApp = $this->postJson('/api/auth/recuperar', ['identificador' => '70012345', 'app' => 'piloto', 'canal' => 'whatsapp']);
+    $otraApp = $this->postJson('/api/auth/recuperar', ['identificador' => '70012345', 'app' => 'operador', 'canal' => 'whatsapp']);
 
     expect($existe->status())->toBe(202)->and($noExiste->status())->toBe(202)->and($otraApp->status())->toBe(202);
     expect($noExiste->json())->toBe($existe->json())->and($otraApp->json())->toBe($existe->json());

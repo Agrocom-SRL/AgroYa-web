@@ -6,7 +6,7 @@ use App\Dominios\Personal\Contratos\LecturaPanelPersonal;
 
 /**
  * Resuelve los NOMBRES que el dashboard necesita y que ningún módulo puede
- * dar solo: `Operaciones` sabe que la sesión 7 es del piloto 5, pero la
+ * dar solo: `Operaciones` sabe que la sesión 7 es del operador 5, pero la
  * persona es de `Personal` (ADR 0003, regla
  * 3 — las FK cruzan como enteros pelados, sin relación Eloquent).
  *

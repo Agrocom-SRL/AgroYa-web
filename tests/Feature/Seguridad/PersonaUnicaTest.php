@@ -50,11 +50,11 @@ beforeEach(function () {
         'retira_zonas',
     ]);
 
-    foreach (['prv_pilotos', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
-    foreach (['cliente', 'proveedor', 'piloto'] as $rol) {
+    foreach (['cliente', 'proveedor', 'operador'] as $rol) {
         DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
@@ -115,7 +115,7 @@ it('el mismo número con otro tipo de documento es otra persona', function () {
 it('una persona que ya es cliente puede registrarse como proveedor: misma persona, otra cuenta, sin sobrescribir sus datos', function () {
     $this->postJson('/api/clientes/registro', datosDeCliente('rosa.cliente', '+59170000001'))->assertCreated();
 
-    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.piloto', '+59170000009', ['nombres' => 'Rosa María', 'apellidos' => 'Condori']))->assertCreated();
+    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.operador', '+59170000009', ['nombres' => 'Rosa María', 'apellidos' => 'Condori']))->assertCreated();
 
     $cuentas = DB::table('sec_user')->orderBy('id')->get(['tipo_cuenta', 'persona_id', 'persona_datos_difieren']);
 
@@ -196,7 +196,7 @@ it('el índice único de la base es la última defensa: la misma persona no tien
 
     // La del otro tipo sí entra.
     DB::table('sec_user')->insert([
-        'name' => 'Luis', 'username' => 'luis.piloto', 'password' => 'x', 'type' => 'interno', 'tipo_cuenta' => 'proveedor',
+        'name' => 'Luis', 'username' => 'luis.operador', 'password' => 'x', 'type' => 'interno', 'tipo_cuenta' => 'proveedor',
         'persona_id' => $personaId, 'state' => true, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -222,14 +222,14 @@ it('el número de documento se normaliza igual en un solo lugar', function () {
         ->and(TipoDocumento::normalizarNombre('  Rosa   MARÍA '))->toBe('rosa maría');
 });
 
-it('el independiente se registra sin licencia: 201 y su piloto queda sin ella', function () {
+it('el independiente se registra sin licencia: 201 y su operador queda sin ella', function () {
     $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.sinlicencia', '+59170000011'))->assertCreated();
 
-    $piloto = DB::table('prv_pilotos')->first();
+    $operador = DB::table('prv_operadores')->first();
 
-    expect($piloto->licencia_numero)->toBeNull()
-        ->and($piloto->licencia_vence)->toBeNull()
-        ->and($piloto->categoria_habilitacion)->toBeNull();
+    expect($operador->licencia_numero)->toBeNull()
+        ->and($operador->licencia_vence)->toBeNull()
+        ->and($operador->categoria_habilitacion)->toBeNull();
 });
 
 it('los datos de licencia que envíe una app anterior no se guardan (ADR 0054)', function () {
@@ -239,9 +239,9 @@ it('los datos de licencia que envíe una app anterior no se guardan (ADR 0054)',
 
     $this->postJson('/api/proveedores/registro', $datos)->assertCreated();
 
-    $piloto = DB::table('prv_pilotos')->first();
+    $operador = DB::table('prv_operadores')->first();
 
-    expect($piloto->licencia_numero)->toBeNull()
-        ->and($piloto->licencia_vence)->toBeNull()
-        ->and($piloto->categoria_habilitacion)->toBeNull();
+    expect($operador->licencia_numero)->toBeNull()
+        ->and($operador->licencia_vence)->toBeNull()
+        ->and($operador->categoria_habilitacion)->toBeNull();
 });

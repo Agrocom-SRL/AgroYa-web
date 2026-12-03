@@ -11,7 +11,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\TerrenoFoto;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Lee del mercado solo lo que un piloto puede ver antes de ofertar
+ * Lee del mercado solo lo que un operador puede ver antes de ofertar
  * (`negociacion-contrato.md` §3.4 y §8): lotes, hectáreas, precio propuesto y
  * datos de la solicitud. Ni el nombre, ni el teléfono, ni el documento del
  * cliente salen de acá.

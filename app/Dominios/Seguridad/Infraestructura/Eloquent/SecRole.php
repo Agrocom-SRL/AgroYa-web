@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Rol de seguridad (RBAC), catálogo del sistema (ADR 0004; ADR 0046 punto 4).
  * Los roles del panel (ámbito `panel`) son `administrador` (id 1, del sistema),
- * y los que el administrador crea; los de ámbito `app` (`cliente`, `proveedor`, `piloto`) son transitorios hasta que
+ * y los que el administrador crea; los de ámbito `app` (`cliente`, `proveedor`, `operador`) son transitorios hasta que
  * el token deje de llevar rol (fase A5) y no se ven en la pantalla de roles.
  *
  * Lleva {@see RegistraBitacora} (ADR 0007, invariante 9 de CLAUDE.md): es

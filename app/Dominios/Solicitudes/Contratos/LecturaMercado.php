@@ -3,7 +3,7 @@
 namespace App\Dominios\Solicitudes\Contratos;
 
 /**
- * Las solicitudes abiertas que ven los pilotos en el mapa (`negociacion-contrato.md`
+ * Las solicitudes abiertas que ven los operadores en el mapa (`negociacion-contrato.md`
  * §8). Solo lo que una solicitud muestra antes de ofertar: nunca nombre,
  * teléfono, documento ni dirección del cliente (§3.4).
  */

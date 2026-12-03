@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use Illuminate\Auth\Access\AuthorizationException;
 
 /**
- * Invariante 4 de CLAUDE.md: "validador ≠ piloto de esa sesión, a nivel de
+ * Invariante 4 de CLAUDE.md: "validador ≠ operador de esa sesión, a nivel de
  * persona — no de rol" (ADR 0004, sección SEC-multirol). Un jefe de campo
  * que también vuela no puede aprobar NI rechazar sus propias sesiones —
  * ambas son la misma clase de decisión, solo con signo distinto.
@@ -15,10 +15,10 @@ use Illuminate\Auth\Access\AuthorizationException;
  * `RolNoAsignado` de Seguridad) para que el manejador de excepciones del
  * framework la traduzca a 403 sin mapeo adicional en el controlador.
  */
-final class PilotoNoPuedeDecidirSuPropiaSesion extends AuthorizationException
+final class OperadorNoPuedeDecidirSuPropiaSesion extends AuthorizationException
 {
     public static function paraSesion(int $sesionId): self
     {
-        return new self(Texto::de('operaciones.errores.piloto_no_puede_decidir_su_propia_sesion', ['id' => $sesionId]));
+        return new self(Texto::de('operaciones.errores.operador_no_puede_decidir_su_propia_sesion', ['id' => $sesionId]));
     }
 }

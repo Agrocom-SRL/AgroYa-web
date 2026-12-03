@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -86,19 +87,15 @@ return new class extends Migration
     {
         $pg = DB::getDriverName() === 'pgsql';
         $tablas = $inverso ? array_flip(self::TABLAS) : self::TABLAS;
+        $indicesSqlite = $pg ? [] : $this->soltarIndicesEnSqlite($de);
+
+        if (! $pg) {
+            // Las vistas que apuntan a tablas que una prueba no levantó no deben impedir el renombrado.
+            DB::statement('PRAGMA legacy_alter_table = ON');
+        }
 
         if ($pg) {
             $this->soltarChecksDeValores();
-        }
-
-        foreach ($tablas as $viejo => $nuevo) {
-            if (Schema::hasTable($viejo) && ! Schema::hasTable($nuevo)) {
-                Schema::rename($viejo, $nuevo);
-
-                if ($pg) {
-                    DB::statement("ALTER SEQUENCE IF EXISTS {$viejo}_id_seq RENAME TO {$nuevo}_id_seq");
-                }
-            }
         }
 
         foreach (self::COLUMNAS as $tabla => $columnas) {
@@ -107,6 +104,16 @@ return new class extends Migration
 
                 if (Schema::hasTable($tabla) && Schema::hasColumn($tabla, $origen) && ! Schema::hasColumn($tabla, $destino)) {
                     Schema::table($tabla, fn ($t) => $t->renameColumn($origen, $destino));
+                }
+            }
+        }
+
+        foreach ($tablas as $viejo => $nuevo) {
+            if (Schema::hasTable($viejo) && ! Schema::hasTable($nuevo)) {
+                Schema::rename($viejo, $nuevo);
+
+                if ($pg) {
+                    DB::statement("ALTER SEQUENCE IF EXISTS {$viejo}_id_seq RENAME TO {$nuevo}_id_seq");
                 }
             }
         }
@@ -131,16 +138,47 @@ return new class extends Migration
 
             $this->restaurarChecksDeValores($de, $a);
         } else {
-            $this->recrearIndicesEnSqlite($de, $a);
+            DB::statement('PRAGMA legacy_alter_table = OFF');
+            $this->recrearIndicesEnSqlite($indicesSqlite, $de, $a);
         }
     }
 
-    /** SQLite no renombra índices: se recrean con el nombre nuevo. */
-    private function recrearIndicesEnSqlite(string $de, string $a): void
+    /**
+     * SQLite no renombra índices: se sueltan antes de renombrar y se recrean con los nombres nuevos.
+     *
+     * @return list<string> el SQL de cada índice y vista soltados
+     */
+    private function soltarIndicesEnSqlite(string $de): array
     {
-        foreach (DB::select("select name, sql from sqlite_master where type = 'index' and sql is not null and name like ?", ["%{$de}%"]) as $indice) {
+        $sqls = [];
+
+        foreach (DB::select("select name, sql from sqlite_master where type = 'index' and sql is not null and (name like ? or sql like ?)", ["%{$de}%", "%{$de}%"]) as $indice) {
             DB::statement('DROP INDEX "'.$indice->name.'"');
-            DB::statement(str_replace($de, $a, $indice->sql));
+            $sqls[] = $indice->sql;
+        }
+
+        // Una vista que apunta a una tabla que la prueba no levantó impide renombrar columnas: se suelta y se recrea.
+        foreach (DB::select("select name, sql from sqlite_master where type = 'view'") as $vista) {
+            DB::statement('DROP VIEW "'.$vista->name.'"');
+            $sqls[] = $vista->sql;
+        }
+
+        return $sqls;
+    }
+
+    /** @param  list<string>  $sqls */
+    private function recrearIndicesEnSqlite(array $sqls, string $de, string $a): void
+    {
+        $plural = $a === 'operador' ? 'es' : 's';
+
+        foreach ($sqls as $sql) {
+            try {
+                DB::statement(str_replace([$de.'s', $de], [$a.$plural, $a], $sql));
+            } catch (QueryException $excepcion) {
+                if (! str_contains($excepcion->getMessage(), 'already exists')) {
+                    throw $excepcion;
+                }
+            }
         }
     }
 

@@ -12,7 +12,7 @@ use Illuminate\Database\QueryException;
  * nombre opcional, base y vigencia propia. Sin integrantes ni recursos
  * todavía — se asignan aparte, cada uno con su propia vigencia (ver
  * `AsignarIntegranteEquipo`/`AsignarRecursoEquipo`; para el alta de una sola
- * vez con piloto/ayudante/dron ya incluidos, ver `ArmarCuadrilla`).
+ * vez con operador/ayudante/dron ya incluidos, ver `ArmarCuadrilla`).
  *
  * Ya NO recibe `estado` (corrección 19/9/2026, invariante 7 de CLAUDE.md):
  * el estado inicial (`activo`) lo fija

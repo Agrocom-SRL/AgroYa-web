@@ -39,7 +39,7 @@ return [
         'negociacion_vigente' => 'Ya tienes una negociación vigente en esta solicitud.',
         'negociacion_cerrada' => 'Tu negociación en esta solicitud ya terminó y no se puede abrir otra.',
         'equipo_no_disponible' => 'El equipo ya no está disponible para esas fechas. Elige otra oferta o espera a que se libere.',
-        'equipo_no_apto' => 'Necesitas un equipo apto (piloto y dron aprobados, con documentos vigentes) para ofertar.',
+        'equipo_no_apto' => 'Necesitas un equipo apto (operador y dron aprobados, con documentos vigentes) para ofertar.',
         'propia_cuenta' => 'No puedes ofertar sobre una solicitud de tu propia cuenta.',
         'precio_invalido' => 'Indica un precio por hectárea mayor que cero.',
         'precio_excede_maximo' => 'El precio por hectárea no puede ser mayor que :maximo.',

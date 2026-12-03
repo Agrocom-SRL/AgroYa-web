@@ -55,11 +55,11 @@ beforeEach(function () {
         'retira_zonas',
     ]);
 
-    foreach (['sec_token_dispositivo', 'prv_pilotos', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_token_dispositivo', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
-    foreach (['cliente', 'proveedor', 'piloto'] as $rol) {
+    foreach (['cliente', 'proveedor', 'operador'] as $rol) {
         DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
@@ -127,7 +127,7 @@ it('dos clientes con el mismo teléfono: el segundo recibe 409 cuenta_ya_registr
 
 it('un cliente y un proveedor pueden compartir el teléfono', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.piloto', '70012345'))->assertCreated();
+    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
 
     expect(DB::table('sec_user')->where('telefono', '+59170012345')->pluck('tipo_cuenta')->sort()->values()->all())->toBe(['cliente', 'proveedor']);
 });
@@ -185,7 +185,7 @@ it('el correo es único por tipo: se comparte entre una cuenta de cliente y una 
     $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', '70012346', ['email' => 'luis@correo.test']))
         ->assertStatus(422)->assertJsonValidationErrors(['email']);
 
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.piloto', '70012347', ['email' => 'luis@correo.test']))->assertCreated();
+    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012347', ['email' => 'luis@correo.test']))->assertCreated();
 });
 
 // --- Tope del 409 (sondeo) --------------------------------------------------------------------
@@ -233,16 +233,16 @@ it('el login acepta el teléfono, en cualquier formato', function (string $forma
 
 it('con el mismo teléfono en un cliente y un proveedor, la app decide a cuál entra', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.piloto', '70012345'))->assertCreated();
+    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
     // El proveedor independiente lleva dos roles de app (transitorio hasta A5): se elige `proveedor`.
     $rolProveedor = (int) DB::table('sec_role')->where('name', 'proveedor')->value('id');
     $entrar = fn (?string $app) => $this->postJson('/api/auth/token', array_filter([
         'username' => '70012345', 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => $app,
-        'role_id' => $app === 'piloto' ? $rolProveedor : null,
+        'role_id' => $app === 'operador' ? $rolProveedor : null,
     ]));
 
     expect($entrar('cliente')->assertCreated()->json('rol.name'))->toBe('cliente')
-        ->and($entrar('piloto')->assertCreated()->json('rol.name'))->toBe('proveedor');
+        ->and($entrar('operador')->assertCreated()->json('rol.name'))->toBe('proveedor');
 
     // Sin `app` no se adivina de cuál es: mismo rechazo que una credencial inválida.
     $entrar(null)->assertStatus(422);

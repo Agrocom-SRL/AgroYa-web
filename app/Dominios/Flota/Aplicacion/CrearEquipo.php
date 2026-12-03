@@ -13,15 +13,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El titular arma un equipo operativo: un piloto y un dron, ambos de su
+ * El titular arma un equipo operativo: un operador y un dron, ambos de su
  * proveedor (especificación §4.4). Reglas:
- * - el piloto es del proveedor y el dron lo opera el proveedor;
+ * - el operador es del proveedor y el dron lo opera el proveedor;
  * - ninguno está rechazado, suspendido ni dado de baja (un integrante pendiente
  *   sí entra: el equipo no recibe ofertas hasta que todos estén aprobados);
- * - un piloto y un dron no pueden estar en dos equipos vigentes a la vez: dos
+ * - un operador y un dron no pueden estar en dos equipos vigentes a la vez: dos
  *   vigencias que comparten un día se rechazan.
  *
- * La comprobación corre dentro de una transacción con los equipos del piloto y
+ * La comprobación corre dentro de una transacción con los equipos del operador y
  * del dron bloqueados; un índice único parcial cubre el caso residual de dos
  * pedidos simultáneos con vigencia abierta.
  */
@@ -34,7 +34,7 @@ final class CrearEquipo
      */
     public function ejecutar(
         int $actorUsuarioId,
-        int $pilotoId,
+        int $operadorId,
         int $dronId,
         string $vigenteDesde,
         ?string $vigenteHasta = null,
@@ -51,15 +51,15 @@ final class CrearEquipo
             throw OperacionDeFlotaInvalida::vigenciaInvalida();
         }
 
-        $piloto = $this->proveedores->piloto($pilotoId);
+        $operador = $this->proveedores->operador($operadorId);
 
-        if ($piloto === null || $piloto->proveedorId !== $proveedor->id) {
-            throw OperacionDeFlotaInvalida::pilotoAjeno();
+        if ($operador === null || $operador->proveedorId !== $proveedor->id) {
+            throw OperacionDeFlotaInvalida::operadorAjeno();
         }
 
-        $this->exigirOperable($piloto->estado, 'piloto');
+        $this->exigirOperable($operador->estado, 'operador');
 
-        return DB::transaction(function () use ($proveedor, $pilotoId, $dronId, $vigencia, $vigenteDesde, $vigenteHasta, $actorUsuarioId): Equipo {
+        return DB::transaction(function () use ($proveedor, $operadorId, $dronId, $vigencia, $vigenteDesde, $vigenteHasta, $actorUsuarioId): Equipo {
             $dron = Dron::query()->lockForUpdate()->find($dronId);
 
             if ($dron === null || $dron->operador_proveedor_id !== $proveedor->id) {
@@ -70,13 +70,13 @@ final class CrearEquipo
                 throw OperacionDeFlotaInvalida::dronNoOperable();
             }
 
-            $this->exigirSinSolape('piloto', Equipo::query()->where('piloto_id', $pilotoId), $vigencia);
+            $this->exigirSinSolape('operador', Equipo::query()->where('operador_id', $operadorId), $vigencia);
             $this->exigirSinSolape('dron', Equipo::query()->where('dron_id', $dronId), $vigencia);
 
             try {
                 return Equipo::query()->create([
                     'proveedor_id' => $proveedor->id,
-                    'piloto_id' => $pilotoId,
+                    'operador_id' => $operadorId,
                     'dron_id' => $dronId,
                     'vigente_desde' => $vigenteDesde,
                     'vigente_hasta' => $vigenteHasta,
@@ -84,8 +84,8 @@ final class CrearEquipo
                     'updated_by' => $actorUsuarioId,
                 ]);
             } catch (QueryException $excepcion) {
-                if (str_contains($excepcion->getMessage(), 'flo_equipos_piloto_abierto_unico')) {
-                    throw OperacionDeFlotaInvalida::integranteEnOtroEquipo('piloto');
+                if (str_contains($excepcion->getMessage(), 'flo_equipos_operador_abierto_unico')) {
+                    throw OperacionDeFlotaInvalida::integranteEnOtroEquipo('operador');
                 }
 
                 if (str_contains($excepcion->getMessage(), 'flo_equipos_dron_abierto_unico')) {

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Foto del estado de un terreno (`sol_terreno_fotos`): la sube el cliente y la ve el
- * piloto antes de ofertar. El archivo vive en el disco privado.
+ * operador antes de ofertar. El archivo vive en el disco privado.
  *
  * @property int $id
  * @property int $terreno_id

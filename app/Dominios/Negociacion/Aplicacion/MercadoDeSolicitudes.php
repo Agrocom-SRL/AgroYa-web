@@ -13,7 +13,7 @@ use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
 
 /**
- * El mapa de solicitudes abiertas del piloto (`negociacion-contrato.md` §8): todas las
+ * El mapa de solicitudes abiertas del operador (`negociacion-contrato.md` §8): todas las
  * solicitudes `abierta` y `con_ofertas` de Santa Cruz, con filtros del usuario y sin
  * radio fijo de operación ni división por zonas. Solo cuentas de proveedor habilitadas. Nunca devuelve nombre, teléfono,
  * documento ni dirección del cliente (§3.4), ni precios de las ofertas de otros proveedores.

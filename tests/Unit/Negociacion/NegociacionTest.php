@@ -30,7 +30,7 @@ use App\Dominios\Negociacion\Infraestructura\Http\Requests\CompararOfertasReques
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\ContraofertarRequest;
 use App\Dominios\Negociacion\Infraestructura\Http\Requests\OfertarRequest;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\RegistrarEventoEnElChat;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
@@ -70,7 +70,7 @@ use Tests\TestCase;
  * el ESQUEMA REAL de solicitudes y de negociación (las migraciones, en SQLite en memoria), con los
  * casos de uso reales y con los contratos de `Proveedores` y `Flota` reemplazados por datos controlados.
  *
- * Mundo: cliente 900 (cliente 1) y 901 (cliente 2); proveedor 7 (titular 701, piloto 711, equipo 70) y
+ * Mundo: cliente 900 (cliente 1) y 901 (cliente 2); proveedor 7 (titular 701, operador 711, equipo 70) y
  * proveedor 8 (titular 702, equipo 80); un terreno de 100 ha en Santa Cruz (departamento y provincia del catálogo).
  */
 
@@ -79,7 +79,7 @@ uses(TestCase::class);
 const NEG_CLIENTE = 900;
 const NEG_OTRO_CLIENTE = 901;
 const NEG_TITULAR_7 = 701;
-const NEG_PILOTO_7 = 711;
+const NEG_OPERADOR_7 = 711;
 const NEG_TITULAR_8 = 702;
 
 function negMundo(): void
@@ -132,7 +132,7 @@ function negMundo(): void
             7 => new DatosProveedor(7, NEG_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),
             8 => new DatosProveedor(8, NEG_TITULAR_8, 'tercero', 'Proveedor Ocho', 'aprobado'),
         ],
-        [71 => new DatosPiloto(71, 7, NEG_PILOTO_7, 'Piloto Siete', 'aprobado')],
+        [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Operador Siete', 'aprobado')],
     ));
 
     // Las cuentas: ninguna comparte persona con otra, salvo que una prueba lo pida (autocontratación).
@@ -147,7 +147,7 @@ function negMundo(): void
 
         public function equiposDeCuenta(int $usuarioId, bool $soloVigentes = true, ?DateTimeImmutable $hoy = null): array
         {
-            return $usuarioId === NEG_PILOTO_7 ? [70] : [];
+            return $usuarioId === NEG_OPERADOR_7 ? [70] : [];
         }
 
         public function tieneEquipoApto(int $proveedorId, ?DateTimeImmutable $hoy = null): bool
@@ -173,7 +173,7 @@ function negMundo(): void
     {
         public function urlDe(int $usuarioId): ?string
         {
-            return $usuarioId === NEG_PILOTO_7 ? "/api/personas/{$usuarioId}/foto?firma=prueba" : null;
+            return $usuarioId === NEG_OPERADOR_7 ? "/api/personas/{$usuarioId}/foto?firma=prueba" : null;
         }
     });
 
@@ -321,11 +321,11 @@ test('un proveedor oferta el precio propuesto y reintentar el mismo uuid devuelv
     Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'oferta_recibida' && $e->usuarios === [NEG_CLIENTE]);
 });
 
-test('el piloto de un proveedor oferta en nombre de su proveedor y no hay dos negociaciones vigentes', function () {
+test('el operador de un proveedor oferta en nombre de su proveedor y no hay dos negociaciones vigentes', function () {
     negMundo();
     $solicitud = negAbierta();
 
-    $oferta = negOfertar(NEG_PILOTO_7, $solicitud);
+    $oferta = negOfertar(NEG_OPERADOR_7, $solicitud);
 
     expect($oferta->proveedor_id)->toBe(7)
         ->and(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('negociacion_vigente:409');
@@ -414,7 +414,7 @@ test('el proveedor acepta la contraoferta del cliente y esa oferta adjudica', fu
     $o1 = negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '120');
     [$o2] = app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $o1->id, '112.5', null, null);
 
-    app(Negociar::class)->aceptar(Negociar::LADO_PROVEEDOR, NEG_PILOTO_7, $o2->id);
+    app(Negociar::class)->aceptar(Negociar::LADO_PROVEEDOR, NEG_OPERADOR_7, $o2->id);
 
     expect(negEstado($solicitud))->toBe('adjudicada')
         ->and(DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->value('precio_ha_acordado'))->toEqual('112.5000');
@@ -563,7 +563,7 @@ test('el chat entrega por cursor, es idempotente y solo lo usan las dos partes',
 
     [$m1, $creado] = $chat->enviar(NEG_CLIENTE, $solicitud, $uuid, 'Hola, ¿cuándo llegan?');
     [$mismo, $reintento] = $chat->enviar(NEG_CLIENTE, $solicitud, $uuid, 'Hola, ¿cuándo llegan?');
-    [$m2] = $chat->enviar(NEG_PILOTO_7, $solicitud, (string) Str::uuid(), 'El lunes temprano.');
+    [$m2] = $chat->enviar(NEG_OPERADOR_7, $solicitud, (string) Str::uuid(), 'El lunes temprano.');
 
     $todo = $chat->listar(NEG_CLIENTE, $solicitud, null, 50);
     $nuevos = $chat->listar(NEG_CLIENTE, $solicitud, $m1->id, 50);
@@ -575,7 +575,7 @@ test('el chat entrega por cursor, es idempotente y solo lo usan las dos partes',
         ->and(negCodigo(fn () => $chat->enviar(NEG_CLIENTE, $solicitud, (string) Str::uuid(), str_repeat('x', 1001))))->toBe('mensaje_invalido:422')
         ->and(negCodigo(fn () => $chat->enviar(NEG_TITULAR_8, $solicitud, (string) Str::uuid(), 'Intruso')))->toBe('solicitud_ajena:404')
         ->and(negCodigo(fn () => $chat->enviar(NEG_OTRO_CLIENTE, $solicitud, (string) Str::uuid(), 'Intruso')))->toBe('solicitud_ajena:404');
-    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'mensaje_nuevo' && $e->usuarios === [NEG_TITULAR_7, NEG_PILOTO_7]);
+    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'mensaje_nuevo' && $e->usuarios === [NEG_TITULAR_7, NEG_OPERADOR_7]);
 });
 
 test('el chat admite fotos con peso máximo, disco privado, idempotencia y solo las dos partes', function () {
@@ -596,16 +596,16 @@ test('el chat admite fotos con peso máximo, disco privado, idempotencia y solo 
     $presentado = Presentacion::mensaje($foto, NEG_CLIENTE);
     expect($presentado['tipo'])->toBe('foto')->and($presentado['url'])->toBe("/api/mensajes/{$foto->id}/archivo")->and($presentado['propio'])->toBeTrue()
         ->and(Presentacion::mensaje($foto, NEG_TITULAR_7)['propio'])->toBeFalse()
-        ->and($chat->archivoDeFoto(NEG_PILOTO_7, $foto->id)[1])->toContain($foto->archivo)
+        ->and($chat->archivoDeFoto(NEG_OPERADOR_7, $foto->id)[1])->toContain($foto->archivo)
         ->and(negCodigo(fn () => $chat->archivoDeFoto(NEG_TITULAR_8, $foto->id)))->toBe('solicitud_ajena:404')
         ->and(negCodigo(fn () => $chat->archivoDeFoto(NEG_CLIENTE, 99999)))->toBe('evidencia_ajena:404')
         ->and(negCodigo(fn () => $chat->archivoDeFoto(NEG_OTRO_CLIENTE, $foto->id)))->toBe('solicitud_ajena:404')
         ->and(negCodigo(fn () => $chat->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('grande.jpg')->size(301), null)))->toBe('evidencia_muy_grande:422')
         ->and(negCodigo(fn () => $chat->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('x.jpg')->size(50), str_repeat('x', 281))))->toBe('mensaje_invalido:422')
         ->and(negCodigo(fn () => $chat->enviarFoto(NEG_OTRO_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('x.jpg')->size(50), null)))->toBe('solicitud_ajena:404')
-        ->and(negCodigo(fn () => $chat->enviarFoto(NEG_PILOTO_7, $solicitud, $uuid, UploadedFile::fake()->image('x.jpg')->size(50), null)))->toBe('uuid_en_uso:422')
+        ->and(negCodigo(fn () => $chat->enviarFoto(NEG_OPERADOR_7, $solicitud, $uuid, UploadedFile::fake()->image('x.jpg')->size(50), null)))->toBe('uuid_en_uso:422')
         ->and($chat->listar(NEG_TITULAR_7, $solicitud, null, 50)['mensajes'])->toHaveCount(1);
-    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'mensaje_nuevo' && $e->usuarios === [NEG_TITULAR_7, NEG_PILOTO_7]);
+    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->tipo === 'mensaje_nuevo' && $e->usuarios === [NEG_TITULAR_7, NEG_OPERADOR_7]);
 });
 
 test('los hechos de la solicitud dejan una línea de sistema en el chat, una sola vez, sin autor y sin marcarse como leída', function () {
@@ -696,7 +696,7 @@ test('los montos y las hectáreas son decimales exactos con redondeo a 2 decimal
         ->and(MontoDelServicio::hectareasDePorcentaje('33.33', '80'))->toBe('26.6640');
 });
 
-test('el cliente sube fotos de su terreno, el piloto las ve con URL firmada y un tercero no las toca', function () {
+test('el cliente sube fotos de su terreno, el operador las ve con URL firmada y un tercero no las toca', function () {
     negMundo();
     $fotos = app(GestionarFotosDeTerreno::class);
     $solicitud = negAbierta();
@@ -745,12 +745,12 @@ test('el chat de un servicio admite como máximo el límite de fotos y avisa con
     expect(negCodigo(fn () => $chat->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->image('c.jpg')->size(40), null)))->toBe('limite_fotos_del_chat:422');
 });
 
-test('el cliente ve la foto de perfil del piloto del equipo en la tarjeta de la oferta', function () {
+test('el cliente ve la foto de perfil del operador del equipo en la tarjeta de la oferta', function () {
     negMundo();
     [$solicitud] = negAdjudicada();
     $comparador = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud);
 
-    expect($comparador[0]['proveedor']['foto_url'])->toContain('/api/personas/'.NEG_PILOTO_7.'/foto');
+    expect($comparador[0]['proveedor']['foto_url'])->toContain('/api/personas/'.NEG_OPERADOR_7.'/foto');
 });
 
 // ── Compuerta de la cuenta aprobada y sin autocontratación (ADR 0046, puntos 10 y 12) ────────────
@@ -764,7 +764,7 @@ function negProveedorEn(string $estado, int $id = 7): void
     ];
     $base[$id] = new DatosProveedor($id, $id === 7 ? NEG_TITULAR_7 : NEG_TITULAR_8, $id === 7 ? 'independiente' : 'tercero', 'Proveedor', $estado);
 
-    app()->instance(LecturaProveedores::class, new ProveedoresFalsos($base, [71 => new DatosPiloto(71, 7, NEG_PILOTO_7, 'Piloto Siete', 'aprobado')]));
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos($base, [71 => new DatosOperador(71, 7, NEG_OPERADOR_7, 'Operador Siete', 'aprobado')]));
 }
 
 function negClienteEn(string $estado, int $usuario = NEG_CLIENTE): void
@@ -873,11 +873,11 @@ test('un proveedor no oferta sobre la solicitud de otra cuenta de su misma perso
         ->and(collect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'])->pluck('id')->all())->toBe([$ajena]);
 });
 
-test('también cuenta la persona del piloto con cuenta propia del proveedor', function () {
+test('también cuenta la persona del operador con cuenta propia del proveedor', function () {
     negMundo();
     $solicitud = negAbierta();
 
-    app()->instance(LecturaCuentas::class, new CuentasFalsas([NEG_CLIENTE => 77, NEG_PILOTO_7 => 77]));
+    app()->instance(LecturaCuentas::class, new CuentasFalsas([NEG_CLIENTE => 77, NEG_OPERADOR_7 => 77]));
 
     expect(negCodigo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('propia_cuenta:422');
 });
@@ -1114,7 +1114,7 @@ test('el chat trae los mensajes más viejos con «antes» en el mismo orden y fo
     $chat = app(Mensajeria::class);
     $ids = [];
     foreach (range(1, 5) as $n) {
-        $ids[$n] = $chat->enviar($n % 2 === 0 ? NEG_PILOTO_7 : NEG_CLIENTE, $solicitud, (string) Str::uuid(), "Mensaje {$n}")[0]->id;
+        $ids[$n] = $chat->enviar($n % 2 === 0 ? NEG_OPERADOR_7 : NEG_CLIENTE, $solicitud, (string) Str::uuid(), "Mensaje {$n}")[0]->id;
     }
     $textos = fn (array $pagina): array => array_map(fn ($m): string => $m->texto, $pagina['mensajes']);
     $conSistema = fn (array $pagina): array => array_values(array_filter($textos($pagina), fn (string $t): bool => str_starts_with($t, 'Mensaje')));

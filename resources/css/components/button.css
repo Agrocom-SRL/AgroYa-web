@@ -254,7 +254,7 @@
 }
 
 /* distintivo-1-outline ("violet"): «Revisar» de las colas de aprobación
-   (proveedores, pilotos, drones pendientes). No puede ser
+   (proveedores, operadores, drones pendientes). No puede ser
    `info-outline` porque ese tono es «Ver»; ni `warning` (Editar), ni `danger`
    (Eliminar), ni el de un estado de llegada: revisar no cambia el estado. Es
    el único violeta de las acciones de fila, así que no se confunde con otro

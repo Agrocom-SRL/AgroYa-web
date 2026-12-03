@@ -2,8 +2,8 @@
 
 namespace App\Dominios\Proveedores\Contratos;
 
-/** Foto de un piloto para los demás módulos (ver {@see LecturaProveedores}). */
-final readonly class DatosPiloto
+/** Foto de un operador para los demás módulos (ver {@see LecturaProveedores}). */
+final readonly class DatosOperador
 {
     public function __construct(
         public int $id,

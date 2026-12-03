@@ -5,7 +5,7 @@ namespace App\Dominios\Personal\Contratos;
 /**
  * Frontera de lectura de Personal hacia el panel (ADR 0003, regla 2; tarea
  * 67): resolver NOMBRES a partir de los ids que otros módulos guardan como
- * FK pelada (`ope_sesiones.piloto_id`, `man_baterias.base_id`).
+ * FK pelada (`ope_sesiones.operador_id`, `man_baterias.base_id`).
  *
  * Deliberadamente por lotes (`array $ids` → mapa indexado) y no de a uno:
  * el dashboard pinta veinte sesiones y necesita veinte nombres, y una

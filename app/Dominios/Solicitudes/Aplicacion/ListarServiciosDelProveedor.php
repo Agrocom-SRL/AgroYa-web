@@ -10,7 +10,7 @@ use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 /**
  * `GET /api/proveedores/mi/servicios` (ADR 0052): los servicios que lleva la cuenta del proveedor.
  * El alcance sale de la cuenta del token, nunca de un parámetro: los servicios adjudicados al
- * proveedor del que es titular y los de los equipos de flota en los que es piloto con vigencia hoy.
+ * proveedor del que es titular y los de los equipos de flota en los que es operador con vigencia hoy.
  * Un id ajeno no existe para ella (invariante 5 de CLAUDE.md); una cuenta sin proveedor ni equipo
  * recibe la lista vacía.
  */

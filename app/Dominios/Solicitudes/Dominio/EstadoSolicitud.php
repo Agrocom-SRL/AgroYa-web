@@ -4,8 +4,8 @@ namespace App\Dominios\Solicitudes\Dominio;
 
 /**
  * Estado de una solicitud de servicio (`negociacion-contrato.md` §1): el cliente
- * la abre con un precio por hectárea, los pilotos ofertan, el cliente adjudica y
- * el piloto ejecuta y finaliza. Solo `MaquinaEstadosSolicitud` lo cambia,
+ * la abre con un precio por hectárea, los operadores ofertan, el cliente adjudica y
+ * el operador ejecuta y finaliza. Solo `MaquinaEstadosSolicitud` lo cambia,
  * consultando {@see TransicionesSolicitud}.
  */
 enum EstadoSolicitud: string
@@ -26,7 +26,7 @@ enum EstadoSolicitud: string
         return in_array($this, [self::Calificada, self::Cancelada], true);
     }
 
-    /** Visible en el mapa de los pilotos y abierta a ofertas. */
+    /** Visible en el mapa de los operadores y abierta a ofertas. */
     public function enMercado(): bool
     {
         return $this === self::Abierta || $this === self::ConOfertas;

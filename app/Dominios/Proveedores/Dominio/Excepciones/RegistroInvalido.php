@@ -24,9 +24,9 @@ final class RegistroInvalido extends RuntimeException
         return new self(Texto::de('proveedores.errores.proveedor_no_aprobado'));
     }
 
-    public static function proveedorSinPilotos(): self
+    public static function proveedorSinOperadores(): self
     {
-        return new self(Texto::de('proveedores.errores.titular_no_es_piloto'));
+        return new self(Texto::de('proveedores.errores.titular_no_es_operador'));
     }
 
     public static function sujetoAjeno(): self
@@ -51,7 +51,7 @@ final class RegistroInvalido extends RuntimeException
 
     public static function tipoDeProveedorSinPersonal(): self
     {
-        return new self(Texto::de('proveedores.errores.independiente_sin_pilotos'));
+        return new self(Texto::de('proveedores.errores.independiente_sin_operadores'));
     }
 
     public static function limiteDeDocumentos(int $maximo): self

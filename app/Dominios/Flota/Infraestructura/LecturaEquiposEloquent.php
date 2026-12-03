@@ -12,7 +12,7 @@ use DateTimeImmutable;
 
 /**
  * Calcula qué equipos de un proveedor pueden recibir ofertas hoy. Los estados
- * de proveedor y piloto salen del contrato de `Proveedores`; los
+ * de proveedor y operador salen del contrato de `Proveedores`; los
  * documentos se verifican en vivo (no solo por el estado), de modo que un
  * documento que venció esta madrugada deja al equipo fuera antes de que corra el
  * proceso diario que suspende.
@@ -46,17 +46,17 @@ final class LecturaEquiposEloquent implements LecturaEquipos
             ->get();
 
         foreach ($equipos as $equipo) {
-            $piloto = $this->proveedores->piloto($equipo->piloto_id);
+            $operador = $this->proveedores->operador($equipo->operador_id);
 
-            if ($piloto === null) {
+            if ($operador === null) {
                 continue;
             }
 
             $apto = AptitudDeEquipo::esApto(
                 $proveedor->estado,
-                $piloto->estado,
+                $operador->estado,
                 $equipo->dron->estado->value,
-                $this->documentos->faltantes('piloto', $piloto->id) === [],
+                $this->documentos->faltantes('operador', $operador->id) === [],
                 $equipo->vigencia(),
                 $fecha,
             );
@@ -65,7 +65,7 @@ final class LecturaEquiposEloquent implements LecturaEquipos
                 $aptos[] = new DatosEquipoApto(
                     $equipo->id,
                     $proveedorId,
-                    $equipo->piloto_id,
+                    $equipo->operador_id,
                     $equipo->dron_id,
                     $equipo->dron->capacidad_tanque_l,
                     $equipo->dron->ancho_pasada_m,
@@ -80,14 +80,14 @@ final class LecturaEquiposEloquent implements LecturaEquipos
     {
         $registros = $this->proveedores->registrosDeCuenta($usuarioId);
 
-        if ($registros['pilotos'] === []) {
+        if ($registros['operadores'] === []) {
             return [];
         }
 
         $fecha = ($hoy ?? new DateTimeImmutable('today'))->format('Y-m-d');
 
         return array_map('intval', Equipo::query()
-            ->whereIn('piloto_id', $registros['pilotos'])
+            ->whereIn('operador_id', $registros['operadores'])
             ->when($soloVigentes, fn ($consulta) => $consulta
                 ->whereDate('vigente_desde', '<=', $fecha)
                 ->where(fn ($vigencia) => $vigencia->whereNull('vigente_hasta')->orWhereDate('vigente_hasta', '>=', $fecha)))

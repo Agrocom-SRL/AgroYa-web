@@ -9,8 +9,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Da una persona operativa a cada piloto de los proveedores de la
- * demo. El `piloto_id` de una sesión de vuelo es id de
+ * Da una persona operativa a cada operador de los proveedores de la
+ * demo. El `operador_id` de una sesión de vuelo es id de
  * `per_personas` y la app los toma de `usuario.persona_id` (`GET /api/auth/sesion`);
  * una cuenta sin persona no puede abrir sesiones. Un proveedor real recibe su
  * persona al aprobarse; la demo la siembra aquí.
@@ -28,11 +28,11 @@ class PersonasDeOperariosDemoSeeder extends Seeder
 
     /** username, nombres, apellido paterno, apellido materno, celular, rol */
     private const OPERARIOS = [
-        ['rodrigo.suarez', 'Rodrigo', 'Suárez', 'Peña', '+591 70811001', 'piloto'],
-        ['valeria.montano', 'Valeria', 'Montaño', 'Roca', '+591 70811002', 'piloto'],
-        ['carlos.mamani', 'Carlos', 'Mamani', 'Quispe', '+591 70012345', 'piloto'],
-        ['marcelo.terrazas', 'Marcelo', 'Terrazas', 'Aguilera', '+591 70811006', 'piloto'],
-        ['ivan.cuellar', 'Iván', 'Cuéllar', 'Soliz', '+591 70811007', 'piloto'],
+        ['rodrigo.suarez', 'Rodrigo', 'Suárez', 'Peña', '+591 70811001', 'operador'],
+        ['valeria.montano', 'Valeria', 'Montaño', 'Roca', '+591 70811002', 'operador'],
+        ['carlos.mamani', 'Carlos', 'Mamani', 'Quispe', '+591 70012345', 'operador'],
+        ['marcelo.terrazas', 'Marcelo', 'Terrazas', 'Aguilera', '+591 70811006', 'operador'],
+        ['ivan.cuellar', 'Iván', 'Cuéllar', 'Soliz', '+591 70811007', 'operador'],
     ];
 
     public function __construct(private readonly CrearPersona $crearPersona) {}

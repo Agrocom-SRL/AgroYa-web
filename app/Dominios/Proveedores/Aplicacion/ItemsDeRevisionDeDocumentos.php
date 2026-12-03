@@ -7,7 +7,7 @@ use App\Dominios\Proveedores\Contratos\DatosDocumento;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 
 /**
- * Los documentos de proveedor, piloto o dron como ítems de la cuadrícula de revisión del panel. Solo se aprueba
+ * Los documentos de proveedor, operador o dron como ítems de la cuadrícula de revisión del panel. Solo se aprueba
  * o rechaza lo que está «en revisión»; la descarga del original solo viaja si quien mira puede descargar.
  */
 final class ItemsDeRevisionDeDocumentos

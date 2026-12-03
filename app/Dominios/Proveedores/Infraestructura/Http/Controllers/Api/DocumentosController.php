@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
 /**
- * Documentos de verificación de proveedor y piloto (el del dron lo
+ * Documentos de verificación de proveedor y operador (el del dron lo
  * resuelve `Flota`). Se carga o lista solo lo que la cuenta gestiona (ver
  * {@see AlcanceDelSolicitante}): un sujeto ajeno es 404.
  */
@@ -42,7 +42,7 @@ final class DocumentosController
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [
-            new OA\Parameter(name: 'sujeto_tipo', in: 'query', required: true, schema: new OA\Schema(type: 'string', enum: ['proveedor', 'piloto'])),
+            new OA\Parameter(name: 'sujeto_tipo', in: 'query', required: true, schema: new OA\Schema(type: 'string', enum: ['proveedor', 'operador'])),
             new OA\Parameter(name: 'sujeto_id', in: 'query', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
@@ -74,8 +74,8 @@ final class DocumentosController
     #[OA\Post(
         path: '/api/proveedores/documentos',
         operationId: 'cargarDocumentoProveedor',
-        description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: '
-            .'`selfie` (selfie del piloto, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
+        description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o operador que la cuenta gestiona: '
+            .'`selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
             .'Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es '
             .'opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como '
             .'`multipart/form-data`.',
@@ -88,7 +88,7 @@ final class DocumentosController
                 schema: new OA\Schema(
                     required: ['sujeto_tipo', 'sujeto_id', 'tipo', 'archivo'],
                     properties: [
-                        new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'piloto']),
+                        new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'operador']),
                         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
                         new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso']),
                         new OA\Property(property: 'archivo', type: 'string', format: 'binary'),

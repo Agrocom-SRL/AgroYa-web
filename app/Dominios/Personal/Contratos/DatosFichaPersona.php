@@ -8,7 +8,7 @@ namespace App\Dominios\Personal\Contratos;
  * Nunca datos de pago, y quien solo necesita ubicar a la persona no tiene por
  * qué verlos.
  *
- * `rol` viaja como el valor de `RolOperativoPersona` (`piloto`, …), sin
+ * `rol` viaja como el valor de `RolOperativoPersona` (`operador`, …), sin
  * importar el enum: la etiqueta la resuelve quien pinta, con
  * `personal.roles.<valor>`.
  */

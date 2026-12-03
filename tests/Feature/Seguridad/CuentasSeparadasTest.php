@@ -44,7 +44,7 @@ beforeEach(function () {
 
     $ahora = now();
 
-    foreach (['cliente', 'proveedor', 'piloto', 'administrador'] as $rol) {
+    foreach (['cliente', 'proveedor', 'operador', 'piloto', 'administrador'] as $rol) {
         DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 });
@@ -111,7 +111,7 @@ it('cada cuenta de app entra por su app y recibe su token', function (string $ti
 })->with([
     'cliente en la app cliente' => ['cliente', 'cliente', 'cliente'],
     'proveedor en la app proveedor' => ['proveedor', 'proveedor', 'proveedor'],
-    'proveedor en el flavor piloto' => ['proveedor', 'proveedor', 'piloto'],
+    'proveedor en el flavor operador' => ['proveedor', 'proveedor', 'operador'],
 ]);
 
 it('mientras la app no manda `app`, el tipo se deduce de la cuenta y el login no falla', function (string $tipo, string $rol) {
@@ -134,9 +134,9 @@ it('una cuenta en la app equivocada recibe 403 tipo_de_cuenta_incorrecto, con su
         ->and($respuesta->json('token'))->toBeNull()
         ->and(SecTokenDispositivo::withTrashed()->count())->toBe(0);
 })->with([
-    'cliente en la app del piloto' => ['cliente', 'cliente', 'proveedor', 'Agrocom.'],
-    'cliente en el flavor piloto' => ['cliente', 'cliente', 'piloto', 'Agrocom.'],
-    'proveedor en la app del cliente' => ['proveedor', 'proveedor', 'cliente', 'Agrocom Piloto'],
+    'cliente en la app del operador' => ['cliente', 'cliente', 'proveedor', 'Agrocom.'],
+    'cliente en el flavor operador' => ['cliente', 'cliente', 'operador', 'Agrocom.'],
+    'proveedor en la app del cliente' => ['proveedor', 'proveedor', 'cliente', 'Agrocom Operador'],
 ]);
 
 it('la contraseña se verifica antes de decir de qué tipo es la cuenta', function () {
@@ -198,7 +198,7 @@ it('registrar una cuenta fija su tipo, y el panel no se crea por el registro de 
     $cuentas = app(RegistroCuentas::class);
 
     $cliente = $cuentas->crear('Rosa', 'rosa', null, 'Clave1234', TipoCuenta::Cliente, ['cliente']);
-    $proveedor = $cuentas->crear('Luis', 'luis', null, 'Clave1234', TipoCuenta::Proveedor, ['proveedor', 'piloto']);
+    $proveedor = $cuentas->crear('Luis', 'luis', null, 'Clave1234', TipoCuenta::Proveedor, ['proveedor', 'operador']);
 
     expect(SecUser::query()->findOrFail($cliente)->tipo_cuenta)->toBe(TipoCuenta::Cliente)
         ->and(SecUser::query()->findOrFail($proveedor)->tipo_cuenta)->toBe(TipoCuenta::Proveedor)
@@ -206,8 +206,8 @@ it('registrar una cuenta fija su tipo, y el panel no se crea por el registro de 
         ->toThrow(InvalidArgumentException::class);
 });
 
-it('el tipo de app se normaliza: piloto es proveedor y lo desconocido no es nada', function () {
-    expect(TipoCuenta::dePedidoDeApp('piloto'))->toBe(TipoCuenta::Proveedor)
+it('el tipo de app se normaliza: operador es proveedor y lo desconocido no es nada', function () {
+    expect(TipoCuenta::dePedidoDeApp('operador'))->toBe(TipoCuenta::Proveedor)
         ->and(TipoCuenta::dePedidoDeApp(' Proveedor '))->toBe(TipoCuenta::Proveedor)
         ->and(TipoCuenta::dePedidoDeApp('cliente'))->toBe(TipoCuenta::Cliente)
         ->and(TipoCuenta::dePedidoDeApp('panel'))->toBeNull()

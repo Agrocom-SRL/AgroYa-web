@@ -31,7 +31,7 @@ final readonly class Destinatario
      * Una cuenta concreta. Es la excepción al «nunca un `usuario_id` suelto» del
      * ADR 0025 (extensión del ADR 0036): en el marketplace quien emite el hecho
      * ya conoce la cuenta que lo solicitó (el titular de un proveedor, el propio
-     * piloto) porque esa cuenta es la identidad pública del solicitante.
+     * operador) porque esa cuenta es la identidad pública del solicitante.
      */
     public static function usuario(int $usuarioId): self
     {

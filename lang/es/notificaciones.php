@@ -20,7 +20,7 @@ return [
         'solicitud_adjudicada' => 'La solicitud #:solicitud quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
         // Ya no se emiten (ADR 0052: la ejecución salió de la API): se conservan para leer los avisos ya entregados.
         'solicitud_reabierta' => 'El proveedor devolvió la solicitud #:solicitud: vuelve a estar abierta para recibir ofertas.',
-        'ejecucion_iniciada' => 'El piloto inició el servicio de la solicitud #:solicitud.',
+        'ejecucion_iniciada' => 'El operador inició el servicio de la solicitud #:solicitud.',
         'avance_registrado' => 'La solicitud #:solicitud lleva :porcentaje % de avance.',
         'solicitud_finalizada' => 'El servicio #:solicitud quedó finalizado. Monto a pagar al proveedor: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
         'mensaje_nuevo' => 'Tienes un mensaje nuevo en la solicitud #:solicitud.',

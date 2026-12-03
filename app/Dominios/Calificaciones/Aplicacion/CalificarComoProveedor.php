@@ -15,7 +15,7 @@ use App\Dominios\Solicitudes\Contratos\LecturaServicios;
  * (`POST /solicitudes/{id}/calificar-cliente`, ADR 0031): el cliente la ve como
  * reseña, con el nombre visible del autor y sin sus datos de contacto (ADR 0051),
  * y alimenta la reputación del cliente. Parte del
- * proveedor de la cuenta (titular o piloto): un servicio de otro proveedor
+ * proveedor de la cuenta (titular o operador): un servicio de otro proveedor
  * responde 404 (invariante 5 de CLAUDE.md).
  */
 final class CalificarComoProveedor

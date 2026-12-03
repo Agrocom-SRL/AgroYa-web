@@ -19,7 +19,7 @@ return [
         'ancho_pasada_m' => 'ancho de pasada',
         'anio' => 'año',
         'proveedor_id' => 'proveedor',
-        'piloto_id' => 'piloto',
+        'operador_id' => 'operador',
         'dron_id' => 'dron',
         'en_linea' => 'estado en línea',
         'lat' => 'latitud',
@@ -40,7 +40,7 @@ return [
         'equipo_ajeno' => 'No encontramos ese equipo entre los tuyos.',
         'dron_no_editable' => 'Un dron aprobado no se edita. Si es otro dron, regístralo como uno nuevo.',
         'numero_serie_duplicado' => 'Ya hay un dron registrado con el número de serie :serie.',
-        'piloto_ajeno' => 'Ese piloto no es de tu proveedor.',
+        'operador_ajeno' => 'Ese operador no es de tu proveedor.',
         'integrante_no_disponible' => 'El :rol no está disponible: debe estar pendiente o aprobado.',
         'integrante_en_otro_equipo' => 'El :rol ya está en otro equipo vigente en esas fechas.',
         'dron_no_operable' => 'El dron no está disponible: debe estar pendiente o aprobado.',
@@ -102,13 +102,13 @@ return [
         'equipos_vacio_detalle' => 'El dron todavía no está en ningún equipo.',
     ],
 
-    // Rótulos del equipo (piloto + dron) en la ficha del dron y en los errores de armado.
+    // Rótulos del equipo (operador + dron) en la ficha del dron y en los errores de armado.
     'equipos' => [
         'rol' => [
-            'piloto' => 'piloto',
+            'operador' => 'operador',
             'dron' => 'dron',
         ],
-        'col_piloto' => 'Piloto',
+        'col_operador' => 'Operador',
         'col_vigencia' => 'Vigencia',
         'sin_fin' => 'sin fecha de fin',
     ],

@@ -11,7 +11,7 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
  * tener una cuenta de cliente y una de proveedor (con el mismo teléfono), comparar solo el id de la cuenta
  * dejaría que «contratara» a su propio número. La identidad es `sec_user.persona_id` (el documento).
  *
- * Aplica al proveedor entero: sus cuentas de aviso son el titular y los pilotos con cuenta propia, y
+ * Aplica al proveedor entero: sus cuentas de aviso son el titular y los operadores con cuenta propia, y
  * cualquiera de ellas con la misma persona que el cliente cuenta como el mismo.
  */
 final class SinAutocontratacion

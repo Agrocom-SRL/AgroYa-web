@@ -2,7 +2,7 @@
 
 use App\Dominios\Calificaciones\Aplicacion\ListarResenasDelCliente;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
-use App\Dominios\Proveedores\Contratos\DatosPiloto;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,7 @@ const RESENAS_USUARIO_ANA = 431;
 const RESENAS_USUARIO_BETO = 432;
 const RESENAS_USUARIO_SIN_FICHA = 433;
 const RESENAS_TITULAR = 900;
-const RESENAS_PILOTO = 901;
+const RESENAS_OPERADOR = 901;
 
 beforeEach(function () {
     Esquema::migrar([
@@ -50,7 +50,7 @@ beforeEach(function () {
 
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [7 => new DatosProveedor(7, RESENAS_TITULAR, 'independiente', 'Fumigaciones del Oriente', 'aprobado')],
-        [3 => new DatosPiloto(3, 7, RESENAS_PILOTO, 'Rubén Saavedra', 'aprobado')],
+        [3 => new DatosOperador(3, 7, RESENAS_OPERADOR, 'Rubén Saavedra', 'aprobado')],
     ));
 });
 
@@ -80,7 +80,7 @@ function resenaAlCliente(int $clienteId, int $estrellas, string $creada, string 
 
 test('el cliente ve cada reseña con puntaje, etiquetas, comentario, fecha y autor, las más recientes primero', function () {
     resenaAlCliente(1, 4, '2026-11-20 10:00:00');
-    resenaAlCliente(1, 5, '2026-11-25 10:00:00', autor: RESENAS_PILOTO, comentario: null, etiquetas: []);
+    resenaAlCliente(1, 5, '2026-11-25 10:00:00', autor: RESENAS_OPERADOR, comentario: null, etiquetas: []);
 
     $datos = app(ListarResenasDelCliente::class)->ejecutar(RESENAS_USUARIO_ANA);
 
@@ -113,13 +113,13 @@ test('las ocultas por moderación no se muestran; las reportadas siguen mientras
 });
 
 test('del autor sale solo el nombre: ni teléfono, ni correo, ni documento, ni ids de cuenta', function () {
-    resenaAlCliente(1, 5, '2026-11-22 10:00:00', autor: RESENAS_PILOTO);
+    resenaAlCliente(1, 5, '2026-11-22 10:00:00', autor: RESENAS_OPERADOR);
 
     $resena = app(ListarResenasDelCliente::class)->ejecutar(RESENAS_USUARIO_ANA)['resenas'][0];
 
     expect(array_keys($resena))->toBe(['id', 'solicitud_id', 'autor', 'estrellas', 'etiquetas', 'comentario', 'creada_en'])
         ->and(array_keys($resena['autor']))->toBe(['nombre'])
-        ->and(json_encode($resena))->not->toContain((string) RESENAS_PILOTO);
+        ->and(json_encode($resena))->not->toContain((string) RESENAS_OPERADOR);
 });
 
 test('solo las del cliente del token y solo las que le dan los proveedores a él', function () {

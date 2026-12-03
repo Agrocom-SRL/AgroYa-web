@@ -8,7 +8,7 @@
 
     Datos esperados (ver DronesController::show()): la cáscara de CascaraPanel,
     más $dron, $dueno / $operador (?DatosProveedor), $equipos (Collection<Equipo>),
-    $pilotos (array<int, string>), $acciones, $itemsFotos (list<array>, ItemsDeRevisionDeFotos), $fotosObligatorias y $fotosFaltantes (list<string>), los
+    $operadores (array<int, string>), $acciones, $itemsFotos (list<array>, ItemsDeRevisionDeFotos), $fotosObligatorias y $fotosFaltantes (list<string>), los
     permisos `$puede*` y $lineaDeTiempo.
 
     Gateada por `flota.dron.ver`, verificado server-side en el controlador;
@@ -165,12 +165,12 @@
                         <div class="ag-form-section__field--full">
                             <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1.2fr)">
                                 <x-slot:head>
-                                    <span role="columnheader">{{ __('flota.equipos.col_piloto') }}</span>
+                                    <span role="columnheader">{{ __('flota.equipos.col_operador') }}</span>
                                     <span role="columnheader">{{ __('flota.equipos.col_vigencia') }}</span>
                                 </x-slot:head>
                                 @foreach ($equipos as $equipo)
                                     <div class="ag-index-table__row" role="row">
-                                        <span role="cell">{{ $pilotos[$equipo->piloto_id] ?? "#{$equipo->piloto_id}" }}</span>
+                                        <span role="cell">{{ $operadores[$equipo->operador_id] ?? "#{$equipo->operador_id}" }}</span>
                                         <span role="cell">
                                             {{ $equipo->vigente_desde->format('d/m/Y') }}
                                             →

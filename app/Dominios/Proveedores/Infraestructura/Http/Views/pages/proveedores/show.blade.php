@@ -8,7 +8,7 @@
 
     Datos esperados (ver ProveedoresController::show()): la cáscara de
     CascaraPanel, más $proveedor, $titular (?DatosCuenta),
-    $pilotos (Collection), $nombres (array<int, DatosCuenta>),
+    $operadores (Collection), $nombres (array<int, DatosCuenta>),
     $documentos (list<DatosDocumento>), $documentosFaltantes, $aptoParaOfertas,
     $acciones (list<AccionAprobacion>), los permisos `$puede*` y $lineaDeTiempo.
 
@@ -38,8 +38,8 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
-                    @if ($puedeRegistrarPiloto)
-                        <x-atoms.button :href="route('panel.pilotos.create', ['proveedor' => $proveedor->id])" variant="outline" icon="person_add">{{ __('proveedores.alta_manual.registrar_piloto') }}</x-atoms.button>
+                    @if ($puedeRegistrarOperador)
+                        <x-atoms.button :href="route('panel.operadores.create', ['proveedor' => $proveedor->id])" variant="outline" icon="person_add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
                     @endif
                     @if ($puedeRegistrarDron)
                         <x-atoms.button :href="route('panel.drones-flota.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
@@ -86,8 +86,8 @@
                 <x-molecules.stat-card
                     :label="__('proveedores.proveedores.kpi_personal')"
                     icon="groups"
-                    :value="(string) $pilotos->count()"
-                    :foot="__('proveedores.proveedores.kpi_personal_pie', ['pilotos' => $pilotos->count()])"
+                    :value="(string) $operadores->count()"
+                    :foot="__('proveedores.proveedores.kpi_personal_pie', ['operadores' => $operadores->count()])"
                     state="info"
                 />
                 <x-molecules.stat-card
@@ -145,30 +145,30 @@
                     'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
                 ])
 
-                <x-molecules.form-section accent="distintivo-1" :title="__('proveedores.proveedores.seccion_pilotos')" :count="(string) $pilotos->count()">
-                    @if ($pilotos->isEmpty())
+                <x-molecules.form-section accent="distintivo-1" :title="__('proveedores.proveedores.seccion_operadores')" :count="(string) $operadores->count()">
+                    @if ($operadores->isEmpty())
                         <div class="ag-form-section__field--full">
-                            <x-molecules.empty-state icon="person_off" :title="__('proveedores.proveedores.pilotos_vacio_titulo')" :detail="__('proveedores.proveedores.pilotos_vacio_detalle')" />
+                            <x-molecules.empty-state icon="person_off" :title="__('proveedores.proveedores.operadores_vacio_titulo')" :detail="__('proveedores.proveedores.operadores_vacio_detalle')" />
                         </div>
                     @else
                         <div class="ag-form-section__field--full">
                             <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                                 <x-slot:head>
-                                    <span role="columnheader">{{ __('proveedores.pilotos.col_piloto') }}</span>
-                                    <span role="columnheader">{{ __('proveedores.pilotos.col_licencia') }}</span>
-                                    <span role="columnheader">{{ __('proveedores.pilotos.col_estado') }}</span>
+                                    <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
+                                    <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
+                                    <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
                                     <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                                 </x-slot:head>
-                                @foreach ($pilotos as $piloto)
+                                @foreach ($operadores as $operador)
                                     <div class="ag-index-table__row" role="row">
-                                        <span role="cell">{{ $nombres[$piloto->usuario_id]->nombre ?? "#{$piloto->usuario_id}" }}</span>
-                                        <span role="cell">{{ $piloto->licencia_numero ? $piloto->licencia_numero.' · '.$piloto->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
-                                        <span role="cell"><x-atoms.badge :variant="$piloto->estado->tono()">{{ __('aprobacion.estado.'.$piloto->estado->value) }}</x-atoms.badge></span>
+                                        <span role="cell">{{ $nombres[$operador->usuario_id]->nombre ?? "#{$operador->usuario_id}" }}</span>
+                                        <span role="cell">{{ $operador->licencia_numero ? $operador->licencia_numero.' · '.$operador->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
+                                        <span role="cell"><x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge></span>
                                         <span role="cell" class="ag-index-table__acciones">
-                                            @if ($puedeVerPilotos)
+                                            @if ($puedeVerOperadores)
                                                 <x-organisms.row-actions>
                                                     <x-slot:ver>
-                                                        <x-molecules.row-action kind="ver" :href="route('panel.pilotos.show', $piloto)" icon="visibility" :label="__('proveedores.ver')" />
+                                                        <x-molecules.row-action kind="ver" :href="route('panel.operadores.show', $operador)" icon="visibility" :label="__('proveedores.ver')" />
                                                     </x-slot:ver>
                                                 </x-organisms.row-actions>
                                             @endif

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Piloto de un proveedor (`prv_pilotos`). Comparte el ciclo de aprobación.
+ * Operador de un proveedor (`prv_operadores`). Comparte el ciclo de aprobación.
  *
  * @property int $id
  * @property int $proveedor_id
@@ -25,11 +25,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $disponibilidad_cambiada_por
  * @property-read Proveedor $proveedor
  */
-class Piloto extends ModeloDominio
+class Operador extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'prv_pilotos';
+    protected $table = 'prv_operadores';
 
     /** @var list<string> */
     protected $fillable = [

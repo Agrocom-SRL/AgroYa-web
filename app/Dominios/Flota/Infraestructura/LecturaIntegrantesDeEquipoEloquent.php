@@ -20,7 +20,7 @@ final class LecturaIntegrantesDeEquipoEloquent implements LecturaIntegrantesDeEq
         return new DatosIntegrantesEquipo(
             equipoId: $equipo->id,
             proveedorId: $equipo->proveedor_id,
-            pilotoId: $equipo->piloto_id,
+            operadorId: $equipo->operador_id,
             dronId: $equipo->dron_id,
             dronOrigen: $equipo->dron->origen->value,
         );

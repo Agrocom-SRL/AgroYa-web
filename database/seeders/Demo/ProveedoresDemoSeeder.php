@@ -13,7 +13,7 @@ use App\Dominios\Operaciones\Infraestructura\Eloquent\Dron as DronOperativo;
 use App\Dominios\Proveedores\Aplicacion\CambiarDisponibilidad;
 use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
 use App\Dominios\Proveedores\Aplicacion\ProcesarVencimientos;
-use App\Dominios\Proveedores\Aplicacion\RegistrarPiloto;
+use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
 use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
@@ -34,14 +34,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Marketplace: proveedores, pilotos, drones, equipos y clientes con
+ * Marketplace: proveedores, operadores, drones, equipos y clientes con
  * datos creíbles de Santa Cruz (ADR 0028, 0029, 0032). Cubre cada estado de la
  * cola de aprobación para que el panel se vea vivo:
  *
- * - Agrocom (propio): aprobado, con dos pilotos, tres drones
+ * - Agrocom (propio): aprobado, con dos operadores, tres drones
  *   (enlazados a los de `ope_drones`) y dos equipos.
  * - Mamani Agroservicios (independiente): aprobado, con su dron y su equipo.
- * - Fumigaciones del Oriente SRL (tercero): aprobado, con un piloto pendiente,
+ * - Fumigaciones del Oriente SRL (tercero): aprobado, con un operador pendiente,
  *   un dron pendiente y otro suspendido por el sistema por un seguro vencido.
  * - Rosa Condori (independiente): pendiente, con documentos en revisión.
  * - Servicios Aéreos Chiquitano (tercero): rechazado, con su motivo.
@@ -63,7 +63,7 @@ class ProveedoresDemoSeeder extends Seeder
 
     public function __construct(
         private readonly RegistrarProveedor $registrarProveedor,
-        private readonly RegistrarPiloto $registrarPiloto,
+        private readonly RegistrarOperador $registrarOperador,
         private readonly RegistrarCliente $registrarCliente,
         private readonly CambiarEstadoDeCliente $cambiarEstadoDeCliente,
         private readonly RegistrarDron $registrarDron,
@@ -80,7 +80,7 @@ class ProveedoresDemoSeeder extends Seeder
     {
         $this->admin = (int) Auth::guard('interno')->id();
 
-        if ($this->admin === 0 || Proveedor::query()->whereHas('pilotos')->where('razon_social', 'Fumigaciones del Oriente SRL')->exists()) {
+        if ($this->admin === 0 || Proveedor::query()->whereHas('operadores')->where('razon_social', 'Fumigaciones del Oriente SRL')->exists()) {
             return;
         }
 
@@ -118,19 +118,19 @@ class ProveedoresDemoSeeder extends Seeder
 
         $this->documentosYAprobacion(TipoSujeto::Proveedor, $propio->id);
 
-        $rodrigo = $this->registrarPiloto->ejecutar($this->admin, [
+        $rodrigo = $this->registrarOperador->ejecutar($this->admin, [
             'nombre' => 'Rodrigo Suárez Peña', 'username' => 'rodrigo.suarez', 'email' => 'rodrigo.suarez@agrocom.example',
             'password' => self::PASSWORD, 'licencia_numero' => 'RPA-1180', 'licencia_vence' => now()->addMonths(14)->toDateString(),
             'categoria_habilitacion' => 'RPAS agrícola',
         ]);
-        $valeria = $this->registrarPiloto->ejecutar($this->admin, [
+        $valeria = $this->registrarOperador->ejecutar($this->admin, [
             'nombre' => 'Valeria Montaño Roca', 'username' => 'valeria.montano', 'email' => null,
             'password' => self::PASSWORD, 'licencia_numero' => 'RPA-1204', 'licencia_vence' => now()->addMonths(11)->toDateString(),
             'categoria_habilitacion' => 'RPAS agrícola',
         ]);
 
-        foreach ([$rodrigo, $valeria] as $piloto) {
-            $this->documentosYAprobacion(TipoSujeto::Piloto, $piloto->id);
+        foreach ([$rodrigo, $valeria] as $operador) {
+            $this->documentosYAprobacion(TipoSujeto::Operador, $operador->id);
         }
 
         // Valeria se marca ocupada: no recibe avisos de nuevas solicitudes, pero sigue viendo el mapa.
@@ -175,7 +175,7 @@ class ProveedoresDemoSeeder extends Seeder
 
     /**
      * Un proveedor independiente aprobado, con su dron aprobado y su equipo vigente desde `$equipoDesde`.
-     * Lo usa también {@see HistorialAnualDemoSeeder} para los pilotos que trabajan desde hace un año.
+     * Lo usa también {@see HistorialAnualDemoSeeder} para los operadores que trabajan desde hace un año.
      *
      * @param  array{nombre: string, username: string, email: ?string, telefono: string, razon_social: string, documento_fiscal: string, licencia_numero: string, licencia_vence: string}  $datos
      * @param  array{0: string, 1: string, 2: string, 3: string, 4: string}  $dron  marca, modelo, serie, litros y ancho de pasada
@@ -190,14 +190,14 @@ class ProveedoresDemoSeeder extends Seeder
             ? $this->registrarProveedor->ejecutar(['tipo' => 'independiente', 'password' => self::PASSWORD, 'categoria_habilitacion' => 'RPAS agrícola', ...$datos])
             : Proveedor::query()->where('usuario_titular_id', $usuarioId)->firstOrFail();
 
-        $piloto = $proveedor->pilotos()->firstOrFail();
+        $operador = $proveedor->operadores()->firstOrFail();
 
         if ($proveedor->estado !== EstadoAprobacion::Aprobado) {
             $this->documentosYAprobacion(TipoSujeto::Proveedor, $proveedor->id);
         }
 
-        if ($piloto->estado !== EstadoAprobacion::Aprobado) {
-            $this->documentosYAprobacion(TipoSujeto::Piloto, $piloto->id);
+        if ($operador->estado !== EstadoAprobacion::Aprobado) {
+            $this->documentosYAprobacion(TipoSujeto::Operador, $operador->id);
         }
 
         if (DronMarketplace::query()->where('dueno_proveedor_id', $proveedor->id)->doesntExist()) {
@@ -208,7 +208,7 @@ class ProveedoresDemoSeeder extends Seeder
             ]);
             $this->documentosYAprobacion(TipoSujeto::Dron, $registrado->id);
 
-            $this->crearEquipo->ejecutar($proveedor->usuario_titular_id, $piloto->id, $registrado->id, $equipoDesde);
+            $this->crearEquipo->ejecutar($proveedor->usuario_titular_id, $operador->id, $registrado->id, $equipoDesde);
         }
 
         return $proveedor;
@@ -225,17 +225,17 @@ class ProveedoresDemoSeeder extends Seeder
 
         $this->documentosYAprobacion(TipoSujeto::Proveedor, $proveedor->id);
 
-        $marcelo = $this->registrarPiloto->ejecutar($titular, [
+        $marcelo = $this->registrarOperador->ejecutar($titular, [
             'nombre' => 'Marcelo Terrazas Aguilera', 'username' => 'marcelo.terrazas', 'email' => null, 'password' => self::PASSWORD,
             'licencia_numero' => 'RPA-1977', 'licencia_vence' => now()->addMonths(9)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
         ]);
-        $ivan = $this->registrarPiloto->ejecutar($titular, [
+        $ivan = $this->registrarOperador->ejecutar($titular, [
             'nombre' => 'Iván Cuéllar Soliz', 'username' => 'ivan.cuellar', 'email' => null, 'password' => self::PASSWORD,
             'licencia_numero' => 'RPA-2350', 'licencia_vence' => now()->addMonths(20)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
         ]);
-        $this->documentosYAprobacion(TipoSujeto::Piloto, $marcelo->id);
+        $this->documentosYAprobacion(TipoSujeto::Operador, $marcelo->id);
         // Iván todavía no cargó la cédula completa: queda pendiente con la selfie que ya subió, en revisión.
-        $this->subirDocumentos(TipoSujeto::Piloto, $ivan->id, ['selfie']);
+        $this->subirDocumentos(TipoSujeto::Operador, $ivan->id, ['selfie']);
 
         $uno = $this->registrarDron->ejecutar($titular, [
             'marca' => 'DJI', 'modelo' => 'Agras T40', 'numero_serie' => '1WNDH2K00A0522', 'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00',
@@ -255,8 +255,8 @@ class ProveedoresDemoSeeder extends Seeder
 
         $this->crearEquipo->ejecutar($titular, $marcelo->id, $uno->id, now()->subWeeks(5)->toDateString());
 
-        // El encargado marca a Marcelo «en trabajo» (está fumigando): la app del piloto lo muestra como cambio de su empresa.
-        $this->cambiarDisponibilidad->deUnPiloto($titular, $marcelo->id, Disponibilidad::EnTrabajo);
+        // El encargado marca a Marcelo «en trabajo» (está fumigando): la app del operador lo muestra como cambio de su empresa.
+        $this->cambiarDisponibilidad->deUnOperador($titular, $marcelo->id, Disponibilidad::EnTrabajo);
     }
 
     private function independientePendiente(): void
@@ -270,7 +270,7 @@ class ProveedoresDemoSeeder extends Seeder
         ]);
 
         $this->subirDocumentos(TipoSujeto::Proveedor, $proveedor->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
-        $this->subirDocumentos(TipoSujeto::Piloto, $proveedor->pilotos()->firstOrFail()->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
+        $this->subirDocumentos(TipoSujeto::Operador, $proveedor->operadores()->firstOrFail()->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
     }
 
     private function terceroRechazado(): void

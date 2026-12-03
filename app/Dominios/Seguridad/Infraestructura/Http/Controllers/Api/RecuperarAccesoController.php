@@ -36,7 +36,7 @@ final class RecuperarAccesoController
                 required: ['identificador', 'app', 'canal'],
                 properties: [
                     new OA\Property(property: 'identificador', description: 'Usuario, teléfono (en cualquier formato) o correo de respaldo.', type: 'string', example: '70012345'),
-                    new OA\Property(property: 'app', description: 'App desde la que escribe; el mismo teléfono puede estar en una cuenta de cada tipo. `piloto` es alias de `proveedor`.', type: 'string', enum: ['cliente', 'proveedor', 'piloto'], example: 'cliente'),
+                    new OA\Property(property: 'app', description: 'App desde la que escribe; el mismo teléfono puede estar en una cuenta de cada tipo. `operador` es alias de `proveedor`.', type: 'string', enum: ['cliente', 'proveedor', 'operador'], example: 'cliente'),
                     new OA\Property(property: 'canal', description: 'Por dónde recibe el código.', type: 'string', enum: ['whatsapp', 'sms', 'correo'], example: 'whatsapp'),
                 ],
                 type: 'object',
@@ -85,7 +85,7 @@ final class RecuperarAccesoController
                 required: ['identificador', 'app', 'codigo', 'password_nueva'],
                 properties: [
                     new OA\Property(property: 'identificador', type: 'string', example: '70012345'),
-                    new OA\Property(property: 'app', type: 'string', enum: ['cliente', 'proveedor', 'piloto'], example: 'cliente'),
+                    new OA\Property(property: 'app', type: 'string', enum: ['cliente', 'proveedor', 'operador'], example: 'cliente'),
                     new OA\Property(property: 'codigo', type: 'string', example: '482913'),
                     new OA\Property(property: 'password_nueva', type: 'string', format: 'password', example: 'abcd'),
                 ],

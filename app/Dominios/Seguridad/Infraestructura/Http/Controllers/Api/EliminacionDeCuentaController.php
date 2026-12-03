@@ -30,7 +30,7 @@ final class EliminacionDeCuentaController
         operationId: 'verEliminacionDeMiCuenta',
         description: 'Estado de la eliminación de la cuenta del token y lo que la impediría hoy. Responde también con la cuenta ya en eliminación '
             .'(es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `impedimentos` lista los motivos por los '
-            .'que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `pilotos_vinculados`.',
+            .'que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `operadores_vinculados`.',
         summary: 'Estado de la eliminación de mi cuenta',
         security: [['tokenDispositivo' => []]],
         tags: ['Seguridad'],
@@ -42,7 +42,7 @@ final class EliminacionDeCuentaController
                     required: ['eliminacion', 'impedimentos'],
                     properties: [
                         new OA\Property(property: 'eliminacion', ref: '#/components/schemas/Eliminacion', nullable: true),
-                        new OA\Property(property: 'impedimentos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'pilotos_vinculados']), example: []),
+                        new OA\Property(property: 'impedimentos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'operadores_vinculados']), example: []),
                     ],
                     type: 'object',
                 ),
@@ -147,7 +147,7 @@ final class EliminacionDeCuentaController
                     properties: [
                         new OA\Property(property: 'message', type: 'string', example: 'No puedes eliminar tu cuenta todavía. Resuelve lo pendiente y vuelve a intentarlo.'),
                         new OA\Property(property: 'codigo', type: 'string', enum: ['eliminacion_bloqueada'], example: 'eliminacion_bloqueada'),
-                        new OA\Property(property: 'motivos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'pilotos_vinculados']), example: ['servicio_en_curso']),
+                        new OA\Property(property: 'motivos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'operadores_vinculados']), example: ['servicio_en_curso']),
                     ],
                     type: 'object',
                 ),

@@ -16,7 +16,7 @@ final class RequisitosDocumentales
     /** @var array<string, list<string>> Requisitos de la política vigente. */
     public const array POR_DEFECTO = [
         'proveedor' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
-        'piloto' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
+        'operador' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
         'dron' => [],
     ];
 

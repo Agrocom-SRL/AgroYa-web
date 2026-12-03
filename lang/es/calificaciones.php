@@ -6,7 +6,7 @@ return [
     | Calificaciones del marketplace (ADR 0031 y 0039)
     |--------------------------------------------------------------------------
     |
-    | El cliente califica al proveedor y al piloto de un servicio
+    | El cliente califica al proveedor y al operador de un servicio
     | completado; el proveedor califica al cliente y el cliente ve esas
     | reseñas (ADR 0051); el administrador modera. Español neutro, tuteo (CLAUDE.md, «Tuteo estándar»).
     */
@@ -30,7 +30,7 @@ return [
 
     'sujeto' => [
         'proveedor' => 'Proveedor',
-        'piloto' => 'Piloto',
+        'operador' => 'Operador',
         'cliente' => 'Cliente',
     ],
 

@@ -8,7 +8,7 @@ use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\AvisosContr
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\NotificacionesController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\AprobacionController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController as DocumentosPanelController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\PilotosController as PilotosPanelController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\OperadoresController as OperadoresPanelController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\ProveedoresController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Web\ReclamosController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -386,15 +386,15 @@ Route::middleware('auth:interno')->group(function () {
             ->name('panel.metricas.index');
 
         // Marketplace (ADR 0028, 0029, 0032): cola de aprobación de proveedores,
-        // pilotos, drones y documentos. Los permisos son de grano
+        // operadores, drones y documentos. Los permisos son de grano
         // fino por entidad y por acción (`proveedores.proveedor.ver`/`.aprobar`/
-        // `.suspender`/`.dar_baja`, y sus pares de piloto y
+        // `.suspender`/`.dar_baja`, y sus pares de operador y
         // `flota.dron.*`), verificados DENTRO de cada controlador contra el ROL
         // ACTIVO. La ficha de cada uno ofrece las acciones que el rol puede hacer.
         Route::get('/panel/proveedores', [ProveedoresController::class, 'index'])
             ->name('panel.proveedores.index');
 
-        // Alta a mano de proveedores, pilotos y drones (pendientes de aprobación, como el registro de la app).
+        // Alta a mano de proveedores, operadores y drones (pendientes de aprobación, como el registro de la app).
         Route::get('/panel/proveedores/crear', [ProveedoresController::class, 'create'])
             ->name('panel.proveedores.create');
 
@@ -409,22 +409,22 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('id')
             ->name('panel.proveedores.resolver');
 
-        Route::get('/panel/pilotos', [PilotosPanelController::class, 'index'])
-            ->name('panel.pilotos.index');
+        Route::get('/panel/operadores', [OperadoresPanelController::class, 'index'])
+            ->name('panel.operadores.index');
 
-        Route::get('/panel/pilotos/crear', [PilotosPanelController::class, 'create'])
-            ->name('panel.pilotos.create');
+        Route::get('/panel/operadores/crear', [OperadoresPanelController::class, 'create'])
+            ->name('panel.operadores.create');
 
-        Route::post('/panel/pilotos', [PilotosPanelController::class, 'store'])
-            ->name('panel.pilotos.store');
+        Route::post('/panel/operadores', [OperadoresPanelController::class, 'store'])
+            ->name('panel.operadores.store');
 
-        Route::get('/panel/pilotos/{piloto}', [PilotosPanelController::class, 'show'])
-            ->whereNumber('piloto')
-            ->name('panel.pilotos.show');
+        Route::get('/panel/operadores/{operador}', [OperadoresPanelController::class, 'show'])
+            ->whereNumber('operador')
+            ->name('panel.operadores.show');
 
-        Route::post('/panel/pilotos/{id}/resolver', [AprobacionController::class, 'piloto'])
+        Route::post('/panel/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
             ->whereNumber('id')
-            ->name('panel.pilotos.resolver');
+            ->name('panel.operadores.resolver');
 
         Route::get('/panel/drones-flota', [DronesFlotaController::class, 'index'])
             ->name('panel.drones-flota.index');

@@ -109,7 +109,7 @@ beforeEach(function () {
         DB::table($tabla)->delete();
     }
     Carbon::setTestNow('2026-12-02 10:00:00');
-    // Los oyentes de la negociación (avisos a pilotos) tienen su propia prueba.
+    // Los oyentes de la negociación (avisos a operadores) tienen su propia prueba.
     Event::fake([SolicitudAbierta::class, SolicitudCancelada::class]);
 });
 

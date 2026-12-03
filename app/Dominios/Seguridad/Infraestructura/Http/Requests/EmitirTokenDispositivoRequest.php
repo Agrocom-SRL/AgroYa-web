@@ -30,10 +30,10 @@ final class EmitirTokenDispositivoRequest extends FormRequest
             // panel (ADR 0004, extensión 27/8/2026, punto 3).
             'role_id' => ['nullable', 'integer', 'min:1'],
             // La app desde la que se ingresa (ADR 0046): `cliente` o `proveedor` (el
-            // flavor del piloto también puede mandar `piloto`, que se normaliza a
+            // flavor del operador también puede mandar `operador`, que se normaliza a
             // `proveedor`). TRANSITORIO hasta que las apps la envíen (fase F1 de field):
             // si falta, el tipo se deduce de la propia cuenta y no falla.
-            'app' => ['nullable', 'string', Rule::in(['cliente', 'proveedor', 'piloto'])],
+            'app' => ['nullable', 'string', Rule::in(['cliente', 'proveedor', 'operador'])],
         ];
     }
 }

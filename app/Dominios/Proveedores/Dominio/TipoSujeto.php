@@ -10,6 +10,6 @@ namespace App\Dominios\Proveedores\Dominio;
 enum TipoSujeto: string
 {
     case Proveedor = 'proveedor';
-    case Piloto = 'piloto';
+    case Operador = 'operador';
     case Dron = 'dron';
 }

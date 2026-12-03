@@ -14,7 +14,7 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * El piloto de un proveedor (por ejemplo, el piloto propio de Agrocom) ve en solo lectura el
+ * El operador de un proveedor (por ejemplo, el operador propio de Agrocom) ve en solo lectura el
  * proveedor al que pertenece y los drones de sus equipos; no gestiona nada. Antes recibía 403
  * porque solo el titular tenía permiso. Un rol sin ninguno de los dos permisos sigue en 403 y
  * nadie ve el proveedor ni los drones de otro.
@@ -23,8 +23,8 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 const PV_TITULAR = 301;
-const PV_PILOTO = 302;
-const PV_OTRO_PILOTO = 303;
+const PV_OPERADOR = 302;
+const PV_OTRO_OPERADOR = 303;
 const PV_CLIENTE = 304;
 
 function pvMundo(): void
@@ -35,7 +35,7 @@ function pvMundo(): void
         'retira_zonas',
     ]);
 
-    foreach (['flo_equipos', 'flo_drones', 'prv_documentos', 'prv_pilotos', 'prv_proveedores'] as $tabla) {
+    foreach (['flo_equipos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -44,17 +44,17 @@ function pvMundo(): void
         ['id' => 1, 'usuario_titular_id' => PV_TITULAR, 'tipo' => 'propio', 'razon_social' => 'Agrocom SRL', 'documento_fiscal' => '1018273029', 'telefono' => '+591 33512000', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
         ['id' => 2, 'usuario_titular_id' => 999, 'tipo' => 'tercero', 'razon_social' => 'Otro Proveedor', 'documento_fiscal' => '2222', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
-    DB::table('prv_pilotos')->insert([
-        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_PILOTO, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_PILOTO, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+    DB::table('prv_operadores')->insert([
+        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_OPERADOR, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
     foreach ([[1, 1, 'AG-01', 'Agras T40'], [2, 1, 'AG-02', 'Agras T25'], [3, 2, 'XX-01', 'Dron ajeno']] as [$id, $proveedor, $serie, $modelo]) {
         DB::table('flo_drones')->insert(['id' => $id, 'dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => $modelo, 'numero_serie' => $serie, 'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00', 'estado' => 'aprobado', 'origen' => 'flota_agrocom', 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
-    // El piloto 11 opera solo el dron 2; el dron 1 de Agrocom está en un equipo de otro piloto.
+    // El operador 11 opera solo el dron 2; el dron 1 de Agrocom está en un equipo de otro operador.
     DB::table('flo_equipos')->insert([
-        ['id' => 21, 'proveedor_id' => 1, 'piloto_id' => 11, 'dron_id' => 2, 'vigente_desde' => '2026-01-01', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 22, 'proveedor_id' => 2, 'piloto_id' => 12, 'dron_id' => 3, 'vigente_desde' => '2026-01-01', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 21, 'proveedor_id' => 1, 'operador_id' => 11, 'dron_id' => 2, 'vigente_desde' => '2026-01-01', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 22, 'proveedor_id' => 2, 'operador_id' => 12, 'dron_id' => 3, 'vigente_desde' => '2026-01-01', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
 
     app()->instance(LecturaEquipos::class, new class implements LecturaEquipos
@@ -67,8 +67,8 @@ function pvMundo(): void
         public function equiposDeCuenta(int $usuarioId, bool $soloVigentes = true, ?DateTimeImmutable $hoy = null): array
         {
             return match ($usuarioId) {
-                PV_PILOTO => [21],
-                PV_OTRO_PILOTO => [22],
+                PV_OPERADOR => [21],
+                PV_OTRO_OPERADOR => [22],
                 default => [],
             };
         }
@@ -134,9 +134,9 @@ function pvEstatus(callable $accion): int
     return 200;
 }
 
-test('el piloto propio de Agrocom ve su proveedor en solo lectura, sin el documento fiscal', function () {
+test('el operador propio de Agrocom ve su proveedor en solo lectura, sin el documento fiscal', function () {
     pvMundo();
-    $respuesta = pvMi(PV_PILOTO, ['proveedores.cuenta.ver']);
+    $respuesta = pvMi(PV_OPERADOR, ['proveedores.cuenta.ver']);
     $datos = json_decode((string) $respuesta->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     expect($respuesta->getStatusCode())->toBe(200)
@@ -155,7 +155,7 @@ test('el titular sigue viendo su proveedor completo con el permiso de gestión',
     expect($datos['proveedor']['documento_fiscal'])->toBe('1018273029');
 });
 
-test('una cuenta sin permiso de proveedor recibe 403 y un piloto sin registro recibe 404', function () {
+test('una cuenta sin permiso de proveedor recibe 403 y un operador sin registro recibe 404', function () {
     pvMundo();
 
     expect(pvEstatus(fn () => pvMi(PV_CLIENTE, ['solicitudes.solicitud.gestionar'])))->toBe(403)
@@ -163,11 +163,11 @@ test('una cuenta sin permiso de proveedor recibe 403 y un piloto sin registro re
         ->and(pvEstatus(fn () => pvMi(PV_CLIENTE, ['proveedores.cuenta.ver'])))->toBe(404);
 });
 
-test('el piloto ve solo los drones de sus equipos y nunca los de otro proveedor', function () {
+test('el operador ve solo los drones de sus equipos y nunca los de otro proveedor', function () {
     pvMundo();
 
-    $propios = json_decode((string) pvDrones(PV_PILOTO, ['proveedores.cuenta.ver'])->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
-    $delOtro = json_decode((string) pvDrones(PV_OTRO_PILOTO, ['proveedores.cuenta.ver'])->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+    $propios = json_decode((string) pvDrones(PV_OPERADOR, ['proveedores.cuenta.ver'])->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+    $delOtro = json_decode((string) pvDrones(PV_OTRO_OPERADOR, ['proveedores.cuenta.ver'])->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
     $titular = json_decode((string) pvDrones(PV_TITULAR, ['proveedores.cuenta.gestionar'])->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
 
     expect(array_column($propios, 'modelo'))->toBe(['Agras T25'])
@@ -175,11 +175,11 @@ test('el piloto ve solo los drones de sus equipos y nunca los de otro proveedor'
         ->and(array_column($titular, 'modelo'))->toBe(['Agras T40', 'Agras T25']);
 });
 
-test('el permiso de ver lo tiene el piloto y no el cliente', function () {
+test('el permiso de ver lo tiene el operador y no el cliente', function () {
     $de = fn (string $lista): array => config('permisos_app.'.$lista);
 
-    expect($de('piloto'))->toContain('proveedores.cuenta.ver')
+    expect($de('operador'))->toContain('proveedores.cuenta.ver')
         ->and($de('proveedor'))->not->toContain('proveedores.cuenta.ver')
         ->and($de('cliente'))->not->toContain('proveedores.cuenta.ver')
-        ->and($de('piloto'))->not->toContain('proveedores.cuenta.gestionar');
+        ->and($de('operador'))->not->toContain('proveedores.cuenta.gestionar');
 });

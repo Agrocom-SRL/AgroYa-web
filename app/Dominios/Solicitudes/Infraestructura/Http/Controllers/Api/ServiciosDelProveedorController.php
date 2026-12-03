@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
 /**
- * Los servicios del proveedor para la app del piloto (ADR 0052). Adaptador delgado (ADR 0008): el
+ * Los servicios del proveedor para la app del operador (ADR 0052). Adaptador delgado (ADR 0008): el
  * alcance (solo lo suyo) vive en el caso de uso.
  */
 #[OA\Schema(
@@ -67,7 +67,7 @@ use OpenApi\Attributes as OA;
 )]
 final class ServiciosDelProveedorController
 {
-    /** Lo que identifica el lado proveedor del token: lo tienen el titular y el piloto de su equipo. */
+    /** Lo que identifica el lado proveedor del token: lo tienen el titular y el operador de su equipo. */
     private const string PERMISO = 'negociacion.oferta.proveedor';
 
     public function __construct(
@@ -78,16 +78,16 @@ final class ServiciosDelProveedorController
     #[OA\Get(
         path: '/api/proveedores/mi/servicios',
         operationId: 'listarMisServicios',
-        description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión (`rescindida_por` no nulo); así el piloto sigue viendo el servicio cuando el cliente ya lo calificó y puede calificar al cliente (`puede_calificar_cliente`). '
+        description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es operador, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión (`rescindida_por` no nulo); así el operador sigue viendo el servicio cuando el cliente ya lo calificó y puede calificar al cliente (`puede_calificar_cliente`). '
             .'Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. '
             .'Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.',
-        summary: 'Mis servicios (proveedor y piloto)',
+        summary: 'Mis servicios (proveedor y operador)',
         security: [['tokenDispositivo' => []]],
         tags: ['Solicitudes'],
         responses: [
             new OA\Response(response: 200, description: 'Los servicios de la cuenta.', content: new OA\JsonContent(required: ['servicios'], properties: [new OA\Property(property: 'servicios', type: 'array', items: new OA\Items(ref: '#/components/schemas/ServicioDelProveedor'))], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de proveedor ni de piloto.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de proveedor ni de operador.'),
         ],
     )]
     public function index(Request $request): JsonResponse

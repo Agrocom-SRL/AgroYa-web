@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
@@ -17,12 +17,12 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Support\Facades\DB;
 
 /**
- * El titular de un proveedor `tercero` registra a un piloto suyo: crea la cuenta
- * (rol `piloto`) y el piloto `pendiente`, que un administrador aprueba (ADR
- * 0032). El proveedor `independiente` es su propio piloto y no suma otros: si
+ * El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta
+ * (rol `operador`) y el operador `pendiente`, que un administrador aprueba (ADR
+ * 0032). El proveedor `independiente` es su propio operador y no suma otros: si
  * crece, se registra como `tercero`.
  */
-final class RegistrarPiloto
+final class RegistrarOperador
 {
     public function __construct(
         private readonly AlcanceDelSolicitante $alcance,
@@ -37,7 +37,7 @@ final class RegistrarPiloto
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      */
-    public function ejecutar(int $actorUsuarioId, array $datos): Piloto
+    public function ejecutar(int $actorUsuarioId, array $datos): Operador
     {
         $proveedor = $this->alcance->proveedorDelTitular($actorUsuarioId) ?? throw RegistroInvalido::sinProveedor();
 
@@ -54,7 +54,7 @@ final class RegistrarPiloto
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      */
-    public function ejecutarParaProveedor(int $proveedorId, int $registradoPor, array $datos): Piloto
+    public function ejecutarParaProveedor(int $proveedorId, int $registradoPor, array $datos): Operador
     {
         $proveedor = Proveedor::query()->find($proveedorId) ?? throw RegistroInvalido::sinProveedor();
 
@@ -62,7 +62,7 @@ final class RegistrarPiloto
     }
 
     /** @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string, fecha_nacimiento?: ?string}  $datos */
-    private function registrarEn(Proveedor $proveedor, int $actorUsuarioId, array $datos): Piloto
+    private function registrarEn(Proveedor $proveedor, int $actorUsuarioId, array $datos): Operador
     {
         if ($proveedor->tipo === TipoProveedor::Independiente) {
             throw RegistroInvalido::tipoDeProveedorSinPersonal();
@@ -72,16 +72,16 @@ final class RegistrarPiloto
             throw RegistroInvalido::proveedorNoAprobado();
         }
 
-        return DB::transaction(function () use ($proveedor, $datos, $actorUsuarioId): Piloto {
-            // Teléfono y persona del piloto (ADR 0046): opcionales hasta que la app los envíe (TRANSITORIO).
+        return DB::transaction(function () use ($proveedor, $datos, $actorUsuarioId): Operador {
+            // Teléfono y persona del operador (ADR 0046): opcionales hasta que la app los envíe (TRANSITORIO).
             $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
             $persona = ! empty($datos['documento_numero']) && ! empty($datos['nombres']) && ! empty($datos['apellidos'])
                 ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento'] ?? null)
                 : null;
 
-            $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, ['piloto'], $telefono, $persona);
+            $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, ['operador'], $telefono, $persona);
 
-            return $this->estados->registrarPiloto([
+            return $this->estados->registrarOperador([
                 'proveedor_id' => $proveedor->id,
                 'usuario_id' => $usuarioId,
                 'licencia_numero' => $datos['licencia_numero'],

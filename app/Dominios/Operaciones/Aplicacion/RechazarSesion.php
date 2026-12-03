@@ -3,7 +3,7 @@
 namespace App\Dominios\Operaciones\Aplicacion;
 
 use App\Dominios\Operaciones\Dominio\EstadoSesion;
-use App\Dominios\Operaciones\Dominio\Excepciones\PilotoNoPuedeDecidirSuPropiaSesion;
+use App\Dominios\Operaciones\Dominio\Excepciones\OperadorNoPuedeDecidirSuPropiaSesion;
 use App\Dominios\Operaciones\Dominio\Excepciones\SesionNoDisponibleParaDecision;
 use App\Dominios\Operaciones\Dominio\PoliticaValidacionSesion;
 use App\Dominios\Operaciones\Infraestructura\Eloquent\Sesion;
@@ -29,7 +29,7 @@ final class RechazarSesion
 {
     /**
      * @throws SesionNoDisponibleParaDecision si `$sesion` no está `cerrado` o ya fue anulada por un rechazo anterior.
-     * @throws PilotoNoPuedeDecidirSuPropiaSesion si `$autorPersonaId` es el piloto de `$sesion`.
+     * @throws OperadorNoPuedeDecidirSuPropiaSesion si `$autorPersonaId` es el operador de `$sesion`.
      */
     public function ejecutar(Sesion $sesion, string $motivo, int $autorPersonaId): SesionRechazo
     {
@@ -41,8 +41,8 @@ final class RechazarSesion
             throw SesionNoDisponibleParaDecision::porEstadoInvalido($sesion->id, $sesion->estado);
         }
 
-        if (! PoliticaValidacionSesion::puedeDecidir((int) $sesion->piloto_id, $autorPersonaId)) {
-            throw PilotoNoPuedeDecidirSuPropiaSesion::paraSesion($sesion->id);
+        if (! PoliticaValidacionSesion::puedeDecidir((int) $sesion->operador_id, $autorPersonaId)) {
+            throw OperadorNoPuedeDecidirSuPropiaSesion::paraSesion($sesion->id);
         }
 
         return DB::transaction(function () use ($sesion, $motivo, $autorPersonaId): SesionRechazo {

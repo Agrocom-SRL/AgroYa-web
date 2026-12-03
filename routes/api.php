@@ -15,7 +15,7 @@ use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\Dispositivo
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\PilotosController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContrasenaDeCuentaController;
@@ -149,7 +149,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'store'])->middleware('throttle:5,1')->name('api.cuenta.eliminacion.solicitar');
     Route::post('/cuenta/eliminacion/cancelar', [EliminacionDeCuentaController::class, 'cancelar'])->name('api.cuenta.eliminacion.cancelar');
 
-    // Foto de perfil de la propia cuenta (cliente, proveedor o piloto).
+    // Foto de perfil de la propia cuenta (cliente, proveedor o operador).
     Route::put('/perfil/foto', [FotoDePerfilController::class, 'update'])->name('api.perfil.foto.update');
     Route::delete('/perfil/foto', [FotoDePerfilController::class, 'destroy'])->name('api.perfil.foto.destroy');
 
@@ -171,19 +171,19 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // del token es la puerta; el alcance (solo sus registros, un id ajeno es
     // 404) lo hacen los casos de uso.
     Route::get('/proveedores/mi', [MiProveedorController::class, 'show'])->name('api.proveedores.mi');
-    // Los servicios adjudicados a la cuenta (titular o piloto del equipo), con su terreno y el contacto del cliente (ADR 0052).
+    // Los servicios adjudicados a la cuenta (titular o operador del equipo), con su terreno y el contacto del cliente (ADR 0052).
     Route::get('/proveedores/mi/servicios', [ServiciosDelProveedorController::class, 'index'])->name('api.proveedores.mi.servicios');
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
-    Route::get('/proveedores/pilotos', [PilotosController::class, 'index'])->name('api.proveedores.pilotos.index');
-    Route::post('/proveedores/pilotos', [PilotosController::class, 'store'])->middleware('sondeo.cuentas')->name('api.proveedores.pilotos.store');
-    Route::put('/proveedores/pilotos/{id}/disponibilidad', [PilotosController::class, 'cambiarDisponibilidad'])
+    Route::get('/proveedores/operadores', [OperadoresController::class, 'index'])->name('api.proveedores.operadores.index');
+    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->middleware('sondeo.cuentas')->name('api.proveedores.operadores.store');
+    Route::put('/proveedores/operadores/{id}/disponibilidad', [OperadoresController::class, 'cambiarDisponibilidad'])
         ->whereNumber('id')
-        ->name('api.proveedores.pilotos.disponibilidad');
-    Route::post('/proveedores/pilotos/{id}/reenviar', [PilotosController::class, 'reenviar'])
+        ->name('api.proveedores.operadores.disponibilidad');
+    Route::post('/proveedores/operadores/{id}/reenviar', [OperadoresController::class, 'reenviar'])
         ->whereNumber('id')
-        ->name('api.proveedores.pilotos.reenviar');
+        ->name('api.proveedores.operadores.reenviar');
 
     Route::get('/proveedores/documentos', [DocumentosController::class, 'index'])->name('api.proveedores.documentos.index');
     Route::post('/proveedores/documentos', [DocumentosController::class, 'store'])->name('api.proveedores.documentos.store');
@@ -216,7 +216,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.proveedores.equipos.update');
 
-    // Negociación oferta-demanda (`negociacion-contrato.md`): el piloto ve el mapa de solicitudes
+    // Negociación oferta-demanda (`negociacion-contrato.md`): el operador ve el mapa de solicitudes
     // abiertas, ofrece su precio por hectárea y negocia por rondas con el cliente, que elige. Requieren
     // red (no pasan por el outbox). El permiso del rol del token es la puerta; el alcance (solo lo
     // propio, un id ajeno es 404) lo hacen los casos de uso.
@@ -271,7 +271,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.mensajes.leidos');
 
-    // Preferencias de aviso: el piloto activa o desactiva las nuevas solicitudes.
+    // Preferencias de aviso: el operador activa o desactiva las nuevas solicitudes.
     Route::get('/notificaciones/preferencias', [PreferenciasController::class, 'show'])->name('api.notificaciones.preferencias.show');
     Route::put('/notificaciones/preferencias', [PreferenciasController::class, 'update'])->name('api.notificaciones.preferencias.update');
 
@@ -334,7 +334,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.rescindir');
 
-    // Calificaciones (ADR 0031 y 0039): el cliente califica al proveedor y al piloto
+    // Calificaciones (ADR 0031 y 0039): el cliente califica al proveedor y al operador
     // de un servicio completado; el proveedor califica al cliente en
     // privado, ve lo que recibe y reporta lo abusivo. Requieren red; el alcance lo
     // hacen los casos de uso (un id ajeno es 404).

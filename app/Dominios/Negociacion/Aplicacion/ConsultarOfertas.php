@@ -235,9 +235,9 @@ final class ConsultarOfertas
         $integrantes = $equipoId === null ? null : $this->integrantes->integrantes($equipoId);
         $dron = $integrantes === null ? null : $this->drones->dron($integrantes->dronId);
 
-        $piloto = $integrantes === null ? null : $this->proveedores->piloto($integrantes->pilotoId);
+        $operador = $integrantes === null ? null : $this->proveedores->operador($integrantes->operadorId);
         $titularId = $proveedor?->usuarioTitularId;
-        $fotoUrl = ($piloto === null ? null : $this->fotosDePerfil->urlDe($piloto->usuarioId))
+        $fotoUrl = ($operador === null ? null : $this->fotosDePerfil->urlDe($operador->usuarioId))
             ?? ($titularId === null ? null : $this->fotosDePerfil->urlDe($titularId));
 
         return [

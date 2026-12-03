@@ -29,7 +29,7 @@ final class DestinoDeNotificacion
             // El trabajo ya no tiene pantalla en el panel: el aviso cae en la primera pantalla visible.
             RecursoNotificable::Trabajo => [null, null, false],
             RecursoNotificable::Proveedor => ['panel.proveedores.show', 'proveedores.proveedor.ver', true],
-            RecursoNotificable::Piloto => ['panel.pilotos.show', 'proveedores.piloto.ver', true],
+            RecursoNotificable::Operador => ['panel.operadores.show', 'proveedores.operador.ver', true],
             RecursoNotificable::Dron => ['panel.drones-flota.show', 'flota.dron.ver', true],
             // La cola de documentos no tiene ficha por documento: lleva a la cola.
             RecursoNotificable::Documento => ['panel.documentos.index', 'proveedores.documento.ver', false],

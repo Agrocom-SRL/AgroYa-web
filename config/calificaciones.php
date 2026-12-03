@@ -23,11 +23,11 @@ return [
 
     /*
      * Peso de cada sujeto en la reputación del proveedor: lo que recibe el
-     * proveedor y su piloto.
+     * proveedor y su operador.
      */
     'pesos' => [
         'proveedor' => env('CALIFICACIONES_PESO_PROVEEDOR', '0.50'),
-        'piloto' => env('CALIFICACIONES_PESO_PILOTO', '0.35'),
+        'operador' => env('CALIFICACIONES_PESO_OPERADOR', '0.35'),
     ],
 
     /* Longitud máxima del comentario. */

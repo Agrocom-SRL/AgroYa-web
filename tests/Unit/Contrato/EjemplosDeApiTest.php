@@ -3,7 +3,7 @@
 use Tests\Soporte\ContratoOpenApi;
 
 /*
- * Pruebas de contrato para las apps (cliente y piloto): cada fixture
+ * Pruebas de contrato para las apps (cliente y operador): cada fixture
  * de `docs/api/ejemplos/` es un intercambio REAL (request y response) capturado
  * contra la API con `bin/generar-ejemplos`, y tiene que seguir cumpliendo el
  * contrato versionado (`docs/api/openapi.yaml`, ADR 0014). Si el código cambia
@@ -152,7 +152,7 @@ test('los ejemplos cubren las operaciones que las apps necesitan', function () {
         'listarMisServicios', 'finalizarSolicitud', 'rescindirSolicitud', 'enviarMensaje', 'listarMensajes',
         'verPreferenciasDeAviso', 'guardarPreferenciasDeAviso',
         // Disponibilidad del proveedor (ADR 0045, punto 8).
-        'cambiarMiDisponibilidad', 'cambiarDisponibilidadDePiloto',
+        'cambiarMiDisponibilidad', 'cambiarDisponibilidadDeOperador',
         // Cliente: terrenos y solicitudes.
         'listarTerrenos', 'crearTerreno', 'actualizarTerreno', 'listarSolicitudes', 'crearSolicitud', 'estimarSolicitud',
         'publicarSolicitud', 'verSolicitud', 'cancelarSolicitud',

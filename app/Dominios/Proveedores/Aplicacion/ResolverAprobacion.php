@@ -15,13 +15,13 @@ use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Único camino para cambiar el estado de aprobación de un proveedor o piloto
+ * Único camino para cambiar el estado de aprobación de un proveedor o operador
  * (invariante 7 de CLAUDE.md; ADR 0032): valida la transición contra
  * la tabla de {@see TransicionesAprobacion},
  * exige motivo donde corresponde, exige los documentos obligatorios vigentes
@@ -93,11 +93,11 @@ final class ResolverAprobacion
         });
     }
 
-    private function bloquear(TipoSujeto $tipo, int $id): Proveedor|Piloto
+    private function bloquear(TipoSujeto $tipo, int $id): Proveedor|Operador
     {
         $consulta = match ($tipo) {
             TipoSujeto::Proveedor => Proveedor::query(),
-            TipoSujeto::Piloto => Piloto::query(),
+            TipoSujeto::Operador => Operador::query(),
             TipoSujeto::Dron => throw new InvalidArgumentException('El dron se resuelve en Flota.'),
         };
 

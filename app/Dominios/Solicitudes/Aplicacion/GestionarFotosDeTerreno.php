@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Fotos del estado del terreno (`POST /terrenos/{id}/fotos`, especificación §4.1): las sube el
- * cliente dueño y las ve el piloto en el detalle de la solicitud antes de ofertar. Todo parte
+ * cliente dueño y las ve el operador en el detalle de la solicitud antes de ofertar. Todo parte
  * del cliente de la cuenta (invariante 5): la foto o el terreno de otro cliente responde como
  * si no existiera. El archivo vive en el disco privado y se entrega por una URL firmada de
  * corta vida, nunca por una pública. Un terreno admite como máximo `medios.limites.por_entidad.terreno_fotos` fotos.

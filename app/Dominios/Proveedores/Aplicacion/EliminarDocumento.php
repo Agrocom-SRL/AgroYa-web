@@ -13,7 +13,7 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Un administrador elimina un documento de verificación (proveedor, piloto o dron). ZONA CRÍTICA: son archivos de
+ * Un administrador elimina un documento de verificación (proveedor, operador o dron). ZONA CRÍTICA: son archivos de
  * personas.
  *
  * - **Borrado lógico** (ADR 0007): la fila queda marcada con `deleted_at` y deja de listarse; la bitácora

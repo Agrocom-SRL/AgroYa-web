@@ -173,7 +173,7 @@ final class Mensajeria
     }
 
     /**
-     * Escribe un mensaje de sistema («El piloto inició el servicio») cuando la negociación avisa de un
+     * Escribe un mensaje de sistema («El operador inició el servicio») cuando la negociación avisa de un
      * hecho de la solicitud. Sin autor ni aviso propio (el hecho ya avisó); se escribe aunque el chat
      * esté en solo lectura. Idempotente por la clave del hecho: repetirlo no duplica la línea.
      *

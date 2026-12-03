@@ -8,13 +8,13 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Piloto;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use Illuminate\Support\Carbon;
 
 /**
  * Única clase que crea y cambia el `estado` de aprobación de un proveedor
- * o piloto (invariante 7 de CLAUDE.md; ADR 0032): consulta la tabla
+ * o operador (invariante 7 de CLAUDE.md; ADR 0032): consulta la tabla
  * de {@see TransicionesAprobacion} (a través de {@see DecisionDeAprobacion})
  * antes de escribir. Todo nace `pendiente`; el estado nunca llega de un
  * formulario.
@@ -33,9 +33,9 @@ final class MaquinaEstadosAprobacion
     }
 
     /** @param  array<string, mixed>  $atributos  sin `estado`: lo fija esta clase. */
-    public function registrarPiloto(array $atributos): Piloto
+    public function registrarOperador(array $atributos): Operador
     {
-        return Piloto::query()->create([...$atributos, 'estado' => EstadoAprobacion::Pendiente]);
+        return Operador::query()->create([...$atributos, 'estado' => EstadoAprobacion::Pendiente]);
     }
 
     /**
@@ -44,13 +44,13 @@ final class MaquinaEstadosAprobacion
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
      * @throws MotivoRequerido si rechazar, suspender o dar de baja llega sin motivo.
      */
-    public function destino(Proveedor|Piloto $sujeto, AccionAprobacion $accion, ?string $motivo): EstadoAprobacion
+    public function destino(Proveedor|Operador $sujeto, AccionAprobacion $accion, ?string $motivo): EstadoAprobacion
     {
         return DecisionDeAprobacion::validar($sujeto->estado, $accion, $motivo);
     }
 
     /** Escribe el estado que devolvió {@see destino()}. Aprobar deja quién y cuándo. */
-    public function aplicar(Proveedor|Piloto $sujeto, AccionAprobacion $accion, EstadoAprobacion $destino, ?int $actorUsuarioId, ?string $motivo): void
+    public function aplicar(Proveedor|Operador $sujeto, AccionAprobacion $accion, EstadoAprobacion $destino, ?int $actorUsuarioId, ?string $motivo): void
     {
         $sujeto->estado = $destino;
         $sujeto->motivo_estado = DecisionDeAprobacion::motivoAGuardar($accion, $motivo);

@@ -14,7 +14,7 @@ final class ConfirmarRecuperacionRequest extends FormRequest
     {
         return [
             'identificador' => ['required', 'string', 'max:150'],
-            'app' => ['required', 'string', Rule::in(['cliente', 'proveedor', 'piloto'])],
+            'app' => ['required', 'string', Rule::in(['cliente', 'proveedor', 'operador'])],
             'codigo' => ['required', 'string', 'max:10'],
             'password_nueva' => ReglasDeContacto::reglasDeContrasena(),
         ];

@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  * Lo que se garantiza:
  *
- *   1. Alcance: el titular ve lo adjudicado a su proveedor y el piloto lo de sus equipos; nunca lo de otros.
+ *   1. Alcance: el titular ve lo adjudicado a su proveedor y el operador lo de sus equipos; nunca lo de otros.
  *   2. Estados: `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` y `cancelada` por rescisión; ninguno más.
  *   3. Orden: los activos primero y, dentro de cada grupo, el más reciente primero.
  *   4. Forma: la del antiguo servicio asignado del pull de catálogo, más la rescisión y el monto final.
@@ -112,7 +112,7 @@ function servicioSolicitud(string $estado, ?int $equipoId, ?int $proveedorId = n
 }
 
 /**
- * El caso de uso con la cuenta acotada: titular del proveedor `$proveedorId` (o ninguno) y piloto de `$equipos`.
+ * El caso de uso con la cuenta acotada: titular del proveedor `$proveedorId` (o ninguno) y operador de `$equipos`.
  *
  * @param  list<int>  $equipos
  * @return list<array<string, mixed>>
@@ -139,7 +139,7 @@ afterEach(function () {
     Carbon::setTestNow();
 });
 
-test('el piloto ve los servicios de su equipo y el titular los de su proveedor, y nunca los de otros', function () {
+test('el operador ve los servicios de su equipo y el titular los de su proveedor, y nunca los de otros', function () {
     $delEquipo = servicioSolicitud('adjudicada', 7, 4);
     $delProveedor = servicioSolicitud('en_ejecucion', 8, 3);
     servicioSolicitud('adjudicada', 99, 4);
