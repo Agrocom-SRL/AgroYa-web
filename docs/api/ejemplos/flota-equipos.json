@@ -13,7 +13,7 @@
                 {
                     "id": 3,
                     "proveedor_id": 2,
-                    "piloto_id": 3,
+                    "operador_id": 3,
                     "dron_id": 4,
                     "vigente_desde": "2026-11-10",
                     "vigente_hasta": null

@@ -1,6 +1,6 @@
 {
     "operationId": "verMiProveedor",
-    "descripcion": "El piloto propio de Agrocom ve en solo lectura el proveedor al que pertenece.",
+    "descripcion": "El operador propio de Agrocom ve en solo lectura el proveedor al que pertenece.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/proveedores/mi",

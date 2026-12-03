@@ -34,14 +34,14 @@
                     }
                 },
                 {
-                    "tipo": "piloto",
+                    "tipo": "operador",
                     "id": 2,
                     "nombre": "Valeria Montaño Roca",
                     "calificacion": {
                         "id": 2,
                         "uuid_cliente": "0564c03e-c614-5960-ae9f-3a34880a79ab",
                         "solicitud_id": 13,
-                        "sujeto_tipo": "piloto",
+                        "sujeto_tipo": "operador",
                         "sujeto_id": 2,
                         "estrellas": 4,
                         "etiquetas": [

@@ -1,6 +1,6 @@
 {
     "operationId": "subirFotoDeTerreno",
-    "descripcion": "El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB); el piloto la ve antes de ofertar.",
+    "descripcion": "El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB); el operador la ve antes de ofertar.",
     "peticion": {
         "metodo": "POST",
         "ruta": "/api/terrenos/11/fotos",

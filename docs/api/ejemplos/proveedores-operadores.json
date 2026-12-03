@@ -1,9 +1,9 @@
 {
-    "operationId": "listarPilotos",
-    "descripcion": "Pilotos del proveedor.",
+    "operationId": "listarOperadores",
+    "descripcion": "Operadores del proveedor.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/proveedores/pilotos",
+        "ruta": "/api/proveedores/operadores",
         "autenticada": true
     },
     "respuesta": {

@@ -1,6 +1,6 @@
 {
     "operationId": "cambiarMiDisponibilidad",
-    "descripcion": "El titular se marca «en trabajo»: ni él ni sus pilotos reciben avisos de nuevas solicitudes, pero ve el mapa y puede ofertar.",
+    "descripcion": "El titular se marca «en trabajo»: ni él ni sus operadores reciben avisos de nuevas solicitudes, pero ve el mapa y puede ofertar.",
     "peticion": {
         "metodo": "PUT",
         "ruta": "/api/proveedores/mi/disponibilidad",

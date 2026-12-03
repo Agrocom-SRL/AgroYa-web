@@ -1,6 +1,6 @@
 {
     "operationId": "publicarSolicitud",
-    "descripcion": "La deja abierta a ofertas: los pilotos la ven en el mapa y reciben el aviso.",
+    "descripcion": "La deja abierta a ofertas: los operadores la ven en el mapa y reciben el aviso.",
     "peticion": {
         "metodo": "POST",
         "ruta": "/api/solicitudes/18/publicar",

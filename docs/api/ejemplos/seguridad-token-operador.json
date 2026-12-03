@@ -1,6 +1,6 @@
 {
     "operationId": "emitirTokenDispositivo",
-    "descripcion": "El piloto ingresa con su rol.",
+    "descripcion": "El operador ingresa con su rol.",
     "peticion": {
         "metodo": "POST",
         "ruta": "/api/auth/token",
@@ -27,8 +27,8 @@
             },
             "rol": {
                 "id": 3,
-                "name": "piloto",
-                "description": "Piloto de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
+                "name": "operador",
+                "description": "Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
             },
             "dispositivo": {
                 "id": 3,
@@ -36,8 +36,8 @@
                 "nombre_dispositivo": "Control remoto del dron",
                 "rol": {
                     "id": 3,
-                    "name": "piloto",
-                    "description": "Piloto de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
+                    "name": "operador",
+                    "description": "Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
                 },
                 "last_used_at": null,
                 "created_at": "2026-12-01T17:30:55+00:00",

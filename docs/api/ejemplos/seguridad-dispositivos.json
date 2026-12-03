@@ -16,8 +16,8 @@
                     "nombre_dispositivo": "Control remoto del dron",
                     "rol": {
                         "id": 3,
-                        "name": "piloto",
-                        "description": "Piloto de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
+                        "name": "operador",
+                        "description": "Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
                     },
                     "last_used_at": "2026-12-01T17:30:55+00:00",
                     "created_at": "2026-12-01T17:30:55+00:00",

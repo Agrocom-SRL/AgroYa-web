@@ -1,9 +1,9 @@
 {
-    "operationId": "cambiarDisponibilidadDePiloto",
-    "descripcion": "El encargado vuelve a marcar al piloto como disponible; no llegan avisos atrasados.",
+    "operationId": "cambiarDisponibilidadDeOperador",
+    "descripcion": "El encargado vuelve a marcar al operador como disponible; no llegan avisos atrasados.",
     "peticion": {
         "metodo": "PUT",
-        "ruta": "/api/proveedores/pilotos/3/disponibilidad",
+        "ruta": "/api/proveedores/operadores/3/disponibilidad",
         "autenticada": true,
         "cuerpo": {
             "disponibilidad": "disponible"
@@ -12,7 +12,7 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "piloto": {
+            "operador": {
                 "id": 3,
                 "proveedor_id": 2,
                 "usuario_id": 4,

@@ -1,9 +1,9 @@
 {
-    "operationId": "cambiarDisponibilidadDePiloto",
-    "descripcion": "El encargado marca a un piloto de su proveedor como ocupado: a ese piloto no se le avisa de nuevas solicitudes.",
+    "operationId": "cambiarDisponibilidadDeOperador",
+    "descripcion": "El encargado marca a un operador de su proveedor como ocupado: a ese operador no se le avisa de nuevas solicitudes.",
     "peticion": {
         "metodo": "PUT",
-        "ruta": "/api/proveedores/pilotos/3/disponibilidad",
+        "ruta": "/api/proveedores/operadores/3/disponibilidad",
         "autenticada": true,
         "cuerpo": {
             "disponibilidad": "ocupado"
@@ -12,7 +12,7 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "piloto": {
+            "operador": {
                 "id": 3,
                 "proveedor_id": 2,
                 "usuario_id": 4,

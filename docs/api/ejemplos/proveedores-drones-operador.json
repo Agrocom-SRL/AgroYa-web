@@ -1,6 +1,6 @@
 {
     "operationId": "listarDrones",
-    "descripcion": "El piloto ve los drones de su equipo.",
+    "descripcion": "El operador ve los drones de su equipo.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/proveedores/drones",

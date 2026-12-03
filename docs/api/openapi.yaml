@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: 'Agrocom API'
+  title: 'AgroYa API'
   description: 'API del Sistema de Gestión de Operaciones de Fumigación de Agrocom SRL. Sirve a las apps de campo (`agrocom-field`) y al portal del cliente; el spec generado desde el código es el contrato de la API (ADR 0014). Dinero y hectáreas viajan como string decimal, nunca como número de punto flotante.'
   version: 0.1.0
 servers:
@@ -13,7 +13,7 @@ paths:
       tags:
         - Calificaciones
       summary: 'Estado de la calificación de un servicio'
-      description: 'A quiénes puedes calificar en un servicio tuyo (el proveedor y el piloto), a quiénes ya calificaste y hasta cuándo. Solo un servicio `completada` se califica, durante 7 días desde que se completó.'
+      description: 'A quiénes puedes calificar en un servicio tuyo (el proveedor y el operador), a quiénes ya calificaste y hasta cuándo. Solo un servicio `completada` se califica, durante 7 días desde que se completó.'
       operationId: verCalificacionesDelServicio
       parameters:
         -
@@ -42,7 +42,7 @@ paths:
       tags:
         - Calificaciones
       summary: 'Calificar un servicio completado'
-      description: 'Califica al proveedor y al piloto de un servicio completado: de 1 a 5 estrellas, etiquetas de un catálogo cerrado y un comentario opcional. Cada calificación lleva su `uuid_cliente` (idempotente: reintentar el mismo devuelve la calificación ya guardada) y se guarda una sola vez por sujeto: no se edita. Las de una misma llamada se guardan juntas o ninguna. Responde 201 si se creó alguna y 200 si todas eran reintentos.'
+      description: 'Califica al proveedor y al operador de un servicio completado: de 1 a 5 estrellas, etiquetas de un catálogo cerrado y un comentario opcional. Cada calificación lleva su `uuid_cliente` (idempotente: reintentar el mismo devuelve la calificación ya guardada) y se guarda una sola vez por sujeto: no se edita. Las de una misma llamada se guardan juntas o ninguna. Responde 201 si se creó alguna y 200 si todas eran reintentos.'
       operationId: calificarServicio
       parameters:
         -
@@ -74,7 +74,7 @@ paths:
                         type: string
                         enum:
                           - proveedor
-                          - piloto
+                          - operador
                       estrellas:
                         type: integer
                         example: 5
@@ -349,7 +349,7 @@ paths:
       tags:
         - Calificaciones
       summary: 'Calificaciones que recibo'
-      description: 'Las calificaciones que recibe tu proveedor (él y su piloto), de la más nueva a la más vieja, sin las que un administrador ocultó. Incluye el resumen que muestra la app: promedio y conteo (los de tu reputación), distribución por estrellas y etiquetas más frecuentes de las últimas 100.'
+      description: 'Las calificaciones que recibe tu proveedor (él y su operador), de la más nueva a la más vieja, sin las que un administrador ocultó. Incluye el resumen que muestra la app: promedio y conteo (los de tu reputación), distribución por estrellas y etiquetas más frecuentes de las últimas 100.'
       operationId: listarCalificacionesRecibidas
       parameters:
         -
@@ -477,7 +477,7 @@ paths:
       tags:
         - Medios
       summary: 'Límites de archivos multimedia'
-      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, piloto o dron) y `servicio_chat` (fotos del chat de un servicio). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
+      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
       operationId: verLimitesDeMedios
       responses:
         200:
@@ -527,7 +527,7 @@ paths:
       tags:
         - Flota
       summary: 'Drones de mi proveedor'
-      description: 'Drones que el proveedor del que la cuenta es titular opera, con su estado de aprobación y sus ciclos de batería. El piloto de un proveedor recibe, en solo lectura, los drones de sus equipos vigentes.'
+      description: 'Drones que el proveedor del que la cuenta es titular opera, con su estado de aprobación y sus ciclos de batería. El operador de un proveedor recibe, en solo lectura, los drones de sus equipos vigentes.'
       operationId: listarDrones
       responses:
         200:
@@ -747,7 +747,7 @@ paths:
       tags:
         - Flota
       summary: 'Crea un equipo'
-      description: 'El titular arma un equipo con un piloto y un dron de su proveedor. Un piloto y un dron no pueden estar en dos equipos vigentes a la vez; el equipo no recibe ofertas hasta que todos sus integrantes estén aprobados con documentos vigentes.'
+      description: 'El titular arma un equipo con un operador y un dron de su proveedor. Un operador y un dron no pueden estar en dos equipos vigentes a la vez; el equipo no recibe ofertas hasta que todos sus integrantes estén aprobados con documentos vigentes.'
       operationId: crearEquipo
       requestBody:
         required: true
@@ -755,11 +755,11 @@ paths:
           application/json:
             schema:
               required:
-                - piloto_id
+                - operador_id
                 - dron_id
                 - vigente_desde
               properties:
-                piloto_id:
+                operador_id:
                   type: integer
                   example: 5
                 dron_id:
@@ -804,7 +804,7 @@ paths:
       tags:
         - Flota
       summary: 'Cierra un equipo'
-      description: 'Cierra el equipo poniéndole fin de vigencia. El piloto y el dron de un equipo no se cambian (otro piloto u otro dron es otro equipo) y una vigencia solo se acorta, nunca se alarga.'
+      description: 'Cierra el equipo poniéndole fin de vigencia. El operador y el dron de un equipo no se cambian (otro operador u otro dron es otro equipo) y una vigencia solo se acorta, nunca se alarga.'
       operationId: actualizarEquipo
       parameters:
         -
@@ -1409,14 +1409,14 @@ paths:
         -
           name: lat
           in: query
-          description: 'Latitud del piloto para `orden=distancia`; no se guarda.'
+          description: 'Latitud del operador para `orden=distancia`; no se guarda.'
           required: false
           schema:
             type: number
         -
           name: lon
           in: query
-          description: 'Longitud del piloto para `orden=distancia`; no se guarda.'
+          description: 'Longitud del operador para `orden=distancia`; no se guarda.'
           required: false
           schema:
             type: number
@@ -2441,7 +2441,7 @@ paths:
             type: string
             enum:
               - proveedor
-              - piloto
+              - operador
         -
           name: sujeto_id
           in: query
@@ -2475,7 +2475,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o piloto que la cuenta gestiona: `selfie` (selfie del piloto, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
+      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
       operationId: cargarDocumentoProveedor
       requestBody:
         required: true
@@ -2492,7 +2492,7 @@ paths:
                   type: string
                   enum:
                     - proveedor
-                    - piloto
+                    - operador
                 sujeto_id:
                   type: integer
                   example: 5
@@ -2542,7 +2542,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Mi proveedor y su estado de verificación'
-      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El piloto de un proveedor (por ejemplo, el piloto propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, y `documentos_faltantes` son los suyos como piloto. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el piloto, con quién y cuándo lo cambió) y `disponibilidad_empresa` el de su proveedor.'
+      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_empresa` el de su proveedor.'
       operationId: verMiProveedor
       responses:
         200:
@@ -2566,7 +2566,7 @@ paths:
                       type: string
                       example: selfie
                   siguiente_paso:
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el piloto de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     type: string
                     example: subir_documentos
                     enum:
@@ -2591,7 +2591,7 @@ paths:
         403:
           description: 'El rol del token no gestiona ni ve un proveedor.'
         404:
-          description: 'La cuenta no es titular ni piloto de ningún proveedor.'
+          description: 'La cuenta no es titular ni operador de ningún proveedor.'
       security:
         -
           tokenDispositivo: []
@@ -2600,7 +2600,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Cambia mi disponibilidad'
-      description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se avisa a ningún piloto suyo) y el piloto de una empresa el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.'
+      description: 'Mueve el interruptor de la propia cuenta: el titular el de su proveedor (con `ocupado` o `en_trabajo` no se avisa a ningún operador suyo) y el operador de una empresa el suyo. `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados. Gana el último cambio; la fila guarda cuándo y quién lo hizo.'
       operationId: cambiarMiDisponibilidad
       requestBody:
         required: true
@@ -2635,7 +2635,7 @@ paths:
         403:
           description: 'El rol del token no gestiona su disponibilidad.'
         404:
-          description: 'La cuenta no es titular ni piloto de ningún proveedor.'
+          description: 'La cuenta no es titular ni operador de ningún proveedor.'
         422:
           description: 'Valor de disponibilidad inválido.'
           content:
@@ -2679,16 +2679,16 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/proveedores/pilotos:
+  /api/proveedores/operadores:
     get:
       tags:
         - Proveedores
-      summary: 'Pilotos de mi proveedor'
-      description: 'Pilotos del proveedor del que la cuenta es titular, con su estado de aprobación. Nunca lista los de otro proveedor.'
-      operationId: listarPilotos
+      summary: 'Operadores de mi proveedor'
+      description: 'Operadores del proveedor del que la cuenta es titular, con su estado de aprobación. Nunca lista los de otro proveedor.'
+      operationId: listarOperadores
       responses:
         200:
-          description: 'Pilotos del proveedor.'
+          description: 'Operadores del proveedor.'
           content:
             application/json:
               schema:
@@ -2698,7 +2698,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/Piloto'
+                      $ref: '#/components/schemas/Operador'
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -2710,9 +2710,9 @@ paths:
     post:
       tags:
         - Proveedores
-      summary: 'Registra un piloto de mi proveedor'
-      description: 'El titular de un proveedor `tercero` registra a un piloto suyo: crea la cuenta (rol `piloto`) y el piloto queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio piloto y no suma otros.'
-      operationId: registrarPiloto
+      summary: 'Registra un operador de mi proveedor'
+      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros.'
+      operationId: registrarOperador
       requestBody:
         required: true
         content:
@@ -2743,7 +2743,7 @@ paths:
                   type: string
                   example: RPA-2291
                 telefono:
-                  description: 'Teléfono del piloto (E.164, único entre las cuentas de proveedor). Opcional por ahora.'
+                  description: 'Teléfono del operador (E.164, único entre las cuentas de proveedor). Opcional por ahora.'
                   type: string
                   example: '+591 70012345'
                   nullable: true
@@ -2755,7 +2755,7 @@ paths:
                     - pasaporte
                     - licencia_conducir
                 documento_numero:
-                  description: 'Documento del piloto: con `nombres` y `apellidos`, lo identifica como persona única.'
+                  description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.'
                   type: string
                   nullable: true
                 nombres:
@@ -2778,15 +2778,15 @@ paths:
               type: object
       responses:
         201:
-          description: 'Piloto creado `pendiente`.'
+          description: 'Operador creado `pendiente`.'
           content:
             application/json:
               schema:
                 required:
-                  - piloto
+                  - operador
                 properties:
-                  piloto:
-                    $ref: '#/components/schemas/Piloto'
+                  operador:
+                    $ref: '#/components/schemas/Operador'
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -2799,7 +2799,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos, login o correo ya registrados, o el proveedor no admite pilotos.'
+          description: 'Datos inválidos, login o correo ya registrados, o el proveedor no admite operadores.'
           content:
             application/json:
               schema:
@@ -2807,13 +2807,13 @@ paths:
       security:
         -
           tokenDispositivo: []
-  '/api/proveedores/pilotos/{id}/reenviar':
+  '/api/proveedores/operadores/{id}/reenviar':
     post:
       tags:
         - Proveedores
-      summary: 'Reenvía un piloto rechazado a revisión'
-      description: 'Un piloto rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar el titular de su proveedor o el propio piloto.'
-      operationId: reenviarPiloto
+      summary: 'Reenvía un operador rechazado a revisión'
+      description: 'Un operador rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar el titular de su proveedor o el propio operador.'
+      operationId: reenviarOperador
       parameters:
         -
           name: id
@@ -2823,15 +2823,15 @@ paths:
             type: integer
       responses:
         204:
-          description: 'Piloto otra vez `pendiente`.'
+          description: 'Operador otra vez `pendiente`.'
         401:
           description: 'Token ausente o revocado.'
         403:
           description: 'El rol del token no gestiona un proveedor.'
         404:
-          description: 'El piloto no existe o no es de esta cuenta.'
+          description: 'El operador no existe o no es de esta cuenta.'
         422:
-          description: 'El piloto no está rechazado.'
+          description: 'El operador no está rechazado.'
           content:
             application/json:
               schema:
@@ -2839,13 +2839,13 @@ paths:
       security:
         -
           tokenDispositivo: []
-  '/api/proveedores/pilotos/{id}/disponibilidad':
+  '/api/proveedores/operadores/{id}/disponibilidad':
     put:
       tags:
         - Proveedores
-      summary: 'Cambia la disponibilidad de un piloto de mi proveedor'
-      description: 'El encargado (titular del proveedor) marca a un piloto suyo como `disponible`, `ocupado` o `en_trabajo`. Solo silencia o reactiva los avisos de ese piloto. Gana el último cambio entre el encargado y el piloto; la respuesta dice quién lo cambió y la app del piloto lo muestra («Tu empresa te marcó como ocupado»). El piloto de otro proveedor es 404.'
-      operationId: cambiarDisponibilidadDePiloto
+      summary: 'Cambia la disponibilidad de un operador de mi proveedor'
+      description: 'El encargado (titular del proveedor) marca a un operador suyo como `disponible`, `ocupado` o `en_trabajo`. Solo silencia o reactiva los avisos de ese operador. Gana el último cambio entre el encargado y el operador; la respuesta dice quién lo cambió y la app del operador lo muestra («Tu empresa te marcó como ocupado»). El operador de otro proveedor es 404.'
+      operationId: cambiarDisponibilidadDeOperador
       parameters:
         -
           name: id
@@ -2871,22 +2871,22 @@ paths:
               type: object
       responses:
         200:
-          description: 'El piloto con su interruptor tras el cambio.'
+          description: 'El operador con su interruptor tras el cambio.'
           content:
             application/json:
               schema:
                 required:
-                  - piloto
+                  - operador
                 properties:
-                  piloto:
-                    $ref: '#/components/schemas/Piloto'
+                  operador:
+                    $ref: '#/components/schemas/Operador'
                 type: object
         401:
           description: 'Token ausente o revocado.'
         403:
           description: 'El rol del token no gestiona un proveedor.'
         404:
-          description: 'El piloto no existe o no es de este proveedor.'
+          description: 'El operador no existe o no es de este proveedor.'
         422:
           description: 'Valor de disponibilidad inválido.'
           content:
@@ -2901,7 +2901,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registro público de un proveedor'
-      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `piloto` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio piloto; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
+      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `operador` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio operador; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
       operationId: registrarProveedor
       requestBody:
         required: true
@@ -2956,7 +2956,7 @@ paths:
                   type: string
                   example: 'Mamani Agroservicios'
                 nombres:
-                  description: 'Datos de la persona (piloto o titular); el administrador los revisa al aprobar.'
+                  description: 'Datos de la persona (operador o titular); el administrador los revisa al aprobar.'
                   type: string
                   example: Carlos
                 apellidos:
@@ -3550,7 +3550,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Estado de la eliminación de mi cuenta'
-      description: 'Estado de la eliminación de la cuenta del token y lo que la impediría hoy. Responde también con la cuenta ya en eliminación (es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `impedimentos` lista los motivos por los que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `pilotos_vinculados`.'
+      description: 'Estado de la eliminación de la cuenta del token y lo que la impediría hoy. Responde también con la cuenta ya en eliminación (es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `impedimentos` lista los motivos por los que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `operadores_vinculados`.'
       operationId: verEliminacionDeMiCuenta
       responses:
         200:
@@ -3574,7 +3574,7 @@ paths:
                       enum:
                         - servicio_en_curso
                         - reclamo_abierto
-                        - pilotos_vinculados
+                        - operadores_vinculados
                     example: []
                 type: object
         401:
@@ -3644,7 +3644,7 @@ paths:
                       enum:
                         - servicio_en_curso
                         - reclamo_abierto
-                        - pilotos_vinculados
+                        - operadores_vinculados
                     example:
                       - servicio_en_curso
                 type: object
@@ -3768,7 +3768,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Subir mi foto de perfil'
-      description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). Sirve a clientes, proveedores y pilotos. El cliente la ve en la tarjeta del proveedor al comparar ofertas. La foto anterior se borra del disco privado.'
+      description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). Sirve a clientes, proveedores y operadores. El cliente la ve en la tarjeta del proveedor al comparar ofertas. La foto anterior se borra del disco privado.'
       operationId: subirFotoDePerfil
       requestBody:
         required: true
@@ -3929,13 +3929,13 @@ paths:
                   type: string
                   example: '70012345'
                 app:
-                  description: 'App desde la que escribe; el mismo teléfono puede estar en una cuenta de cada tipo. `piloto` es alias de `proveedor`.'
+                  description: 'App desde la que escribe; el mismo teléfono puede estar en una cuenta de cada tipo. `operador` es alias de `proveedor`.'
                   type: string
                   example: cliente
                   enum:
                     - cliente
                     - proveedor
-                    - piloto
+                    - operador
                 canal:
                   description: 'Por dónde recibe el código.'
                   type: string
@@ -4006,7 +4006,7 @@ paths:
                   enum:
                     - cliente
                     - proveedor
-                    - piloto
+                    - operador
                 codigo:
                   type: string
                   example: '482913'
@@ -4082,7 +4082,7 @@ paths:
                 nombre_dispositivo:
                   description: 'Nombre legible del equipo, para que el panel sepa cuál revoca.'
                   type: string
-                  example: 'Moto G84 — piloto 2'
+                  example: 'Moto G84 — operador 2'
                   nullable: true
                 role_id:
                   description: 'Rol con el que se quiere operar. Opcional si el usuario tiene un único rol vivo.'
@@ -4090,14 +4090,14 @@ paths:
                   example: 1
                   nullable: true
                 app:
-                  description: 'App desde la que se ingresa (ADR 0046): `cliente` o `proveedor`; `piloto` se acepta como alias de `proveedor` (es el nombre del flavor). Si no coincide con el tipo de la cuenta, responde `403 tipo_de_cuenta_incorrecto` y no emite token. TRANSITORIO: si falta, el tipo se deduce de la cuenta.'
+                  description: 'App desde la que se ingresa (ADR 0046): `cliente` o `proveedor`; `operador` se acepta como alias de `proveedor` (es el nombre del flavor). Si no coincide con el tipo de la cuenta, responde `403 tipo_de_cuenta_incorrecto` y no emite token. TRANSITORIO: si falta, el tipo se deduce de la cuenta.'
                   type: string
                   example: proveedor
                   nullable: true
                   enum:
                     - cliente
                     - proveedor
-                    - piloto
+                    - operador
               type: object
       responses:
         201:
@@ -4133,7 +4133,7 @@ paths:
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
                 type: object
         403:
-          description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app Agrocom Piloto»); no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.'
+          description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app AgroYa Operador»); no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.'
           content:
             application/json:
               schema:
@@ -4914,8 +4914,8 @@ paths:
     get:
       tags:
         - Solicitudes
-      summary: 'Mis servicios (proveedor y piloto)'
-      description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es piloto, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión (`rescindida_por` no nulo); así el piloto sigue viendo el servicio cuando el cliente ya lo calificó y puede calificar al cliente (`puede_calificar_cliente`). Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.'
+      summary: 'Mis servicios (proveedor y operador)'
+      description: 'Los servicios que lleva la cuenta: los adjudicados a su proveedor (si es titular) o a un equipo en el que es operador, en estado `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión (`rescindida_por` no nulo); así el operador sigue viendo el servicio cuando el cliente ya lo calificó y puede calificar al cliente (`puede_calificar_cliente`). Los activos (`adjudicada`, `en_ejecucion`) van primero y, dentro de cada grupo, el más reciente primero. Sin paginación: el volumen de un proveedor es de decenas de servicios. Incluye el contacto del cliente porque cada servicio ya está adjudicado a esta cuenta; nunca trae servicios de otros proveedores. Una cuenta sin proveedor ni equipo recibe la lista vacía.'
       operationId: listarMisServicios
       responses:
         200:
@@ -4934,7 +4934,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no es de proveedor ni de piloto.'
+          description: 'El rol del token no es de proveedor ni de operador.'
       security:
         -
           tokenDispositivo: []
@@ -5255,7 +5255,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Abrir una solicitud al mercado'
-      description: 'Abre la solicitud a los pilotos: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. Avisa a los pilotos cuyas preferencias coinciden con las hectáreas.'
+      description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. Avisa a los operadores cuyas preferencias coinciden con las hectáreas.'
       operationId: publicarSolicitud
       parameters:
         -
@@ -5416,7 +5416,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Rescindir un servicio adjudicado o en ejecución'
-      description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o piloto de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.'
+      description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.'
       operationId: rescindirSolicitud
       parameters:
         -
@@ -5478,7 +5478,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Finalizar el servicio (cliente)'
-      description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el piloto registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del piloto y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.'
+      description: 'El cliente da por finalizado el servicio (ADR 0052). Pasa de `adjudicada` o `en_ejecucion` a `finalizada` sin que el operador registre la ejecución. `monto_final` es las hectáreas solicitadas por el precio acordado, en decimal exacto; `hectareas_ejecutadas` queda igual a las solicitadas y `porcentaje_avance` en `100.00`. Abre el plazo de calificación (`finalizada_en`) igual que el cierre del operador y avisa al proveedor. Sin cuerpo: se envía vacío o `{}`.'
       operationId: finalizarSolicitud
       parameters:
         -
@@ -5699,7 +5699,7 @@ paths:
       tags:
         - Terrenos
       summary: 'Subir una foto del terreno'
-      description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. El piloto la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.'
+      description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.'
       operationId: subirFotoDeTerreno
       parameters:
         -
@@ -5788,7 +5788,7 @@ paths:
       tags:
         - Terrenos
       summary: 'Descargar una foto del terreno'
-      description: 'El archivo de una foto de terreno. No lleva token: la URL es firmada y de corta vida (15 minutos), y solo la entregan el terreno del cliente dueño y el detalle de una solicitud abierta al piloto habilitado. Una firma inválida o vencida responde 403.'
+      description: 'El archivo de una foto de terreno. No lleva token: la URL es firmada y de corta vida (15 minutos), y solo la entregan el terreno del cliente dueño y el detalle de una solicitud abierta al operador habilitado. Una firma inválida o vencida responde 403.'
       operationId: descargarFotoDeTerreno
       parameters:
         -
@@ -5836,7 +5836,7 @@ components:
   schemas:
     ResenaDelCliente:
       title: 'Reseña que recibe el cliente'
-      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el piloto que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
+      description: 'Una calificación que un proveedor dio al cliente (ADR 0051), con los mismos nombres de campo que `Calificacion`. El autor es solo el nombre visible: el operador que la escribió o, si la escribió el titular, la razón social del proveedor; nunca su teléfono, correo ni documento. Las ocultas por moderación no salen.'
       required:
         - id
         - solicitud_id
@@ -5912,7 +5912,7 @@ components:
                 type: string
                 enum:
                   - proveedor
-                  - piloto
+                  - operador
                   - cliente
               id:
                 type: integer
@@ -5958,7 +5958,7 @@ components:
           type: string
           enum:
             - proveedor
-            - piloto
+            - operador
             - cliente
         sujeto_id:
           type: integer
@@ -6337,11 +6337,11 @@ components:
       type: object
     Equipo:
       title: Equipo
-      description: 'Combinación operativa piloto + dron que ejecuta una solicitud. Un piloto y un dron no pueden estar en dos equipos vigentes a la vez.'
+      description: 'Combinación operativa operador + dron que ejecuta una solicitud. Un operador y un dron no pueden estar en dos equipos vigentes a la vez.'
       required:
         - id
         - proveedor_id
-        - piloto_id
+        - operador_id
         - dron_id
         - vigente_desde
       properties:
@@ -6351,7 +6351,7 @@ components:
         proveedor_id:
           type: integer
           example: 12
-        piloto_id:
+        operador_id:
           type: integer
           example: 5
         dron_id:
@@ -6446,7 +6446,7 @@ components:
       type: object
     SolicitudAbierta:
       title: 'Solicitud abierta (mapa)'
-      description: 'Lo que un piloto ve de una solicitud antes de ofertar. Nunca incluye nombre, teléfono, documento ni dirección del cliente, ni los precios de las ofertas de otros proveedores.'
+      description: 'Lo que un operador ve de una solicitud antes de ofertar. Nunca incluye nombre, teléfono, documento ni dirección del cliente, ni los precios de las ofertas de otros proveedores.'
       required:
         - id
         - hectareas_solicitadas
@@ -6454,7 +6454,7 @@ components:
         - ofertas_vigentes
       properties:
         id:
-          description: "El mapa de solicitudes abiertas del piloto (`negociacion-contrato.md` §8): todas las\nsolicitudes `abierta` y `con_ofertas` de Santa Cruz con filtros del usuario, sin radio\nfijo de operación y sin datos privados del cliente. Requiere red."
+          description: "El mapa de solicitudes abiertas del operador (`negociacion-contrato.md` §8): todas las\nsolicitudes `abierta` y `con_ofertas` de Santa Cruz con filtros del usuario, sin radio\nfijo de operación y sin datos privados del cliente. Requiere red."
           type: integer
           example: 31
         centro:
@@ -6694,7 +6694,7 @@ components:
           example: 'Lote Norte'
           nullable: true
         proveedor:
-          description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del piloto del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, tasa de cancelación y dron con fotos aprobadas.'
+          description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del operador del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, tasa de cancelación y dron con fotos aprobadas.'
           type: object
           nullable: true
         historial:
@@ -6717,7 +6717,7 @@ components:
           description: 'Solo aplica a cuentas de proveedor. Además de `activo`, cada filtro del proveedor es una clave (ADR 0045): vacío o ausente no restringe, y gobiernan solo los avisos, no el mapa. La lista de filtros no está cerrada: `filtros_disponibles` dice cuáles conoce el servidor; una clave que no conoce se rechaza con 422 al guardar.'
           properties:
             activo:
-              description: "Preferencias de aviso (`negociacion-contrato.md` §7): el piloto activa o desactiva los\navisos de nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de\ntrabajo) y cada cuenta elige qué categorías recibe. Las obligatorias no se apagan."
+              description: "Preferencias de aviso (`negociacion-contrato.md` §7): el operador activa o desactiva los\navisos de nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de\ntrabajo) y cada cuenta elige qué categorías recibe. Las obligatorias no se apagan."
               type: boolean
               example: true
             hectareas_minimas:
@@ -6834,7 +6834,7 @@ components:
       type: object
     DocumentoProveedor:
       title: 'Documento de verificación'
-      description: 'Documento con vencimiento de un proveedor, piloto o dron. El archivo no se descarga por la API.'
+      description: 'Documento con vencimiento de un proveedor, operador o dron. El archivo no se descarga por la API.'
       required:
         - id
         - sujeto_tipo
@@ -6848,10 +6848,10 @@ components:
           example: 40
         sujeto_tipo:
           type: string
-          example: piloto
+          example: operador
           enum:
             - proveedor
-            - piloto
+            - operador
             - dron
         sujeto_id:
           type: integer
@@ -6888,8 +6888,8 @@ components:
           type: string
           format: date-time
       type: object
-    Piloto:
-      title: Piloto
+    Operador:
+      title: Operador
       description: 'Quien opera el dron dentro de un proveedor. Comparte el ciclo de aprobación (ADR 0032).'
       required:
         - id
@@ -6900,7 +6900,7 @@ components:
         - disponibilidad
       properties:
         id:
-          description: 'El nombre no es columna de `prv_pilotos` (vive en la cuenta): quien arma la respuesta lo resuelve por lote.'
+          description: 'El nombre no es columna de `prv_operadores` (vive en la cuenta): quien arma la respuesta lo resuelve por lote.'
           type: integer
           example: 5
         proveedor_id:
@@ -6913,7 +6913,7 @@ components:
           type: string
           example: 'Marcelo Terrazas'
         licencia_numero:
-          description: 'Nulo si el piloto no registró su licencia (es opcional).'
+          description: 'Nulo si el operador no registró su licencia (es opcional).'
           type: string
           example: RPA-2291
           nullable: true
@@ -7223,7 +7223,7 @@ components:
         nombre_dispositivo:
           description: 'Nombre legible informado por la app.'
           type: string
-          example: 'Moto G84 — piloto 2'
+          example: 'Moto G84 — operador 2'
           nullable: true
         rol:
           $ref: '#/components/schemas/RolActivo'
@@ -7257,11 +7257,11 @@ components:
         name:
           description: 'Nombre interno del rol.'
           type: string
-          example: piloto
+          example: operador
         description:
           description: 'Descripción legible del rol.'
           type: string
-          example: 'Piloto de dron: ejecuta sesiones de vuelo en campo.'
+          example: 'Operador de dron: ejecuta sesiones de vuelo en campo.'
           nullable: true
       type: object
     UsuarioCampo:
@@ -7346,7 +7346,7 @@ components:
         - acceso_dificil
       properties:
         nombre:
-          description: "Los servicios del proveedor para la app del piloto (ADR 0052). Adaptador delgado (ADR 0008): el\nalcance (solo lo suyo) vive en el caso de uso."
+          description: "Los servicios del proveedor para la app del operador (ADR 0052). Adaptador delgado (ADR 0008): el\nalcance (solo lo suyo) vive en el caso de uso."
           type: string
           example: 'Lote Norte'
         hectareas:
@@ -8132,7 +8132,7 @@ components:
 tags:
   -
     name: Calificaciones
-    description: 'El cliente califica al proveedor y al piloto de un servicio completado, durante 7 días; el proveedor califica al cliente y ve las calificaciones que recibe, y el cliente ve las reseñas que le dejan los proveedores (ADR 0031 y 0051).'
+    description: 'El cliente califica al proveedor y al operador de un servicio completado, durante 7 días; el proveedor califica al cliente y ve las calificaciones que recibe, y el cliente ve las reseñas que le dejan los proveedores (ADR 0031 y 0051).'
   -
     name: Medios
     description: 'Archivos multimedia: límites por subida y por entidad, y los derivados reducidos (`url_miniatura`, `url_media`) que las apps usan por defecto.'
@@ -8141,7 +8141,7 @@ tags:
     description: 'Mensajes entre el cliente y el proveedor adjudicado, desde la adjudicación. Texto de hasta 1000 caracteres, fotos de menos de 300 KB y líneas de sistema que el servidor escribe al cambiar la solicitud.'
   -
     name: Mercado
-    description: 'El piloto ve en un mapa las solicitudes abiertas para decidir a cuáles ofertar.'
+    description: 'El operador ve en un mapa las solicitudes abiertas para decidir a cuáles ofertar.'
   -
     name: Ofertas
     description: 'El proveedor ofrece su precio por hectárea, cada parte contraoferta a la otra y el cliente elige: aceptar una oferta adjudica la solicitud.'
@@ -8162,7 +8162,7 @@ tags:
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
   -
     name: Legal
-    description: 'Documentos legales públicos de DronAgro: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
+    description: 'Documentos legales públicos de AgroYa: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
   -
     name: Seguridad
     description: 'Sesión de la app de campo por token de dispositivo (especificación §13).'
