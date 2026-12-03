@@ -1,0 +1,7 @@
+# Configuración de servidor igual a la de producción (ADR 0055). Solo la usan los entornos
+# que levantan su propia MariaDB (desarrollo local y CI); el servidor de producción se configura aparte.
+[mariadbd]
+character-set-server = utf8mb4
+collation-server = utf8mb4_general_ci
+lower_case_table_names = 0
+default-storage-engine = InnoDB
