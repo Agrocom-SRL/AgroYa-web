@@ -143,11 +143,11 @@
     gap: 0;
 }
 
-.ag-auth-layout__wordmark-dron {
+.ag-auth-layout__wordmark-agro {
     color: var(--ag-color-text-on-scrim);
 }
 
-.ag-auth-layout__wordmark-agro {
+.ag-auth-layout__wordmark-ya {
     color: var(--ag-color-wordmark-accent);
 }
 

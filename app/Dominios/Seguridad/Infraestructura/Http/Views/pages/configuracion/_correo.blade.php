@@ -153,7 +153,7 @@
         <x-atoms.input
             name="valores[correo.remitente_nombre]"
             :label="__('configuracion.claves')['correo.remitente_nombre']"
-            :value="$valor('correo.remitente_nombre', 'DronAgro')"
+            :value="$valor('correo.remitente_nombre', 'AgroYa')"
             :error="$errors->first('valores.correo.remitente_nombre')"
             :disabled="! $puedeEditar"
         />

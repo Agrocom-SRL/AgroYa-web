@@ -17,7 +17,7 @@ return [
     // Copy del panel editorial de templates/auth-layout (galería de fotos +
     // wordmark + headline) — compartido por login y selección de rol, ambos
     // armados sobre ese mismo template. El wordmark reutiliza `ui.logo.alt`
-    // ("DronAgro"), no hace falta una clave nueva para eso.
+    // ("AgroYa"), no hace falta una clave nueva para eso.
     'auth' => [
         // Galería de 3 imágenes (rediseño de login, cuarta vuelta): un
         // headline/subheadline por slide, en el mismo orden que
@@ -79,13 +79,13 @@ return [
         'estado_generico' => 'Si el correo existe en el sistema, recibirás un enlace para restablecer tu contraseña.',
 
         // Correo enviado por RestablecerContrasena (Notification).
-        'correo_asunto' => 'Restablece tu contraseña — DronAgro',
+        'correo_asunto' => 'Restablece tu contraseña — AgroYa',
         'correo_saludo' => 'Hola, :nombre.',
         'correo_cuerpo' => 'Recibimos la petición de restablecer la contraseña de tu cuenta. Si fuiste tú, haz clic en el botón de abajo para elegir una nueva.',
         'correo_boton' => 'Restablecer contraseña',
         'correo_expiracion' => 'Este enlace vence en 60 minutos.',
         'correo_ignorar' => 'Si no pediste este cambio, ignora este correo: tu contraseña actual sigue funcionando.',
-        'correo_despedida' => 'Saludos, DronAgro.',
+        'correo_despedida' => 'Saludos, AgroYa.',
         'correo_no_configurado' => 'Por ahora no podemos enviar correos desde este sistema. Pide al administrador que termine de configurar el correo, o que te ayude a recuperar tu acceso.',
     ],
 
@@ -771,7 +771,7 @@ return [
         'acceso_recuperado' => 'Tu contraseña se cambió. Ya puedes iniciar sesión con tu usuario.',
         'telefono_verificado' => 'Tu teléfono quedó verificado.',
         'login_bloqueado' => 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
-        'correo_asunto' => 'Tu código de DronAgro',
+        'correo_asunto' => 'Tu código de AgroYa',
         'correo_saludo' => 'Hola, :nombre.',
         'correo_motivo' => [
             'verificar_telefono' => 'Usa este código para verificar tu teléfono.',
@@ -783,7 +783,7 @@ return [
         'correo_codigo' => 'Tu código es :codigo',
         'correo_vigencia' => 'Vence en :minutos minutos y sirve una sola vez.',
         'correo_ignorar' => 'Si no lo pediste tú, ignora este correo: tu cuenta sigue segura.',
-        'correo_despedida' => 'Saludos, DronAgro.',
+        'correo_despedida' => 'Saludos, AgroYa.',
     ],
 
     // Eliminar mi cuenta (ADR 0047).

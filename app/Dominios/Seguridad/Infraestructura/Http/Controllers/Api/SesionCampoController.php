@@ -103,7 +103,7 @@ final class SesionCampoController
             new OA\Response(
                 response: 403,
                 description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo '
-                    .'que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app Agrocom Operador»); '
+                    .'que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app AgroYa Operador»); '
                     .'no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.',
                 content: new OA\JsonContent(
                     required: ['message'],

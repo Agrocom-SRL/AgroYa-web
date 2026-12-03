@@ -53,7 +53,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Tag(
     name: 'Legal',
-    description: 'Documentos legales públicos de DronAgro: términos y condiciones, y política de privacidad (ADR 0046, punto 31).',
+    description: 'Documentos legales públicos de AgroYa: términos y condiciones, y política de privacidad (ADR 0046, punto 31).',
 )]
 final class LegalController
 {

@@ -42,8 +42,8 @@ enum TipoCuenta: string
     public function nombreDeApp(): string
     {
         return match ($this) {
-            self::Cliente => 'Agrocom',
-            self::Proveedor => 'Agrocom Operador',
+            self::Cliente => 'AgroYa',
+            self::Proveedor => 'AgroYa Operador',
             self::Panel => 'el panel',
         };
     }

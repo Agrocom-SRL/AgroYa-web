@@ -134,9 +134,9 @@ it('una cuenta en la app equivocada recibe 403 tipo_de_cuenta_incorrecto, con su
         ->and($respuesta->json('token'))->toBeNull()
         ->and(SecTokenDispositivo::withTrashed()->count())->toBe(0);
 })->with([
-    'cliente en la app del operador' => ['cliente', 'cliente', 'proveedor', 'Agrocom.'],
-    'cliente en el flavor operador' => ['cliente', 'cliente', 'operador', 'Agrocom.'],
-    'proveedor en la app del cliente' => ['proveedor', 'proveedor', 'cliente', 'Agrocom Operador'],
+    'cliente en la app del operador' => ['cliente', 'cliente', 'proveedor', 'AgroYa.'],
+    'cliente en el flavor operador' => ['cliente', 'cliente', 'operador', 'AgroYa.'],
+    'proveedor en la app del cliente' => ['proveedor', 'proveedor', 'cliente', 'AgroYa Operador'],
 ]);
 
 it('la contraseña se verifica antes de decir de qué tipo es la cuenta', function () {

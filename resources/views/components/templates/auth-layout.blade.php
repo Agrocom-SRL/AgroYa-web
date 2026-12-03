@@ -118,7 +118,7 @@
         {{-- Wordmark/chip: fijos, no cambian por slide. --}}
         <div class="ag-auth-layout__top">
             <div class="ag-auth-layout__wordmark">
-                <span class="ag-auth-layout__wordmark-dron">Dron</span><span class="ag-auth-layout__wordmark-agro">Agro</span>
+                <span class="ag-auth-layout__wordmark-agro">Agro</span><span class="ag-auth-layout__wordmark-ya">Ya</span>
             </div>
 
             <div class="ag-auth-layout__chip">

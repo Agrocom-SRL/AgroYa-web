@@ -13,7 +13,7 @@
 return [
 
     'logo' => [
-        'alt' => 'DronAgro',
+        'alt' => 'AgroYa',
     ],
 
     'input' => [

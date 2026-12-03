@@ -90,6 +90,6 @@ final class ConfiguracionDeCorreo
             config(['mail.from.address' => $remitente]);
         }
 
-        config(['mail.from.name' => trim((string) $this->lectura->valor('correo.remitente_nombre')) ?: 'DronAgro']);
+        config(['mail.from.name' => trim((string) $this->lectura->valor('correo.remitente_nombre')) ?: 'AgroYa']);
     }
 }

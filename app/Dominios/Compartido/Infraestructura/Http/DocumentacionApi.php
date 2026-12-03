@@ -22,7 +22,7 @@ use OpenApi\Attributes as OA;
         .'Sirve a las apps de campo (`agrocom-field`) y al portal del cliente; el spec generado '
         .'desde el código es el contrato de la API (ADR 0014). Dinero y hectáreas viajan como '
         .'string decimal, nunca como número de punto flotante.',
-    title: 'Agrocom API',
+    title: 'AgroYa API',
 )]
 #[OA\Server(
     url: '/',
