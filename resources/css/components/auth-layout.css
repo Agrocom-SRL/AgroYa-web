@@ -132,6 +132,11 @@
     color: var(--ag-color-text-on-scrim);
 }
 
+.ag-auth-layout__wordmark {
+    margin: 0;
+    display: flex;
+}
+
 .ag-auth-layout__chip {
     display: flex;
     align-items: center;
@@ -245,7 +250,7 @@
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    margin-bottom: var(--ag-space-6);
+    margin-bottom: var(--ag-space-4);
 }
 
 /* Extremo derecho del header (quinta vuelta): agrupa el theme-toggle con lo
@@ -257,10 +262,12 @@
     gap: var(--ag-space-3);
 }
 
-/* Logo vertical centrado arriba del título de cada formulario del layout. */
+/* Símbolo centrado arriba de las pestañas (o del título) del formulario. */
 .ag-auth-layout__marca {
+    display: flex;
+    width: fit-content;
+    margin-inline: auto;
     align-self: center;
-    justify-content: center;
 }
 
 .ag-auth-layout__content {

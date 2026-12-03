@@ -38,10 +38,12 @@
     (ahí la foto es decorativa en segundo plano, no compite con el
     formulario en pantallas chicas).
 
-    La marca no va sobre la foto ni en el encabezado del panel: cada pantalla
-    pone el logo vertical del átomo `logo` (tema auto) centrado arriba de su
-    título (`.ag-auth-layout__marca`), así se ve igual con y sin foto (mobile) y
-    nunca se duplica. El color del scrim y el headline son tokens CONSTANTES
+    La marca va en los dos lados sin repetirse: sobre la foto (arriba a la
+    izquierda) el logo vertical del átomo `logo` en su variante `-oscuro` (la foto
+    lleva scrim oscuro en los dos temas), y en el panel del formulario solo el
+    símbolo (tema auto, `.ag-auth-layout__marca`) centrado arriba de las pestañas
+    o del título. En mobile la foto se oculta y queda el símbolo. El color del
+    scrim y el headline son tokens CONSTANTES
     entre temas (`--ag-color-text-on-scrim`, `--ag-color-scrim*`,
     `--ag-color-wordmark-accent`, `--ag-color-chip-icon`) — la foto no
     reasigna por tema, así que lo que va montado sobre ella tampoco. Ver
@@ -113,6 +115,10 @@
 
         {{-- Wordmark/chip: fijos, no cambian por slide. --}}
         <div class="ag-auth-layout__top">
+            <div class="ag-auth-layout__wordmark">
+                <x-atoms.logo variante="vertical" tema="oscuro" size="sm" />
+            </div>
+
             <div class="ag-auth-layout__chip">
                 <x-atoms.icon name="handshake" size="sm" />
                 <span class="ag-auth-layout__chip-text">{{ __('seguridad.auth.tagline') }}</span>

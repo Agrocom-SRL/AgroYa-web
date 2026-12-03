@@ -58,8 +58,9 @@
                 <span class="ag-role-select__user-text">{{ $usuarioNombre }} · {{ $usuarioUsername }}</span>
             </div>
 
+            <x-atoms.logo variante="simbolo" size="md" class="ag-auth-layout__marca" />
+
             <div class="ag-role-select__heading">
-                <x-atoms.logo variante="vertical" size="md" class="ag-auth-layout__marca" />
                 <h1 class="ag-role-select__title">{{ __('seguridad.rol.seleccion_titulo') }}</h1>
                 <p class="ag-role-select__subtitle">{{ __('seguridad.rol.seleccion_subtitulo') }}</p>
             </div>

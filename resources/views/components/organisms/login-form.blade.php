@@ -94,6 +94,9 @@
     data-label-error-credenciales="{{ __('seguridad.login.error_credenciales') }}"
     data-label-error-generico="{{ __('seguridad.login.error_generico') }}"
 >
+    {{-- Símbolo de marca: una sola vez arriba de las pestañas, no se repite al cambiar de pestaña. --}}
+    <x-atoms.logo variante="simbolo" size="md" class="ag-auth-layout__marca" />
+
     {{-- Tabs --}}
     <div role="tablist" class="ag-login-form__tabs" aria-label="{{ __('seguridad.login.tabs_aria_label') }}">
         <button
@@ -128,7 +131,6 @@
         @if ($arrancaEnRecuperar) hidden @endif
     >
         <div class="ag-login-form__header">
-            <x-atoms.logo variante="vertical" size="md" class="ag-auth-layout__marca" />
             <h1 class="ag-login-form__title">{{ $titulo ?? __('seguridad.login.titulo') }}</h1>
             <p class="ag-login-form__subtitle">{{ $subtitulo ?? __('seguridad.login.subtitulo') }}</p>
         </div>
@@ -209,7 +211,6 @@
         @unless ($arrancaEnRecuperar) hidden @endunless
     >
         <div class="ag-login-form__header">
-            <x-atoms.logo variante="vertical" size="md" class="ag-auth-layout__marca" />
             <h1 class="ag-login-form__title">{{ __('seguridad.recuperar.titulo') }}</h1>
             <p class="ag-login-form__subtitle">{{ __('seguridad.recuperar.subtitulo') }}</p>
         </div>
