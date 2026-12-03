@@ -12,8 +12,7 @@ use Tests\TestCase;
 /*
  * El retiro de las zonas (ADR 0045, punto 1) contra el esquema real en SQLite en memoria: el catálogo
  * y el precio de referencia ya no existen, los avisos no guardan zonas y la vista de métricas agrupa por
- * departamento. Las columnas con llave foránea (`zona_id`, `zona_base_id`) se verifican en PostgreSQL
- * (subida, bajada y subida; ver el PR): SQLite no las quita sin reconstruir la tabla.
+ * departamento. Las columnas con llave foránea (`zona_id`, `zona_base_id`) no existen en el esquema consolidado.
  */
 
 uses(TestCase::class);

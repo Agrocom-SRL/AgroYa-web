@@ -8,7 +8,6 @@ use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -37,10 +36,7 @@ const RESERVADOS_ASIGNAR = 'seguridad.rol.asignar_permiso';
 
 /**
  * Crea, con las migraciones reales, las tablas que la matriz necesita.
- *
- * SQLite no conoce `CREATE UNIQUE INDEX ... USING btree ... WHERE`: se tolera
- * SOLO ese error de las migraciones con índice parcial de Postgres; cualquier
- * otro rompe la prueba, como debe.
+ * Cualquier error de una migración rompe la prueba, como debe.
  */
 function reservadosEsquema(): void
 {
@@ -68,13 +64,7 @@ function reservadosEsquema(): void
 
         $instancias[$archivos[0]] ??= require $archivos[0];
 
-        try {
-            $instancias[$archivos[0]]->up();
-        } catch (QueryException $excepcion) {
-            if (! str_contains($excepcion->getMessage(), 'USING btree')) {
-                throw $excepcion;
-            }
-        }
+        $instancias[$archivos[0]]->up();
     }
 }
 
