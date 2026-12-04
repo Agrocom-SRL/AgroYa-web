@@ -271,17 +271,16 @@ p {
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--s-on-dark) 18%, transparent);
-    border-radius: 50%;
+    /* Solo el ícono, como los enlaces del menú: sin borde ni fondo. */
+    border: 0;
     background: transparent;
-    color: var(--s-on-dark);
+    color: var(--s-on-dark2);
     cursor: pointer;
-    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+    transition: color 150ms ease-out;
 }
 
 .s-tema:hover {
-    background: color-mix(in srgb, var(--s-on-dark) 10%, transparent);
-    border-color: color-mix(in srgb, var(--s-on-dark) 35%, transparent);
+    color: var(--s-on-dark);
 }
 
 .s-tema__icono--a-claro,
