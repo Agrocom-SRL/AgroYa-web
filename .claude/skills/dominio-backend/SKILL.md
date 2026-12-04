@@ -1,9 +1,9 @@
 ---
 name: dominio-backend
-description: Mapa de la arquitectura modular de agrocom-api (app/Dominios/, capas, qué módulos existen y qué escribe cada uno, modelo base de plataforma, casos de uso). Usar antes de escribir código PHP de negocio — para saber dónde va lo nuevo sin releer los ADRs enteros.
+description: Mapa de la arquitectura modular de agroya-web (app/Dominios/, capas, qué módulos existen y qué escribe cada uno, modelo base de plataforma, casos de uso). Usar antes de escribir código PHP de negocio — para saber dónde va lo nuevo sin releer los ADRs enteros.
 ---
 
-# Backend de dominio — agrocom-api
+# Backend de dominio — agroya-web
 
 Monolito modular Laravel: un módulo de dominio = una carpeta bajo `app/Dominios/`.
 Este skill dice dónde va cada cosa; el porqué está en `docs/decisiones/0003-arquitectura-modular-clean-por-feature.md`.

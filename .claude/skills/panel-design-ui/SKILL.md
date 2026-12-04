@@ -1,9 +1,9 @@
 ---
 name: panel-design-ui
-description: Contexto de diseño visual del panel de agrocom-api (tokens, catálogo, reglas de pulido ya confirmadas, verificación visual). Usar antes de tocar CSS/Blade del panel — sidebar, header, tarjetas, formularios, tema claro/oscuro — para no releer todo el historial de commits en cada iteración.
+description: Contexto de diseño visual del panel de agroya-web (tokens, catálogo, reglas de pulido ya confirmadas, verificación visual). Usar antes de tocar CSS/Blade del panel — sidebar, header, tarjetas, formularios, tema claro/oscuro — para no releer todo el historial de commits en cada iteración.
 ---
 
-# Diseño visual del panel — agrocom-api
+# Diseño visual del panel — agroya-web
 
 Este skill es un mapa de dónde vive el sistema de diseño y qué reglas ya están validadas con el usuario. No reemplaza los documentos fuente — apunta a ellos.
 

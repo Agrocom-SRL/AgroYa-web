@@ -1,9 +1,9 @@
 ---
 name: seguridad-roles
-description: Modelo de seguridad sec_* de agrocom-api — cuentas de panel (un rol del panel: administrador o uno creado en /panel/roles) y cuentas de app (cliente o proveedor, cada una con verificación), permisos efectivos y menú dinámico. Usar antes de tocar autenticación, permisos, roles, menú del panel o cualquier pantalla que dependa de quién está mirando.
+description: Modelo de seguridad sec_* de agroya-web — cuentas de panel (un rol del panel: administrador o uno creado en /panel/roles) y cuentas de app (cliente o proveedor, cada una con verificación), permisos efectivos y menú dinámico. Usar antes de tocar autenticación, permisos, roles, menú del panel o cualquier pantalla que dependa de quién está mirando.
 ---
 
-# Seguridad y roles — agrocom-api
+# Seguridad y roles — agroya-web
 
 Modelo `sec_*` del ADR 0004 y, para cuentas y roles, el ADR 0046
 (que sustituye el multi-rol y el rol activo por sesión). Este skill mapea lo que

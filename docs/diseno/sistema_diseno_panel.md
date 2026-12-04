@@ -13,7 +13,7 @@ Ubicación: `resources/css/tokens/`. Import único desde `resources/css/app.css`
 ### 1.1. Dos capas, deliberadamente separadas
 
 1. **Primitivos** (`tokens/primitives/`) — valores literales (hex). Ningún componente los usa directamente.
-   - `brand.css`: la identidad **Industrial AgTech**, idéntica a la de la app móvil (`agrocom-field`, `docs/diseno/tokens/tokens.json`, claves `color.light` y `color.dark`). Es el único archivo con hex de marca. Nombres `--ag-brand-<tema>-<rol>` (`--ag-brand-light-primary`, `--ag-brand-dark-on-amber-container`…). Un valor nuevo de la app móvil se copia aquí tal cual.
+   - `brand.css`: la identidad **Industrial AgTech**, idéntica a la de la app móvil (`agroya`, `docs/diseno/tokens/tokens.json`, claves `color.light` y `color.dark`). Es el único archivo con hex de marca. Nombres `--ag-brand-<tema>-<rol>` (`--ag-brand-light-primary`, `--ag-brand-dark-on-amber-container`…). Un valor nuevo de la app móvil se copia aquí tal cual.
    - `base.css`: escala neutra (grises), tonos categóricos violeta/magenta (`distintivo`), y las escalas de espaciado, tipografía, radio, elevación y transición. No tiene nada de marca.
 2. **Semánticos** (`tokens/semantic/theme-light.css`, `theme-dark.css`) — los tokens que referencian los componentes (`--ag-color-bg`, `--ag-color-text`, `--ag-color-primary`…), resueltos sobre los primitivos. El tema activo se resuelve reasignando **estos** tokens vía el atributo nativo de Bootstrap 5.3 `[data-bs-theme="light"|"dark"]` en el `<html>`. Cada archivo declara exactamente los mismos nombres.
 

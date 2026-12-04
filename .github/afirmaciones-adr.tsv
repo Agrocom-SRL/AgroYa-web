@@ -16,7 +16,7 @@
 0016	vigente	contiene	.gitignore	^\.env$	el .env real no se versiona
 0017	vigente	contiene	.github/workflows/release.yml	tags: \['v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+'\]	el despliegue nace de un tag SemVer sin sufijo
 0017	vigente	no-existe	.github/workflows/deploy.yml	-	ningún workflow despliega: el contenedor 119 consulta los releases (punto 2 sustituido por ADR 0056)
-0017	vigente	contiene	deploy/servidor/agrocom-desplegar.timer	^OnCalendar=\*:0/5$	un solo ambiente que consulta los releases cada 5 minutos
+0017	vigente	contiene	deploy/servidor/agroya-desplegar.timer	^OnCalendar=\*:0/5$	un solo ambiente que consulta los releases cada 5 minutos
 0017	vigente	no-contiene	docker-compose.prod.yml	image:.*mailpit	producción sin Mailpit
 0047	pendiente	existe	bin/reaplicar-eliminaciones	-	punto 12: restaurar reaplica las eliminaciones
 0047	pendiente	contiene	app/Dominios/Seguridad/Aplicacion/EjecutarEliminacionesDeCuenta.php	eliminaciones-ejecutadas	punto 12: registro de eliminaciones fuera de la base
@@ -52,5 +52,5 @@
 0056	vigente	contiene	deploy/servidor/desplegar	releases/latest	el servidor consulta el último release publicado (pull)
 0056	vigente	contiene	.github/workflows/auto-merge.yml	rutas-criticas.txt	las rutas críticas no se fusionan solas
 0056	vigente	existe	deploy/servidor/respaldar-base	-	respaldo programado cifrado
-0056	vigente	contiene	deploy/servidor/agrocom-respaldo.timer	00/6:00:00	respaldo cada 6 horas
+0056	vigente	contiene	deploy/servidor/agroya-respaldo.timer	00/6:00:00	respaldo cada 6 horas
 0056	vigente	existe	deploy/servidor/probar-restauracion	-	prueba de restauración medida

@@ -1,16 +1,16 @@
-# Plantilla de /etc/agrocom/respaldo.conf (ADR 0056; docs/seguridad/respaldos.md).
+# Plantilla de /etc/agroya/respaldo.conf (ADR 0056; docs/seguridad/respaldos.md).
 # No lleva secretos: las credenciales de la base se leen de ENV_ARCHIVO y las del
 # almacenamiento externo viven en la configuración de rclone del usuario del servicio.
 
 # .env de producción del que se leen DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME y DB_PASSWORD.
-ENV_ARCHIVO=/home/@USUARIO@/agrocom-api.env
+ENV_ARCHIVO=/home/@USUARIO@/agroya-web.env
 
 # Carpeta local de respaldos cifrados (recientes/, diarios/, semanales/).
 RESPALDO_DIR=/var/backups/agrocom
 
 # Claves PÚBLICAS de age (una por línea, age1...). Copia de deploy/servidor/destinatarios.age.
-RESPALDO_DESTINATARIOS=/etc/agrocom/destinatarios.age
+RESPALDO_DESTINATARIOS=/etc/agroya/destinatarios.age
 
-# Destino fuera del servidor, como remoto de rclone (p. ej. «respaldos-agrocom:agrocom-api»).
+# Destino fuera del servidor, como remoto de rclone (p. ej. «respaldos-agroya:agroya-web»).
 # Pendiente de elegir: mientras esté vacío, el servicio termina con código 3 (falla visible).
 RESPALDO_DESTINO=

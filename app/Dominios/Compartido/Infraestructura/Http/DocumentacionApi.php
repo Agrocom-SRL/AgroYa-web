@@ -13,13 +13,13 @@ use OpenApi\Attributes as OA;
  * documentación de módulos.
  *
  * El spec generado desde estos atributos es el contrato que consume
- * `agrocom-field`; la copia versionada vive en `docs/api/openapi.yaml`
+ * `agroya`; la copia versionada vive en `docs/api/openapi.yaml`
  * (`composer openapi` la regenera).
  */
 #[OA\Info(
     version: '0.1.0',
     description: 'API del Sistema de Gestión de Operaciones de Fumigación de Agrocom SRL. '
-        .'Sirve a las apps de campo (`agrocom-field`) y al portal del cliente; el spec generado '
+        .'Sirve a las apps de campo (`agroya`) y al portal del cliente; el spec generado '
         .'desde el código es el contrato de la API (ADR 0014). Dinero y hectáreas viajan como '
         .'string decimal, nunca como número de punto flotante.',
     title: 'AgroYa API',

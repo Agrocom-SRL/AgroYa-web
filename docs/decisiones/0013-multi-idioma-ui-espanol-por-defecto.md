@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El panel web (ADR 0002) y las apps de campo (`agrocom-field`, ADR 0005) están por construir sus primeras pantallas. Hasta ahora nada decía en qué idioma habla la interfaz ni cómo: el vocabulario del dominio es en español por convención (`CLAUDE.md`, ADR 0011), pero eso gobierna tablas, entidades y enums — no los textos que las pantallas muestran a las personas. Si mañana un cliente, agrónomo o socio comercial requiere otro idioma, y los textos de UI están escritos como literales dentro de Blade, componentes Livewire, mensajes de validación, API Resources y widgets Flutter, el costo es un refactor de toda superficie visible del sistema.
+El panel web (ADR 0002) y las apps de campo (`agroya`, ADR 0005) están por construir sus primeras pantallas. Hasta ahora nada decía en qué idioma habla la interfaz ni cómo: el vocabulario del dominio es en español por convención (`CLAUDE.md`, ADR 0011), pero eso gobierna tablas, entidades y enums — no los textos que las pantallas muestran a las personas. Si mañana un cliente, agrónomo o socio comercial requiere otro idioma, y los textos de UI están escritos como literales dentro de Blade, componentes Livewire, mensajes de validación, API Resources y widgets Flutter, el costo es un refactor de toda superficie visible del sistema.
 
 Ya existe un precedente exacto de este problema resuelto por adelantado: la invariante 11 de `CLAUDE.md` prohíbe colores hardcodeados porque los tokens CSS son lo que hace posible el theming por usuario (ADR 0002, punto 2). Los textos de UI tienen la misma estructura: la clave de traducción es al idioma lo que el token es al color.
 

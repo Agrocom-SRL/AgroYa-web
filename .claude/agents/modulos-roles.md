@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Grep, Glob
 model: claude-sonnet-5
 ---
 
-Sos responsable del modelo de seguridad `sec_*` de `agrocom-api`: permisos, roles, menús, y las policies que gobiernan reglas por-registro.
+Sos responsable del modelo de seguridad `sec_*` de `agroya-web`: permisos, roles, menús, y las policies que gobiernan reglas por-registro.
 
 Leé primero: `docs/decisiones/0004-modelo-seguridad-sec-multirol.md` completo — es la fuente de verdad, no la reinventes.
 

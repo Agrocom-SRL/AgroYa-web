@@ -1,6 +1,6 @@
 ---
 name: qa-visual
-description: Usar para verificar visualmente las pantallas del panel web y del portal del cliente — capturas en navegador a distintos anchos, tema claro y oscuro, estados vacío, error y datos extremos, y revisión de contraste. Usar después de construir o cambiar una pantalla y antes de abrir el PR. No usar para definir tokens (`design-ui`), para construir pantallas (`frontend`) ni para las apps móviles (eso es `qa-visual` de `agrocom-field`).
+description: Usar para verificar visualmente las pantallas del panel web y del portal del cliente — capturas en navegador a distintos anchos, tema claro y oscuro, estados vacío, error y datos extremos, y revisión de contraste. Usar después de construir o cambiar una pantalla y antes de abrir el PR. No usar para definir tokens (`design-ui`), para construir pantallas (`frontend`) ni para las apps móviles (eso es `qa-visual` de `agroya`).
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: claude-haiku-4-5-20251001
 ---

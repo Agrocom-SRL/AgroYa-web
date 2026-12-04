@@ -49,7 +49,7 @@ código para las anteriores (el portal del cliente, Mantenimiento y Finanzas
 con sus máquinas de estados ya existen, lo que solo es posible si los Sprints
 8, 10, 11 y 12 ya están hechos). Lo único que queda del plan es lo que ya
 estaba anotado en "Fuera del ciclo automático" (TE-02 sin el RC en mano, TE-04
-en `agrocom-field`, TE-08 a TE-12 atadas a infraestructura/datos/campo reales,
+en `agroya`, TE-08 a TE-12 atadas a infraestructura/datos/campo reales,
 la reunión de cierre de la especificación) más dos frentes de decisiones de
 negocio sin resolver (`docs/negocio/observaciones_siembra_etapas_2026-09-21.md`
 §4, y las dos preguntas que dejó abiertas `runs/134.md` sobre el `anular()` de
@@ -446,7 +446,7 @@ exista el módulo `Mezclas`).
 | 07 | Regresión visual del panel con Playwright | `npx playwright test` = 0 con capturas de referencia versionadas | `playwright.config.*`, `tests/Visual/**`, `package.json` | no | 3 | **hecha** |
 | 08 | TE-06 (parcial) — pull de catálogo con cursor: órdenes, lotes y personas | `./bin/verify` = 0 | `app/Dominios/Sincronizacion/**`, `Contratos/` de Operaciones/Comercial/Personal, rutas de API, tests de feature | no | 3 | **hecha** (PR #40) |
 | 09 | TE-05 — `POST /api/sync` idempotente | `./bin/verify` = 0, con test de replay (mismo lote 10 veces, en orden y en desorden → base idéntica) | `app/Dominios/Sincronizacion/**`, migraciones, tests | **sí** | 5 | **hecha** (PR #46, mergeado 1/9/2026 después de la revisión línea por línea; dejó dos hallazgos abiertos que cierra la tarea 12) |
-| 10 | HU-20 — `GET /api/version` y autorización de versiones del APK, sin hospedar el binario (vive en `agrocom-field`, ver regla de exclusión abajo) | `./bin/verify` = 0 | módulo nuevo `Distribucion` (`dis_`), `sec_action`/seed de permisos, rutas de API, pantalla del panel, tests | no | 3 | **hecha** (tarea 11 corrigió el alcance: la columna pasó de `ruta_apk`/disco `r2` a `url_apk`, la URL del release en `agrocom-field`; PR #47, mergeado 1/9/2026) |
+| 10 | HU-20 — `GET /api/version` y autorización de versiones del APK, sin hospedar el binario (vive en `agroya`, ver regla de exclusión abajo) | `./bin/verify` = 0 | módulo nuevo `Distribucion` (`dis_`), `sec_action`/seed de permisos, rutas de API, pantalla del panel, tests | no | 3 | **hecha** (tarea 11 corrigió el alcance: la columna pasó de `ruta_apk`/disco `r2` a `url_apk`, la URL del release en `agroya`; PR #47, mergeado 1/9/2026) |
 | 11 | Corrección de alcance de la 10: el binario del APK no se hospeda en este repo | `./bin/verify` = 0 | `Distribucion`, migración, pantalla del panel | no | 2 | **hecha** (PR #47) |
 | 12 | Los dos hallazgos de la revisión del motor de sync: `hectareas_declaradas` sin validar y `POST /api/sync` sin scoping por el operario del token | `./bin/verify` = 0, con un test de `hectareas_declaradas` no numérica y otro de `lote_id`/`operador_id` ajenos al token | `Operaciones/Contratos/**`, `EscrituraSincronizacionEloquent`, `Sincronizacion/Aplicacion/**`, tests | **sí** | 2 | **hecha** (PR #49, mergeado 1/9/2026) |
 | 13 | HU-05 — cierre real de trabajo y sesión (`abierto → cerrado`), motor de sync extendido, visible en una pantalla mínima del panel | `./bin/verify` = 0, con test de cierre idempotente y de rechazo de transición inválida | `Operaciones/**`, `Sincronizacion/Aplicacion/**`, migraciones, `Seguridad/**` (pantalla panel), tests | **sí** | 4 | **hecha** (PR #50, mergeado 1/9/2026) |
@@ -762,28 +762,28 @@ las saltea sin detenerse — están anotadas acá para que no las redescubra en 
 vuelta. Saltearlas no las cancela: siguen en `plan_sprints.md` y las hace una
 persona cuando corresponda.
 
-**La app no entra al ciclo automático.** `agrocom-field`
-(`https://github.com/agrocom-developer/agrocom-field.git`, creado el
+**La app no entra al ciclo automático.** `agroya`
+(`https://github.com/Agrocom-SRL/agroya.git`, creado el
 25/8/2026) **ya existe** y es un proyecto **Flutter**. Todo lo que sea de la
 app queda fuera de este ciclo, sin excepción y sin importar en qué sprint
 aparezca: el build del APK, su binario y su publicación, el bloqueo por
 versión mínima del lado cliente, la UI del operador, el outbox offline (TE-04)
-y cualquier código Dart/Flutter. `agrocom-api` aporta solo el lado servidor:
+y cualquier código Dart/Flutter. `agroya-web` aporta solo el lado servidor:
 endpoints, panel web y permisos. Si una HU mezcla ambas cosas, entra al ciclo
 **únicamente** su parte de servidor, y el prompt debe decir explícitamente
 qué queda del lado de la app. Es regla permanente, no acotada a una tarea:
-la tarea 10 (HU-20) la incumplió al asumir que `agrocom-field` "no existe
+la tarea 10 (HU-20) la incumplió al asumir que `agroya` "no existe
 todavía" y terminó hospedando el binario del `.apk` en este repo; la tarea 11
 lo corrigió.
 
 | Id | Por qué no califica |
 |---|---|
-| TE-01 (resto) | Staging sigue diferido (ADR 0010, el servidor no está definido). El repo `agrocom-field` ya existe pero es Flutter — fuera de este ciclo por la regla permanente de arriba, no porque no exista |
+| TE-01 (resto) | Staging sigue diferido (ADR 0010, el servidor no está definido). El repo `agroya` ya existe pero es Flutter — fuera de este ciclo por la regla permanente de arriba, no porque no exista |
 | TE-02 | Spike de hardware: necesita el RC Agras en mano. Su entregable es un informe, no un exit code |
-| TE-04 | Base local drift + outbox: vive en `agrocom-field`, otro repo |
-| HU-04 (parte app) | "Lista y detalle offline" es UI de `agrocom-field`, fuera de este ciclo. Su parte de servidor ("sin orden vigente no se puede abrir trabajo") **ya está cubierta**: fue uno de los hallazgos de la tarea 12 (`EscrituraSincronizacionEloquent::abrirTrabajo()` rechaza si la orden no existe, no está vigente, o el `lote_id` no coincide) — no necesita tarea propia |
+| TE-04 | Base local drift + outbox: vive en `agroya`, otro repo |
+| HU-04 (parte app) | "Lista y detalle offline" es UI de `agroya`, fuera de este ciclo. Su parte de servidor ("sin orden vigente no se puede abrir trabajo") **ya está cubierta**: fue uno de los hallazgos de la tarea 12 (`EscrituraSincronizacionEloquent::abrirTrabajo()` rechaza si la orden no existe, no está vigente, o el `lote_id` no coincide) — no necesita tarea propia |
 | HU-11, HU-12 | **Fuera de alcance desde el 1/9/2026** (CR-01 cerrada): Agrocom no prepara la mezcla ni dosifica. No están pendientes — están eliminadas del plan |
-| TE-07 (parte app) | Compresión y cola de subida viven en `agrocom-field`; el endpoint que recibe la evidencia (la parte que sí califica) es la tarea 19 |
+| TE-07 (parte app) | Compresión y cola de subida viven en `agroya`; el endpoint que recibe la evidencia (la parte que sí califica) es la tarea 19 |
 | TE-08 | Endurecimiento del sync con datos de las betas: no hay datos de beta real todavía, depende de que exista staging con tráfico |
 | TE-09, HU-21 | Ensayo general en campo con operarios reales y sus correcciones de adopción |
 | TE-10, TE-11 | Producción (VPS, HTTPS, respaldos, Sentry) y carga de datos maestros reales: dependen de infraestructura y de datos que no están |
@@ -1138,7 +1138,7 @@ propio.** Con Sprint 12 cerrado (60), se revisó la tabla de arriba entera
 antes de considerar `runs/DETENER`: TE-01 (resto) y TE-08 siguen sin
 staging real (ADR 0010 sigue con el alcance de servidor abierto), TE-02
 sigue necesitando el RC en mano, TE-04/TE-07 (parte app) siguen en
-`agrocom-field`, TE-09/HU-21/TE-10/TE-11/TE-12 siguen atados a ensayo de
+`agroya`, TE-09/HU-21/TE-10/TE-11/TE-12 siguen atados a ensayo de
 campo y producción real, y la reunión de cierre sigue siendo de negocio —
 nada de eso calificó. Se evaluó también si TE-12 (matriz de permisos con
 test por celda) podía recortarse como se hizo con TE-14/HU-09/HU-20 en
@@ -1247,7 +1247,7 @@ Con la 81 integrada, Sprint 13 y Sprint 14 —los últimos del plan— quedaron
 completos. Se repitió la misma revisión que cerró Sprint 12 (ver "61 se
 escribe porque..." arriba): ninguna línea de "Fuera del ciclo automático"
 cambió de condición (TE-01/TE-08 sin staging, TE-02 sin el RC en mano,
-TE-04/TE-07 en `agrocom-field`, TE-09 a TE-12 atadas a campo/producción real,
+TE-04/TE-07 en `agroya`, TE-09 a TE-12 atadas a campo/producción real,
 la reunión de cierre sigue de negocio), así que no hay HU/TE nueva que
 escribir. Se revisaron en cambio los `runs/*.md` de las tareas 69 a 81 en
 busca del mismo patrón que dio la 61 — un hallazgo real, fuera del alcance de

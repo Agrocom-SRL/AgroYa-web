@@ -89,7 +89,7 @@ grep -nE '^COPY[[:space:]]+--from=[^[:space:]]*[:/]' Dockerfile.prod | while IFS
         || error "Dockerfile.prod,line=${linea%%:*}" "COPY --from de una imagen sin digest: ${linea#*:}"
 done
 grep -nE '^[[:space:]]*image:' docker-compose.prod.yml | while IFS= read -r linea; do
-    printf '%s' "$linea" | grep -qE '@sha256:[0-9a-f]{64}|\$\{AGROCOM_IMAGEN' \
+    printf '%s' "$linea" | grep -qE '@sha256:[0-9a-f]{64}|\$\{AGROYA_IMAGEN' \
         || error "docker-compose.prod.yml,line=${linea%%:*}" "imagen sin digest: ${linea#*:}"
 done
 grep -qE '^[[:space:]]*build:' docker-compose.prod.yml \

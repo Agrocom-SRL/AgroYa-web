@@ -2,7 +2,7 @@
 
 **Agrocom SRL · Documento vigente**
 
-Una API local con datos de ejemplo para recorrer las dos apps (`cliente` y `operador` de `agrocom-field`) de punta a punta: el cliente abre una solicitud con su precio por hectárea, los operadores la ven en el mapa y ofertan o contraofertan, el cliente compara y elige, el operador ejecuta y sube fotos de avance, el cliente ve el avance, conversa por el chat y ve la última ubicación del operador, y al final califica o abre un reclamo.
+Una API local con datos de ejemplo para recorrer las dos apps (`cliente` y `operador` de `agroya`) de punta a punta: el cliente abre una solicitud con su precio por hectárea, los operadores la ven en el mapa y ofertan o contraofertan, el cliente compara y elige, el operador ejecuta y sube fotos de avance, el cliente ve el avance, conversa por el chat y ve la última ubicación del operador, y al final califica o abre un reclamo.
 
 ## Un solo comando
 

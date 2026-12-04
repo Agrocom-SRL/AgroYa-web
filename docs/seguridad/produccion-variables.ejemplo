@@ -1,4 +1,4 @@
-# Variables de la base en ~/agrocom-api.env del usuario del despliegue en el contenedor 119
+# Variables de la base en ~/agroya-web.env del usuario del despliegue en el contenedor 119
 # (deploy/servidor/desplegar lo copia a .env de cada versión).
 # El archivo real nunca se versiona; el resto de variables de la app sigue a .env.example.
 # La base y el usuario, ambos `agroya`, los crea el administrador del servidor de base

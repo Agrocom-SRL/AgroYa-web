@@ -1,18 +1,18 @@
-# Despliegue por consulta (pull) de agrocom-api (ADR 0017 y 0056). Instalación:
+# Despliegue por consulta (pull) de agroya-web (ADR 0017 y 0056). Instalación:
 # docs/seguridad/despliegue.md. @USUARIO@ es el usuario dedicado del despliegue (dueño de
-# ~/agrocom-api.env y del grupo docker) y @HOME@ su carpeta personal.
+# ~/agroya-web.env y del grupo docker) y @HOME@ su carpeta personal.
 [Unit]
-Description=Despliegue de agrocom-api desde el último release firmado
+Description=Despliegue de agroya-web desde el último release firmado
 Wants=network-online.target
 After=network-online.target docker.service
-OnFailure=agrocom-desplegar-fallo.service
+OnFailure=agroya-desplegar-fallo.service
 
 [Service]
 Type=oneshot
 User=@USUARIO@
 Group=@USUARIO@
-Environment=DESPLEGAR_CONFIG=/etc/agrocom/desplegar.conf
-ExecStart=/opt/agrocom/despliegue/desplegar
+Environment=DESPLEGAR_CONFIG=/etc/agroya/desplegar.conf
+ExecStart=/opt/agroya/despliegue/desplegar
 # Endurecimiento compatible con el cliente de Docker (habla con /run/docker.sock; los
 # contenedores los crea dockerd, no este proceso). Solo puede escribir en su carpeta personal.
 NoNewPrivileges=true

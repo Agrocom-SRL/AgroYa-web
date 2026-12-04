@@ -13,6 +13,6 @@ Este directorio describe los controles de seguridad vigentes. La política de re
 
 ## Hechos de contexto
 
-- El repositorio es público en GitHub. Nada que viva en él es secreto: las credenciales viven en `~/agrocom-api.env` del usuario del despliegue en el contenedor 119; la firma de las imágenes usa el OIDC de GitHub Actions y la clave privada de los respaldos vive fuera del servidor.
+- El repositorio es público en GitHub. Nada que viva en él es secreto: las credenciales viven en `~/agroya-web.env` del usuario del despliegue en el contenedor 119; la firma de las imágenes usa el OIDC de GitHub Actions y la clave privada de los respaldos vive fuera del servidor.
 - El dueño es una cuenta personal, por lo que el auto-merge usa `GITHUB_TOKEN`. La única revisión obligatoria es la del dueño en las rutas críticas (ADR 0056).
 - No hay runner propio: GitHub no tiene acceso a producción. El contenedor 119 consulta el último release publicado y despliega solo lo que firmó `release.yml`; publicar el borrador es la aprobación.

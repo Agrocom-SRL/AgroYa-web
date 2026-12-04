@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Cascada de verificación de agrocom-api — la "compuerta".
+# Cascada de verificación de agroya-web — la "compuerta".
 #
 # Devuelve exit 0 solo si TODO pasa. Es el único criterio de aceptación
 # que un cambio necesita cumplir para poder commitearse sin revisión
@@ -101,7 +101,7 @@ if [ "$TODO" = "0" ]; then
 fi
 case "$SELECCION" in TODO*) TODO=1 ;; esac
 
-printf '\033[1mVerificación de agrocom-api\033[0m — PHP: %s\n' "$ENTORNO"
+printf '\033[1mVerificación de agroya-web\033[0m — PHP: %s\n' "$ENTORNO"
 if [ "$TODO" = "1" ]; then
     printf 'Alcance: \033[1mTODO\033[0m'
     [ -n "$SELECCION" ] && printf ' (%s)' "${SELECCION#TODO }"

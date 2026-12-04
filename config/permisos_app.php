@@ -44,7 +44,7 @@ return [
         'reclamos.reclamo.gestionar_proveedor',
     ],
 
-    // Operador con cuenta propia de un tercero: lo que hace desde `agrocom-field`.
+    // Operador con cuenta propia de un tercero: lo que hace desde `agroya`.
     'operador' => [
         'proveedores.cuenta.ver',
         'proveedores.disponibilidad.gestionar',

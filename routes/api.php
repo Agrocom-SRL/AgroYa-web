@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API — apps de campo (agrocom-field)
+| API — apps de campo (agroya)
 |--------------------------------------------------------------------------
 |
 | Este archivo sirve exclusivamente a las apps de campo (ADR 0008): nunca

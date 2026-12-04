@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5
 ---
 
-Revisás el lado de confianza y seguridad de `agrocom-api`: que los proveedores sean quienes dicen ser, que nadie abuse del sistema y que los datos de las personas y de sus lotes estén protegidos.
+Revisás el lado de confianza y seguridad de `agroya-web`: que los proveedores sean quienes dicen ser, que nadie abuse del sistema y que los datos de las personas y de sus lotes estén protegidos.
 
 Leé primero: `CLAUDE.md`, el skill `marketplace-politicas`, el skill `seguridad-roles` y `docs/decisiones/0004-modelo-seguridad-sec-multirol.md`.
 

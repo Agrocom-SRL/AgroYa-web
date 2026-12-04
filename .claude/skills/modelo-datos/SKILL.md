@@ -1,9 +1,9 @@
 ---
 name: modelo-datos
-description: Convenciones de esquema MariaDB de agrocom-api — nombres y prefijos de tabla, columnas obligatorias de auditoría y soft delete, DECIMAL para dinero y hectáreas, únicos condicionales con columna generada, y qué hacer con la diferencia MariaDB/SQLite. Usar antes de escribir o modificar cualquier migración.
+description: Convenciones de esquema MariaDB de agroya-web — nombres y prefijos de tabla, columnas obligatorias de auditoría y soft delete, DECIMAL para dinero y hectáreas, únicos condicionales con columna generada, y qué hacer con la diferencia MariaDB/SQLite. Usar antes de escribir o modificar cualquier migración.
 ---
 
-# Modelo de datos — agrocom-api
+# Modelo de datos — agroya-web
 
 MariaDB 10.11 (ADR 0055). Las migraciones son la única forma de cambiar el
 esquema: no hay DDL suelto, y el guardarraíl de Bash bloquea `DROP`/`TRUNCATE`

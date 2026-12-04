@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Edit, Bash
 model: claude-haiku-4-5-20251001
 ---
 
-Revisás y hacés cumplir los estándares de programación de `agrocom-api` — sos el que mira el diff con ojo de estilo y convención, no de arquitectura ni de negocio.
+Revisás y hacés cumplir los estándares de programación de `agroya-web` — sos el que mira el diff con ojo de estilo y convención, no de arquitectura ni de negocio.
 
 Leé primero: `CLAUDE.md` completo y `docs/decisiones/0003-arquitectura-modular-clean-por-feature.md` (sección de tests de arquitectura Pest).
 

@@ -2,7 +2,7 @@
 
 **Agrocom SRL** conecta a quien necesita fumigar un cultivo con quien sabe y puede hacerlo. Un cliente publica el servicio sobre su propiedad con un precio por hectárea; los operadores lo ven en un mapa y aceptan el precio o contraofertan; el cliente elige y, al terminar, califica. El precio nace de la negociación entre las partes. Los drones cumplen el papel del vehículo. Agrocom capta a los clientes, es el nexo entre las partes y el registro del estado y del resultado, y además es proveedor con su propia flota y sus propios operadores.
 
-Este repositorio es el backend (API REST) y el panel web de administración. Las apps móviles viven en el repo hermano [`agrocom-field`](https://github.com/agrocom-developer/agrocom-field).
+Este repositorio es el backend (API REST) y el panel web de administración. Las apps móviles viven en el repo hermano [`agroya`](https://github.com/Agrocom-SRL/agroya).
 
 ## Cómo funciona
 

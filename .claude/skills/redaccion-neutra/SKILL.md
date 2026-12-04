@@ -1,9 +1,9 @@
 ---
 name: redaccion-neutra
-description: Registro de idioma del panel de agrocom-api — tuteo estándar, nunca voseo rioplatense ni "usted" formal, en todo texto visible al usuario. Usar antes de escribir o corregir cualquier clave de lang/es/*.php o cualquier texto en español visible en Blade/Livewire.
+description: Registro de idioma del panel de agroya-web — tuteo estándar, nunca voseo rioplatense ni "usted" formal, en todo texto visible al usuario. Usar antes de escribir o corregir cualquier clave de lang/es/*.php o cualquier texto en español visible en Blade/Livewire.
 ---
 
-# Redacción neutra — agrocom-api
+# Redacción neutra — agroya-web
 
 Todo texto visible al usuario (labels, placeholders, mensajes de error/ayuda,
 botones, confirmaciones) va en **tuteo estándar**: segunda persona singular

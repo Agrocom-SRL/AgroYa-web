@@ -33,10 +33,10 @@ Si existe `public/modelos/dron.glb`, la escena lo usa en lugar del dron procedim
 
 | Archivo (`public/`) | Origen | Licencia |
 |---|---|---|
-| `images/sitio/escena-*` | `agrocom-field/assets/imagenes/portada_operador_dron_fumigando*.jpg` | Por verificar (ver `FUENTES.md` de la app) |
+| `images/sitio/escena-*` | `agroya/assets/imagenes/portada_operador_dron_fumigando*.jpg` | Por verificar (ver `FUENTES.md` de la app) |
 | `images/sitio/cliente-*` | `perfil_cliente_campo.jpg` | Por verificar |
 | `images/sitio/operador-*` | `perfil_operador_dron.jpg` | Por verificar |
 | `images/sitio/preparacion-*` | `operador_cargando_dron.jpg` | Por verificar |
-| `ilustraciones/*.svg` | Storyset (Freepik), vía `agrocom-field/assets/ilustraciones/` | Gratuita con atribución: el pie dice «Ilustraciones de Storyset» |
+| `ilustraciones/*.svg` | Storyset (Freepik), vía `agroya/assets/ilustraciones/` | Gratuita con atribución: el pie dice «Ilustraciones de Storyset» |
 
 Las fotos se convirtieron a AVIF, WebP y JPEG en dos anchos. Antes de publicar el sitio fuera del equipo hay que confirmar la licencia de uso comercial de cada foto, igual que para las fichas de las tiendas.

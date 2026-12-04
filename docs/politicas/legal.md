@@ -65,7 +65,7 @@ Los documentos se van actualizando versión a versión.
 | Proveedor: licencia, matrículas, seguros, fotos del dron, no ve el mapa ni oferta sin aprobación, fecha de nacimiento por mayoría de edad | `verificacion_proveedores.md`, ADR 0042, ADR 0046 §3 |
 | Sin autocontratación ni autocalificación | ADR 0046 §3 punto 10 |
 | Negociación: precio por hectárea, rondas, máximo de ofertas, vigencia de 24 horas, adjudicación, precio congelado, nadie queda obligado | `negociacion.md`, `precio_y_pago.md` |
-| Negociar requiere red | `CLAUDE.md` de `agrocom-field` (excepción documentada de la negociación con red) |
+| Negociar requiere red | `CLAUDE.md` de `agroya` (excepción documentada de la negociación con red) |
 | Sin cobro en la app, pago fuera, monto estimado y final | `precio_y_pago.md`, ADR 0034 |
 | Durante el servicio: inicio, fotos, avance, cierre, qué ve el cliente, condiciones acordadas en el lote | `seguimiento_y_privacidad.md`, `seguridad.md`, ADR 0040 |
 | Incidencias, botón de auxilio, emergencias | `seguridad.md` |

@@ -1,0 +1,15 @@
+# Deja constancia de un despliegue fallido (OnFailure= de agroya-desplegar.service).
+# El detalle está en `journalctl -u agroya-desplegar`; aquí queda una línea con la fecha
+# en @HOME@/agroya-despliegues/fallos.log para revisarlo aunque el journal haya rotado.
+[Unit]
+Description=Registro de un despliegue fallido de agroya-web
+
+[Service]
+Type=oneshot
+User=@USUARIO@
+Group=@USUARIO@
+# «$$» y «%%» son un «$» y un «%» literales para systemd.
+ExecStart=/bin/sh -c 'echo "$$(date -u +%%Y-%%m-%%dT%%H:%%M:%%SZ) agroya-desplegar falló; journalctl -u agroya-desplegar" >> @HOME@/agroya-despliegues/fallos.log'
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=@HOME@/agroya-despliegues

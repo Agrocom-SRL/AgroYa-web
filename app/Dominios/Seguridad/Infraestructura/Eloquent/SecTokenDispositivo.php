@@ -11,7 +11,7 @@ use Laravel\Sanctum\Contracts\HasAbilities;
 
 /**
  * Token de acceso de un dispositivo de campo (HU-03). Es la credencial con la
- * que `agrocom-field` opera sin volver a loguearse: la app la guarda una vez
+ * que `agroya` opera sin volver a loguearse: la app la guarda una vez
  * y la reusa mientras no se la revoquen.
  *
  * Implementa el contrato de token de Sanctum (`HasAbilities` + `findToken()`

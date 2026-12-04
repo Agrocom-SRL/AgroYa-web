@@ -27,12 +27,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGEN: ghcr.io/agrocom-developer/agrocom-api
+  IMAGEN: ghcr.io/agrocom-srl/agroya-web
 
 jobs:
   imagen:
     name: imagen
-    if: github.repository == 'agrocom-developer/agrocom-api'
+    if: github.repository == 'Agrocom-SRL/agroya-web'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:

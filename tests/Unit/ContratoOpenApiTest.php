@@ -4,7 +4,7 @@ use Symfony\Component\Yaml\Yaml;
 
 /*
  * Humo del contrato de API: el spec versionado (docs/api/openapi.yaml, ADR
- * 0014) es lo que consume agrocom-field. Esta prueba corre en todo PR, sin
+ * 0014) es lo que consume agroya. Esta prueba corre en todo PR, sin
  * importar qué archivos tocó, y falla si el contrato queda ilegible o con
  * operaciones ambiguas.
  */

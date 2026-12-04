@@ -1,4 +1,4 @@
-# Agentes especializados de `agrocom-api`
+# Agentes especializados de `agroya-web`
 
 Diecisiete subagentes del motor y el panel web del marketplace de fumigación con drones. Tres grupos según el tipo de trabajo, para no gastar tokens de un modelo grande en tareas mecánicas.
 
@@ -44,7 +44,7 @@ Skills que los agentes cargan: `marketplace-politicas`, `contrato-api`, `ciclo-s
 - Tarea que cruza capas: pasá primero por `orquestador`, que arma la cadena. Una HU típica recorre `producto-marketplace` → `modulos-roles` → `modelo-datos` → `backend` → `frontend` → `qa-visual` → `confianza-seguridad` → `validador`.
 - Migración con borrado o transformación: `modelo-datos` y `migracion-esquema` juntos, antes de integrar.
 - Todo cambio no trivial termina en `validador`; todo cambio visual, además, en `qa-visual`; todo cambio que toca datos personales, autorización o archivos, en `confianza-seguridad`.
-- Un cambio de API se publica con el skill `contrato-api` y se coordina con `agrocom-field`.
+- Un cambio de API se publica con el skill `contrato-api` y se coordina con `agroya`.
 
 ## Lo que estos agentes nunca deciden solos
 
