@@ -658,7 +658,7 @@ return [
             'flo_dron_fotos' => 'Fotos de dron',
             'flo_drones' => 'Drones',
             'flo_equipos' => 'Equipos de proveedor',
-            'flo_historial_estados' => 'Historial de estados de flota',
+            'flo_dron_cambios_estado' => 'Historial de estados de flota',
             'man_drones' => 'Drones (mantenimiento)',
             'neg_avances' => 'Avances de ejecución',
             'neg_cancelaciones' => 'Cancelaciones',
