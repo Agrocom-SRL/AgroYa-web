@@ -6,7 +6,7 @@ Inicio (`/`, para quien no tiene sesión en el panel), soporte (`/soporte`) y el
 
 - Hoja propia `resources/css/sitio.css` (sin Bootstrap ni íconos del panel) y JS inicial de ~1,5 KB comprimido.
 - La escena 3D (`resources/js/sitio/escena/`) es un fragmento aparte (three.js, ~150 KB comprimido) que se descarga solo después de la carga: en escritorio cuando el navegador queda libre; en teléfonos, con la primera interacción. No se carga con «reducir movimiento», sin WebGL, con WebGL por software, con ahorro de datos o 2G, ni si el contenedor está oculto; si el equipo no llega a ~24 cuadros por segundo la escena baja el detalle (primero sin plantas completas ni resolución extra, luego con menos alcance y gotas) y solo si aun así no llega a ~10 se retira sola; si se pierde el contexto WebGL también se retira. En todos esos casos queda la foto de respaldo.
-- El acceso al panel (`templates/auth-layout`) usa la misma escena en modo `fondo` detrás de los textos de la galería.
+- El acceso al panel (`templates/auth-layout`) usa la misma escena (mismo dron y campo de Blender, átomo `escena-3d`) en modo `relato` detrás de los textos de la galería: sin scroll, el carrusel avanza el relato un capítulo por slide y vuelve a empezar al terminar (`resources/js/sitio/fondo.js`).
 - Colores: `tokens/primitives/brand.css` y, solo para el paisaje, `tokens/primitives/escena.css`.
 
 ## Datos de la empresa

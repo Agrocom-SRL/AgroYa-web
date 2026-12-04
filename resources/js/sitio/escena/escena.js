@@ -8,8 +8,9 @@
  *   lote), 2 ofertas de operadores (aparecen tres marcadores), 3 acuerdo (uno
  *   queda elegido y se une al lote), 4 trabajo terminado (el dron fumiga y las
  *   hileras tratadas cambian de tono).
- * - `fondo` (acceso al panel): la cámara orbita despacio alrededor del dron,
- *   sin relato.
+ *   En el acceso al panel el mismo relato lo avanza el carrusel de la galería
+ *   (`resources/js/sitio/fondo.js`) en lugar del scroll.
+ * - `fondo`: la cámara orbita despacio alrededor del dron, sin relato.
  *
  * Se carga solo después del primer render y solo si hay WebGL y no se pidió
  * reducir el movimiento (`arranque.js`). Los colores salen de los tokens CSS
@@ -873,9 +874,17 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     });
 
     const api = {
-        /** @param {number} valor avance del relato, de 0 a 4 */
-        fijarAvance(valor) {
+        /**
+         * @param {number} valor avance del relato, de 0 a 4
+         * @param {{ inmediato?: boolean }} [opciones] `inmediato`: salta sin recorrer los capítulos
+         *   intermedios (el carrusel del acceso, al volver del último al primero); la cámara
+         *   igual llega con su propio suavizado.
+         */
+        fijarAvance(valor, { inmediato = false } = {}) {
             avanceObjetivo = Math.min(4, Math.max(0, valor));
+            if (inmediato) {
+                avance = avanceObjetivo;
+            }
         },
         /** Para QA: carga de dibujo del último cuadro y nivel de detalle vigente. */
         diagnostico() {
