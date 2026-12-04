@@ -39,8 +39,8 @@ function permisosDatosEmpresa(?array $nuevos = null): array
 
 beforeEach(function () {
     Esquema::migrar([
-        'create_plt_bitacoras_table', 'create_sec_user_table', 'agrega_tipo_cuenta_a_sec_user', 'create_sec_user_preferencia_table',
-        'create_sec_permission_table', 'create_sec_menu_table', 'create_sec_role_table', 'create_sec_role_permission_table', 'create_sec_user_role_table',
+        'create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table',
+        'create_sec_permisos_table', 'create_sec_menus_table', 'create_sec_roles_table', 'create_sec_rol_permisos_table', 'create_sec_usuario_roles_table',
         'create_sec_datos_empresa_table', 'create_sec_datos_fiscales_table', 'create_sec_datos_sitio_table',
     ]);
     foreach (['sec_datos_sitio', 'sec_datos_empresa', 'sec_datos_fiscales'] as $tabla) {

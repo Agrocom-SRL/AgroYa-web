@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Schema;
  * NIT viven en `sec_datos_fiscales`; nombre, correo, teléfono y dirección, en
  * `sec_datos_empresa`: no se repiten aquí. Fila única, todo opcional.
  *
- * Solo Schema builder, sin SQL propio de un motor: corre igual en PostgreSQL,
- * MariaDB y la SQLite de las pruebas.
+ * Solo Schema builder, sin SQL propio de un motor: corre igual en MariaDB y
+ * en la SQLite de las pruebas. Fechas DATETIME como el resto (ADR 0055).
  */
 return new class extends Migration
 {
@@ -33,8 +33,8 @@ return new class extends Migration
             $table->string('appstore_operador_url')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
-            $table->timestamps();
-            $table->softDeletes();
+            $table->datetimes();
+            $table->softDeletesDatetime();
         });
     }
 
