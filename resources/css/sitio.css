@@ -35,6 +35,8 @@
     --s-primary-deep: var(--ag-brand-light-on-primary-container);
     --s-primary-soft: var(--ag-brand-light-primary-container);
     --s-on-primary: var(--ag-brand-light-on-primary);
+    /* Banda verde (confianza): verde de marca profundo en claro, apagado en oscuro. */
+    --s-banda: var(--ag-brand-light-on-primary-container);
     --s-peligro: var(--ag-brand-light-error);
     --s-peligro-soft: var(--ag-brand-light-error-container);
     --s-peligro-texto: var(--ag-brand-light-on-error-container);
@@ -73,6 +75,7 @@
     --s-primary-deep: var(--ag-brand-dark-on-primary-container);
     --s-primary-soft: var(--ag-brand-dark-primary-container);
     --s-on-primary: var(--ag-brand-dark-on-primary);
+    --s-banda: var(--ag-brand-dark-primary-container);
     --s-amber: var(--ag-brand-dark-amber);
     --s-on-amber: var(--ag-brand-dark-on-amber);
     --s-amber-text: var(--ag-brand-dark-on-amber-container);
@@ -597,9 +600,10 @@ p {
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm-1.6 17.2-5-5 1.8-1.8 3.2 3.2 7.2-7.2 1.8 1.8z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* Confianza: la banda verde (30 %). */
+/* Confianza: la banda verde (30 %). `--s-primary-deep` no sirve de fondo: en
+   oscuro es un verde claro para texto y la banda se volvía fosforescente. */
 .s-confianza {
-    background: var(--s-primary-deep);
+    background: var(--s-banda);
     color: var(--s-on-dark);
 }
 
