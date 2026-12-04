@@ -414,4 +414,4 @@ jobs:
       contents: read
       issues: write
     with:
-      ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
+      nocturna: ${{ github.event_name == 'schedule' }}

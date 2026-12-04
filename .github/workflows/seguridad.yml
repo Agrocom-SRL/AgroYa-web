@@ -16,10 +16,12 @@ name: Seguridad
 on:
   workflow_call:
     inputs:
-      ref:
-        description: Referencia a revisar (vacío = la del evento)
-        type: string
-        default: ''
+      # Booleano y no una referencia libre: así ninguna entrada elige qué código
+      # se revisa (CodeQL, envenenamiento de caché). La corrida nocturna revisa develop.
+      nocturna:
+        description: Revisar develop en lugar de la referencia del evento
+        type: boolean
+        default: false
   schedule:
     # Lunes 06:23 UTC (02:23 en Bolivia).
     - cron: '23 6 * * 1'
@@ -44,7 +46,7 @@ jobs:
           # Historial completo: gitleaks revisa commits, no solo el árbol.
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.nocturna && 'develop' || '' }}
 
       # El binario y no gitleaks-action: en una organización esa acción exige licencia.
       - name: Instalar gitleaks (versión y checksum fijados)
@@ -77,7 +79,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.nocturna && 'develop' || '' }}
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -137,7 +139,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.nocturna && 'develop' || '' }}
 
       # Acciones por hash, permisos declarados, sin pull_request_target, runner
       # propio solo en el despliegue, descargas con checksum y rutas críticas
@@ -168,7 +170,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.nocturna && 'develop' || '' }}
 
       # Cada ADR aceptada relevante al pipeline afirma cosas comprobables
       # (.github/afirmaciones-adr.tsv). Falla si una afirmación vigente no se cumple
