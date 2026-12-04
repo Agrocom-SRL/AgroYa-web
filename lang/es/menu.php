@@ -3,7 +3,7 @@
 /*
  * Etiquetas y descripciones del menú de tres niveles del panel (quinta
  * vuelta — maquetas aprobadas 4a/5a/5b/5c): módulos (nivel 1, riel) con sus
- * ítems (nivel 2, sidebar). `sec_menu.label`/`sec_menu.descripcion` guardan
+ * ítems (nivel 2, sidebar). `sec_menus.label`/`sec_menus.descripcion` guardan
  * estas claves tal cual (ver Database\Seeders\Catalogo\SecMenuSeeder) y se
  * resuelven vía __() recién en presentación (ADR 0013).
  *
@@ -12,7 +12,7 @@
  * Seguridad y Sistema, más el acceso directo a Inicio.
  *
  * Archivo propio (no `seguridad.php`): el menú es transversal a todos los
- * módulos de dominio, aunque el catálogo `sec_menu` viva en Seguridad.
+ * módulos de dominio, aunque el catálogo `sec_menus` viva en Seguridad.
  */
 
 return [

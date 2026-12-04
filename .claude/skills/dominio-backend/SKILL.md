@@ -46,7 +46,7 @@ y `Personal` hoy son solo `Dominio` + `Infraestructura/Eloquent`.
 - **Un módulo solo escribe sus propias tablas.** Entre módulos se viaja por
   contratos o eventos de dominio.
 - **Cero relaciones Eloquent cruzando módulos.** La referencia se guarda como FK
-  de base de datos + atributo entero plano. Ejemplo vigente: `sec_user.persona_id`
+  de base de datos + atributo entero plano. Ejemplo vigente: `sec_usuarios.persona_id`
   apunta a `per_personas.id` por FK, sin `belongsTo`.
 - **Eventos de dominio vigentes entre módulos** (viven en `Operaciones/Contratos/Eventos/`,
   el oyente en el módulo que reacciona): `SesionValidada` (Operaciones, anuncia que la

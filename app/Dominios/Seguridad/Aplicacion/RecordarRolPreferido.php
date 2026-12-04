@@ -7,7 +7,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserPreferencia;
 
 /**
- * Fija o limpia `sec_user_preferencia.rol_preferido_id` — el checkbox
+ * Fija o limpia `sec_usuario_preferencias.rol_preferido_id` — el checkbox
  * "Entrar siempre con este rol" de la pantalla de selección (quinta vuelta,
  * maqueta 5c). Con la preferencia fijada, el login y el middleware activan
  * ese rol solos y el selector se saltea; reaparece únicamente al cambiar de

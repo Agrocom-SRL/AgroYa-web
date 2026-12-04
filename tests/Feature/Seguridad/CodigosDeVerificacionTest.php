@@ -53,13 +53,13 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_token_dispositivo_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
@@ -68,18 +68,18 @@ beforeEach(function () {
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_usuario_preferencias_table',
         'create_sec_codigos_verificacion_table',
         'create_sec_eliminaciones_table',
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_codigos_verificacion', 'sec_usuario_preferencias', 'sec_tokens_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
 
@@ -168,7 +168,7 @@ it('recupera el acceso por WhatsApp: fija la contraseña, devuelve el usuario, r
 
     comoDispositivo($tokenViejo)->getJson('/api/auth/sesion')->assertStatus(401);
     entrarComo('luis.antelo', '1234');
-    expect(DB::table('sec_user')->where('username', 'luis.antelo')->value('telefono_verificado_en'))->not->toBeNull();
+    expect(DB::table('sec_usuarios')->where('username', 'luis.antelo')->value('telefono_verificado_en'))->not->toBeNull();
 });
 
 it('recupera el acceso por correo con el correo de respaldo y lo marca verificado', function () {
@@ -177,7 +177,7 @@ it('recupera el acceso por correo con el correo de respaldo y lo marca verificad
     $this->postJson('/api/auth/recuperar', ['identificador' => 'luis.antelo@correo.test', 'app' => 'cliente', 'canal' => 'correo'])->assertStatus(202);
 
     Notification::assertSentOnDemand(CodigoDeVerificacion::class, fn ($n, $canales, $notifiable) => $notifiable->routes['mail'] === 'luis.antelo@correo.test');
-    expect(DB::table('sec_user')->where('username', 'luis.antelo')->value('email_verificado_en'))->toBeNull();
+    expect(DB::table('sec_usuarios')->where('username', 'luis.antelo')->value('email_verificado_en'))->toBeNull();
 });
 
 it('el código solo sirve una vez y el error es el mismo para cuenta inexistente, código errado, usado o vencido', function () {
@@ -293,7 +293,7 @@ it('cambiar la contraseña exige sesión', function () {
 it('sin correo de respaldo el código por correo responde sin_destino', function () {
     registrarCliente();
     $token = entrarComo('luis.antelo', 'abcd');
-    DB::table('sec_user')->where('username', 'luis.antelo')->update(['email' => null]);
+    DB::table('sec_usuarios')->where('username', 'luis.antelo')->update(['email' => null]);
 
     comoDispositivo($token)->postJson('/api/cuenta/contrasena/codigo', ['canal' => 'correo'])->assertStatus(422)->assertJsonPath('codigo', 'sin_destino');
 });
@@ -313,7 +313,7 @@ it('verifica el teléfono con un código por WhatsApp', function () {
     comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/confirmar', ['codigo' => $codigo])
         ->assertOk()->assertJsonStructure(['message', 'telefono_verificado_en']);
 
-    expect(DB::table('sec_user')->where('username', 'luis.antelo')->value('telefono_verificado_en'))->not->toBeNull();
+    expect(DB::table('sec_usuarios')->where('username', 'luis.antelo')->value('telefono_verificado_en'))->not->toBeNull();
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertJsonPath('usuario.telefono_verificado', true);
     comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion', ['canal' => 'whatsapp'])->assertStatus(409)->assertJsonPath('codigo', 'telefono_ya_verificado');
 });

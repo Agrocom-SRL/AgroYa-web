@@ -108,7 +108,7 @@ final class RolesController
 
         $puedeVerBitacora = $this->autorizacion->tienePermiso($request, 'seguridad.bitacora.ver');
         $movimientos = $puedeVerBitacora
-            ? $listarBitacora->ejecutar(zonaQueVe: $zona, tabla: 'sec_role', registroId: (int) $rol->id, porPagina: 10)->items()
+            ? $listarBitacora->ejecutar(zonaQueVe: $zona, tabla: 'sec_roles', registroId: (int) $rol->id, porPagina: 10)->items()
             : [];
 
         $resumen = ResumenDePermisosDeRol::de(

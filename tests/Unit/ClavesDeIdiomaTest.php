@@ -11,7 +11,7 @@
  * literal, y exige que exista en `lang/es/`. Las claves armadas en tiempo de
  * ejecución (`__("menu.{$clave}.label")`, `__($item['label'])`) no se pueden
  * resolver leyendo el código y quedan afuera — esas las cubre su propio
- * origen (p. ej. `sec_menu` guarda claves que siembra `SecMenuSeeder`).
+ * origen (p. ej. `sec_menus` guarda claves que siembra `SecMenuSeeder`).
  */
 
 $raizProyecto = dirname(__DIR__, 2);

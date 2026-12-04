@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('prv_proveedores', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_titular_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_titular_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 14);
             $table->string('razon_social', 150);
             $table->string('documento_fiscal', 30)->nullable();
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->integer('calificaciones_conteo')->default(0);
             $table->decimal('tasa_aceptacion', 5, 4)->default(1);
             $table->decimal('tasa_cancelacion', 5, 4)->default(0);
-            $table->foreignId('aprobado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('aprobado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('aprobado_en')->nullable();
             $table->string('nombres', 80)->nullable();
             $table->string('apellidos', 80)->nullable();
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->string('foto_perfil')->nullable();
             $table->string('disponibilidad', 12)->default('disponible');
             $table->dateTime('disponibilidad_cambiada_en')->nullable();
-            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_user', 'id', 'prv_proveedores_disponibilidad_cambiada_por_foreign')->restrictOnDelete();
+            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_usuarios', 'id', 'prv_proveedores_disponibilidad_cambiada_por_foreign')->restrictOnDelete();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();

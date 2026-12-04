@@ -14,10 +14,10 @@ return new class extends Migration
     {
         Schema::create('sec_vistas_como', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('admin_usuario_id')->constrained('sec_user')->restrictOnDelete();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('admin_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 10);
-            $table->foreignId('rol_id')->nullable()->constrained('sec_role')->restrictOnDelete();
+            $table->foreignId('rol_id')->nullable()->constrained('sec_roles')->restrictOnDelete();
             $table->dateTime('iniciada_en');
             $table->dateTime('finalizada_en')->nullable();
             $table->string('motivo_fin', 20)->nullable();

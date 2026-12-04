@@ -177,7 +177,7 @@ try {
         ['token' => 'tok-1'],
         ['token' => 'tok-1'],
         ['el mismo token borrado' => ['token' => 'tok-1', 'deleted_at' => $borrado]]);
-    $unico('sec_token_dispositivo', 'sec_token_dispositivo_usuario_uuid_activo_unique',
+    $unico('sec_tokens_dispositivo', 'sec_tokens_dispositivo_usuario_uuid_activo_unique',
         ['usuario_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
         ['usuario_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
         [
@@ -186,7 +186,7 @@ try {
         ]);
 
     // Cuentas: teléfono, correo y persona únicos por tipo de cuenta.
-    $unico('sec_user', 'sec_user_telefono_tipo_cuenta_activo_unique',
+    $unico('sec_usuarios', 'sec_usuarios_telefono_tipo_cuenta_activo_unique',
         ['username' => 'u-a', 'telefono' => '70000001', 'tipo_cuenta' => 'cliente'],
         ['username' => 'u-b', 'telefono' => '70000001', 'tipo_cuenta' => 'cliente'],
         [
@@ -194,11 +194,11 @@ try {
             'el mismo teléfono en una cuenta borrada' => ['username' => 'u-d', 'telefono' => '70000001', 'tipo_cuenta' => 'cliente', 'deleted_at' => $borrado],
             'dos cuentas sin teléfono' => ['username' => 'u-e', 'telefono' => null, 'tipo_cuenta' => 'cliente'],
         ]);
-    $unico('sec_user', 'sec_user_email_tipo_cuenta_activo_unique',
+    $unico('sec_usuarios', 'sec_usuarios_email_tipo_cuenta_activo_unique',
         ['username' => 'u-f', 'email' => 'a@ejemplo.test', 'tipo_cuenta' => 'cliente'],
         ['username' => 'u-g', 'email' => 'A@Ejemplo.test', 'tipo_cuenta' => 'cliente'],
         ['el mismo correo en una cuenta de proveedor' => ['username' => 'u-h', 'email' => 'a@ejemplo.test', 'tipo_cuenta' => 'proveedor']]);
-    $unico('sec_user', 'sec_user_persona_id_tipo_cuenta_activo_unique',
+    $unico('sec_usuarios', 'sec_usuarios_persona_id_tipo_cuenta_activo_unique',
         ['username' => 'u-i', 'persona_id' => 900071, 'tipo_cuenta' => 'proveedor'],
         ['username' => 'u-j', 'persona_id' => 900071, 'tipo_cuenta' => 'proveedor'],
         ['la misma persona como cliente' => ['username' => 'u-k', 'persona_id' => 900071, 'tipo_cuenta' => 'cliente']]);

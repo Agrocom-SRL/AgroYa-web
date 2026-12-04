@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * módulos que `UsuariosController::personasDisponibles()` (consulta directa,
  * nunca una relación Eloquent cruzando módulos, ADR 0003 regla 3). Puede
  * importar `SecUser` porque es del propio módulo — resuelve el actor acá
- * mismo, en el mismo lote, para no golpear `sec_user` fila por fila.
+ * mismo, en el mismo lote, para no golpear `sec_usuarios` fila por fila.
  *
  * Los nombres legibles de tabla/acción salen de `lang/es/seguridad.php`
  * (`bitacora.entidades.*`/`bitacora.acciones.*`), nunca importando el modelo

@@ -22,7 +22,7 @@ return new class extends Migration
             $table->boolean('derivada_a_seguro')->default(false);
             $table->boolean('mala_fe_cliente')->default(false);
             $table->text('motivo');
-            $table->foreignId('resuelta_por')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('resuelta_por')->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('resuelta_en');
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

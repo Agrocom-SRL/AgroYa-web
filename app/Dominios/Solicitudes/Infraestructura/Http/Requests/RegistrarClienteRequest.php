@@ -40,7 +40,7 @@ final class RegistrarClienteRequest extends FormRequest
             'nombre' => ['required', 'string', 'max:150'],
             'username' => [
                 'required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/',
-                Rule::unique('sec_user', 'username')->whereNull('deleted_at'),
+                Rule::unique('sec_usuarios', 'username')->whereNull('deleted_at'),
             ],
             'email' => ['nullable', 'email:rfc', 'max:150', ReglasDeContacto::correoUnico(TipoCuenta::Cliente)],
             'password' => ReglasDeContacto::reglasDeContrasena(),

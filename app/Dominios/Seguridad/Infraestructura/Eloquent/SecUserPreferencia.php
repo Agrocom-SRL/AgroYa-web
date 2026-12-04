@@ -10,7 +10,7 @@ use App\Dominios\Seguridad\Dominio\TemaPreferencia;
 /**
  * Preferencia de panel por usuario: tema de color e idioma (HU-02; ADR 0011,
  * extensión 27/8/2026, punto 8; ADR 0002 punto 4; ADR 0013 punto 2). Tabla
- * satélite de `sec_user`, dentro del mismo módulo `Seguridad` — no es un
+ * satélite de `sec_usuarios`, dentro del mismo módulo `Seguridad` — no es un
  * módulo `Identidad` (descartado explícitamente, ver el ADR de arriba).
  *
  * Español único idioma habilitado en v1 (ADR 0013): esa regla se aplica en
@@ -18,7 +18,7 @@ use App\Dominios\Seguridad\Dominio\TemaPreferencia;
  * no acá ni en la migración (sin CHECK de `idioma` a propósito).
  *
  * Preferencias de rol (quinta vuelta, maqueta 5c — ver la migración
- * `add_preferencias_rol_to_sec_user_preferencia_table`): `rol_preferido_id`
+ * `create_sec_usuario_preferencias_table`): `rol_preferido_id`
  * ("Entrar siempre con este rol", saltea el selector) y `ultimo_rol_id`
  * (badge "ÚLTIMO USADO", lo registra
  * {@see ElegirRolActivo}). Ninguno
@@ -35,7 +35,7 @@ use App\Dominios\Seguridad\Dominio\TemaPreferencia;
  */
 class SecUserPreferencia extends ModeloDominio
 {
-    protected $table = 'sec_user_preferencia';
+    protected $table = 'sec_usuario_preferencias';
 
     /** @var list<string> */
     protected $fillable = [

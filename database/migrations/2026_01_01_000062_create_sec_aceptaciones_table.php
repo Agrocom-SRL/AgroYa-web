@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('sec_aceptaciones', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('documento', 12);
             $table->string('version', 20);
             $table->dateTime('aceptado_en');

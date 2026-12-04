@@ -205,7 +205,7 @@ final class SeguridadServiceProvider extends ServiceProvider
      * Cableado de Sanctum para el token por dispositivo (HU-03).
      *
      * `usePersonalAccessTokenModel` apunta al modelo del módulo
-     * ({@see SecTokenDispositivo}, tabla `sec_token_dispositivo`) — sin esto,
+     * ({@see SecTokenDispositivo}, tabla `sec_tokens_dispositivo`) — sin esto,
      * Sanctum buscaría en `personal_access_tokens`, una tabla que este
      * proyecto no crea a propósito: no lleva prefijo de módulo (ADR 0011) ni
      * las columnas de auditoría y soft delete del ADR 0007.

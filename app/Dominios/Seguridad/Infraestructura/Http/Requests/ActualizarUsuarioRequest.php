@@ -22,14 +22,14 @@ final class ActualizarUsuarioRequest extends FormRequest
                 'required',
                 'string',
                 'max:60',
-                Rule::unique('sec_user', 'username')->whereNull('deleted_at')->ignore($this->route('usuario')),
+                Rule::unique('sec_usuarios', 'username')->whereNull('deleted_at')->ignore($this->route('usuario')),
             ],
             'email' => [
                 'nullable',
                 'string',
                 'email',
                 'max:150',
-                Rule::unique('sec_user', 'email')->where('tipo_cuenta', 'panel')->whereNull('deleted_at')->ignore($this->route('usuario')),
+                Rule::unique('sec_usuarios', 'email')->where('tipo_cuenta', 'panel')->whereNull('deleted_at')->ignore($this->route('usuario')),
             ],
             'password' => ['nullable', 'string', 'min:8'],
             // Una cuenta de panel tiene un solo rol (ADR 0046, punto 4); el catálogo de roles
@@ -39,7 +39,7 @@ final class ActualizarUsuarioRequest extends FormRequest
                 'array',
                 'size:1',
             ],
-            'roles.*' => ['integer', Rule::exists('sec_role', 'id')->whereNull('deleted_at')],
+            'roles.*' => ['integer', Rule::exists('sec_roles', 'id')->whereNull('deleted_at')],
         ];
     }
 

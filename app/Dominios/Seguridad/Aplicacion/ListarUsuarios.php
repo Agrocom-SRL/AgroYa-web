@@ -25,8 +25,8 @@ final class ListarUsuarios
             ->when(in_array($estado, ['activo', 'bloqueado'], true), fn ($consulta) => $consulta->where('state', $estado === 'activo'))
             ->when($rolId !== null, fn ($consulta) => $consulta->whereExists(
                 fn ($sub) => $sub->selectRaw('1')
-                    ->from('sec_user_role as ur')
-                    ->whereColumn('ur.usuario_id', 'sec_user.id')
+                    ->from('sec_usuario_roles as ur')
+                    ->whereColumn('ur.usuario_id', 'sec_usuarios.id')
                     ->where('ur.rol_id', $rolId)
                     ->whereNull('ur.deleted_at'),
             ))

@@ -24,7 +24,7 @@ use LogicException;
 
 /**
  * Alta y lectura de cuentas del marketplace (ADR 0036 y 0046). Las cuentas son
- * `sec_user` de tipo `cliente` o `proveedor` (`tipo_cuenta`): los únicos que
+ * `sec_usuarios` de tipo `cliente` o `proveedor` (`tipo_cuenta`): los únicos que
  * autentican por el token de dispositivo de la app (guard `sanctum` sobre
  * `usuarios_app`) y ninguno entra al panel. Los roles de app (`cliente`,
  * `proveedor`, `operador`) son transitorios hasta la fase A5 y no tienen ningún

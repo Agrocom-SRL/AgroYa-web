@@ -72,7 +72,7 @@ final class TarjetasDeUsuario
     /**
      * Últimos movimientos de la propia cuenta en la bitácora: lee con
      * {@see ListarBitacora} —el mismo caso de uso de `/panel/bitacora`, acotado
-     * a `sec_user` y a esta cuenta— sin tocar la bitácora.
+     * a `sec_usuarios` y a esta cuenta— sin tocar la bitácora.
      *
      * @return array{titulo: string, icono: string, tieneDatos: bool, items: list<array<string, mixed>>, vacioTitulo: string, vacioDetalle: string, acciones: list<array{label: string, href: string, icono?: string}>}
      */
@@ -80,7 +80,7 @@ final class TarjetasDeUsuario
     {
         $filas = $listarBitacora->ejecutar(
             zonaQueVe: $zonaQueVe,
-            tabla: 'sec_user',
+            tabla: 'sec_usuarios',
             registroId: (int) $usuario->id,
             porPagina: 3,
         )->items();
@@ -98,7 +98,7 @@ final class TarjetasDeUsuario
             'vacioTitulo' => __('seguridad.usuarios.aside_bitacora_vacio_titulo'),
             'vacioDetalle' => __('seguridad.usuarios.aside_bitacora_vacio_detalle'),
             'acciones' => $filas !== []
-                ? [['label' => __('seguridad.usuarios.aside_bitacora_accion'), 'href' => route('panel.bitacora.index', ['tabla' => 'sec_user', 'registro_id' => $usuario->id]), 'icono' => 'history']]
+                ? [['label' => __('seguridad.usuarios.aside_bitacora_accion'), 'href' => route('panel.bitacora.index', ['tabla' => 'sec_usuarios', 'registro_id' => $usuario->id]), 'icono' => 'history']]
                 : [],
         ];
     }

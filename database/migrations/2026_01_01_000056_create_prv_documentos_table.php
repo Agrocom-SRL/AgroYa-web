@@ -23,8 +23,8 @@ return new class extends Migration
             $table->unsignedBigInteger('bytes');
             $table->date('vence_en')->nullable();
             $table->string('estado', 12)->default('en_revision');
-            $table->foreignId('subido_por')->constrained('sec_user')->restrictOnDelete();
-            $table->foreignId('revisado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('subido_por')->constrained('sec_usuarios')->restrictOnDelete();
+            $table->foreignId('revisado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('revisado_en')->nullable();
             $table->text('motivo_rechazo')->nullable();
             $table->date('aviso_30_en')->nullable();

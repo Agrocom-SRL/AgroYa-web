@@ -29,13 +29,13 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_eliminaciones_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_token_dispositivo_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
@@ -47,12 +47,12 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_token_dispositivo', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_tokens_dispositivo', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
 
@@ -114,14 +114,14 @@ it('dos clientes con el mismo teléfono: el segundo recibe 409 cuenta_ya_registr
         ->assertJsonPath('codigo', 'cuenta_ya_registrada')
         ->assertJsonPath('tipo_cuenta', 'cliente');
 
-    expect(DB::table('sec_user')->count())->toBe(1);
+    expect(DB::table('sec_usuarios')->count())->toBe(1);
 });
 
 it('un cliente y un proveedor pueden compartir el teléfono', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
     $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
 
-    expect(DB::table('sec_user')->where('telefono', '+59170012345')->pluck('tipo_cuenta')->sort()->values()->all())->toBe(['cliente', 'proveedor']);
+    expect(DB::table('sec_usuarios')->where('telefono', '+59170012345')->pluck('tipo_cuenta')->sort()->values()->all())->toBe(['cliente', 'proveedor']);
 });
 
 it('dos proveedores con el mismo teléfono: el segundo recibe 409', function () {
@@ -137,13 +137,13 @@ it('los formatos equivalentes del mismo número colisionan', function (string $v
 
     $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', $variante))->assertStatus(409);
 
-    expect(DB::table('sec_user')->count())->toBe(1);
+    expect(DB::table('sec_usuarios')->count())->toBe(1);
 })->with(['+591 70012345', '591-700-12345', '00591 700 12345', '(591) 70012345']);
 
 it('el teléfono queda guardado en E.164 y no se presenta como verificado', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '700 123-45'))->assertCreated();
 
-    $cuenta = DB::table('sec_user')->first();
+    $cuenta = DB::table('sec_usuarios')->first();
 
     expect($cuenta->telefono)->toBe('+59170012345')
         ->and($cuenta->telefono_verificado_en)->toBeNull()
@@ -152,7 +152,7 @@ it('el teléfono queda guardado en E.164 y no se presenta como verificado', func
 
 it('una cuenta dada de baja libera su teléfono', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-    DB::table('sec_user')->update(['deleted_at' => now()]);
+    DB::table('sec_usuarios')->update(['deleted_at' => now()]);
 
     $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', '70012345'))->assertCreated();
 });
@@ -163,10 +163,10 @@ it('el índice único de la base frena el mismo teléfono en dos cuentas del mis
         'telefono' => '+59170012345', 'state' => true, 'created_at' => now(), 'updated_at' => now(),
     ];
 
-    DB::table('sec_user')->insert($fila('uno', 'cliente'));
-    DB::table('sec_user')->insert($fila('dos', 'proveedor'));
+    DB::table('sec_usuarios')->insert($fila('uno', 'cliente'));
+    DB::table('sec_usuarios')->insert($fila('dos', 'proveedor'));
 
-    expect(fn () => DB::table('sec_user')->insert($fila('tres', 'cliente')))->toThrow(QueryException::class);
+    expect(fn () => DB::table('sec_usuarios')->insert($fila('tres', 'cliente')))->toThrow(QueryException::class);
 });
 
 // --- Correo de respaldo por tipo --------------------------------------------------------------
@@ -227,7 +227,7 @@ it('con el mismo teléfono en un cliente y un proveedor, la app decide a cuál e
     $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
     $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
     // El proveedor independiente lleva dos roles de app (transitorio hasta A5): se elige `proveedor`.
-    $rolProveedor = (int) DB::table('sec_role')->where('name', 'proveedor')->value('id');
+    $rolProveedor = (int) DB::table('sec_roles')->where('name', 'proveedor')->value('id');
     $entrar = fn (?string $app) => $this->postJson('/api/auth/token', array_filter([
         'username' => '70012345', 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => $app,
         'role_id' => $app === 'operador' ? $rolProveedor : null,

@@ -15,7 +15,7 @@
     (PresentadorRol::presentar()) — nombre/descripcion/permisos/icono.
 
     Props:
-    - id (requerido): id de `sec_role`.
+    - id (requerido): id de `sec_roles`.
     - nombre (requerido): nombre legible, ya resuelto.
     - descripcion (nullable).
     - permisos (list<string>, default []): chips, ya resueltos.

@@ -5,10 +5,10 @@ namespace App\Dominios\Seguridad\Aplicacion;
 /**
  * Nodo del árbol de menú ya resuelto por {@see ObtenerMenuPorRolActivo}
  * para el rol activo de la sesión: value object de solo lectura, sin ningún
- * método que vuelva a consultar `sec_permission`/`sec_role` — el filtrado
+ * método que vuelva a consultar `sec_permisos`/`sec_roles` — el filtrado
  * de permisos ya ocurrió antes de construirlo.
  *
- * `label`/`icono`/`ruta` viajan tal cual están en `sec_menu`: `label` es la
+ * `label`/`icono`/`ruta` viajan tal cual están en `sec_menus`: `label` es la
  * clave de traducción SIN resolver (ADR 0013 — traducirla vía `__()` es
  * responsabilidad de presentación) y `ruta` es el nombre de ruta o URL SIN
  * resolver a `href` (construir el link final tampoco es responsabilidad de

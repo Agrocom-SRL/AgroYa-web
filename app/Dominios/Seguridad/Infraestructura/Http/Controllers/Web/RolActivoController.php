@@ -130,7 +130,7 @@ final class RolActivoController
      * `PermisoDenegado` en `AsignarRolesUsuario`.
      *
      * No cruza ningún límite de autenticación: sigue siendo el mismo
-     * `sec_user.id` ya autenticado por la ruta (`auth:interno`), por eso no
+     * `sec_usuarios.id` ya autenticado por la ruta (`auth:interno`), por eso no
      * regenera sesión ni token CSRF.
      */
     public function update(

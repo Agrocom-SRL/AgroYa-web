@@ -19,7 +19,7 @@ return new class extends Migration
             $table->unsignedBigInteger('cliente_usuario_id');
             $table->unsignedBigInteger('proveedor_id')->nullable();
             $table->string('abierta_por_rol', 10);
-            $table->foreignId('abierta_por_usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('abierta_por_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('motivo', 30);
             $table->text('detalle');
             $table->decimal('monto_en_reclamo', 14, 2);

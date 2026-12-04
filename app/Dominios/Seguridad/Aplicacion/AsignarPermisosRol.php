@@ -273,7 +273,7 @@ final class AsignarPermisosRol
 
     /**
      * Reactiva el otorgamiento anterior si existe en vez de insertar uno
-     * nuevo: `sec_role_permission` acumula el historial por soft delete, y
+     * nuevo: `sec_rol_permisos` acumula el historial por soft delete, y
      * devolverle un permiso a un rol que ya lo tuvo es el mismo hecho de
      * negocio, no uno nuevo. Sin esto la tabla junta una fila muerta por cada
      * vez que alguien duda con un interruptor.

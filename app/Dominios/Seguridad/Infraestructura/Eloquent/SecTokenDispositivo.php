@@ -42,7 +42,7 @@ use Laravel\Sanctum\Contracts\HasAbilities;
  */
 class SecTokenDispositivo extends ModeloDominio implements HasAbilities
 {
-    protected $table = 'sec_token_dispositivo';
+    protected $table = 'sec_tokens_dispositivo';
 
     /** @var list<string> */
     protected $fillable = [
@@ -144,7 +144,7 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      * porque la interfaz tampoco lo declara y PHP no permite estrecharlo.
      *
      * Las `abilities` NO son el sistema de permisos de Agrocom: los permisos
-     * efectivos salen de `sec_permission` evaluados contra el rol activo del
+     * efectivos salen de `sec_permisos` evaluados contra el rol activo del
      * token ({@see SecUser::tienePermisoEnRol()}), que se revalidan contra la
      * base en cada request. Un ability grabado en la fila sería una copia
      * congelada de un permiso que puede haberse revocado — exactamente el

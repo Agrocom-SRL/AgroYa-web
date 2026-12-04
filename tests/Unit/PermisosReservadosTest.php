@@ -44,12 +44,12 @@ function reservadosEsquema(): void
 
     $migraciones = [
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_usuarios_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_usuario_preferencias_table',
     ];
 
     // Cada archivo se incluye una sola vez por proceso: la migración es una clase anónima.
@@ -72,8 +72,8 @@ function reservadosPermiso(string $codigo): int
 {
     $ahora = now();
 
-    return (int) (DB::table('sec_permission')->where('code', $codigo)->value('id')
-        ?? DB::table('sec_permission')->insertGetId([
+    return (int) (DB::table('sec_permisos')->where('code', $codigo)->value('id')
+        ?? DB::table('sec_permisos')->insertGetId([
             'code' => $codigo, 'description' => $codigo, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora,
         ]));
 }
@@ -82,12 +82,12 @@ function reservadosPermiso(string $codigo): int
 function reservadosRol(string $nombre, array $permisos = []): SecRole
 {
     $ahora = now();
-    $rolId = DB::table('sec_role')->insertGetId([
+    $rolId = DB::table('sec_roles')->insertGetId([
         'name' => $nombre, 'description' => $nombre, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     foreach ($permisos as $codigo) {
-        DB::table('sec_role_permission')->insert([
+        DB::table('sec_rol_permisos')->insert([
             'rol_id' => $rolId, 'permiso_id' => reservadosPermiso($codigo), 'created_at' => $ahora, 'updated_at' => $ahora,
         ]);
     }
@@ -107,7 +107,7 @@ function reservadosActor(string $nombreRol, array $permisos): array
     $rol = reservadosRol($nombreRol, array_values(array_unique($permisos)));
     $ahora = now();
 
-    $id = DB::table('sec_user')->insertGetId([
+    $id = DB::table('sec_usuarios')->insertGetId([
         'name' => "Actor {$nombreRol}",
         'username' => "actor.{$nombreRol}",
         'password' => 'no-se-usa',
@@ -116,7 +116,7 @@ function reservadosActor(string $nombreRol, array $permisos): array
         'created_at' => $ahora,
         'updated_at' => $ahora,
     ]);
-    DB::table('sec_user_role')->insert(['usuario_id' => $id, 'rol_id' => $rol->id, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sec_usuario_roles')->insert(['usuario_id' => $id, 'rol_id' => $rol->id, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $actor = SecUser::withTrashed()->findOrFail($id);
     Auth::guard('interno')->setUser($actor);
@@ -135,8 +135,8 @@ function reservadosAsignar(SecUser $actor, SecRole $rolActor, SecRole $destino, 
 /** @return list<string> códigos de los permisos vivos del rol */
 function reservadosDelRol(SecRole $rol): array
 {
-    return DB::table('sec_role_permission as rp')
-        ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+    return DB::table('sec_rol_permisos as rp')
+        ->join('sec_permisos as p', 'p.id', '=', 'rp.permiso_id')
         ->where('rp.rol_id', $rol->id)
         ->whereNull('rp.deleted_at')
         ->orderBy('p.code')
@@ -259,7 +259,7 @@ it('la matriz del administrador no se edita', function () {
 
 it('un permiso de app no se otorga a un rol del panel', function () {
     [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, 'negociacion.oferta.cliente']);
-    DB::table('sec_permission')->where('code', 'negociacion.oferta.cliente')->update(['ambito' => 'app']);
+    DB::table('sec_permisos')->where('code', 'negociacion.oferta.cliente')->update(['ambito' => 'app']);
     $destino = reservadosRol('supervisor');
 
     expect(fn () => reservadosAsignar($actor, $rolActor, $destino, ['negociacion.oferta.cliente']))

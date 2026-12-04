@@ -86,7 +86,7 @@ function rcMundo(): PromediosDelProveedor
         'create_cal_penalizaciones_table',
         'create_sol_terreno_fotos_table',
         'create_sol_cliente_contactos_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_usuario_preferencias_table',
     ]);
 
     foreach (['cal_penalizaciones', 'cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {

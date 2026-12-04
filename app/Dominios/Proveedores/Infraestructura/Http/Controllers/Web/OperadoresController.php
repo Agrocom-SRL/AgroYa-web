@@ -135,7 +135,7 @@ final class OperadoresController
     }
 
     /**
-     * Ids de cuenta cuyo nombre contiene el texto. Se consulta `sec_user` por
+     * Ids de cuenta cuyo nombre contiene el texto. Se consulta `sec_usuarios` por
      * contrato de lectura de cuentas no existe una búsqueda por nombre: se acota
      * a las cuentas que son operadores (pocas) y se filtra en memoria.
      *

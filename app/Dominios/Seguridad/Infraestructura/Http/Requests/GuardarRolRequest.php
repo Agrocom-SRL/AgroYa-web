@@ -17,7 +17,7 @@ use Illuminate\Foundation\Http\FormRequest;
  *
  * La unicidad se valida acá para dar el mensaje en el campo, sin distinguir
  * mayúsculas y contando también los roles eliminados (el índice único de
- * `sec_role.name` no libera el nombre al dar de baja). NO es la garantía: esa es
+ * `sec_roles.name` no libera el nombre al dar de baja). NO es la garantía: esa es
  * {@see GuardarRol}, que repite la comprobación y es quien se defiende de la
  * carrera entre dos altas simultáneas.
  *

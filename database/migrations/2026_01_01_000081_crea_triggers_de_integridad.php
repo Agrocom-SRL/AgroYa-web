@@ -48,7 +48,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
 
         foreach (self::BITACORA as $tabla => $columnas) {
-            $actor = "(SELECT u.id FROM `{$p}sec_user` u WHERE u.id = COALESCE(NEW.updated_by, NEW.created_by))";
+            $actor = "(SELECT u.id FROM `{$p}sec_usuarios` u WHERE u.id = COALESCE(NEW.updated_by, NEW.created_by))";
             $objeto = implode(', ', array_map(fn (string $c): string => "'{$c}', NEW.`{$c}`", $columnas));
 
             DB::unprepared(<<<SQL

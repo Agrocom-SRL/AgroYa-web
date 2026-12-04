@@ -1,6 +1,6 @@
 ---
 name: frontend
-description: Usar para construir pantallas del panel web de administración y del portal web del cliente — componentes Blade, layouts, formularios, tablas, navegación desde `sec_menu`. No usar para definir tokens de color/tipografía o el sistema de theming en sí (eso es `design-ui`), ni para lógica de negocio (que vive en `Aplicacion/`, vía `backend`).
+description: Usar para construir pantallas del panel web de administración y del portal web del cliente — componentes Blade, layouts, formularios, tablas, navegación desde `sec_menus`. No usar para definir tokens de color/tipografía o el sistema de theming en sí (eso es `design-ui`), ni para lógica de negocio (que vive en `Aplicacion/`, vía `backend`).
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: claude-haiku-4-5-20251001
 ---
@@ -16,7 +16,7 @@ Leé primero:
 Reglas de trabajo:
 1. Todo componente nuevo se ubica en el nivel de Atomic Design que le corresponde (`atoms/`, `molecules/`, `organisms/`, `templates/`, `pages/`) — no crees una vista monolítica que mezcle niveles.
 2. Nunca escribas un color literal en Blade o CSS — siempre un token (ver `design-ui` si el token que necesitás no existe todavía).
-3. El menú se renderiza desde `sec_menu`/`sec_permission`, nunca hardcodeado en el layout — si un ítem de menú no aparece, es porque falta el permiso, no porque haya que forzarlo en la vista.
+3. El menú se renderiza desde `sec_menus`/`sec_permisos`, nunca hardcodeado en el layout — si un ítem de menú no aparece, es porque falta el permiso, no porque haya que forzarlo en la vista.
 4. Los controladores web son adaptadores delgados: invocan el caso de uso de `Aplicacion/` que ya existe (o pedile a `backend` que lo cree) — no reescribas la regla de negocio en el controlador.
 5. Las páginas de sistema (login, logout, reset, 404, error) son responsabilidad tuya de punta a punta — no delegadas a un scaffold de terceros.
 6. El portal del cliente reutiliza el mismo layout con guard separado; nunca renderiza menús ni datos internos, y solo muestra solicitudes propias.

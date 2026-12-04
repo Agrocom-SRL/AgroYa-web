@@ -26,7 +26,7 @@ use Illuminate\Support\Collection;
  *
  * Un ítem SIN hijos en el catálogo (hoja) es visible si `permiso_id` es
  * `null` o el rol activo tiene ese permiso — tal cual define la migración
- * de `sec_menu`.
+ * de `sec_menus`.
  *
  * Un ítem CON hijos en el catálogo (grupo/`collapsible-menu-group`) sigue
  * una regla distinta a propósito: un `permiso_id` NULO en un grupo NO lo
@@ -150,7 +150,7 @@ final class ObtenerMenuPorRolActivo
 
         $codigo = $item->permiso?->code;
 
-        // FK con RESTRICT + soft delete en `sec_permission`: la fila del
+        // FK con RESTRICT + soft delete en `sec_permisos`: la fila del
         // permiso no puede borrarse físicamente mientras este ítem exista,
         // pero SÍ puede quedar soft-deleteada (se retira el permiso del
         // catálogo sin tocar el menú). Sin código no hay permiso que

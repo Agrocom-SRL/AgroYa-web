@@ -25,8 +25,8 @@ final class ConsultarRolesDeUsuarios
             return [];
         }
 
-        return DB::table('sec_user_role as ur')
-            ->join('sec_role as r', 'r.id', '=', 'ur.rol_id')
+        return DB::table('sec_usuario_roles as ur')
+            ->join('sec_roles as r', 'r.id', '=', 'ur.rol_id')
             ->whereIn('ur.usuario_id', $idsUsuario)
             ->whereNull('ur.deleted_at')
             ->orderBy('r.name')
@@ -50,8 +50,8 @@ final class ConsultarRolesDeUsuarios
             return [];
         }
 
-        return DB::table('sec_user_role as ur')
-            ->join('sec_role as r', 'r.id', '=', 'ur.rol_id')
+        return DB::table('sec_usuario_roles as ur')
+            ->join('sec_roles as r', 'r.id', '=', 'ur.rol_id')
             ->whereIn('ur.usuario_id', $idsUsuario)
             ->whereNull('ur.deleted_at')
             ->whereNull('r.deleted_at')
@@ -79,8 +79,8 @@ final class ConsultarRolesDeUsuarios
             return [];
         }
 
-        return DB::table('sec_user_role as ur')
-            ->join('sec_role as r', 'r.id', '=', 'ur.rol_id')
+        return DB::table('sec_usuario_roles as ur')
+            ->join('sec_roles as r', 'r.id', '=', 'ur.rol_id')
             ->whereIn('ur.usuario_id', $idsUsuario)
             ->whereNull('ur.deleted_at')
             ->whereNull('r.deleted_at')
@@ -96,17 +96,17 @@ final class ConsultarRolesDeUsuarios
 
     /**
      * @return list<int> IDs de rol con el permiso `$codigoPermiso` otorgado y
-     *                   vivo en el catálogo (`sec_role_permission`/`sec_permission`).
+     *                   vivo en el catálogo (`sec_rol_permisos`/`sec_permisos`).
      */
     public function idsDeRolesConPermiso(string $codigoPermiso): array
     {
-        return DB::table('sec_role_permission')
-            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.permiso_id')
-            ->whereNull('sec_role_permission.deleted_at')
-            ->whereNull('sec_permission.deleted_at')
-            ->where('sec_permission.code', $codigoPermiso)
-            ->where('sec_permission.state', true)
-            ->pluck('sec_role_permission.rol_id')
+        return DB::table('sec_rol_permisos')
+            ->join('sec_permisos', 'sec_permisos.id', '=', 'sec_rol_permisos.permiso_id')
+            ->whereNull('sec_rol_permisos.deleted_at')
+            ->whereNull('sec_permisos.deleted_at')
+            ->where('sec_permisos.code', $codigoPermiso)
+            ->where('sec_permisos.state', true)
+            ->pluck('sec_rol_permisos.rol_id')
             ->map(fn ($id) => (int) $id)
             ->all();
     }

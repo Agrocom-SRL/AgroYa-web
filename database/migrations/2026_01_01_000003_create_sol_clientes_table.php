@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('sol_clientes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 10);
             $table->string('razon_social', 150);
             $table->string('documento_fiscal', 30)->nullable();

@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * En cada request:
  * 1. Lee `session('sec_rol_activo_id')`.
  * 2. Si el valor sigue entre los roles vivos del usuario
- *    (`sec_user_role.deleted_at IS NULL` + `sec_role.state = true`), deja
+ *    (`sec_usuario_roles.deleted_at IS NULL` + `sec_roles.state = true`), deja
  *    pasar el request tal cual — el rol activo queda disponible en la
  *    sesión para el resto del pipeline (controladores, Blade, Livewire).
  * 3. Si no hay valor, o el valor ya no es válido (revocado a mitad de

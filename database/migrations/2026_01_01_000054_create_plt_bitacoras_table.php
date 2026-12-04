@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('plt_bitacoras', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tabla', 63);
             $table->unsignedBigInteger('registro_id');
             $table->string('accion', 20);

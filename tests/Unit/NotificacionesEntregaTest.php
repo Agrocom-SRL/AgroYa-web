@@ -80,12 +80,12 @@ function ntfEsquema(): void
 
     $migraciones = [
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
-        'create_sec_role_table',
-        'create_sec_user_role_table',
-        'create_sec_user_preferencia_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
+        'create_sec_usuarios_table',
+        'create_sec_roles_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_usuario_preferencias_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
         'create_ntf_notificaciones_table',
     ];
 
@@ -125,7 +125,7 @@ function ntfRol(string $nombre, array $extra = []): int
 {
     $ahora = now();
 
-    return DB::table('sec_role')->insertGetId([
+    return DB::table('sec_roles')->insertGetId([
         'name' => $nombre, 'description' => $nombre, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora, ...$extra,
     ]);
 }
@@ -140,7 +140,7 @@ function ntfCuenta(array $roles = [], array $extra = []): SecUser
     $secuencia++;
     $ahora = now();
 
-    $id = DB::table('sec_user')->insertGetId([
+    $id = DB::table('sec_usuarios')->insertGetId([
         'name' => "Cuenta {$secuencia}",
         'username' => "cuenta.{$secuencia}",
         'password' => 'no-se-usa',
@@ -152,7 +152,7 @@ function ntfCuenta(array $roles = [], array $extra = []): SecUser
     ]);
 
     foreach ($roles as $rolId) {
-        DB::table('sec_user_role')->insert(['usuario_id' => $id, 'rol_id' => $rolId, 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('sec_usuario_roles')->insert(['usuario_id' => $id, 'rol_id' => $rolId, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 
     return SecUser::withTrashed()->findOrFail($id);
@@ -415,11 +415,11 @@ test('quedan fuera del reparto por rol: cuenta bloqueada, de app, dada de baja, 
     ntfCuenta([$rol], ['deleted_at' => now()]);
 
     $revocada = ntfCuenta([$rol]);
-    DB::table('sec_user_role')->where('usuario_id', $revocada->id)->update(['deleted_at' => now()]);
+    DB::table('sec_usuario_roles')->where('usuario_id', $revocada->id)->update(['deleted_at' => now()]);
 
     expect(app(LecturaUsuariosPorRol::class)->idsConRol('administrador'))->toBe([$vigente->id]);
 
-    DB::table('sec_role')->where('id', $rol)->update(['state' => false]);
+    DB::table('sec_roles')->where('id', $rol)->update(['state' => false]);
 
     expect(app(LecturaUsuariosPorRol::class)->idsConRol('administrador'))->toBe([])
         ->and(app(LecturaUsuariosPorRol::class)->idsConRol('rol_que_no_existe'))->toBe([]);

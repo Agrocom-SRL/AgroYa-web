@@ -296,7 +296,7 @@ Justificación de nivel: agrupa átomos (`icon` + `button`, o una lista de opcio
 - Composición: lista de opciones (una por rol vivo del usuario) + `button` atom para confirmar.
 - Base: `list-group`/`form-check` de Bootstrap para la estructura de lista; hover/selección con elevación y `--ag-color-primary-subtle` de fondo (Material).
 - Props: `roles` (colección `{id, name}`), `action` (URL del POST), `csrf`. Sin lógica: no decide a qué ruta postea ni valida — eso es `backend`/`frontend` (ADR 0004 extensión, punto 3).
-- Texto: cero hardcodeado; nombres de rol vienen de `sec_role.name` (dominio, no se traduce, ADR 0013 punto 3), copy alrededor ("Elegí con qué rol continuar") va en `lang/es/<módulo-de-la-pantalla>.php`.
+- Texto: cero hardcodeado; nombres de rol vienen de `sec_roles.name` (dominio, no se traduce, ADR 0013 punto 3), copy alrededor ("Elegí con qué rol continuar") va en `lang/es/<módulo-de-la-pantalla>.php`.
 
 ### 4.2. `theme-toggle` — **molecule**
 
@@ -313,7 +313,7 @@ Justificación de nivel: agrupa átomos (`icon` + `button`, o una lista de opcio
 ### 4.3. `menu-item` — **molecule** (el ítem hoja; ver `collapsible-menu-group` para el caso con submenú)
 
 - Composición: `icon` + label + badge opcional (contador) + indicador de estado activo.
-- Props: `label`, `icon`, `href`, `active` (bool), `permission` (código `sec_permission`, informativo — el filtrado real ya lo hizo quien arma el árbol de menú, esta molécula no consulta `sec_*`).
+- Props: `label`, `icon`, `href`, `active` (bool), `permission` (código `sec_permisos`, informativo — el filtrado real ya lo hizo quien arma el árbol de menú, esta molécula no consulta `sec_*`).
 - Base: estructura de lista de Bootstrap (`nav-link`), color/hover Material (`--ag-color-primary-subtle` de fondo cuando `active`, `--ag-color-primary-emphasis` en texto/ícono).
 
 ### 4.4. `collapsible-menu-group` — **organism**
@@ -333,7 +333,7 @@ Justificación de nivel: orquesta múltiples `menu-item` (molecules) bajo un hea
 ### 4.6. `sidebar-nav` — **organism**
 
 - Composición: `logo` (variante colapsada/expandida) + lista de `menu-item`/`collapsible-menu-group` + pie con `theme-toggle` y el disparador del selector de rol.
-- Props: recibe el árbol de menú **ya resuelto** (filtrado por `sec_menu`/`sec_permission` del rol activo, ADR 0004) como prop — no consulta `sec_*` directamente, para no mezclar presentación con la resolución de permisos (ADR 0008: los organisms son adaptadores delgados de presentación, la regla vive en `Aplicacion/`).
+- Props: recibe el árbol de menú **ya resuelto** (filtrado por `sec_menus`/`sec_permisos` del rol activo, ADR 0004) como prop — no consulta `sec_*` directamente, para no mezclar presentación con la resolución de permisos (ADR 0008: los organisms son adaptadores delgados de presentación, la regla vive en `Aplicacion/`).
 - Base: `offcanvas`/flex de Bootstrap para el colapso responsivo; fondo `--ag-color-bg-chrome`, texto/activo con `--ag-color-primary-emphasis`.
 
 ### 4.7. `topbar` — **organism** (no estaba en la lista original del pedido, pero el layout de §4.8 lo necesita)
@@ -353,9 +353,9 @@ Justificación de nivel: orquesta múltiples `menu-item` (molecules) bajo un hea
 
 ### 4.10. `portal-layout` — **template** (3/9/2026, tarea 55)
 
-Justificación de nivel: análogo a `panel-layout` (orquesta `logo`, `theme-toggle` y el botón de cerrar sesión bajo una cáscara común), pero deliberadamente NO es `panel-layout` con un menú vacío — una cuenta de portal no tiene `sec_user_role` ni `sec_menu` que resolver, así que el layout de tres niveles (riel de módulos + sidebar) no aplica.
+Justificación de nivel: análogo a `panel-layout` (orquesta `logo`, `theme-toggle` y el botón de cerrar sesión bajo una cáscara común), pero deliberadamente NO es `panel-layout` con un menú vacío — una cuenta de portal no tiene `sec_usuario_roles` ni `sec_menus` que resolver, así que el layout de tres niveles (riel de módulos + sidebar) no aplica.
 
-- Composición: header de una sola fila (`logo` + 3 links de navegación fijos, hardcodeados en el template porque no salen de `sec_menu` — avance/actas/reportes — + `theme-toggle` + botón de cerrar sesión reutilizando `data-ag-logout`/`resources/js/organisms/topbar.js`) + `<main>` (slot) + footer de copyright.
+- Composición: header de una sola fila (`logo` + 3 links de navegación fijos, hardcodeados en el template porque no salen de `sec_menus` — avance/actas/reportes — + `theme-toggle` + botón de cerrar sesión reutilizando `data-ag-logout`/`resources/js/organisms/topbar.js`) + `<main>` (slot) + footer de copyright.
 - Props: `userName` (nullable, de `AutorizacionPortalCliente::cascara()`), `vistaActual`.
 - Persistencia de tema: recibe `temaUrl` desde `panel-shell` (ver §3, fila `panel-shell`) apuntando a `portal.preferencias.tema` en vez de `panel.preferencias.tema` — mismo `theme-toggle`, distinto guard.
 - Es el layout que ADR 0002 punto 6 llama "reutiliza el mismo layout con un guard de autenticación separado, sin acceso a los menús internos".
@@ -373,7 +373,7 @@ Convención de catálogo de claves, definida acá (era un pendiente explícito d
 - ~~Instalar Bootstrap/AdminLTE + Material Symbols + Manrope/JetBrains Mono vía npm~~ — hecho por `frontend`: `bootstrap@5.3.8`, `material-symbols`, `@fontsource/manrope` y `@fontsource/jetbrains-mono` en `package.json`, importados desde `resources/css/app.css`; `bootstrap` (JS) importado completo en `resources/js/app.js` (`window.bootstrap`). `livewire/livewire` (composer) sigue pendiente.
 - ~~Reemplazar el scaffold Tailwind de `resources/css/app.css`~~ — hecho por `frontend`; los tokens/componentes de `design-ui` sobrevivieron el cambio sin tocarlos.
 - **Wiring de los JS nuevos de este pase en `resources/js/app.js`** (archivo reservado a `frontend`, `design-ui` no lo toca): falta agregar `import './molecules/theme-toggle.js';` y `import './organisms/sidebar-nav.js';`, mismo patrón que la línea ya existente `import './atoms/input.js';`. Sin este import, el switch de tema y el colapso a icon-rail del sidebar quedan sin comportamiento (el resto de la interacción nueva — offcanvas, collapse, dropdown — ya funciona porque depende de `window.bootstrap`, que `app.js` ya expone). → `frontend`.
-- **Columna de preferencia de tema por usuario**: resuelta como `sec_user_preferencia.tema` (enum `TemaPreferencia::Claro|Oscuro`), ya implementada por `backend` en `app/Dominios/Seguridad/`. Pendiente real: el mapeo `claro|oscuro` ↔ `light|dark` (el que persiste el backend vs. el que consume `data-bs-theme`/`theme-toggle`) lo hace quien conecte el evento `agrocom:theme-changed` a la persistencia (Livewire) — no es responsabilidad de la molécula. → `frontend`.
+- **Columna de preferencia de tema por usuario**: resuelta como `sec_usuario_preferencias.tema` (enum `TemaPreferencia::Claro|Oscuro`), ya implementada por `backend` en `app/Dominios/Seguridad/`. Pendiente real: el mapeo `claro|oscuro` ↔ `light|dark` (el que persiste el backend vs. el que consume `data-bs-theme`/`theme-toggle`) lo hace quien conecte el evento `agrocom:theme-changed` a la persistencia (Livewire) — no es responsabilidad de la molécula. → `frontend`.
 - ~~Middleware `ResolverRolActivo` y la ruta de cambio de rol activo~~ — implementado por `backend` (`app/Dominios/Seguridad/Infraestructura/Http/Middleware/ResolverRolActivo.php`, `RolActivoController.php`).
 - **Implementación de las moléculas/organismos/templates de §4** — hecho en este pase (27/8/2026). Ver tabla de arriba y las notas de composición.
 - **Ensamblar las páginas concretas** (`pages/login`, `pages/seleccionar-rol`, el dashboard de cada rol) usando `auth-layout`/`panel-layout`, conectar el submit de `login-form` y los triggers de `role-selector-item`/popovers de rol a `SesionController`/`RolActivoController` (ambos responden JSON, pensados para fetch/Livewire, no submit clásico con redirect). → `frontend`.
@@ -395,7 +395,7 @@ semántico (invariante 11).
 | Nivel | Componente | Qué es |
 |---|---|---|
 | 1 | `organisms/module-rail` | Riel de módulos, 74px (64px tablet), superficie grafito **en ambos temas** (`--ag-color-bg-rail*`, constantes — chrome de marca, mismo criterio que `--ag-color-scrim*`). Solo los módulos que el rol activo puede ver; engranaje al pie → `panel.organizacion.index`. |
-| 2 | `organisms/module-sidebar` | Ítems del módulo activo, 252px, solo ≥1200px: nombre en display 22px + descripción (`sec_menu.descripcion`, clave i18n nueva), lista de `menu-item` (radio 9, activo verde negrita sobre tenue, badge de pendientes en mono ámbar), pie "Cambiar de rol" (link a la pantalla 5c con `?cambiar=1`). |
+| 2 | `organisms/module-sidebar` | Ítems del módulo activo, 252px, solo ≥1200px: nombre en display 22px + descripción (`sec_menus.descripcion`, clave i18n nueva), lista de `menu-item` (radio 9, activo verde negrita sobre tenue, badge de pendientes en mono ámbar), pie "Cambiar de rol" (link a la pantalla 5c con `?cambiar=1`). |
 | 3 | `tabs.css` (skin del `tab` nativo de Bootstrap) | Pestañas dentro del contenido (Resumen / Sesiones / Pausas en el dashboard), subrayado ámbar 2px en la activa. |
 
 Módulos sembrados (`SecMenuSeeder`, vocabulario de la especificación):
@@ -469,9 +469,9 @@ de rol" del sidebar/menú de usuario, con `?cambiar=1`).
 
 ### 7.7. Selección de rol y preferencias (backend que acompaña)
 
-- `sec_menu.descripcion` (clave i18n de la bajada del módulo) y
+- `sec_menus.descripcion` (clave i18n de la bajada del módulo) y
   `lang/es/menu.php` nuevos.
-- `sec_user_preferencia.rol_preferido_id` ("Entrar siempre con este rol":
+- `sec_usuario_preferencias.rol_preferido_id` ("Entrar siempre con este rol":
   login y middleware lo activan solos y el selector solo reaparece con
   `?cambiar=1`) y `ultimo_rol_id` (badge "ÚLTIMO USADO", lo registra
   `ElegirRolActivo`, único punto de activación). Ninguno gobierna permisos
@@ -897,7 +897,7 @@ distinguen la tarjeta del fondo con margen claro en la captura. No se tocó
   `panel-shell.blade.php`, mismo valor que `$tema`). "Sistema" se resuelve
   vía `matchMedia('(prefers-color-scheme: dark)')` y se re-resuelve en vivo
   si cambia la preferencia del SO mientras esté activo. Persistencia: el
-  enum de `sec_user_preferencia.tema` (Claro|Oscuro) NO se tocó — "sistema"
+  enum de `sec_usuario_preferencias.tema` (Claro|Oscuro) NO se tocó — "sistema"
   se guarda solo en `localStorage` de ese navegador (decisión explícita:
   no coordinar con backend en esta vuelta). Nueva clave `ui.theme.system`.
 - `module-sidebar__desc` gana `-webkit-line-clamp:2` — sin tope, una
@@ -958,7 +958,7 @@ Pedido explícito sobre `molecules/theme-toggle`, componente cubierto en
 §4.2 y extendido a 3 estados en la auditoría visual externa (§7.7, obs. #9).
 Dos cambios, misma vuelta:
 
-**Se retira "sistema".** El enum del backend (`sec_user_preferencia.tema`)
+**Se retira "sistema".** El enum del backend (`sec_usuario_preferencias.tema`)
 siempre fue Claro|Oscuro únicamente — "sistema" vivía enteramente en
 localStorage, con un atributo propio `data-ag-theme-preference` en `<html>`
 para distinguir "preferencia elegida" de "tema resuelto" (necesario solo
@@ -1460,7 +1460,7 @@ grabación (frames a 60 fps): **~130 ms de página clara** en cada navegación, 
 ~400 ms en la pantalla de selección de rol.
 
 **Causa.** El tema tenía dos fuentes y se resolvían en momentos distintos. El
-servidor sirve `data-bs-theme` desde `sec_user_preferencia.tema` (correcto), y
+servidor sirve `data-bs-theme` desde `sec_usuario_preferencias.tema` (correcto), y
 `molecules/theme-toggle.js` corregía ese valor con el de `localStorage` en
 `DOMContentLoaded` — o sea, después del primer pintado. Mientras las dos
 fuentes coincidieran no se notaba; divergen apenas alguien toca el toggle en

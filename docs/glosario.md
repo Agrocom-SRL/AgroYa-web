@@ -101,7 +101,7 @@ Referencia rápida de vocabulario, de negocio y técnico, para que cualquier per
 | **Idempotencia** | Reintentar la misma operación no cambia el resultado; se logra con `UNIQUE (uuid_cliente)` | ADR 0001 |
 | **`secuencia`** | Contador local de cada dispositivo que ordena sus registros; el orden causal no usa el reloj | especificación §4.6 |
 | **Flavor** | Variante de la app móvil: `cliente` o `operador` | especificación §13 |
-| **`sec_permission`** | Código de permiso abstracto que el menú referencia | ADR 0004 |
+| **`sec_permisos`** | Código de permiso abstracto que el menú referencia | ADR 0004 |
 | **Policy** | Clase de Laravel que responde si un usuario puede actuar sobre un registro concreto | ADR 0004 |
 | **ADR** | Documento corto en `docs/decisiones/` con contexto, decisión, alternativas y consecuencias | `README.md` |
 | **Parámetro** | Valor de negocio configurable sin desplegar | ADR 0016 |

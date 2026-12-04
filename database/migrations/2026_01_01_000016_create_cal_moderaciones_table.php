@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('estado_nuevo', 14);
             $table->string('causa', 30)->nullable();
             $table->text('motivo');
-            $table->foreignId('autor_usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('autor_rol', 14);
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

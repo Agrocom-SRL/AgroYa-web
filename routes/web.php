@@ -158,7 +158,7 @@ Route::middleware('auth:interno')->group(function () {
         Route::delete('/panel/usuarios/{usuario}', [UsuariosController::class, 'destroy'])
             ->name('panel.usuarios.destroy');
 
-        // Toggle de `sec_user.state` (permiso `seguridad.usuario.bloquear`):
+        // Toggle de `sec_usuarios.state` (permiso `seguridad.usuario.bloquear`):
         // bloquear NO es una baja, sigue vivo — ver AlternarBloqueoUsuario.
         Route::post('/panel/usuarios/{usuario}/bloqueo', [UsuariosController::class, 'alternarBloqueo'])
             ->name('panel.usuarios.bloqueo');

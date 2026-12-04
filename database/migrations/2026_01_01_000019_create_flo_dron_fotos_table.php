@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('archivo');
             $table->string('estado', 12)->default('en_revision');
             $table->text('motivo')->nullable();
-            $table->foreignId('revisado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('revisado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('revisado_en')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

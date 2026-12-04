@@ -46,7 +46,7 @@ use Illuminate\View\View;
  * de "Datos de empresa"/"Datos de contacto" y de "Facturación" por igual (es la misma
  * mutación de fondo: datos de presentación de la empresa) — mismo criterio de grano
  * fino que el resto del panel (ver/crear/editar separados). El ítem de menú en
- * `sec_menu` sigue gateado por `ver` ({@see Database\Seeders\Catalogo\SecMenuSeeder}).
+ * `sec_menus` sigue gateado por `ver` ({@see Database\Seeders\Catalogo\SecMenuSeeder}).
  *
  * Middleware `auth:interno` + `rol.activo`: para cuando este controlador se ejecuta,
  * `session('sec_rol_activo_id')` ya es un rol vivo válido de este usuario.

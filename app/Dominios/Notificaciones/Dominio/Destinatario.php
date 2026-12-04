@@ -4,7 +4,7 @@ namespace App\Dominios\Notificaciones\Dominio;
 
 /**
  * A quién le importa un hecho, dicho con el vocabulario de negocio y no con
- * cuentas: quien emite un evento no conoce `sec_user`. La conversión a
+ * cuentas: quien emite un evento no conoce `sec_usuarios`. La conversión a
  * cuentas es una sola clase (`Aplicacion/ResolverDestinatarios`, ADR 0025
  * punto 3):
  *

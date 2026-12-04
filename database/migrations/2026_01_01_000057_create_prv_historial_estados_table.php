@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('estado_nuevo', 12);
             $table->string('accion', 12);
             $table->string('origen', 14);
-            $table->foreignId('actor_usuario_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('actor_usuario_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->text('motivo')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

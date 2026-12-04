@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('rcl_mensajes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('reclamo_id')->constrained('rcl_reclamos')->restrictOnDelete();
-            $table->foreignId('autor_usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('autor_rol', 10);
             $table->string('tipo', 12)->default('mensaje');
             $table->text('texto');

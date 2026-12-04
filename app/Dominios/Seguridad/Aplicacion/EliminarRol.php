@@ -101,7 +101,7 @@ final class EliminarRol
 
     /**
      * Asignaciones vivas del rol a cuentas vivas. Las dos condiciones hacen
-     * falta: un usuario dado de baja conserva sus filas en `sec_user_role`, y
+     * falta: un usuario dado de baja conserva sus filas en `sec_usuario_roles`, y
      * contarlo bloquearía para siempre la baja de un rol que en la práctica
      * ya no usa nadie.
      */

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Ítem de menú del panel (ADR 0002 punto 5; ADR 0004 "Consecuencias"): el
- * menú se arma DESDE esta tabla y `sec_permission`, nunca al revés —
+ * menú se arma DESDE esta tabla y `sec_permisos`, nunca al revés —
  * ningún botón/ítem de navegación se protege "por rol" directamente
  * (invariante 2 del modelo de seguridad).
  *
@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SecMenu extends ModeloDominio
 {
-    protected $table = 'sec_menu';
+    protected $table = 'sec_menus';
 
     /** @var list<string> */
     protected $fillable = [

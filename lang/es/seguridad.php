@@ -6,7 +6,7 @@
  * strings genéricos del catálogo Atomic Design (ADR 0013; convención fijada
  * en docs/diseno/sistema_diseno_panel.md §5).
  *
- * Nombres de rol (`sec_role.name`/`description`) NO se traducen acá: son
+ * Nombres de rol (`sec_roles.name`/`description`) NO se traducen acá: son
  * vocabulario del dominio (ADR 0013 punto 3) y llegan ya resueltos a los
  * componentes vía prop — este archivo solo cubre el copy fijo alrededor de
  * esos datos (títulos, subtítulos, botones).
@@ -647,11 +647,11 @@ return [
             'per_personas' => 'Personas',
             'plt_configuraciones' => 'Configuración del sistema',
             'sec_datos_fiscales' => 'Datos fiscales',
-            'sec_permission' => 'Permisos',
-            'sec_role' => 'Roles',
-            'sec_role_permission' => 'Asignación de permisos a rol',
-            'sec_user' => 'Usuarios',
-            'sec_user_role' => 'Asignación de roles a usuario',
+            'sec_permisos' => 'Permisos',
+            'sec_roles' => 'Roles',
+            'sec_rol_permisos' => 'Asignación de permisos a rol',
+            'sec_usuarios' => 'Usuarios',
+            'sec_usuario_roles' => 'Asignación de roles a usuario',
             'sec_vistas_como' => 'Vistas como otro usuario',
             'cal_calificaciones' => 'Calificaciones',
             'cal_moderaciones' => 'Moderaciones de calificaciones',
@@ -687,8 +687,8 @@ return [
             'sec_datos_empresa' => 'Datos de la empresa',
             'sec_eliminaciones' => 'Eliminaciones',
             'sec_personas' => 'Personas de cuenta',
-            'sec_token_dispositivo' => 'Dispositivos con sesión',
-            'sec_user_preferencia' => 'Preferencias de usuario',
+            'sec_tokens_dispositivo' => 'Dispositivos con sesión',
+            'sec_usuario_preferencias' => 'Preferencias de usuario',
             'sol_cliente_contactos' => 'Contactos de cliente',
             'sol_cliente_historial_estados' => 'Historial de estados del cliente',
             'sol_clientes' => 'Clientes',

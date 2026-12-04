@@ -28,7 +28,7 @@ class SecRole extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'sec_role';
+    protected $table = 'sec_roles';
 
     /** @var list<string> */
     protected $fillable = [
@@ -70,7 +70,7 @@ class SecRole extends ModeloDominio
     }
 
     /**
-     * Asignaciones de permiso vivas del rol (filas de `sec_role_permission`,
+     * Asignaciones de permiso vivas del rol (filas de `sec_rol_permisos`,
      * no `SecPermission` directo). `HasMany`, no `belongsToMany()->using()`:
      * ver la nota de {@see SecUser::asignacionesDeRol()} — mismo motivo
      * (el pivote audita quién otorgó/quitó el permiso, así que extiende

@@ -82,13 +82,13 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_token_dispositivo_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
@@ -97,17 +97,17 @@ beforeEach(function () {
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_usuario_preferencias_table',
         'create_sec_codigos_verificacion_table',
         'create_sec_eliminaciones_table',
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_eliminaciones', 'sec_codigos_verificacion', 'sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_eliminaciones', 'sec_codigos_verificacion', 'sec_usuario_preferencias', 'sec_tokens_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
-    DB::table('sec_role')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sec_roles')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
     // Solo el participante de mentira: los módulos reales se prueban en sus propias pruebas.
     app()->bind(EliminarMiCuenta::class, fn ($app) => new EliminarMiCuenta($app->make(CodigosDeVerificacion::class), $app->make(RevocarTokensDeCuenta::class), $app->make(MaquinaEstadosEliminacion::class), [new ParticipanteDePrueba]));
@@ -160,7 +160,7 @@ it('con la contraseña: solicita, cierra todas las sesiones, deshace lo abierto 
 
     expect($respuesta->json('eliminacion.estado'))->toBe('solicitada');
     expect(now()->diffInDays($respuesta->json('eliminacion.ejecutar_desde'), false))->toBeGreaterThan(6.9)->toBeLessThan(7.1);
-    expect(ParticipanteDePrueba::$llamadas)->toBe([sprintf('solicitar:%d', DB::table('sec_user')->value('id'))]);
+    expect(ParticipanteDePrueba::$llamadas)->toBe([sprintf('solicitar:%d', DB::table('sec_usuarios')->value('id'))]);
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertStatus(401);
 });
 
@@ -194,7 +194,7 @@ it('dentro de la gracia la persona conserva su cuenta y vuelve a operar', functi
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/cancelar')->assertStatus(404);
 
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
-    expect(DB::table('sec_user')->where('username', 'luis.antelo')->exists())->toBeTrue();
+    expect(DB::table('sec_usuarios')->where('username', 'luis.antelo')->exists())->toBeTrue();
 });
 
 it('pedirla otra vez no crea otra solicitud', function () {
@@ -208,7 +208,7 @@ it('pedirla otra vez no crea otra solicitud', function () {
 it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono y el correo y es idempotente', function () {
     $token = entrarParaEliminar();
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
-    $id = DB::table('sec_user')->value('id');
+    $id = DB::table('sec_usuarios')->value('id');
 
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
     expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('solicitada');
@@ -216,14 +216,14 @@ it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono 
     $this->travel(8)->days();
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
 
-    $cuenta = DB::table('sec_user')->where('id', $id)->first();
+    $cuenta = DB::table('sec_usuarios')->where('id', $id)->first();
     expect($cuenta->name)->toBe('Cuenta eliminada')
         ->and($cuenta->username)->toBe("eliminada-{$id}")
         ->and($cuenta->email)->toBeNull()
         ->and($cuenta->telefono)->toBeNull()
         ->and((bool) $cuenta->state)->toBeFalse();
     expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('ejecutada')
-        ->and(DB::table('sec_token_dispositivo')->where('usuario_id', $id)->count())->toBe(0)
+        ->and(DB::table('sec_tokens_dispositivo')->where('usuario_id', $id)->count())->toBe(0)
         ->and(in_array("anonimizar:{$id}", ParticipanteDePrueba::$llamadas, true))->toBeTrue();
 
     $this->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertStatus(422);
@@ -243,7 +243,7 @@ it('si algo la impide al vencer la gracia queda pospuesta y se ejecuta cuando se
 
     expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('pospuesta')
         ->and(DB::table('sec_eliminaciones')->value('motivo_posposicion'))->toBe('reclamo_abierto')
-        ->and(DB::table('sec_user')->where('username', 'luis.antelo')->exists())->toBeTrue();
+        ->and(DB::table('sec_usuarios')->where('username', 'luis.antelo')->exists())->toBeTrue();
 
     ParticipanteDePrueba::$impedimentos = [];
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();

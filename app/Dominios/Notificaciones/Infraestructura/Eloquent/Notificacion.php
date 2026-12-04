@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
  * `LecturaNotificacionesEloquent` lo llaman siempre, y el id de la cuenta
  * sale de la sesión autenticada, nunca de un parámetro de la petición.
  *
- * `usuario_id` es un entero plano con FK real a `sec_user`, sin `belongsTo`
+ * `usuario_id` es un entero plano con FK real a `sec_usuarios`, sin `belongsTo`
  * hacia `Seguridad` (ADR 0011, extensión 26/8/2026, punto 5). Lleva
  * {@see RegistraBitacora} como todo modelo de dominio (ADR 0025 punto 8).
  *

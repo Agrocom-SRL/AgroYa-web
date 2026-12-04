@@ -17,7 +17,7 @@ use Throwable;
  * - `usuario`: esa cuenta.
  *
  * Los destinatarios por persona y por equipo (modelo de personal anterior) se retiraron
- * con `sec_user.persona_id` (ADR 0046): la persona es ahora el documento de una cuenta de
+ * con `sec_usuarios.persona_id` (ADR 0046): la persona es ahora el documento de una cuenta de
  * app, no un vínculo que se resuelva a una cuenta.
  *
  * Cada destinatario se resuelve aislado: si uno falla, se reporta y los demás siguen.
@@ -28,7 +28,7 @@ final class ResolverDestinatarios
 
     /**
      * @param  list<Destinatario>  $destinatarios
-     * @return list<int> ids de `sec_user`, sin repetir y en orden ascendente
+     * @return list<int> ids de `sec_usuarios`, sin repetir y en orden ascendente
      */
     public function ejecutar(array $destinatarios): array
     {

@@ -485,11 +485,11 @@ class SeguridadSeeder extends Seeder
      * no debería estar", así que no se reusa ese método. Sacar la línea del
      * array `PERMISOS` (con `firstOrCreate`, que solo agrega) evita que una
      * instalación NUEVA cree el permiso, pero una base YA sembrada conserva
-     * la fila y sus asignaciones en `sec_role_permission` — hay que
+     * la fila y sus asignaciones en `sec_rol_permisos` — hay que
      * retirarlas de manera explícita.
      *
-     * Soft delete (invariante 8 de CLAUDE.md): la fila de `sec_permission` y
-     * cada `sec_role_permission` que la referencia se borran una por una (no
+     * Soft delete (invariante 8 de CLAUDE.md): la fila de `sec_permisos` y
+     * cada `sec_rol_permisos` que la referencia se borran una por una (no
      * un `update()` masivo), para que cada `delete()` pase por el observer
      * de bitácora. Idempotente: si el permiso ya está soft-deleteado (o
      * nunca existió, instalación nueva), `SecPermission::query()` no lo

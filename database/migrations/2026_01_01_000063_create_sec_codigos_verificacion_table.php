@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('sec_codigos_verificacion', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->cascadeOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->cascadeOnDelete();
             $table->string('proposito', 30);
             $table->string('canal', 10);
             $table->string('destino_enmascarado', 60);

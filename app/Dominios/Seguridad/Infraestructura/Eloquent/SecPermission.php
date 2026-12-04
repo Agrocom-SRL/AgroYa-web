@@ -24,7 +24,7 @@ class SecPermission extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'sec_permission';
+    protected $table = 'sec_permisos';
 
     /** @var list<string> */
     protected $fillable = [

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('neg_preferencias', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->cascadeOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->cascadeOnDelete();
             $table->boolean('nuevas_solicitudes')->default(true);
             $table->decimal('hectareas_minimas', 12, 4)->nullable();
             $table->boolean('ofertas')->default(true);

@@ -11,7 +11,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Carbon;
 
 /**
- * Versiones vigentes desde `config/legal.php` y constancia en `sec_aceptaciones` y `sec_user.mayoria_declarada_en`
+ * Versiones vigentes desde `config/legal.php` y constancia en `sec_aceptaciones` y `sec_usuarios.mayoria_declarada_en`
  * (ADR 0046, punto 31). La dirección de cada página es `legal.urls.*` si el entorno la fija (la https pública) y, si
  * no, la ruta `legal.terminos` o `legal.privacidad` de este mismo servidor.
  */

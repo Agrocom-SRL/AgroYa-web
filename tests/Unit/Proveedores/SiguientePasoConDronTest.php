@@ -24,7 +24,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_prv_documentos_table',

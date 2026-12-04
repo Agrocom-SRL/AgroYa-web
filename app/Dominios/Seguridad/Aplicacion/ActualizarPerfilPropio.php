@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
 use App\Dominios\Seguridad\Dominio\Excepciones\UsuarioDuplicado;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -89,9 +90,7 @@ final class ActualizarPerfilPropio
     {
         $mensaje = $excepcion->getMessage();
 
-        if ($email !== null
-            && (str_contains($mensaje, 'sec_user_email_unico') || str_contains($mensaje, 'sec_user.email'))
-        ) {
+        if ($email !== null && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)) {
             throw UsuarioDuplicado::porEmail($email);
         }
 

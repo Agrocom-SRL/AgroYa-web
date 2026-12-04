@@ -26,7 +26,7 @@ return new class extends Migration
             $table->string('estado', 12)->default('pendiente');
             $table->text('motivo_estado')->nullable();
             $table->string('origen', 20);
-            $table->foreignId('aprobado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('aprobado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('aprobado_en')->nullable();
             $table->smallInteger('anio')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();

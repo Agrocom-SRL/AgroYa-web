@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Lang;
  *
  * No contradice ADR 0013 punto 3 ("los nombres de rol no se traducen"): esa
  * regla evita traducir el VOCABULARIO del dominio a otros idiomas; esto es
- * metadata de presentación que el catálogo `sec_role` no modela (un slug no
+ * metadata de presentación que el catálogo `sec_roles` no modela (un slug no
  * es un nombre mostrable, y los chips son un resumen comercial, no filas de
- * `sec_permission`). El slug sigue viajando intacto como `name` — y si un
+ * `sec_permisos`). El slug sigue viajando intacto como `name` — y si un
  * rol nuevo aparece en el catálogo sin metadata declarada, el fallback
  * imprime el vocabulario crudo (`name`/`description` de la base) en vez de
  * romperse: la pantalla degrada, nunca miente.

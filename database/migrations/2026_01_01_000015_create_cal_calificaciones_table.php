@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('solicitud_id')->constrained('sol_solicitudes_servicio')->restrictOnDelete();
             $table->unsignedBigInteger('proveedor_id')->nullable();
             $table->unsignedBigInteger('cliente_id');
-            $table->foreignId('autor_usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('autor_rol', 10);
             $table->string('sujeto_tipo', 10);
             $table->unsignedBigInteger('sujeto_id');

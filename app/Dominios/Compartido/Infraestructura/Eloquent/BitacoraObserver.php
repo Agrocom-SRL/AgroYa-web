@@ -164,7 +164,7 @@ final class BitacoraObserver
 
     /**
      * Zona horaria IANA del actor en el momento de la mutación (tarea 63):
-     * lectura directa a `sec_user_preferencia` (mismo criterio que
+     * lectura directa a `sec_usuario_preferencias` (mismo criterio que
      * `UsuariosController::personasDisponibles()` cruzando a `per_personas`
      * — consulta plana, no relación Eloquent, así `Compartido` no importa
      * ningún modelo de `Seguridad`, ADR 0003 regla 3). `null` si el actor
@@ -173,6 +173,6 @@ final class BitacoraObserver
      */
     private function zonaHorariaDeActor(int $actorId): ?string
     {
-        return DB::table('sec_user_preferencia')->where('usuario_id', $actorId)->value('zona_horaria');
+        return DB::table('sec_usuario_preferencias')->where('usuario_id', $actorId)->value('zona_horaria');
     }
 }

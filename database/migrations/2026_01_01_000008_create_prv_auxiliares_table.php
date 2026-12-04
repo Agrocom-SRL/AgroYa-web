@@ -15,11 +15,11 @@ return new class extends Migration
         Schema::create('prv_auxiliares', function (Blueprint $table) {
             $table->id();
             $table->foreignId('proveedor_id')->constrained('prv_proveedores')->restrictOnDelete();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->foreignId('registrado_por_operador_id')->nullable()->constrained('prv_operadores')->restrictOnDelete();
             $table->string('estado', 12)->default('pendiente');
             $table->text('motivo_estado')->nullable();
-            $table->foreignId('aprobado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('aprobado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('aprobado_en')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

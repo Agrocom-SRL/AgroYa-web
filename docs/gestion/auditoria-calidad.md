@@ -111,7 +111,7 @@ PostgreSQL no crea índice sobre una clave foránea. Consulta sobre el esquema m
 | `ope_sesiones.dron_id`, `.auxiliar_id`, `.captura_rc_id`, `.validado_por`, `ope_alertas.sesion_id`, `ope_evidencias.subido_por` | sync y reporte técnico |
 | `flo_equipos.auxiliar_id`, `flo_drones.aprobado_por`, `prv_documentos.subido_por`, `.revisado_por`, `prv_*.aprobado_por` | flota y aprobación |
 | `cal_calificaciones.autor_usuario_id`, `rcl_reclamos.abierta_por_usuario_id`, `rcl_mensajes.autor_usuario_id` | calificaciones y reclamos |
-| `sec_token_dispositivo.rol_id`, `sec_user_preferencia.rol_preferido_id`, `.ultimo_rol_id`, `sec_vistas_como.rol_id` | sesión y vista como |
+| `sec_tokens_dispositivo.rol_id`, `sec_usuario_preferencias.rol_preferido_id`, `.ultimo_rol_id`, `sec_vistas_como.rol_id` | sesión y vista como |
 
 Faltan además índices de consulta:
 

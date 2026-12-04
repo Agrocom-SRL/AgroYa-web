@@ -135,7 +135,7 @@ final class UsuariosController
 
         $puedeVerBitacora = $this->autorizacion->tienePermiso($request, 'seguridad.bitacora.ver');
         $paginaDeMovimientos = $puedeVerBitacora
-            ? $listarBitacora->ejecutar(zonaQueVe: $zona, tabla: 'sec_user', registroId: (int) $usuario->id, porPagina: 10)
+            ? $listarBitacora->ejecutar(zonaQueVe: $zona, tabla: 'sec_usuarios', registroId: (int) $usuario->id, porPagina: 10)
             : null;
         $movimientos = $paginaDeMovimientos?->items() ?? [];
 
@@ -304,7 +304,7 @@ final class UsuariosController
     /**
      * Resumen relacionado del aside (solo edición, §6.3.1 de la guía de
      * pantalla): hasta tres tarjetas con las relaciones más cercanas de la
-     * cuenta, derivadas de sus FK reales — roles (`sec_user_role`); la
+     * cuenta, derivadas de sus FK reales — roles (`sec_usuario_roles`); la
      * bitácora de la propia cuenta cierra la lista.
      *
      * Cada tarjeta se gatea por el permiso `.ver` del módulo de LO QUE MUESTRA

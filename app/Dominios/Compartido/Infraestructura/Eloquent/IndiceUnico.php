@@ -16,13 +16,13 @@ namespace App\Dominios\Compartido\Infraestructura\Eloquent;
  */
 final class IndiceUnico
 {
-    public const SEC_USUARIOS_USERNAME = 'sec_user_username_activo_unique';
+    public const SEC_USUARIOS_USERNAME = 'sec_usuarios_username_activo_unique';
 
-    public const SEC_USUARIOS_EMAIL_TIPO_CUENTA = 'sec_user_email_tipo_cuenta_activo_unique';
+    public const SEC_USUARIOS_EMAIL_TIPO_CUENTA = 'sec_usuarios_email_tipo_cuenta_activo_unique';
 
-    public const SEC_USUARIOS_TELEFONO_TIPO_CUENTA = 'sec_user_telefono_tipo_cuenta_activo_unique';
+    public const SEC_USUARIOS_TELEFONO_TIPO_CUENTA = 'sec_usuarios_telefono_tipo_cuenta_activo_unique';
 
-    public const SEC_USUARIOS_PERSONA_TIPO_CUENTA = 'sec_user_persona_id_tipo_cuenta_activo_unique';
+    public const SEC_USUARIOS_PERSONA_TIPO_CUENTA = 'sec_usuarios_persona_id_tipo_cuenta_activo_unique';
 
     public const SOL_CLIENTES_DOCUMENTO_FISCAL = 'sol_clientes_documento_fiscal_activo_unique';
 
@@ -50,10 +50,10 @@ final class IndiceUnico
      * @var array<string, string>
      */
     private const EN_SQLITE = [
-        self::SEC_USUARIOS_USERNAME => 'sec_user.username',
-        self::SEC_USUARIOS_EMAIL_TIPO_CUENTA => 'sec_user.email',
-        self::SEC_USUARIOS_TELEFONO_TIPO_CUENTA => 'sec_user.telefono',
-        self::SEC_USUARIOS_PERSONA_TIPO_CUENTA => 'sec_user.persona_id',
+        self::SEC_USUARIOS_USERNAME => 'sec_usuarios.username',
+        self::SEC_USUARIOS_EMAIL_TIPO_CUENTA => 'sec_usuarios.email',
+        self::SEC_USUARIOS_TELEFONO_TIPO_CUENTA => 'sec_usuarios.telefono',
+        self::SEC_USUARIOS_PERSONA_TIPO_CUENTA => 'sec_usuarios.persona_id',
         self::SOL_CLIENTES_DOCUMENTO_FISCAL => 'sol_clientes.documento_fiscal',
         self::PRV_PROVEEDORES_DOCUMENTO_FISCAL => 'prv_proveedores.documento_fiscal',
         self::FLO_DRONES_NUMERO_SERIE => 'flo_drones.numero_serie',

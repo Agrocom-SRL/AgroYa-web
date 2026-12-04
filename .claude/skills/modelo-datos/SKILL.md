@@ -12,12 +12,12 @@ fuera de una migración.
 ## Nombre de tabla
 
 `<prefijo_de_módulo>_<entidad_en_plural>`: `com_lotes`, `ope_ordenes_aplicacion`,
-`per_personas`, `sec_user_role`. La tabla de prefijos vigente está en el ADR 0011
+`per_personas`, `sec_usuario_roles`. La tabla de prefijos vigente está en el ADR 0011
 y en el skill [dominio-backend]. Una migración de un módulo que toca una tabla con
 prefijo ajeno es una violación de frontera visible a simple vista en el diff.
 
 `sec_*` conserva los nombres definidos en el ADR 0004, algunos en singular
-(`sec_user`, `sec_role`) — no se "corrigen" por consistencia.
+(`sec_usuarios`, `sec_roles`) — no se "corrigen" por consistencia.
 
 ## Columnas que lleva toda tabla de dominio
 
@@ -29,7 +29,7 @@ $table->softDeletes();
 ```
 
 Sin excepción (ADR 0007, invariante 8 de CLAUDE.md). Hoy `created_by`/`updated_by`
-son enteros planos **sin FK** a `sec_user.id`: el retrofit está pendiente y se
+son enteros planos **sin FK** a `sec_usuarios.id`: el retrofit está pendiente y se
 resolverá en un solo pase para todas las tablas, no módulo por módulo.
 
 ## Tipos que no se negocian
@@ -122,7 +122,7 @@ cosa y su `down()` se prueba de verdad.
 `database/migrations` tiene **una migración `create_<tabla>_table` por tabla con su
 estado final** (78 tablas = 78 archivos `2026_01_01_0000NN`, en orden de claves
 foráneas), más `agrega_claves_foraneas_de_autoria` (todas las FK
-`created_by`/`updated_by` → `sec_user`, al final por el ciclo con `per_personas`),
+`created_by`/`updated_by` → `sec_usuarios`, al final por el ciclo con `per_personas`),
 `crea_vistas_de_metricas` y `crea_triggers_de_integridad`. Contar tablas = contar
 `create`.
 

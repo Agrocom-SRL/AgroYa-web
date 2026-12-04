@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Esquema;
 
 /*
- * Cuentas separadas por app (ADR 0046, fase A2): `sec_user.tipo_cuenta` vale `panel`,
+ * Cuentas separadas por app (ADR 0046, fase A2): `sec_usuarios.tipo_cuenta` vale `panel`,
  * `cliente` o `proveedor`. El panel autentica solo cuentas `panel`; el token de
  * dispositivo se emite solo a cuentas `cliente` o `proveedor`, y el login declara desde
  * qué app llega. Contra el esquema real (SQLite en memoria) y las rutas reales.
@@ -27,23 +27,23 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_eliminaciones_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_token_dispositivo_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
     ]);
 
-    foreach (['sec_token_dispositivo', 'sec_user_role', 'sec_role_permission', 'sec_permission', 'sec_role', 'sec_user'] as $tabla) {
+    foreach (['sec_tokens_dispositivo', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_roles', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
 
     foreach (['cliente', 'proveedor', 'operador', 'piloto', 'administrador'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 });
 
@@ -51,14 +51,14 @@ beforeEach(function () {
 function cuentaDeTipo(string $username, string $tipoCuenta, array $roles): SecUser
 {
     $ahora = now();
-    $id = DB::table('sec_user')->insertGetId([
+    $id = DB::table('sec_usuarios')->insertGetId([
         'name' => ucfirst($username), 'username' => $username, 'password' => bcrypt('Clave1234'), 'type' => 'interno',
         'tipo_cuenta' => $tipoCuenta, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     foreach ($roles as $rol) {
-        DB::table('sec_user_role')->insert([
-            'usuario_id' => $id, 'rol_id' => DB::table('sec_role')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora,
+        DB::table('sec_usuario_roles')->insert([
+            'usuario_id' => $id, 'rol_id' => DB::table('sec_roles')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora,
         ]);
     }
 
@@ -87,7 +87,7 @@ it('el guard del panel solo carga cuentas de panel y el de las apps solo cuentas
 });
 
 it('una cuenta creada sin tipo no recibe token de dispositivo: nace de panel', function () {
-    $id = DB::table('sec_user')->insertGetId([
+    $id = DB::table('sec_usuarios')->insertGetId([
         'name' => 'Sin tipo', 'username' => 'sin.tipo', 'password' => bcrypt('Clave1234'), 'type' => 'interno',
         'state' => true, 'created_at' => now(), 'updated_at' => now(),
     ]);
@@ -161,7 +161,7 @@ it('una cuenta de panel recibe en las apps el mismo rechazo que una credencial i
 
 it('el token de una cuenta de panel no autentica en la API, ni siquiera si alguien se lo emitiera', function () {
     $panel = cuentaDeTipo('ana.panel', 'panel', ['administrador']);
-    $rolId = (int) DB::table('sec_role')->where('name', 'administrador')->value('id');
+    $rolId = (int) DB::table('sec_roles')->where('name', 'administrador')->value('id');
 
     $emitido = app(EmitirTokenDispositivo::class)->ejecutar($panel, '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', null, $rolId);
 

@@ -82,7 +82,7 @@ final class BitacoraController
 
     /**
      * Solo los usuarios que YA aparecen como actor en la bitácora — no el
-     * catálogo completo de `sec_user`, que listaría cientos de cuentas que
+     * catálogo completo de `sec_usuarios`, que listaría cientos de cuentas que
      * nunca mutaron nada auditado.
      *
      * @return Collection<int, non-falsy-string>

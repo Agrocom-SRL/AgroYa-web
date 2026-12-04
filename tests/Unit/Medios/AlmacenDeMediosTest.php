@@ -177,10 +177,10 @@ test('los límites salen de la configuración y se exponen para las apps', funct
 });
 
 test('abrir o descargar un original deja constancia en la bitácora sin contenido ni nombre de archivo', function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table']);
-    DB::table('sec_user')->delete();
-    DB::table('sec_user')->insert(['id' => 5, 'name' => 'Ana', 'username' => 'ana', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
-    Esquema::migrar(['create_sec_user_preferencia_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table']);
+    DB::table('sec_usuarios')->delete();
+    DB::table('sec_usuarios')->insert(['id' => 5, 'name' => 'Ana', 'username' => 'ana', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    Esquema::migrar(['create_sec_usuario_preferencias_table']);
 
     app(RegistrarAccesoAMedio::class)->ejecutar(5, 'prv_documentos', 41, 'descargado');
 

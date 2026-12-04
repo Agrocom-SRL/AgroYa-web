@@ -25,7 +25,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
  * 2. SOLO ROLES DEL PANEL. Los de ámbito `app` (transitorios hasta A5) no se
  *    crean, editan ni eliminan desde acá.
  * 3. NOMBRE ÚNICO sin distinguir mayúsculas, también frente a un rol eliminado
- *    (el índice único de `sec_role.name` no libera el nombre al dar de baja). Así
+ *    (el índice único de `sec_roles.name` no libera el nombre al dar de baja). Así
  *    nadie crea «Administrador» para parecerse al rol del sistema.
  *
  * Desactivar un rol (`state = false`) no es un cambio cosmético: deja de ser

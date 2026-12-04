@@ -290,13 +290,13 @@ final class AsignarRolesUsuario
     }
 
     /**
-     * Traduce la violación de un índice único parcial de `sec_user` a una
+     * Traduce la violación de un índice único parcial de `sec_usuarios` a una
      * excepción de dominio legible — nunca deja propagarse el 500 crudo del
      * motor de base de datos (regla de negocio, no solo estilo).
      *
      * El formato del mensaje de error difiere por driver: MariaDB nombra el
-     * índice (`sec_user_username_activo_unique`); SQLite (el motor de los tests,
-     * `phpunit.xml`) nombra tabla.columna (`sec_user.username`). Se
+     * índice (`sec_usuarios_username_activo_unique`); SQLite (el motor de los tests,
+     * `phpunit.xml`) nombra tabla.columna (`sec_usuarios.username`). Se
      * comprueban ambos formatos para que la traducción funcione igual en los
      * dos entornos — cualquier otra violación (FK, NOT NULL) no calza con
      * ninguno de los dos y se relanza intacta.

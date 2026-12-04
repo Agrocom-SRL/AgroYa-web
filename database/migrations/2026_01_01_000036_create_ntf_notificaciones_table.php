@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('ntf_notificaciones', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 40);
             $table->string('clave_evento', 120);
             $table->json('parametros')->nullable();

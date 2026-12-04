@@ -78,7 +78,7 @@ final class CascaraPanel
 
     /**
      * Contadores reales de pendientes de los ítems del menú (badge del nivel
-     * 3), indexados por la clave `label` de `sec_menu`. `numero` es lo único
+     * 3), indexados por la clave `label` de `sec_menus`. `numero` es lo único
      * que pinta el badge en el sidebar (compacto); `texto` es la frase completa
      * del tooltip. `panel-layout.blade.php` tolera la ausencia de una clave
      * (`$menuBadges[$label] ?? null`).

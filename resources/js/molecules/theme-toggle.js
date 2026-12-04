@@ -1,7 +1,7 @@
 // Comportamiento de la molécula `theme-toggle`
 // (resources/views/components/molecules/theme-toggle.blade.php): switch
 // binario claro/oscuro. Aplica `data-bs-theme` en <html>, lo persiste
-// contra `sec_user_preferencia.tema` (POST a la URL de
+// contra `sec_usuario_preferencias.tema` (POST a la URL de
 // `<meta name="ag-preferencias-tema-url">`) y despacha
 // `agrocom:theme-changed`.
 //

@@ -29,7 +29,7 @@ final class ActualizarPerfilRequest extends FormRequest
                 'string',
                 'email',
                 'max:150',
-                Rule::unique('sec_user', 'email')->whereNull('deleted_at')->ignore($this->user('interno')),
+                Rule::unique('sec_usuarios', 'email')->whereNull('deleted_at')->ignore($this->user('interno')),
             ],
             'password_actual' => ['required_with:password', 'string'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],

@@ -29,7 +29,7 @@ class SecRolePermission extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'sec_role_permission';
+    protected $table = 'sec_rol_permisos';
 
     /** @var list<string> */
     protected $fillable = [

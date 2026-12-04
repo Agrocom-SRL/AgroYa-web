@@ -14,7 +14,7 @@ use Illuminate\Database\Seeder;
  * internos, cuadrillas, bases, personal propio, baterías ni fichas de dron.
  *
  * Corre en todos los entornos, producción incluida — igual que
- * `SeguridadSeeder`, del que depende (necesita `sec_permission` sembrado).
+ * `SeguridadSeeder`, del que depende (necesita `sec_permisos` sembrado).
  * Sin autor explícito (`created_by`/`updated_by` NULL): dato de catálogo.
  *
  * `label`/`descripcion` guardan CLAVES de `lang/es/menu.php` (ADR 0013).
@@ -277,7 +277,7 @@ class SecMenuSeeder extends Seeder
      * anterior del seeder ni por una edición manual). Necesario porque el
      * catálogo de ítems se siembra completo desde el principio (quinta
      * vuelta) con placeholders para las pantallas que todavía no existían;
-     * activarlas más tarde no puede depender de truncar `sec_menu` — los
+     * activarlas más tarde no puede depender de truncar `sec_menus` — los
      * datos demo no se borran.
      */
     private function item(
@@ -311,7 +311,7 @@ class SecMenuSeeder extends Seeder
         // siempre: no son placeholders que el catálogo va completando, son
         // propiedades de la pantalla que el seeder define — una base ya
         // sembrada tiene que recibir el cambio sin que haya que truncar
-        // `sec_menu` (los datos demo no se borran).
+        // `sec_menus` (los datos demo no se borran).
         //
         // `orden` se sumó a esa regla al insertar "Roles y permisos" en medio
         // del grupo Seguridad: sin sincronizarlo, un ítem nuevo solo podía ir

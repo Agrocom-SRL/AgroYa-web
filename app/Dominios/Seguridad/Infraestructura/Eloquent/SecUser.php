@@ -25,7 +25,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Cuenta de acceso (ADR 0004; HU-01 diseño `modulos-roles` §5): un usuario,
- * un login, múltiples roles vía `sec_user_role`. Autenticación por
+ * un login, múltiples roles vía `sec_usuario_roles`. Autenticación por
  * `username` + password, nunca correo (memoria del proyecto).
  *
  * `persona_id` (interno) y `contrato_id` (portal) son atributos planos con
@@ -116,7 +116,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
      */
     use RegistraBitacora;
 
-    protected $table = 'sec_user';
+    protected $table = 'sec_usuarios';
 
     /** @var list<string> */
     protected $fillable = [
@@ -166,7 +166,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     }
 
     /**
-     * Asignaciones de rol vivas del usuario (filas de `sec_user_role`, no
+     * Asignaciones de rol vivas del usuario (filas de `sec_usuario_roles`, no
      * `SecRole` directo — ver {@see idsDeRoles()} y {@see tienePermiso()}
      * para las consultas útiles).
      *
@@ -179,8 +179,8 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
 
     /**
      * @return list<int> IDs de los roles asignados y vivos del usuario
-     *                   (`sec_user_role.deleted_at IS NULL`), sin filtrar
-     *                   por `sec_role.state` — úsalo para gestionar
+     *                   (`sec_usuario_roles.deleted_at IS NULL`), sin filtrar
+     *                   por `sec_roles.state` — úsalo para gestionar
      *                   asignaciones (p. ej. `AsignarRolesUsuario`), no para
      *                   decidir rol activo. Para eso, ver
      *                   {@see self::idsDeRolesActivos()}.
@@ -196,7 +196,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     /**
      * @return list<int> IDs de los roles del usuario que además de vivos
      *                   (asignación no revocada) siguen activos en el
-     *                   catálogo (`sec_role.state = true`). Es la lista que
+     *                   catálogo (`sec_roles.state = true`). Es la lista que
      *                   gobierna el rol activo de sesión (ADR 0004,
      *                   extensión 27/8/2026): un rol desactivado en el
      *                   catálogo nunca cuenta como "el único rol vivo" para
@@ -208,11 +208,11 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function idsDeRolesActivos(): array
     {
         return SecRole::query()
-            ->join('sec_user_role', 'sec_user_role.rol_id', '=', 'sec_role.id')
-            ->where('sec_user_role.usuario_id', $this->id)
-            ->whereNull('sec_user_role.deleted_at')
-            ->where('sec_role.state', true)
-            ->pluck('sec_role.id')
+            ->join('sec_usuario_roles', 'sec_usuario_roles.rol_id', '=', 'sec_roles.id')
+            ->where('sec_usuario_roles.usuario_id', $this->id)
+            ->whereNull('sec_usuario_roles.deleted_at')
+            ->where('sec_roles.state', true)
+            ->pluck('sec_roles.id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->all();
     }
@@ -220,9 +220,9 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     /**
      * Tokens de dispositivo vivos del usuario (HU-03). Sobrescribe el
      * `morphMany` del trait de Sanctum por un `HasMany` sobre `usuario_id`:
-     * `sec_token_dispositivo` no lleva las columnas polimórficas
+     * `sec_tokens_dispositivo` no lleva las columnas polimórficas
      * `tokenable_type`/`tokenable_id` porque el único portador posible de un
-     * token en este sistema es una cuenta `sec_user` — con morph se perdería
+     * token en este sistema es una cuenta `sec_usuarios` — con morph se perdería
      * la FK real a cambio de una flexibilidad que nadie va a usar.
      *
      * Relación dentro del mismo módulo `Seguridad`, así que no aplica la
@@ -238,7 +238,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
 
     /**
      * Sellado. `createToken()` no conoce el dispositivo ni el rol activo, que
-     * son obligatorios en `sec_token_dispositivo` (invariantes 1 y 10 de
+     * son obligatorios en `sec_tokens_dispositivo` (invariantes 1 y 10 de
      * CLAUDE.md), y además construye un `NewAccessToken` que exige una
      * instancia del modelo de token de Sanctum — que este proyecto no usa
      * (ver {@see SecTokenDispositivo}). Se sobrescribe para que el error
@@ -292,7 +292,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
      *
      * Un rol o permiso desactivado a nivel de catálogo (`state = false`) no
      * cuenta. Join explícito en vez de relaciones anidadas: cada tabla
-     * intermedia (`sec_user_role`, `sec_role_permission`) es soft-deleteable
+     * intermedia (`sec_usuario_roles`, `sec_rol_permisos`) es soft-deleteable
      * y un JOIN de query builder no hereda el scope de borrado lógico del
      * modelo, así que se filtra a mano igual que se filtraría con cualquier
      * otra consulta cruda sobre esas tablas.
@@ -300,16 +300,16 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function tienePermiso(string $codigo): bool
     {
         return SecRole::query()
-            ->join('sec_user_role', 'sec_user_role.rol_id', '=', 'sec_role.id')
-            ->join('sec_role_permission', 'sec_role_permission.rol_id', '=', 'sec_role.id')
-            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.permiso_id')
-            ->where('sec_user_role.usuario_id', $this->id)
-            ->whereNull('sec_user_role.deleted_at')
-            ->whereNull('sec_role_permission.deleted_at')
-            ->whereNull('sec_permission.deleted_at')
-            ->where('sec_role.state', true)
-            ->where('sec_permission.code', $codigo)
-            ->where('sec_permission.state', true)
+            ->join('sec_usuario_roles', 'sec_usuario_roles.rol_id', '=', 'sec_roles.id')
+            ->join('sec_rol_permisos', 'sec_rol_permisos.rol_id', '=', 'sec_roles.id')
+            ->join('sec_permisos', 'sec_permisos.id', '=', 'sec_rol_permisos.permiso_id')
+            ->where('sec_usuario_roles.usuario_id', $this->id)
+            ->whereNull('sec_usuario_roles.deleted_at')
+            ->whereNull('sec_rol_permisos.deleted_at')
+            ->whereNull('sec_permisos.deleted_at')
+            ->where('sec_roles.state', true)
+            ->where('sec_permisos.code', $codigo)
+            ->where('sec_permisos.state', true)
             ->exists();
     }
 
@@ -331,14 +331,14 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function tienePermisoEnRol(string $codigo, int $idRol): bool
     {
         return SecRole::query()
-            ->join('sec_role_permission', 'sec_role_permission.rol_id', '=', 'sec_role.id')
-            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.permiso_id')
-            ->where('sec_role.id', $idRol)
-            ->whereNull('sec_role_permission.deleted_at')
-            ->whereNull('sec_permission.deleted_at')
-            ->where('sec_role.state', true)
-            ->where('sec_permission.code', $codigo)
-            ->where('sec_permission.state', true)
+            ->join('sec_rol_permisos', 'sec_rol_permisos.rol_id', '=', 'sec_roles.id')
+            ->join('sec_permisos', 'sec_permisos.id', '=', 'sec_rol_permisos.permiso_id')
+            ->where('sec_roles.id', $idRol)
+            ->whereNull('sec_rol_permisos.deleted_at')
+            ->whereNull('sec_permisos.deleted_at')
+            ->where('sec_roles.state', true)
+            ->where('sec_permisos.code', $codigo)
+            ->where('sec_permisos.state', true)
             ->exists();
     }
 }

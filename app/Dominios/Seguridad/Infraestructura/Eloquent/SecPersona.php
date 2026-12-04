@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 /**
  * Persona real, única por su documento (ADR 0046, punto 7): `(documento_tipo, documento_numero)`
  * normalizado. Una persona tiene a lo sumo una cuenta de cliente y una de proveedor
- * (`sec_user.persona_id` + `tipo_cuenta`), y los datos de la persona se comparten entre las dos
+ * (`sec_usuarios.persona_id` + `tipo_cuenta`), y los datos de la persona se comparten entre las dos
  * sin duplicarse. El teléfono y el correo NO son de la persona sino de cada cuenta.
  *
  * Contiene datos personales: la bitácora de auditoría registra quién la creó o cambió, y

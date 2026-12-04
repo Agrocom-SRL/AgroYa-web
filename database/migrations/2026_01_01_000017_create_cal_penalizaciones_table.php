@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('parte', 10);
             $table->unsignedBigInteger('cliente_id');
             $table->unsignedBigInteger('proveedor_id')->nullable();
-            $table->foreignId('autor_usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 20)->default('rescision');
             $table->text('motivo');
             $table->unsignedBigInteger('created_by')->nullable();

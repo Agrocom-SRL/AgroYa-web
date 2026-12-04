@@ -42,7 +42,7 @@ final class AsignarPermisosRolRequest extends FormRequest
             'permisos' => ['nullable', 'array'],
             'permisos.*' => [
                 'integer',
-                'exists:sec_permission,id',
+                'exists:sec_permisos,id',
             ],
         ];
     }

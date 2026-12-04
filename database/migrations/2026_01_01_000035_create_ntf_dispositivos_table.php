@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('ntf_dispositivos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('token', 512);
             $table->string('plataforma', 10);
             $table->dateTime('ultimo_uso_en')->nullable();

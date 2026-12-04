@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->string('uuid_cliente', 36);
             $table->foreignId('solicitud_id')->constrained('sol_solicitudes_servicio')->restrictOnDelete();
-            $table->foreignId('autor_usuario_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('autor_rol', 10);
             $table->string('texto', 1000);
             $table->dateTime('leido_en')->nullable();

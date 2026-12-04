@@ -64,7 +64,7 @@ final class EliminarDocumento
                 'accion' => AccionBitacora::Eliminado,
                 'antes' => null,
                 'despues' => ['motivo' => $motivo, 'archivo_retirado' => true],
-                'zona_horaria' => DB::table('sec_user_preferencia')->where('usuario_id', $actorUsuarioId)->value('zona_horaria'),
+                'zona_horaria' => DB::table('sec_usuario_preferencias')->where('usuario_id', $actorUsuarioId)->value('zona_horaria'),
             ]);
 
             return $archivo;

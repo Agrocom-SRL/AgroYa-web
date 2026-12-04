@@ -51,7 +51,7 @@ final class ListarRolesConPermisos
         $roles = $pagina->getCollection();
         $idsRol = $roles->pluck('id')->map(static fn (int|string $id): int => (int) $id)->all();
 
-        $idsPantalla = DB::table('sec_menu')
+        $idsPantalla = DB::table('sec_menus')
             ->whereNull('deleted_at')
             ->whereNotNull('permiso_id')
             ->pluck('permiso_id')
@@ -59,8 +59,8 @@ final class ListarRolesConPermisos
             ->unique()
             ->all();
 
-        $porRol = DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+        $porRol = DB::table('sec_rol_permisos as rp')
+            ->join('sec_permisos as p', 'p.id', '=', 'rp.permiso_id')
             ->whereIn('rp.rol_id', $idsRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
@@ -72,8 +72,8 @@ final class ListarRolesConPermisos
         // `count(*) as total` con alias explícito, no `pluck(DB::raw('count(*)'))`:
         // `pluck` lee la propiedad por nombre y la columna volvería llamándose
         // literalmente `count(*)`, que no es un identificador válido.
-        $usuariosPorRol = DB::table('sec_user_role as ur')
-            ->join('sec_user as u', 'u.id', '=', 'ur.usuario_id')
+        $usuariosPorRol = DB::table('sec_usuario_roles as ur')
+            ->join('sec_usuarios as u', 'u.id', '=', 'ur.usuario_id')
             ->whereIn('ur.rol_id', $idsRol)
             ->whereNull('ur.deleted_at')
             ->whereNull('u.deleted_at')
@@ -104,15 +104,15 @@ final class ListarRolesConPermisos
      */
     public function totales(): array
     {
-        $pantallas = DB::table('sec_menu as m')
-            ->join('sec_permission as p', 'p.id', '=', 'm.permiso_id')
+        $pantallas = DB::table('sec_menus as m')
+            ->join('sec_permisos as p', 'p.id', '=', 'm.permiso_id')
             ->whereNull('m.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
             ->distinct()
             ->count('p.id');
 
-        $total = DB::table('sec_permission')
+        $total = DB::table('sec_permisos')
             ->whereNull('deleted_at')
             ->where('state', true)
             ->where('ambito', 'panel')

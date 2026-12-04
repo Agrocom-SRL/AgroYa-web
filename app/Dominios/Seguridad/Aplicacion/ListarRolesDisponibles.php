@@ -10,8 +10,8 @@ use Illuminate\Support\Collection;
 /**
  * Roles vivos y activos en catálogo de un usuario, listos para ofrecer como
  * opciones de rol activo (ADR 0004, extensión 27/8/2026): vivos en
- * `sec_user_role` (`deleted_at IS NULL`) y no desactivados en el catálogo
- * (`sec_role.state = true`) — la misma noción que
+ * `sec_usuario_roles` (`deleted_at IS NULL`) y no desactivados en el catálogo
+ * (`sec_roles.state = true`) — la misma noción que
  * {@see SecUser::idsDeRolesActivos()}, pero devolviendo los roles completos
  * (`id`, `name`, `description`) en vez de solo los IDs, que es lo que
  * necesita cualquier pantalla que arme un selector.

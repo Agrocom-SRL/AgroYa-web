@@ -17,12 +17,12 @@ uses(TestCase::class);
 
 function perfilFotoMundo(): void
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table']);
-    DB::table('sec_user')->delete();
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table']);
+    DB::table('sec_usuarios')->delete();
     Storage::fake('local');
 
     foreach ([21 => 'ana', 22 => 'beto'] as $id => $username) {
-        DB::table('sec_user')->insert(['id' => $id, 'name' => ucfirst($username), 'username' => $username, 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_usuarios')->insert(['id' => $id, 'name' => ucfirst($username), 'username' => $username, 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 }
 
@@ -31,12 +31,12 @@ test('subir la foto la guarda en el disco privado y devuelve una URL firmada de 
     $fotos = app(GestionarFotoDePerfil::class);
 
     $url = $fotos->subir(21, UploadedFile::fake()->image('yo.jpg')->size(80));
-    $ref = DB::table('sec_user')->where('id', 21)->value('foto_perfil_ref');
+    $ref = DB::table('sec_usuarios')->where('id', 21)->value('foto_perfil_ref');
 
     expect($url)->toStartWith('/api/personas/21/foto?')->toContain('expires=')->toContain('signature=')
         ->and($ref)->toStartWith('perfiles/21/')
         ->and($fotos->ruta(21))->not->toBeNull()
-        ->and(DB::table('sec_user')->where('id', 22)->value('foto_perfil_ref'))->toBeNull()
+        ->and(DB::table('sec_usuarios')->where('id', 22)->value('foto_perfil_ref'))->toBeNull()
         ->and($fotos->ruta(22))->toBeNull();
     Storage::disk('local')->assertExists($ref);
 });
@@ -46,9 +46,9 @@ test('reemplazar la foto borra el archivo anterior y quitarla deja la cuenta sin
     $fotos = app(GestionarFotoDePerfil::class);
 
     $fotos->subir(21, UploadedFile::fake()->image('uno.jpg')->size(60));
-    $primera = DB::table('sec_user')->where('id', 21)->value('foto_perfil_ref');
+    $primera = DB::table('sec_usuarios')->where('id', 21)->value('foto_perfil_ref');
     $fotos->subir(21, UploadedFile::fake()->image('dos.jpg')->size(60));
-    $segunda = DB::table('sec_user')->where('id', 21)->value('foto_perfil_ref');
+    $segunda = DB::table('sec_usuarios')->where('id', 21)->value('foto_perfil_ref');
 
     Storage::disk('local')->assertMissing($primera);
     Storage::disk('local')->assertExists($segunda);
@@ -57,7 +57,7 @@ test('reemplazar la foto borra el archivo anterior y quitarla deja la cuenta sin
     $fotos->quitar(21);
 
     Storage::disk('local')->assertMissing($segunda);
-    expect(DB::table('sec_user')->where('id', 21)->value('foto_perfil_ref'))->toBeNull()
+    expect(DB::table('sec_usuarios')->where('id', 21)->value('foto_perfil_ref'))->toBeNull()
         ->and(app(FotosDePerfil::class)->urlDe(21))->toBeNull();
 });
 
