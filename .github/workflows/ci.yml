@@ -47,7 +47,7 @@ jobs:
     outputs:
       exists: ${{ steps.check.outputs.exists }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: check
@@ -70,7 +70,7 @@ jobs:
       pruebas: ${{ steps.decidir.outputs.pruebas }}
       assets: ${{ steps.decidir.outputs.assets }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Historia completa: el selector compara contra la base del PR.
           fetch-depth: 0
@@ -146,7 +146,7 @@ jobs:
     if: needs.detect-laravel.outputs.exists == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -233,7 +233,7 @@ jobs:
       DB_USERNAME: agrocom
       DB_PASSWORD: agrocom
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
@@ -282,7 +282,7 @@ jobs:
       # lo avisa. Se ajusta con la variable de repo CI_PRESUPUESTO_AFECTADAS_SEG.
       CI_PRESUPUESTO_SEG: ${{ vars.CI_PRESUPUESTO_AFECTADAS_SEG || '600' }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -314,7 +314,7 @@ jobs:
       # Presupuesto de tiempo (s) por fragmento; variable de repo CI_PRESUPUESTO_COMPLETO_SEG.
       CI_PRESUPUESTO_SEG: ${{ vars.CI_PRESUPUESTO_COMPLETO_SEG || '900' }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
