@@ -186,6 +186,17 @@ sudo -u agroya-despliegue -H env AGROYA_IMAGEN="$(cat /home/agroya-despliegue/ag
   docker compose -p agroya-web -f docker-compose.prod.yml run --rm app php artisan db:seed --force
 ```
 
+`db:seed` siembra el catálogo (roles, permisos, menú) pero ninguna cuenta: `DatabaseSeeder` solo carga la cuenta de arranque (`AdminPlataformaSeeder`, usuario `miguelo`) en `local`/`staging`, nunca en producción. La primera cuenta de administrador del panel se crea una sola vez con `agroya:crear-admin`, mismo patrón que arriba pero con `-it` (sin `-T`) porque el comando pide la contraseña de forma interactiva y oculta, dos veces — nunca por opción ni argumento:
+
+```bash
+cd /home/agroya-despliegue/agroya-despliegues/trabajo
+sudo -u agroya-despliegue -H env AGROYA_IMAGEN="$(cat /home/agroya-despliegue/agroya-despliegues/actual)" \
+  docker compose -p agroya-web -f docker-compose.prod.yml run --rm -it app php artisan agroya:crear-admin \
+    --usuario=admin --nombre="Nombre Apellido" --correo=admin@agrocom.bo
+```
+
+Si ya existe una cuenta de administrador activa, el comando se niega (no es una puerta trasera para crear otra sin pasar por el panel); `--otro` lo permite explícitamente.
+
 ### Token opcional
 
 El repositorio y el paquete son públicos: el script no necesita credenciales. Solo si el paquete de GHCR quedara privado, o si la API limitara las consultas sin token (60 por hora por IP; el timer hace 12 como máximo), se crea un token de **solo lectura** (*fine-grained* con Contents: read sobre este repositorio; para un paquete privado, uno clásico con solo `read:packages`), se guarda en `/home/agroya-despliegue/.config/agroya/gh-token` (dueño `agroya-despliegue`, permisos `600`) y se descomenta `GH_TOKEN_ARCHIVO` en `/etc/agroya/desplegar.conf`. Las credenciales de GHCR van a un `DOCKER_CONFIG` temporal que se borra al terminar.
