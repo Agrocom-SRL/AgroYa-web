@@ -80,8 +80,6 @@
                     <a href="{{ route('sitio.soporte') }}">{{ __('sitio.comun.nav.soporte') }}</a>
                 </nav>
             @endif
-
-            <a class="s-boton s-boton--primario s-cabecera__cta" href="{{ $inicio }}#descarga">{{ __('sitio.comun.nav.descargar') }}</a>
         </div>
     </header>
 
@@ -101,6 +99,9 @@
                         >
                     </a>
                     <p class="s-pie__descripcion">{{ __('sitio.comun.pie.descripcion', ['titular' => $titular]) }}</p>
+                    <p class="s-pie__empresa" style="margin-top: 1rem; font-size: 0.875rem;">
+                        <img src="{{ asset('img/marca/agrocom-logo.png') }}" alt="Agrocom" width="80" height="57" style="display: block; max-width: 120px; margin-top: 0.5rem;">
+                    </p>
                 </div>
 
                 <nav aria-label="{{ __('sitio.comun.menu_aria_label') }}">

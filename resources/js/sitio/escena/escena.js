@@ -76,15 +76,35 @@ function leerColores() {
 
 function texturaSuelo(colores, movil) {
     const lienzo = document.createElement('canvas');
-    lienzo.width = 64;
-    lienzo.height = 64;
+    lienzo.width = 128;
+    lienzo.height = 128;
     const ctx = lienzo.getContext('2d');
-    ctx.fillStyle = `#${colores.suelo.getHexString(THREE.SRGBColorSpace)}`;
-    ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = `#${colores.surco.getHexString(THREE.SRGBColorSpace)}`;
-    for (let y = 0; y < 64; y += 16) {
-        ctx.fillRect(0, y, 64, 6);
+    const imgData = ctx.createImageData(128, 128);
+    const data = imgData.data;
+
+    // Generar textura con ruido procedural usando píxeles directamente
+    const baseColor = colores.suelo;
+    const surcoColor = colores.surco;
+
+    // Relleno base y ruido
+    for (let y = 0; y < 128; y++) {
+        for (let x = 0; x < 128; x++) {
+            const idx = (y * 128 + x) * 4;
+
+            // Color base
+            const isSurco = y % 20 < 2;
+            const color = isSurco ? surcoColor : baseColor;
+            const oscuridad = isSurco ? 0.8 : (0.75 + Math.random() * 0.2);
+
+            data[idx] = Math.round(color.r * 255 * oscuridad);     // R
+            data[idx + 1] = Math.round(color.g * 255 * oscuridad); // G
+            data[idx + 2] = Math.round(color.b * 255 * oscuridad); // B
+            data[idx + 3] = 255;                                     // A
+        }
     }
+
+    ctx.putImageData(imgData, 0, 0);
+
     const textura = new THREE.CanvasTexture(lienzo);
     textura.colorSpace = THREE.SRGBColorSpace;
     textura.wrapS = THREE.RepeatWrapping;
@@ -170,24 +190,29 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     const escena = new THREE.Scene();
-    escena.fog = new THREE.Fog(colores.horizonte.clone().lerp(colores.cieloMedio, 0.35), 40, 230);
+    // Niebla más suave y atmosférica: comienza más lejos pero es más densa en el horizonte
+    const colorNiebla = colores.horizonte.clone().lerp(colores.cieloMedio, 0.4);
+    escena.fog = new THREE.Fog(colorNiebla, 50, 250);
 
     const camara = new THREE.PerspectiveCamera(45, 1, 0.1, 900);
 
     // Luz de amanecer: sol bajo detrás del dron para que el rocío brille a contraluz.
     const direccionSol = new THREE.Vector3(70, 16, -80).normalize();
-    escena.add(new THREE.HemisphereLight(colores.luzCielo, colores.luzSuelo, 1.25));
-    const sol = new THREE.DirectionalLight(colores.sol, 2.8);
-    sol.position.copy(direccionSol).multiplyScalar(60);
+    escena.add(new THREE.HemisphereLight(colores.luzCielo, colores.luzSuelo, 1.3));
+
+    // Luz solar: más cálida en amanecer, con sombras suaves
+    const sol = new THREE.DirectionalLight(colores.sol, 2.6);
+    sol.position.copy(direccionSol).multiplyScalar(70);
     sol.castShadow = sombras;
     if (sombras) {
-        sol.shadow.mapSize.set(1024, 1024);
-        sol.shadow.camera.left = -8;
-        sol.shadow.camera.right = 8;
-        sol.shadow.camera.top = 8;
-        sol.shadow.camera.bottom = -8;
-        sol.shadow.camera.far = 140;
-        sol.shadow.bias = -0.0008;
+        sol.shadow.mapSize.set(2048, 2048);  // Mejor resolución para sombras más suaves
+        sol.shadow.camera.left = -10;
+        sol.shadow.camera.right = 10;
+        sol.shadow.camera.top = 10;
+        sol.shadow.camera.bottom = -10;
+        sol.shadow.camera.far = 160;
+        sol.shadow.bias = -0.0012;  // Más suave
+        sol.shadow.radius = 1.2;  // Sombras más suaves
     }
     escena.add(sol, sol.target);
 
@@ -211,7 +236,7 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     const geoMata = new THREE.IcosahedronGeometry(0.4, movil ? 0 : 1);
     geoMata.scale(1, 0.8, 1);
     geoMata.translate(0, 0.3, 0);
-    const matas = new THREE.InstancedMesh(geoMata, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), columnas * filas);
+    const matas = new THREE.InstancedMesh(geoMata, new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }), columnas * filas);
     matas.receiveShadow = sombras;
     const base = new Float32Array(columnas * filas * 3);
     const tratadas = new Uint8Array(columnas * filas);
@@ -370,7 +395,11 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     let hayTratadas = false;
 
     function trayectoria(t, destino) {
-        return destino.set(17 * Math.sin(t * 0.16), 3.3 + Math.sin(t * 1.3) * 0.08, 10.5 * Math.sin(t * 0.07 + 0.6));
+        // Movimiento más suave y leve del dron: oscilación suave (easing aplicado a la trayectoria)
+        const x = Math.sin(t * 0.12) * 15;  // Movimiento lateral más suave (antes era 0.16)
+        const y = 3.3 + Math.sin(t * 0.9) * 0.06;  // Altura con oscilación muy leve
+        const z = Math.sin(t * 0.05 + 0.6) * 9 + Math.cos(t * 0.08) * 2;  // Movimiento adelante/atrás más suave
+        return destino.set(x, y, z);
     }
 
     function toma(indice, destinoPos, destinoMira) {

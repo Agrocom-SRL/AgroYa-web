@@ -154,7 +154,7 @@ return [
         ],
 
         'descarga' => [
-            'titulo' => 'Descarga la app de tu rol',
+            'titulo' => 'Descarga nuestra aplicación',
             'texto' => 'Disponible para Android e iOS. Necesitas ser mayor de 18 años.',
             'cliente' => 'Para quien necesita fumigar su campo.',
             'operador' => 'Para quien fumiga con su dron.',
