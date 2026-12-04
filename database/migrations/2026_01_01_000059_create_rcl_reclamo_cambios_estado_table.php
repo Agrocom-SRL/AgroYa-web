@@ -5,13 +5,13 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `rcl_historial` — módulo RCL. Estado vigente de la tabla (ADR 0024).
+ * `rcl_reclamo_cambios_estado` — módulo RCL. Estado vigente de la tabla (ADR 0024).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('rcl_historial', function (Blueprint $table) {
+        Schema::create('rcl_reclamo_cambios_estado', function (Blueprint $table) {
             $table->id();
             $table->foreignId('reclamo_id')->constrained('rcl_reclamos')->restrictOnDelete();
             $table->string('estado_anterior', 12)->nullable();
@@ -23,12 +23,12 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['reclamo_id', 'id'], 'rcl_historial_reclamo_id_id_index');
+            $table->index(['reclamo_id', 'id'], 'rcl_reclamo_cambios_estado_reclamo_id_id_index');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('rcl_historial');
+        Schema::dropIfExists('rcl_reclamo_cambios_estado');
     }
 };

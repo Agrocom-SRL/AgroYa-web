@@ -678,7 +678,7 @@ return [
             'prv_cambios_estado' => 'Historial de estados del proveedor',
             'prv_operadores' => 'Operadores',
             'prv_proveedores' => 'Proveedores',
-            'rcl_historial' => 'Historial de reclamos',
+            'rcl_reclamo_cambios_estado' => 'Historial de reclamos',
             'rcl_mensajes' => 'Mensajes de reclamo',
             'rcl_reclamos' => 'Reclamos',
             'rcl_resoluciones' => 'Resoluciones de reclamo',
