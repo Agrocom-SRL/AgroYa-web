@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('trabajo_id')->constrained('ope_trabajos')->restrictOnDelete();
             $table->decimal('horas_vuelo_dron', 6, 2);
             $table->foreignId('foto_control_id')->constrained('ope_evidencias')->restrictOnDelete();
-            $table->foreignId('foto_ciclo_bateria_balanceo_id')->constrained('ope_evidencias', 'id', 'ope_evidencias_equipo_foto_ciclo_bateria_balanceo_foreign')->restrictOnDelete();
+            $table->foreignId('foto_ciclo_bateria_balanceo_id')->constrained('ope_evidencias', 'id', DB::getTablePrefix().'ope_evidencias_equipo_foto_ciclo_bateria_foreign')->restrictOnDelete();
             $table->foreignId('foto_dron_limpio_id')->constrained('ope_evidencias')->restrictOnDelete();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();

@@ -25,7 +25,7 @@ return new class extends Migration
             $table->dateTime('aprobado_en')->nullable();
             $table->string('disponibilidad', 12)->default('disponible');
             $table->dateTime('disponibilidad_cambiada_en')->nullable();
-            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_usuarios', 'id', 'prv_operadores_disponibilidad_cambiada_por_foreign')->restrictOnDelete();
+            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();

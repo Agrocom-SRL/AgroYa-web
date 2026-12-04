@@ -33,8 +33,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->foreign('departamento_codigo', 'sol_terrenos_departamento_codigo_foreign')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
-            $table->foreign(['departamento_codigo', 'provincia_codigo'], 'sol_terrenos_departamento_provincia_foreign')->references(['departamento_codigo', 'codigo'])->on('sol_provincias')->onDelete('restrict');
+            $table->foreign('departamento_codigo')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
+            $table->foreign(['departamento_codigo', 'provincia_codigo'], DB::getTablePrefix().'sol_terrenos_departamento_provincia_foreign')->references(['departamento_codigo', 'codigo'])->on('sol_provincias')->onDelete('restrict');
             $table->unique(['uuid_cliente'], 'sol_terrenos_uuid_cliente_unique');
             $table->index(['cliente_id'], 'sol_terrenos_cliente_id_index');
         });

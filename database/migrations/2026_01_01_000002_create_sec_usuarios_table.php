@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('username', 50);
             $table->string('password');
             $table->string('type', 10)->default('interno');
-            $table->foreignId('persona_id')->nullable()->constrained('sec_personas', 'id', 'sec_usuarios_persona_id_foreign')->restrictOnDelete();
+            $table->foreignId('persona_id')->nullable()->constrained('sec_personas')->restrictOnDelete();
             $table->boolean('state')->default(true);
             $table->string('email', 150)->nullable();
             $table->string('remember_token', 100)->nullable();
