@@ -8,7 +8,7 @@
 # Corre donde está la clave privada (nunca en el contenedor 119, que solo tiene la
 # pública). No toca la base de producción.
 #
-#   probar-restauracion --identidad ~/.config/agrocom/respaldo.key            # último del remoto
+#   probar-restauracion --identidad ~/.config/agroya/respaldo.key            # último del remoto
 #   probar-restauracion --identidad clave.key --respaldo agrocom-...sql.gz.age
 #
 # Escribe una línea en $RESTAURACIONES_LOG (por defecto ~/agrocom-restauraciones.log):
@@ -16,7 +16,7 @@
 set -euo pipefail
 umask 077
 
-CONFIG="${RESPALDO_CONFIG:-/etc/agrocom/respaldo.conf}"
+CONFIG="${RESPALDO_CONFIG:-/etc/agroya/respaldo.conf}"
 if [ -r "$CONFIG" ]; then
     # shellcheck disable=SC1090
     . "$CONFIG"
@@ -44,7 +44,7 @@ done
 [ -r "$identidad" ] || fallar "indica la clave privada de age con --identidad"
 
 trabajo=$(mktemp -d)
-contenedor="agrocom-prueba-restauracion-$$"
+contenedor="agroya-prueba-restauracion-$$"
 inicio=$(date +%s)
 resultado=FALLA
 tablas=0

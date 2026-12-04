@@ -1,6 +1,6 @@
 # Ejemplos reales del contrato de API
 
-Cada archivo `*.json` de esta carpeta es un intercambio real (petición y respuesta) capturado contra la API con `bin/generar-ejemplos`. Las apps móviles (`cliente` y `operador` de `agrocom-field`) los usan como fixtures de sus pruebas de contrato: es lo que el servidor devuelve, no una maqueta.
+Cada archivo `*.json` de esta carpeta es un intercambio real (petición y respuesta) capturado contra la API con `bin/generar-ejemplos`. Las apps móviles (`cliente` y `operador` de `agroya`) los usan como fixtures de sus pruebas de contrato: es lo que el servidor devuelve, no una maqueta.
 
 Los archivos son generados: no se editan a mano. Se regeneran con `bin/generar-ejemplos` cada vez que cambia un endpoint, y el cambio entra en el mismo PR que el contrato (`docs/api/openapi.yaml`).
 

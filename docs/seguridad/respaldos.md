@@ -12,14 +12,14 @@ Además del respaldo previo a cada despliegue ([`despliegue.md`](despliegue.md))
 | Pieza | Archivo |
 |---|---|
 | Script de respaldo | `deploy/servidor/respaldar-base` |
-| Servicio y temporizador (cada 6 h, 00/06/12/18 UTC) | `deploy/servidor/agrocom-respaldo.service`, `.timer` |
-| Configuración, sin secretos | `deploy/servidor/respaldo.conf.ejemplo` → `/etc/agrocom/respaldo.conf` |
-| Claves públicas de cifrado | `deploy/servidor/destinatarios.age` → `/etc/agrocom/destinatarios.age` |
-| Prueba de restauración | `deploy/servidor/probar-restauracion`, `agrocom-prueba-restauracion.service`, `.timer` |
+| Servicio y temporizador (cada 6 h, 00/06/12/18 UTC) | `deploy/servidor/agroya-respaldo.service`, `.timer` |
+| Configuración, sin secretos | `deploy/servidor/respaldo.conf.ejemplo` → `/etc/agroya/respaldo.conf` |
+| Claves públicas de cifrado | `deploy/servidor/destinatarios.age` → `/etc/agroya/destinatarios.age` |
+| Prueba de restauración | `deploy/servidor/probar-restauracion`, `agroya-prueba-restauracion.service`, `.timer` |
 
 Cada corrida:
 
-1. Lee `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` de `~/agrocom-api.env` sin ejecutarlo.
+1. Lee `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` de `~/agroya-web.env` sin ejecutarlo.
 2. Corre `mariadb-dump --single-transaction --routines --triggers --no-tablespaces` con el usuario de la app, desde la imagen oficial `mariadb:10.11.13` fijada por digest (la misma de `docker-compose.prod.yml`). La clave viaja en `MYSQL_PWD` por el entorno del proceso, nunca en la línea de comandos ni en el log.
 3. Comprime con `gzip` y cifra con `age` para las claves públicas de `destinatarios.age`. El volcado en claro no toca el disco. La clave privada no está en el servidor: quien se lleve un respaldo no puede leerlo.
 4. Comprueba que el volcado terminó (`-- Dump completed`); si no, descarta el archivo y sale con error.
@@ -30,7 +30,7 @@ Códigos de salida: `0` bien; `3` respaldo local bien pero sin copia externa (de
 
 ## Instalación (una vez, en el contenedor 119)
 
-Requisitos: Docker (ya instalado para el despliegue), `age` y `rclone` (`apt install age rclone`). `USUARIO` es el usuario del despliegue, `agrocom-despliegue` ([`despliegue.md`](despliegue.md#3-usuario-dedicado-env-y-carpetas)), dueño de `~/agrocom-api.env` y miembro del grupo `docker`.
+Requisitos: Docker (ya instalado para el despliegue), `age` y `rclone` (`apt install age rclone`). `USUARIO` es el usuario del despliegue, `agroya-despliegue` ([`despliegue.md`](despliegue.md#3-usuario-dedicado-env-y-carpetas)), dueño de `~/agroya-web.env` y miembro del grupo `docker`.
 
 1. **Par de claves, en la máquina del dueño (no en el servidor):**
 
@@ -42,27 +42,27 @@ Requisitos: Docker (ya instalado para el despliegue), `age` y `rclone` (`apt ins
 
 2. **Destino externo**: elige un almacenamiento fuera del Proxmox (otro servidor por SFTP, un bucket S3 o compatible, Backblaze B2…) y configúralo como remoto de rclone **con el usuario del servicio**: `sudo -u USUARIO -H rclone config`. El destino no debe conservar versiones de archivos borrados más de 30 días (sin versionado, o con una regla de ciclo de vida).
 
-3. **Archivos**, desde un checkout del tag desplegado, o desde los archivos de su release verificados con `cosign verify-blob` y `sha256sum --check` como en el paso 5 de [`despliegue.md`](despliegue.md#5-descargar-y-verificar-los-archivos-del-servidor) (agregando `respaldar-base`, `probar-restauracion`, `destinatarios.age`, `respaldo.conf.ejemplo`, `agrocom-respaldo.service` y `agrocom-respaldo.timer` a la descarga y quitando el prefijo `deploy/servidor/` de los comandos):
+3. **Archivos**, desde un checkout del tag desplegado, o desde los archivos de su release verificados con `cosign verify-blob` y `sha256sum --check` como en el paso 5 de [`despliegue.md`](despliegue.md#5-descargar-y-verificar-los-archivos-del-servidor) (agregando `respaldar-base`, `probar-restauracion`, `destinatarios.age`, `respaldo.conf.ejemplo`, `agroya-respaldo.service` y `agroya-respaldo.timer` a la descarga y quitando el prefijo `deploy/servidor/` de los comandos):
 
    ```bash
-   sudo install -d -m 755 /opt/agrocom/respaldo /etc/agrocom
-   sudo install -m 755 deploy/servidor/respaldar-base deploy/servidor/probar-restauracion /opt/agrocom/respaldo/
-   sudo install -m 644 deploy/servidor/destinatarios.age /etc/agrocom/destinatarios.age
-   sed "s/@USUARIO@/USUARIO/" deploy/servidor/respaldo.conf.ejemplo | sudo tee /etc/agrocom/respaldo.conf >/dev/null
-   sudoedit /etc/agrocom/respaldo.conf          # RESPALDO_DESTINO=<remoto>:<ruta>
+   sudo install -d -m 755 /opt/agroya/respaldo /etc/agroya
+   sudo install -m 755 deploy/servidor/respaldar-base deploy/servidor/probar-restauracion /opt/agroya/respaldo/
+   sudo install -m 644 deploy/servidor/destinatarios.age /etc/agroya/destinatarios.age
+   sed "s/@USUARIO@/USUARIO/" deploy/servidor/respaldo.conf.ejemplo | sudo tee /etc/agroya/respaldo.conf >/dev/null
+   sudoedit /etc/agroya/respaldo.conf          # RESPALDO_DESTINO=<remoto>:<ruta>
    sudo install -d -m 700 -o USUARIO /var/backups/agrocom
-   sed "s/@USUARIO@/USUARIO/" deploy/servidor/agrocom-respaldo.service | sudo tee /etc/systemd/system/agrocom-respaldo.service >/dev/null
-   sudo install -m 644 deploy/servidor/agrocom-respaldo.timer /etc/systemd/system/
+   sed "s/@USUARIO@/USUARIO/" deploy/servidor/agroya-respaldo.service | sudo tee /etc/systemd/system/agroya-respaldo.service >/dev/null
+   sudo install -m 644 deploy/servidor/agroya-respaldo.timer /etc/systemd/system/
    sudo systemctl daemon-reload
-   sudo systemctl enable --now agrocom-respaldo.timer
+   sudo systemctl enable --now agroya-respaldo.timer
    ```
 
 4. **Primera corrida y comprobación:**
 
    ```bash
-   sudo systemctl start agrocom-respaldo.service
-   systemctl status agrocom-respaldo.service      # «respaldar-base: agrocom-...age (...) en N s» y «copiado a ...»
-   systemctl list-timers agrocom-respaldo.timer
+   sudo systemctl start agroya-respaldo.service
+   systemctl status agroya-respaldo.service      # «respaldar-base: agrocom-...age (...) en N s» y «copiado a ...»
+   systemctl list-timers agroya-respaldo.timer
    ```
 
 Cuando cambien los scripts o las claves públicas en el repo, se repite el paso 3 con los archivos nuevos.
@@ -75,7 +75,7 @@ Corre donde está la clave privada (la máquina del dueño u otro equipo con Doc
 ./deploy/servidor/probar-restauracion --identidad ~/ruta/respaldo.key
 ```
 
-Trae el respaldo más reciente del destino externo, levanta una MariaDB 10.11.13 descartable con la configuración de producción, descifra y carga el volcado en un solo flujo, cuenta tablas y migraciones y anota en `~/agrocom-restauraciones.log` la fecha, el archivo, los segundos y `OK`, `EXCEDE_RTO` o `FALLA`. El tiempo medido incluye la descarga: es la parte del RTO que depende de los datos. Para automatizarla en ese equipo se instalan `agrocom-prueba-restauracion.service` y `.timer` (primer lunes de cada mes) reemplazando `@USUARIO@` y `@IDENTIDAD@`.
+Trae el respaldo más reciente del destino externo, levanta una MariaDB 10.11.13 descartable con la configuración de producción, descifra y carga el volcado en un solo flujo, cuenta tablas y migraciones y anota en `~/agrocom-restauraciones.log` la fecha, el archivo, los segundos y `OK`, `EXCEDE_RTO` o `FALLA`. El tiempo medido incluye la descarga: es la parte del RTO que depende de los datos. Para automatizarla en ese equipo se instalan `agroya-prueba-restauracion.service` y `.timer` (primer lunes de cada mes) reemplazando `@USUARIO@` y `@IDENTIDAD@`.
 
 Un resultado `EXCEDE_RTO` o `FALLA` se trata como incidente: el RTO declarado deja de ser cierto hasta corregirlo.
 

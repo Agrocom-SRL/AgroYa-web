@@ -1,9 +1,9 @@
 ---
 name: flujo-git-pr
-description: Cómo se integra el trabajo en agrocom-api — ramas GitFlow simplificado, convención de mensajes de commit en español, PR contra develop y el auto-merge que mergea solo cuando CI está en verde. Usar antes de crear una rama, commitear o abrir un PR.
+description: Cómo se integra el trabajo en agroya-web — ramas GitFlow simplificado, convención de mensajes de commit en español, PR contra develop y el auto-merge que mergea solo cuando CI está en verde. Usar antes de crear una rama, commitear o abrir un PR.
 ---
 
-# Flujo de integración — agrocom-api
+# Flujo de integración — agroya-web
 
 GitFlow simplificado (ADR 0006). La versión operativa está en `CONTRIBUTING.md`;
 esto es lo que hay que tener presente al trabajar.

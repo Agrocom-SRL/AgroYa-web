@@ -63,7 +63,7 @@ bin/ciclo-servicio --estado
 bin/ciclo-servicio --desinstalar
 ```
 
-Es un proceso separado del de `agrocom-field` (`com.agrocom.ciclo-field`): cada uno con su árbol, su PID y su `runs/`. Respeta `runs/DETENER`.
+Es un proceso separado del de `agroya` (`com.agrocom.ciclo-field`): cada uno con su árbol, su PID y su `runs/`. Respeta `runs/DETENER`.
 
 ## Hooks de turno noche
 

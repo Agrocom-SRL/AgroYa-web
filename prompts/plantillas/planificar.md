@@ -67,7 +67,7 @@ Una tarea entra en el ciclo automático solo si cumple estas tres condiciones:
 
 - **Su criterio de aceptación es un comando con exit code.** Si el criterio es
   "se ve bien" o "el usuario decide", no califica.
-- **Es de este repo** (`agrocom-api`). Lo de `agrocom-field` es otro repo y
+- **Es de este repo** (`agroya-web`). Lo de `agroya` es otro repo y
   este ciclo no lo toca.
 - **No depende de una decisión que no está tomada.** Si depende, la tarea es
   escribir la pregunta, no adivinar la respuesta.
@@ -76,7 +76,7 @@ Una tarea entra en el ciclo automático solo si cumple estas tres condiciones:
 
 Varias HU y TE del plan no son automatizables desde acá, y son parte del camino
 normal: TE-02 es un spike de hardware con el RC en mano; TE-04 vive en
-`agrocom-field`; HU-05 necesita la app para demostrarse; la reunión de cierre de
+`agroya`; HU-05 necesita la app para demostrarse; la reunión de cierre de
 la especificación es de negocio. Toparse con una de ellas **no es motivo para
 parar**.
 

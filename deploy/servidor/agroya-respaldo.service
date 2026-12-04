@@ -1,16 +1,16 @@
-# Respaldo cifrado de la base de agrocom-api (ADR 0056, brecha 5).
+# Respaldo cifrado de la base de agroya-web (ADR 0056, brecha 5).
 # Instalación: docs/seguridad/respaldos.md. @USUARIO@ es el usuario del despliegue del
-# contenedor 119 (dueño de ~/agrocom-api.env y con acceso a Docker).
+# contenedor 119 (dueño de ~/agroya-web.env y con acceso a Docker).
 [Unit]
-Description=Respaldo cifrado de la base de agrocom-api
+Description=Respaldo cifrado de la base de agroya-web
 Wants=network-online.target
 After=network-online.target docker.service
 
 [Service]
 Type=oneshot
 User=@USUARIO@
-Environment=RESPALDO_CONFIG=/etc/agrocom/respaldo.conf
-ExecStart=/opt/agrocom/respaldo/respaldar-base
+Environment=RESPALDO_CONFIG=/etc/agroya/respaldo.conf
+ExecStart=/opt/agroya/respaldo/respaldar-base
 Nice=10
 IOSchedulingClass=idle
 NoNewPrivileges=true

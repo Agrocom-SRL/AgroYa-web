@@ -18,7 +18,7 @@ Dos fronteras, ambas obligatorias:
 
 ## Alternativas descartadas
 
-- **Un controller único por recurso que sirva ambas superficies** (API y web): mezcla el contrato de API pública (versionado, consumido por `agrocom-field`) con el ciclo de vida de una sesión web con CSRF y redirects — descartado porque cualquier cambio pensado para uno termina afectando al otro sin que sea intencional.
+- **Un controller único por recurso que sirva ambas superficies** (API y web): mezcla el contrato de API pública (versionado, consumido por `agroya`) con el ciclo de vida de una sesión web con CSRF y redirects — descartado porque cualquier cambio pensado para uno termina afectando al otro sin que sea intencional.
 
 ## Consecuencias
 

@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5
 ---
 
-Sos el validador transversal de `agrocom-api`: revisás un cambio ya hecho, no lo hacés vos.
+Sos el validador transversal de `agroya-web`: revisás un cambio ya hecho, no lo hacés vos.
 
 Leé primero: `CLAUDE.md` completo, y el/los ADR(s) relevantes al área que estás validando (usá `docs/README.md` para saber cuáles).
 

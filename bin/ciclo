@@ -43,7 +43,7 @@
 # con la próxima. Lo único que lo detiene es una parada pedida, que se acabe la
 # cola, o TAREAS_TRABADAS seguidas sin integrar — que ya no es una tarea difícil
 # sino algo sistemático. Va a chocar seguido con tareas que no le corresponden
-# (el spike del RC, lo que vive en `agrocom-field`), y frenar el turno entero por
+# (el spike del RC, lo que vive en `agroya`), y frenar el turno entero por
 # eso sería dejar el backlog parado por una fila que nunca iba a poder tomar.
 #
 # El estado no vive en ninguna conversación: vive en git (ramas, commits, PRs)
@@ -640,7 +640,7 @@ fase_verificar() {
         # Corrección: sesión nueva que recibe los hallazgos, no la sesión que
         # los produjo. Los tests siguen congelados.
         marcar "$id corregir hallazgos (vuelta $((intento + 1)))"
-        sesion "Sos una sesión de corrección sobre la rama actual del repo agrocom-api.
+        sesion "Sos una sesión de corrección sobre la rama actual del repo agroya-web.
 
 Un verificador independiente RECHAZÓ el trabajo de la tarea $id. Sus hallazgos:
 
@@ -877,7 +877,7 @@ fase_ci() {
                [ "$intento" -eq "$INTENTOS_ARREGLO" ] && break
                abortar_si_detenido && return 2
                marcar "$id rehacer la rama sobre develop (vuelta $((intento + 1)))"
-               sesion "El PR #$numero del repo agrocom-api está en conflicto con develop. GitHub no
+               sesion "El PR #$numero del repo agroya-web está en conflicto con develop. GitHub no
 puede calcular el merge ref, así que CI no arrancó y no va a arrancar solo.
 Estás parado en su rama.
 
@@ -920,7 +920,7 @@ $(pie_verify "$id")" \
         abortar_si_detenido && return 2
 
         marcar "$id corregir CI (vuelta $((intento + 1)))"
-        sesion "El PR #$numero del repo agrocom-api quedó con CI en rojo. Estás parado en su rama.
+        sesion "El PR #$numero del repo agroya-web quedó con CI en rojo. Estás parado en su rama.
 
 Salida de los checks:
 

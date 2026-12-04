@@ -1,6 +1,8 @@
 # Reglas de rama, tags y releases (pasos en la web)
 
-Estos ajustes requieren permiso de administrador del repositorio, que la automatización no tiene. El dueño los activa una vez en `https://github.com/agrocom-developer/agrocom-api`.
+Estos ajustes requieren permiso de administrador del repositorio, que la automatización no tiene. El dueño los activa una vez en `https://github.com/Agrocom-SRL/agroya-web`.
+
+El repositorio vive en la organización `Agrocom-SRL`. Tras la transferencia, en la organización se revisa: que Actions esté permitido (Settings > Actions > General de la organización y del repo), que el paquete `ghcr.io/agrocom-srl/agroya-web` quede vinculado al repo y en público (punto 4), y que el repo siga público, porque en el plan Free los rulesets, CODEOWNERS obligatorio y CodeQL dependen de eso. `.github/CODEOWNERS` nombra a la cuenta `@agrocom-developer`: tiene que conservar permiso de escritura en el repo, o se cambia por un equipo de la organización.
 
 ## 1. Ruleset para `develop` y `master`
 
@@ -40,9 +42,9 @@ Si existe el environment `produccion-beta` de la configuración anterior, ya no 
 
 ## 4. Paquete de GHCR y runners
 
-El primer `release.yml` crea el paquete `ghcr.io/agrocom-developer/agrocom-api`. Después, en **Packages** > `agrocom-api` > **Package settings**:
+El primer `release.yml` crea el paquete `ghcr.io/agrocom-srl/agroya-web`. Después, en **Packages** > `agroya-web` > **Package settings**:
 
-- **Manage Actions access**: el repositorio `agrocom-api` con rol **Write** (lo usa `release.yml` para publicar). Si el paquete se creó vinculado al repositorio, ya figura.
+- **Manage Actions access**: el repositorio `agroya-web` con rol **Write** (lo usa `release.yml` para publicar). Si el paquete se creó vinculado al repositorio, ya figura.
 - **Danger Zone** > **Change visibility** > **Public** (recomendado). El servidor descarga la imagen sin credenciales; la integridad no depende de la visibilidad sino de la firma, que el servidor verifica. Si queda privado, el servidor necesita el token de solo lectura de [`despliegue.md`](despliegue.md#token-opcional).
 
 **Settings** > **Actions** > **Runners** tiene que estar vacío: ningún workflow usa runners propios y `verificar-pipeline` falla si alguno lo pide. Retirar el runner del contenedor 119: [`despliegue.md`](despliegue.md#1-retirar-el-runner-de-github).

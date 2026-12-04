@@ -7,7 +7,7 @@ Agrocom opera una plataforma que conecta clientes con proveedores de fumigación
 No abras un issue público ni un pull request con los detalles de una vulnerabilidad.
 
 1. Usa el reporte privado de GitHub: pestaña **Security**, botón **Report a vulnerability** de este repositorio.
-2. Si no puedes usarlo, escribe al dueño del repositorio, `agrocom-developer`, por el contacto que figura en su perfil de GitHub.
+2. Si no puedes usarlo, escribe a la organización dueña del repositorio, `Agrocom-SRL`, por el contacto que figura en su perfil de GitHub.
 
 Incluye en el reporte:
 

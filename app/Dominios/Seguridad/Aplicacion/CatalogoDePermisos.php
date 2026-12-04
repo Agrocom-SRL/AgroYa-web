@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * porque comparten el prefijo `modulo.entidad` con el permiso de la pantalla
  * (`comercial.cliente.ver` es la pantalla; `comercial.cliente.crear`, su
  * acción). Los que no cuelgan de ninguna pantalla del panel —por ejemplo
- * los que se ejercen desde `agrocom-field`— el árbol los devuelve aparte en
+ * los que se ejercen desde `agroya`— el árbol los devuelve aparte en
  * vez de esconderlos.
  *
  * Esa partición es lo que hace administrable la matriz: 91 interruptores

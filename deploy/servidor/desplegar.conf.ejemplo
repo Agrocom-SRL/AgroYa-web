@@ -1,23 +1,24 @@
-# Plantilla de /etc/agrocom/desplegar.conf (ADR 0056; docs/seguridad/despliegue.md).
+# Plantilla de /etc/agroya/desplegar.conf (ADR 0056; docs/seguridad/despliegue.md).
 # No lleva secretos. Todo tiene un valor por defecto en deploy/servidor/desplegar; descomenta
 # solo lo que cambie en este servidor.
 
 # Repositorio público del que se toman los releases firmados, e imagen esperada.
-#REPO=agrocom-developer/agrocom-api
-#IMAGEN_BASE=ghcr.io/agrocom-developer/agrocom-api
+#REPO=Agrocom-SRL/agroya-web
+# La imagen se deriva de REPO en minúsculas (GHCR no admite mayúsculas).
+#IMAGEN_BASE=ghcr.io/agrocom-srl/agroya-web
 
 # .env real de producción (permisos 600, fuera de cualquier git).
-#ENV_ARCHIVO=/home/@USUARIO@/agrocom-api.env
+#ENV_ARCHIVO=/home/@USUARIO@/agroya-web.env
 
 # Registro de despliegues (actual, anterior, actual-tag, fijada, fallido, historial.log,
 # versiones/) y respaldos previos a migrar.
-#DIR_DESPLIEGUES=/home/@USUARIO@/agrocom-despliegues
-#DIR_RESPALDOS=/home/@USUARIO@/agrocom-backups
+#DIR_DESPLIEGUES=/home/@USUARIO@/agroya-despliegues
+#DIR_RESPALDOS=/home/@USUARIO@/agroya-backups
 
 # Token de GitHub de SOLO LECTURA, opcional: solo si el paquete de GHCR es privado
 # (Packages: read) o si la API limita las consultas sin token. Va en su propio archivo,
 # dueño el usuario del servicio, permisos 600. Nunca en este archivo.
-#GH_TOKEN_ARCHIVO=/home/@USUARIO@/.config/agrocom/gh-token
+#GH_TOKEN_ARCHIVO=/home/@USUARIO@/.config/agroya/gh-token
 
 # cosign instalado con versión y SHA-256 fijados (los mismos de release.yml).
 #COSIGN=/usr/local/bin/cosign

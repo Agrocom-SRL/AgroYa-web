@@ -7,8 +7,8 @@
 # .github/workflows/release.yml, y deploy/servidor/desplegar (timer de systemd en el
 # contenedor 119) la descarga por digest después de verificar la firma. Este archivo viaja
 # en el GitHub Release, dentro de SHA256SUMS firmado: el servidor usa esa copia, no un
-# checkout. AGROCOM_IMAGEN es la referencia completa (ghcr.io/...@sha256:...); el último
-# digest desplegado queda en ~/agrocom-despliegues/actual.
+# checkout. AGROYA_IMAGEN es la referencia completa (ghcr.io/...@sha256:...); el último
+# digest desplegado queda en ~/agroya-despliegues/actual.
 #
 # La base NO está en este compose: es la MariaDB 10.11 del contenedor Proxmox dedicado, a la
 # que la app llega por la red privada con DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD
@@ -16,24 +16,24 @@
 # Variables de entorno se cargan desde .env en el servidor, nunca hardcodeadas.
 #
 # Uso a mano en el contenedor 119, como el usuario del despliegue, sobre la versión en uso
-# (~/agrocom-despliegues/trabajo apunta a ella y tiene su .env). El proyecto es siempre
-# `agrocom-api`: conserva el volumen agrocom-api_agrocom-storage-prod.
-#   cd ~/agrocom-despliegues/trabajo && export AGROCOM_IMAGEN="$(cat ~/agrocom-despliegues/actual)"
-#   docker compose -p agrocom-api -f docker-compose.prod.yml logs -f app
-#   docker compose -p agrocom-api -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
+# (~/agroya-despliegues/trabajo apunta a ella y tiene su .env). El proyecto es siempre
+# `agroya-web`: el volumen de storage es agroya-web_agroya-storage-prod.
+#   cd ~/agroya-despliegues/trabajo && export AGROYA_IMAGEN="$(cat ~/agroya-despliegues/actual)"
+#   docker compose -p agroya-web -f docker-compose.prod.yml logs -f app
+#   docker compose -p agroya-web -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
 #
 # Instalación del servidor (Docker, usuario dedicado, cosign, base, .env, timers) y primer
 # despliegue: docs/seguridad/despliegue.md. Respaldo programado: docs/seguridad/respaldos.md.
 # Sembrar el catálogo una vez, tras el primer despliegue:
-#   docker compose -p agrocom-api -f docker-compose.prod.yml run --rm app php artisan db:seed --force
+#   docker compose -p agroya-web -f docker-compose.prod.yml run --rm app php artisan db:seed --force
 
 services:
   app:
     # Referencia por digest, verificada con cosign antes de usarse. Sin ella, compose no arranca.
     # pull_policy never: desplegar ya la descargó por digest; compose no descarga por su cuenta.
-    image: ${AGROCOM_IMAGEN:?falta AGROCOM_IMAGEN (ghcr.io/agrocom-developer/agrocom-api@sha256:...)}
+    image: ${AGROYA_IMAGEN:?falta AGROYA_IMAGEN (ghcr.io/agrocom-srl/agroya-web@sha256:...)}
     pull_policy: never
-    container_name: agrocom-api
+    container_name: agroya-web
     ports:
       - "80:80"
     working_dir: /var/www/html
@@ -44,10 +44,10 @@ services:
     volumes:
       # storage/ (logs, sesiones, uploads en disco) sobrevive al cambio de imagen
       # vía volumen nombrado — el código vive DENTRO de la imagen, no montado.
-      - agrocom-storage-prod:/var/www/html/storage
+      - agroya-storage-prod:/var/www/html/storage
     restart: unless-stopped
     # Laravel expone /up de fábrica (bootstrap/app.php) — no existe un
-    # endpoint /api/version en este repo (ese es de agrocom-field).
+    # endpoint /api/version en este repo (ese es de agroya).
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/up"]
       interval: 30s
@@ -86,5 +86,5 @@ services:
     entrypoint: ["sh", "-c", 'exec mariadb-dump -h"$$DB_HOST" -P"$$DB_PORT" -u"$$DB_USERNAME" --single-transaction --routines --triggers --no-tablespaces --default-character-set=utf8mb4 "$$DB_DATABASE"']
 
 volumes:
-  agrocom-storage-prod:
+  agroya-storage-prod:
     driver: local

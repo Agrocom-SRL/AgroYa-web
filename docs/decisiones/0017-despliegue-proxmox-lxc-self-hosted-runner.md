@@ -6,7 +6,7 @@
 
 ADR 0010 resolvió el entorno de desarrollo local con Docker Compose y dejó explícitamente afuera cómo se despliega en un servidor real. `docs/gestion/entornos.md` hoy describe staging y producción como "VPS" sin más precisión, y dice literalmente que ese servidor no está definido.
 
-El dueño ya administra un Proxmox VE 9.1.7 (`server1`) que aloja, además de este proyecto, servicios de terceros ajenos a Agrocom: un ISP, redes, IoT, e institutos. Es un host **compartido**, no un servidor dedicado a `agrocom-api`. Dentro de ese Proxmox ya existe un contenedor LXC reservado para este proyecto: el **contenedor 119**, nombrado "Drones". Ese Proxmox corre además Nginx Proxy Manager para exponer HTTPS de otros servicios — reutilizable a futuro, no parte de esta decisión.
+El dueño ya administra un Proxmox VE 9.1.7 (`server1`) que aloja, además de este proyecto, servicios de terceros ajenos a Agrocom: un ISP, redes, IoT, e institutos. Es un host **compartido**, no un servidor dedicado a `agroya-web`. Dentro de ese Proxmox ya existe un contenedor LXC reservado para este proyecto: el **contenedor 119**, nombrado "Drones". Ese Proxmox corre además Nginx Proxy Manager para exponer HTTPS de otros servicios — reutilizable a futuro, no parte de esta decisión.
 
 El proyecto todavía no tiene un release formal ni usuarios reales en producción: lo que se define acá es cómo se llega a una primera versión pública, no cómo se opera un sistema con campaña real corriendo.
 
@@ -14,11 +14,11 @@ El proyecto todavía no tiene un release formal ni usuarios reales en producció
 
 ### 1. Alcance: solo el contenedor 119, nunca el host ni otros contenedores
 
-Toda automatización de despliegue de `agrocom-api` — el runner, los workflows, cualquier script de setup — actúa exclusivamente dentro del contenedor 119. Ningún workflow de este repositorio tiene ni necesita credenciales, acceso o alcance sobre el host Proxmox (`server1`) ni sobre ningún otro contenedor. Esto no es una preferencia de higiene: ese Proxmox sirve a clientes y proyectos que no tienen relación con Agrocom, y una fuga de alcance ahí es un incidente de terceros, no solo propio.
+Toda automatización de despliegue de `agroya-web` — el runner, los workflows, cualquier script de setup — actúa exclusivamente dentro del contenedor 119. Ningún workflow de este repositorio tiene ni necesita credenciales, acceso o alcance sobre el host Proxmox (`server1`) ni sobre ningún otro contenedor. Esto no es una preferencia de higiene: ese Proxmox sirve a clientes y proyectos que no tienen relación con Agrocom, y una fuga de alcance ahí es un incidente de terceros, no solo propio.
 
 ### 2. Mecanismo de CD: runner self-hosted de GitHub Actions dentro del contenedor 119
 
-> **Sustituido por el [ADR 0056](0056-seguridad-del-pipeline.md), riesgo SEC-5.** No hay runner propio en el contenedor 119 ni ningún workflow con acceso a producción. El contenedor consulta cada 5 minutos el último release publicado del repositorio (`agrocom-desplegar.timer`), verifica con cosign la firma de sus archivos y de la imagen contra la identidad de `release.yml` en ese tag, y despliega por digest. Se conserva lo que este punto buscaba: ningún puerto de entrada y ninguna clave en GitHub. El texto de abajo queda como registro de la decisión original.
+> **Sustituido por el [ADR 0056](0056-seguridad-del-pipeline.md), riesgo SEC-5.** No hay runner propio en el contenedor 119 ni ningún workflow con acceso a producción. El contenedor consulta cada 5 minutos el último release publicado del repositorio (`agroya-desplegar.timer`), verifica con cosign la firma de sus archivos y de la imagen contra la identidad de `release.yml` en ese tag, y despliega por digest. Se conserva lo que este punto buscaba: ningún puerto de entrada y ninguna clave en GitHub. El texto de abajo queda como registro de la decisión original.
 
 Se instala un **runner self-hosted de GitHub Actions** como servicio del sistema operativo dentro del contenedor 119, registrado contra este repositorio. El workflow de deploy corre `runs-on: [self-hosted, ...]` en vez de en la infraestructura de GitHub.
 

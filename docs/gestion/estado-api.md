@@ -1,6 +1,6 @@
 # Estado de la API
 
-Qué está hecho en `agrocom-api` para las apps móviles (`cliente` y `operador` de `agrocom-field`) y qué falta. La fuente de verdad funcional es `docs/especificacion/marketplace.md`; el contrato técnico es `docs/api/openapi.yaml`, generado desde el código (ADR 0014).
+Qué está hecho en `agroya-web` para las apps móviles (`cliente` y `operador` de `agroya`) y qué falta. La fuente de verdad funcional es `docs/especificacion/marketplace.md`; el contrato técnico es `docs/api/openapi.yaml`, generado desde el código (ADR 0014).
 
 ## Hecho
 

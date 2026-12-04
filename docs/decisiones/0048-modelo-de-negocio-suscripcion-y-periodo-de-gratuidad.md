@@ -318,7 +318,7 @@ Por el motor de notificaciones (ADR 0025), campana y correo, con clave idempoten
 
 La distinción que habría que escribir: **lo que no se cobra en la app es el servicio** (el pago del trabajo se hace entre cliente y proveedor, fuera de la app, sin comisión). **Una suscripción de acceso a la plataforma es otra cosa**, que hoy no existe. **No se cambia ninguna de estas políticas todavía**: es la lista de puntos.
 
-`agrocom-api`:
+`agroya-web`:
 - `CLAUDE.md`, invariante 14: «La plataforma no cobra ni calcula comisión». Precisar: no cobra el servicio ni calcula comisión por trabajo; una suscripción de acceso, si se decide, es un cobro aparte y no automático.
 - `README.md` (raíz), línea 15: «La app no cobra: el pago se hace fuera de ella».
 - `docs/especificacion/marketplace.md`: principio 9 («Sin cobro en la aplicación», línea 19), §8.2 Precio y pago (línea 240) y el alcance de la primera versión (línea 420).
@@ -329,7 +329,7 @@ La distinción que habría que escribir: **lo que no se cobra en la app es el se
 - `docs/politicas/tiendas-y-privacidad.md`: la fila «Cuenta y datos sin compra» (línea 208), la nota para el revisor («no hay cobro dentro de ella», línea 195), las declaraciones de datos de las tiendas («Lo que Agrocom no recoge: pagos», sección 1.3) y la sección 4.
 - `docs/glosario.md`: no tiene entradas de pago ni comisión; habría que agregar «suscripción» y «periodo de gratuidad» al decidir.
 
-`agrocom-field`:
+`agroya`:
 - `CLAUDE.md`: «Sin cobro en la app. No se procesan pagos ni se calcula comisión…».
 - `docs/vision.md`: «Qué no hace la app» («No procesa cobros ni calcula comisión», línea 111), la tabla de decisiones («Sin cobro ni comisión calculada en la app», línea 132) y la descripción de Agrocom en «Qué es Agrocom» («La app no cobra», línea 12).
 - `README.md`, `DESIGN.md` (línea 8, «Sin cobro dentro de la app: el pago es directo entre cliente y operador») y `.claude/skills/marketplace-politicas/SKILL.md` (línea 53); `.claude/agents/producto-marketplace.md`.

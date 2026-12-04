@@ -184,7 +184,7 @@ Tres piezas más que hacen que eso funcione sin supervisión:
 
   Es lo que permite dejarlo corriendo mientras se mira el proyecto en paralelo:
   el ciclo va a chocar seguido con tareas que no le corresponden —el spike del
-  RC con el equipo en mano, lo que vive en `agrocom-field`, la reunión de cierre
+  RC con el equipo en mano, lo que vive en `agroya`, la reunión de cierre
   de la especificación— y frenar el turno entero por eso dejaría el backlog
   parado por una fila que nunca iba a poder tomar. La planificación las saltea
   anotándolas en la sección "Fuera del ciclo automático" de

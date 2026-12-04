@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob
 model: claude-sonnet-5
 ---
 
-Diseñás y mantenés el esquema de base de datos de `agrocom-api` sobre MariaDB 10.11 (ADR 0055).
+Diseñás y mantenés el esquema de base de datos de `agroya-web` sobre MariaDB 10.11 (ADR 0055).
 
 Leé primero:
 - `docs/especificacion/marketplace.md`, sección 4 (modelo de datos, 4.1 a 4.9).

@@ -33,7 +33,7 @@ return [
             'provider' => 'usuarios_internos',
         ],
 
-        // Apps móviles (`agrocom-field`): token por dispositivo, sin sesión
+        // Apps móviles (`agroya`): token por dispositivo, sin sesión
         // (HU-03, ADR 0008). El provider NO es opcional aunque Sanctum lo
         // admita nulo: con `usuarios_app`, `Guard::hasValidProvider()`
         // comprueba que el dueño del token sea una cuenta de app, así que una

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Respaldo programado de la base de agrocom-api (ADR 0056, brecha 5). Corre en el
-# contenedor 119 cada 6 horas (agrocom-respaldo.timer). Instalación y operación:
+# Respaldo programado de la base de agroya-web (ADR 0056, brecha 5). Corre en el
+# contenedor 119 cada 6 horas (agroya-respaldo.timer). Instalación y operación:
 # docs/seguridad/respaldos.md.
 #
 #   1. mariadb-dump --single-transaction --routines --triggers por la red, con el
@@ -22,16 +22,16 @@
 set -euo pipefail
 umask 077
 
-CONFIG="${RESPALDO_CONFIG:-/etc/agrocom/respaldo.conf}"
+CONFIG="${RESPALDO_CONFIG:-/etc/agroya/respaldo.conf}"
 if [ -r "$CONFIG" ]; then
     # Solo rutas y el destino remoto: el archivo de configuración no lleva secretos.
     # shellcheck disable=SC1090
     . "$CONFIG"
 fi
 
-ENV_ARCHIVO="${ENV_ARCHIVO:-$HOME/agrocom-api.env}"
+ENV_ARCHIVO="${ENV_ARCHIVO:-$HOME/agroya-web.env}"
 RESPALDO_DIR="${RESPALDO_DIR:-/var/backups/agrocom}"
-RESPALDO_DESTINATARIOS="${RESPALDO_DESTINATARIOS:-/etc/agrocom/destinatarios.age}"
+RESPALDO_DESTINATARIOS="${RESPALDO_DESTINATARIOS:-/etc/agroya/destinatarios.age}"
 RESPALDO_DESTINO="${RESPALDO_DESTINO:-}"
 # Misma imagen y digest que los servicios cliente/respaldo de docker-compose.prod.yml.
 RESPALDO_IMAGEN="${RESPALDO_IMAGEN:-mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2}"

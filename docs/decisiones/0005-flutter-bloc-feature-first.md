@@ -4,7 +4,7 @@
 
 ## Contexto
 
-La app de campo (`agrocom-field`, repositorio separado) corre en el RC del dron Agras (operador) y en un celular Android (auxiliar), sin conectividad en el lote. Necesita flujos con estados explícitos (el checklist bloqueante de mezcla, la sesión con sus transiciones abierta→cerrada) y una estructura que rinda bien con agentes de IA como implementadores.
+La app de campo (`agroya`, repositorio separado) corre en el RC del dron Agras (operador) y en un celular Android (auxiliar), sin conectividad en el lote. Necesita flujos con estados explícitos (el checklist bloqueante de mezcla, la sesión con sus transiciones abierta→cerrada) y una estructura que rinda bien con agentes de IA como implementadores.
 
 ## Decisión
 

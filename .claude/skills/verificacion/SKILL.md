@@ -1,9 +1,9 @@
 ---
 name: verificacion
-description: La compuerta de calidad de agrocom-api — cómo correr la cascada (bin/verify), qué significa cada etapa que falla y cómo se corrige, y qué NO se toca para hacerla pasar. Usar antes de dar por cerrado cualquier cambio de código, y siempre antes de commitear.
+description: La compuerta de calidad de agroya-web — cómo correr la cascada (bin/verify), qué significa cada etapa que falla y cómo se corrige, y qué NO se toca para hacerla pasar. Usar antes de dar por cerrado cualquier cambio de código, y siempre antes de commitear.
 ---
 
-# Verificación — la compuerta de agrocom-api
+# Verificación — la compuerta de agroya-web
 
 Un cambio está terminado cuando `bin/verify` devuelve 0. No cuando "se ve bien",
 no cuando el test que escribiste pasa: cuando la cascada pasa.

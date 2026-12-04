@@ -1,6 +1,6 @@
 # El primer lunes de cada mes, 09:00 UTC.
 [Unit]
-Description=Prueba mensual de restauración de agrocom-api
+Description=Prueba mensual de restauración de agroya-web
 
 [Timer]
 OnCalendar=Mon *-*-01..07 09:00:00 UTC

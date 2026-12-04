@@ -1,4 +1,4 @@
-# Documentación de `agrocom-api`
+# Documentación de `agroya-web`
 
 Este `docs/` contiene la documentación vigente de Agrocom, un marketplace de servicios de fumigación con drones.
 

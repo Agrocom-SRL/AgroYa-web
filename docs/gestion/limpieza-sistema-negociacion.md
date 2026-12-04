@@ -1,10 +1,10 @@
 # Limpieza del sistema de negociación: auditoría
 
-Inventario priorizado de lo que ya no pertenece al sistema vigente o está duplicado en `agrocom-api`. Es una auditoría: no cambia código ni esquema. Cada fila se ejecuta como un PR independiente, en el orden de la sección 9.
+Inventario priorizado de lo que ya no pertenece al sistema vigente o está duplicado en `agroya-web`. Es una auditoría: no cambia código ni esquema. Cada fila se ejecuta como un PR independiente, en el orden de la sección 9.
 
-Sistema vigente: el cliente publica una solicitud con precio por hectárea, los operadores aceptan o contraofertan (hasta 5 rondas), el cliente elige, el operador ejecuta con fotos y avance, el cierre fija las hectáreas ejecutadas, el precio final es hectáreas ejecutadas × precio acordado (sin cobro en la app) y ambas partes califican. La app móvil tiene dos flavors, `cliente` y `operador`; el flavor y el rol móvil `auxiliar` se retiraron (ADR 0021 de `agrocom-field`). Lo obsoleto se identifica como «modelo de campo anterior»: sesión de vuelo, condiciones, mezcla, recargas, acta de conformidad, reporte técnico, cuadrillas y auxiliar.
+Sistema vigente: el cliente publica una solicitud con precio por hectárea, los operadores aceptan o contraofertan (hasta 5 rondas), el cliente elige, el operador ejecuta con fotos y avance, el cierre fija las hectáreas ejecutadas, el precio final es hectáreas ejecutadas × precio acordado (sin cobro en la app) y ambas partes califican. La app móvil tiene dos flavors, `cliente` y `operador`; el flavor y el rol móvil `auxiliar` se retiraron (ADR 0021 de `agroya`). Lo obsoleto se identifica como «modelo de campo anterior»: sesión de vuelo, condiciones, mezcla, recargas, acta de conformidad, reporte técnico, cuadrillas y auxiliar.
 
-Medición: rama `develop` (commit 191f8963). Los consumidores de la app se buscaron en `lib/` de `agrocom-field` en `origin/develop` (rutas `/api/...` literales y construidas). La base de producción no se consultó: antes de cualquier `DROP` se ejecuta `SELECT count(*)` sobre la tabla y se anota el resultado en el PR.
+Medición: rama `develop` (commit 191f8963). Los consumidores de la app se buscaron en `lib/` de `agroya` en `origin/develop` (rutas `/api/...` literales y construidas). La base de producción no se consultó: antes de cualquier `DROP` se ejecuta `SELECT count(*)` sobre la tabla y se anota el resultado en el PR.
 
 Convenciones de las tablas:
 
@@ -100,7 +100,7 @@ Las tablas se crean en `database/migrations/` con prefijo por módulo (ADR 0011)
 | Duplicada | `GET /dispositivos`, `GET /dispositivos/{id}` | B18 |
 | Pendiente de implementar | `POST /incidencias`, `POST /emergencias` (§10 de la especificación) | Ver `estado-api.md`; no son limpieza, pero deciden si `ope_incidencias` se conserva |
 
-Al retirar rutas: regenerar el contrato con `composer openapi`, quitar los ejemplos de `docs/api/ejemplos/` (`operaciones-evidencia.json`, `proveedores-auxiliares.json`, `sync-*.json`) y confirmar que `RutasDelContratoTest` y `EjemplosDeApiTest` quedan verdes. La app debe estar avisada: cada ruta retirada se anuncia en el repo `agrocom-field` antes de borrarla (el servidor ya no publica una versión mínima).
+Al retirar rutas: regenerar el contrato con `composer openapi`, quitar los ejemplos de `docs/api/ejemplos/` (`operaciones-evidencia.json`, `proveedores-auxiliares.json`, `sync-*.json`) y confirmar que `RutasDelContratoTest` y `EjemplosDeApiTest` quedan verdes. La app debe estar avisada: cada ruta retirada se anuncia en el repo `agroya` antes de borrarla (el servidor ya no publica una versión mínima).
 
 ## 6. Roles y permisos del auxiliar
 
@@ -237,7 +237,7 @@ Decisiones del dueño del 26/11/2026: se elimina todo lo que el modelo de negoci
 
 | Ítem | Estado | Notas |
 |---|---|---|
-| Distribución: dominio `Distribucion`, página «Versiones de las apps» (`panel.versiones-apk.*`), `GET /api/version`, permiso `distribucion.version.autorizar`, siembra demo, ejemplo y contrato | **Hecho** | La tabla `dis_versiones_apk` queda en el esquema sin uso. El servidor ya no puede forzar una actualización: la app deja de consultar la versión mínima (PR en `agrocom-field`). |
+| Distribución: dominio `Distribucion`, página «Versiones de las apps» (`panel.versiones-apk.*`), `GET /api/version`, permiso `distribucion.version.autorizar`, siembra demo, ejemplo y contrato | **Hecho** | La tabla `dis_versiones_apk` queda en el esquema sin uso. El servidor ya no puede forzar una actualización: la app deja de consultar la versión mínima (PR en `agroya`). |
 | Dispositivos del panel: `panel.dispositivos.*`, controlador, vista, CSS, lang, permisos `seguridad.dispositivo.*` y tarjeta de dispositivos en la ficha de usuario | **Hecho** | Siguen el token por dispositivo del login y el logout (`uuid_dispositivo`, `RevocarTokenDispositivo`) y `GET /api/dispositivos` (sin consumidor en la app; se decide con B18). |
 | Equipos del panel: `panel.equipos-flota.*`, controlador, vista, lang y permiso `flota.equipo.ver` | **Hecho** | Siguen `flo_equipos`, `/api/proveedores/equipos` y el equipo de la solicitud y las ofertas. |
 | Auxiliar: página `panel.auxiliares.*`, sección «Auxiliares» de la ficha del proveedor, `GET/POST /api/proveedores/auxiliares` (y `reenviar`), modelo `Auxiliar`, `RegistrarAuxiliar`, `TipoSujeto::Auxiliar`, documentos requeridos y su configuración, calificación del auxiliar (la reputación pondera proveedor y operador; el POST de calificaciones admite 1 o 2), `auxiliar_id` de la API de equipos (`/api/proveedores/equipos`), `AptitudDeEquipo`, rol `auxiliar` y permisos `proveedores.auxiliar.*` (el seeder da de baja el rol y sus asignaciones), pendiente «Auxiliares por aprobar» del tablero, lang, ejemplos | **Hecho** | Queda a propósito, sin uso: la tabla `prv_auxiliares`, `flo_equipos.auxiliar_id`, los CHECK con `auxiliar` de `prv_documentos`, `prv_cambios_estado`, `cal_calificaciones` y `ntf_notificaciones`, y el índice sobre `flo_equipos.auxiliar_id`: se reconsolidan al final. El reemplazo («integrantes del equipo del servicio») se define aparte. |

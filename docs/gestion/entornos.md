@@ -15,7 +15,7 @@
 **Ningún `.env` real se versiona.** `.env.example` (raíz del repo) es la plantilla — variables agrupadas por bloque, sin valores. Cada entorno tiene su propio `.env` fuera del repo:
 
 - **local**: copia de `.env.example` con credenciales de desarrollo, en el filesystem del desarrollador.
-- **producción beta**: `.env` vive en el servidor (contenedor 119, fuera del repo), en `~/agrocom-api.env` del usuario del despliegue, gestionado manualmente; `deploy/servidor/desplegar` lo copia a cada versión — nunca se transmite por PR ni se imprime en logs de CI.
+- **producción beta**: `.env` vive en el servidor (contenedor 119, fuera del repo), en `~/agroya-web.env` del usuario del despliegue, gestionado manualmente; `deploy/servidor/desplegar` lo copia a cada versión — nunca se transmite por PR ni se imprime en logs de CI.
 - **CI**: no usa `.env` — las variables necesarias para correr Pest se pasan como `env:` inline del job (ver `.github/workflows/ci.yml`), con SQLite en memoria para Pest; el job `esquema-mariadb` levanta una MariaDB efímera desde `docker/mariadb` que se destruye al terminar.
 
 ## Qué cambia entre entornos

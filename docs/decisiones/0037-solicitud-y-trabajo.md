@@ -42,7 +42,7 @@ Los esquemas `respaldo_*` que crean estas migraciones no existen en una base al 
 
 ## Consecuencias
 
-- El contrato de sincronización con la app de campo: los registros del lote traen `solicitud_id`; el catálogo trae `personas`, `servicios_asignados`, `servicios_retirados` y `mensajes`. El OpenAPI (`docs/api/openapi.yaml`) es el contrato y `agrocom-field` lo consume.
+- El contrato de sincronización con la app de campo: los registros del lote traen `solicitud_id`; el catálogo trae `personas`, `servicios_asignados`, `servicios_retirados` y `mensajes`. El OpenAPI (`docs/api/openapi.yaml`) es el contrato y `agroya` lo consume.
 - La adjudicación fija `proveedor_id` y `equipo_id` con `MaquinaEstadosSolicitud::transicionar()` y conserva `equipo_id` al reabrir la solicitud por cancelación del proveedor, para que el catálogo pueda retirarla del dispositivo.
 - Los límites de condiciones de vuelo son los del sistema (viento 17 km/h, temperatura 30 °C, humedad 90 %); fijarlos por tipo de aplicación es parámetro de una tarea posterior.
 - Quedan sin pantalla los editores de mapa de lote y propiedad (`resources/js/organisms/lote-mapa-editor.js`, `propiedad-mapa-editor.js`) y el componente del mapa operativo del tablero; su retiro queda para una limpieza de recursos del panel.
