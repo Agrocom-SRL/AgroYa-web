@@ -1,6 +1,6 @@
 # ADR 0017 — Despliegue en Proxmox: contenedor LXC dedicado + runner self-hosted disparado por tag
 
-**Estado:** Aceptada · **Modificada por:** [ADR 0056](0056-seguridad-del-pipeline.md) en el punto 6: la imagen ya no se construye en el contenedor 119; la construye y firma `release.yml` en un runner de GitHub y el runner propio solo verifica la firma y despliega por digest · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
+**Estado:** Aceptada · **Modificada por:** [ADR 0056](0056-seguridad-del-pipeline.md) en el punto 6 (la imagen la construye y firma `release.yml` en un runner de GitHub; el servidor despliega por digest) y **sustituida en el punto 2**: no hay runner propio; el contenedor 119 consulta el último release publicado y despliega solo lo firmado (`deploy/servidor/desplegar`, riesgo SEC-5) · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
 
 ## Contexto
 
@@ -18,6 +18,8 @@ Toda automatización de despliegue de `agrocom-api` — el runner, los workflows
 
 ### 2. Mecanismo de CD: runner self-hosted de GitHub Actions dentro del contenedor 119
 
+> **Sustituido por el [ADR 0056](0056-seguridad-del-pipeline.md), riesgo SEC-5.** No hay runner propio en el contenedor 119 ni ningún workflow con acceso a producción. El contenedor consulta cada 5 minutos el último release publicado del repositorio (`agrocom-desplegar.timer`), verifica con cosign la firma de sus archivos y de la imagen contra la identidad de `release.yml` en ese tag, y despliega por digest. Se conserva lo que este punto buscaba: ningún puerto de entrada y ninguna clave en GitHub. El texto de abajo queda como registro de la decisión original.
+
 Se instala un **runner self-hosted de GitHub Actions** como servicio del sistema operativo dentro del contenedor 119, registrado contra este repositorio. El workflow de deploy corre `runs-on: [self-hosted, ...]` en vez de en la infraestructura de GitHub.
 
 El runner es un proceso que abre conexión saliente hacia GitHub y hace *polling* de trabajos — no expone ningún puerto de entrada nuevo. Esto reemplaza el patrón alternativo (runner en la nube + SSH saliente hacia el contenedor), evitado por las razones que se detallan en "Alternativas descartadas".
@@ -31,6 +33,8 @@ No existe todavía un ambiente de staging separado. Todo lo que se despliega en 
 ### 4. Disparo del despliegue: tag SemVer con prefijo `v`, sin sufijo de prerelease — no en cada push
 
 El deploy **no es continuo**. No se dispara en cada push a `master` ni en cada merge de PR. Se dispara al pushear un tag Git con formato SemVer prefijado por `v` y **sin sufijo de prerelease**: `v1.0.0`, `v1.0.1`, `v1.1.0` — explícitamente **no** `v1.0.0-beta.1` ni similares. "Beta" describe la etapa del proyecto y del ambiente (ver punto 3), no un calificador dentro del número de versión: el ambiente es beta, la versión que corre en él es una versión final normal.
+
+> Con el [ADR 0056](0056-seguridad-del-pipeline.md), el tag crea el GitHub Release en borrador y **publicarlo** es lo que despliega: el gesto deliberado del dueño pasa a ser el tag más la publicación.
 
 El workflow correspondiente escucha:
 

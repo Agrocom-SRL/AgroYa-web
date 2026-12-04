@@ -15,8 +15,8 @@
 0014	vigente	existe	tests/Unit/Contrato/EjemplosDeApiTest.php	-	compuerta del contrato en las pruebas
 0016	vigente	contiene	.gitignore	^\.env$	el .env real no se versiona
 0017	vigente	contiene	.github/workflows/release.yml	tags: \['v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+'\]	el despliegue nace de un tag SemVer sin sufijo
-0017	vigente	contiene	.github/workflows/deploy.yml	runs-on: \[self-hosted\]	despliega el runner propio del contenedor 119
-0017	vigente	contiene	.github/workflows/deploy.yml	environment: produccion-beta	un solo ambiente, con aprobación
+0017	vigente	no-existe	.github/workflows/deploy.yml	-	ningún workflow despliega: el contenedor 119 consulta los releases (punto 2 sustituido por ADR 0056)
+0017	vigente	contiene	deploy/servidor/agrocom-desplegar.timer	^OnCalendar=\*:0/5$	un solo ambiente que consulta los releases cada 5 minutos
 0017	vigente	no-contiene	docker-compose.prod.yml	image:.*mailpit	producción sin Mailpit
 0047	pendiente	existe	bin/reaplicar-eliminaciones	-	punto 12: restaurar reaplica las eliminaciones
 0047	pendiente	contiene	app/Dominios/Seguridad/Aplicacion/EjecutarEliminacionesDeCuenta.php	eliminaciones-ejecutadas	punto 12: registro de eliminaciones fuera de la base
@@ -26,8 +26,8 @@
 0055	vigente	existe	bin/probar-esquema-mariadb	-	garantías del esquema probadas en CI
 0055	vigente	contiene	config/database.php	'collation' => 'utf8mb4_general_ci'	collation explícita en la conexión
 0055	vigente	contiene	docker-compose.prod.yml	--single-transaction --routines --triggers	respaldo previo a migrar con mariadb-dump
-0055	vigente	contiene	.github/workflows/deploy.yml	name: Detener la app antes de migrar	la app se detiene durante la migración
-0055	vigente	no-contiene	.github/workflows/deploy.yml	down -v[^`]	nunca se bajan los volúmenes
+0055	vigente	contiene	deploy/servidor/desplegar	^compose stop app	la app se detiene durante la migración
+0055	vigente	no-contiene	deploy/servidor/desplegar	down -v[^`]	nunca se bajan los volúmenes
 0056	vigente	contiene	.github/workflows/seguridad.yml	GITLEAKS_SHA256:	gitleaks con versión y checksum fijados
 0056	vigente	contiene	.github/workflows/ci.yml	needs: \[.*seguridad\]	los controles de seguridad entran al check requerido
 0056	vigente	contiene	.github/workflows/seguridad.yml	npm audit --omit=dev --audit-level=high --package-lock-only	npm de producción bloqueante
@@ -35,11 +35,21 @@
 0056	vigente	existe	.github/workflows/codeql.yml	-	CodeQL informativo
 0056	vigente	contiene	.github/dependabot.yml	package-ecosystem: docker$	Dependabot vigila las imágenes base
 0056	vigente	contiene	.github/workflows/release.yml	cosign sign --yes	la imagen se firma en el release
+0056	vigente	contiene	.github/workflows/release.yml	cosign sign-blob --yes --bundle dist/SHA256SUMS\.sigstore\.json	la lista SHA256SUMS del release se firma
+0056	vigente	contiene	.github/workflows/release.yml	^          cp docker-compose\.prod\.yml dist/$	el compose de producción viaja firmado en el release
+0056	vigente	contiene	.github/workflows/release.yml	gh release create .*--draft	el release nace en borrador: publicarlo es la aprobación
+0056	vigente	no-contiene	.github/workflows/release.yml	workflows/deploy\.yml	ningún workflow despliega
+0056	vigente	contiene	.github/scripts/verificar-pipeline	usa un runner self-hosted	SEC-5: la CI falla si un workflow pide un runner propio
 0056	vigente	contiene	.github/workflows/release.yml	syft scan	SBOM SPDX en el release
 0056	vigente	contiene	.github/workflows/release.yml	trivy image	escaneo de la imagen en el release
-0056	vigente	contiene	.github/workflows/deploy.yml	cosign verify	el servidor verifica la firma antes de desplegar
-0056	vigente	no-contiene	.github/workflows/deploy.yml	docker (compose .*)?build	el servidor no construye
-0056	vigente	contiene	.github/workflows/deploy.yml	agrocom-despliegues/historial.log	el digest desplegado queda registrado
+0056	vigente	contiene	deploy/servidor/desplegar	^"\$COSIGN" verify-blob 	el servidor verifica la firma de SHA256SUMS antes de usar un archivo del release
+0056	vigente	contiene	deploy/servidor/desplegar	^"\$COSIGN" verify "\$REF"	el servidor verifica la firma de la imagen antes de desplegar
+0056	vigente	contiene	deploy/servidor/desplegar	^IDENTIDAD="\$GITHUB_WEB/\$REPO/\.github/workflows/release\.yml@refs/tags/\$OBJETIVO"$	la identidad exigida es release.yml en ese tag
+0056	vigente	contiene	deploy/servidor/desplegar	sha256sum --check --strict	cada archivo del release se comprueba contra SHA256SUMS
+0056	vigente	no-contiene	deploy/servidor/desplegar	docker (compose .*)?build	el servidor no construye
+0056	vigente	contiene	deploy/servidor/desplegar	historial\.log	el digest desplegado queda registrado
+0056	vigente	contiene	deploy/servidor/desplegar	^exec 9>.*\.candado	un solo despliegue a la vez (flock)
+0056	vigente	contiene	deploy/servidor/desplegar	releases/latest	el servidor consulta el último release publicado (pull)
 0056	vigente	contiene	.github/workflows/auto-merge.yml	rutas-criticas.txt	las rutas críticas no se fusionan solas
 0056	vigente	existe	deploy/servidor/respaldar-base	-	respaldo programado cifrado
 0056	vigente	contiene	deploy/servidor/agrocom-respaldo.timer	00/6:00:00	respaldo cada 6 horas

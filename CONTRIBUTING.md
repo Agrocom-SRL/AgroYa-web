@@ -4,7 +4,7 @@ Ver el porqué en `docs/decisiones/0006-gitflow-simplificado.md`. Esta es la ver
 
 ## Ramas
 
-- **`master`**: rama estable. No despliega por sí sola: un tag `vX.Y.Z` sobre `master` dispara `release.yml`, que publica la imagen firmada y la despliega tras la aprobación del dueño (ADR 0017 y 0056).
+- **`master`**: rama estable. No despliega por sí sola: un tag `vX.Y.Z` sobre `master` dispara `release.yml`, que publica la imagen firmada y crea el release en borrador; publicarlo es la aprobación, y el contenedor 119 lo despliega solo, tras verificar la firma (ADR 0017 y 0056, `docs/seguridad/despliegue.md`).
 - **`develop`**: rama de integración. Toda `feature/*` se mergea acá primero, por PR.
 - **`feature/<nombre-corto>`**: una por tarea de la cola (`docs/gestion/cola_tareas.md`). Nace de `develop`, muere mergeada a `develop`. El nombre son 2–3 palabras de **la función del proyecto** que construye (`feature/sync-idempotente`, `feature/ordenes-offline`), nunca de la actividad ni del número de tarea.
 - **`fix/<nombre-corto>`**: corrección puntual. Nace de `master`, se mergea a `master` y se reincorpora a `develop`.

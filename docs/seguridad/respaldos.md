@@ -30,7 +30,7 @@ Códigos de salida: `0` bien; `3` respaldo local bien pero sin copia externa (de
 
 ## Instalación (una vez, en el contenedor 119)
 
-Requisitos: Docker (ya instalado para el despliegue), `age` y `rclone` (`apt install age rclone`). `USUARIO` es el usuario del runner, dueño de `~/agrocom-api.env` y miembro del grupo `docker`.
+Requisitos: Docker (ya instalado para el despliegue), `age` y `rclone` (`apt install age rclone`). `USUARIO` es el usuario del despliegue, `agrocom-despliegue` ([`despliegue.md`](despliegue.md#3-usuario-dedicado-env-y-carpetas)), dueño de `~/agrocom-api.env` y miembro del grupo `docker`.
 
 1. **Par de claves, en la máquina del dueño (no en el servidor):**
 
@@ -40,9 +40,9 @@ Requisitos: Docker (ya instalado para el despliegue), `age` y `rclone` (`apt ins
 
    Guarda `respaldo.key` fuera del servidor y una segunda copia en un lugar físico distinto (gestor de contraseñas o medio offline). Sin ella los respaldos no se pueden leer. Agrega la línea `age1...` a `deploy/servidor/destinatarios.age` por PR.
 
-2. **Destino externo**: elige un almacenamiento fuera del Proxmox (otro servidor por SFTP, un bucket S3 o compatible, Backblaze B2…) y configúralo como remoto de rclone **con el usuario del servicio**: `sudo -u USUARIO rclone config`. El destino no debe conservar versiones de archivos borrados más de 30 días (sin versionado, o con una regla de ciclo de vida).
+2. **Destino externo**: elige un almacenamiento fuera del Proxmox (otro servidor por SFTP, un bucket S3 o compatible, Backblaze B2…) y configúralo como remoto de rclone **con el usuario del servicio**: `sudo -u USUARIO -H rclone config`. El destino no debe conservar versiones de archivos borrados más de 30 días (sin versionado, o con una regla de ciclo de vida).
 
-3. **Archivos**, desde un checkout del tag desplegado:
+3. **Archivos**, desde un checkout del tag desplegado, o desde los archivos de su release verificados con `cosign verify-blob` y `sha256sum --check` como en el paso 5 de [`despliegue.md`](despliegue.md#5-descargar-y-verificar-los-archivos-del-servidor) (agregando `respaldar-base`, `probar-restauracion`, `destinatarios.age`, `respaldo.conf.ejemplo`, `agrocom-respaldo.service` y `agrocom-respaldo.timer` a la descarga y quitando el prefijo `deploy/servidor/` de los comandos):
 
    ```bash
    sudo install -d -m 755 /opt/agrocom/respaldo /etc/agrocom
