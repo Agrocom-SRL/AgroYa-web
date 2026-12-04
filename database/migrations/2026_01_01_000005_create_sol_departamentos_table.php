@@ -19,7 +19,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->unique(['codigo'], 'sol_departamentos_codigo_unico');
+            $table->unique(['codigo'], 'sol_departamentos_codigo_unique');
         });
     }
 

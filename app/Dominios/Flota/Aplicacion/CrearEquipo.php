@@ -3,6 +3,7 @@
 namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Dominio\Vigencia;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
@@ -84,11 +85,11 @@ final class CrearEquipo
                     'updated_by' => $actorUsuarioId,
                 ]);
             } catch (QueryException $excepcion) {
-                if (str_contains($excepcion->getMessage(), 'flo_equipos_operador_abierto_unico')) {
+                if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::FLO_EQUIPOS_OPERADOR_ABIERTO)) {
                     throw OperacionDeFlotaInvalida::integranteEnOtroEquipo('operador');
                 }
 
-                if (str_contains($excepcion->getMessage(), 'flo_equipos_dron_abierto_unico')) {
+                if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::FLO_EQUIPOS_DRON_ABIERTO)) {
                     throw OperacionDeFlotaInvalida::integranteEnOtroEquipo('dron');
                 }
 

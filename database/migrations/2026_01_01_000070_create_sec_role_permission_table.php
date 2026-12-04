@@ -26,7 +26,7 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('id_role_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `id_role` END')->invisible();
             $table->unsignedBigInteger('id_permission_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `id_permission` END')->invisible();
-            $table->unique(['id_role_activo', 'id_permission_activo'], 'sec_role_permission_unico');
+            $table->unique(['id_role_activo', 'id_permission_activo'], 'sec_role_permission_id_role_id_permission_activo_unique');
         });
     }
 

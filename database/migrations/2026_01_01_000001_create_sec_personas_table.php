@@ -29,7 +29,7 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('documento_tipo_activo', 20)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `documento_tipo` END')->invisible();
             $table->string('documento_numero_activo', 40)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `documento_numero` END')->invisible();
-            $table->unique(['documento_tipo_activo', 'documento_numero_activo'], 'sec_personas_documento_unico');
+            $table->unique(['documento_tipo_activo', 'documento_numero_activo'], 'sec_personas_documento_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -40,7 +40,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sec_personas`
-            ADD CONSTRAINT `{$p}sec_personas_documento_tipo_chk` CHECK (`documento_tipo` IN ('ci', 'pasaporte', 'licencia_conducir'))
+            ADD CONSTRAINT `{$p}sec_personas_documento_tipo_check` CHECK (`documento_tipo` IN ('ci', 'pasaporte', 'licencia_conducir'))
         SQL);
     }
 

@@ -25,18 +25,18 @@ return new class extends Migration
             $table->dateTime('aprobado_en')->nullable();
             $table->string('disponibilidad', 12)->default('disponible');
             $table->dateTime('disponibilidad_cambiada_en')->nullable();
-            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_user', 'id', 'prv_operadores_disponibilidad_por_fk')->restrictOnDelete();
+            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_user', 'id', 'prv_operadores_disponibilidad_cambiada_por_foreign')->restrictOnDelete();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['proveedor_id', 'estado'], 'prv_operadores_proveedor_estado_index');
+            $table->index(['proveedor_id', 'estado'], 'prv_operadores_proveedor_id_estado_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('usuario_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `usuario_id` END')->invisible();
-            $table->unique(['usuario_id_activo'], 'prv_operadores_usuario_unico');
+            $table->unique(['usuario_id_activo'], 'prv_operadores_usuario_id_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -47,8 +47,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}prv_operadores`
-            ADD CONSTRAINT `{$p}prv_operadores_disponibilidad_chk` CHECK (`disponibilidad` IN ('disponible', 'ocupado', 'en_trabajo')),
-            ADD CONSTRAINT `{$p}prv_operadores_estado_chk` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'))
+            ADD CONSTRAINT `{$p}prv_operadores_disponibilidad_check` CHECK (`disponibilidad` IN ('disponible', 'ocupado', 'en_trabajo')),
+            ADD CONSTRAINT `{$p}prv_operadores_estado_check` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'))
         SQL);
     }
 

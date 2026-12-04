@@ -78,7 +78,7 @@ eso una migración tiene que correr en los dos motores:
 $table->unsignedBigInteger('solicitud_id_vigente')->nullable()
     ->virtualAs('CASE WHEN `estado` = \'vigente\' AND `deleted_at` IS NULL THEN `solicitud_id` END')
     ->invisible();
-$table->unique(['solicitud_id_vigente', 'proveedor_id_vigente'], 'neg_ofertas_vigente_unica');
+$table->unique(['solicitud_id_vigente', 'proveedor_id_vigente'], 'neg_ofertas_solicitud_id_proveedor_id_vigente_unique');
 ```
 
   Virtual, no `storedAs`: MariaDB rechaza una columna almacenada que depende de una
@@ -87,7 +87,7 @@ $table->unique(['solicitud_id_vigente', 'proveedor_id_vigente'], 'neg_ofertas_vi
 
 ```php
 if (DB::getDriverName() === 'mariadb') {
-    DB::statement("ALTER TABLE `{$p}neg_ofertas` ADD CONSTRAINT `{$p}neg_ofertas_estado_chk` CHECK (estado IN ('vigente', 'aceptada'))");
+    DB::statement("ALTER TABLE `{$p}neg_ofertas` ADD CONSTRAINT `{$p}neg_ofertas_estado_check` CHECK (estado IN ('vigente', 'aceptada'))");
 }
 ```
 

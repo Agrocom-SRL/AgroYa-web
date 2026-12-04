@@ -36,8 +36,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['auxiliar_id'], 'ope_sesiones_auxiliar_idx');
-            $table->index(['dron_id'], 'ope_sesiones_dron_idx');
+            $table->index(['auxiliar_id'], 'ope_sesiones_auxiliar_id_index');
+            $table->index(['dron_id'], 'ope_sesiones_dron_id_index');
             $table->index(['operador_id'], 'ope_sesiones_operador_id_index');
             $table->index(['trabajo_id', 'secuencia'], 'ope_sesiones_trabajo_id_secuencia_index');
 
@@ -46,8 +46,8 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('cierre_uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `cierre_uuid_cliente` END')->invisible();
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['cierre_uuid_cliente_activo'], 'ope_sesiones_cierre_uuid_cliente_unico');
-            $table->unique(['uuid_cliente_activo'], 'ope_sesiones_uuid_cliente_unico');
+            $table->unique(['cierre_uuid_cliente_activo'], 'ope_sesiones_cierre_uuid_cliente_activo_unique');
+            $table->unique(['uuid_cliente_activo'], 'ope_sesiones_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -58,12 +58,12 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_sesiones`
-            ADD CONSTRAINT `{$p}ope_sesiones_estado_chk` CHECK (`estado` IN ('abierto', 'cerrado', 'validado')),
-            ADD CONSTRAINT `{$p}ope_sesiones_hectarea_inicial_acumulada_chk` CHECK (((hectarea_inicial_acumulada IS NULL) OR (hectarea_inicial_acumulada >= 0))),
-            ADD CONSTRAINT `{$p}ope_sesiones_hectareas_declaradas_chk` CHECK ((hectareas_declaradas >= 0)),
-            ADD CONSTRAINT `{$p}ope_sesiones_litros_consumidos_chk` CHECK (((litros_consumidos IS NULL) OR (litros_consumidos >= 0))),
-            ADD CONSTRAINT `{$p}ope_sesiones_motivo_cierre_chk` CHECK ((`motivo_cierre` IN ('completado', 'relevo_operador', 'cambio_dron', 'falla_equipo', 'clima', 'fin_jornada', 'otro'))),
-            ADD CONSTRAINT `{$p}ope_sesiones_secuencia_chk` CHECK ((secuencia >= 1))
+            ADD CONSTRAINT `{$p}ope_sesiones_estado_check` CHECK (`estado` IN ('abierto', 'cerrado', 'validado')),
+            ADD CONSTRAINT `{$p}ope_sesiones_hectarea_inicial_acumulada_check` CHECK (((hectarea_inicial_acumulada IS NULL) OR (hectarea_inicial_acumulada >= 0))),
+            ADD CONSTRAINT `{$p}ope_sesiones_hectareas_declaradas_check` CHECK ((hectareas_declaradas >= 0)),
+            ADD CONSTRAINT `{$p}ope_sesiones_litros_consumidos_check` CHECK (((litros_consumidos IS NULL) OR (litros_consumidos >= 0))),
+            ADD CONSTRAINT `{$p}ope_sesiones_motivo_cierre_check` CHECK ((`motivo_cierre` IN ('completado', 'relevo_operador', 'cambio_dron', 'falla_equipo', 'clima', 'fin_jornada', 'otro'))),
+            ADD CONSTRAINT `{$p}ope_sesiones_secuencia_check` CHECK ((secuencia >= 1))
         SQL);
     }
 

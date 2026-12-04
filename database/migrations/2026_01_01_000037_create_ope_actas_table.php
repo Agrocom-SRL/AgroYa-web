@@ -34,8 +34,8 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('evidencia_firma_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `evidencia_firma_id` END')->invisible();
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['evidencia_firma_id_activo'], 'ope_actas_evidencia_firma_id_unico');
-            $table->unique(['uuid_cliente_activo'], 'ope_actas_uuid_cliente_unico');
+            $table->unique(['evidencia_firma_id_activo'], 'ope_actas_evidencia_firma_id_activo_unique');
+            $table->unique(['uuid_cliente_activo'], 'ope_actas_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -46,8 +46,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_actas`
-            ADD CONSTRAINT `{$p}ope_actas_estado_chk` CHECK (`estado` IN ('pendiente', 'firmada')),
-            ADD CONSTRAINT `{$p}ope_actas_hectareas_conformadas_chk` CHECK ((hectareas_conformadas >= 0))
+            ADD CONSTRAINT `{$p}ope_actas_estado_check` CHECK (`estado` IN ('pendiente', 'firmada')),
+            ADD CONSTRAINT `{$p}ope_actas_hectareas_conformadas_check` CHECK ((hectareas_conformadas >= 0))
         SQL);
     }
 

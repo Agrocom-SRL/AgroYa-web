@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Personal\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Personal\Aplicacion\MaquinaEstados\MaquinaEstadosEquipoTrabajo;
 use App\Dominios\Personal\Dominio\Excepciones\EquipoTrabajoDuplicado;
 use App\Dominios\Personal\Infraestructura\Eloquent\EquipoTrabajo;
@@ -26,7 +27,7 @@ final class CrearEquipoTrabajo
     /**
      * @throws EquipoTrabajoDuplicado si el código ya pertenece a otro equipo
      *                                activo (índice parcial
-     *                                `per_equipos_trabajo_codigo_unico`).
+     *                                `per_equipos_trabajo_codigo_activo_unique`).
      */
     public function ejecutar(
         string $codigo,
@@ -59,7 +60,7 @@ final class CrearEquipoTrabajo
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'per_equipos_trabajo_codigo_unico') || str_contains($mensaje, 'per_equipos_trabajo.codigo')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::PER_EQUIPOS_TRABAJO_CODIGO)) {
             throw EquipoTrabajoDuplicado::porCodigo($codigo);
         }
 

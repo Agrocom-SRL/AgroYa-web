@@ -35,7 +35,7 @@ return new class extends Migration
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['uuid_cliente_activo'], 'ope_recargas_uuid_cliente_unico');
+            $table->unique(['uuid_cliente_activo'], 'ope_recargas_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -46,10 +46,10 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_recargas`
-            ADD CONSTRAINT `{$p}ope_recargas_combustible_chk` CHECK (((litros_combustible_generador IS NULL) OR (litros_combustible_generador >= 0))),
-            ADD CONSTRAINT `{$p}ope_recargas_litros_caldo_chk` CHECK ((litros_caldo >= 0)),
-            ADD CONSTRAINT `{$p}ope_recargas_motivo_retraso_chk` CHECK (((motivo_retraso_caldo IS NULL) OR `motivo_retraso_caldo` IN ('filtro_tapado', 'grumos', 'decantacion', 'espuma', 'color_olor_anormal'))),
-            ADD CONSTRAINT `{$p}ope_recargas_secuencia_chk` CHECK ((secuencia >= 1))
+            ADD CONSTRAINT `{$p}ope_recargas_litros_combustible_generador_check` CHECK (((litros_combustible_generador IS NULL) OR (litros_combustible_generador >= 0))),
+            ADD CONSTRAINT `{$p}ope_recargas_litros_caldo_check` CHECK ((litros_caldo >= 0)),
+            ADD CONSTRAINT `{$p}ope_recargas_motivo_retraso_caldo_check` CHECK (((motivo_retraso_caldo IS NULL) OR `motivo_retraso_caldo` IN ('filtro_tapado', 'grumos', 'decantacion', 'espuma', 'color_olor_anormal'))),
+            ADD CONSTRAINT `{$p}ope_recargas_secuencia_check` CHECK ((secuencia >= 1))
         SQL);
     }
 

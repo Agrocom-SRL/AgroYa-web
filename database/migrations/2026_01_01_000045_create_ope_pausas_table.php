@@ -35,9 +35,9 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_pausas`
-            ADD CONSTRAINT `{$p}ope_pausas_causa_chk` CHECK (`causa` IN ('clima', 'imprevisto_del_cliente', 'cambio_lote_cliente', 'falla_equipo', 'logistica')),
-            ADD CONSTRAINT `{$p}ope_pausas_duracion_minutos_chk` CHECK ((duracion_minutos > 0)),
-            ADD CONSTRAINT `{$p}ope_pausas_fin_posterior_a_inicio_chk` CHECK ((fin > inicio))
+            ADD CONSTRAINT `{$p}ope_pausas_causa_check` CHECK (`causa` IN ('clima', 'imprevisto_del_cliente', 'cambio_lote_cliente', 'falla_equipo', 'logistica')),
+            ADD CONSTRAINT `{$p}ope_pausas_duracion_minutos_check` CHECK ((duracion_minutos > 0)),
+            ADD CONSTRAINT `{$p}ope_pausas_fin_inicio_check` CHECK ((fin > inicio))
         SQL);
     }
 

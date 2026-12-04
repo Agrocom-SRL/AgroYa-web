@@ -25,7 +25,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['dron_id', 'id'], 'flo_historial_estados_dron_index');
+            $table->index(['dron_id', 'id'], 'flo_historial_estados_dron_id_id_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -36,7 +36,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}flo_historial_estados`
-            ADD CONSTRAINT `{$p}flo_historial_estados_origen_chk` CHECK (`origen` IN ('administrador', 'solicitante', 'sistema'))
+            ADD CONSTRAINT `{$p}flo_historial_estados_origen_check` CHECK (`origen` IN ('administrador', 'solicitante', 'sistema'))
         SQL);
     }
 

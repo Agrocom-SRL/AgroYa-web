@@ -29,9 +29,9 @@ return new class extends Migration
             $table->string('estado_autorizada', 20)->nullable()->virtualAs('CASE WHEN `estado` = \'autorizada\' AND `deleted_at` IS NULL THEN `estado` END')->invisible();
             $table->integer('version_code_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `version_code` END')->invisible();
             $table->string('version_activo', 20)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `version` END')->invisible();
-            $table->unique(['estado_autorizada'], 'dis_versiones_apk_autorizada_unica');
-            $table->unique(['version_code_activo'], 'dis_versiones_apk_version_code_unico');
-            $table->unique(['version_activo'], 'dis_versiones_apk_version_unico');
+            $table->unique(['estado_autorizada'], 'dis_versiones_apk_estado_autorizada_unique');
+            $table->unique(['version_code_activo'], 'dis_versiones_apk_version_code_activo_unique');
+            $table->unique(['version_activo'], 'dis_versiones_apk_version_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -42,8 +42,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}dis_versiones_apk`
-            ADD CONSTRAINT `{$p}dis_versiones_apk_estado_chk` CHECK (`estado` IN ('pendiente', 'autorizada', 'rechazada')),
-            ADD CONSTRAINT `{$p}dis_versiones_apk_version_code_chk` CHECK ((version_code > 0))
+            ADD CONSTRAINT `{$p}dis_versiones_apk_estado_check` CHECK (`estado` IN ('pendiente', 'autorizada', 'rechazada')),
+            ADD CONSTRAINT `{$p}dis_versiones_apk_version_code_check` CHECK ((version_code > 0))
         SQL);
     }
 

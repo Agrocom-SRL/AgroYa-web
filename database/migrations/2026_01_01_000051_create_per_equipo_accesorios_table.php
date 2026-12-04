@@ -30,7 +30,7 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('equipo_trabajo_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `equipo_trabajo_id` END')->invisible();
             $table->unsignedBigInteger('accesorio_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `accesorio_id` END')->invisible();
-            $table->unique(['equipo_trabajo_id_activo', 'accesorio_id_activo'], 'per_equipo_accesorios_unico');
+            $table->unique(['equipo_trabajo_id_activo', 'accesorio_id_activo'], 'per_equipo_accesorios_equipo_accesorio_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -41,7 +41,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}per_equipo_accesorios`
-            ADD CONSTRAINT `{$p}per_equipo_accesorios_cantidad_chk` CHECK ((cantidad >= 1))
+            ADD CONSTRAINT `{$p}per_equipo_accesorios_cantidad_check` CHECK ((cantidad >= 1))
         SQL);
     }
 

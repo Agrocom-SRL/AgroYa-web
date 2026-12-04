@@ -23,7 +23,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['reclamo_id', 'id'], 'rcl_historial_reclamo_index');
+            $table->index(['reclamo_id', 'id'], 'rcl_historial_reclamo_id_id_index');
         });
     }
 

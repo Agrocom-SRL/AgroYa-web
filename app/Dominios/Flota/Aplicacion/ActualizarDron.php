@@ -3,6 +3,7 @@
 namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -47,7 +48,7 @@ final class ActualizarDron
         try {
             $dron->save();
         } catch (QueryException $excepcion) {
-            if (str_contains($excepcion->getMessage(), 'flo_drones_numero_serie_unico') || str_contains($excepcion->getMessage(), 'flo_drones.numero_serie')) {
+            if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::FLO_DRONES_NUMERO_SERIE)) {
                 throw OperacionDeFlotaInvalida::numeroDeSerieDuplicado($datos['numero_serie']);
             }
 

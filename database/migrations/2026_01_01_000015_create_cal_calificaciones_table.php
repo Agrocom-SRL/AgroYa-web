@@ -35,9 +35,9 @@ return new class extends Migration
             $table->datetimes();
             $table->softDeletesDatetime();
             $table->unique(['uuid_cliente'], 'cal_calificaciones_uuid_cliente_unique');
-            $table->index(['cliente_id', 'sujeto_tipo', 'estado', 'id'], 'cal_calificaciones_cliente_index');
-            $table->index(['estado', 'id'], 'cal_calificaciones_estado_index');
-            $table->index(['proveedor_id', 'sujeto_tipo', 'estado', 'id'], 'cal_calificaciones_proveedor_index');
+            $table->index(['cliente_id', 'sujeto_tipo', 'estado', 'id'], 'cal_calificaciones_cliente_sujeto_tipo_estado_id_index');
+            $table->index(['estado', 'id'], 'cal_calificaciones_estado_id_index');
+            $table->index(['proveedor_id', 'sujeto_tipo', 'estado', 'id'], 'cal_calificaciones_proveedor_sujeto_tipo_estado_id_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
@@ -46,7 +46,7 @@ return new class extends Migration
             $table->string('autor_rol_activo', 10)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `autor_rol` END')->invisible();
             $table->string('sujeto_tipo_activo', 10)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `sujeto_tipo` END')->invisible();
             $table->unsignedBigInteger('sujeto_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `sujeto_id` END')->invisible();
-            $table->unique(['solicitud_id_activo', 'autor_rol_activo', 'sujeto_tipo_activo', 'sujeto_id_activo'], 'cal_calificaciones_sujeto_unico');
+            $table->unique(['solicitud_id_activo', 'autor_rol_activo', 'sujeto_tipo_activo', 'sujeto_id_activo'], 'cal_calificaciones_sujeto_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -57,11 +57,11 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}cal_calificaciones`
-            ADD CONSTRAINT `{$p}cal_calificaciones_autor_chk` CHECK (`autor_rol` IN ('cliente', 'proveedor')),
-            ADD CONSTRAINT `{$p}cal_calificaciones_direccion_chk` CHECK ((((autor_rol = 'cliente') AND (sujeto_tipo <> 'cliente')) OR ((autor_rol = 'proveedor') AND (sujeto_tipo = 'cliente')))),
-            ADD CONSTRAINT `{$p}cal_calificaciones_estado_chk` CHECK (`estado` IN ('visible', 'en_moderacion', 'oculta')),
-            ADD CONSTRAINT `{$p}cal_calificaciones_estrellas_chk` CHECK (((estrellas >= 1) AND (estrellas <= 5))),
-            ADD CONSTRAINT `{$p}cal_calificaciones_sujeto_chk` CHECK ((`sujeto_tipo` IN ('proveedor', 'operador', 'auxiliar', 'cliente')))
+            ADD CONSTRAINT `{$p}cal_calificaciones_autor_rol_check` CHECK (`autor_rol` IN ('cliente', 'proveedor')),
+            ADD CONSTRAINT `{$p}cal_calificaciones_autor_rol_sujeto_tipo_check` CHECK ((((autor_rol = 'cliente') AND (sujeto_tipo <> 'cliente')) OR ((autor_rol = 'proveedor') AND (sujeto_tipo = 'cliente')))),
+            ADD CONSTRAINT `{$p}cal_calificaciones_estado_check` CHECK (`estado` IN ('visible', 'en_moderacion', 'oculta')),
+            ADD CONSTRAINT `{$p}cal_calificaciones_estrellas_check` CHECK (((estrellas >= 1) AND (estrellas <= 5))),
+            ADD CONSTRAINT `{$p}cal_calificaciones_sujeto_tipo_check` CHECK ((`sujeto_tipo` IN ('proveedor', 'operador', 'auxiliar', 'cliente')))
         SQL);
     }
 

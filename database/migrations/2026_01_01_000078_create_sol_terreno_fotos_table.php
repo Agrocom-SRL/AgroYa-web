@@ -22,7 +22,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['terreno_id', 'id'], 'sol_terreno_fotos_terreno_index');
+            $table->index(['terreno_id', 'id'], 'sol_terreno_fotos_terreno_id_id_index');
         });
     }
 

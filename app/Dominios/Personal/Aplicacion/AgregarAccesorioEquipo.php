@@ -21,7 +21,7 @@ use InvalidArgumentException;
  *
  * Si la cuadrilla YA tiene ese accesorio asignado, actualiza su cantidad y su
  * observación en vez de duplicar la fila (índice único parcial
- * `per_equipo_accesorios_unico`).
+ * `per_equipo_accesorios_equipo_accesorio_activo_unique`).
  */
 final class AgregarAccesorioEquipo
 {

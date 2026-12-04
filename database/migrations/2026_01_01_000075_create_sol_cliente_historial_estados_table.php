@@ -25,7 +25,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['cliente_id', 'id'], 'sol_cliente_historial_estados_cliente_index');
+            $table->index(['cliente_id', 'id'], 'sol_cliente_historial_estados_cliente_id_id_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -36,7 +36,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sol_cliente_historial_estados`
-            ADD CONSTRAINT `{$p}sol_cliente_historial_estados_origen_chk` CHECK (`origen` IN ('administrador', 'solicitante', 'sistema'))
+            ADD CONSTRAINT `{$p}sol_cliente_historial_estados_origen_check` CHECK (`origen` IN ('administrador', 'solicitante', 'sistema'))
         SQL);
     }
 

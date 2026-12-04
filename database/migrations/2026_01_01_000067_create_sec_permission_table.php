@@ -33,8 +33,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sec_permission`
-            ADD CONSTRAINT `{$p}sec_permission_ambito_chk` CHECK (`ambito` IN ('panel', 'app')),
-            ADD CONSTRAINT `{$p}sec_permission_code_chk` CHECK ((`code` REGEXP '(?-i)^[a-z0-9_]+[.][a-z0-9_]+[.][a-z0-9_]+$'))
+            ADD CONSTRAINT `{$p}sec_permission_ambito_check` CHECK (`ambito` IN ('panel', 'app')),
+            ADD CONSTRAINT `{$p}sec_permission_code_check` CHECK ((`code` REGEXP '(?-i)^[a-z0-9_]+[.][a-z0-9_]+[.][a-z0-9_]+$'))
         SQL);
     }
 

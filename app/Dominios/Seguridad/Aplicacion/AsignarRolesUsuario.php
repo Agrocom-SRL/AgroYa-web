@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\Excepciones\PermisoDenegado;
 use App\Dominios\Seguridad\Dominio\Excepciones\RolProtegido;
@@ -294,7 +295,7 @@ final class AsignarRolesUsuario
      * motor de base de datos (regla de negocio, no solo estilo).
      *
      * El formato del mensaje de error difiere por driver: MariaDB nombra el
-     * índice (`sec_user_username_unico`); SQLite (el motor de los tests,
+     * índice (`sec_user_username_activo_unique`); SQLite (el motor de los tests,
      * `phpunit.xml`) nombra tabla.columna (`sec_user.username`). Se
      * comprueban ambos formatos para que la traducción funcione igual en los
      * dos entornos — cualquier otra violación (FK, NOT NULL) no calza con
@@ -308,12 +309,12 @@ final class AsignarRolesUsuario
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'sec_user_username_unico') || str_contains($mensaje, 'sec_user.username')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_USERNAME)) {
             throw UsuarioDuplicado::porUsername($username);
         }
 
         if ($email !== null
-            && (str_contains($mensaje, 'sec_user_email_tipo_unico') || str_contains($mensaje, 'sec_user_email_unico') || str_contains($mensaje, 'sec_user.email'))
+            && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)
         ) {
             throw UsuarioDuplicado::porEmail($email);
         }

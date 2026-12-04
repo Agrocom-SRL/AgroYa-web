@@ -33,7 +33,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sec_role`
-            ADD CONSTRAINT `{$p}sec_role_ambito_chk` CHECK (`ambito` IN ('panel', 'app'))
+            ADD CONSTRAINT `{$p}sec_role_ambito_check` CHECK (`ambito` IN ('panel', 'app'))
         SQL);
     }
 

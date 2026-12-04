@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('username', 50);
             $table->string('password');
             $table->string('type', 10)->default('interno');
-            $table->foreignId('persona_id')->nullable()->constrained('sec_personas', 'id', 'sec_user_persona_id_sec_personas_foreign')->restrictOnDelete();
+            $table->foreignId('persona_id')->nullable()->constrained('sec_personas', 'id', 'sec_user_persona_id_foreign')->restrictOnDelete();
             $table->boolean('state')->default(true);
             $table->string('email', 150)->nullable();
             $table->string('remember_token', 100)->nullable();
@@ -45,10 +45,10 @@ return new class extends Migration
             $table->unsignedBigInteger('persona_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `persona_id` END')->invisible();
             $table->string('telefono_activo', 20)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `telefono` END')->invisible();
             $table->string('username_activo', 50)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `username` END')->invisible();
-            $table->unique(['email_activo', 'tipo_cuenta_activo'], 'sec_user_email_tipo_unico');
-            $table->unique(['persona_id_activo', 'tipo_cuenta_activo'], 'sec_user_persona_tipo_unico');
-            $table->unique(['telefono_activo', 'tipo_cuenta_activo'], 'sec_user_telefono_tipo_unico');
-            $table->unique(['username_activo'], 'sec_user_username_unico');
+            $table->unique(['email_activo', 'tipo_cuenta_activo'], 'sec_user_email_tipo_cuenta_activo_unique');
+            $table->unique(['persona_id_activo', 'tipo_cuenta_activo'], 'sec_user_persona_id_tipo_cuenta_activo_unique');
+            $table->unique(['telefono_activo', 'tipo_cuenta_activo'], 'sec_user_telefono_tipo_cuenta_activo_unique');
+            $table->unique(['username_activo'], 'sec_user_username_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -59,8 +59,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sec_user`
-            ADD CONSTRAINT `{$p}sec_user_tipo_cuenta_chk` CHECK (`tipo_cuenta` IN ('panel', 'cliente', 'proveedor')),
-            ADD CONSTRAINT `{$p}sec_user_type_chk` CHECK (`type` IN ('interno', 'cliente'))
+            ADD CONSTRAINT `{$p}sec_user_tipo_cuenta_check` CHECK (`tipo_cuenta` IN ('panel', 'cliente', 'proveedor')),
+            ADD CONSTRAINT `{$p}sec_user_type_check` CHECK (`type` IN ('interno', 'cliente'))
         SQL);
     }
 

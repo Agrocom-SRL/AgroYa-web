@@ -37,11 +37,11 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sec_vistas_como`
-            ADD CONSTRAINT `{$p}sec_vistas_como_cierre_chk` CHECK (((finalizada_at IS NULL) = (motivo_fin IS NULL))),
-            ADD CONSTRAINT `{$p}sec_vistas_como_distinto_chk` CHECK ((admin_id <> usuario_id)),
-            ADD CONSTRAINT `{$p}sec_vistas_como_motivo_fin_chk` CHECK (`motivo_fin` IN ('manual', 'invalidada')),
-            ADD CONSTRAINT `{$p}sec_vistas_como_rol_chk` CHECK (((tipo = 'interno') = (rol_id IS NOT NULL))),
-            ADD CONSTRAINT `{$p}sec_vistas_como_tipo_chk` CHECK (`tipo` IN ('interno', 'cliente'))
+            ADD CONSTRAINT `{$p}sec_vistas_como_finalizada_at_motivo_fin_check` CHECK (((finalizada_at IS NULL) = (motivo_fin IS NULL))),
+            ADD CONSTRAINT `{$p}sec_vistas_como_admin_id_usuario_id_check` CHECK ((admin_id <> usuario_id)),
+            ADD CONSTRAINT `{$p}sec_vistas_como_motivo_fin_check` CHECK (`motivo_fin` IN ('manual', 'invalidada')),
+            ADD CONSTRAINT `{$p}sec_vistas_como_tipo_rol_id_check` CHECK (((tipo = 'interno') = (rol_id IS NOT NULL))),
+            ADD CONSTRAINT `{$p}sec_vistas_como_tipo_check` CHECK (`tipo` IN ('interno', 'cliente'))
         SQL);
     }
 

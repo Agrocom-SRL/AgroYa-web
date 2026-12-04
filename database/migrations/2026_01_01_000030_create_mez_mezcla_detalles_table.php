@@ -33,7 +33,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}mez_mezcla_detalles`
-            ADD CONSTRAINT `{$p}mez_mezcla_detalles_cantidad_chk` CHECK ((cantidad > 0))
+            ADD CONSTRAINT `{$p}mez_mezcla_detalles_cantidad_check` CHECK ((cantidad > 0))
         SQL);
     }
 

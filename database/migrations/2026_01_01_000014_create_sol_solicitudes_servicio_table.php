@@ -67,21 +67,21 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->foreign('departamento_codigo', 'sol_solicitudes_servicio_departamento_fk')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
-            $table->foreign(['departamento_codigo', 'provincia_codigo'], 'sol_solicitudes_servicio_provincia_fk')->references(['departamento_codigo', 'codigo'])->on('sol_provincias')->onDelete('restrict');
-            $table->index(['departamento_codigo'], 'sol_solicitudes_departamento_idx');
-            $table->index(['cliente_id', 'estado'], 'sol_solicitudes_servicio_cliente_estado_index');
+            $table->foreign('departamento_codigo', 'sol_solicitudes_servicio_departamento_codigo_foreign')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
+            $table->foreign(['departamento_codigo', 'provincia_codigo'], 'sol_solicitudes_servicio_departamento_provincia_foreign')->references(['departamento_codigo', 'codigo'])->on('sol_provincias')->onDelete('restrict');
+            $table->index(['departamento_codigo'], 'sol_solicitudes_servicio_departamento_codigo_index');
+            $table->index(['cliente_id', 'estado'], 'sol_solicitudes_servicio_cliente_id_estado_index');
             $table->index(['equipo_id'], 'sol_solicitudes_servicio_equipo_id_index');
-            $table->index(['estado', 'vence_en'], 'sol_solicitudes_servicio_estado_vence_index');
-            $table->index(['estado', 'ventana_desde'], 'sol_solicitudes_servicio_estado_ventana_index');
-            $table->index(['proveedor_id'], 'sol_solicitudes_servicio_proveedor_idx');
-            $table->index(['terreno_id'], 'sol_solicitudes_servicio_terreno_idx');
+            $table->index(['estado', 'vence_en'], 'sol_solicitudes_servicio_estado_vence_en_index');
+            $table->index(['estado', 'ventana_desde'], 'sol_solicitudes_servicio_estado_ventana_desde_index');
+            $table->index(['proveedor_id'], 'sol_solicitudes_servicio_proveedor_id_index');
+            $table->index(['terreno_id'], 'sol_solicitudes_servicio_terreno_id_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['uuid_cliente_activo'], 'sol_solicitudes_servicio_uuid_cliente_unico');
+            $table->unique(['uuid_cliente_activo'], 'sol_solicitudes_servicio_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -92,21 +92,21 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sol_solicitudes_servicio`
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_aporta_chk` CHECK (`aporta_producto` IN ('cliente', 'proveedor')),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_cancelada_con_motivo_chk` CHECK (((estado <> 'cancelada') OR ((motivo_cancelacion IS NOT NULL) AND (cancelada_por IS NOT NULL)))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_cancelada_por_chk` CHECK (((cancelada_por IS NULL) OR `cancelada_por` IN ('cliente', 'proveedor', 'administrador', 'sistema'))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_distancia_hacienda_chk` CHECK (((distancia_hacienda_km IS NULL) OR (distancia_hacienda_km >= 0))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_estado_chk` CHECK (`estado` IN ('borrador', 'abierta', 'con_ofertas', 'adjudicada', 'en_ejecucion', 'finalizada', 'calificada', 'cancelada', 'expirada', 'en_reclamo')),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_hectareas_chk` CHECK ((hectareas_solicitadas > 0)),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_limpieza_chk` CHECK (((limpieza IS NULL) OR `limpieza` IN ('limpio', 'algunos_obstaculos', 'muchos_obstaculos'))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_motivo_urgencia_chk` CHECK (((motivo_urgencia IS NULL) OR `motivo_urgencia` IN ('plaga', 'siembra', 'cosecha', 'clima', 'otro'))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_numero_aplicaciones_chk` CHECK (((numero_aplicaciones IS NULL) OR (numero_aplicaciones >= 1))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_provincia_con_departamento_chk` CHECK (((provincia_codigo IS NULL) OR (departamento_codigo IS NOT NULL))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_rescindida_por_chk` CHECK (((rescindida_por IS NULL) OR `rescindida_por` IN ('cliente', 'proveedor'))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_tipo_chk` CHECK (`tipo_aplicacion` IN ('herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro')),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_tipo_insumo_chk` CHECK (((tipo_insumo IS NULL) OR `tipo_insumo` IN ('liquido', 'solido'))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_urgencia_chk` CHECK ((urgente OR ((fecha_limite IS NULL) AND (motivo_urgencia IS NULL)))),
-            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_ventana_chk` CHECK ((ventana_hasta >= ventana_desde))
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_aporta_producto_check` CHECK (`aporta_producto` IN ('cliente', 'proveedor')),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_cancelacion_check` CHECK (((estado <> 'cancelada') OR ((motivo_cancelacion IS NOT NULL) AND (cancelada_por IS NOT NULL)))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_cancelada_por_check` CHECK (((cancelada_por IS NULL) OR `cancelada_por` IN ('cliente', 'proveedor', 'administrador', 'sistema'))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_distancia_hacienda_km_check` CHECK (((distancia_hacienda_km IS NULL) OR (distancia_hacienda_km >= 0))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_estado_check` CHECK (`estado` IN ('borrador', 'abierta', 'con_ofertas', 'adjudicada', 'en_ejecucion', 'finalizada', 'calificada', 'cancelada', 'expirada', 'en_reclamo')),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_hectareas_solicitadas_check` CHECK ((hectareas_solicitadas > 0)),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_limpieza_check` CHECK (((limpieza IS NULL) OR `limpieza` IN ('limpio', 'algunos_obstaculos', 'muchos_obstaculos'))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_motivo_urgencia_check` CHECK (((motivo_urgencia IS NULL) OR `motivo_urgencia` IN ('plaga', 'siembra', 'cosecha', 'clima', 'otro'))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_numero_aplicaciones_check` CHECK (((numero_aplicaciones IS NULL) OR (numero_aplicaciones >= 1))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_provincia_departamento_check` CHECK (((provincia_codigo IS NULL) OR (departamento_codigo IS NOT NULL))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_rescindida_por_check` CHECK (((rescindida_por IS NULL) OR `rescindida_por` IN ('cliente', 'proveedor'))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_tipo_aplicacion_check` CHECK (`tipo_aplicacion` IN ('herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro')),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_tipo_insumo_check` CHECK (((tipo_insumo IS NULL) OR `tipo_insumo` IN ('liquido', 'solido'))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_urgencia_check` CHECK ((urgente OR ((fecha_limite IS NULL) AND (motivo_urgencia IS NULL)))),
+            ADD CONSTRAINT `{$p}sol_solicitudes_servicio_ventana_check` CHECK ((ventana_hasta >= ventana_desde))
         SQL);
     }
 

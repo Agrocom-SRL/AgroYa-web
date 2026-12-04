@@ -29,7 +29,7 @@ return new class extends Migration
             $table->datetimes();
             $table->softDeletesDatetime();
             $table->index(['estado', 'tipo'], 'ope_alertas_estado_tipo_index');
-            $table->index(['sesion_id'], 'ope_alertas_sesion_idx');
+            $table->index(['sesion_id'], 'ope_alertas_sesion_id_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
@@ -38,10 +38,10 @@ return new class extends Migration
             $table->unsignedBigInteger('condiciones_id_condiciones_forzadas')->nullable()->virtualAs('CASE WHEN `tipo` = \'condiciones_forzadas\' AND `deleted_at` IS NULL THEN `condiciones_id` END')->invisible();
             $table->unsignedBigInteger('dron_id_dron_sospechoso')->nullable()->virtualAs('CASE WHEN `tipo` = \'dron_sospechoso\' AND `deleted_at` IS NULL THEN `dron_id` END')->invisible();
             $table->unsignedBigInteger('trabajo_id_suma_excedida')->nullable()->virtualAs('CASE WHEN `tipo` = \'suma_excedida\' AND `deleted_at` IS NULL THEN `trabajo_id` END')->invisible();
-            $table->unique(['recarga_id_bateria_caliente'], 'ope_alertas_bateria_caliente_unico');
-            $table->unique(['condiciones_id_condiciones_forzadas'], 'ope_alertas_condiciones_forzadas_unico');
-            $table->unique(['dron_id_dron_sospechoso'], 'ope_alertas_dron_sospechoso_unico');
-            $table->unique(['trabajo_id_suma_excedida'], 'ope_alertas_suma_excedida_unico');
+            $table->unique(['recarga_id_bateria_caliente'], 'ope_alertas_recarga_id_bateria_caliente_unique');
+            $table->unique(['condiciones_id_condiciones_forzadas'], 'ope_alertas_condiciones_id_condiciones_forzadas_unique');
+            $table->unique(['dron_id_dron_sospechoso'], 'ope_alertas_dron_id_dron_sospechoso_unique');
+            $table->unique(['trabajo_id_suma_excedida'], 'ope_alertas_trabajo_id_suma_excedida_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -52,8 +52,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_alertas`
-            ADD CONSTRAINT `{$p}ope_alertas_estado_chk` CHECK (`estado` IN ('pendiente', 'atendida')),
-            ADD CONSTRAINT `{$p}ope_alertas_tipo_chk` CHECK (`tipo` IN ('bateria_caliente', 'dron_sospechoso', 'condiciones_forzadas', 'suma_excedida'))
+            ADD CONSTRAINT `{$p}ope_alertas_estado_check` CHECK (`estado` IN ('pendiente', 'atendida')),
+            ADD CONSTRAINT `{$p}ope_alertas_tipo_check` CHECK (`tipo` IN ('bateria_caliente', 'dron_sospechoso', 'condiciones_forzadas', 'suma_excedida'))
         SQL);
     }
 

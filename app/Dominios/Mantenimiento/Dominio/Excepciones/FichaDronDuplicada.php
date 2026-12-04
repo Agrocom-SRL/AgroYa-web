@@ -7,7 +7,7 @@ use RuntimeException;
 
 /**
  * Traducción legible de la violación del índice único parcial
- * `man_drones_identificador_dron_unico` (HU-82, tarea 97): un
+ * `man_drones_identificador_dron_activo_unique` (HU-82, tarea 97): un
  * `identificador_dron` no puede repetirse entre fichas ACTIVAS (una ficha
  * dada de baja lógica no bloquea el re-alta con el mismo identificador). El
  * caso de uso que persiste `FichaDron` captura la `QueryException` y la

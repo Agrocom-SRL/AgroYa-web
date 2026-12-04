@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('trabajo_id')->constrained('ope_trabajos')->restrictOnDelete();
             $table->decimal('horas_vuelo_dron', 6, 2);
             $table->foreignId('foto_control_id')->constrained('ope_evidencias')->restrictOnDelete();
-            $table->foreignId('foto_ciclo_bateria_balanceo_id')->constrained('ope_evidencias')->restrictOnDelete();
+            $table->foreignId('foto_ciclo_bateria_balanceo_id')->constrained('ope_evidencias', 'id', 'ope_evidencias_equipo_foto_ciclo_bateria_balanceo_foreign')->restrictOnDelete();
             $table->foreignId('foto_dron_limpio_id')->constrained('ope_evidencias')->restrictOnDelete();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
@@ -33,10 +33,10 @@ return new class extends Migration
             $table->unsignedBigInteger('foto_control_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `foto_control_id` END')->invisible();
             $table->unsignedBigInteger('foto_dron_limpio_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `foto_dron_limpio_id` END')->invisible();
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['foto_ciclo_bateria_balanceo_id_activo'], 'ope_evidencias_equipo_foto_ciclo_bateria_unico');
-            $table->unique(['foto_control_id_activo'], 'ope_evidencias_equipo_foto_control_unico');
-            $table->unique(['foto_dron_limpio_id_activo'], 'ope_evidencias_equipo_foto_dron_limpio_unico');
-            $table->unique(['uuid_cliente_activo'], 'ope_evidencias_equipo_uuid_cliente_unico');
+            $table->unique(['foto_ciclo_bateria_balanceo_id_activo'], 'ope_evidencias_equipo_foto_ciclo_bateria_activo_unique');
+            $table->unique(['foto_control_id_activo'], 'ope_evidencias_equipo_foto_control_id_activo_unique');
+            $table->unique(['foto_dron_limpio_id_activo'], 'ope_evidencias_equipo_foto_dron_limpio_id_activo_unique');
+            $table->unique(['uuid_cliente_activo'], 'ope_evidencias_equipo_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -47,7 +47,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_evidencias_equipo`
-            ADD CONSTRAINT `{$p}ope_evidencias_equipo_horas_vuelo_chk` CHECK ((horas_vuelo_dron >= 0))
+            ADD CONSTRAINT `{$p}ope_evidencias_equipo_horas_vuelo_dron_check` CHECK ((horas_vuelo_dron >= 0))
         SQL);
     }
 

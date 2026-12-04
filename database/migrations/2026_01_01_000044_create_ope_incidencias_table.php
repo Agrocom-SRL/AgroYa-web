@@ -31,8 +31,8 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('evidencia_foto_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `evidencia_foto_id` END')->invisible();
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['evidencia_foto_id_activo'], 'ope_incidencias_evidencia_foto_id_unico');
-            $table->unique(['uuid_cliente_activo'], 'ope_incidencias_uuid_cliente_unico');
+            $table->unique(['evidencia_foto_id_activo'], 'ope_incidencias_evidencia_foto_id_activo_unique');
+            $table->unique(['uuid_cliente_activo'], 'ope_incidencias_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -43,7 +43,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_incidencias`
-            ADD CONSTRAINT `{$p}ope_incidencias_tipo_chk` CHECK (`tipo` IN ('caldo', 'esc', 'bateria', 'mecanica', 'clima', 'otro'))
+            ADD CONSTRAINT `{$p}ope_incidencias_tipo_check` CHECK (`tipo` IN ('caldo', 'esc', 'bateria', 'mecanica', 'clima', 'otro'))
         SQL);
     }
 

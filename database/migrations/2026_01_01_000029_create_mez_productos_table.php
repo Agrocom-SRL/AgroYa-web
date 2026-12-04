@@ -23,7 +23,7 @@ return new class extends Migration
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('nombre_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `nombre` END')->invisible();
-            $table->unique(['nombre_activo'], 'mez_productos_nombre_unico');
+            $table->unique(['nombre_activo'], 'mez_productos_nombre_activo_unique');
         });
     }
 

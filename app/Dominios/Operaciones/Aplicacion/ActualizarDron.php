@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Operaciones\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Operaciones\Dominio\Excepciones\DronDuplicado;
 use App\Dominios\Operaciones\Infraestructura\Eloquent\Dron;
 use Illuminate\Database\QueryException;
@@ -14,7 +15,7 @@ final class ActualizarDron
 {
     /**
      * @throws DronDuplicado si el identificador ya pertenece a otro dron
-     *                       activo (índice parcial `ope_drones_identificador_unico`).
+     *                       activo (índice parcial `ope_drones_identificador_activo_unique`).
      */
     public function ejecutar(Dron $dron, string $identificador, ?string $modelo, ?string $capacidadL, ?string $capacidadKg): Dron
     {
@@ -40,7 +41,7 @@ final class ActualizarDron
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'ope_drones_identificador_unico') || str_contains($mensaje, 'ope_drones.identificador')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::OPE_DRONES_IDENTIFICADOR)) {
             throw DronDuplicado::porIdentificador($identificador);
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\DatosCuenta;
@@ -212,16 +213,16 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'sec_user_username_unico') || str_contains($mensaje, 'sec_user.username')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_USERNAME)) {
             throw CuentaDuplicada::porUsername($username);
         }
 
-        if (str_contains($mensaje, 'sec_user_telefono_tipo_unico') || str_contains($mensaje, 'sec_user.telefono')
-            || str_contains($mensaje, 'sec_user_persona_tipo_unico') || str_contains($mensaje, 'sec_user.persona_id')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)
+            || IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_PERSONA_TIPO_CUENTA)) {
             throw new CuentaYaRegistrada($tipoCuenta);
         }
 
-        if ($email !== null && (str_contains($mensaje, 'sec_user_email_tipo_unico') || str_contains($mensaje, 'sec_user.email'))) {
+        if ($email !== null && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)) {
             throw CuentaDuplicada::porEmail($email);
         }
 

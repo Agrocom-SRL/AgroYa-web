@@ -22,8 +22,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['proveedor_id', 'created_at'], 'neg_cancelaciones_proveedor_index');
-            $table->index(['solicitud_id'], 'neg_cancelaciones_solicitud_idx');
+            $table->index(['proveedor_id', 'created_at'], 'neg_cancelaciones_proveedor_id_created_at_index');
+            $table->index(['solicitud_id'], 'neg_cancelaciones_solicitud_id_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -34,7 +34,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}neg_cancelaciones`
-            ADD CONSTRAINT `{$p}neg_cancelaciones_parte_chk` CHECK (`parte` IN ('cliente', 'proveedor'))
+            ADD CONSTRAINT `{$p}neg_cancelaciones_parte_check` CHECK (`parte` IN ('cliente', 'proveedor'))
         SQL);
     }
 

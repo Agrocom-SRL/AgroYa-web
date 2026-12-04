@@ -28,7 +28,7 @@ return new class extends Migration
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('clave_activo', 150)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `clave` END')->invisible();
-            $table->unique(['clave_activo'], 'plt_configuraciones_clave_unico');
+            $table->unique(['clave_activo'], 'plt_configuraciones_clave_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -39,7 +39,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}plt_configuraciones`
-            ADD CONSTRAINT `{$p}plt_configuraciones_grupo_chk` CHECK (`grupo` IN ('mapas', 'correo', 'integraciones'))
+            ADD CONSTRAINT `{$p}plt_configuraciones_grupo_check` CHECK (`grupo` IN ('mapas', 'correo', 'integraciones'))
         SQL);
     }
 

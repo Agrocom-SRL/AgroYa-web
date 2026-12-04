@@ -32,7 +32,7 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('user_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `user_id` END')->invisible();
             $table->string('uuid_dispositivo_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_dispositivo` END')->invisible();
-            $table->unique(['user_id_activo', 'uuid_dispositivo_activo'], 'sec_token_dispositivo_unico');
+            $table->unique(['user_id_activo', 'uuid_dispositivo_activo'], 'sec_token_dispositivo_user_uuid_activo_unique');
         });
     }
 

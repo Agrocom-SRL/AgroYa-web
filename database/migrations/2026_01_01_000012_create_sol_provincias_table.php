@@ -20,9 +20,9 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->foreign('departamento_codigo', 'sol_provincias_departamento_fk')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
-            $table->unique(['codigo'], 'sol_provincias_codigo_unico');
-            $table->unique(['departamento_codigo', 'codigo'], 'sol_provincias_departamento_codigo_unico');
+            $table->foreign('departamento_codigo', 'sol_provincias_departamento_codigo_foreign')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
+            $table->unique(['codigo'], 'sol_provincias_codigo_unique');
+            $table->unique(['departamento_codigo', 'codigo'], 'sol_provincias_departamento_codigo_codigo_unique');
         });
     }
 

@@ -28,7 +28,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->unique(['reclamo_id', 'ronda'], 'rcl_resoluciones_ronda_unica');
+            $table->unique(['reclamo_id', 'ronda'], 'rcl_resoluciones_reclamo_id_ronda_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -39,8 +39,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}rcl_resoluciones`
-            ADD CONSTRAINT `{$p}rcl_resoluciones_montos_chk` CHECK (((monto_reembolso >= 0) AND (comision_ajuste >= 0))),
-            ADD CONSTRAINT `{$p}rcl_resoluciones_resultado_chk` CHECK (`resultado` IN ('a_favor_cliente', 'a_favor_proveedor', 'parcial', 'sin_lugar'))
+            ADD CONSTRAINT `{$p}rcl_resoluciones_monto_reembolso_comision_ajuste_check` CHECK (((monto_reembolso >= 0) AND (comision_ajuste >= 0))),
+            ADD CONSTRAINT `{$p}rcl_resoluciones_resultado_check` CHECK (`resultado` IN ('a_favor_cliente', 'a_favor_proveedor', 'parcial', 'sin_lugar'))
         SQL);
     }
 

@@ -24,7 +24,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['usuario_id', 'documento'], 'sec_aceptaciones_cuenta_documento');
+            $table->index(['usuario_id', 'documento'], 'sec_aceptaciones_usuario_id_documento_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
@@ -32,7 +32,7 @@ return new class extends Migration
             $table->unsignedBigInteger('usuario_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `usuario_id` END')->invisible();
             $table->string('documento_activo', 12)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `documento` END')->invisible();
             $table->string('version_activo', 20)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `version` END')->invisible();
-            $table->unique(['usuario_id_activo', 'documento_activo', 'version_activo'], 'sec_aceptaciones_unica');
+            $table->unique(['usuario_id_activo', 'documento_activo', 'version_activo'], 'sec_aceptaciones_usuario_documento_version_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -43,7 +43,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sec_aceptaciones`
-            ADD CONSTRAINT `{$p}sec_aceptaciones_documento_chk` CHECK (`documento` IN ('terminos', 'privacidad'))
+            ADD CONSTRAINT `{$p}sec_aceptaciones_documento_check` CHECK (`documento` IN ('terminos', 'privacidad'))
         SQL);
     }
 

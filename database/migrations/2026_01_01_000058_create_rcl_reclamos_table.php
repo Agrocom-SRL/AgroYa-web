@@ -33,15 +33,15 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['cliente_usuario_id', 'id'], 'rcl_reclamos_cliente_index');
-            $table->index(['estado', 'id'], 'rcl_reclamos_estado_index');
-            $table->index(['proveedor_id', 'id'], 'rcl_reclamos_proveedor_index');
+            $table->index(['cliente_usuario_id', 'id'], 'rcl_reclamos_cliente_usuario_id_id_index');
+            $table->index(['estado', 'id'], 'rcl_reclamos_estado_id_index');
+            $table->index(['proveedor_id', 'id'], 'rcl_reclamos_proveedor_id_id_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('solicitud_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `solicitud_id` END')->invisible();
-            $table->unique(['solicitud_id_activo'], 'rcl_reclamos_solicitud_unica');
+            $table->unique(['solicitud_id_activo'], 'rcl_reclamos_solicitud_id_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -52,10 +52,10 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}rcl_reclamos`
-            ADD CONSTRAINT `{$p}rcl_reclamos_estado_chk` CHECK (`estado` IN ('abierta', 'en_revision', 'resuelta', 'retirada')),
-            ADD CONSTRAINT `{$p}rcl_reclamos_monto_chk` CHECK ((monto_en_reclamo > 0)),
-            ADD CONSTRAINT `{$p}rcl_reclamos_rol_chk` CHECK (`abierta_por_rol` IN ('cliente', 'proveedor')),
-            ADD CONSTRAINT `{$p}rcl_reclamos_ronda_chk` CHECK (`ronda` IN (1, 2))
+            ADD CONSTRAINT `{$p}rcl_reclamos_estado_check` CHECK (`estado` IN ('abierta', 'en_revision', 'resuelta', 'retirada')),
+            ADD CONSTRAINT `{$p}rcl_reclamos_monto_en_reclamo_check` CHECK ((monto_en_reclamo > 0)),
+            ADD CONSTRAINT `{$p}rcl_reclamos_abierta_por_rol_check` CHECK (`abierta_por_rol` IN ('cliente', 'proveedor')),
+            ADD CONSTRAINT `{$p}rcl_reclamos_ronda_check` CHECK (`ronda` IN (1, 2))
         SQL);
     }
 

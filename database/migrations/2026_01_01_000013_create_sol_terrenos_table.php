@@ -33,8 +33,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->foreign('departamento_codigo', 'sol_terrenos_departamento_fk')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
-            $table->foreign(['departamento_codigo', 'provincia_codigo'], 'sol_terrenos_provincia_fk')->references(['departamento_codigo', 'codigo'])->on('sol_provincias')->onDelete('restrict');
+            $table->foreign('departamento_codigo', 'sol_terrenos_departamento_codigo_foreign')->references('codigo')->on('sol_departamentos')->onDelete('restrict');
+            $table->foreign(['departamento_codigo', 'provincia_codigo'], 'sol_terrenos_departamento_provincia_foreign')->references(['departamento_codigo', 'codigo'])->on('sol_provincias')->onDelete('restrict');
             $table->unique(['uuid_cliente'], 'sol_terrenos_uuid_cliente_unique');
             $table->index(['cliente_id'], 'sol_terrenos_cliente_id_index');
         });
@@ -47,10 +47,10 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sol_terrenos`
-            ADD CONSTRAINT `{$p}sol_terrenos_distancia_hacienda_chk` CHECK (((distancia_hacienda_km IS NULL) OR (distancia_hacienda_km >= 0))),
-            ADD CONSTRAINT `{$p}sol_terrenos_hectareas_chk` CHECK ((hectareas > 0)),
-            ADD CONSTRAINT `{$p}sol_terrenos_limpieza_chk` CHECK (((limpieza IS NULL) OR `limpieza` IN ('limpio', 'algunos_obstaculos', 'muchos_obstaculos'))),
-            ADD CONSTRAINT `{$p}sol_terrenos_provincia_con_departamento_chk` CHECK (((provincia_codigo IS NULL) OR (departamento_codigo IS NOT NULL)))
+            ADD CONSTRAINT `{$p}sol_terrenos_distancia_hacienda_km_check` CHECK (((distancia_hacienda_km IS NULL) OR (distancia_hacienda_km >= 0))),
+            ADD CONSTRAINT `{$p}sol_terrenos_hectareas_check` CHECK ((hectareas > 0)),
+            ADD CONSTRAINT `{$p}sol_terrenos_limpieza_check` CHECK (((limpieza IS NULL) OR `limpieza` IN ('limpio', 'algunos_obstaculos', 'muchos_obstaculos'))),
+            ADD CONSTRAINT `{$p}sol_terrenos_provincia_codigo_departamento_codigo_check` CHECK (((provincia_codigo IS NULL) OR (departamento_codigo IS NOT NULL)))
         SQL);
     }
 

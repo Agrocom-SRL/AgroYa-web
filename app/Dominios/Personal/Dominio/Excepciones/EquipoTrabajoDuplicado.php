@@ -7,7 +7,7 @@ use RuntimeException;
 
 /**
  * Traducción legible de la violación del índice único parcial
- * `per_equipos_trabajo_codigo_unico` (tarea 72, HU-49): un código de equipo
+ * `per_equipos_trabajo_codigo_activo_unique` (tarea 72, HU-49): un código de equipo
  * no puede repetirse entre equipos ACTIVOS (uno dado de baja lógica no
  * bloquea el re-alta con el mismo código). El caso de uso que persiste
  * `EquipoTrabajo` captura la `QueryException` y la relanza como esta

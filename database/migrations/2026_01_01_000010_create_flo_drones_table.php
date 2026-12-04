@@ -33,16 +33,16 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['dueno_proveedor_id'], 'flo_drones_dueno_index');
-            $table->index(['operador_proveedor_id', 'estado'], 'flo_drones_operador_estado_index');
+            $table->index(['dueno_proveedor_id'], 'flo_drones_dueno_proveedor_id_index');
+            $table->index(['operador_proveedor_id', 'estado'], 'flo_drones_operador_proveedor_id_estado_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('numero_serie_activo', 60)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `numero_serie` END')->invisible();
             $table->unsignedBigInteger('ope_dron_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `ope_dron_id` END')->invisible();
-            $table->unique(['numero_serie_activo'], 'flo_drones_numero_serie_unico');
-            $table->unique(['ope_dron_id_activo'], 'flo_drones_ope_dron_unico');
+            $table->unique(['numero_serie_activo'], 'flo_drones_numero_serie_activo_unique');
+            $table->unique(['ope_dron_id_activo'], 'flo_drones_ope_dron_id_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -53,10 +53,10 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}flo_drones`
-            ADD CONSTRAINT `{$p}flo_drones_ancho_pasada_chk` CHECK ((ancho_pasada_m > 0)),
-            ADD CONSTRAINT `{$p}flo_drones_capacidad_chk` CHECK ((capacidad_tanque_l > 0)),
-            ADD CONSTRAINT `{$p}flo_drones_estado_chk` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja')),
-            ADD CONSTRAINT `{$p}flo_drones_origen_chk` CHECK (`origen` IN ('flota_agrocom', 'vendido_por_agrocom', 'externo'))
+            ADD CONSTRAINT `{$p}flo_drones_ancho_pasada_m_check` CHECK ((ancho_pasada_m > 0)),
+            ADD CONSTRAINT `{$p}flo_drones_capacidad_tanque_l_check` CHECK ((capacidad_tanque_l > 0)),
+            ADD CONSTRAINT `{$p}flo_drones_estado_check` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja')),
+            ADD CONSTRAINT `{$p}flo_drones_origen_check` CHECK (`origen` IN ('flota_agrocom', 'vendido_por_agrocom', 'externo'))
         SQL);
     }
 

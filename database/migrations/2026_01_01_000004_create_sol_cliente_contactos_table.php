@@ -22,13 +22,13 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['cliente_id', 'deleted_at'], 'sol_cliente_contactos_cliente_idx');
+            $table->index(['cliente_id', 'deleted_at'], 'sol_cliente_contactos_cliente_id_deleted_at_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->unsignedBigInteger('cliente_id_principal')->nullable()->virtualAs('CASE WHEN `es_principal` = 1 AND `deleted_at` IS NULL THEN `cliente_id` END')->invisible();
-            $table->unique(['cliente_id_principal'], 'sol_cliente_contactos_principal_unico');
+            $table->unique(['cliente_id_principal'], 'sol_cliente_contactos_cliente_id_principal_unique');
         });
     }
 
