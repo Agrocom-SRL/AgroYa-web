@@ -35,12 +35,11 @@ return [
             'terminos' => 'Términos y condiciones',
             'soporte' => 'Soporte y preguntas',
             'eliminar_cuenta' => 'Eliminar tu cuenta',
-            'acceso_equipo' => 'Acceso al panel de administración',
+            'acceso_equipo' => 'Administración',
             'sistema_de' => 'Un sistema de',
             'agrocom_alt' => 'Agrocom SRL',
             'derechos' => '© :year :titular. Todos los derechos reservados.',
             'nit' => 'NIT :nit',
-            'atribucion' => 'Ilustraciones de Storyset.',
         ],
         'tiendas' => [
             'google_play_pre' => 'Disponible en',
@@ -260,10 +259,12 @@ return [
             'titulo' => 'Cómo eliminarla desde la app',
             'pasos' => [
                 'Abre la app (AgroYa o AgroYa Operador) e inicia sesión.',
-                'Entra a Perfil › Privacidad y datos.',
-                'Elige «Eliminar mi cuenta».',
-                'Confirma con tu contraseña y el código que te enviamos a tu correo de respaldo.',
+                'Entra a Perfil › Privacidad y datos › Eliminar mi cuenta.',
+                'Lee qué se borra y qué se conserva, y toca Continuar.',
+                'Confirma con tu contraseña. Si la olvidaste, toca «Olvidé mi contraseña: usar un código» y elige dónde recibir un código de 6 dígitos (correo, SMS o WhatsApp, según lo que esté disponible).',
+                'Tu cuenta se cierra en todos tus dispositivos y queda :gracia días en espera antes de borrarse. Si te arrepientes, inicia sesión en ese plazo y toca «Conservar mi cuenta».',
             ],
+            'nota' => 'Si tienes algo pendiente (por ejemplo, un servicio en curso), la app te dirá qué es y no podrás eliminar la cuenta hasta resolverlo.',
         ],
 
         'sin_acceso' => [
@@ -290,6 +291,7 @@ return [
                 [
                     'titulo' => 'Al pedirla',
                     'texto' => 'Se cierran tus sesiones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Esto no se deshace.',
+                    'peligro' => true,
                 ],
                 [
                     'titulo' => ':gracia días para arrepentirte',
@@ -297,7 +299,8 @@ return [
                 ],
                 [
                     'titulo' => 'Eliminación',
-                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo. Como máximo, :plazo días desde tu pedido.',
+                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo. Como máximo, :plazo días desde tu pedido. Ya no se puede revertir.',
+                    'peligro' => true,
                 ],
             ],
         ],
@@ -322,8 +325,8 @@ return [
         ],
 
         'volver' => [
-            'titulo' => 'Si vuelves',
-            'texto' => 'Puedes registrarte de nuevo y empiezas de cero: ni la reputación ni los servicios anteriores se recuperan.',
+            'titulo' => 'Si vuelves, empiezas de cero',
+            'texto' => 'Puedes registrarte de nuevo, pero ni la reputación ni los servicios anteriores se recuperan.',
         ],
 
         'mas' => 'Más detalle en la',

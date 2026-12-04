@@ -1,7 +1,9 @@
 {{--
     Page: documento legal público (GET /terminos → legal.terminos,
     GET /privacidad → legal.privacidad). Sin sesión: lo enlazan las fichas de
-    las tiendas y las apps (docs/politicas/legal.md).
+    las tiendas y las apps (docs/politicas/legal.md). Usa la plantilla única del
+    sitio público (`templates/sitio-layout`): misma cabecera, pie y tema que el
+    inicio, soporte y eliminar cuenta.
 
     Datos:
     - $documento ('terminos' | 'privacidad'): qué documento se muestra. Su texto
@@ -70,41 +72,36 @@
         'redes' => $valores['redes'] ?? null,
     ], $presente);
     $numeroContacto = count($secciones) + 1;
+    $tituloPestana = __("legal.{$documento}.titulo_pestana").' · '.$producto;
+    $descripcion = __("legal.{$documento}.titulo").' · '.$producto;
 @endphp
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $producto }} — {{ __("legal.{$documento}.titulo_pestana") }}</title>
+<x-templates.sitio-layout
+    :titulo="$tituloPestana"
+    :descripcion="$descripcion"
+    :empresa="$empresa"
+>
+    <section class="s-pagina-cabecera">
+        <div class="s-contenedor">
+            <div class="s-pagina__cuerpo">
+                <h1 class="s-pagina__titulo">{{ __("legal.{$documento}.titulo") }}</h1>
+                <p class="s-pagina-cabecera__meta" data-ag-legal-version>
+                    <span>{{ __('legal.comun.version', ['version' => $config['version']]) }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ __('legal.comun.vigente_desde', ['fecha' => $vigencia]) }}</span>
+                </p>
+            </div>
+        </div>
+    </section>
 
-    <x-head-marca :titulo="$producto" />
-
-    <x-atoms.tema-inicial />
-
-    @vite(['resources/css/app.css'])
-</head>
-<body>
-    <x-templates.legal-layout
-        :volver-label="__('legal.comun.volver')"
-        :pie-aria-label="__('legal.comun.pie_aria_label')"
-    >
-        <article class="ag-legal__documento">
-            <h1 class="ag-legal__titulo">{{ __("legal.{$documento}.titulo") }}</h1>
-
-            <p class="ag-legal__meta" data-ag-legal-version>
-                <span>{{ __('legal.comun.version', ['version' => $config['version']]) }}</span>
-                <span aria-hidden="true">·</span>
-                <span>{{ __('legal.comun.vigente_desde', ['fecha' => $vigencia]) }}</span>
-            </p>
-
+    <div class="s-contenedor s-pagina">
+        <article class="s-documento">
             @foreach (__("legal.{$documento}.introduccion") as $parrafo)
-                <p class="ag-legal__parrafo">{{ strtr($parrafo, $reemplazos) }}</p>
+                <p class="s-pagina__intro">{{ strtr($parrafo, $reemplazos) }}</p>
             @endforeach
 
-            <nav class="ag-legal__indice" aria-label="{{ __('legal.comun.indice_aria_label') }}">
-                <h2 class="ag-legal__indice-titulo">{{ __('legal.comun.indice') }}</h2>
-                <ol class="ag-legal__indice-lista">
+            <nav class="s-tarjeta s-documento__indice s-bloque" aria-label="{{ __('legal.comun.indice_aria_label') }}">
+                <h2>{{ __('legal.comun.indice') }}</h2>
+                <ol>
                     @foreach ($secciones as $indice => $seccion)
                         <li><a href="#seccion-{{ $indice + 1 }}">{{ strtr($seccion['titulo'], $reemplazos) }}</a></li>
                     @endforeach
@@ -120,15 +117,15 @@
                         ->values();
                     $conLista = ! empty($seccion['items']);
                 @endphp
-                <section class="ag-legal__seccion" id="seccion-{{ $indice + 1 }}" aria-labelledby="seccion-{{ $indice + 1 }}-titulo">
-                    <h2 class="ag-legal__seccion-titulo" id="seccion-{{ $indice + 1 }}-titulo">{{ $indice + 1 }}. {{ strtr($seccion['titulo'], $reemplazos) }}</h2>
+                <section class="s-documento__seccion" id="seccion-{{ $indice + 1 }}" aria-labelledby="seccion-{{ $indice + 1 }}-titulo">
+                    <h2 id="seccion-{{ $indice + 1 }}-titulo">{{ $indice + 1 }}. {{ strtr($seccion['titulo'], $reemplazos) }}</h2>
 
                     @foreach ($seccion['parrafos'] ?? [] as $parrafo)
-                        <p class="ag-legal__parrafo">{{ strtr($parrafo, $reemplazos) }}</p>
+                        <p>{{ strtr($parrafo, $reemplazos) }}</p>
                     @endforeach
 
                     @if ($conLista)
-                        <ul class="ag-legal__lista">
+                        <ul class="s-lista">
                             @foreach ($seccion['items'] as $item)
                                 <li>{{ strtr($item, $reemplazos) }}</li>
                             @endforeach
@@ -138,35 +135,30 @@
                         </ul>
                     @else
                         @foreach ($condicionales as $texto)
-                            <p class="ag-legal__parrafo">{{ $texto }}</p>
+                            <p>{{ $texto }}</p>
                         @endforeach
                     @endif
 
                     @foreach ($seccion['parrafos_finales'] ?? [] as $parrafo)
-                        <p class="ag-legal__parrafo">{{ strtr($parrafo, $reemplazos) }}</p>
+                        <p>{{ strtr($parrafo, $reemplazos) }}</p>
                     @endforeach
                 </section>
             @endforeach
 
-            <section class="ag-legal__seccion" id="seccion-{{ $numeroContacto }}" aria-labelledby="seccion-{{ $numeroContacto }}-titulo" data-ag-legal-contacto>
-                <h2 class="ag-legal__seccion-titulo" id="seccion-{{ $numeroContacto }}-titulo">{{ $numeroContacto }}. {{ __('legal.comun.contacto.titulo') }}</h2>
-                <p class="ag-legal__parrafo">{{ __('legal.comun.contacto.introduccion') }}</p>
-                <ul class="ag-legal__lista">
+            <section class="s-documento__seccion" id="seccion-{{ $numeroContacto }}" aria-labelledby="seccion-{{ $numeroContacto }}-titulo" data-ag-legal-contacto>
+                <h2 id="seccion-{{ $numeroContacto }}-titulo">{{ $numeroContacto }}. {{ __('legal.comun.contacto.titulo') }}</h2>
+                <p>{{ __('legal.comun.contacto.introduccion') }}</p>
+                <ul class="s-lista">
                     @foreach ($contacto as $clave => $valor)
                         <li><strong>{{ __("legal.comun.contacto.{$clave}") }}:</strong> {{ $valor }}</li>
                     @endforeach
                 </ul>
             </section>
 
-            <x-atoms.logo variante="vertical" size="md" class="ag-legal__marca" />
+            <nav class="s-documento__pie" aria-label="{{ __('legal.comun.pie_aria_label') }}">
+                <span>{{ __('legal.comun.otro_documento') }}</span>
+                <a href="{{ route("legal.{$otro}") }}">{{ __("legal.{$documento}.enlace_otro") }}</a>
+            </nav>
         </article>
-
-        <x-slot:footer>
-            <span>{{ __('legal.comun.otro_documento') }}</span>
-            <a href="{{ route("legal.{$otro}") }}" class="ag-legal__enlace">{{ __("legal.{$documento}.enlace_otro") }}</a>
-        </x-slot:footer>
-    </x-templates.legal-layout>
-
-    @vite('resources/js/app.js')
-</body>
-</html>
+    </div>
+</x-templates.sitio-layout>

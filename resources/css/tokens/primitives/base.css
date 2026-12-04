@@ -107,7 +107,7 @@
     --ag-size-control-height: 48px;
 
     /* Ancho máximo de la columna de lectura de los documentos legales
-       públicos (templates/legal-layout): unos 75 caracteres por línea. */
+       públicos: unos 75 caracteres por línea. */
     --ag-size-lectura: 75ch;
 
     /* Radios — Material favorece esquinas más redondeadas que el default de Bootstrap */

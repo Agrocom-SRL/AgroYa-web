@@ -163,7 +163,7 @@ Los componentes que necesitan un tono nuevo lo piden como token semántico en am
 | Organism | `topbar` | `resources/views/components/organisms/topbar.blade.php` | Implementado |
 | Template | `panel-layout` | `resources/views/components/templates/panel-layout.blade.php` | Implementado |
 | Template | `auth-layout` | `resources/views/components/templates/auth-layout.blade.php` | Implementado |
-| Template | `legal-layout` | `resources/views/components/templates/legal-layout.blade.php` | Implementado. Cáscara pública de texto largo (términos y privacidad): cabecera, columna de lectura (`--ag-size-lectura`) y pie. Estilos en `resources/css/components/legal-layout.css`. Ver `docs/politicas/legal.md` |
+| Template | `legal-layout` | — | Retirado (4/12/2026): términos y privacidad usan la plantilla única del sitio público, `templates/sitio-layout` (ver `docs/diseno/sitio_publico.md`). |
 | Atom | `badge` | `resources/views/components/atoms/badge.blade.php` | Implementado (2026-08-28) |
 | Atom | `switch` | `resources/views/components/atoms/switch.blade.php` | Implementado (2026-08-28) |
 | Molecule | `stat-card` | `resources/views/components/molecules/stat-card.blade.php` | Implementado (2026-08-28) |

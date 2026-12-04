@@ -17,7 +17,7 @@
     :descripcion="__('sitio.soporte.descripcion')"
     :empresa="$empresa"
 >
-    <section class="s-soporte-cabecera">
+    <section class="s-pagina-cabecera">
         <div class="s-contenedor">
             <h1 class="s-pagina__titulo">{{ __('sitio.soporte.titulo') }}</h1>
             <p class="s-pagina__intro">{{ __('sitio.soporte.texto', ['titular' => $titular]) }}</p>

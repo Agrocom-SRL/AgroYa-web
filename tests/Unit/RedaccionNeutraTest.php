@@ -35,6 +35,8 @@ const REDACCION_EXCEPCIONES = [
     'dé', 'sé', 'té', 'mí', 'tú', 'él', 'mié',
     // Imperativo de "dar" en tuteo: lleva tilde por el pronombre, no por voseo.
     'dáselo', 'dásela', 'dáselos', 'dáselas', 'dámelo', 'dámela',
+    // Pretérito en primera persona: el botón «Olvidé mi contraseña» de las apps, citado tal cual.
+    'olvidé',
 ];
 
 /** Voseo sin tilde (el pronombre enclítico la desplaza): no lo ve el patrón general. */
