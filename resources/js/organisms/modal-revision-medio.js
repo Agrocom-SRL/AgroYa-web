@@ -28,6 +28,21 @@ function guardarSiguiente(id, clave) {
     }
 }
 
+/**
+ * Las URL llegan del JSON incrustado en la página: solo se aceptan http(s) del
+ * mismo origen o absolutas http(s). Cualquier otro esquema (`javascript:`,
+ * `data:`) queda vacío para que nunca termine en un href, src o action.
+ */
+function urlSegura(valor) {
+    if (typeof valor !== 'string' || valor === '') return '';
+    try {
+        const url = new URL(valor, window.location.origin);
+        return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+    } catch {
+        return '';
+    }
+}
+
 function pesoLegible(bytes) {
     if (typeof bytes !== 'number') return null;
     if (bytes < 1024) return `${bytes} B`;
@@ -111,7 +126,7 @@ class ModalRevisionMedio {
         if (!img) return;
         visor.classList.toggle('ag-modal-medio__visor--zoom', this.zoom);
         // El original solo se pide al ampliar (queda en la bitácora de accesos).
-        if (this.zoom && item.medio.url_original) img.src = item.medio.url_original;
+        if (this.zoom && item.medio.url_original) img.src = urlSegura(item.medio.url_original);
         this.q('zoom').setAttribute('aria-pressed', String(this.zoom));
         this.q('zoom-texto').textContent = this.zoom ? this.textos.reducir : this.textos.ampliar;
     }
@@ -140,12 +155,12 @@ class ModalRevisionMedio {
             sinContenido('broken_image', this.textos.sin_vista_previa);
         } else if (medio.tipo === 'imagen') {
             const img = document.createElement('img');
-            img.src = medio.url_media ?? medio.url_original;
+            img.src = urlSegura(medio.url_media ?? medio.url_original);
             img.alt = plantilla(this.textos.imagen_alt, { titulo: item.titulo });
             visor.append(img);
         } else if (medio.tipo === 'pdf') {
             const marco = document.createElement('iframe');
-            marco.src = medio.url_original;
+            marco.src = urlSegura(medio.url_original);
             marco.title = plantilla(this.textos.pdf_titulo, { titulo: item.titulo });
             visor.append(marco);
         } else {
@@ -168,8 +183,9 @@ class ModalRevisionMedio {
         this.q('zoom').setAttribute('aria-pressed', 'false');
         texto('zoom-texto', this.textos.ampliar);
         const abrir = this.q('abrir');
-        abrir.hidden = !(medio.existe && medio.url_original);
-        if (!abrir.hidden) abrir.href = medio.url_original;
+        const urlAbrir = urlSegura(medio.url_original);
+        abrir.hidden = !(medio.existe && urlAbrir);
+        if (!abrir.hidden) abrir.href = urlAbrir;
 
         const sinDato = this.textos.sin_dato;
         texto('tipo', this.textos.tipos[medio.tipo] ?? this.textos.tipos.otro);
@@ -182,8 +198,9 @@ class ModalRevisionMedio {
         texto('origen', item.subtitulo ?? '');
 
         const ficha = this.q('ficha');
-        ficha.hidden = !item.url_ficha;
-        if (item.url_ficha) ficha.href = item.url_ficha;
+        const urlFicha = urlSegura(item.url_ficha);
+        ficha.hidden = !urlFicha;
+        if (urlFicha) ficha.href = urlFicha;
 
         this.q('no-existe').hidden = medio.existe;
         const motivo = this.q('motivo');
@@ -193,7 +210,7 @@ class ModalRevisionMedio {
         const form = this.q('form');
         const puede = item.puede_aprobar || item.puede_rechazar;
         form.hidden = !puede;
-        if (puede) form.action = item.url_revisar;
+        if (puede) form.action = urlSegura(item.url_revisar);
         const aprobar = this.q('aprobar');
         aprobar.hidden = !item.puede_aprobar;
         aprobar.disabled = !medio.existe;
@@ -202,9 +219,10 @@ class ModalRevisionMedio {
         this.q('rechazo').querySelector('textarea').value = '';
 
         const descargar = this.q('descargar');
-        descargar.hidden = !medio.url_descarga;
+        const urlDescarga = urlSegura(medio.url_descarga);
+        descargar.hidden = !urlDescarga;
         descargar.removeAttribute('href');
-        if (medio.url_descarga) descargar.href = medio.url_descarga;
+        if (urlDescarga) descargar.href = urlDescarga;
 
         texto('posicion', plantilla(this.textos.posicion, { actual: this.indice + 1, total: this.items.length }));
         const varios = this.items.length > 1;
