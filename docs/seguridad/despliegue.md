@@ -73,3 +73,21 @@ Un respaldo contiene los datos de las cuentas que existían cuando se hizo, tamb
 - **Restaurar reaplica las eliminaciones.** Después de cargar el respaldo, y antes de abrir el servicio, se corre `bin/reaplicar-eliminaciones`, que vuelve a ejecutar la anonimización de cada cuenta del registro que reaparezca con datos. Sin ese paso, una restauración revive a una cuenta eliminada.
 - **Archivos.** El almacenamiento de objetos de las evidencias no conserva versiones de lo borrado más allá de los 30 días (sin versionado, o con una regla de ciclo de vida que elimine las versiones antiguas).
 - **Prueba periódica.** La restauración mensual de esta página comprueba también que una cuenta eliminada después del respaldo queda anonimizada tras `bin/reaplicar-eliminaciones`.
+
+## Cuentas demo para la revisión de las tiendas
+
+Las tiendas piden credenciales de una cuenta ya aprobada de cada app (`docs/politicas/tiendas-y-privacidad.md` §1.10). Se crean una vez, en el contenedor 119 y contra producción:
+
+```bash
+docker compose -f docker-compose.prod.yml exec app php artisan agroya:cuentas-demo \
+  --telefono-cliente=<TELEFONO_CLIENTE> --telefono-operador=<TELEFONO_OPERADOR> \
+  --correo-cliente=<CORREO_CLIENTE> --correo-operador=<CORREO_OPERADOR>
+```
+
+- Crea una cuenta de cliente (persona) y una de proveedor independiente (app operador), con los mismos casos de uso que el alta del panel, y las aprueba con la verificación marcada como «verificada por la oficina»: archivos marcador en lugar de selfie y documento (ADR 0046, punto 19) y ese motivo en el historial de aprobación. El proveedor queda disponible, con un dron aprobado (fotos marcador) y su equipo; el cliente, con un terreno en Santa Cruz (Warnes) y una solicitud abierta para que el operador tenga qué ofertar. El autor de todo es el primer administrador activo del panel (`--admin=<usuario>` elige otro); sin administrador, el comando no crea nada.
+- Las cuentas son visibles como cualquier otra: entran a los avisos y a las métricas.
+- El usuario es `demo.cliente.<teléfono>` y `demo.operador.<teléfono>`; el login acepta también el teléfono. Las contraseñas se generan al azar y se muestran **una sola vez** en la tabla final: no quedan en logs, bitácora ni archivos.
+- Si falta un dato, lo pregunta; con `--no-interaction` falla y nombra lo que falta. Todo corre en una transacción: si algo falla, no queda nada.
+- Correrlo otra vez no duplica nada (las cuentas se reconocen por teléfono y tipo, y no se crea otra solicitud si ya hay una abierta). `--restablecer-clave` genera contraseñas nuevas para las cuentas existentes y cierra sus sesiones; nunca toca una cuenta cuyo usuario no empiece con `demo.`.
+
+**Al terminar la revisión de las tiendas**, rota las contraseñas con `--restablecer-clave` o da de baja las dos cuentas desde el panel. Una cuenta demo con contraseña conocida y aprobada es una puerta abierta al mercado real.
