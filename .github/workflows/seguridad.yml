@@ -9,8 +9,8 @@ name: Seguridad
 #     dependencias que no cambiaron y secretos en todo el historial.
 #   - A mano (workflow_dispatch).
 #
-# Bloqueante: secretos (gitleaks) y dependencias de producción con severidad alta o
-# crítica (composer y npm).
+# Bloqueante: secretos (gitleaks), dependencias de producción con severidad alta o
+# crítica (composer y npm), cadena del pipeline fijada.
 # Informativo: dependencias de desarrollo y avisos de Composer sin severidad asignada.
 # CodeQL vive aparte (codeql.yml) porque es informativo.
 on:
@@ -126,11 +126,45 @@ jobs:
           npm audit --audit-level=high --package-lock-only \
             || echo "::warning::npm audit reporta avisos altos en dependencias de desarrollo"
 
+  pipeline:
+    name: pipeline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: '1.7.12'
+      ACTIONLINT_SHA256: '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      # Acciones por hash, permisos declarados, sin pull_request_target, runner
+      # propio solo en el despliegue, descargas con checksum y rutas críticas
+      # cubiertas por CODEOWNERS.
+      - name: Cadena y permisos de los workflows
+        run: .github/scripts/verificar-pipeline
+
+      - name: Instalar actionlint (versión y checksum fijados)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/actionlint"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/actionlint.tar.gz" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $dir/actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf "$dir/actionlint.tar.gz" -C "$dir" actionlint
+          echo "$dir" >> "$GITHUB_PATH"
+
+      # shellcheck viene en la imagen ubuntu-24.04; actionlint lo usa sobre cada `run:`.
+      - name: actionlint
+        run: actionlint -color
+
   # Solo en el escaneo semanal: un fallo abre (o actualiza) un issue para que no
   # quede perdido entre las corridas programadas.
   aviso-semanal:
     name: aviso-semanal
-    needs: [secretos, dependencias]
+    needs: [secretos, dependencias, pipeline]
     if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
     runs-on: ubuntu-24.04
     permissions:
