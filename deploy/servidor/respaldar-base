@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Respaldo programado de la base de agrocom-api (ADR 0056, brecha 5). Corre en el
+# contenedor 119 cada 6 horas (agrocom-respaldo.timer). Instalación y operación:
+# docs/seguridad/respaldos.md.
+#
+#   1. mariadb-dump --single-transaction --routines --triggers por la red, con el
+#      usuario de la app (las variables DB_* se leen del .env del servidor sin
+#      ejecutarlo), desde la imagen oficial de MariaDB fijada por digest;
+#   2. comprime con gzip y cifra con age para las claves PÚBLICAS de
+#      destinatarios.age: la clave privada no está en el servidor, así que quien
+#      se lleve un respaldo no puede leerlo;
+#   3. verifica que el volcado llegó al final («-- Dump completed») antes de darlo por bueno;
+#   4. retiene 4 de las últimas 24 h, 7 diarios y 4 semanales, y ninguno de más de
+#      30 días (respaldos.retencion_dias, ADR 0047);
+#   5. sincroniza la carpeta con un almacenamiento fuera del servidor (rclone).
+#
+# Nunca imprime credenciales: la clave viaja en MYSQL_PWD por el entorno del proceso
+# `docker`, no en su línea de comandos. No usar `bash -x` con este script.
+#
+# Salida: 0 bien; 3 respaldo local bien pero sin copia fuera del servidor (destino sin
+# configurar o la copia falló); cualquier otro código, error y sin respaldo nuevo.
+set -euo pipefail
+umask 077
+
+CONFIG="${RESPALDO_CONFIG:-/etc/agrocom/respaldo.conf}"
+if [ -r "$CONFIG" ]; then
+    # Solo rutas y el destino remoto: el archivo de configuración no lleva secretos.
+    # shellcheck disable=SC1090
+    . "$CONFIG"
+fi
+
+ENV_ARCHIVO="${ENV_ARCHIVO:-$HOME/agrocom-api.env}"
+RESPALDO_DIR="${RESPALDO_DIR:-/var/backups/agrocom}"
+RESPALDO_DESTINATARIOS="${RESPALDO_DESTINATARIOS:-/etc/agrocom/destinatarios.age}"
+RESPALDO_DESTINO="${RESPALDO_DESTINO:-}"
+# Misma imagen y digest que los servicios cliente/respaldo de docker-compose.prod.yml.
+RESPALDO_IMAGEN="${RESPALDO_IMAGEN:-mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2}"
+RETENER_RECIENTES=4
+RETENER_DIARIOS=7
+RETENER_SEMANALES=4
+MAX_DIAS=30
+
+fallar() { echo "respaldar-base: $*" >&2; exit 1; }
+
+for comando in docker age gzip; do
+    command -v "$comando" >/dev/null || fallar "falta el comando $comando"
+done
+[ -r "$ENV_ARCHIVO" ] || fallar "no se puede leer $ENV_ARCHIVO"
+grep -qE '^age1[0-9a-z]+$' "$RESPALDO_DESTINATARIOS" 2>/dev/null \
+    || fallar "$RESPALDO_DESTINATARIOS no tiene ninguna clave pública age (age1...); ver docs/seguridad/respaldos.md"
+
+# Lee una variable del .env sin ejecutarlo (el .env no es un script).
+leer() {
+    local valor
+    valor=$(grep -E "^$1=" "$ENV_ARCHIVO" | tail -n 1 | cut -d= -f2-)
+    valor=${valor%\"}; valor=${valor#\"}; valor=${valor%\'}; valor=${valor#\'}
+    printf '%s' "$valor"
+}
+DB_HOST=$(leer DB_HOST)
+DB_PORT=$(leer DB_PORT)
+DB_DATABASE=$(leer DB_DATABASE)
+DB_USERNAME=$(leer DB_USERNAME)
+for v in DB_HOST DB_PORT DB_DATABASE DB_USERNAME; do
+    [ -n "${!v}" ] || fallar "falta $v en $ENV_ARCHIVO"
+done
+
+mkdir -p "$RESPALDO_DIR/recientes" "$RESPALDO_DIR/diarios" "$RESPALDO_DIR/semanales"
+chmod 700 "$RESPALDO_DIR"
+
+fecha=$(date -u +%Y%m%dT%H%M%SZ)
+dia=$(date -u +%Y-%m-%d)
+semana=$(date -u +%G-W%V)
+nombre="agrocom-${fecha}.sql.gz.age"
+en_curso="$RESPALDO_DIR/.en-curso-${nombre}"
+temporal=$(mktemp -d)
+cola="$temporal/cola"
+tuberia="$temporal/tuberia"
+trap 'rm -f "$en_curso"; rm -rf "$temporal"' EXIT
+# Los últimos bytes del volcado en claro se leen por una tubería con nombre (no tocan
+# el disco salvo esos 256 bytes, que son el pie «-- Dump completed»).
+mkfifo "$tuberia"
+tail -c 256 < "$tuberia" > "$cola" &
+lector=$!
+
+inicio=$(date +%s)
+# La clave sale del .env directo al entorno de `docker`; `-e MYSQL_PWD` sin valor
+# la pasa al contenedor sin escribirla en la línea de comandos.
+MYSQL_PWD=$(leer DB_PASSWORD) docker run --rm -i -e MYSQL_PWD "$RESPALDO_IMAGEN" \
+    mariadb-dump -h"$DB_HOST" -P"$DB_PORT" -u"$DB_USERNAME" \
+        --single-transaction --routines --triggers --no-tablespaces \
+        --default-character-set=utf8mb4 "$DB_DATABASE" \
+    | tee "$tuberia" \
+    | gzip -9 \
+    | age --encrypt -R "$RESPALDO_DESTINATARIOS" > "$en_curso"
+wait "$lector"
+
+grep -q -- '-- Dump completed' "$cola" || fallar "el volcado no terminó («-- Dump completed» ausente)"
+[ -s "$en_curso" ] || fallar "el respaldo cifrado salió vacío"
+
+mv "$en_curso" "$RESPALDO_DIR/recientes/$nombre"
+# Diario y semanal: el primer respaldo del día y de la semana, como enlace duro
+# (mismo contenido, sin ocupar el doble).
+[ -e "$RESPALDO_DIR/diarios/agrocom-${dia}.sql.gz.age" ] \
+    || ln "$RESPALDO_DIR/recientes/$nombre" "$RESPALDO_DIR/diarios/agrocom-${dia}.sql.gz.age"
+[ -e "$RESPALDO_DIR/semanales/agrocom-${semana}.sql.gz.age" ] \
+    || ln "$RESPALDO_DIR/recientes/$nombre" "$RESPALDO_DIR/semanales/agrocom-${semana}.sql.gz.age"
+
+# Retención: los N más nuevos de cada carpeta y, en todas, nada de más de 30 días.
+podar() {
+    find "$1" -maxdepth 1 -type f -name 'agrocom-*.sql.gz.age' -printf '%T@ %p\n' \
+        | sort -rn | tail -n +"$(($2 + 1))" | cut -d' ' -f2- | xargs -r rm --
+}
+podar "$RESPALDO_DIR/recientes" "$RETENER_RECIENTES"
+podar "$RESPALDO_DIR/diarios" "$RETENER_DIARIOS"
+podar "$RESPALDO_DIR/semanales" "$RETENER_SEMANALES"
+find "$RESPALDO_DIR" -type f -name 'agrocom-*.sql.gz.age' -mtime +"$MAX_DIAS" -delete
+
+tamano=$(du -h "$RESPALDO_DIR/recientes/$nombre" | cut -f1)
+echo "respaldar-base: $nombre ($tamano) en $(( $(date +%s) - inicio )) s"
+date -u +%Y-%m-%dT%H:%M:%SZ > "$RESPALDO_DIR/ultimo-respaldo"
+
+# Copia fuera del servidor. `sync` replica también lo podado: el destino no guarda
+# respaldos más allá de la retención (eliminación real de cuentas, ADR 0047).
+if [ -z "$RESPALDO_DESTINO" ]; then
+    echo "respaldar-base: RESPALDO_DESTINO sin configurar: el respaldo solo está en este servidor" >&2
+    exit 3
+fi
+command -v rclone >/dev/null || { echo "respaldar-base: falta rclone para copiar a $RESPALDO_DESTINO" >&2; exit 3; }
+if ! rclone sync "$RESPALDO_DIR" "$RESPALDO_DESTINO" \
+        --include 'recientes/**' --include 'diarios/**' --include 'semanales/**' --include 'ultimo-respaldo' \
+        --quiet; then
+    echo "respaldar-base: la copia a $RESPALDO_DESTINO falló" >&2
+    exit 3
+fi
+echo "respaldar-base: copiado a $RESPALDO_DESTINO"

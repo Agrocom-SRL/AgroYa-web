@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Prueba mensual de restauración (ADR 0056, brecha 5; docs/seguridad/respaldos.md).
+# Convierte el RTO de una promesa en una medición: toma el último respaldo cifrado
+# (del almacenamiento externo, o el archivo que se le indique), lo descifra con la
+# clave PRIVADA de age, lo carga en una MariaDB descartable de la misma versión que
+# producción y anota cuánto tardó y qué quedó.
+#
+# Corre donde está la clave privada (nunca en el contenedor 119, que solo tiene la
+# pública). No toca la base de producción.
+#
+#   probar-restauracion --identidad ~/.config/agrocom/respaldo.key            # último del remoto
+#   probar-restauracion --identidad clave.key --respaldo agrocom-...sql.gz.age
+#
+# Escribe una línea en $RESTAURACIONES_LOG (por defecto ~/agrocom-restauraciones.log):
+#   fecha  respaldo  segundos  tablas  migraciones  resultado(OK|EXCEDE_RTO|FALLA)
+set -euo pipefail
+umask 077
+
+CONFIG="${RESPALDO_CONFIG:-/etc/agrocom/respaldo.conf}"
+if [ -r "$CONFIG" ]; then
+    # shellcheck disable=SC1090
+    . "$CONFIG"
+fi
+RESPALDO_DESTINO="${RESPALDO_DESTINO:-}"
+RESPALDO_IMAGEN="${RESPALDO_IMAGEN:-mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2}"
+RESTAURACIONES_LOG="${RESTAURACIONES_LOG:-$HOME/agrocom-restauraciones.log}"
+RTO_SEGUNDOS=7200
+
+identidad=""
+respaldo=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --identidad) identidad="$2"; shift 2 ;;
+        --respaldo) respaldo="$2"; shift 2 ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+        *) echo "argumento desconocido: $1" >&2; exit 2 ;;
+    esac
+done
+
+fallar() { echo "probar-restauracion: $*" >&2; exit 1; }
+for comando in docker age gunzip openssl; do
+    command -v "$comando" >/dev/null || fallar "falta el comando $comando"
+done
+[ -r "$identidad" ] || fallar "indica la clave privada de age con --identidad"
+
+trabajo=$(mktemp -d)
+contenedor="agrocom-prueba-restauracion-$$"
+inicio=$(date +%s)
+resultado=FALLA
+tablas=0
+migraciones=0
+anotar() {
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(basename "${respaldo:-ninguno}")" \
+        "$(( $(date +%s) - inicio ))" "$tablas" "$migraciones" "$resultado" >> "$RESTAURACIONES_LOG"
+}
+limpiar() {
+    anotar
+    docker rm -f "$contenedor" >/dev/null 2>&1 || true
+    rm -rf "$trabajo"
+}
+trap limpiar EXIT
+
+# 1. El respaldo: el indicado o el más reciente del almacenamiento externo.
+if [ -z "$respaldo" ]; then
+    [ -n "$RESPALDO_DESTINO" ] || fallar "sin --respaldo y sin RESPALDO_DESTINO de donde traer el último"
+    command -v rclone >/dev/null || fallar "falta rclone"
+    ultimo=$(rclone lsf --files-only "$RESPALDO_DESTINO/recientes" | sort | tail -n 1)
+    [ -n "$ultimo" ] || fallar "no hay respaldos en $RESPALDO_DESTINO/recientes"
+    rclone copyto "$RESPALDO_DESTINO/recientes/$ultimo" "$trabajo/$ultimo"
+    respaldo="$trabajo/$ultimo"
+fi
+[ -r "$respaldo" ] || fallar "no se puede leer $respaldo"
+echo "Respaldo: $(basename "$respaldo")"
+
+# 2. MariaDB descartable, misma versión y configuración que producción. La clave de
+#    root es aleatoria y viaja por el entorno, no por la línea de comandos.
+MARIADB_ROOT_PASSWORD=$(openssl rand -hex 24)
+export MARIADB_ROOT_PASSWORD
+docker run -d --name "$contenedor" -e MARIADB_ROOT_PASSWORD -e MARIADB_DATABASE=agrocom_prueba \
+    "$RESPALDO_IMAGEN" \
+    --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci \
+    --lower-case-table-names=0 --innodb-default-row-format=dynamic >/dev/null
+for _ in $(seq 1 60); do
+    docker exec "$contenedor" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && break
+    sleep 2
+done
+docker exec "$contenedor" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 \
+    || fallar "la MariaDB de prueba no arrancó"
+
+# 3. Descifrar, descomprimir y cargar en un solo flujo: el volcado en claro no toca el disco.
+age --decrypt -i "$identidad" "$respaldo" | gunzip \
+    | MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -i -e MYSQL_PWD "$contenedor" \
+        mariadb -uroot --default-character-set=utf8mb4 agrocom_prueba
+
+# 4. Lo mínimo que tiene que estar: tablas y migraciones registradas.
+consulta() {
+    MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -e MYSQL_PWD "$contenedor" mariadb -uroot -N agrocom_prueba -e "$1"
+}
+tablas=$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'agrocom_prueba'")
+migraciones=$(consulta "SELECT COUNT(*) FROM migrations" 2>/dev/null || echo 0)
+[ "$tablas" -gt 0 ] && [ "$migraciones" -gt 0 ] || fallar "la restauración quedó vacía ($tablas tablas, $migraciones migraciones)"
+
+segundos=$(( $(date +%s) - inicio ))
+if [ "$segundos" -le "$RTO_SEGUNDOS" ]; then resultado=OK; else resultado=EXCEDE_RTO; fi
+echo "Restaurado en ${segundos} s: $tablas tablas, $migraciones migraciones. RTO objetivo ${RTO_SEGUNDOS} s: $resultado"
+echo "Anotado en $RESTAURACIONES_LOG"

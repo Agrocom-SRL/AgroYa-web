@@ -1,0 +1,10 @@
+# El primer lunes de cada mes, 09:00 UTC.
+[Unit]
+Description=Prueba mensual de restauración de agrocom-api
+
+[Timer]
+OnCalendar=Mon *-*-01..07 09:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
