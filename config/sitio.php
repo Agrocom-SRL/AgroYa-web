@@ -34,4 +34,15 @@ return [
      */
     'modelo_dron' => 'modelos/dron.glb',
 
+    /*
+     * Campo de soya de Blender: terreno, plantas y la textura de la hoja
+     * estresada (`tools/blender/`). Solo se usan si existen los tres archivos;
+     * si no, la escena dibuja el campo procedimental.
+     */
+    'modelo_campo' => [
+        'terreno' => 'modelos/terreno.glb',
+        'soya' => 'modelos/soya.glb',
+        'soya_estres' => 'modelos/soya_hoja_estres.webp',
+    ],
+
 ];

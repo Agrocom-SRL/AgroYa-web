@@ -27,19 +27,27 @@
     :descripcion="__('sitio.eliminar_cuenta.descripcion')"
     :empresa="$empresa"
 >
+    <section class="s-pagina-cabecera">
+        <div class="s-contenedor">
+            <div class="s-pagina__cuerpo">
+                <h1 class="s-pagina__titulo">{{ __('sitio.eliminar_cuenta.titulo') }}</h1>
+                <p class="s-pagina__intro">{{ __('sitio.eliminar_cuenta.texto', ['titular' => $titular]) }}</p>
+                <p class="s-aviso">{{ __('sitio.eliminar_cuenta.separadas') }}</p>
+            </div>
+        </div>
+    </section>
+
     <div class="s-contenedor s-pagina">
         <div class="s-pagina__cuerpo">
-            <h1 class="s-pagina__titulo">{{ __('sitio.eliminar_cuenta.titulo') }}</h1>
-            <p class="s-pagina__intro">{{ __('sitio.eliminar_cuenta.texto', ['titular' => $titular]) }}</p>
-            <p class="s-aviso">{{ __('sitio.eliminar_cuenta.separadas') }}</p>
 
             <section class="s-bloque s-tarjeta" aria-labelledby="eliminar-como">
                 <h2 id="eliminar-como">{{ __('sitio.eliminar_cuenta.como.titulo') }}</h2>
                 <ol class="s-pasos">
                     @foreach (__('sitio.eliminar_cuenta.como.pasos') as $paso)
-                        <li>{{ $paso }}</li>
+                        <li>{{ strtr($paso, [':gracia' => $plazos['gracia']]) }}</li>
                     @endforeach
                 </ol>
+                <p class="s-espacio">{{ __('sitio.eliminar_cuenta.como.nota') }}</p>
             </section>
 
             <section class="s-bloque" aria-labelledby="eliminar-sin-acceso">
@@ -64,12 +72,20 @@
 
             <section class="s-bloque" aria-labelledby="eliminar-proceso">
                 <h2 id="eliminar-proceso">{{ __('sitio.eliminar_cuenta.proceso.titulo') }}</h2>
+                {{-- Lo que no se deshace (pedirla y la eliminación final) va como alerta de peligro. --}}
                 <div class="s-linea-tiempo">
                     @foreach (__('sitio.eliminar_cuenta.proceso.pasos') as $paso)
-                        <div class="s-tarjeta">
-                            <h3>{{ strtr($paso['titulo'], [':gracia' => $plazos['gracia']]) }}</h3>
-                            <p>{{ strtr($paso['texto'], [':plazo' => $plazos['plazo']]) }}</p>
-                        </div>
+                        @if ($paso['peligro'] ?? false)
+                            @include('sitio._alerta-peligro', [
+                                'titulo' => strtr($paso['titulo'], [':gracia' => $plazos['gracia']]),
+                                'texto' => strtr($paso['texto'], [':plazo' => $plazos['plazo']]),
+                            ])
+                        @else
+                            <div class="s-tarjeta">
+                                <h3>{{ strtr($paso['titulo'], [':gracia' => $plazos['gracia']]) }}</h3>
+                                <p>{{ strtr($paso['texto'], [':plazo' => $plazos['plazo']]) }}</p>
+                            </div>
+                        @endif
                     @endforeach
                 </div>
             </section>
@@ -95,10 +111,13 @@
                 <p class="s-espacio">{{ __('sitio.eliminar_cuenta.datos.nota') }}</p>
             </section>
 
-            <section class="s-bloque" aria-labelledby="eliminar-volver">
-                <h2 id="eliminar-volver">{{ __('sitio.eliminar_cuenta.volver.titulo') }}</h2>
-                <p>{{ __('sitio.eliminar_cuenta.volver.texto') }}</p>
-                <p>{{ __('sitio.eliminar_cuenta.mas') }} <a href="{{ route('legal.privacidad') }}">{{ __('sitio.eliminar_cuenta.politica') }}</a>.</p>
+            <section class="s-bloque" aria-label="{{ __('sitio.eliminar_cuenta.volver.titulo') }}">
+                @include('sitio._alerta-peligro', [
+                    'titulo' => __('sitio.eliminar_cuenta.volver.titulo'),
+                    'texto' => __('sitio.eliminar_cuenta.volver.texto'),
+                    'nivel' => 2,
+                ])
+                <p class="s-espacio">{{ __('sitio.eliminar_cuenta.mas') }} <a href="{{ route('legal.privacidad') }}">{{ __('sitio.eliminar_cuenta.politica') }}</a>.</p>
             </section>
         </div>
     </div>
