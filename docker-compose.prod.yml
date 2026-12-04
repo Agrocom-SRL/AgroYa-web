@@ -1,14 +1,21 @@
 # Ambiente de producción beta: contenedor 119 en Proxmox
-# (docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md, 0055-base-de-datos-mariadb.md)
+# (docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md, 0055-base-de-datos-mariadb.md,
+# 0056-seguridad-del-pipeline.md)
 #
-# Levanta el servicio `app` (Laravel + PHP-FPM + Nginx). La base NO está en este
-# compose: es la MariaDB 10.11 del contenedor Proxmox dedicado, a la que la app
-# llega por la red privada con DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD
+# Levanta el servicio `app` (Laravel + PHP-FPM + Nginx). Nada se construye en el servidor:
+# la imagen de `app` la construye, escanea, describe (SBOM) y firma
+# .github/workflows/release.yml, y deploy.yml la descarga por digest después de verificar
+# la firma. AGROCOM_IMAGEN es esa referencia completa (ghcr.io/...@sha256:...); el último
+# digest desplegado queda en ~/agrocom-despliegues/actual.
+#
+# La base NO está en este compose: es la MariaDB 10.11 del contenedor Proxmox dedicado, a la
+# que la app llega por la red privada con DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD
 # del .env del servidor. Sin Mailpit (correo real vía SMTP, configurado por .env).
 # Variables de entorno se cargan desde .env en el servidor, nunca hardcodeadas.
 #
-# Uso en el contenedor 119 (el despliegue normal lo hace .github/workflows/deploy.yml):
-#   docker compose -f docker-compose.prod.yml up -d --build app
+# Uso en el contenedor 119 (el despliegue normal lo hace .github/workflows/deploy.yml), desde
+# el checkout del último despliegue:
+#   export AGROCOM_IMAGEN="$(cat ~/agrocom-despliegues/actual)"
 #   docker compose -f docker-compose.prod.yml logs -f app
 #   docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
 #
@@ -33,15 +40,18 @@
 #    en cada corrida, porque `actions/checkout` limpia el workspace), a partir de
 #    docs/seguridad/produccion-variables.ejemplo, con permisos 600.
 #
-# 5. Primer deploy: pushear un tag `vX.Y.Z` (ver ADR 0017 §4) para disparar
-#    `.github/workflows/deploy.yml`, y sembrar el catálogo una vez:
+# 5. Instalar el respaldo programado: docs/seguridad/respaldos.md.
+#
+# 6. Primer deploy: pushear un tag `vX.Y.Z` (ver ADR 0017 §4 y ADR 0056) para disparar
+#    `.github/workflows/release.yml`, y sembrar el catálogo una vez:
 #      docker compose -f docker-compose.prod.yml run --rm app php artisan db:seed --force
 
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile.prod
+    # Referencia por digest, verificada con cosign antes de usarse. Sin ella, compose no arranca.
+    # pull_policy never: deploy.yml ya la descargó por digest; compose no descarga por su cuenta.
+    image: ${AGROCOM_IMAGEN:?falta AGROCOM_IMAGEN (ghcr.io/agrocom-developer/agrocom-api@sha256:...)}
+    pull_policy: never
     container_name: agrocom-api
     ports:
       - "80:80"
@@ -51,9 +61,8 @@ services:
     env_file:
       - .env
     volumes:
-      # storage/ (logs, sesiones, uploads en disco) sobrevive a un rebuild de la
-      # imagen vía volumen nombrado — un bind-mount a una ruta del host acá no
-      # tiene sentido porque el código vive DENTRO de la imagen, no montado.
+      # storage/ (logs, sesiones, uploads en disco) sobrevive al cambio de imagen
+      # vía volumen nombrado — el código vive DENTRO de la imagen, no montado.
       - agrocom-storage-prod:/var/www/html/storage
     restart: unless-stopped
     # Laravel expone /up de fábrica (bootstrap/app.php) — no existe un
@@ -67,11 +76,12 @@ services:
 
   # Cliente `mariadb` contra la base de producción (DB_HOST del .env) con el
   # usuario de la aplicación, nunca root. La clave viaja en MYSQL_PWD: no queda
-  # en la línea de comandos ni en el log. Uso:
+  # en la línea de comandos ni en el log. La imagen es la oficial, con la etiqueta y
+  # el digest de docker/mariadb/Dockerfile (lo comprueba el job coherencia-adr). Uso:
   #   docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
   #   docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente < respaldo.sql
   cliente:
-    build: docker/mariadb
+    image: mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2
     profiles: ["herramientas"]
     environment:
       DB_HOST: ${DB_HOST:?falta DB_HOST en el .env}
@@ -84,7 +94,7 @@ services:
   # Volcado lógico de la base de producción por la red, con el mismo usuario.
   # Lo usa deploy.yml antes de migrar; la salida va por stdout.
   respaldo:
-    build: docker/mariadb
+    image: mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2
     profiles: ["herramientas"]
     environment:
       DB_HOST: ${DB_HOST:?falta DB_HOST en el .env}

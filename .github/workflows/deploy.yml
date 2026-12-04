@@ -1,21 +1,32 @@
 name: Deploy a Producción Beta
 
-# Dispara al pushear un tag SemVer prefijado por 'v', sin sufijo de prerelease.
-# Ej. v1.0.0, v1.0.1 — explícitamente NO v1.0.0-beta.1.
-# (docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md, §4)
+# Despliega en el contenedor 119 una imagen ya construida y firmada (ADR 0017 y 0056).
+# No construye nada: verifica la firma de la imagen contra la identidad de release.yml en
+# este mismo tag, la descarga por digest, respalda la base, detiene la app, migra y la
+# levanta con ese digest. El digest desplegado queda en ~/agrocom-despliegues/.
+#
+# Dos formas de llegar:
+#   - release.yml lo llama (workflow_call) al publicar un tag vX.Y.Z, con el digest recién firmado.
+#   - Retroceso: Actions > «Deploy a Producción Beta» > Run workflow, eligiendo en
+#     «Use workflow from» el TAG anterior y pegando su digest (del archivo imagen.txt de su
+#     GitHub Release o de ~/agrocom-despliegues/historial.log). Ver docs/seguridad/despliegue.md.
 on:
-  push:
-    tags:
-      - 'v*.*.*'
+  workflow_call:
+    inputs:
+      digest:
+        description: Digest de la imagen firmada (sha256:...)
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Digest de la imagen firmada del tag elegido (sha256:...)
+        type: string
+        required: true
 
-# Permisos mínimos por defecto; el deploy solo lee el repositorio.
+# Permisos mínimos por defecto; el job pide además leer paquetes de GHCR.
 permissions:
   contents: read
-
-# Un solo despliegue a la vez: dos tags seguidos no deben migrar en paralelo.
-concurrency:
-  group: deploy-produccion-beta
-  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -23,31 +34,51 @@ jobs:
     # Corre en el runner self-hosted registrado en el contenedor 119.
     # El runner hace polling saliente hacia GitHub (no expone puertos de entrada).
     #
-    # Un runner self-hosted nunca debe correr código de un fork: este workflow
-    # solo dispara por push de tag (los forks no pueden pushear tags acá) y
-    # ningún workflow del repo usa `pull_request_target`; CI (el único que
-    # corre en `pull_request`) usa solo `ubuntu-latest`. La guarda de abajo es
+    # Un runner self-hosted nunca debe correr código de un fork: este workflow solo
+    # llega por release.yml (push de tag, que un fork no puede hacer acá) o por
+    # workflow_dispatch de alguien con escritura, y siempre sobre un tag. Ningún
+    # workflow usa `pull_request_target`, y los que corren en PR usan runners de
+    # GitHub (lo comprueba .github/scripts/verificar-pipeline). La guarda de abajo es
     # defensa en profundidad si el repo se duplica o el disparador cambia.
-    if: github.repository == 'agrocom-developer/agrocom-api'
+    if: github.repository == 'agrocom-developer/agrocom-api' && startsWith(github.ref, 'refs/tags/v')
     runs-on: [self-hosted]
-    # El environment `produccion-beta` lleva "Required reviewers" configurado
-    # en la web (docs/seguridad/rulesets.md): el job queda en espera hasta que
-    # el dueño apruebe el despliegue.
+    # El environment `produccion-beta` lleva "Required reviewers" y solo admite tags
+    # v*.*.* (docs/seguridad/rulesets.md): el job espera la aprobación del dueño.
     environment: produccion-beta
+    permissions:
+      contents: read
+      # Descargar la imagen y su firma de GHCR.
+      packages: read
+    # Un solo despliegue a la vez: dos tags seguidos no deben migrar en paralelo.
+    concurrency:
+      group: deploy-produccion-beta
+      cancel-in-progress: false
+    env:
+      DIGEST: ${{ inputs.digest }}
+      TAG: ${{ github.ref_name }}
+      IMAGEN_BASE: ghcr.io/agrocom-developer/agrocom-api
+      COSIGN_VERSION: '3.1.6'
+      COSIGN_SHA256: '318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6'
     steps:
+      # Antes de todo: el digest tiene forma de digest. AGROCOM_IMAGEN es la única
+      # referencia a la imagen que usa docker-compose.prod.yml. Las credenciales de
+      # GHCR van a un DOCKER_CONFIG temporal del job: no quedan en el runner.
+      - name: Validar el digest
+        run: |
+          set -euo pipefail
+          echo "$DIGEST" | grep -qE '^sha256:[0-9a-f]{64}$' \
+            || { echo "::error::digest inválido: '$DIGEST'"; exit 1; }
+          {
+            echo "AGROCOM_IMAGEN=${IMAGEN_BASE}@${DIGEST}"
+            echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config"
+          } >> "$GITHUB_ENV"
+          echo "Tag: $TAG · Imagen: ${IMAGEN_BASE}@${DIGEST} · $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-          # Checkout del tag exacto que disparó el workflow.
+          # Checkout del tag exacto: de acá salen docker-compose.prod.yml y su configuración.
           ref: ${{ github.ref }}
-
-      - name: Info del despliegue
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          echo "Tag: $TAG"
-          echo "SHA: ${{ github.sha }}"
-          echo "Timestamp: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 
       # Docker y Docker Compose ya deben estar instalados en el contenedor 119.
       # Setup manual: https://docs.docker.com/engine/install/ (paso de precondición,
@@ -76,9 +107,45 @@ jobs:
           done
           grep -Eq '^DB_CONNECTION=mariadb$' .env || { echo "DB_CONNECTION debe ser mariadb"; exit 1; }
 
-      - name: Construir imágenes
+      - name: Instalar cosign (versión y checksum fijados)
         run: |
-          docker compose -f docker-compose.prod.yml --profile herramientas build app cliente respaldo
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL -o "$RUNNER_TEMP/bin/cosign" \
+            "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
+          echo "${COSIGN_SHA256}  $RUNNER_TEMP/bin/cosign" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/bin/cosign"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Iniciar sesión en GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          mkdir -p "$DOCKER_CONFIG"
+          chmod 700 "$DOCKER_CONFIG"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      # La imagen tiene que estar firmada por release.yml EN ESTE TAG, desde este
+      # repositorio, con el OIDC de GitHub Actions. Una imagen construida en otro lado,
+      # en otra rama o sin pasar el escaneo (que corre antes de firmar) se rechaza aquí,
+      # antes de tocar la base.
+      - name: Verificar la firma de la imagen (cosign)
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cosign verify "$AGROCOM_IMAGEN" \
+            --certificate-identity "https://github.com/${REPO}/.github/workflows/release.yml@${GITHUB_REF}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-repository "$REPO" > /dev/null
+          echo "Firma verificada para $AGROCOM_IMAGEN"
+
+      - name: Descargar las imágenes por digest
+        run: |
+          set -euo pipefail
+          docker pull "$AGROCOM_IMAGEN"
+          docker compose -f docker-compose.prod.yml --profile herramientas pull cliente respaldo
 
       # Antes de tocar nada: la app llega a la base por la red privada, con su
       # usuario, y la versión es la esperada. Si falla, la app sigue como estaba.
@@ -92,11 +159,11 @@ jobs:
       # `respaldo`). Vive en $HOME del runner, fuera del checkout (actions/checkout
       # limpia el workspace en cada corrida). Si el volcado falla o sale vacío o
       # cortado, el job se detiene ANTES de tocar el esquema. Se conservan los
-      # últimos 14. La clave entra al contenedor por MYSQL_PWD desde el .env: no
-      # aparece en la línea de comandos ni en el log.
+      # últimos 14 y ninguno de más de 30 días (respaldos.retencion_dias). La clave
+      # entra al contenedor por MYSQL_PWD desde el .env: no aparece en la línea de
+      # comandos ni en el log. El respaldo programado y cifrado es otro
+      # (deploy/servidor/, docs/seguridad/respaldos.md).
       - name: Respaldar la base de datos (mariadb-dump)
-        env:
-          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           DIR="$HOME/agrocom-backups"
@@ -109,18 +176,13 @@ jobs:
           test -s "$ARCHIVO"
           tail -n 1 "$ARCHIVO" | grep -q '^-- Dump completed'
           echo "Respaldo verificado: $ARCHIVO ($(du -h "$ARCHIVO" | cut -f1))"
-          ls -1t "$DIR"/pre-*.sql | tail -n +15 | xargs -r rm --
-          echo "BACKUP_FILE=$ARCHIVO" >> "$GITHUB_ENV"
+          find "$DIR" -maxdepth 1 -name 'pre-*.sql' -type f -printf '%T@ %p\n' \
+            | sort -rn | tail -n +15 | cut -d' ' -f2- | xargs -r rm --
+          find "$DIR" -maxdepth 1 -name 'pre-*.sql' -type f -mtime +30 -delete
 
-      # ROLLBACK (manual, ver docs/seguridad/despliegue.md):
-      #   1. Volver al tag anterior: re-ejecutar este workflow sobre el tag previo
-      #      (o `git checkout <tag-anterior> && docker compose -f
-      #      docker-compose.prod.yml up -d --build app`).
-      #   2. Si la migración alteró datos o esquema de forma incompatible,
-      #      restaurar el respaldo del paso anterior con el cliente `mariadb`:
-      #        docker compose -f docker-compose.prod.yml stop app
-      #        docker compose -f docker-compose.prod.yml --profile herramientas \
-      #          run --rm -T cliente < "$HOME/agrocom-backups/<archivo>.sql"
+      # ROLLBACK (ver docs/seguridad/despliegue.md): volver a correr este workflow
+      # sobre el tag anterior con su digest; si la migración dejó el esquema
+      # incompatible, restaurar antes el respaldo del paso anterior.
       #
       # MariaDB no envuelve el DDL en transacciones: una migración que falla a
       # mitad deja aplicado lo anterior. Por eso la app se detiene antes de migrar
@@ -139,7 +201,7 @@ jobs:
             exit 1
           fi
 
-      - name: Levantar la app
+      - name: Levantar la app con el digest verificado
         run: |
           docker compose -f docker-compose.prod.yml up -d app
 
@@ -151,7 +213,7 @@ jobs:
           max_attempts=30
           for i in $(seq 1 $max_attempts); do
             if curl -sf http://localhost/up > /dev/null 2>&1; then
-              echo "Endpoint /up respondiendo ✓"
+              echo "Endpoint /up respondiendo"
               exit 0
             fi
             echo "Intento $i/$max_attempts: esperando que la app esté lista..."
@@ -160,8 +222,29 @@ jobs:
           echo "Timeout: la app no respondió a /up en 30 segundos"
           exit 1
 
+      # Registro del servidor: `actual` es el digest que corre, `anterior` el que
+      # corría antes, e historial.log una línea por despliegue exitoso. Es lo que
+      # se usa para volver atrás.
+      - name: Registrar el digest desplegado
+        run: |
+          set -euo pipefail
+          DIR="$HOME/agrocom-despliegues"
+          mkdir -p "$DIR"
+          if [ -f "$DIR/actual" ] && [ "$(cat "$DIR/actual")" != "$AGROCOM_IMAGEN" ]; then
+            cp "$DIR/actual" "$DIR/anterior"
+          fi
+          printf '%s\n' "$AGROCOM_IMAGEN" > "$DIR/actual"
+          printf '%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$TAG" "$DIGEST" "$GITHUB_SHA" >> "$DIR/historial.log"
+          echo "Desplegado $TAG con ${AGROCOM_IMAGEN}" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Log de los contenedores
         if: failure()
         run: |
           echo "=== Logs del servicio app ==="
           docker compose -f docker-compose.prod.yml logs app || true
+
+      - name: Cerrar sesión en GHCR
+        if: always()
+        run: |
+          docker logout ghcr.io >/dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/docker-config"
