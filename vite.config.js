@@ -8,7 +8,17 @@ export default defineConfig({
             // `@view-transition` es una regla de documento y no se puede
             // acotar por selector, así que solo las pantallas del flujo de
             // autenticación la incluyen (ver ese archivo).
-            input: ['resources/css/app.css', 'resources/css/transicion-vista.css', 'resources/js/app.js'],
+            input: [
+                'resources/css/app.css',
+                'resources/css/transicion-vista.css',
+                'resources/js/app.js',
+                // Sitio público: hoja y JS propios, sin el bundle del panel.
+                'resources/css/sitio.css',
+                'resources/js/sitio/inicio.js',
+                // Fondo 3D del acceso al panel (misma escena, modo `fondo`).
+                'resources/css/escena.css',
+                'resources/js/sitio/fondo.js',
+            ],
             refresh: true,
         }),
     ],

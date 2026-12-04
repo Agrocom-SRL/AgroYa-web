@@ -44,6 +44,7 @@ return [
             'nit' => 'NIT',
             'representante' => 'Representante legal',
             'direccion' => 'Dirección',
+            'ciudad' => 'Ciudad',
             'correo' => 'Correo electrónico',
             'telefono' => 'Teléfono',
             'whatsapp' => 'WhatsApp',

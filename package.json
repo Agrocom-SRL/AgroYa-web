@@ -21,6 +21,7 @@
         "chart.js": "^4.5.1",
         "flatpickr": "^4.6.13",
         "leaflet": "^1.9.4",
-        "material-symbols": "^0.47.0"
+        "material-symbols": "^0.47.0",
+        "three": "^0.187.0"
     }
 }

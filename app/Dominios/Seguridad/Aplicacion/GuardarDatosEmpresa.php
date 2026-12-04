@@ -29,10 +29,16 @@ use Illuminate\Support\Facades\Storage;
  * (15/9/2026): el Form Request solo valida tipo y un tope técnico de subida,
  * el peso final liviano lo garantiza esta conversión, no un rechazo al
  * usuario.
+ *
+ * Nombre, correo, teléfono y dirección son también los que muestra el sitio
+ * público: al guardar se olvida la caché de {@see DatosPublicosDeLaEmpresa}.
  */
 final class GuardarDatosEmpresa
 {
-    public function __construct(private readonly OptimizarImagenSubida $optimizarImagen) {}
+    public function __construct(
+        private readonly OptimizarImagenSubida $optimizarImagen,
+        private readonly DatosPublicosDeLaEmpresa $datosPublicos,
+    ) {}
 
     /**
      * @param  array{nombre: string, rubro: string, email: ?string, telefono: ?string, direccion: ?string}  $datos
@@ -50,6 +56,8 @@ final class GuardarDatosEmpresa
         }
 
         $empresa->save();
+
+        $this->datosPublicos->olvidar();
 
         return $empresa;
     }
