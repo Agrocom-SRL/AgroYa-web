@@ -23,6 +23,7 @@ Este repo es el backend (Laravel + MariaDB 10.11, ADR 0055) y el panel web (Admi
 
 ## Convenciones
 
+- **Nombres del esquema**: tablas, columnas, índices, claves foráneas y CHECK siguen `docs/base-de-datos/convencion.md` (plural con prefijo de módulo, `<entidad>_id`, `<tabla>_<columnas>_unique|_index|_foreign|_check`, máximo 56 caracteres); la vigilan `tests/Unit/ConvencionEsquemaTest.php` y `bin/probar-esquema-mariadb`.
 - **Dominio en español, infraestructura en inglés**: `Trabajo`, `Sesion`, `Mezcla`, `hectareas_declaradas`, pero `SyncController`, `Repository`. El vocabulario del negocio es en español; traducirlo crea dos idiomas para la misma cosa.
 - **Commits en español, imperativo**: `agrega validación de solape en sesiones`.
 - **Arquitectura**: monolito modular Laravel, un módulo de dominio = una carpeta bajo `app/Dominios/`, con `Contratos/`, `Aplicacion/`, `Dominio/`, `Infraestructura/` (ver `docs/decisiones/0003-arquitectura-modular-clean-por-feature.md`). Un módulo solo escribe sus propias tablas; entre módulos se viaja por contratos o eventos de dominio, nunca por modelos ajenos.

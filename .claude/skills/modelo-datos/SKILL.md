@@ -9,15 +9,20 @@ MariaDB 10.11 (ADR 0055). Las migraciones son la única forma de cambiar el
 esquema: no hay DDL suelto, y el guardarraíl de Bash bloquea `DROP`/`TRUNCATE`
 fuera de una migración.
 
-## Nombre de tabla
+## Convención de nombres
 
-`<prefijo_de_módulo>_<entidad_en_plural>`: `com_lotes`, `ope_ordenes_aplicacion`,
-`per_personas`, `sec_usuario_roles`. La tabla de prefijos vigente está en el ADR 0011
-y en el skill [dominio-backend]. Una migración de un módulo que toca una tabla con
-prefijo ajeno es una violación de frontera visible a simple vista en el diff.
+**Antes de escribir una migración se lee `docs/base-de-datos/convencion.md`**: tablas
+`<prefijo>_<entidad_en_plural>` (`sec_usuarios`, pivotes `sec_usuario_roles`), claves
+foráneas `<entidad>_id`, fechas `<participio>_en`, columnas generadas
+`<columna>_<condición>`, y `<tabla>_<columnas>_unique|_index|_foreign|_check` con la regla
+de abreviación para no pasar de 56 caracteres. La tabla de prefijos de módulo vigente
+está en ese documento. Una migración de un módulo que toca una tabla con prefijo ajeno es
+una violación de frontera visible a simple vista en el diff.
 
-`sec_*` conserva los nombres definidos en el ADR 0004, algunos en singular
-(`sec_usuarios`, `sec_roles`) — no se "corrigen" por consistencia.
+La vigilan `tests/Unit/ConvencionEsquemaTest.php` (migraciones) y la sección «Convención
+de nombres» de `bin/probar-esquema-mariadb` (`information_schema`), con la regla en
+`bin/lib/ConvencionEsquema.php`. Si la app reconoce una violación de unicidad por el nombre
+del índice, ese nombre va en `IndiceUnico` (Compartido), nunca como literal en el caso de uso.
 
 ## Columnas que lleva toda tabla de dominio
 
@@ -46,17 +51,8 @@ resolverá en un solo pase para todas las tablas, no módulo por módulo.
 ## Unicidad con soft delete: índice parcial
 
 Un `unique()` normal choca con el borrado lógico (una fila borrada sigue ocupando
-el valor). El patrón vigente en `com_lotes`:
-
-```php
-$prefijo = DB::getTablePrefix();
-
-DB::statement(<<<SQL
-    CREATE UNIQUE INDEX {$prefijo}com_lotes_codigo_unico
-    ON {$prefijo}com_lotes (campo_id, codigo)
-    WHERE deleted_at IS NULL
-SQL);
-```
+el valor). MariaDB no tiene índices parciales: el patrón es la columna generada de la
+sección siguiente (`<columna>_activo` y un `UNIQUE` sobre ella).
 
 `DB::getTablePrefix()` se interpola siempre en SQL crudo: el prefijo global de
 Laravel se aplica solo en Eloquent y el schema builder, no dentro de un

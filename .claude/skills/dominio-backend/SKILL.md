@@ -10,20 +10,12 @@ Este skill dice dónde va cada cosa; el porqué está en `docs/decisiones/0003-a
 
 ## Módulos que existen hoy
 
-| Módulo | Prefijo de tabla | Qué escribe |
-|---|---|---|
-| `Comercial` | `com_` | clientes, contactos, contratos, ventanas, campos, lotes |
-| `Operaciones` | `ope_` | órdenes de aplicación |
-| `Personal` | `per_` | personas, bases |
-| `Seguridad` | `sec_` | usuarios, roles, permisos, menú, preferencias |
-| `Notificaciones` | `ntf_` | avisos internos de la campana del panel: una fila por cuenta destinataria (`ntf_notificaciones`); leer al abrir y «Limpiar» son por cuenta (ADR 0025, punto 11) |
-| `Compartido` | — | plataforma: `ModeloDominio`, `RegistraAutoria`, middleware transversal |
-
-Prefijos ya reservados para módulos que aún no existen (ADR 0011): `syn_` Sync,
-`mez_` Mezclas, `vw_` vistas de solo lectura. `man_` es Mantenimiento
-(solo baterías y ficha técnica del dron); `fin_` e `inv_` están retirados
-(ADR 0035). Un módulo nuevo registra su prefijo en el ADR 0011
-**antes** de su primera migración.
+La tabla de prefijos de módulo vigente (`cal_`, `flo_`, `neg_`, `ntf_`, `plt_`, `prv_`,
+`rcl_`, `sec_`, `sol_` y los del sistema anterior) está en
+`docs/base-de-datos/convencion.md`, con el resto de la convención de nombres del esquema.
+`Compartido` es la plataforma (`ModeloDominio`, `RegistraAutoria`, middleware transversal)
+y escribe las tablas `plt_`. Un módulo nuevo registra su prefijo en ese documento y en
+`bin/lib/ConvencionEsquema.php` **antes** de su primera migración.
 
 ## Las cuatro capas
 

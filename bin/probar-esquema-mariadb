@@ -11,7 +11,9 @@ declare(strict_types=1);
  *   - cada índice único «parcial» emulado con columnas generadas rechaza el
  *     duplicado y acepta el caso permitido (otro estado, borrado lógico…);
  *   - un CHECK de ejemplo rechaza un valor fuera del catálogo;
- *   - los triggers de bitácora y de sesión validada inmutable actúan.
+ *   - los triggers de bitácora y de sesión validada inmutable actúan;
+ *   - los nombres de tablas, columnas, índices, claves foráneas y CHECK
+ *     siguen la convención (docs/base-de-datos/convencion.md).
  *
  *   php bin/probar-esquema-mariadb
  *
@@ -28,6 +30,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 require __DIR__.'/../vendor/autoload.php';
+require_once __DIR__.'/lib/ConvencionEsquema.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
@@ -271,6 +274,113 @@ try {
     DB::statement('SET SESSION foreign_key_checks = 1');
     DB::statement('SET SESSION check_constraint_checks = 1');
 }
+
+/*
+ * Convención de nombres (docs/base-de-datos/convencion.md), sobre el esquema
+ * real: incluye lo que Laravel nombra solo y las columnas de cada CHECK.
+ */
+echo "Convención de nombres\n";
+
+$sinP = fn (string $n): string => ConvencionEsquema::sinPrefijo($n, $p);
+$tablas = array_map(fn (object $f): string => $sinP($f->table_name), DB::select(
+    "select table_name from information_schema.tables where table_schema = database() and table_type = 'BASE TABLE'"
+));
+$propias = array_values(array_filter($tablas, fn (string $t): bool => ! in_array($t, ConvencionEsquema::TABLAS_DEL_FRAMEWORK, true)));
+
+$violaciones = [];
+foreach ($propias as $t) {
+    array_push($violaciones, ...ConvencionEsquema::violacionesDeTabla($t));
+}
+$verificar('tablas: prefijo de módulo, plural y largo', $violaciones === [], implode('; ', $violaciones));
+
+/** @var array<string, array<string, string>> $bases tabla => columna generada => columna base */
+$bases = [];
+foreach (DB::select("select table_name, column_name, generation_expression from information_schema.columns
+    where table_schema = database() and extra like '%GENERATED%'") as $f) {
+    if (preg_match('/then (?:lcase\()?`([a-z0-9_]+)`/i', (string) $f->generation_expression, $m) === 1) {
+        $bases[$sinP($f->table_name)][$f->column_name] = $m[1];
+    }
+}
+
+$violaciones = [];
+foreach ($bases as $t => $generadas) {
+    foreach ($generadas as $columna => $base) {
+        if (! str_starts_with($columna, $base.'_')) {
+            $violaciones[] = "{$t}.{$columna} (se espera {$base}_<condición>)";
+        }
+    }
+}
+$verificar('columnas generadas: <columna>_<condición>', $violaciones === [], implode('; ', $violaciones));
+
+/** @var array<string, array<string, list<string>>> $foraneas tabla => restricción => columnas */
+$foraneas = [];
+foreach (DB::select('select table_name, constraint_name, column_name from information_schema.key_column_usage
+    where table_schema = database() and referenced_table_name is not null order by ordinal_position') as $f) {
+    $foraneas[$sinP($f->table_name)][$sinP($f->constraint_name)][] = $f->column_name;
+}
+
+$violaciones = [];
+foreach ($foraneas as $t => $restricciones) {
+    if (in_array($t, ConvencionEsquema::TABLAS_DEL_FRAMEWORK, true)) {
+        continue;
+    }
+    foreach ($restricciones as $nombre => $columnas) {
+        $esperado = ConvencionEsquema::nombre($t, $columnas, 'foreign');
+        if (! ConvencionEsquema::cumple($nombre, $esperado, $t, 'foreign')) {
+            $violaciones[] = "{$nombre} (se espera {$esperado})";
+        }
+        foreach ($columnas as $columna) {
+            if (! ConvencionEsquema::esColumnaDeClaveForanea($columna) && ! in_array($columna, ['created_by', 'updated_by'], true)) {
+                $violaciones[] = "{$t}.{$columna}: la clave foránea se llama <entidad>_id";
+            }
+        }
+    }
+}
+$verificar('claves foráneas: <tabla>_<columnas>_foreign', $violaciones === [], implode('; ', $violaciones));
+
+$violaciones = [];
+foreach (DB::select("select table_name, index_name, non_unique, group_concat(column_name order by seq_in_index) as columnas
+    from information_schema.statistics where table_schema = database() and index_name <> 'PRIMARY'
+    group by table_name, index_name, non_unique") as $f) {
+    $t = $sinP($f->table_name);
+    $nombre = $sinP($f->index_name);
+    if (in_array($t, ConvencionEsquema::TABLAS_DEL_FRAMEWORK, true) || isset($foraneas[$t][$nombre])) {
+        continue; // el índice que MariaDB crea para una clave foránea lleva el nombre de la restricción
+    }
+    $unico = (int) $f->non_unique === 0;
+    $esperado = ConvencionEsquema::nombreDeIndice($t, explode(',', (string) $f->columnas), $unico, $bases[$t] ?? []);
+    if (! ConvencionEsquema::cumple($nombre, $esperado, $t, $unico ? 'unique' : 'index')) {
+        $violaciones[] = "{$nombre} (se espera {$esperado})";
+    }
+}
+$verificar('índices: <tabla>_<columnas>_unique|_index', $violaciones === [], implode('; ', $violaciones));
+
+$violaciones = [];
+foreach (DB::select('select table_name, constraint_name, check_clause from information_schema.check_constraints
+    where constraint_schema = database()') as $f) {
+    $t = $sinP($f->table_name);
+    $nombre = $sinP($f->constraint_name);
+    $clausula = (string) $f->check_clause;
+    if ($f->constraint_name === trim(substr($clausula, 11), '`()') && str_starts_with($clausula, 'json_valid')) {
+        continue; // el CHECK que MariaDB agrega solo a una columna json lleva el nombre de la columna
+    }
+    preg_match_all('/`([a-z0-9_]+)`/', $clausula, $m);
+    $esperado = ConvencionEsquema::nombre($t, array_values(array_unique($m[1])), 'check');
+    if (! ConvencionEsquema::cumple($nombre, $esperado, $t, 'check')) {
+        $violaciones[] = "{$nombre} (se espera {$esperado})";
+    }
+}
+$verificar('CHECK: <tabla>_<columnas>_check', $violaciones === [], implode('; ', $violaciones));
+
+$violaciones = [];
+foreach (DB::select('select table_name, column_name from information_schema.columns where table_schema = database()') as $f) {
+    $t = $sinP($f->table_name);
+    if (! in_array($t, ConvencionEsquema::TABLAS_DEL_FRAMEWORK, true)
+        && (preg_match('/^[a-z][a-z0-9_]*$/', $f->column_name) !== 1 || strlen($f->column_name) > ConvencionEsquema::LIMITE)) {
+        $violaciones[] = "{$t}.{$f->column_name}";
+    }
+}
+$verificar('columnas: snake_case en minúsculas y largo', $violaciones === [], implode('; ', $violaciones));
 
 echo "\n{$casos} casos, {$fallas} fallas\n";
 exit($fallas === 0 ? 0 : 1);

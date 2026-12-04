@@ -10,13 +10,15 @@ Además, la regla 1 del ADR 0003 ("un módulo solo escribe sus propias tablas") 
 
 ## Decisión
 
+> La tabla de prefijos y la convención de nombres vigentes están en [`docs/base-de-datos/convencion.md`](../base-de-datos/convencion.md); este ADR conserva el porqué del doble nivel de prefijos.
+
 Doble nivel, estilo WordPress:
 
 1. **Prefijo de módulo corto en el nombre físico de cada tabla.** El resto del nombre sigue la convención de dominio en español de la especificación (sección 4): `com_clientes`, `ope_ordenes_aplicacion`. Mapeo:
 
    | Módulo | Prefijo |
    |---|---|
-   | Seguridad | `sec_` (ya en uso, ADR 0004 — conserva sus nombres tal como están definidos ahí) |
+   | Seguridad | `sec_` |
    | Sync | `syn_` |
    | Comercial | `com_` |
    | Operaciones | `ope_` |

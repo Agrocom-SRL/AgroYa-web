@@ -46,10 +46,10 @@ nada que migrar de un motor a otro.
 
 | PostgreSQL | MariaDB |
 |---|---|
-| Índice único parcial (`UNIQUE ... WHERE deleted_at IS NULL`, `WHERE estado = 'vigente'`) | Columna generada virtual e invisible `CASE WHEN <condición> THEN <columna> END` y un `UNIQUE` sobre ella, con el mismo nombre de índice. Las filas fuera de la condición dan `NULL` y no chocan. Virtual, no almacenada: MariaDB rechaza una columna almacenada sobre una clave foránea con `ON DELETE SET NULL`. |
+| Índice único parcial (`UNIQUE ... WHERE deleted_at IS NULL`, `WHERE estado = 'vigente'`) | Columna generada virtual e invisible `CASE WHEN <condición> THEN <columna> END` y un `UNIQUE` sobre ella, nombrado según `docs/base-de-datos/convencion.md`. Las filas fuera de la condición dan `NULL` y no chocan. Virtual, no almacenada: MariaDB rechaza una columna almacenada sobre una clave foránea con `ON DELETE SET NULL`. |
 | Índice único sobre `lower(columna)` | La columna generada usa `LOWER(columna)` (la collation ya compara sin mayúsculas; `LOWER` mantiene a SQLite igual). |
 | Índice parcial no único | Índice completo sobre las mismas columnas. |
-| `CHECK` | `CHECK` con el mismo nombre (MariaDB los aplica desde 10.2). `= ANY (ARRAY[...])` pasa a `IN (...)`; `~` a `REGEXP '(?-i)...'`, que distingue mayúsculas pese a la collation. |
+| `CHECK` | `CHECK` nombrado `<tabla>_<columnas>_check` (MariaDB los aplica desde 10.2). `= ANY (ARRAY[...])` pasa a `IN (...)`; `~` a `REGEXP '(?-i)...'`, que distingue mayúsculas pese a la collation. |
 | `jsonb` | `json` (en MariaDB, `LONGTEXT` con `CHECK (JSON_VALID(...))`). |
 | `unaccent` + `ILIKE` | `LIKE` con `utf8mb4_general_ci`. |
 | Triggers de bitácora en PL/pgSQL que recorren `NEW` como registro | Triggers por tabla que nombran sus columnas (`JSON_OBJECT`, `JSON_SET`). |
@@ -72,6 +72,6 @@ duplicado y acepta los casos permitidos, además de un `CHECK` y los triggers. C
   trigger vuelve a crear ese trigger con la lista nueva. Crear triggers exige el permiso `TRIGGER` y, con
   binlog, `log_bin_trust_function_creators = 1` en el servidor.
 - **Booleanos de la bitácora por trigger** quedan como `1`/`0` en el JSON (no `true`/`false`).
-- **La app reconoce las violaciones de unicidad por el nombre del índice**, que se conservó.
+- **La app reconoce las violaciones de unicidad por el nombre del índice**, centralizado en `IndiceUnico` (Compartido). Los nombres de tablas, índices, claves foráneas y CHECK siguen `docs/base-de-datos/convencion.md`.
 - `bin/consolidar-migraciones` leía el catálogo de PostgreSQL y se retira; la próxima consolidación
   (ADR 0024) escribe su generador sobre `information_schema` de MariaDB.
