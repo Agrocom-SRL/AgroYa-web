@@ -141,8 +141,8 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.nocturna && 'develop' || '' }}
 
-      # Acciones por hash, permisos declarados, sin pull_request_target, runner
-      # propio solo en el despliegue, descargas con checksum y rutas críticas
+      # Acciones por hash, permisos declarados, sin pull_request_target, ningún
+      # runner propio, descargas con checksum y rutas críticas
       # cubiertas por CODEOWNERS.
       - name: Cadena y permisos de los workflows
         run: .github/scripts/verificar-pipeline

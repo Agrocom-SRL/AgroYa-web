@@ -6,12 +6,15 @@ name: Release
 #                de producción UNA vez, la publica en GHCR, la escanea con Trivy, genera el
 #                SBOM SPDX con Syft y firma el digest con cosign keyless (OIDC de este
 #                workflow: no hay clave de larga duración que custodiar).
-#   2. publicar  adjunta al GitHub Release el digest, el SBOM, el informe de Trivy, la lista
-#                SHA256SUMS y su firma.
-#   3. desplegar llama a deploy.yml con el digest: el runner del contenedor 119 verifica la
-#                firma, descarga por digest y migra (environment produccion-beta, con aprobación).
+#   2. publicar  crea el GitHub Release como BORRADOR con el digest, el SBOM, el informe de
+#                Trivy, los archivos que el servidor usa para desplegar (docker-compose.prod.yml
+#                y deploy/servidor/*), la lista SHA256SUMS de todos ellos y su firma.
 #
-# Si el escaneo bloquea, la imagen queda en GHCR sin firma y deploy.yml la rechaza.
+# Ningún workflow despliega ni tiene acceso a producción (ADR 0056, SEC-5). Publicar el
+# borrador a mano es la aprobación del despliegue: el contenedor 119 consulta el último
+# release publicado con deploy/servidor/desplegar (timer de systemd), verifica la firma de
+# SHA256SUMS y de la imagen contra la identidad de este workflow en este tag, y despliega
+# por digest. Si el escaneo bloquea, la imagen queda en GHCR sin firma y no hay release.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -135,7 +138,7 @@ jobs:
 
       # Firma keyless: el certificado lleva la identidad de este workflow en este tag
       # (https://github.com/<repo>/.github/workflows/release.yml@refs/tags/vX.Y.Z) y la
-      # firma queda en el registro de transparencia. deploy.yml exige esa identidad.
+      # firma queda en el registro de transparencia. deploy/servidor/desplegar exige esa identidad.
       - name: Firmar la imagen y adjuntar el SBOM como atestación
         run: |
           set -euo pipefail
@@ -151,15 +154,23 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
           echo "Firma verificada."
 
-      # Archivos del release: el digest, el SBOM y el informe, con su lista de
-      # hashes firmada (cosign verify-blob la comprueba sin acceso al registro).
+      # Archivos del release: el digest, el SBOM, el informe y todo lo que el servidor
+      # usa para desplegar (el compose de producción y los scripts y unidades de
+      # deploy/servidor/), con su lista de hashes firmada. El servidor comprueba la firma
+      # con cosign verify-blob y después cada archivo con sha256sum: no usa nada sin firma.
       - name: Preparar los archivos del release
-        env:
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           printf '%s\n' "$REF" > dist/imagen.txt
-          (cd dist && sha256sum imagen.txt sbom.spdx.json trivy.json trivy.txt > SHA256SUMS)
+          cp docker-compose.prod.yml dist/
+          for f in deploy/servidor/*; do
+            [ -f "$f" ] || continue
+            [ ! -e "dist/$(basename "$f")" ] || { echo "::error::nombre repetido en el release: $f"; exit 1; }
+            cp "$f" dist/
+          done
+          (cd dist && find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort \
+            | xargs sha256sum > "$RUNNER_TEMP/SHA256SUMS")
+          mv "$RUNNER_TEMP/SHA256SUMS" dist/SHA256SUMS
           cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -191,20 +202,22 @@ jobs:
           name: release
           path: dist
 
-      - name: Publicar el GitHub Release
+      # Borrador: publicarlo a mano (Releases > Edit > Publish release) es la aprobación
+      # del despliegue; el servidor solo ve releases publicados. Un release ya publicado
+      # no se toca: sus archivos son los que el servidor verificó (y con «Release
+      # immutability» activo, GitHub tampoco lo permitiría).
+      - name: Crear el GitHub Release en borrador
         run: |
           set -euo pipefail
           (cd dist && sha256sum --check --strict SHA256SUMS)
-          gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 \
-            || gh release create "$TAG" --repo "$REPO" --title "$TAG" --generate-notes --verify-tag
+          if borrador=$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft 2>/dev/null); then
+            [ "$borrador" = "true" ] \
+              || { echo "::error::$TAG ya está publicado: no se reemplazan sus archivos"; exit 1; }
+          else
+            gh release create "$TAG" --repo "$REPO" --title "$TAG" --generate-notes --verify-tag --draft
+          fi
           gh release upload "$TAG" --repo "$REPO" --clobber dist/*
-
-  desplegar:
-    name: desplegar
-    needs: [imagen, publicar]
-    permissions:
-      contents: read
-      packages: read
-    uses: ./.github/workflows/deploy.yml
-    with:
-      digest: ${{ needs.imagen.outputs.digest }}
+          {
+            echo "Release $TAG creado en **borrador**."
+            echo "Publicarlo es aprobar el despliegue: el contenedor 119 lo toma en los 5 minutos siguientes."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -7,7 +7,8 @@
 #      con la versión en un comentario (`@<sha> # vX.Y.Z`); una imagen `docker://`, por digest.
 #   2. Cada workflow declara `permissions:` a nivel de workflow.
 #   3. Ningún workflow usa `pull_request_target`.
-#   4. `self-hosted` aparece solo en deploy.yml, y deploy.yml tiene la guarda de repositorio.
+#   4. Ningún workflow corre en un runner propio (`self-hosted`): GitHub no tiene acceso a
+#      producción; el servidor consulta y despliega solo releases firmados (ADR 0056, SEC-5).
 #   5. `id-token: write` aparece solo en release.yml (firma keyless).
 #   6. Todo workflow que descarga un binario de una release lo verifica con `sha256sum --check`.
 #   7. Las imágenes base de Dockerfile.prod y las de docker-compose.prod.yml van por digest.
@@ -59,14 +60,9 @@ for archivo in $workflows; do
     printf '%s\n' "$sin_comentarios" | grep -qE '(^|[^a-z_])pull_request_target([^a-z_]|$)' \
         && error "$archivo" "usa pull_request_target"
 
-    # 4. Runner propio solo en el despliegue, con guarda de repositorio.
-    if printf '%s\n' "$sin_comentarios" | grep -qE 'self-hosted'; then
-        if [ "$nombre" != "deploy.yml" ]; then
-            error "$archivo" "runner self-hosted fuera de deploy.yml"
-        elif ! grep -qE "github\.repository == 'agrocom-developer/agrocom-api'" "$archivo"; then
-            error "$archivo" "el job self-hosted no tiene la guarda de repositorio"
-        fi
-    fi
+    # 4. Sin runner propio: ni en `runs-on` ni en una lista de etiquetas.
+    printf '%s\n' "$sin_comentarios" | grep -qE '(^|[^a-z_-])self-hosted([^a-z_-]|$)' \
+        && error "$archivo" "usa un runner self-hosted: producción no ejecuta trabajos de GitHub (ADR 0056, SEC-5)"
 
     # 5. Identidad OIDC solo donde se firma.
     if printf '%s\n' "$sin_comentarios" | grep -qE 'id-token:[[:space:]]*write' && [ "$nombre" != "release.yml" ]; then
