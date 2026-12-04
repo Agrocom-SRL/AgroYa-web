@@ -40,26 +40,26 @@ function permisosDeLaPrueba(?array $nuevos = null): array
 beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_user_preferencia_table',
-        'create_sec_role_table',
-        'create_sec_user_role_table',
+        'create_sec_usuario_preferencias_table',
+        'create_sec_roles_table',
+        'create_sec_usuario_roles_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
     ]);
 
-    foreach (['flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_user_role', 'sec_user', 'sec_role'] as $tabla) {
+    foreach (['flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     Event::fake([ProveedorRegistrado::class]);
@@ -138,7 +138,7 @@ test('una empresa sin contactos se rechaza y no crea nada', function () {
     $this->postJson('/panel/clientes', clienteDelPanel(['tipo' => 'empresa', 'razon_social' => 'San Rafael SRL', 'documento_fiscal' => '1029']))
         ->assertJsonValidationErrors('contactos');
 
-    expect(DB::table('sol_clientes')->count())->toBe(0)->and(DB::table('sec_user')->count())->toBe(0);
+    expect(DB::table('sol_clientes')->count())->toBe(0)->and(DB::table('sec_usuarios')->count())->toBe(0);
 });
 
 test('un cliente persona se registra sin contactos y comparte las reglas de cuenta del registro público', function () {
@@ -169,7 +169,7 @@ test('un proveedor independiente queda pendiente con su operador, igual que desd
         ->and((int) $proveedor->created_by)->toBe(ADMIN_OFICINA)
         ->and($operador->estado)->toBe('pendiente')
         ->and((int) $operador->created_by)->toBe(ADMIN_OFICINA)
-        ->and(DB::table('sec_user_role')->count())->toBe(2);
+        ->and(DB::table('sec_usuario_roles')->count())->toBe(2);
 
     expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, ADMIN_OFICINA))
         ->toThrow(AprobacionPropia::class);

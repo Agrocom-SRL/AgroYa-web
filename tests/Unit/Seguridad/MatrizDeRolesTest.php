@@ -27,21 +27,21 @@ function matrizMundo(): void
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_menu_table',
+        'create_sec_usuarios_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_menus_table',
     ]);
 }
 
 /** @return list<string> códigos de los permisos vivos del rol */
 function matrizPermisosDe(string $rol): array
 {
-    return DB::table('sec_role_permission as rp')
-        ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-        ->join('sec_role as r', 'r.id', '=', 'rp.id_role')
+    return DB::table('sec_rol_permisos as rp')
+        ->join('sec_permisos as p', 'p.id', '=', 'rp.permiso_id')
+        ->join('sec_roles as r', 'r.id', '=', 'rp.rol_id')
         ->where('r.name', $rol)
         ->whereNull('rp.deleted_at')
         ->orderBy('p.code')
@@ -52,15 +52,15 @@ function matrizPermisosDe(string $rol): array
 function matrizCuenta(string $username, array $roles, array $extra = []): int
 {
     $ahora = now();
-    $id = DB::table('sec_user')->insertGetId([
+    $id = DB::table('sec_usuarios')->insertGetId([
         'name' => ucfirst($username), 'username' => $username, 'password' => 'x', 'type' => TipoUsuario::Interno->value,
         'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora, ...$extra,
     ]);
 
     foreach ($roles as $rol) {
-        $rolId = DB::table('sec_role')->where('name', $rol)->value('id')
-            ?? DB::table('sec_role')->insertGetId(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
-        DB::table('sec_user_role')->insert(['id_user' => $id, 'id_role' => $rolId, 'created_at' => $ahora, 'updated_at' => $ahora]);
+        $rolId = DB::table('sec_roles')->where('name', $rol)->value('id')
+            ?? DB::table('sec_roles')->insertGetId(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('sec_usuario_roles')->insert(['usuario_id' => $id, 'rol_id' => $rolId, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 
     return $id;
@@ -78,8 +78,8 @@ test('el administrador tiene todos los permisos del panel y ninguno de las apps'
     matrizMundo();
     (new SeguridadSeeder)->run();
 
-    $delPanel = DB::table('sec_permission')->whereNull('deleted_at')->where('ambito', 'panel')->orderBy('code')->pluck('code')->all();
-    $deApp = DB::table('sec_permission')->whereNull('deleted_at')->where('ambito', 'app')->pluck('code')->all();
+    $delPanel = DB::table('sec_permisos')->whereNull('deleted_at')->where('ambito', 'panel')->orderBy('code')->pluck('code')->all();
+    $deApp = DB::table('sec_permisos')->whereNull('deleted_at')->where('ambito', 'app')->pluck('code')->all();
 
     expect(matrizPermisosDe('administrador'))->toBe($delPanel)
         ->and($deApp)->not->toBeEmpty()
@@ -103,9 +103,9 @@ test('sembrar de nuevo repone la matriz del administrador', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
 
-    $permisoQuitado = DB::table('sec_permission')->where('code', 'reclamos.reclamo.ver')->value('id');
-    $adminId = DB::table('sec_role')->where('name', 'administrador')->value('id');
-    DB::table('sec_role_permission')->where('id_role', $adminId)->where('id_permission', $permisoQuitado)->update(['deleted_at' => now()]);
+    $permisoQuitado = DB::table('sec_permisos')->where('code', 'reclamos.reclamo.ver')->value('id');
+    $adminId = DB::table('sec_roles')->where('name', 'administrador')->value('id');
+    DB::table('sec_rol_permisos')->where('rol_id', $adminId)->where('permiso_id', $permisoQuitado)->update(['deleted_at' => now()]);
 
     (new SeguridadSeeder)->run();
 
@@ -117,7 +117,7 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
     $ahora = now();
 
     foreach (['dueno', 'encargado_operaciones', 'jefe_campo', 'soporte', 'admin_plataforma'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 
     $miguelo = matrizCuenta('miguelo', ['admin_plataforma']);
@@ -127,8 +127,8 @@ test('los roles retirados se dan de baja con sus cuentas, que pasan a administra
 
     (new SeguridadSeeder)->run();
 
-    $rolesDe = fn (int $id): array => DB::table('sec_user_role as ur')->join('sec_role as r', 'r.id', '=', 'ur.id_role')
-        ->where('ur.id_user', $id)->whereNull('ur.deleted_at')->orderBy('r.name')->pluck('r.name')->all();
+    $rolesDe = fn (int $id): array => DB::table('sec_usuario_roles as ur')->join('sec_roles as r', 'r.id', '=', 'ur.rol_id')
+        ->where('ur.usuario_id', $id)->whereNull('ur.deleted_at')->orderBy('r.name')->pluck('r.name')->all();
 
     expect($rolesDe($miguelo))->toBe(['administrador'])
         ->and($rolesDe($ana))->toBe(['administrador'])
@@ -152,9 +152,9 @@ test('la pantalla de roles lista solo los roles del panel, el administrador prim
 test('una cuenta de panel tiene un solo rol, del panel', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
-    $administradorId = (int) DB::table('sec_role')->where('name', 'administrador')->value('id');
-    $supervisorId = (int) DB::table('sec_role')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
-    $operadorId = (int) DB::table('sec_role')->where('name', 'operador')->value('id');
+    $administradorId = (int) DB::table('sec_roles')->where('name', 'administrador')->value('id');
+    $supervisorId = (int) DB::table('sec_roles')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $operadorId = (int) DB::table('sec_roles')->where('name', 'operador')->value('id');
     $actor = SecUser::query()->findOrFail(matrizCuenta('actor', ['administrador']));
     $asignar = app(AsignarRolesUsuario::class);
 
@@ -169,12 +169,12 @@ test('una cuenta de panel tiene un solo rol, del panel', function () {
 test('asignar el rol administrador exige asignar_rol_administrador', function () {
     matrizMundo();
     (new SeguridadSeeder)->run();
-    $administradorId = (int) DB::table('sec_role')->where('name', 'administrador')->value('id');
-    $supervisorId = (int) DB::table('sec_role')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $administradorId = (int) DB::table('sec_roles')->where('name', 'administrador')->value('id');
+    $supervisorId = (int) DB::table('sec_roles')->insertGetId(['name' => 'supervisor', 'description' => 'x', 'ambito' => 'panel', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
     // Un supervisor al que se le marcó (indebidamente) crear usuarios pero no asignar_rol_administrador.
-    $permisoCrear = DB::table('sec_permission')->where('code', 'seguridad.usuario.crear')->value('id');
-    DB::table('sec_role_permission')->insert(['id_role' => $supervisorId, 'id_permission' => $permisoCrear, 'created_at' => now(), 'updated_at' => now()]);
+    $permisoCrear = DB::table('sec_permisos')->where('code', 'seguridad.usuario.crear')->value('id');
+    DB::table('sec_rol_permisos')->insert(['rol_id' => $supervisorId, 'permiso_id' => $permisoCrear, 'created_at' => now(), 'updated_at' => now()]);
     $operador = SecUser::query()->findOrFail(matrizCuenta('op', ['supervisor']));
 
     expect(fn () => app(AsignarRolesUsuario::class)->ejecutar($operador, null, 'nuevo.admin', null, 'secreto123', 'Nuevo', TipoUsuario::Interno, [$administradorId], null))

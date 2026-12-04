@@ -15,9 +15,9 @@ uses(TestCase::class);
 dataset('tablas del marketplace', [
     'neg_evidencias', 'neg_avances', 'neg_ofertas', 'neg_cancelaciones', 'neg_mensajes', 'neg_ubicaciones',
     'ntf_notificaciones', 'ntf_dispositivos', 'cal_calificaciones', 'flo_drones', 'flo_equipos',
-    'prv_proveedores', 'prv_operadores', 'prv_documentos', 'prv_historial_estados',
-    'rcl_reclamos', 'rcl_mensajes', 'rcl_historial', 'sec_user', 'sec_role', 'sec_datos_empresa',
-    'sol_clientes', 'sol_cliente_contactos', 'sol_solicitudes_servicio', 'sol_solicitud_historial', 'sol_terrenos',
+    'prv_proveedores', 'prv_operadores', 'prv_documentos', 'prv_cambios_estado',
+    'rcl_reclamos', 'rcl_mensajes', 'rcl_reclamo_cambios_estado', 'sec_usuarios', 'sec_roles', 'sec_datos_empresa',
+    'sol_clientes', 'sol_cliente_contactos', 'sol_solicitudes_servicio', 'sol_solicitud_cambios_estado', 'sol_terrenos',
 ]);
 
 test('cada tabla del marketplace tiene etiqueta propia en español', function (string $tabla) {

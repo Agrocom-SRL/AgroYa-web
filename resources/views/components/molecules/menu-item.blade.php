@@ -6,7 +6,7 @@
     traducción sin resolver (se resuelve acá vía `__()`, nunca antes —
     ADR 0013, docblock de ItemMenu), `icon`/`href` ya vienen resueltos por
     quien arma el árbol (sidebar-nav/collapsible-menu-group no llaman a
-    `route()` ni conocen `sec_menu`).
+    `route()` ni conocen `sec_menus`).
 
     El elemento raíz (`<a>`/`<button>`) siempre lleva tooltip de Bootstrap
     con el label resuelto (`data-bs-toggle="tooltip"`, `data-bs-placement="right"`
@@ -33,7 +33,7 @@
       (módulo Inicio en búsqueda, perfil, etc.). Sin `href`, se pinta como
       ítem seleccionado pero NO como enlace ni botón: un `<span
       aria-current="page">` que no navega.
-    - permission (nullable string): código `sec_permission`, informativo —
+    - permission (nullable string): código `sec_permisos`, informativo —
       esta molécula no consulta `sec_*`, el filtrado ya ocurrió antes
       (App\Dominios\Seguridad\Aplicacion\ObtenerMenuPorRolActivo).
     - staggerIndex (nullable int): posición del ítem en su lista, para el

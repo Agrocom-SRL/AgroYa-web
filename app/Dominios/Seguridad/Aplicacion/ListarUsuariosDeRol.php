@@ -18,9 +18,9 @@ final class ListarUsuariosDeRol
      */
     public function ejecutar(int $idRol): array
     {
-        return DB::table('sec_user_role as ur')
-            ->join('sec_user as u', 'u.id', '=', 'ur.id_user')
-            ->where('ur.id_role', $idRol)
+        return DB::table('sec_usuario_roles as ur')
+            ->join('sec_usuarios as u', 'u.id', '=', 'ur.usuario_id')
+            ->where('ur.rol_id', $idRol)
             ->whereNull('ur.deleted_at')
             ->whereNull('u.deleted_at')
             ->orderBy('u.name')

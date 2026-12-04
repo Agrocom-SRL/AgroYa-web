@@ -16,7 +16,7 @@ return new class extends Migration
             $table->id();
             $table->string('uuid_cliente', 36);
             $table->foreignId('solicitud_id')->constrained('sol_solicitudes_servicio')->restrictOnDelete();
-            $table->foreignId('autor_usuario_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('autor_rol', 10);
             $table->string('texto', 1000);
             $table->dateTime('leido_en')->nullable();
@@ -29,13 +29,13 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['solicitud_id', 'id'], 'neg_mensajes_solicitud_index');
+            $table->index(['solicitud_id', 'id'], 'neg_mensajes_solicitud_id_id_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['uuid_cliente_activo'], 'neg_mensajes_uuid_cliente_unico');
+            $table->unique(['uuid_cliente_activo'], 'neg_mensajes_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -46,9 +46,9 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}neg_mensajes`
-            ADD CONSTRAINT `{$p}neg_mensajes_coherencia_chk` CHECK ((((tipo = 'foto') = (archivo IS NOT NULL)) AND ((tipo = 'sistema') = (evento IS NOT NULL)) AND ((tipo = 'sistema') = (autor_rol = 'sistema')) AND ((autor_usuario_id IS NULL) = (tipo = 'sistema')))),
-            ADD CONSTRAINT `{$p}neg_mensajes_rol_chk` CHECK (`autor_rol` IN ('cliente', 'proveedor', 'sistema')),
-            ADD CONSTRAINT `{$p}neg_mensajes_tipo_chk` CHECK (`tipo` IN ('texto', 'foto', 'sistema'))
+            ADD CONSTRAINT `{$p}neg_mensajes_coherencia_check` CHECK ((((tipo = 'foto') = (archivo IS NOT NULL)) AND ((tipo = 'sistema') = (evento IS NOT NULL)) AND ((tipo = 'sistema') = (autor_rol = 'sistema')) AND ((autor_usuario_id IS NULL) = (tipo = 'sistema')))),
+            ADD CONSTRAINT `{$p}neg_mensajes_autor_rol_check` CHECK (`autor_rol` IN ('cliente', 'proveedor', 'sistema')),
+            ADD CONSTRAINT `{$p}neg_mensajes_tipo_check` CHECK (`tipo` IN ('texto', 'foto', 'sistema'))
         SQL);
     }
 

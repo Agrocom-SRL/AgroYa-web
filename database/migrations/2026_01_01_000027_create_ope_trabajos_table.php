@@ -40,9 +40,9 @@ return new class extends Migration
             $table->string('cierre_uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `cierre_uuid_cliente` END')->invisible();
             $table->unsignedBigInteger('imagen_campo_evidencia_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `imagen_campo_evidencia_id` END')->invisible();
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['cierre_uuid_cliente_activo'], 'ope_trabajos_cierre_uuid_cliente_unico');
-            $table->unique(['imagen_campo_evidencia_id_activo'], 'ope_trabajos_imagen_campo_evidencia_id_unico');
-            $table->unique(['uuid_cliente_activo'], 'ope_trabajos_uuid_cliente_unico');
+            $table->unique(['cierre_uuid_cliente_activo'], 'ope_trabajos_cierre_uuid_cliente_activo_unique');
+            $table->unique(['imagen_campo_evidencia_id_activo'], 'ope_trabajos_imagen_campo_evidencia_id_activo_unique');
+            $table->unique(['uuid_cliente_activo'], 'ope_trabajos_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -53,10 +53,10 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_trabajos`
-            ADD CONSTRAINT `{$p}ope_trabajos_estado_chk` CHECK (`estado` IN ('abierto', 'cerrado')),
-            ADD CONSTRAINT `{$p}ope_trabajos_hectareas_declaradas_chk` CHECK ((hectareas_declaradas >= 0)),
-            ADD CONSTRAINT `{$p}ope_trabajos_litros_sobrante_chk` CHECK (((litros_sobrante IS NULL) OR (litros_sobrante >= 0))),
-            ADD CONSTRAINT `{$p}ope_trabajos_turno_chk` CHECK (((turno IS NULL) OR `turno` IN ('manana', 'noche', 'todo_el_dia')))
+            ADD CONSTRAINT `{$p}ope_trabajos_estado_check` CHECK (`estado` IN ('abierto', 'cerrado')),
+            ADD CONSTRAINT `{$p}ope_trabajos_hectareas_declaradas_check` CHECK ((hectareas_declaradas >= 0)),
+            ADD CONSTRAINT `{$p}ope_trabajos_litros_sobrante_check` CHECK (((litros_sobrante IS NULL) OR (litros_sobrante >= 0))),
+            ADD CONSTRAINT `{$p}ope_trabajos_turno_check` CHECK (((turno IS NULL) OR `turno` IN ('manana', 'noche', 'todo_el_dia')))
         SQL);
     }
 

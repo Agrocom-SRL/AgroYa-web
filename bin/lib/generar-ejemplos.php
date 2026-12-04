@@ -427,8 +427,8 @@ try {
     registrar('perfil-foto-quitar', 'quitarFotoDePerfil', 'Quita la foto de perfil.', 'DELETE', '/api/perfil/foto', null, $tokenOperador, 204);
 
     // --------------------------------------------------------------- proveedor
-    $rolProveedor = (int) DB::table('sec_role')->where('name', 'proveedor')->value('id');
-    $rolOperador = (int) DB::table('sec_role')->where('name', 'operador')->value('id');
+    $rolProveedor = (int) DB::table('sec_roles')->where('name', 'proveedor')->value('id');
+    $rolOperador = (int) DB::table('sec_roles')->where('name', 'operador')->value('id');
     $emitir = function (string $usuario, int $rol, string $dispositivo, string $nombre) use ($clave): string {
         [$estado, $emision] = llamar('POST', '/api/auth/token', [
             'username' => $usuario, 'password' => $clave, 'uuid_dispositivo' => $dispositivo, 'nombre_dispositivo' => $nombre, 'role_id' => $rol,

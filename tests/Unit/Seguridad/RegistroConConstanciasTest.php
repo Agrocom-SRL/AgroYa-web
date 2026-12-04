@@ -21,7 +21,7 @@ use Tests\TestCase;
 /*
  * El autorregistro desde las dos apps (ADR 0046, puntos 24 y 31; `tiendas-y-privacidad.md` 1.8): exige el correo de
  * respaldo, la declaración «Soy mayor de 18 años» y las versiones vigentes de los términos y la privacidad, y guarda
- * la constancia (`sec_aceptaciones`, solo se inserta, y `sec_user.mayoria_declarada_en`). Las altas de la oficina
+ * la constancia (`sec_aceptaciones`, solo se inserta, y `sec_usuarios.mayoria_declarada_en`). Las altas de la oficina
  * siguen sin esas exigencias. Contra el esquema real (las migraciones, en SQLite en memoria) y los casos de uso reales.
  */
 
@@ -41,17 +41,17 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_user_role_table',
-        'create_sec_token_dispositivo_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_roles_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
+        'create_sec_usuario_preferencias_table',
         'create_sec_codigos_verificacion_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
@@ -59,12 +59,12 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
 
@@ -183,7 +183,7 @@ test('una versión vieja de los términos no crea nada y responde version_legal_
             ->and($cuerpo['vigentes']['privacidad']['version'])->toBe('2026-2');
     }
 
-    expect(DB::table('sec_user')->count())->toBe(0)
+    expect(DB::table('sec_usuarios')->count())->toBe(0)
         ->and(DB::table('sol_clientes')->count())->toBe(0)
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
@@ -194,7 +194,7 @@ test('una versión vieja de la privacidad también se rechaza en el registro del
     expect(fn () => app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor)))
         ->toThrow(fn (VersionLegalDesactualizada $e) => expect($e->campos)->toBe(['acepta_privacidad_version']));
 
-    expect(DB::table('sec_user')->count())->toBe(0)
+    expect(DB::table('sec_usuarios')->count())->toBe(0)
         ->and(DB::table('prv_proveedores')->count())->toBe(0);
 });
 
@@ -202,7 +202,7 @@ test('el cliente que cumple todo queda creado con su correo, su declaración y u
     $datos = autorregistroDeCliente();
 
     $cliente = app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
-    $cuenta = DB::table('sec_user')->where('id', $cliente->usuario_id)->first();
+    $cuenta = DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->first();
     $aceptaciones = DB::table('sec_aceptaciones')->where('usuario_id', $cliente->usuario_id)->orderBy('documento')->get();
 
     expect($cuenta->email)->toBe('rosa.condori@correo.test')
@@ -221,7 +221,7 @@ test('el proveedor que cumple todo queda creado con la constancia de la app del 
     $proveedor = app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor));
     $usuarioId = $proveedor->usuario_titular_id;
 
-    expect(DB::table('sec_user')->where('id', $usuarioId)->value('mayoria_declarada_en'))->not->toBeNull()
+    expect(DB::table('sec_usuarios')->where('id', $usuarioId)->value('mayoria_declarada_en'))->not->toBeNull()
         ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->where('app', 'proveedor')->count())->toBe(2)
         ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->whereNotNull('uuid_dispositivo')->count())->toBe(0);
 });
@@ -229,7 +229,7 @@ test('el proveedor que cumple todo queda creado con la constancia de la app del 
 test('regresión: el alta de la oficina, sin constancia, crea la cuenta sin aceptaciones ni declaración', function () {
     $cliente = app(RegistrarCliente::class)->ejecutar(['tipo' => 'persona', 'nombre' => 'Rosa', 'username' => 'rosa.oficina', 'email' => null, 'password' => 'abcd', 'telefono' => '70012345', 'razon_social' => null, 'documento_fiscal' => null]);
 
-    expect(DB::table('sec_user')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->toBeNull()
+    expect(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->toBeNull()
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
@@ -241,7 +241,7 @@ test('al eliminar la cuenta la constancia se conserva sin el identificador del d
 
     expect(DB::table('sec_aceptaciones')->where('usuario_id', $cliente->usuario_id)->count())->toBe(2)
         ->and(DB::table('sec_aceptaciones')->whereNotNull('uuid_dispositivo')->count())->toBe(0)
-        ->and(DB::table('sec_user')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->not->toBeNull();
+        ->and(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->not->toBeNull();
 });
 
 // --- GET /api/legal/vigentes ----------------------------------------------------------------------------------

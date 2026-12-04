@@ -12,7 +12,7 @@ Se evaluaron tres caminos:
 |---|---|---|---|
 | Qué da hecho | Layout + CRUD + tablas + formularios + permisos | Solo layout (cáscara) | Solo componentes visuales |
 | Qué hay que escribir | Solo lo específico del dominio | Todo el comportamiento | Todo + API pública + auth por token |
-| Encaje con `sec_menu`/`sec_module` (menú dinámico desde BD) | Contra su convención de navegación propia | Encaja natural — el menú se renderiza desde las propias tablas | Encaja natural |
+| Encaje con `sec_menus`/`sec_module` (menú dinámico desde BD) | Contra su convención de navegación propia | Encaja natural — el menú se renderiza desde las propias tablas | Encaja natural |
 | Tiempo de panel en ruta crítica | ~5–6 días | ~10–12 días | ~12–15 días |
 | Experiencia previa del desarrollador | Ninguna | N/A (se construye a medida) | N/A |
 | Piezas móviles añadidas | Ninguna | Ninguna | Aplicación entera adicional, CORS, auth por token |
@@ -31,13 +31,13 @@ Filament ahorra calendario, pero el desarrollador nunca lo usó y su sistema de 
    - `pages/`: composiciones concretas (login, 404, dashboard de cada rol).
 2. **Mezcla deliberada de sistemas visuales**: la estructura y utilidades de layout vienen de Bootstrap (base de AdminLTE); los componentes de interacción (inputs, cards, forms) y la iconografía usan Material Design. Se define un set de tokens propios (color, espaciado, tipografía) para que ambos sistemas convivan de forma consistente y no se herede la estética por defecto de ninguno de los dos tal cual. **Ningún color se hardcodea** en Blade, CSS ni componentes: todo color se referencia por token (custom property CSS), nunca por valor literal — es lo que hace posible el theming por usuario del punto 4 sin tocar componentes.
 3. **Control total** sobre sidebar, layout, content, footer, y sobre las páginas de sistema: login, logout, reset de contraseña, 404, error genérico. Ninguna de estas páginas queda delegada a un scaffold de terceros.
-4. **Theming configurable por usuario**: al menos claro/oscuro, aplicado vía custom properties CSS (tokens), con la preferencia persistida por usuario (no por sesión ni a nivel de instalación) — vive en el modelo de usuario del módulo `Identidad`, no en `sec_user` (ADR 0004 mantiene `sec_*` como el RBAC puro).
-5. **El menú se renderiza desde `sec_menu`/`sec_permission`** (ADR 0004): un usuario con múltiples roles ve la unión de los menús de sus roles; los botones de acción se ocultan según `sec_permission`, no según el rol crudo.
+4. **Theming configurable por usuario**: al menos claro/oscuro, aplicado vía custom properties CSS (tokens), con la preferencia persistida por usuario (no por sesión ni a nivel de instalación) — vive en el modelo de usuario del módulo `Identidad`, no en `sec_usuarios` (ADR 0004 mantiene `sec_*` como el RBAC puro).
+5. **El menú se renderiza desde `sec_menus`/`sec_permisos`** (ADR 0004): un usuario con múltiples roles ve la unión de los menús de sus roles; los botones de acción se ocultan según `sec_permisos`, no según el rol crudo.
 6. **El portal del cliente** reutiliza el mismo layout con un guard de autenticación separado, sin acceso a los menús internos.
 
 ### Extensión (27/8/2026) — corrige la referencia a "módulo `Identidad`" del punto 4, para HU-02
 
-El punto 4 ubica la preferencia de tema en "el modelo de usuario del módulo `Identidad`". Ese nombre de módulo no es vigente (ADR 0011, extensión 26/8/2026, punto 4: el nombre canónico de todo lo `sec_*` es `Seguridad`, no `Identidad`) y, además, tema/idioma no ameritan un módulo propio — ver ADR 0011, extensión 27/8/2026, puntos 7–8, que define el destino real: tabla `sec_user_preferencia` dentro de `app/Dominios/Seguridad/`, no una columna de `sec_user` (para no romper el espíritu "RBAC puro" que este mismo punto 4 buscaba proteger, aunque erró el módulo). El resto del punto 4 sigue vigente sin cambios: theming vía tokens CSS, preferencia persistida por usuario, no por sesión ni a nivel de instalación.
+El punto 4 ubica la preferencia de tema en "el modelo de usuario del módulo `Identidad`". Ese nombre de módulo no es vigente (ADR 0011, extensión 26/8/2026, punto 4: el nombre canónico de todo lo `sec_*` es `Seguridad`, no `Identidad`) y, además, tema/idioma no ameritan un módulo propio — ver ADR 0011, extensión 27/8/2026, puntos 7–8, que define el destino real: tabla `sec_usuario_preferencias` dentro de `app/Dominios/Seguridad/`, no una columna de `sec_usuarios` (para no romper el espíritu "RBAC puro" que este mismo punto 4 buscaba proteger, aunque erró el módulo). El resto del punto 4 sigue vigente sin cambios: theming vía tokens CSS, preferencia persistida por usuario, no por sesión ni a nivel de instalación.
 
 Nota aparte, fuera del alcance de esta corrección: "tema claro/oscuro" (preferencia de usuario, este punto 4) es un eje distinto de "identidad de marca" (logo y paleta corporativa de Agrocom, los valores concretos detrás de los tokens del punto 2) — hoy la marca es única y fija (una sola empresa), y esta extensión no la convierte en dato de usuario ni de organización. Si en el futuro el panel se ofrece como SaaS multi-tenant (cada empresa cliente de Agrocom con su propio logo/paleta), es deseable que esos valores de marca ya estén resueltos desde un único punto (config o tabla de un solo registro) y no dispersos como literales en varios archivos CSS/Blade — así el día de mañana alcanza con parametrizar ese punto único, sin rediseñar el theming de HU-02. No es una decisión que corresponda tomar ni implementar ahora (no hay tenant, no hay tabla de organizaciones); queda anotado para cuando exista una necesidad real de multi-tenant.
 
@@ -57,7 +57,7 @@ Si una librería no cumple las tres, se escribe propio y queda anotado en el PR 
 
 ## Alternativas descartadas
 
-- **Filament 4**: 5–6 días más rápido, pero el desarrollador nunca lo usó y su convención de navegación por código no encaja con `sec_menu` dinámico desde BD sin ir contra su patrón.
+- **Filament 4**: 5–6 días más rápido, pero el desarrollador nunca lo usó y su convención de navegación por código no encaja con `sec_menus` dinámico desde BD sin ir contra su patrón.
 - **SPA Material (Vue/Vuetify o React/MUI)**: descartada para v1 — agrega una aplicación entera (build propio, CORS, auth por token) que ningún requisito actual justifica.
 
 ## Consecuencias

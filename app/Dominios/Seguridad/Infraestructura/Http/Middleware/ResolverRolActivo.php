@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * En cada request:
  * 1. Lee `session('sec_rol_activo_id')`.
  * 2. Si el valor sigue entre los roles vivos del usuario
- *    (`sec_user_role.deleted_at IS NULL` + `sec_role.state = true`), deja
+ *    (`sec_usuario_roles.deleted_at IS NULL` + `sec_roles.state = true`), deja
  *    pasar el request tal cual — el rol activo queda disponible en la
  *    sesión para el resto del pipeline (controladores, Blade, Livewire).
  * 3. Si no hay valor, o el valor ya no es válido (revocado a mitad de
@@ -35,7 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
  *    a la pantalla de selección de rol.
  *
  * Se revalida contra la base en cada request (un `exists()`/`first()`
- * indexado por `(id_user, id_role)`) en vez de confiar en el valor de sesión
+ * indexado por `(usuario_id, rol_id)`) en vez de confiar en el valor de sesión
  * sin chequeo — una revocación de rol a mitad de sesión tiene efecto en el
  * siguiente request, no recién cuando el usuario intente cambiar de rol a
  * mano. Cachear esta revalidación queda explícitamente diferido (ADR 0004,
@@ -96,7 +96,7 @@ final class ResolverRolActivo
         // ignora (nunca fallback silencioso a otro rol) y se cae a la
         // selección explícita de siempre.
         $idRolPreferido = SecUserPreferencia::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->value('rol_preferido_id');
 
         if ($idRolPreferido !== null && in_array((int) $idRolPreferido, $idsRolesVivos, true)) {

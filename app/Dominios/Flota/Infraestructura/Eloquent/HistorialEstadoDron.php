@@ -10,7 +10,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use Illuminate\Support\Carbon;
 
 /**
- * Fila del historial de aprobación de un dron (`flo_historial_estados`): solo se inserta.
+ * Fila del historial de aprobación de un dron (`flo_dron_cambios_estado`): solo se inserta.
  *
  * @property int $id
  * @property int $dron_id
@@ -26,7 +26,7 @@ class HistorialEstadoDron extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'flo_historial_estados';
+    protected $table = 'flo_dron_cambios_estado';
 
     /** @var list<string> */
     protected $fillable = [

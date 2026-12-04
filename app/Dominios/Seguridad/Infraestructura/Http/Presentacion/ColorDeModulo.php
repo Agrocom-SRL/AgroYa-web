@@ -28,7 +28,7 @@ final class ColorDeModulo
     /** Las acciones sin pantalla del panel no son un módulo del menú: van aparte. */
     public const CLAVE_SUELTOS = 'sueltos';
 
-    /** @var array<string, string> clave de etiqueta del módulo (`sec_menu.label`) → tono. */
+    /** @var array<string, string> clave de etiqueta del módulo (`sec_menus.label`) → tono. */
     public const POR_MODULO = [
         'menu.solicitudes.label' => 'success',
         'menu.proveedores.label' => 'info',

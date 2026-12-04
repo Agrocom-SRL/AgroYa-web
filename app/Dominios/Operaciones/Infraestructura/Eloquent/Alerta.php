@@ -26,7 +26,7 @@ use Carbon\CarbonImmutable;
  * @property int|null $trabajo_id
  * @property int|null $sesion_id
  * @property int|null $recarga_id
- * @property int|null $condiciones_id
+ * @property int|null $condicion_id
  * @property int|null $dron_id
  * @property string $mensaje
  * @property EstadoAlerta $estado
@@ -46,7 +46,7 @@ class Alerta extends ModeloDominio
         'trabajo_id',
         'sesion_id',
         'recarga_id',
-        'condiciones_id',
+        'condicion_id',
         'dron_id',
         'mensaje',
         'estado',

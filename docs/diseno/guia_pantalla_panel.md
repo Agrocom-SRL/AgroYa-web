@@ -393,7 +393,7 @@ Todas las piezas de la anatomía de arriba ya existen en el catálogo — nada p
 
 Corrección del 17/9/2026 sobre la redacción original de esta regla (quedó escrita al revés y se alcanzó a aplicar a Cultivo antes de corregirse — ver commit que la revierte). Queda así:
 
-**Toda entidad propia del dominio —la que vive en su propia tabla con identidad propia, no una tabla pivote/de unión (`com_lote_campania`, `sec_user_role`…) ni un resultado calculado/concatenado (un informe, un resumen)— tiene una columna `activo` (boolean, default `true`).** Es un patrón de esquema, no de pantalla.
+**Toda entidad propia del dominio —la que vive en su propia tabla con identidad propia, no una tabla pivote/de unión (`com_lote_campania`, `sec_usuario_roles`…) ni un resultado calculado/concatenado (un informe, un resumen)— tiene una columna `activo` (boolean, default `true`).** Es un patrón de esquema, no de pantalla.
 
 - **El campo `activo` NO va en el formulario de alta ni de edición.** No hay `atoms/switch` para esto en `_formulario.blade.php`, en ninguna pantalla. Un registro nuevo nace `activo = true` siempre (lo fija el caso de uso de `Aplicacion/`, no lo decide quien completa el formulario), y una edición nunca lo toca — el caso de uso de actualización ni siquiera recibe `activo` como parámetro.
 - Sigue sin mostrarse en el listado ni en sus filtros (regla de §6.2 "Catálogos simples con toggle activo/inactivo") — ahora por la misma razón de fondo: si no se edita desde ningún lado del panel todavía, mostrarlo en la tabla sería puro dato muerto.

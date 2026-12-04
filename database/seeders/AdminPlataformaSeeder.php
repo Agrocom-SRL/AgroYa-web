@@ -60,8 +60,8 @@ class AdminPlataformaSeeder extends Seeder
         );
 
         $yaAsignado = SecUserRole::withTrashed()
-            ->where('id_user', $usuario->id)
-            ->where('id_role', $rol->id)
+            ->where('usuario_id', $usuario->id)
+            ->where('rol_id', $rol->id)
             ->exists();
 
         if ($yaAsignado) {
@@ -69,8 +69,8 @@ class AdminPlataformaSeeder extends Seeder
         }
 
         (new SecUserRole([
-            'id_user' => $usuario->id,
-            'id_role' => $rol->id,
+            'usuario_id' => $usuario->id,
+            'rol_id' => $rol->id,
         ]))->save();
     }
 }

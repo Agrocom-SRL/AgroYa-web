@@ -61,15 +61,15 @@ function docPanel(array $permisos): AutorizacionPanelWeb
 
 function docMundo(): Documento
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_user_table', 'create_sec_user_preferencia_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_user'] as $tabla) {
+    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     Storage::fake('local');
     $ahora = now();
-    DB::table('sec_user')->insert(['id' => 9, 'name' => 'Rev', 'username' => 'rev', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sec_usuarios')->insert(['id' => 9, 'name' => 'Rev', 'username' => 'rev', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'proveedores/1/documentos');
@@ -102,7 +102,7 @@ test('el visor sirve el original con encabezados seguros y deja constancia; la m
 
     $filas = Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->get();
     expect($filas)->toHaveCount(1)
-        ->and($filas[0]->user_id)->toBe(9)->and($filas[0]->tabla)->toBe('prv_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
+        ->and($filas[0]->usuario_id)->toBe(9)->and($filas[0]->tabla)->toBe('prv_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
         ->and($filas[0]->despues)->toBe(['medio' => 'visto']);
 });
 
@@ -127,7 +127,7 @@ test('la descarga del original sale como adjunto con un nombre armado por el ser
         ->and($respuesta->headers->get('Cache-Control'))->toContain('no-store');
 
     $fila = Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->sole();
-    expect($fila->despues)->toBe(['medio' => 'descargado'])->and($fila->user_id)->toBe(9);
+    expect($fila->despues)->toBe(['medio' => 'descargado'])->and($fila->usuario_id)->toBe(9);
 });
 
 test('si el archivo ya no está, el visor y la descarga responden 404 sin error y sin constancia', function () {

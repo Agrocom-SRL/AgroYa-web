@@ -6,13 +6,13 @@
 |--------------------------------------------------------------------------
 |
 | Lo que cada tipo de cuenta de app puede hacer desde su app. No son permisos
-| del panel: viven acá (no en la matriz de `sec_role`), no se editan desde el
-| panel y `sec_permission.ambito` los marca como `app` para que la pantalla de
+| del panel: viven acá (no en la matriz de `sec_roles`), no se editan desde el
+| panel y `sec_permisos.ambito` los marca como `app` para que la pantalla de
 | roles no los ofrezca. El alcance (qué es «lo suyo») lo hacen los casos de uso.
 |
 | TRANSITORIO hasta la fase A5 (contrato del token): el token de dispositivo
 | sigue resolviendo permisos por los roles `cliente`, `proveedor` y `operador`
-| de `sec_role` (ámbito `app`), que `SeguridadSeeder` siembra desde esta lista.
+| de `sec_roles` (ámbito `app`), que `SeguridadSeeder` siembra desde esta lista.
 | La clave `operador` desaparece cuando el operador con cuenta propia de un tercero
 | sea una cuenta `proveedor` (A5); `IdentidadOperarioTokenSanctum` pasará a
 | leer esta lista por tipo y estado de la cuenta.

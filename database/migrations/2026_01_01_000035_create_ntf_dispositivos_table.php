@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('ntf_dispositivos', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('token', 512);
             $table->string('plataforma', 10);
             $table->dateTime('ultimo_uso_en')->nullable();
@@ -22,13 +22,13 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['usuario_id'], 'ntf_dispositivos_usuario_index');
+            $table->index(['usuario_id'], 'ntf_dispositivos_usuario_id_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('token_activo', 512)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `token` END')->invisible();
-            $table->unique(['token_activo'], 'ntf_dispositivos_token_unico');
+            $table->unique(['token_activo'], 'ntf_dispositivos_token_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -39,7 +39,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ntf_dispositivos`
-            ADD CONSTRAINT `{$p}ntf_dispositivos_plataforma_chk` CHECK (`plataforma` IN ('android', 'ios'))
+            ADD CONSTRAINT `{$p}ntf_dispositivos_plataforma_check` CHECK (`plataforma` IN ('android', 'ios'))
         SQL);
     }
 

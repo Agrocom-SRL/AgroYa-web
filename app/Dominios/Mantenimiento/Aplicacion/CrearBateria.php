@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Mantenimiento\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Mantenimiento\Dominio\EstadoBateria;
 use App\Dominios\Mantenimiento\Dominio\Excepciones\BateriaDuplicada;
 use App\Dominios\Mantenimiento\Infraestructura\Eloquent\Bateria;
@@ -22,7 +23,7 @@ final class CrearBateria
     /**
      * @throws BateriaDuplicada si el identificador ya pertenece a otra
      *                          batería activa (índice parcial
-     *                          `man_baterias_identificador_unico`).
+     *                          `man_baterias_identificador_activo_unique`).
      */
     public function ejecutar(string $identificador, int $ciclosInicial, int $ciclosAcumulados, ?int $baseId, EstadoBateria $estado): Bateria
     {
@@ -48,7 +49,7 @@ final class CrearBateria
      * dominio legible — mismo criterio que
      * `CrearFichaDron::relanzarComoDuplicado`. El formato del mensaje
      * difiere por driver: MariaDB nombra el índice
-     * (`man_baterias_identificador_unico`); SQLite (motor de los tests)
+     * (`man_baterias_identificador_activo_unique`); SQLite (motor de los tests)
      * nombra tabla.columna (`man_baterias.identificador`).
      *
      * @throws BateriaDuplicada si la violación corresponde al identificador.
@@ -58,7 +59,7 @@ final class CrearBateria
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'man_baterias_identificador_unico') || str_contains($mensaje, 'man_baterias.identificador')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::MAN_BATERIAS_IDENTIFICADOR)) {
             throw BateriaDuplicada::porIdentificador($identificador);
         }
 

@@ -42,7 +42,7 @@ class DemoSeeder extends Seeder
             ?? SecUser::query()->orderBy('id')->first();
 
         if ($admin === null) {
-            $this->command?->warn('No hay ningún usuario en sec_user: corre primero DatabaseSeeder.');
+            $this->command?->warn('No hay ningún usuario en sec_usuarios: corre primero DatabaseSeeder.');
 
             return;
         }

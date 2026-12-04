@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('sol_clientes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 10);
             $table->string('razon_social', 150);
             $table->string('documento_fiscal', 30)->nullable();
@@ -37,8 +37,8 @@ return new class extends Migration
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('documento_fiscal_activo', 30)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `documento_fiscal` END')->invisible();
             $table->unsignedBigInteger('usuario_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `usuario_id` END')->invisible();
-            $table->unique(['documento_fiscal_activo'], 'sol_clientes_documento_unico');
-            $table->unique(['usuario_id_activo'], 'sol_clientes_usuario_unico');
+            $table->unique(['documento_fiscal_activo'], 'sol_clientes_documento_fiscal_activo_unique');
+            $table->unique(['usuario_id_activo'], 'sol_clientes_usuario_id_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -49,9 +49,9 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}sol_clientes`
-            ADD CONSTRAINT `{$p}sol_clientes_calificacion_chk` CHECK (((calificacion_promedio >= 0) AND (calificacion_promedio <= 5))),
-            ADD CONSTRAINT `{$p}sol_clientes_estado_chk` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja')),
-            ADD CONSTRAINT `{$p}sol_clientes_tipo_chk` CHECK (`tipo` IN ('persona', 'empresa'))
+            ADD CONSTRAINT `{$p}sol_clientes_calificacion_promedio_check` CHECK (((calificacion_promedio >= 0) AND (calificacion_promedio <= 5))),
+            ADD CONSTRAINT `{$p}sol_clientes_estado_check` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja')),
+            ADD CONSTRAINT `{$p}sol_clientes_tipo_check` CHECK (`tipo` IN ('persona', 'empresa'))
         SQL);
     }
 

@@ -23,31 +23,31 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_permission_table',
-        'create_sec_role_permission_table',
-        'create_sec_user_role_table',
-        'create_sec_token_dispositivo_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_usuario_preferencias_table',
         'create_sec_eliminaciones_table',
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_user_preferencia', 'sec_token_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['sec_usuario_preferencias', 'sec_tokens_dispositivo', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
-    DB::table('sec_role')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sec_roles')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
     $this->postJson('/api/clientes/registro', [...Autorregistro::campos('luis.antelo@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
 });
@@ -77,7 +77,7 @@ it('renovar emite un token nuevo para el mismo dispositivo y revoca el anterior'
 
     comoDispositivo($viejo)->getJson('/api/auth/sesion')->assertStatus(401);
     comoDispositivo($nuevo)->getJson('/api/auth/sesion')->assertOk();
-    expect(DB::table('sec_token_dispositivo')->whereNull('deleted_at')->count())->toBe(1);
+    expect(DB::table('sec_tokens_dispositivo')->whereNull('deleted_at')->count())->toBe(1);
 });
 
 it('un token revocado, caducado o ausente no se renueva', function () {
@@ -89,13 +89,13 @@ it('un token revocado, caducado o ausente no se renueva', function () {
     comoDispositivo($token)->postJson('/api/auth/renovar')->assertStatus(401);
 
     [$otro] = entrarEnBio();
-    DB::table('sec_token_dispositivo')->whereNull('deleted_at')->update(['expires_at' => now()->subMinute()]);
+    DB::table('sec_tokens_dispositivo')->whereNull('deleted_at')->update(['expires_at' => now()->subMinute()]);
     comoDispositivo($otro)->postJson('/api/auth/renovar')->assertStatus(401);
 });
 
 it('una cuenta deshabilitada no renueva', function () {
     [$token] = entrarEnBio();
-    DB::table('sec_user')->where('username', 'luis.antelo')->update(['state' => false]);
+    DB::table('sec_usuarios')->where('username', 'luis.antelo')->update(['state' => false]);
 
     comoDispositivo($token)->postJson('/api/auth/renovar')->assertStatus(401);
 });

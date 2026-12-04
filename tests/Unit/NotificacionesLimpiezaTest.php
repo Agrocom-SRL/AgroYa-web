@@ -35,8 +35,8 @@ function limpiezaEsquema(): void
 
     $migraciones = [
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
-        'create_sec_user_preferencia_table',
+        'create_sec_usuarios_table',
+        'create_sec_usuario_preferencias_table',
         'create_ntf_notificaciones_table',
     ];
 
@@ -62,7 +62,7 @@ function limpiezaCuenta(): int
     $secuencia++;
     $ahora = now();
 
-    return DB::table('sec_user')->insertGetId([
+    return DB::table('sec_usuarios')->insertGetId([
         'name' => "Cuenta {$secuencia}",
         'username' => "limpieza.{$secuencia}",
         'password' => 'no-se-usa',

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
@@ -83,7 +84,7 @@ final class RegistrarCliente
                     'updated_by' => $autorId,
                 ], $autorId);
             } catch (QueryException $excepcion) {
-                if (str_contains($excepcion->getMessage(), 'sol_clientes_documento_unico') || str_contains($excepcion->getMessage(), 'sol_clientes.documento_fiscal')) {
+                if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::SOL_CLIENTES_DOCUMENTO_FISCAL)) {
                     throw ClienteDuplicado::porDocumentoFiscal((string) $datos['documento_fiscal']);
                 }
 

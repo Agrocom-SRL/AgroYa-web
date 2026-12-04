@@ -74,13 +74,13 @@ function calMundo(): CalificacionesGuardadas
         'create_sol_solicitudes_servicio_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
-        'create_sol_solicitud_historial_table',
+        'create_sol_solicitud_cambios_estado_table',
         'create_cal_calificaciones_table',
         'create_cal_penalizaciones_table',
         'create_cal_moderaciones_table',
     ]);
 
-    foreach (['cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
+    foreach (['cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -122,7 +122,7 @@ function calCompletada(string $estado = 'finalizada', ?Carbon $completadaEn = nu
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    DB::table('sol_solicitud_historial')->insert([
+    DB::table('sol_solicitud_cambios_estado')->insert([
         'solicitud_id' => $id, 'estado_nuevo' => $estado, 'origen' => 'cliente',
         'created_at' => $completadaEn ?? Carbon::now()->subDay(), 'updated_at' => now(),
     ]);

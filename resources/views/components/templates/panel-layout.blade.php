@@ -34,7 +34,7 @@
     - activeRoleLabel / userName (nullable string).
     - notifications (list, default []): ver organisms/topbar.
     - menuBadges (array<string, array{numero: string, texto: string}>,
-      default []): contadores de pendientes por clave `label` de sec_menu
+      default []): contadores de pendientes por clave `label` de sec_menus
       (contadores reales por módulo). `numero` es lo que pinta el badge; `texto`,
       la frase completa que se resuelve como tooltip en menu-item.
     - version (nullable string): versión de la app, en el pie.
@@ -93,11 +93,11 @@
         return \Illuminate\Support\Facades\Route::has($ruta) ? route($ruta) : $ruta;
     };
 
-    // Un ítem de sec_menu solo registra la ruta de SU LISTADO ("panel.clientes.index"),
+    // Un ítem de sec_menus solo registra la ruta de SU LISTADO ("panel.clientes.index"),
     // nunca la de sus sub-pantallas (crear/editar/show/...) — sembrarlas todas
     // sería repetir el árbol por cada acción. Sin esto, cualquier pantalla que
     // no sea literalmente ese listado (p. ej. `panel.clientes.create`) no
-    // igualaba ninguna ruta de sec_menu y el riel caía al primer módulo de la
+    // igualaba ninguna ruta de sec_menus y el riel caía al primer módulo de la
     // lista por descarte — "Operación" quedaba resaltado por casualidad de
     // posición, no porque la pantalla fuera suya (bug real: tarea 33, HU-22,
     // se veía "Operación" al crear un Cliente). Un ítem "panel.<recurso>.<accion>"

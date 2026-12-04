@@ -5,16 +5,16 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `sec_token_dispositivo` — módulo SEC. Estado vigente de la tabla (ADR 0024).
+ * `sec_tokens_dispositivo` — módulo SEC. Estado vigente de la tabla (ADR 0024).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('sec_token_dispositivo', function (Blueprint $table) {
+        Schema::create('sec_tokens_dispositivo', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('sec_user')->restrictOnDelete();
-            $table->foreignId('role_id')->constrained('sec_role')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
+            $table->foreignId('rol_id')->constrained('sec_roles')->restrictOnDelete();
             $table->string('uuid_dispositivo', 36);
             $table->string('nombre_dispositivo', 80)->nullable();
             $table->string('token', 64);
@@ -25,19 +25,19 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->unique(['token'], 'sec_token_dispositivo_token_unique');
+            $table->unique(['token'], 'sec_tokens_dispositivo_token_unique');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
-            $table->unsignedBigInteger('user_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `user_id` END')->invisible();
+            $table->unsignedBigInteger('usuario_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `usuario_id` END')->invisible();
             $table->string('uuid_dispositivo_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_dispositivo` END')->invisible();
-            $table->unique(['user_id_activo', 'uuid_dispositivo_activo'], 'sec_token_dispositivo_unico');
+            $table->unique(['usuario_id_activo', 'uuid_dispositivo_activo'], 'sec_tokens_dispositivo_usuario_uuid_activo_unique');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('sec_token_dispositivo');
+        Schema::dropIfExists('sec_tokens_dispositivo');
     }
 };

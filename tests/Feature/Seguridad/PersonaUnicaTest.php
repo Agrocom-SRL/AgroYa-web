@@ -27,14 +27,14 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sec_user_table',
+        'create_sec_usuarios_table',
         'create_sec_personas_table',
-        'create_sec_role_table',
-        'create_sec_user_role_table',
+        'create_sec_roles_table',
+        'create_sec_usuario_roles_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
@@ -42,12 +42,12 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
+    foreach (['prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
-        DB::table('sec_role')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 });
 
@@ -82,7 +82,7 @@ it('una persona con su documento tiene una sola cuenta de cliente: otro teléfon
     $segunda->assertStatus(409);
     expect($segunda->json('codigo'))->toBe('cuenta_ya_registrada')
         ->and($segunda->json('tipo_cuenta'))->toBe('cliente')
-        ->and(DB::table('sec_user')->where('tipo_cuenta', 'cliente')->count())->toBe(1)
+        ->and(DB::table('sec_usuarios')->where('tipo_cuenta', 'cliente')->count())->toBe(1)
         ->and(DB::table('sec_personas')->count())->toBe(1)
         ->and(DB::table('sol_clientes')->count())->toBe(1);
 });
@@ -109,7 +109,7 @@ it('una persona que ya es cliente puede registrarse como proveedor: misma person
 
     $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.operador', '+59170000009', ['nombres' => 'Rosa María', 'apellidos' => 'Condori']))->assertCreated();
 
-    $cuentas = DB::table('sec_user')->orderBy('id')->get(['tipo_cuenta', 'persona_id', 'persona_datos_difieren']);
+    $cuentas = DB::table('sec_usuarios')->orderBy('id')->get(['tipo_cuenta', 'persona_id', 'persona_datos_difieren']);
 
     expect(DB::table('sec_personas')->count())->toBe(1)
         ->and($cuentas->pluck('tipo_cuenta')->all())->toBe(['cliente', 'proveedor'])
@@ -128,7 +128,7 @@ it('una persona con una cuenta de proveedor no abre otra, pero sí una de client
     $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.dos', '+59170000002'))->assertStatus(409)->assertJsonPath('tipo_cuenta', 'proveedor');
     $this->postJson('/api/clientes/registro', datosDeCliente('rosa.cliente', '+59170000003'))->assertCreated();
 
-    expect(DB::table('sec_user')->where('tipo_cuenta', 'proveedor')->count())->toBe(1)
+    expect(DB::table('sec_usuarios')->where('tipo_cuenta', 'proveedor')->count())->toBe(1)
         ->and(DB::table('sec_personas')->count())->toBe(1);
 });
 
@@ -162,7 +162,7 @@ it('mientras la app del cliente no envía documento, la cuenta se crea sin perso
 
     $this->postJson('/api/clientes/registro', $datos)->assertCreated();
 
-    expect(DB::table('sec_user')->value('persona_id'))->toBeNull()
+    expect(DB::table('sec_usuarios')->value('persona_id'))->toBeNull()
         ->and(DB::table('sec_personas')->count())->toBe(0);
 });
 
@@ -181,18 +181,18 @@ it('el índice único de la base es la última defensa: la misma persona no tien
     $personaId = (int) DB::table('sec_personas')->value('id');
 
     // Saltando las comprobaciones del caso de uso, el índice sigue frenando la segunda.
-    expect(fn () => DB::table('sec_user')->insert([
+    expect(fn () => DB::table('sec_usuarios')->insert([
         'name' => 'Otro', 'username' => 'luis.dos', 'password' => 'x', 'type' => 'interno', 'tipo_cuenta' => 'cliente',
         'persona_id' => $personaId, 'state' => true, 'created_at' => now(), 'updated_at' => now(),
     ]))->toThrow(QueryException::class);
 
     // La del otro tipo sí entra.
-    DB::table('sec_user')->insert([
+    DB::table('sec_usuarios')->insert([
         'name' => 'Luis', 'username' => 'luis.operador', 'password' => 'x', 'type' => 'interno', 'tipo_cuenta' => 'proveedor',
         'persona_id' => $personaId, 'state' => true, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    expect(DB::table('sec_user')->where('persona_id', $personaId)->count())->toBe(2);
+    expect(DB::table('sec_usuarios')->where('persona_id', $personaId)->count())->toBe(2);
 });
 
 it('una cuenta dada de baja libera su lugar en el índice pero la persona sigue siendo la misma', function () {
@@ -200,7 +200,7 @@ it('una cuenta dada de baja libera su lugar en el índice pero la persona sigue 
     $persona = new DatosDePersona('ci', '123456', 'Luis', 'Antelo');
 
     $uno = $cuentas->crear('Luis', 'luis.uno', null, 'Clave1234', TipoCuenta::Cliente, ['cliente'], '+59170000001', $persona);
-    DB::table('sec_user')->where('id', $uno)->update(['deleted_at' => now()]);
+    DB::table('sec_usuarios')->where('id', $uno)->update(['deleted_at' => now()]);
 
     $dos = $cuentas->crear('Luis', 'luis.dos', null, 'Clave1234', TipoCuenta::Cliente, ['cliente'], '+59170000001', $persona);
 

@@ -38,7 +38,7 @@ final class SesionController
         // "Recordarme": segundo argumento de `attempt()`, la cookie
         // `remember_web_*` de Laravel — sobrevive al cierre del navegador,
         // mientras que la sesión sola muere con él. Requiere
-        // `sec_user.remember_token` (migración 2026_09_09_130001).
+        // `sec_usuarios.remember_token` (migración 2026_09_09_130001).
         //
         // Solo entran cuentas de panel: el provider del guard `interno` filtra
         // `tipo_cuenta = panel`, así que una cuenta de app (cliente o proveedor) recibe

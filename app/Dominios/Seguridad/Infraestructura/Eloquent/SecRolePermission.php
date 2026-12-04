@@ -22,18 +22,18 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
  * explícitamente ("empezando por... roles/permisos").
  *
  * @property int $id
- * @property int $id_role
- * @property int $id_permission
+ * @property int $rol_id
+ * @property int $permiso_id
  */
 class SecRolePermission extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'sec_role_permission';
+    protected $table = 'sec_rol_permisos';
 
     /** @var list<string> */
     protected $fillable = [
-        'id_role',
-        'id_permission',
+        'rol_id',
+        'permiso_id',
     ];
 }

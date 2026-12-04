@@ -17,13 +17,13 @@ final class RegistrarAccesoAMedio
     public function ejecutar(?int $usuarioId, string $tabla, int $registroId, string $medio): void
     {
         Bitacora::query()->create([
-            'user_id' => $usuarioId,
+            'usuario_id' => $usuarioId,
             'tabla' => $tabla,
             'registro_id' => $registroId,
             'accion' => AccionBitacora::Descargado,
             'antes' => null,
             'despues' => ['medio' => $medio],
-            'zona_horaria' => $usuarioId === null ? null : DB::table('sec_user_preferencia')->where('user_id', $usuarioId)->value('zona_horaria'),
+            'zona_horaria' => $usuarioId === null ? null : DB::table('sec_usuario_preferencias')->where('usuario_id', $usuarioId)->value('zona_horaria'),
         ]);
     }
 }

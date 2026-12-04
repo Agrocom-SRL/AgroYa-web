@@ -5,9 +5,9 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioInterno;
 
 /*
 |--------------------------------------------------------------------------
-| Autenticación — sec_user, sin App\Models\User (HU-01)
+| Autenticación — sec_usuarios, sin App\Models\User (HU-01)
 |--------------------------------------------------------------------------
-| `sec_user` es la única fuente de identidad, con una tabla física y dos mundos
+| `sec_usuarios` es la única fuente de identidad, con una tabla física y dos mundos
 | separados por `tipo_cuenta` (ADR 0046): el panel autentica solo cuentas
 | `panel` (guard `interno`) y la API de las apps solo cuentas `cliente` o
 | `proveedor` (guard `sanctum`, token por dispositivo). Cada provider filtra su

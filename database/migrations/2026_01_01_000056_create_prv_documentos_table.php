@@ -23,8 +23,8 @@ return new class extends Migration
             $table->unsignedBigInteger('bytes');
             $table->date('vence_en')->nullable();
             $table->string('estado', 12)->default('en_revision');
-            $table->foreignId('subido_por')->constrained('sec_user')->restrictOnDelete();
-            $table->foreignId('revisado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('subido_por')->constrained('sec_usuarios')->restrictOnDelete();
+            $table->foreignId('revisado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('revisado_en')->nullable();
             $table->text('motivo_rechazo')->nullable();
             $table->date('aviso_30_en')->nullable();
@@ -33,8 +33,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['estado', 'vence_en'], 'prv_documentos_estado_vence_index');
-            $table->index(['sujeto_tipo', 'sujeto_id', 'tipo'], 'prv_documentos_sujeto_tipo_index');
+            $table->index(['estado', 'vence_en'], 'prv_documentos_estado_vence_en_index');
+            $table->index(['sujeto_tipo', 'sujeto_id', 'tipo'], 'prv_documentos_sujeto_tipo_sujeto_id_tipo_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -45,9 +45,9 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}prv_documentos`
-            ADD CONSTRAINT `{$p}prv_documentos_estado_chk` CHECK (`estado` IN ('en_revision', 'aprobado', 'rechazado', 'vencido')),
-            ADD CONSTRAINT `{$p}prv_documentos_sujeto_tipo_chk` CHECK ((`sujeto_tipo` IN ('proveedor', 'operador', 'auxiliar', 'dron'))),
-            ADD CONSTRAINT `{$p}prv_documentos_tipo_chk` CHECK (`tipo` IN ('selfie', 'cedula_anverso', 'cedula_reverso', 'licencia_conducir', 'habilitacion_dron', 'seguro_responsabilidad', 'registro_dron', 'certificado_fumigacion', 'antecedentes', 'otro'))
+            ADD CONSTRAINT `{$p}prv_documentos_estado_check` CHECK (`estado` IN ('en_revision', 'aprobado', 'rechazado', 'vencido')),
+            ADD CONSTRAINT `{$p}prv_documentos_sujeto_tipo_check` CHECK ((`sujeto_tipo` IN ('proveedor', 'operador', 'auxiliar', 'dron'))),
+            ADD CONSTRAINT `{$p}prv_documentos_tipo_check` CHECK (`tipo` IN ('selfie', 'cedula_anverso', 'cedula_reverso', 'licencia_conducir', 'habilitacion_dron', 'seguro_responsabilidad', 'registro_dron', 'certificado_fumigacion', 'antecedentes', 'otro'))
         SQL);
     }
 

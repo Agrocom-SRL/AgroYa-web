@@ -6,23 +6,23 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `sec_role` — módulo SEC. Estado vigente de la tabla (ADR 0024).
+ * `sec_permisos` — módulo SEC. Estado vigente de la tabla (ADR 0024).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('sec_role', function (Blueprint $table) {
+        Schema::create('sec_permisos', function (Blueprint $table) {
             $table->id();
-            $table->string('name', 30);
-            $table->string('description', 150);
+            $table->string('code', 150);
+            $table->string('description', 200);
             $table->boolean('state')->default(true);
             $table->string('ambito', 10)->default('panel');
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->unique(['name'], 'sec_role_name_unique');
+            $table->unique(['code'], 'sec_permisos_code_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -32,13 +32,14 @@ return new class extends Migration
 
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
-            ALTER TABLE `{$p}sec_role`
-            ADD CONSTRAINT `{$p}sec_role_ambito_chk` CHECK (`ambito` IN ('panel', 'app'))
+            ALTER TABLE `{$p}sec_permisos`
+            ADD CONSTRAINT `{$p}sec_permisos_ambito_check` CHECK (`ambito` IN ('panel', 'app')),
+            ADD CONSTRAINT `{$p}sec_permisos_code_check` CHECK ((`code` REGEXP '(?-i)^[a-z0-9_]+[.][a-z0-9_]+[.][a-z0-9_]+$'))
         SQL);
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('sec_role');
+        Schema::dropIfExists('sec_permisos');
     }
 };

@@ -19,13 +19,13 @@ return new class extends Migration
             $table->string('estado_nuevo', 14);
             $table->string('causa', 30)->nullable();
             $table->text('motivo');
-            $table->foreignId('autor_usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('autor_usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('autor_rol', 14);
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['calificacion_id', 'id'], 'cal_moderaciones_calificacion_index');
+            $table->index(['calificacion_id', 'id'], 'cal_moderaciones_calificacion_id_id_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -36,8 +36,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}cal_moderaciones`
-            ADD CONSTRAINT `{$p}cal_moderaciones_estado_chk` CHECK ((`estado_anterior` IN ('visible', 'en_moderacion', 'oculta') AND `estado_nuevo` IN ('visible', 'en_moderacion', 'oculta'))),
-            ADD CONSTRAINT `{$p}cal_moderaciones_rol_chk` CHECK (`autor_rol` IN ('administrador', 'proveedor'))
+            ADD CONSTRAINT `{$p}cal_moderaciones_estado_anterior_estado_nuevo_check` CHECK ((`estado_anterior` IN ('visible', 'en_moderacion', 'oculta') AND `estado_nuevo` IN ('visible', 'en_moderacion', 'oculta'))),
+            ADD CONSTRAINT `{$p}cal_moderaciones_autor_rol_check` CHECK (`autor_rol` IN ('administrador', 'proveedor'))
         SQL);
     }
 

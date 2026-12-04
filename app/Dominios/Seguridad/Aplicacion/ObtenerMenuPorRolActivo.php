@@ -24,17 +24,17 @@ use Illuminate\Support\Collection;
  *
  * ### Regla de visibilidad de un ítem con hijos (decisión de diseño)
  *
- * Un ítem SIN hijos en el catálogo (hoja) es visible si `permission_id` es
+ * Un ítem SIN hijos en el catálogo (hoja) es visible si `permiso_id` es
  * `null` o el rol activo tiene ese permiso — tal cual define la migración
- * de `sec_menu`.
+ * de `sec_menus`.
  *
  * Un ítem CON hijos en el catálogo (grupo/`collapsible-menu-group`) sigue
- * una regla distinta a propósito: un `permission_id` NULO en un grupo NO lo
+ * una regla distinta a propósito: un `permiso_id` NULO en un grupo NO lo
  * hace visible por sí solo (a diferencia de una hoja). Si lo hiciera,
  * cualquier grupo cuyos hijos estén todos ocultos por falta de permiso
  * igual se mostraría vacío en el sidebar — justo el caso que se quiere
  * evitar. Un grupo es visible si:
- * - tiene su PROPIO `permission_id` (no nulo) y el rol activo lo cumple (el
+ * - tiene su PROPIO `permiso_id` (no nulo) y el rol activo lo cumple (el
  *   grupo también actúa como link directo, además de contenedor), o
  * - al menos uno de sus hijos quedó visible tras el filtrado recursivo.
  *
@@ -107,8 +107,8 @@ final class ObtenerMenuPorRolActivo
             // Hoja: la regla simple de la migración (permiso nulo o cumplido).
             ? $cumplePermisoPropio
             // Grupo: permiso propio EXPLÍCITO y cumplido, o algún hijo visible.
-            // Un permission_id nulo NO habilita por sí solo (evita grupos vacíos).
-            : (($item->permission_id !== null && $cumplePermisoPropio) || $hijosVisibles !== []);
+            // Un permiso_id nulo NO habilita por sí solo (evita grupos vacíos).
+            : (($item->permiso_id !== null && $cumplePermisoPropio) || $hijosVisibles !== []);
 
         if (! $esVisible) {
             return null;
@@ -144,13 +144,13 @@ final class ObtenerMenuPorRolActivo
 
     private function cumplePermiso(SecMenu $item, SecUser $usuario, int $idRolActivo): bool
     {
-        if ($item->permission_id === null) {
+        if ($item->permiso_id === null) {
             return true;
         }
 
         $codigo = $item->permiso?->code;
 
-        // FK con RESTRICT + soft delete en `sec_permission`: la fila del
+        // FK con RESTRICT + soft delete en `sec_permisos`: la fila del
         // permiso no puede borrarse físicamente mientras este ítem exista,
         // pero SÍ puede quedar soft-deleteada (se retira el permiso del
         // catálogo sin tocar el menú). Sin código no hay permiso que

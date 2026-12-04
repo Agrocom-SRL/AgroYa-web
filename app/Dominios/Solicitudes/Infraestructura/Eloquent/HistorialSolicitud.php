@@ -9,7 +9,7 @@ use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use Illuminate\Support\Carbon;
 
 /**
- * Fila del historial de una solicitud (`sol_solicitud_historial`): solo se inserta.
+ * Fila del historial de una solicitud (`sol_solicitud_cambios_estado`): solo se inserta.
  *
  * @property int $id
  * @property int $solicitud_id
@@ -24,7 +24,7 @@ class HistorialSolicitud extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'sol_solicitud_historial';
+    protected $table = 'sol_solicitud_cambios_estado';
 
     /** @var list<string> */
     protected $fillable = [

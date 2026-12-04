@@ -6,7 +6,7 @@ use App\Dominios\Seguridad\Dominio\Excepciones\PermisoDenegado;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 
 /**
- * Invierte `sec_user.state` (HU-45, tarea 39): el permiso
+ * Invierte `sec_usuarios.state` (HU-45, tarea 39): el permiso
  * `seguridad.usuario.bloquear` ya estaba sembrado (`SeguridadSeeder`) sin
  * ninguna acción que lo consumiera. Bloquear NO es una baja (invariante 8 —
  * sigue vivo, sin `deleted_at`): solo le cierra el paso al login, que ya

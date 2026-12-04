@@ -46,7 +46,7 @@ final class ReglasDeContacto
     /** El correo es único entre las cuentas vivas del MISMO tipo (el mismo correo puede estar en una de cliente y una de proveedor). */
     public static function correoUnico(TipoCuenta $tipo): Unique
     {
-        return Rule::unique('sec_user', 'email')->where('tipo_cuenta', $tipo->value)->whereNull('deleted_at');
+        return Rule::unique('sec_usuarios', 'email')->where('tipo_cuenta', $tipo->value)->whereNull('deleted_at');
     }
 
     /**

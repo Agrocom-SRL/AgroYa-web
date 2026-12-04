@@ -185,7 +185,7 @@ class ProveedoresDemoSeeder extends Seeder
         $this->admin = (int) Auth::guard('interno')->id();
 
         // Reanudable: si una siembra anterior se cortó a mitad del alta, completa lo que falta.
-        $usuarioId = DB::table('sec_user')->where('username', $datos['username'])->value('id');
+        $usuarioId = DB::table('sec_usuarios')->where('username', $datos['username'])->value('id');
         $proveedor = $usuarioId === null
             ? $this->registrarProveedor->ejecutar(['tipo' => 'independiente', 'password' => self::PASSWORD, 'categoria_habilitacion' => 'RPAS agrícola', ...$datos])
             : Proveedor::query()->where('usuario_titular_id', $usuarioId)->firstOrFail();

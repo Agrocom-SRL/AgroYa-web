@@ -8,7 +8,7 @@ use App\Dominios\Reclamos\Dominio\EstadoReclamo;
 use Illuminate\Support\Carbon;
 
 /**
- * Fila del historial de un reclamo (`rcl_historial`): solo se inserta.
+ * Fila del historial de un reclamo (`rcl_reclamo_cambios_estado`): solo se inserta.
  *
  * @property int $id
  * @property int $reclamo_id
@@ -23,7 +23,7 @@ class HistorialDeReclamo extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'rcl_historial';
+    protected $table = 'rcl_reclamo_cambios_estado';
 
     /** @var list<string> */
     protected $fillable = ['reclamo_id', 'estado_anterior', 'estado_nuevo', 'actor_usuario_id', 'actor_rol', 'motivo'];

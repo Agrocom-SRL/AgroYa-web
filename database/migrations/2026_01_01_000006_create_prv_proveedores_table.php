@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('prv_proveedores', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_titular_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_titular_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo', 14);
             $table->string('razon_social', 150);
             $table->string('documento_fiscal', 30)->nullable();
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->integer('calificaciones_conteo')->default(0);
             $table->decimal('tasa_aceptacion', 5, 4)->default(1);
             $table->decimal('tasa_cancelacion', 5, 4)->default(0);
-            $table->foreignId('aprobado_por')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('aprobado_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->dateTime('aprobado_en')->nullable();
             $table->string('nombres', 80)->nullable();
             $table->string('apellidos', 80)->nullable();
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->string('foto_perfil')->nullable();
             $table->string('disponibilidad', 12)->default('disponible');
             $table->dateTime('disponibilidad_cambiada_en')->nullable();
-            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_user', 'id', 'prv_proveedores_disponibilidad_por_fk')->restrictOnDelete();
+            $table->foreignId('disponibilidad_cambiada_por')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
@@ -47,9 +47,9 @@ return new class extends Migration
             $table->string('documento_fiscal_activo', 30)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `documento_fiscal` END')->invisible();
             $table->string('tipo_propio', 14)->nullable()->virtualAs('CASE WHEN `tipo` = \'propio\' AND `deleted_at` IS NULL THEN `tipo` END')->invisible();
             $table->unsignedBigInteger('usuario_titular_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `usuario_titular_id` END')->invisible();
-            $table->unique(['documento_fiscal_activo'], 'prv_proveedores_documento_unico');
-            $table->unique(['tipo_propio'], 'prv_proveedores_propio_unico');
-            $table->unique(['usuario_titular_id_activo'], 'prv_proveedores_titular_unico');
+            $table->unique(['documento_fiscal_activo'], 'prv_proveedores_documento_fiscal_activo_unique');
+            $table->unique(['tipo_propio'], 'prv_proveedores_tipo_propio_unique');
+            $table->unique(['usuario_titular_id_activo'], 'prv_proveedores_usuario_titular_id_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -60,11 +60,11 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}prv_proveedores`
-            ADD CONSTRAINT `{$p}prv_proveedores_calificacion_chk` CHECK (((calificacion_promedio >= 0) AND (calificacion_promedio <= 5))),
-            ADD CONSTRAINT `{$p}prv_proveedores_disponibilidad_chk` CHECK (`disponibilidad` IN ('disponible', 'ocupado', 'en_trabajo')),
-            ADD CONSTRAINT `{$p}prv_proveedores_estado_chk` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja')),
-            ADD CONSTRAINT `{$p}prv_proveedores_tasas_chk` CHECK ((((tasa_aceptacion >= 0) AND (tasa_aceptacion <= 1)) AND ((tasa_cancelacion >= 0) AND (tasa_cancelacion <= 1)))),
-            ADD CONSTRAINT `{$p}prv_proveedores_tipo_chk` CHECK (`tipo` IN ('propio', 'independiente', 'tercero'))
+            ADD CONSTRAINT `{$p}prv_proveedores_calificacion_promedio_check` CHECK (((calificacion_promedio >= 0) AND (calificacion_promedio <= 5))),
+            ADD CONSTRAINT `{$p}prv_proveedores_disponibilidad_check` CHECK (`disponibilidad` IN ('disponible', 'ocupado', 'en_trabajo')),
+            ADD CONSTRAINT `{$p}prv_proveedores_estado_check` CHECK (`estado` IN ('pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja')),
+            ADD CONSTRAINT `{$p}prv_proveedores_tasa_aceptacion_tasa_cancelacion_check` CHECK ((((tasa_aceptacion >= 0) AND (tasa_aceptacion <= 1)) AND ((tasa_cancelacion >= 0) AND (tasa_cancelacion <= 1)))),
+            ADD CONSTRAINT `{$p}prv_proveedores_tipo_check` CHECK (`tipo` IN ('propio', 'independiente', 'tercero'))
         SQL);
     }
 

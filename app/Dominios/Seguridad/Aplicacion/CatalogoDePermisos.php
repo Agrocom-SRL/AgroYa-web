@@ -5,8 +5,8 @@ namespace App\Dominios\Seguridad\Aplicacion;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lado de LECTURA del catálogo RBAC: `sec_permission`, el pivote
- * `sec_role_permission` y el árbol `sec_menu` que los ata a pantallas.
+ * Lado de LECTURA del catálogo RBAC: `sec_permisos`, el pivote
+ * `sec_rol_permisos` y el árbol `sec_menus` que los ata a pantallas.
  *
  * Existe como pieza propia por dos razones.
  *
@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * iniciar sesión.
  *
  * SEGUNDA: los 91 permisos NO son 91 cosas equivalentes, aunque la tabla los
- * guarde igual. 31 de ellos son el `permission_id` de un ítem de `sec_menu`:
+ * guarde igual. 31 de ellos son el `permiso_id` de un ítem de `sec_menus`:
  * otorgarlos es literalmente "este rol ve esta pantalla en el sidebar". Los
  * 58 siguientes son acciones DENTRO de una de esas pantallas, y se reconocen
  * porque comparten el prefijo `modulo.entidad` con el permiso de la pantalla
@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  * Esa partición es lo que hace administrable la matriz: 91 interruptores
  * sueltos son ilegibles; siete módulos de menú con sus pantallas, y las
  * acciones anidadas bajo cada una, se recorren. Y sale de los datos, no de
- * una lista escrita a mano que se desincronizaría con `sec_menu` en cuanto
+ * una lista escrita a mano que se desincronizaría con `sec_menus` en cuanto
  * se agregue una pantalla.
  *
  * Solo lectura: quien otorga o quita es {@see AsignarPermisosRol}.
@@ -48,13 +48,13 @@ final class CatalogoDePermisos
      */
     public function idsPermisoDeRol(int $idRol): array
     {
-        return DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->where('rp.id_role', $idRol)
+        return DB::table('sec_rol_permisos as rp')
+            ->join('sec_permisos as p', 'p.id', '=', 'rp.permiso_id')
+            ->where('rp.rol_id', $idRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
-            ->pluck('rp.id_permission')
+            ->pluck('rp.permiso_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->unique()
             ->values()
@@ -69,7 +69,7 @@ final class CatalogoDePermisos
      */
     public function idsPermisoPorCodigo(array $codigos): array
     {
-        return DB::table('sec_permission')
+        return DB::table('sec_permisos')
             ->whereIn('code', $codigos)
             ->whereNull('deleted_at')
             ->pluck('id')
@@ -86,16 +86,16 @@ final class CatalogoDePermisos
      */
     public function idsRolVivoConPermiso(string $codigoPermiso): array
     {
-        return DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->join('sec_role as r', 'r.id', '=', 'rp.id_role')
+        return DB::table('sec_rol_permisos as rp')
+            ->join('sec_permisos as p', 'p.id', '=', 'rp.permiso_id')
+            ->join('sec_roles as r', 'r.id', '=', 'rp.rol_id')
             ->where('p.code', $codigoPermiso)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
             ->whereNull('r.deleted_at')
             ->where('r.state', true)
-            ->pluck('rp.id_role')
+            ->pluck('rp.rol_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->unique()
             ->values()
@@ -115,9 +115,9 @@ final class CatalogoDePermisos
      */
     public function idsPermisoConPortadorUnico(int $idRol): array
     {
-        $delRol = DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->where('rp.id_role', $idRol)
+        $delRol = DB::table('sec_rol_permisos as rp')
+            ->join('sec_permisos as p', 'p.id', '=', 'rp.permiso_id')
+            ->where('rp.rol_id', $idRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
@@ -129,14 +129,14 @@ final class CatalogoDePermisos
 
         // Otros roles VIVOS que también los tienen: lo que quede afuera de
         // esta lista es lo que solo sostiene el rol en cuestión.
-        $sostenidosPorOtro = DB::table('sec_role_permission as rp')
-            ->join('sec_role as r', 'r.id', '=', 'rp.id_role')
-            ->whereIn('rp.id_permission', $delRol)
-            ->where('rp.id_role', '!=', $idRol)
+        $sostenidosPorOtro = DB::table('sec_rol_permisos as rp')
+            ->join('sec_roles as r', 'r.id', '=', 'rp.rol_id')
+            ->whereIn('rp.permiso_id', $delRol)
+            ->where('rp.rol_id', '!=', $idRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('r.deleted_at')
             ->where('r.state', true)
-            ->pluck('rp.id_permission')
+            ->pluck('rp.permiso_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->all();
 
@@ -161,7 +161,7 @@ final class CatalogoDePermisos
      * del rol va a ver, que es justamente lo que la pantalla promete mostrar.
      *
      * Las etiquetas viajan como CLAVES de idioma (`menu.operacion.label`), tal
-     * como las guarda `sec_menu`; se resuelven con `__()` recién en la vista
+     * como las guarda `sec_menus`; se resuelven con `__()` recién en la vista
      * (ADR 0013).
      *
      * @return array{
@@ -175,16 +175,16 @@ final class CatalogoDePermisos
     public function arbolDeConcesiones(): array
     {
         // Solo los permisos del panel: los de las apps (`ambito = app`) no están en ninguna matriz.
-        $permisos = DB::table('sec_permission')
+        $permisos = DB::table('sec_permisos')
             ->whereNull('deleted_at')
             ->where('state', true)
             ->where('ambito', 'panel')
             ->orderBy('code')
             ->get(['id', 'code', 'description']);
 
-        $items = DB::table('sec_menu as item')
-            ->join('sec_menu as modulo', 'modulo.id', '=', 'item.padre_id')
-            ->join('sec_permission as p', 'p.id', '=', 'item.permission_id')
+        $items = DB::table('sec_menus as item')
+            ->join('sec_menus as modulo', 'modulo.id', '=', 'item.padre_id')
+            ->join('sec_permisos as p', 'p.id', '=', 'item.permiso_id')
             ->whereNull('item.deleted_at')
             ->whereNull('modulo.deleted_at')
             ->whereNull('p.deleted_at')

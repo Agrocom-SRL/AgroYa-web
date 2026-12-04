@@ -5,7 +5,7 @@ namespace App\Dominios\Personal\Contratos;
 /**
  * Frontera de lectura de Personal hacia el perfil de la cuenta (ADR 0003,
  * regla 2): «Mi perfil» muestra los datos de la persona a la que la cuenta
- * está vinculada (`sec_user.persona_id`), en solo lectura.
+ * está vinculada (`sec_usuarios.persona_id`), en solo lectura.
  *
  * A diferencia de {@see LecturaFichaPersona}, que da un resumen para mostrar a
  * un tercero (un administrador mirando una cuenta), esto incluye documento,

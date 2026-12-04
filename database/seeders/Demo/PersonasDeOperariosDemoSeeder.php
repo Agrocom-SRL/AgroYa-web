@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * una cuenta sin persona no puede abrir sesiones. Un proveedor real recibe su
  * persona al aprobarse; la demo la siembra aquí.
  *
- * El vínculo vive en `sec_user.persona_legada_id` (el personal anterior, `per_personas`):
+ * El vínculo vive en `sec_usuarios.persona_legada_id` (el personal anterior, `per_personas`):
  * `persona_id` es ahora la persona única de la cuenta (`sec_personas`, ADR 0046) y no se
  * toca. La API sigue entregando `persona_legada_id` como `persona_id` hasta el contrato
  * nuevo del token.
@@ -61,7 +61,7 @@ class PersonasDeOperariosDemoSeeder extends Seeder
             ));
 
             // `persona_legada_id` no es asignable en masa: se escribe directo, sin pasar por el modelo.
-            DB::table('sec_user')->where('id', $usuario->id)->update(['persona_legada_id' => $persona->id]);
+            DB::table('sec_usuarios')->where('id', $usuario->id)->update(['persona_legada_id' => $persona->id]);
         }
     }
 }

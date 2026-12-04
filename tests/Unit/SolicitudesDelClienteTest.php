@@ -42,7 +42,7 @@ function clienteEsquema(): void
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_solicitud_historial_table',
+        'create_sol_solicitud_cambios_estado_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
         'create_sol_cliente_contactos_table',
@@ -103,7 +103,7 @@ function datosSolicitud(int $terrenoId, array $cambios = []): array
 
 beforeEach(function () {
     clienteEsquema();
-    foreach (['neg_ofertas', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
     Carbon::setTestNow('2026-12-02 10:00:00');
@@ -126,7 +126,7 @@ test('crear una solicitud la deja en borrador con el precio propuesto, su primer
         ->and($solicitud->cultivo)->toBe('Soya')
         ->and((string) $solicitud->precio_ha_propuesto)->toBe('125.0000')
         ->and($solicitud->monto_estimado)->toBeNull()
-        ->and(DB::table('sol_solicitud_historial')->where('solicitud_id', $solicitud->id)->count())->toBe(1);
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $solicitud->id)->count())->toBe(1);
 });
 
 test('reintentar con el mismo uuid_cliente devuelve la misma solicitud y no crea otra (invariante 1)', function () {
@@ -139,7 +139,7 @@ test('reintentar con el mismo uuid_cliente devuelve la misma solicitud y no crea
     expect($creada)->toBeFalse()
         ->and($segunda->id)->toBe($primera->id)
         ->and(DB::table('sol_solicitudes_servicio')->count())->toBe(1)
-        ->and(DB::table('sol_solicitud_historial')->count())->toBe(1);
+        ->and(DB::table('sol_solicitud_cambios_estado')->count())->toBe(1);
 });
 
 test('el uuid_cliente de otro cliente no se reutiliza ni revela esa solicitud', function () {
@@ -199,7 +199,7 @@ test('un administrador cancela con su nombre como origen', function () {
     $cancelada = app(CancelarSolicitud::class)->porAdministrador(7, $solicitud->id, 'Error de datos reconocido por soporte');
 
     expect($cancelada->cancelada_por->value)->toBe('administrador')
-        ->and(DB::table('sol_solicitud_historial')->where('solicitud_id', $solicitud->id)->orderByDesc('id')->value('actor_usuario_id'))->toBe(7);
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $solicitud->id)->orderByDesc('id')->value('actor_usuario_id'))->toBe(7);
 });
 
 test('el cliente nunca alcanza la solicitud de otro: ver, estimar, publicar y cancelar responden como si no existiera', function () {

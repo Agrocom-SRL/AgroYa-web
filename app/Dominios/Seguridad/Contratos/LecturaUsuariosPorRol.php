@@ -11,18 +11,18 @@ namespace App\Dominios\Seguridad\Contratos;
  * invariante 10 de CLAUDE.md dice que los permisos efectivos son los del rol
  * activo de la sesión; una notificación no es un permiso —enterarse de que
  * algo ocurrió no concede poder hacerlo—, así que se responde por rol
- * ASIGNADO (`sec_user_role`) aunque la cuenta esté operando con otro de sus
+ * ASIGNADO (`sec_usuario_roles`) aunque la cuenta esté operando con otro de sus
  * roles. Ver el punto 3 del ADR 0025.
  */
 interface LecturaUsuariosPorRol
 {
     /**
-     * `$claveRol` es `sec_role.name` (`administrador` o un rol creado en el panel).
-     * Solo cuentas INTERNAS vivas y no bloqueadas (`sec_user.state`), con la
-     * asignación viva y el rol activo en el catálogo (`sec_role.state`). Una
+     * `$claveRol` es `sec_roles.name` (`administrador` o un rol creado en el panel).
+     * Solo cuentas INTERNAS vivas y no bloqueadas (`sec_usuarios.state`), con la
+     * asignación viva y el rol activo en el catálogo (`sec_roles.state`). Una
      * clave que no existe devuelve una lista vacía, no un error.
      *
-     * @return list<int> ids de `sec_user`, sin repetir
+     * @return list<int> ids de `sec_usuarios`, sin repetir
      */
     public function idsConRol(string $claveRol): array;
 }

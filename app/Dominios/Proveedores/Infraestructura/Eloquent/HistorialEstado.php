@@ -11,7 +11,7 @@ use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use Illuminate\Support\Carbon;
 
 /**
- * Fila del historial de aprobación (`prv_historial_estados`): solo se inserta.
+ * Fila del historial de aprobación (`prv_cambios_estado`): solo se inserta.
  *
  * @property int $id
  * @property TipoSujeto $sujeto_tipo
@@ -28,7 +28,7 @@ class HistorialEstado extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'prv_historial_estados';
+    protected $table = 'prv_cambios_estado';
 
     /** @var list<string> */
     protected $fillable = [

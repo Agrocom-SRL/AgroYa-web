@@ -4,7 +4,7 @@
     selección de rol, usuarios, organización): antes cada página duplicaba el
     <!DOCTYPE html> completo con `data-bs-theme="light"` hardcodeado — ahora
     el tema sale de la preferencia persistida del usuario
-    (`sec_user_preferencia.tema`, resuelta por el controlador) y el toggle
+    (`sec_usuario_preferencias.tema`, resuelta por el controlador) y el toggle
     del header la actualiza vía POST `panel.preferencias.tema` (ver
     resources/js/molecules/theme-toggle.js).
 
@@ -12,7 +12,7 @@
     - title (nullable string): sufijo del <title>, ya traducido.
     - tema ("light"|"dark", default "light"): valor inicial de
       `data-bs-theme`, resuelto por el controlador desde la preferencia
-      (`sec_user_preferencia.tema`). Si el navegador tiene otro tema guardado
+      (`sec_usuario_preferencias.tema`). Si el navegador tiene otro tema guardado
       en localStorage, lo aplica el script inline `atoms/tema-inicial` de
       acá arriba — antes del primer pintado, no en `DOMContentLoaded`, que
       era exactamente el parpadeo de claro a oscuro que reportó el usuario el

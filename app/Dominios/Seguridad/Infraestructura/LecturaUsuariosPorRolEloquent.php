@@ -22,8 +22,8 @@ final class LecturaUsuariosPorRolEloquent implements LecturaUsuariosPorRol
     public function idsConRol(string $claveRol): array
     {
         $asignados = SecUserRole::query()
-            ->select('id_user')
-            ->whereIn('id_role', SecRole::query()
+            ->select('usuario_id')
+            ->whereIn('rol_id', SecRole::query()
                 ->select('id')
                 ->where('name', $claveRol)
                 ->where('state', true));

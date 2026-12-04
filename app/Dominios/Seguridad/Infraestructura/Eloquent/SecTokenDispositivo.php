@@ -31,8 +31,8 @@ use Laravel\Sanctum\Contracts\HasAbilities;
  * {@see EmitirTokenDispositivo} y {@see RevocarTokenDispositivo}.
  *
  * @property int $id
- * @property int $user_id
- * @property int $role_id
+ * @property int $usuario_id
+ * @property int $rol_id
  * @property string $uuid_dispositivo
  * @property string|null $nombre_dispositivo
  * @property string $token
@@ -42,12 +42,12 @@ use Laravel\Sanctum\Contracts\HasAbilities;
  */
 class SecTokenDispositivo extends ModeloDominio implements HasAbilities
 {
-    protected $table = 'sec_token_dispositivo';
+    protected $table = 'sec_tokens_dispositivo';
 
     /** @var list<string> */
     protected $fillable = [
-        'user_id',
-        'role_id',
+        'usuario_id',
+        'rol_id',
         'uuid_dispositivo',
         'nombre_dispositivo',
         'token',
@@ -69,8 +69,8 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
     protected function casts(): array
     {
         return [
-            'user_id' => 'integer',
-            'role_id' => 'integer',
+            'usuario_id' => 'integer',
+            'rol_id' => 'integer',
             'abilities' => 'array',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
@@ -93,7 +93,7 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      */
     public function tokenable(): BelongsTo
     {
-        return $this->belongsTo(SecUsuarioApp::class, 'user_id');
+        return $this->belongsTo(SecUsuarioApp::class, 'usuario_id');
     }
 
     /**
@@ -108,7 +108,7 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      */
     public function rol(): BelongsTo
     {
-        return $this->belongsTo(SecRole::class, 'role_id');
+        return $this->belongsTo(SecRole::class, 'rol_id');
     }
 
     /**
@@ -144,7 +144,7 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      * porque la interfaz tampoco lo declara y PHP no permite estrecharlo.
      *
      * Las `abilities` NO son el sistema de permisos de Agrocom: los permisos
-     * efectivos salen de `sec_permission` evaluados contra el rol activo del
+     * efectivos salen de `sec_permisos` evaluados contra el rol activo del
      * token ({@see SecUser::tienePermisoEnRol()}), que se revalidan contra la
      * base en cada request. Un ability grabado en la fila sería una copia
      * congelada de un permiso que puede haberse revocado — exactamente el

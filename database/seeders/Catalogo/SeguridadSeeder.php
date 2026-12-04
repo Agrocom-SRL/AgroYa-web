@@ -432,12 +432,12 @@ class SeguridadSeeder extends Seeder
     {
         foreach ($permisos as $permiso) {
             $previo = SecRolePermission::withTrashed()
-                ->where('id_role', $rol->id)
-                ->where('id_permission', $permiso->id)
+                ->where('rol_id', $rol->id)
+                ->where('permiso_id', $permiso->id)
                 ->first();
 
             if ($previo === null) {
-                (new SecRolePermission(['id_role' => $rol->id, 'id_permission' => $permiso->id]))->save();
+                (new SecRolePermission(['rol_id' => $rol->id, 'permiso_id' => $permiso->id]))->save();
 
                 continue;
             }
@@ -464,8 +464,8 @@ class SeguridadSeeder extends Seeder
     {
         foreach ($permisos as $permiso) {
             $yaExiste = SecRolePermission::withTrashed()
-                ->where('id_role', $rol->id)
-                ->where('id_permission', $permiso->id)
+                ->where('rol_id', $rol->id)
+                ->where('permiso_id', $permiso->id)
                 ->exists();
 
             if ($yaExiste) {
@@ -473,8 +473,8 @@ class SeguridadSeeder extends Seeder
             }
 
             (new SecRolePermission([
-                'id_role' => $rol->id,
-                'id_permission' => $permiso->id,
+                'rol_id' => $rol->id,
+                'permiso_id' => $permiso->id,
             ]))->save();
         }
     }
@@ -485,11 +485,11 @@ class SeguridadSeeder extends Seeder
      * no debería estar", así que no se reusa ese método. Sacar la línea del
      * array `PERMISOS` (con `firstOrCreate`, que solo agrega) evita que una
      * instalación NUEVA cree el permiso, pero una base YA sembrada conserva
-     * la fila y sus asignaciones en `sec_role_permission` — hay que
+     * la fila y sus asignaciones en `sec_rol_permisos` — hay que
      * retirarlas de manera explícita.
      *
-     * Soft delete (invariante 8 de CLAUDE.md): la fila de `sec_permission` y
-     * cada `sec_role_permission` que la referencia se borran una por una (no
+     * Soft delete (invariante 8 de CLAUDE.md): la fila de `sec_permisos` y
+     * cada `sec_rol_permisos` que la referencia se borran una por una (no
      * un `update()` masivo), para que cada `delete()` pase por el observer
      * de bitácora. Idempotente: si el permiso ya está soft-deleteado (o
      * nunca existió, instalación nueva), `SecPermission::query()` no lo
@@ -504,7 +504,7 @@ class SeguridadSeeder extends Seeder
         }
 
         SecRolePermission::query()
-            ->where('id_permission', $permiso->id)
+            ->where('permiso_id', $permiso->id)
             ->get()
             ->each(fn (SecRolePermission $asignacion) => $asignacion->delete());
 
@@ -528,28 +528,28 @@ class SeguridadSeeder extends Seeder
         // Las cuentas del panel que lo tenían pasan a administrador antes de la baja del rol.
         if ($name !== 'auxiliar') {
             SecUserRole::query()
-                ->where('id_role', $rol->id)
-                ->pluck('id_user')
+                ->where('rol_id', $rol->id)
+                ->pluck('usuario_id')
                 ->each(function (int|string $idUsuario) use ($administrador): void {
                     $tiene = SecUserRole::withTrashed()
-                        ->where('id_user', $idUsuario)
-                        ->where('id_role', $administrador->id)
+                        ->where('usuario_id', $idUsuario)
+                        ->where('rol_id', $administrador->id)
                         ->whereNull('deleted_at')
                         ->exists();
 
                     if (! $tiene) {
-                        (new SecUserRole(['id_user' => (int) $idUsuario, 'id_role' => $administrador->id]))->save();
+                        (new SecUserRole(['usuario_id' => (int) $idUsuario, 'rol_id' => $administrador->id]))->save();
                     }
                 });
         }
 
         SecRolePermission::query()
-            ->where('id_role', $rol->id)
+            ->where('rol_id', $rol->id)
             ->get()
             ->each(fn (SecRolePermission $asignacion) => $asignacion->delete());
 
         SecUserRole::query()
-            ->where('id_role', $rol->id)
+            ->where('rol_id', $rol->id)
             ->get()
             ->each(fn (SecUserRole $asignacion) => $asignacion->delete());
 
@@ -566,8 +566,8 @@ class SeguridadSeeder extends Seeder
         }
 
         SecRolePermission::query()
-            ->where('id_role', $rol->id)
-            ->where('id_permission', $permisoId)
+            ->where('rol_id', $rol->id)
+            ->where('permiso_id', $permisoId)
             ->get()
             ->each(fn (SecRolePermission $asignacion) => $asignacion->delete());
     }

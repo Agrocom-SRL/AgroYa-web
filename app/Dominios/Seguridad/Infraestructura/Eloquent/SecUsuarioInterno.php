@@ -7,14 +7,14 @@ use App\Dominios\Seguridad\Infraestructura\Notificaciones\RestablecerContrasena;
 
 /**
  * Modelo de autenticación del guard `interno` (`config/auth.php`): el panel, con
- * cuentas de personal de Agrocom. `sec_user` es una tabla física compartida entre
+ * cuentas de personal de Agrocom. `sec_usuarios` es una tabla física compartida entre
  * cuentas de panel y de app (columna `tipo_cuenta`, ADR 0046); este subtipo aplica
  * un global scope `tipo_cuenta = 'panel'` para que el guard jamás autentique, ni
  * por error, una cuenta de app — la separación de guards no puede depender de que
  * cada llamador se acuerde de filtrar. Una cuenta de app que prueba entrar al panel
  * recibe el mismo rechazo que una credencial inválida.
  *
- * No agrega columnas ni tabla propia: es el mismo `sec_user` con un scope,
+ * No agrega columnas ni tabla propia: es el mismo `sec_usuarios` con un scope,
  * por eso no lleva su propio archivo de migración.
  */
 class SecUsuarioInterno extends SecUser

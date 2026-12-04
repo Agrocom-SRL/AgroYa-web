@@ -41,7 +41,7 @@ final class BitacoraController
 
         /** @var SecUser $usuario */
         $usuario = $request->user('interno');
-        $zonaQueVe = SecUserPreferencia::query()->where('user_id', $usuario->id)->value('zona_horaria')
+        $zonaQueVe = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->value('zona_horaria')
             ?? config('app.timezone');
 
         $usuarioId = $request->integer('usuario_id') ?: null;
@@ -82,14 +82,14 @@ final class BitacoraController
 
     /**
      * Solo los usuarios que YA aparecen como actor en la bitácora — no el
-     * catálogo completo de `sec_user`, que listaría cientos de cuentas que
+     * catálogo completo de `sec_usuarios`, que listaría cientos de cuentas que
      * nunca mutaron nada auditado.
      *
      * @return Collection<int, non-falsy-string>
      */
     private function usuariosDisponibles(): Collection
     {
-        $ids = Bitacora::query()->whereNotNull('user_id')->distinct()->pluck('user_id');
+        $ids = Bitacora::query()->whereNotNull('usuario_id')->distinct()->pluck('usuario_id');
 
         return SecUser::query()
             ->whereIn('id', $ids)

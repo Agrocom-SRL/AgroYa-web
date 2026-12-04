@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\Excepciones\PermisoDenegado;
 use App\Dominios\Seguridad\Dominio\Excepciones\RolProtegido;
@@ -199,9 +200,9 @@ final class AsignarRolesUsuario
         }
 
         $otros = SecUserRole::query()
-            ->where('id_role', $idAdministrador)
-            ->where('id_user', '!=', $usuario->id)
-            ->whereIn('id_user', SecUser::query()->where('state', true)->select('id'))
+            ->where('rol_id', $idAdministrador)
+            ->where('usuario_id', '!=', $usuario->id)
+            ->whereIn('usuario_id', SecUser::query()->where('state', true)->select('id'))
             ->exists();
 
         if (! $otros) {
@@ -258,8 +259,8 @@ final class AsignarRolesUsuario
     {
         foreach (array_diff($rolesDeseados, $rolesActuales) as $idRol) {
             $pivote = new SecUserRole([
-                'id_user' => $usuario->id,
-                'id_role' => $idRol,
+                'usuario_id' => $usuario->id,
+                'rol_id' => $idRol,
             ]);
             $pivote->created_by = $actor->id;
             $pivote->updated_by = $actor->id;
@@ -273,8 +274,8 @@ final class AsignarRolesUsuario
         }
 
         SecUserRole::query()
-            ->where('id_user', $usuario->id)
-            ->whereIn('id_role', $aRevocar)
+            ->where('usuario_id', $usuario->id)
+            ->whereIn('rol_id', $aRevocar)
             ->get()
             ->each(function (SecUserRole $pivote) use ($actor): void {
                 // Asignación directa + save() antes de delete(): `updated_by`
@@ -289,13 +290,13 @@ final class AsignarRolesUsuario
     }
 
     /**
-     * Traduce la violación de un índice único parcial de `sec_user` a una
+     * Traduce la violación de un índice único parcial de `sec_usuarios` a una
      * excepción de dominio legible — nunca deja propagarse el 500 crudo del
      * motor de base de datos (regla de negocio, no solo estilo).
      *
      * El formato del mensaje de error difiere por driver: MariaDB nombra el
-     * índice (`sec_user_username_unico`); SQLite (el motor de los tests,
-     * `phpunit.xml`) nombra tabla.columna (`sec_user.username`). Se
+     * índice (`sec_usuarios_username_activo_unique`); SQLite (el motor de los tests,
+     * `phpunit.xml`) nombra tabla.columna (`sec_usuarios.username`). Se
      * comprueban ambos formatos para que la traducción funcione igual en los
      * dos entornos — cualquier otra violación (FK, NOT NULL) no calza con
      * ninguno de los dos y se relanza intacta.
@@ -308,12 +309,12 @@ final class AsignarRolesUsuario
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'sec_user_username_unico') || str_contains($mensaje, 'sec_user.username')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_USERNAME)) {
             throw UsuarioDuplicado::porUsername($username);
         }
 
         if ($email !== null
-            && (str_contains($mensaje, 'sec_user_email_tipo_unico') || str_contains($mensaje, 'sec_user_email_unico') || str_contains($mensaje, 'sec_user.email'))
+            && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)
         ) {
             throw UsuarioDuplicado::porEmail($email);
         }

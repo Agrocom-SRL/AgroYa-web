@@ -273,7 +273,7 @@ final class AsignarPermisosRol
 
     /**
      * Reactiva el otorgamiento anterior si existe en vez de insertar uno
-     * nuevo: `sec_role_permission` acumula el historial por soft delete, y
+     * nuevo: `sec_rol_permisos` acumula el historial por soft delete, y
      * devolverle un permiso a un rol que ya lo tuvo es el mismo hecho de
      * negocio, no uno nuevo. Sin esto la tabla junta una fila muerta por cada
      * vez que alguien duda con un interruptor.
@@ -281,8 +281,8 @@ final class AsignarPermisosRol
     private function otorgar(int $idRol, int $idPermiso, int $idActor): void
     {
         $previo = SecRolePermission::withTrashed()
-            ->where('id_role', $idRol)
-            ->where('id_permission', $idPermiso)
+            ->where('rol_id', $idRol)
+            ->where('permiso_id', $idPermiso)
             ->first();
 
         if ($previo !== null) {
@@ -293,7 +293,7 @@ final class AsignarPermisosRol
             return;
         }
 
-        $pivote = new SecRolePermission(['id_role' => $idRol, 'id_permission' => $idPermiso]);
+        $pivote = new SecRolePermission(['rol_id' => $idRol, 'permiso_id' => $idPermiso]);
         $pivote->created_by = $idActor;
         $pivote->updated_by = $idActor;
         $pivote->save();
@@ -309,8 +309,8 @@ final class AsignarPermisosRol
         }
 
         SecRolePermission::query()
-            ->where('id_role', $idRol)
-            ->whereIn('id_permission', $idsPermiso)
+            ->where('rol_id', $idRol)
+            ->whereIn('permiso_id', $idsPermiso)
             ->get()
             ->each(function (SecRolePermission $pivote) use ($idActor): void {
                 // Asignación directa + save() ANTES de delete(): `updated_by`

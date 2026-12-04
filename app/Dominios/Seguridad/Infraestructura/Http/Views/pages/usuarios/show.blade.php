@@ -217,7 +217,7 @@
                                 @endif
                                 @if ($puedeVerBitacora)
                                     <x-molecules.link-row
-                                        :href="route('panel.bitacora.index', ['tabla' => 'sec_user', 'registro_id' => $usuario->id])"
+                                        :href="route('panel.bitacora.index', ['tabla' => 'sec_usuarios', 'registro_id' => $usuario->id])"
                                         icon="history"
                                         :title="__('seguridad.usuarios.aside_bitacora_accion')"
                                         tone="success"

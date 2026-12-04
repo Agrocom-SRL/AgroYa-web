@@ -29,15 +29,15 @@ final class AnonimizarCuentaDeSeguridad
             $this->fotos->quitar($usuarioId);
         }
 
-        DB::table('sec_token_dispositivo')->where('user_id', $usuarioId)->delete();
-        DB::table('sec_user_preferencia')->where('user_id', $usuarioId)->delete();
+        DB::table('sec_tokens_dispositivo')->where('usuario_id', $usuarioId)->delete();
+        DB::table('sec_usuario_preferencias')->where('usuario_id', $usuarioId)->delete();
         DB::table('sec_codigos_verificacion')->where('usuario_id', $usuarioId)->delete();
 
         // La constancia de lo aceptado (versión, fecha y app) se conserva como prueba (`retencion.aceptaciones_meses`),
         // sin el identificador del dispositivo. La fecha de la declaración de mayoría de edad queda en la fila de la cuenta.
         DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->update(['uuid_dispositivo' => null]);
 
-        DB::table('sec_user')->where('id', $usuarioId)->update([
+        DB::table('sec_usuarios')->where('id', $usuarioId)->update([
             'name' => __('seguridad.eliminacion.nombre_anonimo'),
             'username' => 'eliminada-'.$usuarioId,
             'email' => null,

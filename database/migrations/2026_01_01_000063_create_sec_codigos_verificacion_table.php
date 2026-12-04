@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('sec_codigos_verificacion', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->cascadeOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->cascadeOnDelete();
             $table->string('proposito', 30);
             $table->string('canal', 10);
             $table->string('destino_enmascarado', 60);
@@ -25,8 +25,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['usuario_id', 'created_at'], 'sec_codigos_cuenta_envios');
-            $table->index(['usuario_id', 'proposito', 'usado_en'], 'sec_codigos_cuenta_proposito');
+            $table->index(['usuario_id', 'created_at'], 'sec_codigos_verificacion_usuario_id_created_at_index');
+            $table->index(['usuario_id', 'proposito', 'usado_en'], 'sec_codigos_verificacion_usuario_proposito_index');
         });
     }
 

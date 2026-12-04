@@ -28,14 +28,14 @@ final class FijarZonaHorariaUsuario
             return;
         }
 
-        $preferencia = SecUserPreferencia::query()->where('user_id', $usuario->id)->first();
+        $preferencia = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->first();
 
         if ($preferencia !== null && $preferencia->zona_horaria !== null) {
             return;
         }
 
         if ($preferencia === null) {
-            $preferencia = new SecUserPreferencia(['user_id' => $usuario->id]);
+            $preferencia = new SecUserPreferencia(['usuario_id' => $usuario->id]);
             $preferencia->created_by = $usuario->id;
         }
 

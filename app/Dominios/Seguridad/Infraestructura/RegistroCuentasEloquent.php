@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\DatosCuenta;
@@ -23,7 +24,7 @@ use LogicException;
 
 /**
  * Alta y lectura de cuentas del marketplace (ADR 0036 y 0046). Las cuentas son
- * `sec_user` de tipo `cliente` o `proveedor` (`tipo_cuenta`): los únicos que
+ * `sec_usuarios` de tipo `cliente` o `proveedor` (`tipo_cuenta`): los únicos que
  * autentican por el token de dispositivo de la app (guard `sanctum` sobre
  * `usuarios_app`) y ninguno entra al panel. Los roles de app (`cliente`,
  * `proveedor`, `operador`) son transitorios hasta la fase A5 y no tienen ningún
@@ -76,7 +77,7 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
             }
 
             foreach ($idsRol as $idRol) {
-                (new SecUserRole(['id_user' => $cuenta->id, 'id_role' => $idRol]))->save();
+                (new SecUserRole(['usuario_id' => $cuenta->id, 'rol_id' => $idRol]))->save();
             }
 
             return $cuenta->id;
@@ -87,18 +88,18 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
     {
         $idRol = $this->idDeRol($rol);
 
-        $existe = SecUserRole::query()->where('id_user', $usuarioId)->where('id_role', $idRol)->exists();
+        $existe = SecUserRole::query()->where('usuario_id', $usuarioId)->where('rol_id', $idRol)->exists();
 
         if (! $existe) {
-            (new SecUserRole(['id_user' => $usuarioId, 'id_role' => $idRol]))->save();
+            (new SecUserRole(['usuario_id' => $usuarioId, 'rol_id' => $idRol]))->save();
         }
     }
 
     public function quitarRol(int $usuarioId, string $rol): void
     {
         SecUserRole::query()
-            ->where('id_user', $usuarioId)
-            ->where('id_role', $this->idDeRol($rol))
+            ->where('usuario_id', $usuarioId)
+            ->where('rol_id', $this->idDeRol($rol))
             ->get()
             ->each(static fn (SecUserRole $asignacion) => $asignacion->delete());
     }
@@ -212,16 +213,16 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'sec_user_username_unico') || str_contains($mensaje, 'sec_user.username')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_USERNAME)) {
             throw CuentaDuplicada::porUsername($username);
         }
 
-        if (str_contains($mensaje, 'sec_user_telefono_tipo_unico') || str_contains($mensaje, 'sec_user.telefono')
-            || str_contains($mensaje, 'sec_user_persona_tipo_unico') || str_contains($mensaje, 'sec_user.persona_id')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_TELEFONO_TIPO_CUENTA)
+            || IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_PERSONA_TIPO_CUENTA)) {
             throw new CuentaYaRegistrada($tipoCuenta);
         }
 
-        if ($email !== null && (str_contains($mensaje, 'sec_user_email_tipo_unico') || str_contains($mensaje, 'sec_user.email'))) {
+        if ($email !== null && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)) {
             throw CuentaDuplicada::porEmail($email);
         }
 

@@ -203,7 +203,7 @@ final class ClientesController
 
     /**
      * Cambios de estado del cliente (alta, aprobación, suspensión…), del más nuevo al más antiguo,
-     * con quién los hizo y el motivo si lo hubo: solo eventos reales de `sol_cliente_historial_estados`.
+     * con quién los hizo y el motivo si lo hubo: solo eventos reales de `sol_cliente_cambios_estado`.
      *
      * @return list<array{title: string, meta: string, tone: string}>
      */

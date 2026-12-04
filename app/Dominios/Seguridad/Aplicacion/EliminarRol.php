@@ -83,7 +83,7 @@ final class EliminarRol
 
         DB::transaction(function () use ($rol, $actor): void {
             SecRolePermission::query()
-                ->where('id_role', $rol->id)
+                ->where('rol_id', $rol->id)
                 ->get()
                 ->each(function (SecRolePermission $pivote) use ($actor): void {
                     // save() antes de delete(): `updated_by` no es fillable y
@@ -101,15 +101,15 @@ final class EliminarRol
 
     /**
      * Asignaciones vivas del rol a cuentas vivas. Las dos condiciones hacen
-     * falta: un usuario dado de baja conserva sus filas en `sec_user_role`, y
+     * falta: un usuario dado de baja conserva sus filas en `sec_usuario_roles`, y
      * contarlo bloquearía para siempre la baja de un rol que en la práctica
      * ya no usa nadie.
      */
     private function cuentasVivasCon(int $idRol): int
     {
         return SecUserRole::query()
-            ->where('id_role', $idRol)
-            ->whereIn('id_user', SecUser::query()->select('id'))
+            ->where('rol_id', $idRol)
+            ->whereIn('usuario_id', SecUser::query()->select('id'))
             ->count();
     }
 

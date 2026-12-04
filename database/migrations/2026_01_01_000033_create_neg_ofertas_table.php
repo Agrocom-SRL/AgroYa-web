@@ -36,11 +36,11 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['equipo_id'], 'neg_ofertas_equipo_idx');
-            $table->index(['estado', 'vence_en'], 'neg_ofertas_estado_vence_index');
-            $table->index(['oferta_anterior_id'], 'neg_ofertas_oferta_anterior_idx');
-            $table->index(['proveedor_id', 'estado'], 'neg_ofertas_proveedor_estado_index');
-            $table->index(['solicitud_id', 'estado'], 'neg_ofertas_solicitud_estado_index');
+            $table->index(['equipo_id'], 'neg_ofertas_equipo_id_index');
+            $table->index(['estado', 'vence_en'], 'neg_ofertas_estado_vence_en_index');
+            $table->index(['oferta_anterior_id'], 'neg_ofertas_oferta_anterior_id_index');
+            $table->index(['proveedor_id', 'estado'], 'neg_ofertas_proveedor_id_estado_index');
+            $table->index(['solicitud_id', 'estado'], 'neg_ofertas_solicitud_id_estado_index');
 
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
@@ -52,10 +52,10 @@ return new class extends Migration
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
             $table->unsignedBigInteger('solicitud_id_vigente')->nullable()->virtualAs('CASE WHEN `estado` = \'vigente\' AND `deleted_at` IS NULL THEN `solicitud_id` END')->invisible();
             $table->unsignedBigInteger('proveedor_id_vigente')->nullable()->virtualAs('CASE WHEN `estado` = \'vigente\' AND `deleted_at` IS NULL THEN `proveedor_id` END')->invisible();
-            $table->unique(['solicitud_id_aceptada'], 'neg_ofertas_aceptada_unica');
-            $table->unique(['solicitud_id_activo', 'proveedor_id_activo', 'numero_activo'], 'neg_ofertas_numero_unico');
-            $table->unique(['uuid_cliente_activo'], 'neg_ofertas_uuid_cliente_unico');
-            $table->unique(['solicitud_id_vigente', 'proveedor_id_vigente'], 'neg_ofertas_vigente_unica');
+            $table->unique(['solicitud_id_aceptada'], 'neg_ofertas_solicitud_id_aceptada_unique');
+            $table->unique(['solicitud_id_activo', 'proveedor_id_activo', 'numero_activo'], 'neg_ofertas_solicitud_proveedor_numero_activo_unique');
+            $table->unique(['uuid_cliente_activo'], 'neg_ofertas_uuid_cliente_activo_unique');
+            $table->unique(['solicitud_id_vigente', 'proveedor_id_vigente'], 'neg_ofertas_solicitud_id_proveedor_id_vigente_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -66,11 +66,11 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}neg_ofertas`
-            ADD CONSTRAINT `{$p}neg_ofertas_autor_chk` CHECK (`autor` IN ('proveedor', 'cliente')),
-            ADD CONSTRAINT `{$p}neg_ofertas_estado_chk` CHECK (`estado` IN ('vigente', 'aceptada', 'reemplazada', 'rechazada', 'retirada', 'vencida', 'cerrada')),
-            ADD CONSTRAINT `{$p}neg_ofertas_numero_chk` CHECK ((numero >= 1)),
-            ADD CONSTRAINT `{$p}neg_ofertas_precio_chk` CHECK ((precio_ha > 0)),
-            ADD CONSTRAINT `{$p}neg_ofertas_tipo_chk` CHECK (`tipo` IN ('acepta_propuesta', 'contraoferta'))
+            ADD CONSTRAINT `{$p}neg_ofertas_autor_check` CHECK (`autor` IN ('proveedor', 'cliente')),
+            ADD CONSTRAINT `{$p}neg_ofertas_estado_check` CHECK (`estado` IN ('vigente', 'aceptada', 'reemplazada', 'rechazada', 'retirada', 'vencida', 'cerrada')),
+            ADD CONSTRAINT `{$p}neg_ofertas_numero_check` CHECK ((numero >= 1)),
+            ADD CONSTRAINT `{$p}neg_ofertas_precio_ha_check` CHECK ((precio_ha > 0)),
+            ADD CONSTRAINT `{$p}neg_ofertas_tipo_check` CHECK (`tipo` IN ('acepta_propuesta', 'contraoferta'))
         SQL);
     }
 

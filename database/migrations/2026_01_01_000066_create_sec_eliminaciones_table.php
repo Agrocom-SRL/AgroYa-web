@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('sec_eliminaciones', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tipo_cuenta', 12);
             $table->string('origen', 10)->default('app');
             $table->string('estado', 12)->default('solicitada');
@@ -27,8 +27,8 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['usuario_id', 'estado'], 'sec_eliminaciones_cuenta_estado');
-            $table->index(['estado', 'ejecutar_desde'], 'sec_eliminaciones_pendientes');
+            $table->index(['usuario_id', 'estado'], 'sec_eliminaciones_usuario_id_estado_index');
+            $table->index(['estado', 'ejecutar_desde'], 'sec_eliminaciones_estado_ejecutar_desde_index');
         });
     }
 

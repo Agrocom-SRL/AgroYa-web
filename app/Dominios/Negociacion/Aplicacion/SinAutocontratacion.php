@@ -9,7 +9,7 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
  * Nadie se contrata a sí mismo (ADR 0046, punto 10). Una cuenta no ofrece sobre una solicitud publicada
  * por ella misma, y tampoco sobre la de OTRA cuenta de la misma persona: ahora que una persona real puede
  * tener una cuenta de cliente y una de proveedor (con el mismo teléfono), comparar solo el id de la cuenta
- * dejaría que «contratara» a su propio número. La identidad es `sec_user.persona_id` (el documento).
+ * dejaría que «contratara» a su propio número. La identidad es `sec_usuarios.persona_id` (el documento).
  *
  * Aplica al proveedor entero: sus cuentas de aviso son el titular y los operadores con cuenta propia, y
  * cualquiera de ellas con la misma persona que el cliente cuenta como el mismo.

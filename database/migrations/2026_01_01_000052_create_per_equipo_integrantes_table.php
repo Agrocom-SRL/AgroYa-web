@@ -35,8 +35,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}per_equipo_integrantes`
-            ADD CONSTRAINT `{$p}per_equipo_integrantes_fechas_chk` CHECK (((hasta IS NULL) OR (hasta >= desde))),
-            ADD CONSTRAINT `{$p}per_equipo_integrantes_rol_chk` CHECK ((`rol_equipo` IN ('operador', 'auxiliar')))
+            ADD CONSTRAINT `{$p}per_equipo_integrantes_hasta_desde_check` CHECK (((hasta IS NULL) OR (hasta >= desde))),
+            ADD CONSTRAINT `{$p}per_equipo_integrantes_rol_equipo_check` CHECK ((`rol_equipo` IN ('operador', 'auxiliar')))
         SQL);
     }
 

@@ -17,7 +17,7 @@ class CatalogoSeeder extends Seeder
     public function run(): void
     {
         $this->call(SeguridadSeeder::class);
-        // Depende de sec_permission ya sembrado por SeguridadSeeder (arriba):
+        // Depende de sec_permisos ya sembrado por SeguridadSeeder (arriba):
         // gatea el ítem "Usuarios" con seguridad.usuario.ver.
         $this->call(SecMenuSeeder::class);
         // HU-79 (tarea 110): categorías de insumo (sólido/líquido) de la

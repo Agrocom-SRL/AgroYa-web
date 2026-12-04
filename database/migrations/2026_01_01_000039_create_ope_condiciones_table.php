@@ -35,7 +35,7 @@ return new class extends Migration
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('uuid_cliente_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_cliente` END')->invisible();
-            $table->unique(['uuid_cliente_activo'], 'ope_condiciones_uuid_cliente_unico');
+            $table->unique(['uuid_cliente_activo'], 'ope_condiciones_uuid_cliente_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -46,11 +46,11 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}ope_condiciones`
-            ADD CONSTRAINT `{$p}ope_condiciones_humedad_chk` CHECK (((humedad_pct >= 0) AND (humedad_pct <= 100))),
-            ADD CONSTRAINT `{$p}ope_condiciones_momento_chk` CHECK ((momento = 'inicio_sesion')),
-            ADD CONSTRAINT `{$p}ope_condiciones_observacion_si_no_autorizado_chk` CHECK (((autorizado = true) OR ((observacion_agronomo IS NOT NULL) AND (firma_observacion IS NOT NULL)))),
-            ADD CONSTRAINT `{$p}ope_condiciones_temperatura_chk` CHECK (((temperatura_c > -10) AND (temperatura_c < 60))),
-            ADD CONSTRAINT `{$p}ope_condiciones_viento_chk` CHECK ((viento_kmh >= 0))
+            ADD CONSTRAINT `{$p}ope_condiciones_humedad_pct_check` CHECK (((humedad_pct >= 0) AND (humedad_pct <= 100))),
+            ADD CONSTRAINT `{$p}ope_condiciones_momento_check` CHECK ((momento = 'inicio_sesion')),
+            ADD CONSTRAINT `{$p}ope_condiciones_autorizado_observacion_check` CHECK (((autorizado = true) OR ((observacion_agronomo IS NOT NULL) AND (firma_observacion IS NOT NULL)))),
+            ADD CONSTRAINT `{$p}ope_condiciones_temperatura_c_check` CHECK (((temperatura_c > -10) AND (temperatura_c < 60))),
+            ADD CONSTRAINT `{$p}ope_condiciones_viento_kmh_check` CHECK ((viento_kmh >= 0))
         SQL);
     }
 

@@ -5,7 +5,7 @@ namespace App\Dominios\Seguridad\Contratos;
 /**
  * Aceptación de los documentos legales y declaración de mayoría de edad de una cuenta de app (ADR 0046, punto 31;
  * `docs/politicas/legal.md`). Las versiones vigentes salen de `config/legal.php`; la constancia vive en
- * `sec_aceptaciones` (solo se inserta) y la de la mayoría de edad en `sec_user.mayoria_declarada_en`. Los registros de
+ * `sec_aceptaciones` (solo se inserta) y la de la mayoría de edad en `sec_usuarios.mayoria_declarada_en`. Los registros de
  * `Solicitudes` y `Proveedores` la piden por este contrato y nunca tocan esas tablas.
  */
 interface AceptacionesLegales

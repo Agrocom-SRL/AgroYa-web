@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
@@ -96,7 +97,7 @@ final class RegistrarProveedor
                     'updated_by' => $autorId,
                 ]);
             } catch (QueryException $excepcion) {
-                if (str_contains($excepcion->getMessage(), 'prv_proveedores_documento_unico') || str_contains($excepcion->getMessage(), 'prv_proveedores.documento_fiscal')) {
+                if (IndiceUnico::violado($excepcion->getMessage(), IndiceUnico::PRV_PROVEEDORES_DOCUMENTO_FISCAL)) {
                     throw RegistroDuplicado::porDocumentoFiscal((string) $datos['documento_fiscal']);
                 }
 

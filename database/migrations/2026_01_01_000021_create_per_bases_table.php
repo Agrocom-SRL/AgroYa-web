@@ -32,8 +32,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}per_bases`
-            ADD CONSTRAINT `{$p}per_bases_latitud_chk` CHECK (((latitud IS NULL) OR ((latitud >= -90) AND (latitud <= 90)))),
-            ADD CONSTRAINT `{$p}per_bases_longitud_chk` CHECK (((longitud IS NULL) OR ((longitud >= -180) AND (longitud <= 180))))
+            ADD CONSTRAINT `{$p}per_bases_latitud_check` CHECK (((latitud IS NULL) OR ((latitud >= -90) AND (latitud <= 90)))),
+            ADD CONSTRAINT `{$p}per_bases_longitud_check` CHECK (((longitud IS NULL) OR ((longitud >= -180) AND (longitud <= 180))))
         SQL);
     }
 

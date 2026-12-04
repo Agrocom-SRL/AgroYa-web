@@ -11,7 +11,7 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
  * panel jamás autentique en `/api/*`, ni siquiera si alguien le emitiera un token
  * por error (`Guard::hasValidProvider()` compara al dueño del token contra esta clase).
  *
- * No agrega columnas ni tabla propia: es el mismo `sec_user` con un scope.
+ * No agrega columnas ni tabla propia: es el mismo `sec_usuarios` con un scope.
  */
 class SecUsuarioApp extends SecUser
 {

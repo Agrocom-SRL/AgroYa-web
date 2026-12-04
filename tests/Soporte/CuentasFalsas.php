@@ -8,7 +8,7 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
 
 /**
  * Lectura de cuentas de mentira para las pruebas de otros módulos: cada cuenta tiene un nombre y,
- * si se indica, la persona (`sec_personas.id`) a la que pertenece. Evita levantar `sec_user` cuando
+ * si se indica, la persona (`sec_personas.id`) a la que pertenece. Evita levantar `sec_usuarios` cuando
  * lo único que importa es qué cuentas son de la misma persona.
  */
 final class CuentasFalsas implements LecturaCuentas

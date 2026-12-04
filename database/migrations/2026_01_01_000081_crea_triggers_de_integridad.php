@@ -48,12 +48,12 @@ return new class extends Migration
         $p = DB::getTablePrefix();
 
         foreach (self::BITACORA as $tabla => $columnas) {
-            $actor = "(SELECT u.id FROM `{$p}sec_user` u WHERE u.id = COALESCE(NEW.updated_by, NEW.created_by))";
+            $actor = "(SELECT u.id FROM `{$p}sec_usuarios` u WHERE u.id = COALESCE(NEW.updated_by, NEW.created_by))";
             $objeto = implode(', ', array_map(fn (string $c): string => "'{$c}', NEW.`{$c}`", $columnas));
 
             DB::unprepared(<<<SQL
                 CREATE TRIGGER `{$p}{$tabla}_bitacora_alta` AFTER INSERT ON `{$p}{$tabla}` FOR EACH ROW
-                INSERT INTO `{$p}plt_bitacoras` (user_id, tabla, registro_id, accion, antes, despues, created_at)
+                INSERT INTO `{$p}plt_bitacoras` (usuario_id, tabla, registro_id, accion, antes, despues, created_at)
                 VALUES ({$actor}, '{$tabla}', NEW.id, 'creado', NULL, JSON_OBJECT({$objeto}), NOW())
             SQL);
 
@@ -67,10 +67,10 @@ return new class extends Migration
                 {$diferencias}
                     IF JSON_LENGTH(v_despues) > 0 THEN
                         IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
-                            INSERT INTO `{$p}plt_bitacoras` (user_id, tabla, registro_id, accion, antes, despues, created_at)
+                            INSERT INTO `{$p}plt_bitacoras` (usuario_id, tabla, registro_id, accion, antes, despues, created_at)
                             VALUES ({$actor}, '{$tabla}', NEW.id, 'eliminado', JSON_OBJECT('deleted_at', NULL), JSON_OBJECT('deleted_at', NEW.deleted_at), NOW());
                         ELSE
-                            INSERT INTO `{$p}plt_bitacoras` (user_id, tabla, registro_id, accion, antes, despues, created_at)
+                            INSERT INTO `{$p}plt_bitacoras` (usuario_id, tabla, registro_id, accion, antes, despues, created_at)
                             VALUES ({$actor}, '{$tabla}', NEW.id, 'actualizado', v_antes, v_despues, NOW());
                         END IF;
                     END IF;

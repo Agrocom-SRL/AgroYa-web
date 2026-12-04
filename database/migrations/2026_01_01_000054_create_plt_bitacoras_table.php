@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('plt_bitacoras', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->string('tabla', 63);
             $table->unsignedBigInteger('registro_id');
             $table->string('accion', 20);
@@ -22,10 +22,10 @@ return new class extends Migration
             $table->json('despues')->nullable();
             $table->string('zona_horaria', 64)->nullable();
             $table->dateTime('created_at')->useCurrent();
-            $table->index(['tabla', 'created_at'], 'plt_bitacoras_tabla_fecha_idx');
+            $table->index(['tabla', 'created_at'], 'plt_bitacoras_tabla_created_at_index');
             $table->index(['tabla', 'registro_id'], 'plt_bitacoras_tabla_registro_id_index');
-            $table->index(['user_id'], 'plt_bitacoras_user_id_index');
-            $table->index(['user_id', 'created_at'], 'plt_bitacoras_usuario_fecha_idx');
+            $table->index(['usuario_id'], 'plt_bitacoras_usuario_id_index');
+            $table->index(['usuario_id', 'created_at'], 'plt_bitacoras_usuario_id_created_at_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -36,7 +36,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}plt_bitacoras`
-            ADD CONSTRAINT `{$p}plt_bitacoras_accion_chk` CHECK (`accion` IN ('creado', 'actualizado', 'eliminado', 'descargado'))
+            ADD CONSTRAINT `{$p}plt_bitacoras_accion_check` CHECK (`accion` IN ('creado', 'actualizado', 'eliminado', 'descargado'))
         SQL);
     }
 

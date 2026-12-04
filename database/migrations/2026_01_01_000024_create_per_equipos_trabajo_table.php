@@ -30,7 +30,7 @@ return new class extends Migration
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
             $table->string('codigo_activo', 20)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `codigo` END')->invisible();
-            $table->unique(['codigo_activo'], 'per_equipos_trabajo_codigo_unico');
+            $table->unique(['codigo_activo'], 'per_equipos_trabajo_codigo_activo_unique');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -41,8 +41,8 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
             ALTER TABLE `{$p}per_equipos_trabajo`
-            ADD CONSTRAINT `{$p}per_equipos_trabajo_estado_chk` CHECK (`estado` IN ('activo', 'inactivo')),
-            ADD CONSTRAINT `{$p}per_equipos_trabajo_fechas_chk` CHECK (((hasta IS NULL) OR (hasta >= desde)))
+            ADD CONSTRAINT `{$p}per_equipos_trabajo_estado_check` CHECK (`estado` IN ('activo', 'inactivo')),
+            ADD CONSTRAINT `{$p}per_equipos_trabajo_hasta_desde_check` CHECK (((hasta IS NULL) OR (hasta >= desde)))
         SQL);
     }
 
