@@ -1,6 +1,6 @@
 # ADR 0017 — Despliegue en Proxmox: contenedor LXC dedicado + runner self-hosted disparado por tag
 
-**Estado:** Aceptada · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
+**Estado:** Aceptada · **Modificada por:** [ADR 0056](0056-seguridad-del-pipeline.md) en el punto 6: la imagen ya no se construye en el contenedor 119; la construye y firma `release.yml` en un runner de GitHub y el runner propio solo verifica la firma y despliega por digest · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
 
 ## Contexto
 

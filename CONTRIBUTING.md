@@ -4,7 +4,7 @@ Ver el porqué en `docs/decisiones/0006-gitflow-simplificado.md`. Esta es la ver
 
 ## Ramas
 
-- **`master`**: rama estable. Cada merge dispara el deploy continuo (staging → producción).
+- **`master`**: rama estable. No despliega por sí sola: un tag `vX.Y.Z` sobre `master` dispara `release.yml`, que publica la imagen firmada y la despliega tras la aprobación del dueño (ADR 0017 y 0056).
 - **`develop`**: rama de integración. Toda `feature/*` se mergea acá primero, por PR.
 - **`feature/<nombre-corto>`**: una por tarea de la cola (`docs/gestion/cola_tareas.md`). Nace de `develop`, muere mergeada a `develop`. El nombre son 2–3 palabras de **la función del proyecto** que construye (`feature/sync-idempotente`, `feature/ordenes-offline`), nunca de la actividad ni del número de tarea.
 - **`fix/<nombre-corto>`**: corrección puntual. Nace de `master`, se mergea a `master` y se reincorpora a `develop`.
@@ -41,6 +41,11 @@ El merge no es manual: `.github/workflows/auto-merge.yml` integra el PR con
 squash en cuanto el check `laravel-tests` queda verde. Un PR en **draft** queda
 excluido a propósito (el job se saltea los borradores) — es la forma de decir
 "esto espera revisión". Al marcarlo *Ready for review* el auto-merge corre.
+
+Excepción: un PR que toca una ruta crítica (`.github/rutas-criticas.txt`: pipeline,
+guardarraíles de los agentes, migraciones, contenedores y despliegue, compuertas de
+la CI y autenticación) no se integra solo. Queda con la etiqueta
+`requiere-fusion-manual` y el dueño lee el diff y lo fusiona (ADR 0056).
 
 `develop` se mergea a `master` cuando un conjunto de features está listo para desplegarse — no automáticamente en cada PR a develop.
 
