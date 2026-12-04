@@ -29,7 +29,7 @@ Qué está hecho en `agrocom-api` para las apps móviles (`cliente` y `operador`
 - `docs/api/openapi.yaml` se regenera con `composer openapi` y coincide con el código: 106 operaciones documentadas, ninguna ruta de `/api` sin documentar ni documentada sin ruta, y la seguridad declarada coincide con la que exigen las rutas.
 - La sección 10 de la especificación lista las rutas reales y el prefijo `/api`; `GET /api/proveedores/mi/servicios` reemplaza a la sincronización del lote.
 - Los campos que pueden ser nulos y apuntan a un esquema se declaran con `allOf` y `nullable: true`; el esquema de entrada de terrenos (`TerrenoEntrada`) es distinto del de salida.
-- `docs/api/ejemplos/` guarda 107 intercambios reales (petición y respuesta) de 62 operaciones, capturados con `bin/generar-ejemplos` contra un PostgreSQL desechable. Cubren éxito, validación, recurso ajeno (404), rol equivocado (403), token ausente o revocado (401), reintento idempotente, finalizar y rescindir. El formato está en `docs/api/ejemplos/README.md`.
+- `docs/api/ejemplos/` guarda 107 intercambios reales (petición y respuesta) de 62 operaciones, capturados con `bin/generar-ejemplos` contra una MariaDB desechable. Cubren éxito, validación, recurso ajeno (404), rol equivocado (403), token ausente o revocado (401), reintento idempotente, finalizar y rescindir. El formato está en `docs/api/ejemplos/README.md`.
 
 ### Pruebas de contrato
 

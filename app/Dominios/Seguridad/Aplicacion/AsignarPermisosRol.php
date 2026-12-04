@@ -96,7 +96,7 @@ final class AsignarPermisosRol
     public function ejecutar(SecUser $actor, SecRole $rol, array $idsPermisoDeseados, ?int $idRolActivo): void
     {
         // (int) explícito: normaliza el payload sin importar si los IDs
-        // llegaron de un form HTML (strings), de Postgres (numeric string) o
+        // llegaron de un form HTML (strings), de MariaDB (numeric string) o
         // de SQLite (int nativo) — las comparaciones estrictas de abajo no
         // pueden depender de eso.
         /** @var list<int> $deseados */

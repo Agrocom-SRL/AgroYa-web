@@ -9,7 +9,7 @@ use RuntimeException;
  * Traducción legible de la violación de un índice único parcial de
  * `sec_user` (HU-01, diseño `modulos-roles` §4): "un usuario nunca tiene dos
  * logins". El caso de uso que persiste `SecUser` captura la
- * `QueryException` de Postgres (código `23505`, unique_violation) y la
+ * `UniqueConstraintViolationException` del motor (error 1062 de MariaDB) y la
  * relanza como esta excepción — nunca deja propagarse el 500 crudo del
  * motor de base de datos.
  */

@@ -2,6 +2,11 @@
 
 **Fecha:** 2026-09-22 · **Estado:** aceptado · **Decide:** el dueño, con el desarrollador.
 
+> **Vigente desde el ADR 0055:** el esquema se consolidó de nuevo para MariaDB (`2026_01_01_0000NN`,
+> 78 tablas, más autoría, vistas y triggers). El generador de este ADR leía el catálogo de PostgreSQL y
+> se retiró; la próxima consolidación escribe el suyo sobre `information_schema` de MariaDB, con la misma
+> verificación por comparación de esquemas.
+
 ## Contexto
 
 `database/migrations` acumulaba 153 archivos: 3 de Laravel y 150 propios, de los cuales la mitad eran

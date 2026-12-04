@@ -33,16 +33,9 @@ final class ProcesarNegociacion
 
         $solicitudesAfectadas = [];
 
-        // PostgreSQL vence todo el lote en una sola sentencia (`neg_vencer_ofertas`, auditoría L3);
-        // las pruebas unitarias corren en SQLite, que conserva el recorrido fila por fila.
-        if (DB::getDriverName() === 'pgsql') {
-            foreach (DB::select('SELECT oferta_id, solicitud_id FROM '.DB::getTablePrefix().'neg_vencer_ofertas(?)', [$ahora->toDateTimeString()]) as $fila) {
-                $vencidas++;
-                $solicitudesAfectadas[(int) $fila->solicitud_id] = true;
-            }
-        } else {
-            $this->vencerOfertasUnaPorUna($ahora, $vencidas, $solicitudesAfectadas);
-        }
+        // Cada oferta vence en su propia transacción, con la solicitud bloqueada primero
+        // (invariante 12) y por la máquina de estados, que deja el rastro en la bitácora.
+        $this->vencerOfertasUnaPorUna($ahora, $vencidas, $solicitudesAfectadas);
 
         foreach (array_keys($solicitudesAfectadas) as $solicitudId) {
             try {

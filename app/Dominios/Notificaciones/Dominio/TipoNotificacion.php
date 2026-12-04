@@ -6,7 +6,7 @@ namespace App\Dominios\Notificaciones\Dominio;
  * Catálogo cerrado de avisos que el motor sabe repartir (ADR 0025). Cada
  * valor es un hecho de negocio con su propia regla en `Aplicacion/Reglas/`;
  * el valor viaja tal cual a `ntf_notificaciones.tipo` (con su CHECK en
- * Postgres) y arma la clave del texto: un aviso nuevo es un caso acá, una
+ * MariaDB) y arma la clave del texto: un aviso nuevo es un caso acá, una
  * regla y una línea en `lang/es/notificaciones.php`.
  *
  * `ejecucion_iniciada`, `avance_registrado`, `precio_final_confirmado` y `solicitud_reabierta` ya no se

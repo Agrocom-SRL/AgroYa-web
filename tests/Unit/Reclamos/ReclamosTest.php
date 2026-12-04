@@ -56,22 +56,21 @@ function rclMundo(): void
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'agrega_negociacion_a_sol_solicitudes_servicio',
-        'create_neg_tablas_de_negociacion',
+        'create_flo_drones_table',
+        'create_prv_proveedores_table',
+        'create_neg_ofertas_table',
+        'create_neg_cancelaciones_table',
+        'create_neg_mensajes_table',
+        'create_neg_preferencias_table',
+        'create_flo_dron_fotos_table',
         'create_sol_solicitud_historial_table',
-        'agrega_reputacion_a_sol_clientes',
-        'create_dsp_disputas_table',
-        'create_dsp_mensajes_table',
-        'create_dsp_resoluciones_table',
-        'create_dsp_historial_table',
-        'agrega_ubicacion_a_sol_terrenos',
-        'agrega_ubicacion_a_sol_solicitudes_servicio',
-        'retira_zonas',
-        'renombra_el_modulo_de_reclamos',
+        'create_rcl_reclamos_table',
+        'create_rcl_mensajes_table',
+        'create_rcl_resoluciones_table',
+        'create_rcl_historial_table',
     ]);
 
     foreach (['rcl_historial', 'rcl_resoluciones', 'rcl_mensajes', 'rcl_reclamos', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {

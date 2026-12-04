@@ -8,7 +8,6 @@ use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -37,7 +36,6 @@ function limpiezaEsquema(): void
     $migraciones = [
         'create_plt_bitacoras_table',
         'create_sec_user_table',
-        'agrega_tipo_cuenta_a_sec_user',
         'create_sec_user_preferencia_table',
         'create_ntf_notificaciones_table',
     ];
@@ -54,14 +52,7 @@ function limpiezaEsquema(): void
 
         $instancias[$archivos[0]] ??= require $archivos[0];
 
-        try {
-            $instancias[$archivos[0]]->up();
-        } catch (QueryException $excepcion) {
-            // SQLite no conoce el índice parcial de Postgres de las migraciones de `sec_*`.
-            if (! str_contains($excepcion->getMessage(), 'USING btree')) {
-                throw $excepcion;
-            }
-        }
+        $instancias[$archivos[0]]->up();
     }
 }
 

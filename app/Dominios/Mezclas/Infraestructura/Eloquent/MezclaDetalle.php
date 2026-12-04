@@ -30,7 +30,7 @@ class MezclaDetalle extends ModeloDominio
     /**
      * `decimal:2` (mismo criterio que `RecepcionCaldo::$litros`): sin el
      * cast, SQLite (el motor de los tests) devuelve `2.5` en vez de `2.50` —
-     * Postgres sí completa la escala del `DECIMAL` de la columna, SQLite no.
+     * MariaDB sí completa la escala del `DECIMAL` de la columna, SQLite no.
      *
      * @return array<string, string>
      */

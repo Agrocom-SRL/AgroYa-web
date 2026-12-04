@@ -7,7 +7,7 @@
  *
  * No va dentro de `app/`: es una herramienta de contrato, no código de
  * producción. Lo invoca `bin/generar-ejemplos`, que apunta a una base
- * PostgreSQL DESECHABLE con `DatabaseSeeder` y `Demo\DemoSeeder` ya corridos
+ * MariaDB DESECHABLE con `DatabaseSeeder` y `Demo\DemoSeeder` ya corridos
  * (el script escribe en esa base: solicitudes, ofertas, sesiones).
  *
  *   php bin/lib/generar-ejemplos.php <raíz del repo> <directorio de salida>

@@ -50,7 +50,7 @@ final class CrearEquipoTrabajo
 
     /**
      * Mismo criterio que `CrearBateria::relanzarComoDuplicado`: el mensaje
-     * difiere por driver (Postgres nombra el índice; SQLite, tabla.columna).
+     * difiere por driver (MariaDB nombra el índice; SQLite, tabla.columna).
      *
      * @throws EquipoTrabajoDuplicado si la violación corresponde al código.
      * @throws QueryException si la violación no es la contemplada.

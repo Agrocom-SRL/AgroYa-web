@@ -7,19 +7,19 @@ Una API local con datos de ejemplo para recorrer las dos apps (`cliente` y `oper
 ## Un solo comando
 
 ```bash
-bin/demo up      # postgres en docker + migra + siembra + sirve la API
+bin/demo up      # MariaDB en docker + migra + siembra + sirve la API
 ```
 
 | Subcomando | Qué hace |
 |---|---|
-| `bin/demo up` | Levanta postgres en docker (un puerto libre desde el 55440), migra, siembra catálogo y demo, y sirve la API en `0.0.0.0:8000`. Se puede repetir: solo completa lo que falta y renueva el plazo de las ofertas abiertas. |
+| `bin/demo up` | Levanta MariaDB en docker (imagen de `docker/mariadb`, un puerto libre desde el 55440), migra, siembra catálogo y demo, y sirve la API en `0.0.0.0:8000`. Se puede repetir: solo completa lo que falta y renueva el plazo de las ofertas abiertas. |
 | `bin/demo seed` | Vuelve a sembrar sobre la base actual (idempotente) y renueva el plazo de las ofertas abiertas y las fechas deseadas que ya pasaron. La solicitud no vence, así que no hay nada que renovar en ella. |
 | `bin/demo reset` | Borra todos los esquemas de la base, migra y siembra de cero. |
-| `bin/demo down` | Detiene la API y postgres; los datos se conservan. Con `--borrar` elimina también el contenedor y su volumen. |
+| `bin/demo down` | Detiene la API y la MariaDB; los datos se conservan. Con `--borrar` elimina también el contenedor y su volumen. |
 | `bin/demo estado` | Dice qué está corriendo. |
 | `bin/demo logs` | Sigue el log de la API (`storage/demo/`). |
 
-Variables de entorno opcionales: `DEMO_PORT` (puerto de la API, 8000), `DEMO_HOST` (interfaz, `0.0.0.0`), `DEMO_DB_PORT` (puerto de postgres), `DEMO_NOMBRE` (nombre del contenedor, `agrocom-demo-pg`), `DEMO_PHP` (binario de PHP) y `DEMO_SCHEDULER=1` para correr también el planificador: con él las ofertas y solicitudes vencen como en producción (`negociacion:procesar` cada minuto); sin él quedan vigentes mientras recorres la demo.
+Variables de entorno opcionales: `DEMO_PORT` (puerto de la API, 8000), `DEMO_HOST` (interfaz, `0.0.0.0`), `DEMO_DB_PORT` (puerto de MariaDB), `DEMO_NOMBRE` (nombre del contenedor, `agrocom-demo-mariadb`), `DEMO_PHP` (binario de PHP) y `DEMO_SCHEDULER=1` para correr también el planificador: con él las ofertas y solicitudes vencen como en producción (`negociacion:procesar` cada minuto); sin él quedan vigentes mientras recorres la demo.
 
 El comando no lee ni escribe el `.env`: toda la configuración entra por variables de entorno del proceso y el estado (clave de la app, pid, log) vive en `storage/demo/`, fuera de git. Para levantar una segunda demo en paralelo basta con otro nombre y otros puertos: `DEMO_NOMBRE=agrocom-demo-2 DEMO_PORT=8001 bin/demo up`.
 

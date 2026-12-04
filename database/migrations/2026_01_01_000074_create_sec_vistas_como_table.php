@@ -1,0 +1,52 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * `sec_vistas_como` — módulo SEC. Estado vigente de la tabla (ADR 0024).
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('sec_vistas_como', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('admin_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->string('tipo', 10);
+            $table->foreignId('rol_id')->nullable()->constrained('sec_role')->restrictOnDelete();
+            $table->dateTime('iniciada_at');
+            $table->dateTime('finalizada_at')->nullable();
+            $table->string('motivo_fin', 20)->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->unsignedBigInteger('updated_by')->nullable();
+            $table->datetimes();
+            $table->softDeletesDatetime();
+            $table->index(['admin_id'], 'sec_vistas_como_admin_id_index');
+            $table->index(['usuario_id'], 'sec_vistas_como_usuario_id_index');
+        });
+
+        // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
+        if (DB::getDriverName() !== 'mariadb') {
+            return;
+        }
+
+        $p = DB::getTablePrefix();
+        DB::statement(<<<SQL
+            ALTER TABLE `{$p}sec_vistas_como`
+            ADD CONSTRAINT `{$p}sec_vistas_como_cierre_chk` CHECK (((finalizada_at IS NULL) = (motivo_fin IS NULL))),
+            ADD CONSTRAINT `{$p}sec_vistas_como_distinto_chk` CHECK ((admin_id <> usuario_id)),
+            ADD CONSTRAINT `{$p}sec_vistas_como_motivo_fin_chk` CHECK (`motivo_fin` IN ('manual', 'invalidada')),
+            ADD CONSTRAINT `{$p}sec_vistas_como_rol_chk` CHECK (((tipo = 'interno') = (rol_id IS NOT NULL))),
+            ADD CONSTRAINT `{$p}sec_vistas_como_tipo_chk` CHECK (`tipo` IN ('interno', 'cliente'))
+        SQL);
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('sec_vistas_como');
+    }
+};

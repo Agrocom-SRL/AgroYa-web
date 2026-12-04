@@ -21,7 +21,7 @@ Skills que los agentes cargan: `marketplace-politicas`, `contrato-api`, `ciclo-s
 |---|---|
 | `arquitectura` | Encaje de código nuevo y redacción de ADRs |
 | `backend` | Casos de uso, eventos, endpoints: reglas con dinero, estados y negociación |
-| `modelo-datos` | Esquema PostgreSQL, índices e integridad |
+| `modelo-datos` | Esquema MariaDB, índices e integridad |
 | `migracion-esquema` | Migraciones destructivas: respaldo, `down`, prueba con datos reales |
 | `modulos-roles` | Seguridad `sec_*`: permisos, roles, policies |
 | `design-ui` | Sistema de diseño del panel |

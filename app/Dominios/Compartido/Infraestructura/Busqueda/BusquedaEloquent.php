@@ -31,24 +31,23 @@ use Illuminate\Support\Facades\Route;
  *
  * # Acentos y mayúsculas
  *
- * En PostgreSQL se compara `unaccent(columna) ILIKE unaccent(?)`, así que
- * "agricola" encuentra "Agrícola" y al revés. La extensión la instala una
- * migración propia, solo en `pgsql`.
+ * En MariaDB se compara `columna LIKE ?`: la collation de la conexión y de
+ * las tablas (`utf8mb4_general_ci`, ADR 0055) ya ignora mayúsculas y acentos,
+ * así que "agricola" encuentra "Agrícola" y al revés.
  *
- * En SQLite —el motor de la suite, ver `phpunit.xml`— no hay `unaccent` ni
- * `ILIKE`, así que se cae a `LIKE` sobre `LOWER(columna)`, que en SQLite ya
- * es insensible a mayúsculas para ASCII. La consecuencia hay que tenerla
- * presente al leer la suite: **los tests cubren multi-palabra e infix en los
- * dos motores, pero lo de los acentos solo corre contra Postgres** y su test
- * se saltea en SQLite en vez de mentir que pasó.
+ * En SQLite —el motor de la suite, ver `phpunit.xml`— se cae a `LIKE` sobre
+ * `LOWER(columna)`, que en SQLite ya es insensible a mayúsculas para ASCII.
+ * La consecuencia hay que tenerla presente al leer la suite: **los tests
+ * cubren multi-palabra e infix, pero lo de los acentos solo se ve contra
+ * MariaDB**.
  *
  * # Por qué `LIKE` y no full-text
  *
- * `tsvector` indexa palabras enteras: "peranza" no encontraría "Esperanza",
- * que es justo el caso pedido. Sobre estas tablas —miles de filas, no
- * millones— el `LIKE` con comodín a ambos lados rinde de sobra. Si algún día
- * deja de rendir, el reemplazo es `pg_trgm` con índice GIN, que conserva el
- * infix; el cambio queda contenido en {@see condicionDeTermino()}.
+ * Un índice `FULLTEXT` indexa palabras enteras: "peranza" no encontraría
+ * "Esperanza", que es justo el caso pedido. Sobre estas tablas —miles de
+ * filas, no millones— el `LIKE` con comodín a ambos lados rinde de sobra. Si
+ * algún día deja de rendir, el cambio queda contenido en
+ * {@see condicionDeTermino()}.
  *
  * @template TModelo of Model
  */
@@ -174,8 +173,8 @@ abstract class BusquedaEloquent implements ProveedorBusqueda
         $columnaCitada = $this->citar($columna);
         $patron = '%'.$this->escaparComodines($termino).'%';
 
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            return ["unaccent({$columnaCitada}) ILIKE unaccent(?)", [$patron]];
+        if (DB::connection()->getDriverName() === 'mariadb') {
+            return ["{$columnaCitada} LIKE ?", [$patron]];
         }
 
         // SQLite (la suite): `LIKE` ya es insensible a mayúsculas en ASCII;

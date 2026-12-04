@@ -12,8 +12,7 @@ use Tests\TestCase;
 /*
  * El retiro de las zonas (ADR 0045, punto 1) contra el esquema real en SQLite en memoria: el catálogo
  * y el precio de referencia ya no existen, los avisos no guardan zonas y la vista de métricas agrupa por
- * departamento. Las columnas con llave foránea (`zona_id`, `zona_base_id`) se verifican en PostgreSQL
- * (subida, bajada y subida; ver el PR): SQLite no las quita sin reconstruir la tabla.
+ * departamento. Las columnas con llave foránea (`zona_id`, `zona_base_id`) no existen en el esquema consolidado.
  */
 
 uses(TestCase::class);
@@ -22,29 +21,26 @@ function zonasRetiradas(): void
 {
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'agrega_negociacion_a_sol_solicitudes_servicio',
+        'create_flo_drones_table',
+        'create_prv_proveedores_table',
         'create_sol_departamentos_table',
         'create_sol_provincias_table',
-        'agrega_ubicacion_a_sol_terrenos',
-        'agrega_ubicacion_a_sol_solicitudes_servicio',
-        'create_neg_tablas_de_negociacion',
-        'create_sol_precios_referencia_table',
+        'create_neg_ofertas_table',
+        'create_neg_cancelaciones_table',
+        'create_neg_mensajes_table',
+        'create_neg_preferencias_table',
+        'create_flo_dron_fotos_table',
         'create_sol_solicitud_historial_table',
-        'create_prv_proveedores_table',
-        'create_prv_pilotos_table',
+        'create_prv_operadores_table',
         'create_prv_documentos_table',
-        'create_flo_drones_table',
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
-        'create_dsp_disputas_table',
-        'create_dsp_resoluciones_table',
+        'create_rcl_reclamos_table',
+        'create_rcl_resoluciones_table',
         'crea_vistas_de_metricas',
-        'retira_zonas',
-        'renombra_el_modulo_de_reclamos',
     ]);
 }
 

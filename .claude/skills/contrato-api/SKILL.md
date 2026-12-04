@@ -29,7 +29,7 @@ Ejecuta `php artisan l5-swagger:generate` y copia `storage/api-docs/api-docs.yam
 
 ## Ejemplos reales y pruebas de contrato
 
-- `docs/api/ejemplos/*.json` son intercambios reales (request y response) capturados contra la API con `bin/generar-ejemplos`, que levanta un PostgreSQL desechable, siembra el catálogo y los datos de demostración y recorre los flujos del cliente, el proveedor y el operador. Las apps los usan como fixtures de sus propias pruebas de contrato. Nunca se editan a mano; el formato está en `docs/api/ejemplos/README.md`.
+- `docs/api/ejemplos/*.json` son intercambios reales (request y response) capturados contra la API con `bin/generar-ejemplos`, que levanta una MariaDB desechable, siembra el catálogo y los datos de demostración y recorre los flujos del cliente, el proveedor y el operador. Las apps los usan como fixtures de sus propias pruebas de contrato. Nunca se editan a mano; el formato está en `docs/api/ejemplos/README.md`.
 - `tests/Unit/Contrato/EjemplosDeApiTest.php` valida cada ejemplo contra el esquema de `docs/api/openapi.yaml` (estado documentado, campos sin documentar, nullables, enums, decimales como string, ninguna credencial viva).
 - `tests/Feature/Contrato/RutasDelContratoTest.php` compara las rutas registradas con el contrato (sin endpoint sin documentar ni documentado de más, y la seguridad declarada coincide con la exigida).
 - Un campo `nullable` que apunta a un esquema (`$ref`) se declara con `allOf: [new OA\Schema(ref: ...)]` junto a `nullable: true`: swagger-php descarta `nullable` cuando va al lado de un `ref`.

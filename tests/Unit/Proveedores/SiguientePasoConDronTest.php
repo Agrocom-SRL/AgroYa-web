@@ -23,8 +23,18 @@ const SD_OPERADOR = 702;
 function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
 {
     Esquema::migrar([
-        'create_plt_bitacoras_table', 'create_sec_user_table', 'create_prv_proveedores_table', 'create_prv_pilotos_table', 'create_prv_documentos_table',
-        'create_flo_drones_table', 'create_flo_equipos_table', 'create_neg_tablas_de_negociacion',
+        'create_plt_bitacoras_table',
+        'create_sec_user_table',
+        'create_prv_proveedores_table',
+        'create_prv_operadores_table',
+        'create_prv_documentos_table',
+        'create_flo_drones_table',
+        'create_flo_equipos_table',
+        'create_neg_ofertas_table',
+        'create_neg_cancelaciones_table',
+        'create_neg_mensajes_table',
+        'create_neg_preferencias_table',
+        'create_flo_dron_fotos_table',
     ]);
 
     foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {

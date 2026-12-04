@@ -1,11 +1,11 @@
 ---
 name: modelo-datos
-description: Convenciones de esquema PostgreSQL de agrocom-api — nombres y prefijos de tabla, columnas obligatorias de auditoría y soft delete, DECIMAL para dinero y hectáreas, índices parciales, y qué hacer con la diferencia Postgres/SQLite. Usar antes de escribir o modificar cualquier migración.
+description: Convenciones de esquema MariaDB de agrocom-api — nombres y prefijos de tabla, columnas obligatorias de auditoría y soft delete, DECIMAL para dinero y hectáreas, únicos condicionales con columna generada, y qué hacer con la diferencia MariaDB/SQLite. Usar antes de escribir o modificar cualquier migración.
 ---
 
 # Modelo de datos — agrocom-api
 
-PostgreSQL 16 (ADR 0001). Las migraciones son la única forma de cambiar el
+MariaDB 10.11 (ADR 0055). Las migraciones son la única forma de cambiar el
 esquema: no hay DDL suelto, y el guardarraíl de Bash bloquea `DROP`/`TRUNCATE`
 fuera de una migración.
 
@@ -40,7 +40,7 @@ resolverá en un solo pase para todas las tablas, no módulo por módulo.
 - **`uuid_cliente`** en todo registro que nace en la app de campo, con
   `UNIQUE (uuid_cliente)` — es lo que hace la sincronización idempotente
   (invariante 1). Todavía no hay tablas de sync, pero la convención ya está fijada.
-- **Geometría en `jsonb` como GeoJSON**, no PostGIS en v1: se guarda y se dibuja,
+- **Geometría en `json` como GeoJSON**, sin consultas espaciales en v1: se guarda y se dibuja,
   no se consulta espacialmente.
 
 ## Unicidad con soft delete: índice parcial
@@ -62,64 +62,77 @@ SQL);
 Laravel se aplica solo en Eloquent y el schema builder, no dentro de un
 `DB::statement` (ADR 0011).
 
-## Postgres sí, SQLite no
+## MariaDB en producción, SQLite en las pruebas
 
-SQLite no soporta `ALTER TABLE ... ADD CONSTRAINT`, y las migraciones **no corren
-en SQLite**: `tests/Unit` es Pest puro, sin base de datos (ver [verificacion]), y
-una migración que funciona en Postgres puede fallar ahí (un `drop column` con
-índice en `cpn_campanias`, por ejemplo). Los CHECK siguen yendo dentro de una
-guarda, como en las migraciones ya escritas:
+Las pruebas de Pest levantan el esquema real en SQLite en memoria con
+`tests/Soporte/Esquema::migrar([...])`, a partir de los archivos de migración. Por
+eso una migración tiene que correr en los dos motores:
+
+- **Fechas** con `datetimes()` y `softDeletesDatetime()` (no `timestamps()`).
+- **Único condicional** (MariaDB no tiene índices parciales): columna
+  generada virtual e invisible con `CASE WHEN <condición> THEN <columna> END` y un
+  `UNIQUE` sobre ella. `NULL` no choca, así que solo compiten las filas que
+  cumplen la condición. `CASE` funciona en los dos motores; `IF()` no.
 
 ```php
-if (DB::getDriverName() === 'pgsql') {
-    DB::statement(<<<SQL
-        ALTER TABLE {$prefijo}com_lotes
-        ADD CONSTRAINT {$prefijo}com_lotes_hectareas_chk
-        CHECK (hectareas > 0)
-    SQL);
+$table->unsignedBigInteger('solicitud_id_vigente')->nullable()
+    ->virtualAs('CASE WHEN `estado` = \'vigente\' AND `deleted_at` IS NULL THEN `solicitud_id` END')
+    ->invisible();
+$table->unique(['solicitud_id_vigente', 'proveedor_id_vigente'], 'neg_ofertas_vigente_unica');
+```
+
+  Virtual, no `storedAs`: MariaDB rechaza una columna almacenada que depende de una
+  clave foránea con `ON DELETE SET NULL`.
+- **CHECK** dentro de una guarda, porque SQLite no admite `ADD CONSTRAINT`:
+
+```php
+if (DB::getDriverName() === 'mariadb') {
+    DB::statement("ALTER TABLE `{$p}neg_ofertas` ADD CONSTRAINT `{$p}neg_ofertas_estado_chk` CHECK (estado IN ('vigente', 'aceptada'))");
 }
 ```
 
-Consecuencia: **ningún test automático cubre un CHECK así**. Si la regla es
-importante, además del CHECK va validada en el caso de uso o en una regla de
-dominio pura (esta última sí se cubre en `tests/Unit`), y se comprueba contra
-Postgres como se explica a continuación.
+  La collation (`utf8mb4_general_ci`) no distingue mayúsculas: un `REGEXP` que deba
+  distinguirlas empieza con `(?-i)`.
+- **Triggers** solo en MariaDB, nombrando cada columna (MariaDB no recorre `NEW`
+  como registro). Agregar una columna a una tabla con trigger de bitácora obliga a
+  recrear su trigger.
 
-## Cada migración se verifica contra Postgres, sin dejar rastro
+Ningún test de Pest cubre un CHECK ni un trigger. Si la regla importa, además va
+validada en el caso de uso o en una regla de dominio pura, y se agrega un caso a
+`bin/probar-esquema-mariadb`, que el job de CI `esquema-mariadb` corre contra la
+MariaDB real.
 
-Ya no hay tests de esquema: `tests/Feature/` no existe (Pest solo extiende
-`TestCase` para esa carpeta) y `tests/Unit` no toca ninguna base. La forma de ver
-una migración o su comportamiento andando contra Postgres es un **script temporal
-en `storage/app/`** (git-ignorado), ejecutado dentro del contenedor:
+## Cada migración se verifica contra MariaDB
+
+MariaDB **no envuelve el DDL en transacciones**: un `ALTER` se confirma solo, así
+que una migración no se puede probar dentro de un `rollBack()`. Se prueba en una
+base desechable, nunca en la del compose (que tiene el seed demo):
 
 ```
-docker exec agrocom-api-app-1 php storage/app/<script>.php
+bin/generar-ejemplos            # levanta y destruye su propia MariaDB
 ```
 
-El script envuelve todo en `DB::beginTransaction()` y en un
-`try { ... } finally { DB::rollBack(); }`. Postgres revierte también el DDL, así
-que incluso una migración nueva se puede aplicar adentro (`Artisan::call('migrate')`)
-y validar —columnas, índices parciales, CHECK, el caso de uso— sin que quede nada.
-Al final se comprueba que la base quedó intacta y se borra el script.
+o un contenedor propio de `docker/mariadb` en otro puerto, con `DB_PORT` apuntado a
+él, donde se corre `migrate`, `db:seed`, `php bin/probar-esquema-mariadb` y
+`migrate:rollback`. Como el DDL no se revierte solo, cada migración hace una sola
+cosa y su `down()` se prueba de verdad.
 
-## Migraciones consolidadas (ADR 0024, 22/9/2026)
+## Migraciones consolidadas (ADR 0024 y 0055)
 
 `database/migrations` tiene **una migración `create_<tabla>_table` por tabla con su
-estado final** (76 tablas = 76 archivos `2026_09_23_0000NN`, en orden de claves
-foráneas), más `create_extension_unaccent`, `agrega_claves_foraneas_de_autoria`
-(todas las FK `created_by`/`updated_by` → `sec_user`, al final por el ciclo con
-`per_personas`) y `retira_migraciones_legadas`. Contar tablas = contar `create`.
+estado final** (78 tablas = 78 archivos `2026_01_01_0000NN`, en orden de claves
+foráneas), más `agrega_claves_foraneas_de_autoria` (todas las FK
+`created_by`/`updated_by` → `sec_user`, al final por el ciclo con `per_personas`),
+`crea_vistas_de_metricas` y `crea_triggers_de_integridad`. Contar tablas = contar
+`create`.
 
 - Tabla nueva → `create_<tabla>_table` nuevo, con las columnas obligatorias de arriba.
 - Cambio a una tabla existente → migración `add_*`/`drop_*` normal. **No se edita el
   `create`** de una tabla que ya vive en alguna base.
-- Cada `create` empieza con `if (Schema::hasTable(...)) return;`: así una base ya
-  migrada registra la tanda sin tocar nada. Mantener esa guarda al escribir uno a mano.
-- Cuando las alteraciones vuelvan a superar a los `create`, se reconsolida con
-  `docker exec agrocom-api-app-1 php bin/consolidar-migraciones <carpeta>` (lee el
-  esquema real de Postgres) y se verifica migrando una base vacía
-  (`docker exec -e DB_DATABASE=agrocom_verifN ... migrate --force`) y comparando el
-  volcado normalizado con la base legada: la diferencia tiene que ser cero.
+- Cuando las alteraciones vuelvan a superar a los `create`, se reconsolida con un
+  generador que lea `information_schema` de MariaDB y se
+  verifica migrando una base vacía y comparando el esquema con la anterior: la
+  diferencia tiene que ser cero.
 
 ## Lecturas complejas
 
@@ -129,5 +142,5 @@ No se arman con SQL crudo disperso: van por vistas `vw_*` (ADR 0012).
 
 `migrate:fresh`, `migrate:refresh`, `migrate:reset` y `db:wipe` están bloqueados
 por el guardarraíl: vacían la base del compose, que tiene el seed demo del panel.
-Para probar una migración sin dejar rastro, se aplica dentro de una transacción
-que se revierte (ver «Cada migración se verifica contra Postgres», arriba).
+Para probar una migración se usa una base desechable (ver «Cada migración se
+verifica contra MariaDB», arriba).

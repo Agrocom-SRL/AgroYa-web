@@ -11,7 +11,7 @@ namespace Tests\Soporte;
 final class Autorregistro
 {
     /** Migraciones de la constancia: `sec_aceptaciones` y `sec_user.mayoria_declarada_en`. */
-    public const MIGRACIONES = ['crea_sec_aceptaciones', 'agrega_mayoria_declarada_a_sec_user'];
+    public const MIGRACIONES = ['create_sec_aceptaciones_table', 'create_sec_user_table'];
 
     /** @return array{email: string, mayor_de_edad: bool, acepta_terminos_version: string, acepta_privacidad_version: string} */
     public static function campos(string $email): array

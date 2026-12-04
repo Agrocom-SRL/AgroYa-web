@@ -205,21 +205,16 @@ test('cada rol al que una regla puede dirigirse existe en el catálogo de roles 
 });
 
 test('cada recurso de un aviso tiene su valor permitido por el CHECK de la migración', function () use ($raizProyecto) {
-    // El `create` consolidado, las migraciones que ampliaron los catálogos cerrados y la que renombró los valores del reclamo.
-    $migracion = '';
-    $archivos = [...(glob($raizProyecto.'/database/migrations/*ntf_notificaciones*.php') ?: []), ...(glob($raizProyecto.'/database/migrations/*renombra_el_modulo_de_reclamos.php') ?: [])];
-    foreach ($archivos as $archivo) {
-        $migracion .= (string) file_get_contents($archivo);
-    }
+    $archivos = glob($raizProyecto.'/database/migrations/*_create_ntf_notificaciones_table.php') ?: [];
+    expect($archivos)->toHaveCount(1);
+    $migracion = (string) file_get_contents($archivos[0]);
 
     foreach (TipoNotificacion::cases() as $tipo) {
         expect($migracion)->toContain("'{$tipo->value}'");
     }
 
     foreach (RecursoNotificable::cases() as $recurso) {
-        // `operador` se llamaba `piloto` en las migraciones que crearon el CHECK; la migración de renombre lo actualiza.
-        $valor = $recurso->value === 'operador' ? 'piloto' : $recurso->value;
-        expect($migracion)->toContain("'{$valor}'");
+        expect($migracion)->toContain("'{$recurso->value}'");
     }
 });
 

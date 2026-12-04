@@ -64,16 +64,37 @@ jobs:
           fi
           cp "$HOME/agrocom-api.env" .env
 
-      - name: Levantar contenedores (app + db)
+      # La base es la MariaDB del contenedor Proxmox dedicado (ADR 0055): no está
+      # en el compose. Sin DB_HOST/DB_PORT la app apuntaría a ningún lado.
+      - name: Revisar las variables de la base
         run: |
-          docker compose -f docker-compose.prod.yml up -d --build
+          for v in DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD; do
+            if ! grep -Eq "^${v}=.+" .env; then
+              echo "Falta $v en \$HOME/agrocom-api.env (la base es la MariaDB compartida; ver docs/seguridad/produccion-variables.ejemplo)"
+              exit 1
+            fi
+          done
+          grep -Eq '^DB_CONNECTION=mariadb$' .env || { echo "DB_CONNECTION debe ser mariadb"; exit 1; }
 
-      # Respaldo previo a migrar. Vive en $HOME del runner, fuera del checkout
-      # (actions/checkout limpia el workspace en cada corrida). Si el volcado
-      # falla, el job se detiene ANTES de tocar el esquema. Se conservan los
-      # últimos 14 respaldos. Las credenciales se leen dentro del contenedor
-      # de la base: no se exportan ni se imprimen en el log.
-      - name: Respaldar la base de datos (pg_dump)
+      - name: Construir imágenes
+        run: |
+          docker compose -f docker-compose.prod.yml --profile herramientas build app cliente respaldo
+
+      # Antes de tocar nada: la app llega a la base por la red privada, con su
+      # usuario, y la versión es la esperada. Si falla, la app sigue como estaba.
+      - name: Comprobar la conexión con la base
+        run: |
+          set -euo pipefail
+          docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente \
+            -N -e "SELECT CONCAT('Conectado a MariaDB ', VERSION(), ' como ', CURRENT_USER())"
+
+      # Respaldo previo a migrar, por la red con `mariadb-dump` (servicio
+      # `respaldo`). Vive en $HOME del runner, fuera del checkout (actions/checkout
+      # limpia el workspace en cada corrida). Si el volcado falla o sale vacío o
+      # cortado, el job se detiene ANTES de tocar el esquema. Se conservan los
+      # últimos 14. La clave entra al contenedor por MYSQL_PWD desde el .env: no
+      # aparece en la línea de comandos ni en el log.
+      - name: Respaldar la base de datos (mariadb-dump)
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -81,34 +102,46 @@ jobs:
           DIR="$HOME/agrocom-backups"
           mkdir -p "$DIR"
           chmod 700 "$DIR"
-          ARCHIVO="$DIR/pre-${TAG}-$(date -u +%Y%m%dT%H%M%SZ).dump"
-          docker compose -f docker-compose.prod.yml exec -T db \
-            sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --no-owner' > "$ARCHIVO"
-          chmod 600 "$ARCHIVO"
-          # Verificación: el respaldo no está vacío y su tabla de contenido se lee.
+          ARCHIVO="$DIR/pre-${TAG}-$(date -u +%Y%m%dT%H%M%SZ).sql"
+          umask 077
+          docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T respaldo > "$ARCHIVO"
+          # Verificación: no está vacío y mariadb-dump llegó al final.
           test -s "$ARCHIVO"
-          docker compose -f docker-compose.prod.yml exec -T db pg_restore --list < "$ARCHIVO" > /dev/null
+          tail -n 1 "$ARCHIVO" | grep -q '^-- Dump completed'
           echo "Respaldo verificado: $ARCHIVO ($(du -h "$ARCHIVO" | cut -f1))"
-          ls -1t "$DIR"/pre-*.dump | tail -n +15 | xargs -r rm --
+          ls -1t "$DIR"/pre-*.sql | tail -n +15 | xargs -r rm --
           echo "BACKUP_FILE=$ARCHIVO" >> "$GITHUB_ENV"
 
       # ROLLBACK (manual, ver docs/seguridad/despliegue.md):
       #   1. Volver al tag anterior: re-ejecutar este workflow sobre el tag previo
       #      (o `git checkout <tag-anterior> && docker compose -f
-      #      docker-compose.prod.yml up -d --build`).
+      #      docker-compose.prod.yml up -d --build app`).
       #   2. Si la migración alteró datos o esquema de forma incompatible,
-      #      restaurar el respaldo del paso anterior:
-      #        docker compose -f docker-compose.prod.yml exec -T db sh -c \
-      #          'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' \
-      #          < "$HOME/agrocom-backups/<archivo>.dump"
+      #      restaurar el respaldo del paso anterior con el cliente `mariadb`:
+      #        docker compose -f docker-compose.prod.yml stop app
+      #        docker compose -f docker-compose.prod.yml --profile herramientas \
+      #          run --rm -T cliente < "$HOME/agrocom-backups/<archivo>.sql"
+      #
+      # MariaDB no envuelve el DDL en transacciones: una migración que falla a
+      # mitad deja aplicado lo anterior. Por eso la app se detiene antes de migrar
+      # y el respaldo es la vuelta atrás. Nunca `down -v`.
+      - name: Detener la app antes de migrar
+        run: |
+          docker compose -f docker-compose.prod.yml stop app
+
       - name: Ejecutar migraciones
         run: |
-          docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force
+          set -euo pipefail
+          docker compose -f docker-compose.prod.yml run --rm --no-deps -T app php artisan migrate --force
           # Verificación: no queda ninguna migración pendiente.
-          if docker compose -f docker-compose.prod.yml exec -T app php artisan migrate:status --pending 2>&1 | grep -q "Pending"; then
+          if docker compose -f docker-compose.prod.yml run --rm --no-deps -T app php artisan migrate:status --pending 2>&1 | grep -q "Pending"; then
             echo "Quedaron migraciones pendientes tras migrate --force"
             exit 1
           fi
+
+      - name: Levantar la app
+        run: |
+          docker compose -f docker-compose.prod.yml up -d app
 
       - name: Esperar readiness del servicio
         run: |
@@ -132,5 +165,3 @@ jobs:
         run: |
           echo "=== Logs del servicio app ==="
           docker compose -f docker-compose.prod.yml logs app || true
-          echo "=== Logs del servicio db ==="
-          docker compose -f docker-compose.prod.yml logs db || true

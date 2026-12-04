@@ -38,7 +38,7 @@ final class CrearDron
     /**
      * Traduce la violación del índice único parcial a una excepción de
      * dominio legible — nunca deja propagarse el 500 crudo del motor de base
-     * de datos. El formato del mensaje difiere por driver: Postgres nombra
+     * de datos. El formato del mensaje difiere por driver: MariaDB nombra
      * el índice (`ope_drones_identificador_unico`); SQLite (motor de los
      * tests) nombra tabla.columna (`ope_drones.identificador`) — mismo
      * criterio que `CrearCliente::relanzarComoDuplicado`.

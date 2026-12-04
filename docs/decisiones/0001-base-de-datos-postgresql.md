@@ -1,6 +1,6 @@
 # ADR 0001 — Base de datos: PostgreSQL 16
 
-**Estado:** Aceptada · **Reemplaza:** el supuesto abierto "stack a confirmar" de la especificación v1.0 legacy.
+**Estado:** Reemplazada por [ADR 0055](0055-base-de-datos-mariadb.md) (MariaDB 10.11) · **Reemplazaba:** el supuesto abierto "stack a confirmar" de la especificación v1.0 legacy.
 
 ## Contexto
 

@@ -37,7 +37,6 @@ use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteAvisadoPorCalificacion;
 use App\Dominios\Solicitudes\Contratos\Eventos\PublicacionDeClienteLimitada;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -72,11 +71,8 @@ uses(TestCase::class);
 
 /**
  * Crea, con las migraciones reales, las tablas que el motor necesita.
- *
- * SQLite no conoce `CREATE UNIQUE INDEX ... USING btree ... WHERE`: las
- * migraciones de `sec_user` y `sec_user_role` crean la tabla y recién después
- * fallan en ese índice parcial de Postgres. Se tolera SOLO ese error; cualquier
- * otro (una columna nueva sin default, por ejemplo) rompe la prueba, como debe.
+ * Cualquier error de una migración (una columna nueva sin default, por
+ * ejemplo) rompe la prueba, como debe.
  */
 function ntfEsquema(): void
 {
@@ -85,7 +81,6 @@ function ntfEsquema(): void
     $migraciones = [
         'create_plt_bitacoras_table',
         'create_sec_user_table',
-        'agrega_tipo_cuenta_a_sec_user',
         'create_sec_role_table',
         'create_sec_user_role_table',
         'create_sec_user_preferencia_table',
@@ -106,13 +101,7 @@ function ntfEsquema(): void
 
         $instancias[$archivos[0]] ??= require $archivos[0];
 
-        try {
-            $instancias[$archivos[0]]->up();
-        } catch (QueryException $excepcion) {
-            if (! str_contains($excepcion->getMessage(), 'USING btree')) {
-                throw $excepcion;
-            }
-        }
+        $instancias[$archivos[0]]->up();
     }
 }
 

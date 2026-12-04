@@ -58,28 +58,24 @@ no silenciándola.
 
 ## Los tests no tocan la base de desarrollo
 
-`tests/Unit` es Pest puro, **sin base de datos**: Pest solo extiende `TestCase`
-para `tests/Feature`, que ya no existe. Correr la suite **no** afecta al Postgres
-del compose ni al seed demo del panel. Por eso nunca hace falta `migrate:fresh`
-para "limpiar antes de probar" — y por eso ese comando está bloqueado por el
-guardarraíl (`.claude/hooks/guardarrail-bash.sh`).
+Pest corre en **SQLite en memoria** (`tests/bootstrap.php` lo fija antes de que
+arranque Laravel): cada prueba que necesita tablas las levanta desde los archivos
+de migración con `tests/Soporte/Esquema::migrar([...])`. Correr la suite **no**
+afecta a la MariaDB del compose ni al seed demo del panel. Por eso nunca hace falta
+`migrate:fresh` para "limpiar antes de probar" — y por eso ese comando está
+bloqueado por el guardarraíl (`.claude/hooks/guardarrail-bash.sh`).
 
-Consecuencia a tener presente: como ningún test toca una base, la cascada **no
-prueba migraciones ni SQL de Postgres**, y las migraciones tampoco corren en
-SQLite (un `drop column` con índice en `cpn_campanias`, por ejemplo, falla ahí).
-Los `ALTER TABLE ... ADD CONSTRAINT` siguen yendo dentro de la guarda
-`DB::getDriverName() === 'pgsql'`. Para ver el comportamiento contra Postgres
-sin dejar rastro: un script temporal en `storage/app/` (git-ignorado), ejecutado
-dentro del contenedor (`docker exec agrocom-api-app-1 php storage/app/<script>.php`),
-envuelto en `DB::beginTransaction()` y `try { ... } finally { DB::rollBack(); }`.
-Postgres revierte también el DDL, así que incluso una migración nueva se puede
-aplicar adentro (`Artisan::call('migrate')`) y validar sin que quede nada; al
-final se comprueba que la base quedó intacta y se borra el script (detalle en el
-skill [modelo-datos]).
+Consecuencia a tener presente: Pest no prueba los `CHECK`, los triggers ni los
+únicos condicionales tal como los aplica MariaDB. Eso lo prueba
+`bin/probar-esquema-mariadb` en el job de CI `esquema-mariadb`, que migra, siembra,
+revierte y vuelve a migrar contra una MariaDB 10.11 real (`docker/mariadb`).
+MariaDB no revierte el DDL dentro de una transacción: una migración nueva se prueba
+en una base desechable, nunca en la del compose (detalle en el skill
+[modelo-datos]).
 
 ## Los datos demo de la base del compose no se borran
 
-Todo lo que se cargue en el Postgres del compose para probar —seeders, un
+Todo lo que se cargue en la MariaDB del compose para probar —seeders, un
 usuario, un lote, una orden de ejemplo— **se deja ahí**. El usuario los revisa
 por su cuenta después, así que borrarlos "para dejar limpio" destruye
 justamente lo que quería mirar.
@@ -90,8 +86,7 @@ Concretamente: nada de `migrate:fresh`, `migrate:refresh`, `db:wipe`,
 `delete()` de limpieza al final de un script de prueba.
 
 No hace falta limpiar para probar: la suite no toca esa base, y lo que se quiera
-comprobar contra Postgres se hace dentro de una transacción que se revierte (ver
-arriba). Si un dato demo nuevo estorba, se agrega uno distinto, no se borra el
+comprobar contra MariaDB se hace en una base desechable (ver arriba). Si un dato demo nuevo estorba, se agrega uno distinto, no se borra el
 anterior.
 
 ## Lo que no se hace para que la cascada pase

@@ -1,0 +1,51 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * `sec_user_preferencia` — módulo SEC. Estado vigente de la tabla (ADR 0024).
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('sec_user_preferencia', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('sec_user')->restrictOnDelete();
+            $table->string('tema', 10)->default('claro');
+            $table->string('idioma', 5)->default('es');
+            $table->foreignId('rol_preferido_id')->nullable()->constrained('sec_role')->restrictOnDelete();
+            $table->foreignId('ultimo_rol_id')->nullable()->constrained('sec_role')->restrictOnDelete();
+            $table->string('zona_horaria', 64)->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->unsignedBigInteger('updated_by')->nullable();
+            $table->datetimes();
+            $table->softDeletesDatetime();
+
+            // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
+            // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
+            // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
+            $table->unsignedBigInteger('user_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `user_id` END')->invisible();
+            $table->unique(['user_id_activo'], 'sec_user_preferencia_user_id_unico');
+        });
+
+        // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
+        if (DB::getDriverName() !== 'mariadb') {
+            return;
+        }
+
+        $p = DB::getTablePrefix();
+        DB::statement(<<<SQL
+            ALTER TABLE `{$p}sec_user_preferencia`
+            ADD CONSTRAINT `{$p}sec_user_preferencia_tema_chk` CHECK (`tema` IN ('claro', 'oscuro'))
+        SQL);
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('sec_user_preferencia');
+    }
+};

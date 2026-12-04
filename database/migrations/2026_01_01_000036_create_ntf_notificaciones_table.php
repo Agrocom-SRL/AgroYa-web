@@ -1,0 +1,49 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * `ntf_notificaciones` — módulo NTF. Estado vigente de la tabla (ADR 0024).
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('ntf_notificaciones', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->string('tipo', 40);
+            $table->string('clave_evento', 120);
+            $table->json('parametros')->nullable();
+            $table->string('recurso_tipo', 30);
+            $table->unsignedBigInteger('recurso_id');
+            $table->dateTime('leida_en')->nullable();
+            $table->unsignedBigInteger('created_by')->nullable();
+            $table->unsignedBigInteger('updated_by')->nullable();
+            $table->datetimes();
+            $table->softDeletesDatetime();
+            $table->unique(['usuario_id', 'clave_evento'], 'ntf_notificaciones_evento_unico');
+            $table->index(['usuario_id', 'leida_en', 'created_at'], 'ntf_notificaciones_usuario_index');
+        });
+
+        // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
+        if (DB::getDriverName() !== 'mariadb') {
+            return;
+        }
+
+        $p = DB::getTablePrefix();
+        DB::statement(<<<SQL
+            ALTER TABLE `{$p}ntf_notificaciones`
+            ADD CONSTRAINT `{$p}ntf_notificaciones_recurso_tipo_chk` CHECK ((`recurso_tipo` IN ('contrato', 'orden_trabajo', 'trabajo', 'proveedor', 'operador', 'auxiliar', 'dron', 'documento', 'solicitud', 'reclamo', 'cliente'))),
+            ADD CONSTRAINT `{$p}ntf_notificaciones_tipo_chk` CHECK (`tipo` IN ('contrato_creado', 'orden_trabajo_creada', 'trabajo_cerrado', 'sujeto_aprobado', 'sujeto_rechazado', 'sujeto_suspendido', 'sujeto_rehabilitado', 'sujeto_dado_de_baja', 'sujeto_reenviado', 'documento_por_vencer', 'documento_vencido', 'proveedor_registrado', 'oferta_creada', 'oferta_vencida', 'oferta_retirada', 'solicitud_asignada', 'solicitud_reasignada', 'solicitud_sin_proveedor', 'proveedor_sancionado', 'solicitud_completada', 'calificacion_registrada', 'calificacion_reportada', 'reclamo_abierto', 'reclamo_resuelto', 'reclamo_apelado', 'cliente_con_aviso', 'publicacion_limitada', 'equipo_en_camino', 'solicitud_ejecutada', 'nueva_solicitud_abierta', 'oferta_recibida', 'solicitud_adjudicada', 'ejecucion_iniciada', 'solicitud_finalizada', 'mensaje_nuevo', 'avance_registrado', 'solicitud_expirada', 'solicitud_reabierta', 'precio_cambiado', 'precio_final_confirmado', 'solicitud_rescindida'))
+        SQL);
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('ntf_notificaciones');
+    }
+};

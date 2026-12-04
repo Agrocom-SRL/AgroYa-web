@@ -105,7 +105,7 @@ fi
 coincide '\bartisan\b[^;&|]*\b(migrate:fresh|migrate:refresh|migrate:reset|db:wipe)\b' &&
     decidir deny 'Ese comando vacía la base del compose, que tiene el seed demo del panel (usuario camila.rojas y catálogo sec_*). Para probar migraciones: los tests corren contra SQLite en memoria.'
 coincide '\bdocker([[:space:]]+|-)compose\b[^;&|]*\bdown\b[^;&|]*(-v|--volumes)' &&
-    decidir deny 'docker compose down -v elimina el volumen agrocom-db-data: se pierde la base de desarrollo entera.'
+    decidir deny 'docker compose down -v elimina el volumen agrocom-mariadb-data: se pierde la base de desarrollo entera.'
 coincide '\bdocker[[:space:]]+volume[[:space:]]+rm\b' &&
     decidir deny 'Borrado de volumen Docker: se pierde la base de desarrollo.'
 coincide '\b(DROP[[:space:]]+(DATABASE|TABLE|SCHEMA)|TRUNCATE[[:space:]]+TABLE)\b' &&

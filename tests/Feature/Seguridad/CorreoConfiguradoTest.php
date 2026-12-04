@@ -31,7 +31,7 @@ function permisosCorreo(?array $nuevos = null): array
 }
 
 beforeEach(function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_plt_configuraciones_table', 'create_sec_user_table', 'agrega_tipo_cuenta_a_sec_user', 'create_password_reset_tokens_table', 'create_sec_user_preferencia_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_plt_configuraciones_table', 'create_sec_user_table', 'create_password_reset_tokens_table', 'create_sec_user_preferencia_table']);
     DB::table('plt_configuraciones')->delete();
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb

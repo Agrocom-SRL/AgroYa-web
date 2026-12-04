@@ -89,7 +89,7 @@ final class AsignarRolesUsuario
         $esAlta = $usuarioId === null;
 
         // (int) explícito: normaliza el payload sin importar si el llamador
-        // sacó los IDs de un pluck() de Postgres (numeric string) o de
+        // sacó los IDs de un pluck() de MariaDB o de
         // sqlite (int nativo) — evita que las comparaciones estrictas de
         // más abajo dependan del driver de quien invoca el caso de uso.
         /** @var list<int> $roleIds */
@@ -293,7 +293,7 @@ final class AsignarRolesUsuario
      * excepción de dominio legible — nunca deja propagarse el 500 crudo del
      * motor de base de datos (regla de negocio, no solo estilo).
      *
-     * El formato del mensaje de error difiere por driver: Postgres nombra el
+     * El formato del mensaje de error difiere por driver: MariaDB nombra el
      * índice (`sec_user_username_unico`); SQLite (el motor de los tests,
      * `phpunit.xml`) nombra tabla.columna (`sec_user.username`). Se
      * comprueban ambos formatos para que la traducción funcione igual en los

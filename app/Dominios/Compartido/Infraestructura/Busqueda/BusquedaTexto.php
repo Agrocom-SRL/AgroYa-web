@@ -6,14 +6,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Mismo criterio de acentos/mayúsculas que {@see BusquedaEloquent} (buscador
- * global, 9/9/2026: `unaccent(columna) ILIKE unaccent(?)` en Postgres,
- * `LOWER(columna) LIKE ?` en SQLite — la extensión `unaccent` ya la instala
- * la migración `create_extension_unaccent`), reusado acá para el filtro `q`
- * de los listados: hasta el 15/9/2026 cada caso de uso repetía su propio
- * `where('columna', 'like', "%{$busqueda}%")`, sensible a mayúsculas y sin
- * manejo de acentos (PostgreSQL `LIKE` es case-sensitive, a diferencia de
- * MySQL).
+ * Mismo criterio de acentos/mayúsculas que {@see BusquedaEloquent}
+ * (`columna LIKE ?` en MariaDB, cuya collation `utf8mb4_general_ci` ya
+ * ignora mayúsculas y acentos; `LOWER(columna) LIKE ?` en SQLite), reusado
+ * acá para el filtro `q` de los listados, para que cada caso de uso no repita
+ * su propio `where('columna', 'like', ...)` con otro criterio.
  *
  * No reemplaza a `BusquedaEloquent`: esa clase arma bloques del buscador
  * global (multi-término, multi-proveedor, resultado tipado). Esto es solo
@@ -44,8 +41,8 @@ final class BusquedaTexto
     {
         $columnaCitada = DB::connection()->getQueryGrammar()->wrap($columna);
 
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            return ["unaccent({$columnaCitada}) ILIKE unaccent(?)", [$patron]];
+        if (DB::connection()->getDriverName() === 'mariadb') {
+            return ["{$columnaCitada} LIKE ?", [$patron]];
         }
 
         return ["LOWER({$columnaCitada}) LIKE ?", [$patron]];

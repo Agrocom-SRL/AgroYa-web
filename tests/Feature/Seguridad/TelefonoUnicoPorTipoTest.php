@@ -28,31 +28,23 @@ beforeEach(function () {
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
-        'crea_sec_eliminaciones',
-        'create_sec_user_table', ...Autorregistro::MIGRACIONES,
-        'agrega_foto_perfil_a_sec_user',
-        'agrega_tipo_cuenta_a_sec_user',
-        'crea_sec_personas_y_telefono_de_cuenta',
+        'create_sec_eliminaciones_table',
+        'create_sec_user_table',
+        'create_sec_personas_table',
         'create_sec_role_table',
         'create_sec_permission_table',
         'create_sec_role_permission_table',
         'create_sec_user_role_table',
         'create_sec_token_dispositivo_table',
-        'create_sol_zonas_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'agrega_reputacion_a_sol_clientes',
-        'lleva_sol_clientes_al_ciclo_de_aprobacion',
-        'agrega_motivo_estado_a_sol_clientes',
-        'crea_sol_cliente_contactos',
+        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
-        'create_prv_pilotos_table',
-        'hace_opcional_la_licencia_del_piloto',
-        'agrega_negociacion_a_sol_solicitudes_servicio',
-        'agrega_ubicacion_a_sol_terrenos',
-        'agrega_ubicacion_a_sol_solicitudes_servicio',
-        'retira_zonas',
+        'create_prv_operadores_table',
+        'create_flo_drones_table',
+        ...Autorregistro::MIGRACIONES,
     ]);
 
     foreach (['sec_token_dispositivo', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_user_role', 'sec_user', 'sec_personas', 'sec_role'] as $tabla) {
@@ -256,55 +248,4 @@ it('el login por teléfono comparte el límite con el mismo usuario en otro form
     }
 
     $this->postJson('/api/auth/token', ['username' => '+59170012345', 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => 'cliente'])->assertStatus(429);
-});
-
-// --- La migración ---------------------------------------------------------------------------------
-
-it('la migración copia los teléfonos de las fichas a la cuenta, normalizados, y conserva el vínculo con el personal anterior', function () {
-    $migracion = require database_path('migrations/2026_12_12_100000_crea_sec_personas_y_telefono_de_cuenta.php');
-    $migracion->down();
-
-    $ahora = now();
-    $cuenta = fn (string $username, string $tipo, ?int $persona = null) => DB::table('sec_user')->insertGetId([
-        'name' => $username, 'username' => $username, 'password' => 'x', 'type' => 'interno', 'tipo_cuenta' => $tipo,
-        'persona_id' => $persona, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora,
-    ]);
-
-    $clienteUno = $cuenta('c.uno', 'cliente');
-    $clienteDos = $cuenta('c.dos', 'cliente');
-    $proveedor = $cuenta('p.uno', 'proveedor');
-    $panel = $cuenta('admin', 'panel', 77);
-
-    foreach ([[$clienteUno, '700 123-45'], [$clienteDos, '+591 70012345'], [$proveedor, '70012345']] as [$usuario, $telefono]) {
-        if ($usuario === $proveedor) {
-            continue;
-        }
-
-        DB::table('sol_clientes')->insert([
-            'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => 'x'.$usuario, 'telefono' => $telefono,
-            'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
-        ]);
-    }
-
-    DB::table('prv_proveedores')->insert([
-        'usuario_titular_id' => $proveedor, 'tipo' => 'independiente', 'razon_social' => 'P', 'telefono' => '70012345',
-        'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
-    ]);
-
-    $migracion->up();
-
-    $telefono = fn (int $id) => DB::table('sec_user')->where('id', $id)->value('telefono');
-
-    // Dos clientes con el mismo teléfono: gana el primero; el otro queda sin él en vez de romper el índice.
-    expect($telefono($clienteUno))->toBe('+59170012345')
-        ->and($telefono($clienteDos))->toBeNull()
-        // El proveedor comparte el teléfono con un cliente: otro tipo, entra.
-        ->and($telefono($proveedor))->toBe('+59170012345')
-        // El vínculo viejo del personal pasa a `persona_legada_id` y `persona_id` queda libre para `sec_personas`.
-        ->and(DB::table('sec_user')->where('id', $panel)->value('persona_id'))->toBeNull()
-        ->and((int) DB::table('sec_user')->where('id', $panel)->value('persona_legada_id'))->toBe(77);
-
-    $migracion->down();
-
-    expect((int) DB::table('sec_user')->where('id', $panel)->value('persona_id'))->toBe(77);
 });
