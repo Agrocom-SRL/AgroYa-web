@@ -1,5 +1,6 @@
 /*
- * Sitio público de AgroYa (`/`, `/soporte`, `/eliminar-cuenta`).
+ * Sitio público de AgroYa (`/`, `/soporte`, `/eliminar-cuenta`, `/terminos`,
+ * `/privacidad`): una sola plantilla (`templates/sitio-layout`) y una sola hoja.
  *
  * Hoja propia y liviana: NO carga Bootstrap, AdminLTE ni los íconos del panel,
  * porque el público entra desde el campo con señal débil. Solo trae Manrope y
@@ -9,6 +10,10 @@
  * (`bg`, `surface`), 30 % verde de marca (portada, banda de confianza, pie) y
  * 10 % ámbar para la acción principal y las cifras que importan. Todo color
  * sale de un token (`brand.css`, `escena.css`), nunca un hex en esta hoja.
+ *
+ * Tema claro/oscuro: el mismo `data-bs-theme` del panel. Las variables `--s-*`
+ * de superficie y texto toman el tema; la cabecera, la portada y el pie son
+ * oscuros en los dos.
  */
 @import '@fontsource/manrope/latin-400.css';
 @import '@fontsource/manrope/latin-600.css';
@@ -29,6 +34,10 @@
     --s-primary: var(--ag-brand-light-primary);
     --s-primary-deep: var(--ag-brand-light-on-primary-container);
     --s-primary-soft: var(--ag-brand-light-primary-container);
+    --s-on-primary: var(--ag-brand-light-on-primary);
+    --s-peligro: var(--ag-brand-light-error);
+    --s-peligro-soft: var(--ag-brand-light-error-container);
+    --s-peligro-texto: var(--ag-brand-light-on-error-container);
     --s-amber: var(--ag-brand-light-amber);
     --s-on-amber: var(--ag-brand-light-on-amber);
     --s-amber-text: var(--ag-brand-light-on-amber-container);
@@ -47,6 +56,31 @@
     --s-radius: 1.25rem;
     --s-radius-sm: 0.75rem;
     --s-header: 4rem;
+    /* La placa del logo de Agrocom es clara en los dos temas: el logo tiene verdes oscuros. */
+    --s-placa-logo: var(--ag-brand-light-surface);
+
+    color-scheme: light;
+}
+
+[data-bs-theme='dark'] {
+    --s-bg: var(--ag-brand-dark-bg);
+    --s-surface: var(--ag-brand-dark-surface);
+    --s-surface2: var(--ag-brand-dark-surface2);
+    --s-border: var(--ag-brand-dark-border);
+    --s-text: var(--ag-brand-dark-text);
+    --s-text2: var(--ag-brand-dark-text2);
+    --s-primary: var(--ag-brand-dark-primary);
+    --s-primary-deep: var(--ag-brand-dark-on-primary-container);
+    --s-primary-soft: var(--ag-brand-dark-primary-container);
+    --s-on-primary: var(--ag-brand-dark-on-primary);
+    --s-amber: var(--ag-brand-dark-amber);
+    --s-on-amber: var(--ag-brand-dark-on-amber);
+    --s-amber-text: var(--ag-brand-dark-on-amber-container);
+    --s-peligro: var(--ag-brand-dark-error);
+    --s-peligro-soft: var(--ag-brand-dark-error-container);
+    --s-peligro-texto: var(--ag-brand-dark-on-error-container);
+
+    color-scheme: dark;
 }
 
 *,
@@ -228,9 +262,48 @@ p {
     font-size: 0.95rem;
 }
 
+/* Cambio de tema: el ícono es el del tema al que se pasa (mismo criterio que el panel). */
+.s-tema {
+    margin-left: auto;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--s-on-dark) 18%, transparent);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--s-on-dark);
+    cursor: pointer;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.s-tema:hover {
+    background: color-mix(in srgb, var(--s-on-dark) 10%, transparent);
+    border-color: color-mix(in srgb, var(--s-on-dark) 35%, transparent);
+}
+
+.s-tema__icono--a-claro,
+[data-bs-theme='dark'] .s-tema__icono--a-oscuro {
+    display: none;
+}
+
+[data-bs-theme='dark'] .s-tema__icono--a-claro {
+    display: block;
+}
+
+.s-cabecera__nav a[aria-current='page'] {
+    color: var(--s-on-dark);
+}
+
 @media (min-width: 900px) {
     .s-cabecera__nav {
         display: flex;
+    }
+
+    .s-tema {
+        margin-left: 0;
     }
 
     .s-cabecera__cta {
@@ -763,6 +836,8 @@ p {
 /* ---------- Pie ---------- */
 .s-pie {
     background: var(--s-dark);
+    /* En tema oscuro el fondo de la página y el del pie son casi iguales: el borde los separa. */
+    border-top: 1px solid var(--s-dark-border);
     color: var(--s-on-dark2);
     padding-block: 3.5rem 2rem;
     font-size: 0.95rem;
@@ -797,13 +872,23 @@ p {
     font-size: 0.85rem;
 }
 
-.s-pie__empresa img {
-    height: 3rem;
-    width: auto;
-    /* El logo de Agrocom tiene verdes oscuros: va sobre una placa clara para que se lea en el pie. */
-    padding: 0.35rem 0.6rem;
+.s-pie__agrocom {
+    /* Placa cuadrada y clara: el logo de Agrocom es rectangular y tiene verdes oscuros,
+       así que va centrado y contenido dentro, sin deformarse. */
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    aspect-ratio: 1;
+    padding: 0.5rem;
     border-radius: var(--s-radius-sm);
-    background: var(--s-surface);
+    background: var(--s-placa-logo);
+}
+
+.s-pie__agrocom img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .s-pie__acceso {
@@ -848,9 +933,31 @@ p {
     font-size: 0.85rem;
 }
 
-/* ---------- Páginas de texto (soporte, eliminar cuenta) ---------- */
+/* ---------- Páginas internas (soporte, eliminar cuenta, términos, privacidad) ---------- */
+/* Cabecera común: el mismo degradado suave de marca arriba en todas las páginas internas. */
+.s-pagina-cabecera {
+    padding-block: clamp(3rem, 8vw, 5rem) clamp(2rem, 5vw, 3rem);
+    background: linear-gradient(180deg, var(--s-primary-soft), var(--s-bg));
+}
+
+.s-pagina-cabecera__meta {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    font-family: var(--s-mono);
+    font-size: 0.85rem;
+    color: var(--s-text2);
+}
+
 .s-pagina {
-    padding-block: clamp(3rem, 8vw, 5rem);
+    padding-block: 1rem clamp(3rem, 8vw, 5rem);
+}
+
+/* Tras la cabecera de página, el primer bloque no suma su margen al relleno. */
+.s-pagina__cuerpo > .s-bloque:first-child,
+.s-documento > :first-child {
+    margin-top: 0;
 }
 
 .s-pagina__cuerpo {
@@ -925,7 +1032,7 @@ p {
     font-family: var(--s-mono);
     font-weight: 500;
     background: var(--s-primary);
-    color: var(--ag-brand-light-on-primary);
+    color: var(--s-on-primary);
 }
 
 .s-lista {
@@ -1038,11 +1145,6 @@ p {
 }
 
 /* ---------- Soporte ---------- */
-.s-soporte-cabecera {
-    padding-block: clamp(3rem, 8vw, 5rem) clamp(2rem, 5vw, 3rem);
-    background: linear-gradient(180deg, var(--s-primary-soft), var(--s-bg));
-}
-
 .s-atajos {
     margin-top: 2.25rem;
     display: grid;
@@ -1180,6 +1282,82 @@ p {
 
 .s-soporte__enlaces a {
     font-weight: 600;
+}
+
+/* ---------- Alerta de peligro (lo que no se deshace) ---------- */
+.s-alerta-peligro {
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--s-radius-sm);
+    border: 1px solid color-mix(in srgb, var(--s-peligro) 35%, transparent);
+    border-left-width: 4px;
+    border-left-color: var(--s-peligro);
+    background: var(--s-peligro-soft);
+    color: var(--s-text);
+}
+
+/* Doble clase: gana a `.s-bloque h2` y `.s-linea-tiempo h3`. */
+.s-alerta-peligro .s-alerta-peligro__titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.1rem;
+    color: var(--s-peligro-texto);
+    margin-bottom: 0.4rem;
+}
+
+.s-alerta-peligro__titulo svg {
+    flex: none;
+    color: var(--s-peligro);
+}
+
+
+/* ---------- Documento legal (términos y privacidad) ---------- */
+.s-documento {
+    max-width: 46rem;
+}
+
+.s-documento__indice {
+    padding: 1.5rem;
+}
+
+.s-documento__indice h2 {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--s-mono);
+    font-weight: 500;
+    color: var(--s-text2);
+    margin-bottom: 0.9rem;
+}
+
+.s-documento__indice ol {
+    margin: 0;
+    padding-left: 1.4rem;
+    display: grid;
+    gap: 0.4rem;
+}
+
+.s-documento__seccion {
+    margin-top: 2.75rem;
+    scroll-margin-top: calc(var(--s-header) + 1rem);
+}
+
+.s-documento__seccion h2 {
+    font-size: 1.4rem;
+    margin-bottom: 0.9rem;
+}
+
+.s-documento__seccion p + p,
+.s-documento__seccion p + .s-lista,
+.s-documento__seccion .s-lista + p {
+    margin-top: 0.75rem;
+}
+
+.s-documento__pie {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--s-border);
+    color: var(--s-text2);
 }
 
 /* ---------- Revelado al entrar en pantalla ---------- */

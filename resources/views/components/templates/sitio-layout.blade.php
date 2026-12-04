@@ -1,22 +1,26 @@
 {{--
-    Template: sitio-layout (sitio web público: inicio, soporte, eliminar cuenta)
-    Documento completo y liviano: su propia hoja (`resources/css/sitio.css`), sin
-    Bootstrap ni el JS del panel. Cabecera oscura con el logo horizontal en su
-    variante para fondo oscuro, contenido y pie con los enlaces legales.
+    Template: sitio-layout — la ÚNICA plantilla de las páginas públicas: inicio,
+    soporte, eliminar cuenta, términos y privacidad. Documento completo y liviano:
+    su propia hoja (`resources/css/sitio.css`), sin Bootstrap ni el JS del panel.
+    Cabecera oscura con el logo horizontal, el menú y el cambio de tema; contenido
+    y pie con los enlaces legales, iguales en todas las páginas.
+
+    Tema claro/oscuro: es el mismo del panel y del acceso. `tema-inicial` lo aplica
+    antes del primer pintado desde `localStorage['ag-theme']` y el botón
+    (`resources/js/sitio/comun.js` → `molecules/theme-toggle.js`) lo cambia y lo
+    guarda, así que elegirlo en cualquier página vale para todo el sistema.
 
     Props:
     - titulo (string): título de la pestaña, ya traducido.
     - descripcion (string): meta descripción y Open Graph, ya traducida.
     - empresa (array): datos públicos de la empresa (`DatosPublicosDeLaEmpresa::todos()`).
     - scripts (list<string>): entradas de Vite extra (p. ej. el JS del inicio).
-    - navegacion (bool): muestra los enlaces a las secciones del inicio.
 --}}
 @props([
     'titulo',
     'descripcion',
     'empresa',
     'scripts' => [],
-    'navegacion' => false,
 ])
 
 @php
@@ -26,7 +30,7 @@
     $inicio = route('sitio.inicio');
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,6 +38,7 @@
     <meta name="description" content="{{ $descripcion }}">
     <link rel="canonical" href="{{ $base.request()->getPathInfo() }}">
     <script>document.documentElement.classList.add('js')</script>
+    <x-atoms.tema-inicial />
 
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
@@ -57,7 +62,7 @@
 
     {{ $head ?? '' }}
 
-    @vite(array_merge(['resources/css/sitio.css'], $scripts))
+    @vite(array_merge(['resources/css/sitio.css', 'resources/js/sitio/comun.js'], $scripts))
 </head>
 <body>
     <a class="s-saltar" href="#contenido">{{ __('sitio.comun.saltar') }}</a>
@@ -72,14 +77,18 @@
                 >
             </a>
 
-            @if ($navegacion)
-                <nav class="s-cabecera__nav" aria-label="{{ __('sitio.comun.menu_aria_label') }}">
-                    <a href="{{ $inicio }}#como-funciona">{{ __('sitio.comun.nav.como_funciona') }}</a>
-                    <a href="{{ $inicio }}#apps">{{ __('sitio.comun.nav.operadores') }}</a>
-                    <a href="{{ $inicio }}#confianza">{{ __('sitio.comun.nav.confianza') }}</a>
-                    <a href="{{ route('sitio.soporte') }}">{{ __('sitio.comun.nav.soporte') }}</a>
-                </nav>
-            @endif
+            <nav class="s-cabecera__nav" aria-label="{{ __('sitio.comun.menu_aria_label') }}">
+                <a href="{{ $inicio }}#como-funciona">{{ __('sitio.comun.nav.como_funciona') }}</a>
+                <a href="{{ $inicio }}#apps">{{ __('sitio.comun.nav.operadores') }}</a>
+                <a href="{{ $inicio }}#confianza">{{ __('sitio.comun.nav.confianza') }}</a>
+                <a href="{{ route('sitio.soporte') }}" @if (request()->routeIs('sitio.soporte')) aria-current="page" @endif>{{ __('sitio.comun.nav.soporte') }}</a>
+            </nav>
+
+            {{-- Mismo `data-ag-theme-toggle` que el panel; íconos en SVG porque el sitio no carga la fuente de íconos del panel. --}}
+            <button type="button" class="s-tema" data-ag-theme-toggle aria-label="{{ __('ui.theme.toggle') }}">
+                <svg class="s-tema__icono s-tema__icono--a-oscuro" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1Z"/></svg>
+                <svg class="s-tema__icono s-tema__icono--a-claro" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2Zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2ZM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0Zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0ZM5.99 4.58a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41L5.99 4.58Zm12.37 12.37a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41l-1.06-1.06Zm1.06-10.96a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06ZM7.05 18.36a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06Z"/></svg>
+            </button>
         </div>
     </header>
 
@@ -101,11 +110,14 @@
                     <p class="s-pie__descripcion">{{ __('sitio.comun.pie.descripcion', ['titular' => $titular]) }}</p>
                     <p class="s-pie__empresa">
                         <span>{{ __('sitio.comun.pie.sistema_de') }}</span>
-                        <img
-                            src="{{ asset('img/marca/agrocom-logo.png') }}"
-                            srcset="{{ asset('img/marca/agrocom-logo@2x.png') }} 2x"
-                            width="71" height="48" alt="{{ __('sitio.comun.pie.agrocom_alt') }}" loading="lazy"
-                        >
+                        {{-- El logo es rectangular: va centrado en una placa cuadrada clara (`.s-pie__agrocom`). --}}
+                        <span class="s-pie__agrocom">
+                            <img
+                                src="{{ asset('img/marca/agrocom-logo.png') }}"
+                                srcset="{{ asset('img/marca/agrocom-logo@2x.png') }} 2x"
+                                width="71" height="48" alt="{{ __('sitio.comun.pie.agrocom_alt') }}" loading="lazy"
+                            >
+                        </span>
                     </p>
                 </div>
 
@@ -136,7 +148,6 @@
                 @if ($empresa['nit'] || $empresa['ciudad'])
                     <span>{{ collect([$empresa['nit'] ? __('sitio.comun.pie.nit', ['nit' => $empresa['nit']]) : null, $empresa['ciudad']])->filter()->implode(' · ') }}</span>
                 @endif
-                <span>{{ __('sitio.comun.pie.atribucion') }}</span>
             </div>
         </div>
     </footer>

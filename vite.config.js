@@ -14,6 +14,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 // Sitio público: hoja y JS propios, sin el bundle del panel.
                 'resources/css/sitio.css',
+                'resources/js/sitio/comun.js',
                 'resources/js/sitio/inicio.js',
                 // Fondo 3D del acceso al panel (misma escena; el relato lo avanza el carrusel).
                 'resources/css/escena.css',

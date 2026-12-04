@@ -28,7 +28,6 @@
     :descripcion="__('sitio.inicio.descripcion')"
     :empresa="$empresa"
     :scripts="['resources/js/sitio/inicio.js']"
-    :navegacion="true"
 >
     <x-slot:head>
         <link rel="preload" as="image" type="image/avif"

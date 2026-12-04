@@ -31,7 +31,6 @@ return [
         'vigente_desde' => 'Vigente desde el :fecha',
         'indice' => 'Contenido',
         'indice_aria_label' => 'Secciones de este documento',
-        'volver' => 'Volver al inicio',
         'otro_documento' => 'También puedes leer',
         'pie_aria_label' => 'Otros documentos legales',
 

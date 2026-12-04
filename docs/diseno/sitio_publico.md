@@ -2,6 +2,14 @@
 
 Inicio (`/`, para quien no tiene sesión en el panel), soporte (`/soporte`) y eliminación de cuenta (`/eliminar-cuenta`), más los términos y la privacidad que ya existían. Vistas en `resources/views/sitio/`, plantilla `components/templates/sitio-layout`, texto en `lang/es/sitio.php`.
 
+## Una sola plantilla
+
+Las cinco páginas públicas (inicio, soporte, eliminar cuenta, términos y privacidad) usan `components/templates/sitio-layout`: misma cabecera (logo, menú y cambio de tema), mismo pie y la misma cabecera de página con el degradado suave de marca (`.s-pagina-cabecera`) en las internas. Ninguna página pública arma su propio `<html>` ni carga el CSS del panel.
+
+- **Tema**: el mismo claro/oscuro del panel y del acceso (`data-bs-theme`, `localStorage['ag-theme']`, `atoms/tema-inicial` y `molecules/theme-toggle.js` vía `resources/js/sitio/comun.js`); cambiarlo en cualquier página vale para todo el sistema.
+- **Alertas de peligro** (`sitio/_alerta-peligro`, `.s-alerta-peligro`): título rojo sobre fondo rojo suave, solo para lo que no se deshace (en eliminar cuenta: pedirla, la eliminación final y que al volver se empieza de cero).
+- **Pie**: el logo de Agrocom va en una placa cuadrada clara en los dos temas; el enlace al panel dice solo «Administración».
+
 ## Rendimiento y accesibilidad
 
 - Hoja propia `resources/css/sitio.css` (sin Bootstrap ni íconos del panel) y JS inicial de ~1,5 KB comprimido.
