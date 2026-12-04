@@ -1,7 +1,7 @@
 # Imagen de desarrollo LOCAL (docs/decisiones/0010-entorno-local-docker-compose.md).
 # No es la imagen de producción — eso se define cuando el servidor esté definido.
 
-FROM php:8.3-cli
+FROM php:8.6-cli
 
 RUN apt-get update && apt-get install -y \
         libzip-dev \
