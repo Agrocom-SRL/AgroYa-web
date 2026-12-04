@@ -35,7 +35,9 @@ return [
             'terminos' => 'Términos y condiciones',
             'soporte' => 'Soporte y preguntas',
             'eliminar_cuenta' => 'Eliminar tu cuenta',
-            'acceso_equipo' => 'Acceso del equipo',
+            'acceso_equipo' => 'Acceso al panel de administración',
+            'sistema_de' => 'Un sistema de',
+            'agrocom_alt' => 'Agrocom SRL',
             'derechos' => '© :year :titular. Todos los derechos reservados.',
             'nit' => 'NIT :nit',
             'atribucion' => 'Ilustraciones de Storyset.',
@@ -154,7 +156,7 @@ return [
         ],
 
         'descarga' => [
-            'titulo' => 'Descarga la app de tu rol',
+            'titulo' => 'Descarga nuestra aplicación',
             'texto' => 'Disponible para Android e iOS. Necesitas ser mayor de 18 años.',
             'cliente' => 'Para quien necesita fumigar su campo.',
             'operador' => 'Para quien fumiga con su dron.',
@@ -177,45 +179,72 @@ return [
         'titulo' => 'Soporte',
         'texto' => 'Ayuda para las apps AgroYa (cliente) y AgroYa Operador, de :titular.',
         'contacto_titulo' => 'Escríbenos',
-        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud. Nunca te pediremos tu contraseña ni un código de verificación.',
+        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud.',
         'preguntas_titulo' => 'Preguntas frecuentes',
-        'preguntas' => [
+        'atajos_aria' => 'Temas de ayuda',
+        'ver_preguntas' => ':cantidad preguntas',
+        'seguridad_titulo' => 'Cuida tu cuenta',
+        'seguridad_texto' => 'Nadie de :titular te va a pedir tu contraseña ni un código de verificación, ni por teléfono ni por WhatsApp. Si alguien lo hace, no lo compartas y escríbenos.',
+        'enlaces_titulo' => 'También te puede servir',
+        'sin_canales' => 'Pronto publicaremos aquí nuestros canales de contacto.',
+        'grupos' => [
             [
-                'pregunta' => '¿Cuánto cuesta usar AgroYa?',
-                'respuesta' => 'Las apps son gratuitas y no cobran comisión. El precio del servicio lo acuerdan el cliente y el operador, y se paga directo entre ellos, fuera de la app.',
+                'id' => 'cuenta',
+                'titulo' => 'Cuenta y verificación',
+                'descripcion' => 'Ingreso, aprobación de tu cuenta y tus datos.',
+                'preguntas' => [
+                    [
+                        'pregunta' => '¿Por qué me piden una selfie y mi documento?',
+                        'respuesta' => 'Para que cada cuenta sea de una persona real. El equipo de :titular compara la selfie con el documento antes de aprobar la cuenta. Las otras personas solo ven la insignia «Verificado», nunca tus imágenes.',
+                    ],
+                    [
+                        'pregunta' => '¿Por qué no puedo publicar ni ofertar todavía?',
+                        'respuesta' => 'Tu cuenta tiene que estar aprobada. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué falta.',
+                    ],
+                    [
+                        'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
+                        'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con contraseña y verificación propias, y pueden tener el mismo teléfono.',
+                    ],
+                    [
+                        'pregunta' => '¿Olvidaste tu usuario o tu contraseña?',
+                        'respuesta' => 'En la pantalla de ingreso de la app elige «¿Olvidaste tu contraseña?». Te enviamos un código a tu correo de respaldo para recuperar el acceso.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo elimino mi cuenta?',
+                        'respuesta' => 'Desde la app, en Perfil › Privacidad y datos. Todos los detalles están en la página de eliminación de cuenta.',
+                        'enlace' => 'Ver cómo eliminar tu cuenta',
+                    ],
+                ],
             ],
             [
-                'pregunta' => '¿Cómo se calcula lo que pago?',
-                'respuesta' => 'El monto acordado es igual a las hectáreas solicitadas por el precio por hectárea que aceptaron las dos partes. La app lo muestra en el contrato y al marcar el trabajo terminado.',
+                'id' => 'precio',
+                'titulo' => 'Precio y pagos',
+                'descripcion' => 'Cuánto cuesta y cómo se calcula lo que pagas.',
+                'preguntas' => [
+                    [
+                        'pregunta' => '¿Cuánto cuesta usar AgroYa?',
+                        'respuesta' => 'Las apps son gratuitas y no cobran comisión. El precio del servicio lo acuerdan el cliente y el operador, y se paga directo entre ellos, fuera de la app.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo se calcula lo que pago?',
+                        'respuesta' => 'El monto acordado es igual a las hectáreas solicitadas por el precio por hectárea que aceptaron las dos partes. La app lo muestra en el contrato y al marcar el trabajo terminado.',
+                    ],
+                ],
             ],
             [
-                'pregunta' => '¿Por qué me piden una selfie y mi documento?',
-                'respuesta' => 'Para que cada cuenta sea de una persona real. El equipo de :titular compara la selfie con el documento antes de aprobar la cuenta. Las otras personas solo ven la insignia «Verificado», nunca tus imágenes.',
-            ],
-            [
-                'pregunta' => '¿Por qué no puedo publicar ni ofertar todavía?',
-                'respuesta' => 'Tu cuenta tiene que estar aprobada. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué falta.',
-            ],
-            [
-                'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
-                'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con contraseña y verificación propias, y pueden tener el mismo teléfono.',
-            ],
-            [
-                'pregunta' => '¿Olvidaste tu usuario o tu contraseña?',
-                'respuesta' => 'En la pantalla de ingreso de la app elige «¿Olvidaste tu contraseña?». Te enviamos un código a tu correo de respaldo para recuperar el acceso.',
-            ],
-            [
-                'pregunta' => '¿Qué pasa si una de las partes no cumple?',
-                'respuesta' => 'Cualquiera de las dos puede rescindir el contrato con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
-            ],
-            [
-                'pregunta' => '¿Funciona sin señal?',
-                'respuesta' => 'No. Publicar, ofertar, aceptar y calificar necesitan conexión. Sin señal la app te avisa y no envía nada hasta que vuelvas a tener red.',
-            ],
-            [
-                'pregunta' => '¿Cómo elimino mi cuenta?',
-                'respuesta' => 'Desde la app, en Perfil › Privacidad y datos. Todos los detalles están en la página de eliminación de cuenta.',
-                'enlace' => 'Ver cómo eliminar tu cuenta',
+                'id' => 'servicio',
+                'titulo' => 'Servicios y acuerdos',
+                'descripcion' => 'Qué pasa durante y después del trabajo.',
+                'preguntas' => [
+                    [
+                        'pregunta' => '¿Qué pasa si una de las partes no cumple?',
+                        'respuesta' => 'Cualquiera de las dos puede rescindir el contrato con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
+                    ],
+                    [
+                        'pregunta' => '¿Funciona sin señal?',
+                        'respuesta' => 'No. Publicar, ofertar, aceptar y calificar necesitan conexión. Sin señal la app te avisa y no envía nada hasta que vuelvas a tener red.',
+                    ],
+                ],
             ],
         ],
     ],

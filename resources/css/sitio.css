@@ -649,11 +649,12 @@ p {
 }
 
 .s-app__icono {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 0.9rem;
-    background: var(--s-dark);
-    padding: 0.6rem;
+    width: 5rem;
+    height: 5rem;
+    flex-shrink: 0;
+    /* El ícono ya trae su propio fondo: solo se recorta con la curva de los íconos de app. */
+    border-radius: 22%;
+    box-shadow: 0 6px 18px -8px var(--s-dark);
 }
 
 .s-app__nombre {
@@ -786,6 +787,27 @@ p {
 .s-pie__descripcion {
     margin-top: 1rem;
     max-width: 32ch;
+}
+
+.s-pie__empresa {
+    margin-top: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+}
+
+.s-pie__empresa img {
+    height: 3rem;
+    width: auto;
+    /* El logo de Agrocom tiene verdes oscuros: va sobre una placa clara para que se lea en el pie. */
+    padding: 0.35rem 0.6rem;
+    border-radius: var(--s-radius-sm);
+    background: var(--s-surface);
+}
+
+.s-pie__acceso {
+    font-weight: 600;
 }
 
 .s-pie h2 {
@@ -1013,6 +1035,151 @@ p {
 .s-pregunta__respuesta {
     padding: 0 1.25rem 1.25rem;
     color: var(--s-text2);
+}
+
+/* ---------- Soporte ---------- */
+.s-soporte-cabecera {
+    padding-block: clamp(3rem, 8vw, 5rem) clamp(2rem, 5vw, 3rem);
+    background: linear-gradient(180deg, var(--s-primary-soft), var(--s-bg));
+}
+
+.s-atajos {
+    margin-top: 2.25rem;
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 760px) {
+    .s-atajos {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.s-atajo {
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+    padding: 1.4rem 1.5rem;
+    border-radius: var(--s-radius);
+    background: var(--s-surface);
+    border: 1px solid var(--s-border);
+    color: var(--s-text);
+    text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.s-atajo:hover,
+.s-atajo:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--s-primary);
+    box-shadow: 0 12px 28px -18px var(--s-dark);
+}
+
+.s-atajo__numero {
+    font-family: var(--s-mono);
+    font-size: 0.8rem;
+    color: var(--s-primary);
+}
+
+.s-atajo__titulo {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.s-atajo__texto {
+    color: var(--s-text2);
+    font-size: 0.95rem;
+}
+
+.s-atajo__cantidad {
+    margin-top: 0.5rem;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: var(--s-primary);
+}
+
+.s-soporte {
+    display: grid;
+    gap: 2.5rem;
+    padding-block: 1rem clamp(3rem, 8vw, 5rem);
+}
+
+@media (min-width: 960px) {
+    .s-soporte {
+        grid-template-columns: minmax(0, 1fr) 22rem;
+        align-items: start;
+        gap: 3.5rem;
+    }
+
+    .s-soporte__lateral {
+        position: sticky;
+        top: calc(var(--s-header) + 1.5rem);
+    }
+}
+
+.s-soporte__titulo {
+    font-size: 1.75rem;
+}
+
+.s-soporte__grupo {
+    margin-top: 2rem;
+    scroll-margin-top: calc(var(--s-header) + 1rem);
+}
+
+.s-soporte__grupo h3 {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--s-mono);
+    font-weight: 500;
+    color: var(--s-text2);
+    margin-bottom: 0.9rem;
+}
+
+.s-soporte__lateral {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.s-soporte__lateral h2 {
+    font-size: 1.2rem;
+    margin-bottom: 0.6rem;
+}
+
+.s-soporte__contacto .s-datos {
+    margin-top: 1.25rem;
+}
+
+.s-soporte__vacio {
+    margin-top: 1rem;
+    color: var(--s-text2);
+}
+
+.s-soporte__seguridad {
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--s-radius);
+    background: var(--s-amber);
+    color: var(--s-on-amber);
+}
+
+.s-soporte__seguridad h2 {
+    color: var(--s-on-amber);
+}
+
+.s-soporte__enlaces {
+    padding-inline: 0.25rem;
+}
+
+.s-soporte__enlaces ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.6rem;
+}
+
+.s-soporte__enlaces a {
+    font-weight: 600;
 }
 
 /* ---------- Revelado al entrar en pantalla ---------- */

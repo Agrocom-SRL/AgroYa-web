@@ -80,8 +80,6 @@
                     <a href="{{ route('sitio.soporte') }}">{{ __('sitio.comun.nav.soporte') }}</a>
                 </nav>
             @endif
-
-            <a class="s-boton s-boton--primario s-cabecera__cta" href="{{ $inicio }}#descarga">{{ __('sitio.comun.nav.descargar') }}</a>
         </div>
     </header>
 
@@ -101,6 +99,14 @@
                         >
                     </a>
                     <p class="s-pie__descripcion">{{ __('sitio.comun.pie.descripcion', ['titular' => $titular]) }}</p>
+                    <p class="s-pie__empresa">
+                        <span>{{ __('sitio.comun.pie.sistema_de') }}</span>
+                        <img
+                            src="{{ asset('img/marca/agrocom-logo.png') }}"
+                            srcset="{{ asset('img/marca/agrocom-logo@2x.png') }} 2x"
+                            width="71" height="48" alt="{{ __('sitio.comun.pie.agrocom_alt') }}" loading="lazy"
+                        >
+                    </p>
                 </div>
 
                 <nav aria-label="{{ __('sitio.comun.menu_aria_label') }}">
@@ -120,7 +126,7 @@
                         <li><a href="{{ route('legal.terminos') }}">{{ __('sitio.comun.pie.terminos') }}</a></li>
                         <li><a href="{{ route('sitio.soporte') }}">{{ __('sitio.comun.pie.soporte') }}</a></li>
                         <li><a href="{{ route('sitio.eliminar-cuenta') }}">{{ __('sitio.comun.pie.eliminar_cuenta') }}</a></li>
-                        <li><a href="{{ route('login.form') }}">{{ __('sitio.comun.pie.acceso_equipo') }}</a></li>
+                        <li><a class="s-pie__acceso" href="{{ route('login.form') }}">{{ __('sitio.comun.pie.acceso_equipo') }}</a></li>
                     </ul>
                 </nav>
             </div>

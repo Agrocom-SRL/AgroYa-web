@@ -2,46 +2,22 @@
 
 namespace App\Console\Commands;
 
-use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
-use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Console\Demo\AltaDeCuentasDemo;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Eloquent\BitacoraObserver;
-use App\Dominios\Flota\Aplicacion\CrearEquipo;
-use App\Dominios\Flota\Aplicacion\GestionarFotosDeDron;
-use App\Dominios\Flota\Aplicacion\RegistrarDron;
-use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
-use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
-use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorRequest;
-use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
-use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioInterno;
-use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
-use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
-use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
-use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RegistrarClienteRequest;
 use Illuminate\Console\Command;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -88,41 +64,25 @@ final class CuentasDemoCommand extends Command
 
     protected $description = 'Crea (una vez) las cuentas demo de cliente y de operador para la revisión de las tiendas';
 
-    /** @var list<array{0: ?string, 1: string}> archivos guardados en esta corrida (disco, `null` = el de medios, y ruta), para borrarlos si falla. */
-    private array $archivos = [];
-
-    /** @var list<string> imágenes marcador generadas en el directorio temporal, que se borran al terminar. */
-    private array $temporales = [];
-
     /** @var list<list<string>> filas de la tabla final: app, usuario, teléfono, contraseña. */
     private array $claves = [];
 
-    public function handle(
-        LecturaUsuariosPorRol $roles,
-        RegistrarCliente $registrarCliente,
-        CambiarEstadoDeCliente $cambiarEstadoDeCliente,
-        RegistrarProveedor $registrarProveedor,
-        CargarDocumento $cargarDocumento,
-        RevisarDocumento $revisarDocumento,
-        ResolverAprobacion $resolverAprobacion,
-        RegistrarDron $registrarDron,
-        GestionarFotosDeDron $fotosDeDron,
-        ResolverAprobacionDron $resolverAprobacionDron,
-        CrearEquipo $crearEquipo,
-        GestionarTerrenos $terrenos,
-        CrearSolicitud $crearSolicitud,
-        PublicarSolicitud $publicarSolicitud,
-        RevocarTokensDeCuenta $revocarTokens,
-        AlmacenDeMedios $almacen,
-    ): int {
+    public function handle(AltaDeCuentasDemo $alta): int
+    {
         // La instancia del comando se reutiliza dentro de un mismo proceso (Artisan::call): nada de una corrida anterior.
-        $this->archivos = [];
-        $this->temporales = [];
         $this->claves = [];
 
-        $admin = $this->administrador($roles);
+        if ($alta->idsDeAdministradores() === []) {
+            $this->error(__('ui.consola.cuentas_demo.sin_administrador'));
+
+            return self::FAILURE;
+        }
+
+        $admin = $alta->administrador((string) $this->option('admin'));
 
         if ($admin === null) {
+            $this->error(__('ui.consola.cuentas_demo.administrador_no_encontrado', ['usuario' => trim((string) $this->option('admin'))]));
+
             return self::FAILURE;
         }
 
@@ -161,55 +121,38 @@ final class CuentasDemoCommand extends Command
 
         $this->line(__('ui.consola.cuentas_demo.autor', ['usuario' => $admin->username]));
 
-        // El administrador de la plataforma queda autenticado en el guard del panel: `RegistraAutoria`
-        // y la bitácora lo registran como autor, igual que un alta desde /panel.
-        Auth::guard('interno')->setUser($admin);
-
-        // ADR 0046, punto 20: el administrador puede aprobar lo que él mismo dio de alta. La regla vieja
-        // («quien registra no aprueba») sigue en `proveedores.separar_funciones`; se apaga solo durante el alta.
-        $separar = config('proveedores.separar_funciones');
-        config(['proveedores.separar_funciones' => false]);
-
-        $mensajes = [];
-        DB::beginTransaction();
-
         try {
-            if ($datosCliente !== null) {
-                $cliente = $registrarCliente->ejecutar($datosCliente);
-                $cambiarEstadoDeCliente->ejecutar($cliente->id, AccionAprobacion::Aprobar, $this->motivo(), $admin->id);
-                $this->anotarClave('app_cliente', $datosCliente['username'], $telefonoCliente, $datosCliente['password']);
-                $mensajes[] = __('ui.consola.cuentas_demo.cuenta_creada', ['app' => __('ui.consola.cuentas_demo.app_cliente'), 'usuario' => $datosCliente['username']]);
-                $clienteUsuarioId = (int) $cliente->usuario_id;
-            } else {
-                /** @var SecUser $cuentaCliente */
-                $clienteUsuarioId = (int) $cuentaCliente->id;
-                $mensajes[] = $this->existente($cuentaCliente, 'app_cliente', $telefonoCliente, $revocarTokens);
-            }
+            $mensajes = $alta->enNombreDe($admin, function () use ($alta, $admin, $datosCliente, $datosProveedor, $cuentaCliente, $cuentaOperador, $telefonoCliente, $telefonoOperador): array {
+                $mensajes = [];
 
-            if ($datosProveedor !== null) {
-                $proveedor = $registrarProveedor->ejecutar($datosProveedor);
-                $this->altaDelOperador($proveedor, $admin->id, $cargarDocumento, $revisarDocumento, $resolverAprobacion, $registrarDron, $fotosDeDron, $resolverAprobacionDron, $crearEquipo);
-                $this->anotarClave('app_operador', $datosProveedor['username'], $telefonoOperador, $datosProveedor['password']);
-                $mensajes[] = __('ui.consola.cuentas_demo.cuenta_creada', ['app' => __('ui.consola.cuentas_demo.app_operador'), 'usuario' => $datosProveedor['username']]);
-            } else {
-                /** @var SecUser $cuentaOperador */
-                $mensajes[] = $this->existente($cuentaOperador, 'app_operador', $telefonoOperador, $revocarTokens);
-            }
+                if ($datosCliente !== null) {
+                    $cliente = $alta->clienteAprobado($datosCliente, $admin->id, $this->motivo());
+                    $this->anotarClave('app_cliente', $datosCliente['username'], $telefonoCliente, $datosCliente['password']);
+                    $mensajes[] = __('ui.consola.cuentas_demo.cuenta_creada', ['app' => __('ui.consola.cuentas_demo.app_cliente'), 'usuario' => $datosCliente['username']]);
+                    $clienteUsuarioId = (int) $cliente->usuario_id;
+                } else {
+                    /** @var SecUser $cuentaCliente */
+                    $clienteUsuarioId = (int) $cuentaCliente->id;
+                    $mensajes[] = $this->existente($alta, $cuentaCliente, 'app_cliente', $telefonoCliente);
+                }
 
-            $mensajes[] = $this->solicitud($clienteUsuarioId, $terrenos, $crearSolicitud, $publicarSolicitud);
+                if ($datosProveedor !== null) {
+                    $alta->operadorAprobado($datosProveedor, $admin->id, $this->motivo(), 'DEMO-'.self::digitos($telefonoOperador));
+                    $this->anotarClave('app_operador', $datosProveedor['username'], $telefonoOperador, $datosProveedor['password']);
+                    $mensajes[] = __('ui.consola.cuentas_demo.cuenta_creada', ['app' => __('ui.consola.cuentas_demo.app_operador'), 'usuario' => $datosProveedor['username']]);
+                } else {
+                    /** @var SecUser $cuentaOperador */
+                    $mensajes[] = $this->existente($alta, $cuentaOperador, 'app_operador', $telefonoOperador);
+                }
 
-            DB::commit();
+                $mensajes[] = $this->solicitud($alta, $clienteUsuarioId);
+
+                return $mensajes;
+            });
         } catch (Throwable $excepcion) {
-            DB::rollBack();
-            $this->borrarArchivos($almacen);
             $this->error(__('ui.consola.cuentas_demo.fallo', ['error' => $excepcion->getMessage()]));
 
             return self::FAILURE;
-        } finally {
-            config(['proveedores.separar_funciones' => $separar]);
-            Auth::guard('interno')->forgetUser();
-            array_map(static fn (string $temporal): bool => @unlink($temporal), $this->temporales);
-            $this->temporales = [];
         }
 
         foreach ($mensajes as $mensaje) {
@@ -226,31 +169,6 @@ final class CuentasDemoCommand extends Command
         $this->warn(__('ui.consola.cuentas_demo.advertencia'));
 
         return self::SUCCESS;
-    }
-
-    /** El administrador activo del panel que figura como autor: el pedido con `--admin` o el primero. */
-    private function administrador(LecturaUsuariosPorRol $roles): ?SecUsuarioInterno
-    {
-        $ids = $roles->idsConRol('administrador');
-
-        if ($ids === []) {
-            $this->error(__('ui.consola.cuentas_demo.sin_administrador'));
-
-            return null;
-        }
-
-        $pedido = trim((string) $this->option('admin'));
-        $admin = SecUsuarioInterno::query()
-            ->whereIn('id', $ids)
-            ->when($pedido !== '', fn ($consulta) => $consulta->where('username', $pedido))
-            ->orderBy('id')
-            ->first();
-
-        if ($admin === null) {
-            $this->error(__('ui.consola.cuentas_demo.administrador_no_encontrado', ['usuario' => $pedido]));
-        }
-
-        return $admin;
     }
 
     /** @return array{0: string, 1: string}|null los dos teléfonos en E.164, o `null` si falta o no es válido alguno. */
@@ -372,7 +290,7 @@ final class CuentasDemoCommand extends Command
             'nombre' => 'Revisor Tiendas Cliente',
             'username' => self::PREFIJO_USUARIO.'cliente.'.self::digitos($telefono),
             'email' => $correo,
-            'password' => self::claveAlAzar(),
+            'password' => AltaDeCuentasDemo::claveAlAzar(),
             'telefono' => $telefono,
             'razon_social' => null,
             'documento_fiscal' => null,
@@ -396,7 +314,7 @@ final class CuentasDemoCommand extends Command
             'nombre' => 'Revisor Tiendas Operador',
             'username' => self::PREFIJO_USUARIO.'operador.'.self::digitos($telefono),
             'email' => $correo,
-            'password' => self::claveAlAzar(),
+            'password' => AltaDeCuentasDemo::claveAlAzar(),
             'telefono' => $telefono,
             'razon_social' => 'Revisor Tiendas Drones',
             'nombres' => 'Revisor',
@@ -410,61 +328,8 @@ final class CuentasDemoCommand extends Command
         ];
     }
 
-    /**
-     * Lo que el administrador hace en el panel con un proveedor independiente: carga y aprueba la verificación
-     * (un archivo marcador, ADR 0046 punto 19), aprueba al proveedor y a su operador, registra y aprueba el dron
-     * con sus fotos obligatorias y arma el equipo operador + dron. La disponibilidad nace `disponible` y, sin
-     * preferencias guardadas, el operador recibe avisos de todos los departamentos.
-     */
-    private function altaDelOperador(
-        Proveedor $proveedor,
-        int $adminId,
-        CargarDocumento $cargarDocumento,
-        RevisarDocumento $revisarDocumento,
-        ResolverAprobacion $resolverAprobacion,
-        RegistrarDron $registrarDron,
-        GestionarFotosDeDron $fotosDeDron,
-        ResolverAprobacionDron $resolverAprobacionDron,
-        CrearEquipo $crearEquipo,
-    ): void {
-        $operador = $proveedor->operadores()->firstOrFail();
-        $titularId = (int) $proveedor->usuario_titular_id;
-        $disco = (string) config('proveedores.disco_documentos', 'local');
-
-        foreach ([[TipoSujeto::Proveedor, $proveedor->id], [TipoSujeto::Operador, $operador->id]] as [$sujeto, $id]) {
-            foreach (RequisitosDocumentales::POR_DEFECTO[$sujeto->value] as $tipo) {
-                $documento = $cargarDocumento->ejecutar($sujeto, $id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
-                $this->archivos[] = [$disco, (string) $documento->archivo_ref];
-                $revisarDocumento->aprobar($documento->id, $adminId);
-            }
-
-            $resolverAprobacion->ejecutar($sujeto, $id, AccionAprobacion::Aprobar, $adminId, $this->motivo());
-        }
-
-        $dron = $registrarDron->ejecutarParaProveedor($proveedor->id, $adminId, [
-            'marca' => 'DJI',
-            'modelo' => 'Agras T40',
-            'numero_serie' => 'DEMO-'.self::digitos((string) $proveedor->telefono),
-            'capacidad_tanque_l' => '40.00',
-            'ancho_pasada_m' => '11.00',
-            'anio' => 2024,
-        ]);
-
-        // Las fotos del dron las sube su titular (es el único camino del dominio); las revisa el administrador.
-        foreach ((array) config('flota.fotos_obligatorias') as $tipo) {
-            $foto = $fotosDeDron->subir($titularId, $dron->id, (string) $tipo, $this->marcador("dron-{$tipo}"));
-            $this->archivos[] = [null, (string) DB::table('flo_dron_fotos')->where('id', $foto['id'])->value('archivo')];
-            $fotosDeDron->revisar($adminId, (int) $foto['id'], true, null);
-        }
-
-        $resolverAprobacionDron->ejecutar($dron->id, AccionAprobacion::Aprobar, $adminId, $this->motivo());
-
-        // El equipo lo arma el titular del proveedor (el caso de uso parte de su cuenta); la bitácora registra al administrador.
-        $crearEquipo->ejecutar($titularId, $operador->id, $dron->id, Carbon::today()->toDateString());
-    }
-
     /** Una solicitud abierta del cliente demo, con su terreno en Santa Cruz, salvo que ya tenga una. */
-    private function solicitud(int $clienteUsuarioId, GestionarTerrenos $terrenos, CrearSolicitud $crearSolicitud, PublicarSolicitud $publicarSolicitud): string
+    private function solicitud(AltaDeCuentasDemo $alta, int $clienteUsuarioId): string
     {
         $cliente = Cliente::query()->where('usuario_id', $clienteUsuarioId)->firstOrFail();
 
@@ -482,47 +347,36 @@ final class CuentasDemoCommand extends Command
             return __('ui.consola.cuentas_demo.solicitud_omitida', ['estado' => $cliente->estado->value]);
         }
 
-        $terreno = $terrenos->crear($clienteUsuarioId, [
-            'uuid_cliente' => (string) Str::uuid(),
+        $terreno = $alta->terreno($clienteUsuarioId, [
             'nombre' => 'Lote demo',
             'hectareas' => self::HECTAREAS_TERRENO,
             'cultivo' => 'Soya',
-            'referencias_acceso' => __('ui.consola.cuentas_demo.referencias_terreno'),
+            'referencias_acceso' => (string) __('ui.consola.cuentas_demo.referencias_terreno'),
             'departamento_codigo' => self::DEPARTAMENTO,
             'provincia_codigo' => self::PROVINCIA,
             'municipio' => 'Warnes',
         ]);
 
-        [$solicitud] = $crearSolicitud->ejecutar($clienteUsuarioId, [
-            'uuid_cliente' => (string) Str::uuid(),
-            'terreno_id' => $terreno->id,
-            'tipo_aplicacion' => 'herbicida',
-            'tipo_insumo' => 'liquido',
+        $abierta = $alta->solicitudAbierta($clienteUsuarioId, $terreno, [
             'hectareas_solicitadas' => self::HECTAREAS_SOLICITUD,
-            'cultivo' => 'Soya',
-            'aporta_producto' => 'cliente',
             'ventana_desde' => Carbon::today()->addWeeks(3)->toDateString(),
             'ventana_hasta' => Carbon::today()->addWeeks(5)->toDateString(),
             'precio_ha_propuesto' => self::PRECIO_HA,
             'observaciones' => __('ui.consola.cuentas_demo.observaciones_solicitud'),
         ]);
 
-        $abierta = $publicarSolicitud->ejecutar($clienteUsuarioId, $solicitud->id);
-
         return __('ui.consola.cuentas_demo.solicitud_creada', ['id' => $abierta->id]);
     }
 
     /** Una cuenta demo que ya existe: no se toca, salvo `--restablecer-clave`, que la cambia y cierra sus sesiones. */
-    private function existente(SecUser $cuenta, string $app, string $telefono, RevocarTokensDeCuenta $revocarTokens): string
+    private function existente(AltaDeCuentasDemo $alta, SecUser $cuenta, string $app, string $telefono): string
     {
         if (! $this->option('restablecer-clave')) {
             return __('ui.consola.cuentas_demo.cuenta_existente', ['app' => __("ui.consola.cuentas_demo.{$app}"), 'usuario' => $cuenta->username]);
         }
 
-        $clave = self::claveAlAzar();
-        $cuenta->password = $clave;
-        $cuenta->save();
-        $revocarTokens->ejecutar($cuenta);
+        $clave = AltaDeCuentasDemo::claveAlAzar();
+        $alta->restablecerClave($cuenta, $clave);
         $this->anotarClave($app, $cuenta->username, $telefono, $clave);
 
         return __('ui.consola.cuentas_demo.clave_restablecida', ['app' => __("ui.consola.cuentas_demo.{$app}"), 'usuario' => $cuenta->username]);
@@ -536,46 +390,6 @@ final class CuentasDemoCommand extends Command
     private function motivo(): string
     {
         return (string) __('ui.consola.cuentas_demo.motivo_aprobacion');
-    }
-
-    /**
-     * El archivo marcador generado por el sistema (ADR 0046, punto 19): una imagen con la leyenda «Documento no
-     * cargado por la persona; verificada por la oficina», para que nadie lo tome por una evidencia real.
-     */
-    private function marcador(string $nombre): UploadedFile
-    {
-        $imagen = imagecreatetruecolor(800, 480) ?: throw new RuntimeException('GD no pudo crear la imagen.');
-        imagefilledrectangle($imagen, 0, 0, 800, 480, (int) imagecolorallocate($imagen, 236, 238, 232));
-        $tinta = (int) imagecolorallocate($imagen, 40, 50, 40);
-
-        // La fuente interna de GD no tiene acentos: se escribe la leyenda en ASCII, en líneas de 70 caracteres.
-        $lineas = explode("\n", wordwrap(Str::ascii((string) __('ui.consola.cuentas_demo.leyenda_marcador')), 70, "\n", true));
-        foreach ($lineas as $indice => $linea) {
-            imagestring($imagen, 5, 24, 24 + $indice * 24, $linea, $tinta);
-        }
-
-        $ruta = (string) tempnam(sys_get_temp_dir(), 'cuenta-demo-');
-        $this->temporales[] = $ruta;
-        imagejpeg($imagen, $ruta, 70);
-        imagedestroy($imagen);
-
-        return new UploadedFile($ruta, "{$nombre}.jpg", 'image/jpeg', null, true);
-    }
-
-    /** Lo guardado en disco no vuelve atrás con la transacción: se borra a mano, con sus derivados. */
-    private function borrarArchivos(AlmacenDeMedios $almacen): void
-    {
-        foreach ($this->archivos as [$disco, $ruta]) {
-            $almacen->borrar($ruta, $disco);
-        }
-
-        $this->archivos = [];
-    }
-
-    /** Contraseña fuerte al azar: 20 letras y números (sin símbolos, para que el revisor la tipee sin errores). */
-    private static function claveAlAzar(): string
-    {
-        return Str::password(20, symbols: false);
     }
 
     private static function digitos(string $telefono): string
