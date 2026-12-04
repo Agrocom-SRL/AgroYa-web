@@ -1,6 +1,6 @@
 # ADR 0047 — Lo que exigen las tiendas: eliminación de cuenta, retención mínima, reportar y bloquear, y ubicación de emergencia
 
-**Estado:** aceptada, revisable (pendiente de revisión legal) · **Fecha:** 2026-11-27 · **Decide:** el dueño: «todas esas cosas aplícalas; si son restricción de las tiendas, nos tenemos que ajustar a ellas» · **Fuente:** `docs/politicas/tiendas-y-privacidad.md` (requisitos de Google Play y App Store consultados el 2026-11-26) · **Modifica:** ADR 0046 (puntos 33 y 38), ADR 0040 (puntos 4 y 5) y los invariantes 8, 13 y 15 de `CLAUDE.md`. Complementa los ADR 0007, 0017 y 0033. En `agrocom-field` lo acompaña el ADR 0025.
+**Estado:** aceptada, revisable (pendiente de revisión legal) · **Parcial:** el registro de eliminaciones fuera de la base y `bin/reaplicar-eliminaciones` (punto 12) no existen todavía; hasta entonces una restauración puede revivir una cuenta eliminada (`.github/afirmaciones-adr.tsv`) · **Fecha:** 2026-11-27 · **Decide:** el dueño: «todas esas cosas aplícalas; si son restricción de las tiendas, nos tenemos que ajustar a ellas» · **Fuente:** `docs/politicas/tiendas-y-privacidad.md` (requisitos de Google Play y App Store consultados el 2026-11-26) · **Modifica:** ADR 0046 (puntos 33 y 38), ADR 0040 (puntos 4 y 5) y los invariantes 8, 13 y 15 de `CLAUDE.md`. Complementa los ADR 0007, 0017 y 0033. En `agrocom-field` lo acompaña el ADR 0025.
 
 ## Contexto
 

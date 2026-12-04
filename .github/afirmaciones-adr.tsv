@@ -1,0 +1,46 @@
+# Afirmaciones comprobables de los ADR aceptados que tocan el pipeline (ADR 0056, brecha 7).
+# Las verifica .github/scripts/verificar-afirmaciones-adr en el job `coherencia-adr` de la CI.
+#
+# Columnas separadas por TAB: adr  estado  tipo  archivo  patrón  qué afirma
+#   estado: vigente   la afirmación tiene que cumplirse (si no, la CI falla);
+#           pendiente el ADR la afirma pero todavía no se cumple: su línea «Estado» tiene que
+#                     decir «Parcial»; cuando empiece a cumplirse, la CI falla para que se
+#                     pase a vigente y se quite «Parcial».
+#   tipo:   existe | no-existe (archivo; patrón «-») · contiene | no-contiene (patrón ERE en el archivo) ·
+#           coincide (archivos separados por «|»: el texto que el patrón extrae es el mismo en todos).
+
+0006	vigente	contiene	.github/workflows/auto-merge.yml	MERGE_STRATEGY="--squash"	develop se integra por squash desde el auto-merge
+0010	vigente	existe	docker-compose.yml	-	entorno local con Docker Compose
+0014	vigente	existe	docs/api/openapi.yaml	-	contrato OpenAPI versionado
+0014	vigente	existe	tests/Unit/Contrato/EjemplosDeApiTest.php	-	compuerta del contrato en las pruebas
+0016	vigente	contiene	.gitignore	^\.env$	el .env real no se versiona
+0017	vigente	contiene	.github/workflows/release.yml	tags: \['v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+'\]	el despliegue nace de un tag SemVer sin sufijo
+0017	vigente	contiene	.github/workflows/deploy.yml	runs-on: \[self-hosted\]	despliega el runner propio del contenedor 119
+0017	vigente	contiene	.github/workflows/deploy.yml	environment: produccion-beta	un solo ambiente, con aprobación
+0017	vigente	no-contiene	docker-compose.prod.yml	image:.*mailpit	producción sin Mailpit
+0047	pendiente	existe	bin/reaplicar-eliminaciones	-	punto 12: restaurar reaplica las eliminaciones
+0047	pendiente	contiene	app/Dominios/Seguridad/Aplicacion/EjecutarEliminacionesDeCuenta.php	eliminaciones-ejecutadas	punto 12: registro de eliminaciones fuera de la base
+0055	vigente	contiene	docker/mariadb/Dockerfile	^FROM mariadb:10\.11\.13@sha256:	MariaDB 10.11.13, la versión de producción
+0055	vigente	coincide	docker/mariadb/Dockerfile|docker-compose.prod.yml|deploy/servidor/respaldar-base|deploy/servidor/probar-restauracion	mariadb:[0-9.]+@sha256:[0-9a-f]{64}	misma imagen de MariaDB en local, CI, despliegue y respaldo
+0055	vigente	contiene	.github/workflows/ci.yml	^  esquema-mariadb:	la CI migra y prueba el esquema contra MariaDB real
+0055	vigente	existe	bin/probar-esquema-mariadb	-	garantías del esquema probadas en CI
+0055	vigente	contiene	config/database.php	'collation' => 'utf8mb4_general_ci'	collation explícita en la conexión
+0055	vigente	contiene	docker-compose.prod.yml	--single-transaction --routines --triggers	respaldo previo a migrar con mariadb-dump
+0055	vigente	contiene	.github/workflows/deploy.yml	name: Detener la app antes de migrar	la app se detiene durante la migración
+0055	vigente	no-contiene	.github/workflows/deploy.yml	down -v[^`]	nunca se bajan los volúmenes
+0056	vigente	contiene	.github/workflows/seguridad.yml	GITLEAKS_SHA256:	gitleaks con versión y checksum fijados
+0056	vigente	contiene	.github/workflows/ci.yml	needs: \[.*seguridad\]	los controles de seguridad entran al check requerido
+0056	vigente	contiene	.github/workflows/seguridad.yml	npm audit --omit=dev --audit-level=high --package-lock-only	npm de producción bloqueante
+0056	vigente	contiene	.github/workflows/seguridad.yml	composer audit --locked --no-dev	composer de producción bloqueante
+0056	vigente	existe	.github/workflows/codeql.yml	-	CodeQL informativo
+0056	vigente	contiene	.github/dependabot.yml	package-ecosystem: docker$	Dependabot vigila las imágenes base
+0056	vigente	contiene	.github/workflows/release.yml	cosign sign --yes	la imagen se firma en el release
+0056	vigente	contiene	.github/workflows/release.yml	syft scan	SBOM SPDX en el release
+0056	vigente	contiene	.github/workflows/release.yml	trivy image	escaneo de la imagen en el release
+0056	vigente	contiene	.github/workflows/deploy.yml	cosign verify	el servidor verifica la firma antes de desplegar
+0056	vigente	no-contiene	.github/workflows/deploy.yml	docker (compose .*)?build	el servidor no construye
+0056	vigente	contiene	.github/workflows/deploy.yml	agrocom-despliegues/historial.log	el digest desplegado queda registrado
+0056	vigente	contiene	.github/workflows/auto-merge.yml	rutas-criticas.txt	las rutas críticas no se fusionan solas
+0056	vigente	existe	deploy/servidor/respaldar-base	-	respaldo programado cifrado
+0056	vigente	contiene	deploy/servidor/agrocom-respaldo.timer	00/6:00:00	respaldo cada 6 horas
+0056	vigente	existe	deploy/servidor/probar-restauracion	-	prueba de restauración medida

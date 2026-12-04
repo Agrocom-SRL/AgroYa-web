@@ -10,7 +10,7 @@ name: Seguridad
 #   - A mano (workflow_dispatch).
 #
 # Bloqueante: secretos (gitleaks), dependencias de producción con severidad alta o
-# crítica (composer y npm), cadena del pipeline fijada.
+# crítica (composer y npm), cadena del pipeline fijada y coherencia de los ADR.
 # Informativo: dependencias de desarrollo y avisos de Composer sin severidad asignada.
 # CodeQL vive aparte (codeql.yml) porque es informativo.
 on:
@@ -160,11 +160,27 @@ jobs:
       - name: actionlint
         run: actionlint -color
 
+  coherencia-adr:
+    name: coherencia-adr
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      # Cada ADR aceptada relevante al pipeline afirma cosas comprobables
+      # (.github/afirmaciones-adr.tsv). Falla si una afirmación vigente no se cumple
+      # o si una ADR con afirmaciones pendientes no está marcada «Parcial».
+      - name: Afirmaciones de los ADR
+        run: .github/scripts/verificar-afirmaciones-adr
+
   # Solo en el escaneo semanal: un fallo abre (o actualiza) un issue para que no
   # quede perdido entre las corridas programadas.
   aviso-semanal:
     name: aviso-semanal
-    needs: [secretos, dependencias, pipeline]
+    needs: [secretos, dependencias, pipeline, coherencia-adr]
     if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
     runs-on: ubuntu-24.04
     permissions:
