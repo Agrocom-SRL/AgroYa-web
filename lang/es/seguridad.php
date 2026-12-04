@@ -730,6 +730,8 @@ return [
 
     // Mensajes de error.
     'errores' => [
+        'administrador_ya_existe' => 'Ya hay una cuenta de administrador activa. Si de verdad quieres crear otra, usa --otro.',
+        'catalogo_de_roles_incompleto' => "El catálogo de roles todavía no tiene el rol ':rol'. Corre primero php artisan db:seed.",
         'foto_no_encontrada' => 'La cuenta no tiene foto de perfil.',
         'contrasena_actual_incorrecta' => 'La contraseña actual no es correcta.',
         'contrato_no_disponible' => 'El contrato #:id no existe o no está vigente.',
@@ -758,6 +760,7 @@ return [
         'usuario_duplicado_username' => "Ya existe una cuenta activa con el usuario ':username'.",
         'usuario_duplicado_persona' => 'La persona #:persona_id ya tiene una cuenta activa: cada persona tiene una sola cuenta.',
         'usuario_duplicado_email' => "Ya existe una cuenta activa con el correo ':email'.",
+        'usuario_duplicado_telefono' => "Ya existe una cuenta activa con el teléfono ':telefono'.",
         'zona_horaria_invalida' => "':identificador' no es una zona horaria válida.",
     ],
 

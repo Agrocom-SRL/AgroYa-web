@@ -12,7 +12,7 @@ Las tiendas de aplicaciones y las apps necesitan dos páginas web públicas que 
 | Política de privacidad | `GET /privacidad` | `legal.privacidad` |
 
 - Son públicas: no piden sesión, y quien ya inició sesión también puede abrirlas.
-- Usan el sistema de diseño del panel (`templates/legal-layout`, `atoms/texto-legal`, estilos en `resources/css/components/legal-layout.css`, solo con tokens).
+- Usan la plantilla única del sitio público (`templates/sitio-layout`, estilos en `resources/css/sitio.css`, solo con tokens): misma cabecera, pie y tema que el inicio, soporte y eliminar cuenta.
 - El pie de la página de ingreso enlaza a las dos, y cada página enlaza a la otra.
 - Cada documento termina con la sección «Contacto y datos del titular», armada con `config/legal.php`; lo que no está configurado se omite, sin marcas visibles.
 - El texto vive en `lang/es/legal.php` (ADR 0013), con la misma redacción de tuteo del resto del sistema. Las vistas no llevan texto en duro.

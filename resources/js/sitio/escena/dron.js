@@ -27,11 +27,15 @@ export function crearDronProcedimental(colores, { sombras }) {
     const objeto = new THREE.Group();
     objeto.name = 'dron';
 
-    const cuerpo = new THREE.MeshStandardMaterial({ color: colores.dronCuerpo, roughness: 0.45, metalness: 0.35 });
-    const brazo = new THREE.MeshStandardMaterial({ color: colores.dronBrazo, roughness: 0.6, metalness: 0.4 });
-    const acento = new THREE.MeshStandardMaterial({ color: colores.ambar, roughness: 0.5, emissive: colores.ambar, emissiveIntensity: 0.15 });
-    const tanque = new THREE.MeshStandardMaterial({ color: colores.tanque, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.92 });
-    const helice = new THREE.MeshStandardMaterial({ color: colores.dronCuerpo, roughness: 0.4, transparent: true, opacity: 0.85 });
+    // Colores más desaturados y realistas para aspecto agrícola profesional
+    const colorCuerpoReal = new THREE.Color(colores.dronCuerpo).multiplyScalar(0.95).lerp(new THREE.Color(0.4, 0.4, 0.4), 0.1);
+    const colorBrazoReal = new THREE.Color(colores.dronBrazo).multiplyScalar(0.9);
+
+    const cuerpo = new THREE.MeshStandardMaterial({ color: colorCuerpoReal, roughness: 0.5, metalness: 0.3 });
+    const brazo = new THREE.MeshStandardMaterial({ color: colorBrazoReal, roughness: 0.65, metalness: 0.35 });
+    const acento = new THREE.MeshStandardMaterial({ color: colores.ambar, roughness: 0.55, emissive: colores.ambar, emissiveIntensity: 0.08 });
+    const tanque = new THREE.MeshStandardMaterial({ color: colores.tanque, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.88 });
+    const helice = new THREE.MeshStandardMaterial({ color: colorCuerpoReal, roughness: 0.5, transparent: true, opacity: 0.8 });
     const disco = new THREE.MeshBasicMaterial({ color: colores.rocio, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide });
 
     // Cuerpo: cápsula achatada con una franja ámbar de marca.

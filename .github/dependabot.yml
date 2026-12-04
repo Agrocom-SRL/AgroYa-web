@@ -67,6 +67,17 @@ updates:
       default-days: 7
     commit-message:
       prefix: "actualiza"
+    # MariaDB debe ser la misma versión que producción (10.11.13, ADR 0055): solo se
+    # aceptan digests nuevos de la misma etiqueta; el cambio de versión se hace a mano
+    # junto con el servidor. PHP y Node cambian de versión en un PR propio, no por
+    # Dependabot (Node solo en versiones LTS).
+    ignore:
+      - dependency-name: mariadb
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: php
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
 
   # Imágenes de las herramientas de docker-compose.prod.yml (cliente y respaldo de MariaDB).
   - package-ecosystem: docker-compose
@@ -80,3 +91,6 @@ updates:
       default-days: 7
     commit-message:
       prefix: "actualiza"
+    ignore:
+      - dependency-name: mariadb
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]

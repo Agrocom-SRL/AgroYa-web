@@ -14,6 +14,9 @@
 // usuario pidió reducir. La navegación manual (click en los dots) sigue
 // funcionando igual, con un crossfade más corto (ver el media query
 // equivalente en resources/css/components/auth-layout.css).
+//
+// Cada cambio de slide se anuncia con el evento `ag:galeria-slide` (`{ indice,
+// intervalo }`): el fondo 3D lo usa como si fuera el scroll de la portada.
 
 const INTERVALO_MS = 6000;
 
@@ -45,6 +48,9 @@ function iniciarGaleria(galeria) {
             dot.classList.toggle('is-active', esEste);
             dot.setAttribute('aria-current', String(esEste));
         });
+
+        // La escena 3D de fondo (resources/js/sitio/fondo.js) avanza su relato con el carrusel.
+        galeria.dispatchEvent(new CustomEvent('ag:galeria-slide', { detail: { indice, intervalo: INTERVALO_MS } }));
     }
 
     function avanzar() {

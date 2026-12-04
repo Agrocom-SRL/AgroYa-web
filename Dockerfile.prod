@@ -21,6 +21,17 @@ COPY . .
 RUN npm run build
 
 FROM php:8.3-fpm@sha256:f4156d29d5d5926242b563ae311a493b2718154d3030335564a3078638a9793c
+# El digest de arriba es, al 4/12/2026, el mismo que el actual de la etiqueta
+# `php:8.3-fpm` (verificado con `docker buildx imagetools inspect` y contra
+# la API del registry): no hay una imagen base más nueva a la que fijar.
+# Trivy del release v2.0.0 reportó openssl 3.5.9 (CVE-2026-107494,
+# CVE-2026-124709) y libzstd sin el parche de Debian 13 — la imagen base
+# trae esas versiones todavía. El parche YA existe en el repositorio
+# `trixie-security` que la imagen base de Debian configura de fábrica
+# (`apt-cache policy` lo muestra como candidato); por eso alcanza con
+# actualizar solo estos paquetes, acotados por nombre, en el mismo RUN de
+# apt — no se agrega un `apt-get upgrade -y` sin acotar, que arrastraría
+# cualquier otro paquete del sistema sin control de qué cambia.
 RUN apt-get update && apt-get install -y \
         libzip-dev \
         libfreetype6-dev \
@@ -32,6 +43,7 @@ RUN apt-get update && apt-get install -y \
         curl \
         nginx \
         supervisor \
+    && apt-get upgrade -y openssl libssl3t64 libzstd1 openssl-provider-legacy \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install pdo pdo_mysql zip gd exif \
     && rm -rf /var/lib/apt/lists/*

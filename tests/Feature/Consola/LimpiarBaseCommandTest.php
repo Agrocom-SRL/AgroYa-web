@@ -1,0 +1,116 @@
+<?php
+
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Dominio\TipoUsuario;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserRole;
+use Database\Seeders\Catalogo\CatalogoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/*
+ * `php artisan agroya:limpiar-base`: deja solo el panel, los roles, los catálogos, la
+ * configuración y los datos de empresa/sitio público; borra el resto (excepción explícita y
+ * deliberada a los invariantes 8 y 15 de CLAUDE.md, vigente solo mientras beta no tenga datos
+ * reales). `--simular` no debe tocar nada.
+ */
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    app()->setLocale('es');
+    Storage::fake('local');
+    config(['medios.disco' => 'local', 'proveedores.disco_documentos' => 'local']);
+
+    $this->seed(CatalogoSeeder::class);
+
+    $admin = SecUser::query()->create([
+        'name' => 'Admin Plataforma', 'username' => 'admin.plataforma', 'email' => null, 'password' => 'Clave1234',
+        'type' => TipoUsuario::Interno, 'tipo_cuenta' => TipoCuenta::Panel, 'persona_id' => null,
+    ]);
+    (new SecUserRole(['usuario_id' => $admin->id, 'rol_id' => SecRole::query()->where('name', 'administrador')->value('id')]))->save();
+    $this->adminId = $admin->id;
+
+    // Un dataset realista de prueba (cuentas, terrenos, solicitudes, ofertas, mensajes, dron con fotos).
+    Artisan::call('agroya:demo', ['--clave' => 'ClaveDemo1234', '--no-interaction' => true]);
+});
+
+/** El nombre de la base configurada para la conexión de las pruebas (SQLite en memoria). */
+function lbBaseDatos(): string
+{
+    return (string) config('database.connections.'.config('database.default').'.database');
+}
+
+it('--simular no toca nada', function () {
+    $antes = DB::table('sec_usuarios')->count();
+    $archivosAntes = Storage::disk('local')->allFiles();
+
+    $codigo = Artisan::call('agroya:limpiar-base', ['--simular' => true, '--no-interaction' => true]);
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(0)
+        ->and($salida)->toContain('neg_mensajes')
+        ->and(DB::table('sec_usuarios')->count())->toBe($antes)
+        ->and(Storage::disk('local')->allFiles())->toBe($archivosAntes);
+});
+
+it('se niega a correr con --no-interaction sin confirmación, y no toca nada', function () {
+    $antes = DB::table('sec_usuarios')->count();
+
+    $codigo = Artisan::call('agroya:limpiar-base', ['--no-interaction' => true]);
+
+    expect($codigo)->toBe(1)
+        ->and(DB::table('sec_usuarios')->count())->toBe($antes);
+});
+
+it('cancela si la confirmación escrita no coincide con el nombre de la base', function () {
+    $antes = DB::table('sec_usuarios')->count();
+
+    $this->artisan('agroya:limpiar-base')
+        ->expectsQuestion(__('ui.consola.limpiar_base.confirmar', ['base' => lbBaseDatos()]), 'no-es-el-nombre')
+        ->assertExitCode(1)
+        ->run();
+
+    expect(DB::table('sec_usuarios')->count())->toBe($antes);
+});
+
+it('borra las cuentas de app, los terrenos, las ofertas y los mensajes, y conserva el panel y los catálogos', function () {
+    $baseDatos = lbBaseDatos();
+
+    expect(DB::table('sol_departamentos')->count())->toBeGreaterThan(0)
+        ->and(DB::table('neg_mensajes')->count())->toBeGreaterThan(0)
+        ->and(Storage::disk('local')->allFiles())->not->toBe([]);
+
+    $this->artisan('agroya:limpiar-base')
+        ->expectsQuestion(__('ui.consola.limpiar_base.confirmar', ['base' => $baseDatos]), $baseDatos)
+        ->assertExitCode(0)
+        ->run();
+
+    // El panel sigue intacto: el admin, su rol y los catálogos.
+    expect(SecUser::query()->where('username', 'admin.plataforma')->exists())->toBeTrue()
+        ->and(DB::table('sec_usuario_roles')->where('usuario_id', $this->adminId)->exists())->toBeTrue()
+        ->and(DB::table('sec_roles')->where('name', 'administrador')->exists())->toBeTrue()
+        ->and(DB::table('sol_departamentos')->count())->toBeGreaterThan(0)
+        ->and(DB::table('sol_provincias')->count())->toBeGreaterThan(0)
+        ->and(DB::table('sol_cultivos')->count())->toBeGreaterThan(0);
+
+    // Las cuatro cuentas demo y todo lo que generaron, afuera.
+    expect(DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->count())->toBe(0)
+        ->and(DB::table('sec_personas')->count())->toBe(0)
+        ->and(DB::table('sol_terrenos')->count())->toBe(0)
+        ->and(DB::table('sol_solicitudes_servicio')->count())->toBe(0)
+        ->and(DB::table('neg_ofertas')->count())->toBe(0)
+        ->and(DB::table('neg_mensajes')->count())->toBe(0)
+        ->and(DB::table('prv_proveedores')->count())->toBe(0)
+        ->and(DB::table('prv_documentos')->count())->toBe(0)
+        ->and(DB::table('flo_drones')->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+
+    // `sec_usuario_roles` es la otra excepción de grano fino: el rol del admin sigue, los roles
+    // transitorios de las cuatro cuentas de app (cliente/proveedor/operador) no.
+    expect(DB::table('sec_usuario_roles')->where('usuario_id', $this->adminId)->exists())->toBeTrue()
+        ->and(DB::table('sec_usuario_roles')->count())->toBe(1);
+});

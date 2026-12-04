@@ -22,16 +22,12 @@
         'cliente' => ['nombre' => __('sitio.inicio.roles.cliente.nombre'), 'para' => __('sitio.inicio.descarga.cliente')],
         'operador' => ['nombre' => __('sitio.inicio.roles.operador.nombre'), 'para' => __('sitio.inicio.descarga.operador')],
     ];
-    // El dron de Blender solo se pide si el archivo existe; si no, la escena dibuja el procedimental.
-    $modelo = config('sitio.modelo_dron');
-    $modelo = $modelo && is_file(public_path($modelo)) ? $modelo : null;
 @endphp
 <x-templates.sitio-layout
     :titulo="__('sitio.inicio.titulo_pestana')"
     :descripcion="__('sitio.inicio.descripcion')"
     :empresa="$empresa"
     :scripts="['resources/js/sitio/inicio.js']"
-    :navegacion="true"
 >
     <x-slot:head>
         <link rel="preload" as="image" type="image/avif"
@@ -44,7 +40,8 @@
 
     <section class="s-relato" id="como-funciona" data-ag-relato aria-label="{{ __('sitio.inicio.relato.aria_label') }}">
         <div class="s-relato__escena">
-            <div class="ag-escena" data-ag-escena @if ($modelo) data-ag-escena-modelo="{{ asset($modelo) }}" @endif>
+            {{-- Dron y campo de Blender: los resuelve el átomo `escena-3d` (compartido con el acceso al panel). --}}
+            <x-atoms.escena-3d>
                 <picture class="ag-escena__respaldo">
                     <source media="(max-width: 767px)" type="image/avif" srcset="{{ asset('images/sitio/escena-vertical-480.avif') }} 480w, {{ asset('images/sitio/escena-vertical-720.avif') }} 720w" sizes="100vw">
                     <source media="(max-width: 767px)" type="image/webp" srcset="{{ asset('images/sitio/escena-vertical-480.webp') }} 480w, {{ asset('images/sitio/escena-vertical-720.webp') }} 720w" sizes="100vw">
@@ -52,7 +49,7 @@
                     <source type="image/webp" srcset="{{ asset('images/sitio/escena-768.webp') }} 768w, {{ asset('images/sitio/escena-1200.webp') }} 1200w" sizes="100vw">
                     <img src="{{ asset('images/sitio/escena-1200.jpg') }}" width="1200" height="762" alt="{{ __('sitio.inicio.hero.escena_alt') }}" fetchpriority="high" decoding="async">
                 </picture>
-            </div>
+            </x-atoms.escena-3d>
             <div class="s-relato__velo" aria-hidden="true"></div>
         </div>
 
@@ -158,7 +155,7 @@
                 @foreach ($apps as $app => $datos)
                     <article class="s-app" data-ag-revelar>
                         <div class="s-app__cabeza">
-                            <img class="s-app__icono" src="{{ asset('marca/agroya-simbolo.svg') }}" width="56" height="56" alt="" loading="lazy">
+                            <img class="s-app__icono" src="{{ asset('img/apps/agroya-icono-'.$app.'.svg') }}" width="80" height="80" alt="" loading="lazy">
                             <div>
                                 <h3 class="s-app__nombre">{{ $datos['nombre'] }}</h3>
                                 <p class="s-app__para">{{ $datos['para'] }}</p>

@@ -20,7 +20,11 @@
     --ag-escena-cultivo: #4f8f3a;
     --ag-escena-cultivo-claro: #7fb05a;
     --ag-escena-tratado: #1c6457;
-    --ag-escena-arbol: #3f6236;
+    /* Campo de soya con modelos de Blender: cultivo estresado (sin tratar) y protegido (tras el dron). */
+    --ag-escena-suelo-seco: #b88055;
+    --ag-escena-cultivo-estres: #878b54;
+    --ag-escena-cultivo-protegido: #2b6a22;
+    --ag-escena-arbol: #34522d;
     --ag-escena-rocio: #e8f4f2;
     /* Máscara de cada gota: blanco que se desvanece (el color lo pone el material). */
     --ag-escena-particula: #ffffff;

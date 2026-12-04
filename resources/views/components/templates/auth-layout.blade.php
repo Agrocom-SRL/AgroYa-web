@@ -89,11 +89,13 @@
 <div class="ag-auth-layout">
     <div class="ag-auth-layout__visual" data-ag-auth-gallery>
         <div class="ag-auth-layout__slides">
-            {{-- Fondo 3D compartido con el inicio del sitio (`resources/js/sitio/fondo.js`, modo
-                 `fondo`): se pinta debajo de los slides y, cuando está listo, las fotos se ocultan y
-                 quedan el scrim y los textos encima. Sin WebGL, con «reducir movimiento» o en
-                 pantallas chicas (donde este panel visual no se muestra) siguen las fotos. --}}
-            <div class="ag-escena ag-auth-layout__escena" data-ag-escena aria-hidden="true"></div>
+            {{-- Fondo 3D compartido con el inicio del sitio: el mismo dron y campo de Blender y el
+                 mismo relato, que aquí avanza con el carrusel en vez del scroll
+                 (`resources/js/sitio/fondo.js`). Se pinta debajo de los slides y, cuando está
+                 listo, las fotos se ocultan y quedan el scrim y los textos encima. Sin WebGL, con
+                 «reducir movimiento» o en pantallas chicas (donde este panel visual no se
+                 muestra) siguen las fotos. --}}
+            <x-atoms.escena-3d class="ag-auth-layout__escena" aria-hidden="true" />
             @foreach ($galeria as $indice => $slide)
                 <div
                     class="ag-auth-layout__slide{{ $indice === 0 ? ' is-active' : '' }}"
