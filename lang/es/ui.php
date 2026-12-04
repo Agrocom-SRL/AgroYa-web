@@ -296,6 +296,51 @@ return [
             'dato_invalido' => ':campo: :error',
             'creado' => 'Cuenta de administrador creada: «:usuario» (id :id).',
         ],
+
+        // `php artisan agroya:demo`: datos de prueba completos para desarrollar el marketplace a mano.
+        'demo' => [
+            'etiqueta_clave' => 'la contraseña',
+            'clave_invalida' => 'La contraseña no es válida: :error',
+            'cuenta_ajena' => 'El usuario «:usuario» ya existe y no es una cuenta de demostración. Elige otro usuario o revisa esa cuenta a mano.',
+            'cuenta_creada' => 'Cuenta de :app creada, aprobada y verificada por la oficina: :usuario.',
+            'cuenta_existente' => 'La cuenta de :app ya existía (:usuario): no se cambió nada.',
+            'clave_restablecida' => 'Contraseña de la cuenta de :app restablecida (:usuario); sus sesiones en dispositivos se cerraron.',
+            'app_cliente' => 'AgroYa (cliente)',
+            'app_operador' => 'AgroYa Operador',
+            // Motivo que queda en el historial de aprobación y en la bitácora.
+            'motivo_aprobacion' => 'Cuenta demo para desarrollo y pruebas; verificada por la oficina.',
+            'referencias_terreno' => 'Lote de demostración para desarrollar y probar el marketplace.',
+            'observaciones_solicitud' => 'Solicitud de demostración para desarrollar y probar el marketplace.',
+            'nota_contraoferta' => 'Incluye el traslado del equipo hasta el lote.',
+            'solicitud_creada' => 'Solicitud #:id creada: :estado.',
+            'estado_abierta_sin_ofertas' => 'abierta, sin ofertas',
+            'estado_con_ofertas' => 'abierta, con ofertas de los dos operadores',
+            'estado_adjudicada' => 'adjudicada al operador 1',
+            'chat_creado' => 'Chat de la solicitud #:id con mensajes de prueba entre el cliente y el proveedor.',
+            'mensajes' => [
+                1 => 'Hola, ¿a qué hora llegarías al lote?',
+                2 => 'Buen día. Estaré llegando a las siete de la mañana con el equipo.',
+                3 => 'Perfecto, te espero en el acceso principal.',
+            ],
+            'advertencia' => 'Las cuatro cuentas quedan habilitadas para todo: cuando termines de probar, da de baja estas cuentas desde el panel o usa agroya:limpiar-base.',
+        ],
+
+        // `php artisan agroya:limpiar-base`: vacía la base dejando solo el panel y los catálogos.
+        'limpiar_base' => [
+            'base_no_configurada' => 'No se pudo determinar el nombre de la base de datos de la conexión «:conexion». Revisa la configuración antes de continuar.',
+            'tabla_base' => 'Base de datos: :base',
+            'fila_usuarios_app' => 'Cuentas de app (cliente y proveedor)',
+            'fila_roles_app' => 'Roles transitorios de cuentas de app',
+            'columnas_plan' => ['Tabla', 'Filas'],
+            'resumen_plan' => 'Se conservan :panel cuenta(s) de panel, los roles, los catálogos, la configuración y los datos de empresa y del sitio público. Se borrarían :filas fila(s) en :tablas tabla(s).',
+            'simulacion' => 'Simulación: no se tocó nada. Corre el comando sin --simular para borrar de verdad.',
+            'requiere_interaccion' => 'Este comando pide confirmación escrita y no corre con --no-interaction. Córrelo en una terminal interactiva.',
+            'confirmar' => 'Esta acción borra datos de forma permanente y no se puede deshacer. Escribe el nombre de la base de datos (:base) para confirmar',
+            'cancelado' => 'No escribiste el nombre de la base de datos: no se borró nada.',
+            'resultado' => 'Se borraron :filas fila(s) en :tablas tabla(s), incluidas :usuarios cuenta(s) de app. Se conservan :panel cuenta(s) de panel, los catálogos y la configuración.',
+            'archivos_borrados' => 'Se borraron :cantidad archivo(s) del disco.',
+            'resembrar' => 'Si el proveedor propio de Agrocom se borró con los demás, vuelve a sembrar los catálogos con «php artisan db:seed --class=Database\Seeders\Catalogo\CatalogoSeeder» (es seguro repetirlo).',
+        ],
     ],
 
 ];

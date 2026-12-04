@@ -301,3 +301,60 @@ $C exec app php artisan agroya:cuentas-demo \
 - Correrlo otra vez no duplica nada (las cuentas se reconocen por teléfono y tipo, y no se crea otra solicitud si ya hay una abierta). `--restablecer-clave` genera contraseñas nuevas para las cuentas existentes y cierra sus sesiones; nunca toca una cuenta cuyo usuario no empiece con `demo.`.
 
 **Al terminar la revisión de las tiendas**, rota las contraseñas con `--restablecer-clave` o da de baja las dos cuentas desde el panel. Una cuenta demo con contraseña conocida y aprobada es una puerta abierta al mercado real.
+
+## Datos de demostración para pruebas manuales
+
+Para una demo o una prueba manual completa del marketplace (no solo las dos cuentas que pide la
+tienda) hay dos cuentas de cliente y dos de proveedor independiente, con terrenos, solicitudes en
+distintos puntos del ciclo y un chat de negociación — todo por los mismos casos de uso del dominio
+(`Negociar`, `Mensajeria`, nunca un `estado = ...` a mano):
+
+```bash
+$C exec app php artisan agroya:demo --clave=<CLAVE>
+```
+
+- Crea `cliente1`, `cliente2` (tipo cliente) y `operador1`, `operador2` (proveedores independientes,
+  con operador, dron y equipo), sin ningún prefijo en el usuario, todas aprobadas y verificadas
+  «por la oficina» igual que `agroya:cuentas-demo`. La persona de cada cuenta tiene un documento
+  `DEMO-...` y el dron un número de serie `DEMO-...`: así se reconoce qué es dato de demostración
+  (invariante 16: cliente y operador son personas distintas, nunca se negocia contra uno mismo).
+- `cliente1` tiene tres solicitudes: una abierta sin ofertas, otra abierta con una contraoferta de
+  `operador1` y una oferta sin contestar de `operador2` (`con_ofertas`, sin resolver), y una tercera
+  adjudicada a `operador1` con un chat de tres mensajes de prueba entre cliente y proveedor (más el
+  mensaje de sistema que la negociación agrega sola al adjudicar).
+- La clave común la pone `--clave` (igual que `agroya:cuentas-demo`, nunca queda en logs, bitácora
+  ni se imprime). `--admin=<usuario>` elige el autor si hay más de un administrador.
+- Correrlo otra vez no duplica nada (cada terreno, solicitud, oferta y mensaje nace con un UUID
+  determinístico, invariante 1). `--restablecer-clave` cambia la contraseña de las cuatro cuentas y
+  revoca sus tokens de dispositivo; nunca toca una cuenta real que ya use uno de esos cuatro nombres
+  de usuario. Todo corre en una transacción: si algo falla, no queda ninguna cuenta ni archivo.
+
+## Vaciar la base de datos de prueba
+
+`agroya:limpiar-base` deja solo lo que el panel necesita para seguir funcionando (el o los
+administradores, los roles, los permisos, los menús, los catálogos, la configuración y los datos de
+empresa y del sitio público) y borra todo lo demás: cuentas de app, personas, clientes,
+proveedores, operadores, drones, terrenos, solicitudes, ofertas, mensajes, notificaciones, tokens,
+la bitácora de esos datos, sus archivos en disco y, por la misma regla, el modelo operativo
+anterior (sesiones, trabajos, personal, mezclas) que el invariante 15 de `CLAUDE.md` da por
+retirado mientras beta no tenga datos reales.
+
+```bash
+$C exec app php artisan agroya:limpiar-base --simular   # solo lista, no toca nada
+$C exec app php artisan agroya:limpiar-base              # pide escribir el nombre de la base y borra
+```
+
+- **Es una excepción explícita y documentada a los invariantes 8 (soft delete) y 15
+  (`respaldo_*` en vez de `DROP`) de `CLAUDE.md`**, vigente solo porque beta todavía no tiene datos
+  reales; el docblock de `app/Console/Commands/LimpiarBaseCommand.php` detalla por qué.
+- Pide confirmación escribiendo el nombre exacto de la base de datos; con `--no-interaction` se
+  niega a correr. `--simular` muestra qué tablas y cuántas filas se borrarían sin tocar nada.
+- El borrado es físico (no pasa por ningún modelo ni por soft delete) y respeta las claves foráneas
+  reales del esquema calculando el orden correcto (los hijos antes que los padres a los que
+  apuntan): no desactiva `FOREIGN_KEY_CHECKS`.
+- Si el proveedor propio de Agrocom se borró con los demás, se recupera resembrando los catálogos
+  (idempotente): `php artisan db:seed --class="Database\Seeders\Catalogo\CatalogoSeeder"`.
+
+**Nunca lo corras contra producción sin confirmar primero el nombre de la base que vas a vaciar**:
+no hay respaldo de lo que este comando borra, porque es justamente el reseteo de datos de prueba
+que la excepción del invariante 15 permite mientras no haya datos reales.
