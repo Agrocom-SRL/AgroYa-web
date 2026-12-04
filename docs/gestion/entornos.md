@@ -8,14 +8,14 @@
 |---|---|---|
 | **local** | Máquina del desarrollador | Desarrollo día a día, `.env` propio con credenciales de prueba |
 | **CI** | GitHub Actions (`.github/workflows/ci.yml`) | Tests y análisis estático en SQLite en memoria, y el esquema contra una MariaDB efímera (job `esquema-mariadb`); sin secretos reales |
-| **producción beta** | Contenedor LXC 119 en Proxmox (`docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md`) | Primer ambiente productivo; acceso por IP pública + puerto expuesto, sin dominio ni HTTPS todavía. Runner self-hosted de GitHub Actions dentro del contenedor dispara el deploy al pushear un tag `v*.*.*` |
+| **producción beta** | Contenedor LXC 119 en Proxmox (`docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md`) | Primer ambiente productivo; acceso por IP pública + puerto expuesto, sin dominio ni HTTPS todavía. Sin runner propio: el contenedor consulta cada 5 minutos el último release publicado y despliega solo lo firmado; el tag `v*.*.*` crea el release en borrador y publicarlo es la aprobación (ADR 0056, `docs/seguridad/despliegue.md`) |
 
 ## Regla única
 
 **Ningún `.env` real se versiona.** `.env.example` (raíz del repo) es la plantilla — variables agrupadas por bloque, sin valores. Cada entorno tiene su propio `.env` fuera del repo:
 
 - **local**: copia de `.env.example` con credenciales de desarrollo, en el filesystem del desarrollador.
-- **producción beta**: `.env` vive en el servidor (contenedor 119, fuera del repo), gestionado manualmente o vía el pipeline de deploy (`.github/workflows/deploy.yml`) — nunca se transmite por PR ni se imprime en logs de CI.
+- **producción beta**: `.env` vive en el servidor (contenedor 119, fuera del repo), en `~/agrocom-api.env` del usuario del despliegue, gestionado manualmente; `deploy/servidor/desplegar` lo copia a cada versión — nunca se transmite por PR ni se imprime en logs de CI.
 - **CI**: no usa `.env` — las variables necesarias para correr Pest se pasan como `env:` inline del job (ver `.github/workflows/ci.yml`), con SQLite en memoria para Pest; el job `esquema-mariadb` levanta una MariaDB efímera desde `docker/mariadb` que se destruye al terminar.
 
 ## Qué cambia entre entornos

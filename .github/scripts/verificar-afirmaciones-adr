@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Coherencia entre los ADR y el pipeline (ADR 0056, brecha 7). Lee
+# .github/afirmaciones-adr.tsv y falla si una afirmación vigente no se cumple, si un
+# ADR con afirmaciones pendientes no está marcado «Parcial» en su línea de estado, o
+# si una pendiente ya se cumple (hay que pasarla a vigente y quitar «Parcial»).
+# Lo corre el job `coherencia-adr` de .github/workflows/seguridad.yml. Bash 3.2.
+set -uo pipefail
+
+cd "$(dirname "$0")/../.." || exit 1
+LISTA=.github/afirmaciones-adr.tsv
+fallos=0
+vigentes=0
+pendientes=0
+
+error() { echo "::error file=$LISTA::ADR $1: $2"; fallos=$((fallos + 1)); }
+
+# 0 si la afirmación se cumple.
+cumple() {
+    local tipo=$1 archivo=$2 patron=$3 valor="" primero="" uno
+    case "$tipo" in
+        existe) [ -e "$archivo" ] ;;
+        no-existe) [ ! -e "$archivo" ] ;;
+        contiene) [ -f "$archivo" ] && grep -qE -- "$patron" "$archivo" ;;
+        no-contiene) [ -f "$archivo" ] && ! grep -qE -- "$patron" "$archivo" ;;
+        coincide)
+            for uno in $(printf '%s' "$archivo" | tr '|' ' '); do
+                [ -f "$uno" ] || return 1
+                valor=$(grep -oE -- "$patron" "$uno" | sort -u)
+                [ -n "$valor" ] && [ "$(printf '%s\n' "$valor" | wc -l)" -eq 1 ] || return 1
+                [ -z "$primero" ] && primero=$valor
+                [ "$valor" = "$primero" ] || return 1
+            done ;;
+        *) return 2 ;;
+    esac
+}
+
+adrs_pendientes=""
+while IFS="$(printf '\t')" read -r adr estado tipo archivo patron descripcion; do
+    case "$adr" in ''|'#'*) continue ;; esac
+    [ "$patron" = "-" ] && patron=""
+    adr_archivo=$(find docs/decisiones -maxdepth 1 -name "$adr-*.md" | head -n 1)
+    [ -n "$adr_archivo" ] || { error "$adr" "no existe docs/decisiones/$adr-*.md"; continue; }
+
+    cumple "$tipo" "$archivo" "$patron"
+    resultado=$?
+    if [ "$resultado" -eq 2 ]; then
+        error "$adr" "tipo desconocido '$tipo'"
+        continue
+    fi
+    case "$estado" in
+        vigente)
+            vigentes=$((vigentes + 1))
+            [ "$resultado" -eq 0 ] || error "$adr" "no se cumple «${descripcion}» ($tipo $archivo $patron)" ;;
+        pendiente)
+            pendientes=$((pendientes + 1))
+            adrs_pendientes="$adrs_pendientes $adr"
+            [ "$resultado" -ne 0 ] || error "$adr" "«${descripcion}» ya se cumple: pásala a vigente y quita «Parcial» del ADR si no le quedan pendientes" ;;
+        *) error "$adr" "estado desconocido '$estado'" ;;
+    esac
+done < "$LISTA"
+
+# shellcheck disable=SC2086 # se separa a propósito por espacios
+for adr in $(printf '%s\n' $adrs_pendientes | sort -u); do
+    adr_archivo=$(find docs/decisiones -maxdepth 1 -name "$adr-*.md" | head -n 1)
+    grep -m 1 -iE '\*\*Estado:?\*\*' "$adr_archivo" | grep -q 'Parcial' \
+        || error "$adr" "tiene afirmaciones pendientes y su línea de estado no dice «Parcial» ($adr_archivo)"
+done
+
+if [ "$fallos" -gt 0 ]; then
+    echo "verificar-afirmaciones-adr: $fallos incoherencia(s)."
+    exit 1
+fi
+echo "verificar-afirmaciones-adr: $vigentes afirmaciones vigentes se cumplen; $pendientes pendientes en ADR marcados «Parcial»."

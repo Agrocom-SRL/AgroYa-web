@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Verifica la cadena y los permisos del pipeline (ADR 0056, brechas 2 y 6).
+# Lo corre el job `pipeline` de .github/workflows/seguridad.yml; se puede correr a mano
+# desde la raíz del repo. Sale con 1 y una línea `::error::` por cada incumplimiento.
+#
+#   1. Toda acción externa se referencia por el hash de 40 caracteres de un commit,
+#      con la versión en un comentario (`@<sha> # vX.Y.Z`); una imagen `docker://`, por digest.
+#   2. Cada workflow declara `permissions:` a nivel de workflow.
+#   3. Ningún workflow usa `pull_request_target`.
+#   4. Ningún workflow corre en un runner propio (`self-hosted`): GitHub no tiene acceso a
+#      producción; el servidor consulta y despliega solo releases firmados (ADR 0056, SEC-5).
+#   5. `id-token: write` aparece solo en release.yml (firma keyless).
+#   6. Todo workflow que descarga un binario de una release lo verifica con `sha256sum --check`.
+#   7. Las imágenes base de Dockerfile.prod y las de docker-compose.prod.yml van por digest.
+#   8. Cada ruta de .github/rutas-criticas.txt está en .github/CODEOWNERS.
+#
+# Compatible con el bash 3.2 de macOS: sin mapfile ni arreglos asociativos.
+set -uo pipefail
+
+cd "$(dirname "$0")/../.." || exit 1
+
+error() {
+    echo "::error file=$1::$2"
+}
+
+revisar() {
+workflows=$(ls .github/workflows/*.yml)
+acciones=$(find .github/actions \( -name 'action.yml' -o -name 'action.yaml' \) 2>/dev/null)
+
+# 1. Acciones fijadas por hash.
+for archivo in $workflows $acciones; do
+    grep -nE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]' "$archivo" | while IFS= read -r linea; do
+        num=${linea%%:*}
+        texto=${linea#*:}
+        ref=$(printf '%s' "$texto" | sed -E 's/^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*//; s/[[:space:]]+#.*$//; s/^["'\'']//; s/["'\'']$//')
+        case "$ref" in
+            ./*) continue ;;
+            docker://*)
+                printf '%s' "$ref" | grep -qE '@sha256:[0-9a-f]{64}$' \
+                    || error "$archivo,line=$num" "imagen sin digest: $ref" ;;
+            *)
+                if ! printf '%s' "$ref" | grep -qE '^[^@[:space:]]+@[0-9a-f]{40}$'; then
+                    error "$archivo,line=$num" "acción referenciada por etiqueta o rama, no por hash: $ref"
+                elif ! printf '%s' "$texto" | grep -qE '#[[:space:]]*v?[0-9]'; then
+                    error "$archivo,line=$num" "falta la versión en un comentario: $ref"
+                fi ;;
+        esac
+    done
+done
+
+for archivo in $workflows; do
+    nombre=$(basename "$archivo")
+    sin_comentarios=$(grep -vE '^[[:space:]]*#' "$archivo")
+
+    # 2. Permisos declarados a nivel de workflow.
+    grep -qE '^permissions:' "$archivo" \
+        || error "$archivo" "sin bloque 'permissions:' a nivel de workflow"
+
+    # 3. Sin pull_request_target (ni como clave ni en una lista de eventos).
+    printf '%s\n' "$sin_comentarios" | grep -qE '(^|[^a-z_])pull_request_target([^a-z_]|$)' \
+        && error "$archivo" "usa pull_request_target"
+
+    # 4. Sin runner propio: ni en `runs-on` ni en una lista de etiquetas.
+    printf '%s\n' "$sin_comentarios" | grep -qE '(^|[^a-z_-])self-hosted([^a-z_-]|$)' \
+        && error "$archivo" "usa un runner self-hosted: producción no ejecuta trabajos de GitHub (ADR 0056, SEC-5)"
+
+    # 5. Identidad OIDC solo donde se firma.
+    if printf '%s\n' "$sin_comentarios" | grep -qE 'id-token:[[:space:]]*write' && [ "$nombre" != "release.yml" ]; then
+        error "$archivo" "pide id-token: write fuera de release.yml"
+    fi
+
+    # 6. Descargas verificadas: al menos un sha256sum --check por cada descarga.
+    descargas=$(grep -cE 'releases/download/' "$archivo")
+    verificaciones=$(grep -cE 'sha256sum --check' "$archivo")
+    if [ "$descargas" -gt "$verificaciones" ]; then
+        error "$archivo" "$descargas descarga(s) de releases y solo $verificaciones verificación(es) sha256sum --check"
+    fi
+done
+
+# 7. Imágenes de producción por digest; producción no construye.
+grep -nE '^FROM[[:space:]]' Dockerfile.prod | while IFS= read -r linea; do
+    printf '%s' "$linea" | grep -qE '@sha256:[0-9a-f]{64}' \
+        || error "Dockerfile.prod,line=${linea%%:*}" "imagen base sin digest: ${linea#*:}"
+done
+# `COPY --from=<imagen>` trae archivos de otra imagen: también por digest. Las
+# etapas propias (`--from=assets-builder`) no llevan «:» ni «/».
+grep -nE '^COPY[[:space:]]+--from=[^[:space:]]*[:/]' Dockerfile.prod | while IFS= read -r linea; do
+    printf '%s' "$linea" | grep -qE -- '--from=[^[:space:]]+@sha256:[0-9a-f]{64}' \
+        || error "Dockerfile.prod,line=${linea%%:*}" "COPY --from de una imagen sin digest: ${linea#*:}"
+done
+grep -nE '^[[:space:]]*image:' docker-compose.prod.yml | while IFS= read -r linea; do
+    printf '%s' "$linea" | grep -qE '@sha256:[0-9a-f]{64}|\$\{AGROCOM_IMAGEN' \
+        || error "docker-compose.prod.yml,line=${linea%%:*}" "imagen sin digest: ${linea#*:}"
+done
+grep -qE '^[[:space:]]*build:' docker-compose.prod.yml \
+    && error docker-compose.prod.yml "producción no construye imágenes: se despliega por digest"
+
+# 8. Rutas críticas cubiertas por CODEOWNERS.
+grep -vE '^[[:space:]]*(#|$)' .github/rutas-criticas.txt | while IFS= read -r ruta; do
+    patron=$(printf '%s' "$ruta" | sed 's/[.*]/\\&/g')
+    grep -qE "^/${patron}[[:space:]]" .github/CODEOWNERS \
+        || error .github/CODEOWNERS "falta la ruta crítica /$ruta"
+done
+# Y al revés: con la revisión de code owners activa, una ruta de CODEOWNERS que no
+# está en la lista pediría aprobación sin que auto-merge.yml lo sepa.
+grep -vE '^[[:space:]]*(#|$)' .github/CODEOWNERS | awk '{print $1}' | while IFS= read -r ruta; do
+    grep -qxF "${ruta#/}" .github/rutas-criticas.txt \
+        || error .github/CODEOWNERS "$ruta no está en .github/rutas-criticas.txt"
+done
+return 0
+}
+
+salida=$(revisar)
+[ -n "$salida" ] && printf '%s\n' "$salida"
+fallos=$(printf '%s' "$salida" | grep -c '^::error' || true)
+if [ "$fallos" -gt 0 ]; then
+    echo "verificar-pipeline: $fallos incumplimiento(s)."
+    exit 1
+fi
+echo "verificar-pipeline: cadena fijada, permisos declarados y rutas críticas cubiertas."

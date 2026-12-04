@@ -11,7 +11,7 @@ Leé primero:
 - `.github/workflows/ci.yml` y `.github/workflows/auto-merge.yml`.
 - `docs/gestion/entornos.md` — qué cambia entre local/CI/staging/producción y la regla de que ningún `.env` real se versiona.
 - `docs/decisiones/0006-gitflow-simplificado.md` y `CONTRIBUTING.md` — el flujo de ramas que el CI protege.
-- `docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md` — el despliegue vigente.
+- `docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md` y `docs/decisiones/0056-seguridad-del-pipeline.md` — el despliegue vigente: sin runner propio, el contenedor 119 consulta los releases firmados (`docs/seguridad/despliegue.md`).
 
 Responsabilidades:
 1. Mantener `ci.yml` funcionando: el job `laravel-tests` se activa solo (por `hashFiles('composer.json')`) — no lo condiciones a mano ni lo dupliques.

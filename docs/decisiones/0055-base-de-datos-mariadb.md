@@ -15,13 +15,14 @@ nada que migrar de un motor a otro.
 
 1. **Un solo motor en todos los entornos: MariaDB 10.11.13**, la versión del servidor de producción
    (`10.11.13-MariaDB-0ubuntu0.24.04.1`). Desarrollo, CI, la demo y los ejemplos del contrato usan la
-   imagen oficial `mariadb:10.11.13`, declarada en un solo lugar: `docker/mariadb/Dockerfile`, junto con
+   imagen oficial `mariadb:10.11.13`, declarada con su digest en `docker/mariadb/Dockerfile`, junto con
    la configuración de servidor (`docker/mariadb/agrocom.cnf`). Para cambiar de versión se cambia esa
-   línea. Las pruebas de Pest siguen en SQLite en memoria (`tests/bootstrap.php`); el job de CI
+   línea y la misma referencia en `docker-compose.prod.yml` y `deploy/servidor/`; el job
+   `coherencia-adr` falla si no coinciden (ADR 0056). Las pruebas de Pest siguen en SQLite en memoria (`tests/bootstrap.php`); el job de CI
    `esquema-mariadb` migra, siembra, revierte y prueba las garantías contra la MariaDB real.
 2. **Producción no corre la base en Docker.** `docker-compose.prod.yml` no tiene servicio de base: la
-   app llega a la MariaDB por la red privada con `DB_HOST`/`DB_PORT` del `.env` del servidor. La imagen de
-   `docker/mariadb` aporta en producción solo el cliente (`cliente`) y el volcado (`respaldo`), con el
+   app llega a la MariaDB por la red privada con `DB_HOST`/`DB_PORT` del `.env` del servidor. La imagen
+   oficial de MariaDB aporta en producción solo el cliente (`cliente`) y el volcado (`respaldo`), con el
    usuario de la app y nunca root (docs/seguridad/despliegue.md).
 3. **Charset y collation explícitos en la conexión** (`config/database.php`, conexión `mariadb`):
    `utf8mb4` y `utf8mb4_general_ci`, los mismos del servidor de producción, para que una tabla creada por

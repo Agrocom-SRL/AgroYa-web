@@ -1,0 +1,8 @@
+# Claves PÚBLICAS de age para cifrar los respaldos (ADR 0056; docs/seguridad/respaldos.md).
+# Una por línea, con la forma age1... . La clave privada correspondiente NUNCA se
+# versiona ni vive en el contenedor 119: la guarda el dueño fuera del servidor (y una
+# copia en un lugar físico distinto). Sin ninguna línea age1..., respaldar-base no corre.
+#
+# Generar el par (en la máquina del dueño, no en el servidor):
+#   age-keygen -o respaldo.key     # imprime «Public key: age1...»
+# y agregar aquí esa clave pública.
