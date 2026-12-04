@@ -2,6 +2,11 @@
 
 **Fecha:** 2026-09-22 · **Estado:** aceptado · **Decide:** el dueño, con el desarrollador.
 
+> **Vigente desde el ADR 0055:** el esquema se consolidó de nuevo para MariaDB (`2026_01_01_0000NN`,
+> 78 tablas, más autoría, vistas y triggers). El generador de este ADR leía el catálogo de PostgreSQL y
+> se retiró; la próxima consolidación escribe el suyo sobre `information_schema` de MariaDB, con la misma
+> verificación por comparación de esquemas.
+
 ## Contexto
 
 `database/migrations` acumulaba 153 archivos: 3 de Laravel y 150 propios, de los cuales la mitad eran
@@ -17,9 +22,9 @@ cada tabla esté definida una sola vez con su estado actual, y que lo legado dej
    índices, índices parciales, CHECK). 76 tablas → 76 archivos, numerados `2026_09_23_0000NN` en orden
    de dependencia de claves foráneas, más `000000_create_extension_unaccent`. **Contar tablas = contar
    archivos `create`.** Las tres migraciones propias de Laravel (`0001_01_01_*`) quedan como están.
-2. Las claves foráneas de autoría (`created_by`/`updated_by` → `sec_user`) van en UNA migración final
+2. Las claves foráneas de autoría (`created_by`/`updated_by` → `sec_usuarios`) van en UNA migración final
    (`agrega_claves_foraneas_de_autoria`), como en la legada `add_fk_autoria_a_tablas_dominio`: cierran el
-   ciclo `sec_user → per_personas → sec_user` y el retrofit a las tablas que aún no la tienen sigue
+   ciclo `sec_usuarios → per_personas → sec_usuarios` y el retrofit a las tablas que aún no la tienen sigue
    pendiente en un solo pase (skill modelo-datos).
 3. **Compatibilidad con bases ya migradas** (compose, staging, producción): cada `create` empieza con
    `if (Schema::hasTable(...)) return;`, la de autoría saltea cada restricción que ya exista y la extensión

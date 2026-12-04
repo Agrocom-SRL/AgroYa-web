@@ -4,6 +4,7 @@ namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Seguridad\Dominio\Excepciones\PermisoDenegado;
 use App\Dominios\Seguridad\Dominio\Excepciones\RolProtegido;
+use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPermission;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRolePermission;
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\DB;
  *    pantalla se concede el sistema entero en un submit; y aplicarla también
  *    al quite (no solo al otorgamiento) es lo que evita que un rol acotado
  *    sabotee permisos ajenos que no le incumben. Es el mismo criterio de
- *    delta completo que ya usa la guarda de `asignar_rol_dueno`.
+ *    delta completo que ya usa la guarda de `asignar_rol_administrador`.
  * 3. NO QUITARTE LA LLAVE A VOS MISMO — sobre tu propio rol activo no podés
  *    soltar `seguridad.rol.ver` ni `.asignar_permiso`. `ResolverRolActivo`
  *    revalida en CADA request, así que el efecto sería inmediato: el
@@ -47,6 +48,19 @@ use Illuminate\Support\Facades\DB;
  * hay dos: ahí quitártela a vos mismo dejaría el sistema administrable (por
  * el otro rol) y aun así te dejaría afuera a vos, sin aviso, en el próximo
  * clic. Por eso las dos existen y ninguna sobra.
+ *
+ * Y tres que se evalúan antes que la 2 y miran la operación, no al actor (ADR 0046,
+ * punto 4; plan de cuentas §7):
+ *
+ * - MATRIZ DEL ADMINISTRADOR — el rol `administrador` ve y hace todo: su matriz no
+ *   se edita. Cada corrida de `SeguridadSeeder` le repone el catálogo del panel.
+ * - PERMISO RESERVADO ({@see PermisosReservados}) — usuarios, roles, configuración,
+ *   «ver como» y la carga de verificación solo los tiene el `administrador`. La
+ *   anti-escalada no alcanza: un administrador los tiene todos y podría delegar
+ *   cualquiera a otro rol. Solo frena el OTORGAMIENTO: quitarlo de donde no
+ *   debería estar siempre se puede.
+ * - PERMISO DE APP — los permisos que ejercen las apps (`ambito = app`, ver
+ *   `config/permisos_app.php`) no pertenecen a ningún rol del panel.
  */
 final class AsignarPermisosRol
 {
@@ -82,7 +96,7 @@ final class AsignarPermisosRol
     public function ejecutar(SecUser $actor, SecRole $rol, array $idsPermisoDeseados, ?int $idRolActivo): void
     {
         // (int) explícito: normaliza el payload sin importar si los IDs
-        // llegaron de un form HTML (strings), de Postgres (numeric string) o
+        // llegaron de un form HTML (strings), de MariaDB (numeric string) o
         // de SQLite (int nativo) — las comparaciones estrictas de abajo no
         // pueden depender de eso.
         /** @var list<int> $deseados */
@@ -90,6 +104,11 @@ final class AsignarPermisosRol
 
         if (! $this->actorTienePermiso($actor, $idRolActivo, self::PERMISO_ASIGNAR)) {
             throw PermisoDenegado::porFaltaDePermiso(self::PERMISO_ASIGNAR);
+        }
+
+        // Los roles de app no se administran desde el panel (y su matriz sale de config/permisos_app.php).
+        if (! $rol->esDelPanel()) {
+            throw RolProtegido::porRolQueNoEsDelPanel((string) $rol->name);
         }
 
         $actuales = $this->catalogo->idsPermisoDeRol($rol->id);
@@ -101,6 +120,9 @@ final class AsignarPermisosRol
             return;
         }
 
+        $this->verificarQueNoSeEditaLaMatrizDelAdministrador($rol);
+        $this->verificarQueNoSeOtorgaUnPermisoDeApp($aOtorgar);
+        $this->verificarQueNoSeDelegaUnPermisoReservado($rol, $aOtorgar);
         $this->verificarAntiEscalada($actor, $idRolActivo, array_merge($aOtorgar, $aQuitar));
         $this->verificarQueNoSeSueltaLaLlavePropia($rol, $idRolActivo, $aQuitar);
         $this->verificarQueNingunPermisoQuedaHuerfano($rol, $aQuitar);
@@ -112,6 +134,66 @@ final class AsignarPermisosRol
 
             $this->quitar($rol->id, $aQuitar, $actor->id);
         });
+    }
+
+    /**
+     * El administrador tiene todo el catálogo del panel; su matriz no cambia.
+     *
+     * @throws RolProtegido
+     */
+    private function verificarQueNoSeEditaLaMatrizDelAdministrador(SecRole $rol): void
+    {
+        if ($rol->esDelSistema()) {
+            throw RolProtegido::porMatrizDelAdministrador();
+        }
+    }
+
+    /**
+     * Un permiso de app no se otorga a un rol del panel.
+     *
+     * @param  list<int>  $aOtorgar
+     *
+     * @throws RolProtegido
+     */
+    private function verificarQueNoSeOtorgaUnPermisoDeApp(array $aOtorgar): void
+    {
+        if ($aOtorgar === []) {
+            return;
+        }
+
+        $codigo = SecPermission::query()
+            ->whereIn('id', $aOtorgar)
+            ->where('ambito', 'app')
+            ->orderBy('code')
+            ->value('code');
+
+        if ($codigo !== null) {
+            throw RolProtegido::porPermisoDeApp((string) $codigo);
+        }
+    }
+
+    /**
+     * Un permiso reservado al administrador no se otorga a otro rol.
+     *
+     * @param  list<int>  $aOtorgar
+     *
+     * @throws RolProtegido
+     */
+    private function verificarQueNoSeDelegaUnPermisoReservado(SecRole $rol, array $aOtorgar): void
+    {
+        if ($aOtorgar === [] || PermisosReservados::admiteElRol((string) $rol->name)) {
+            return;
+        }
+
+        $codigo = SecPermission::query()
+            ->whereIn('id', $aOtorgar)
+            ->whereIn('code', PermisosReservados::SOLO_ADMINISTRADOR)
+            ->orderBy('code')
+            ->value('code');
+
+        if ($codigo !== null) {
+            throw RolProtegido::porPermisoReservado((string) $codigo, (string) $rol->name);
+        }
     }
 
     /**
@@ -191,7 +273,7 @@ final class AsignarPermisosRol
 
     /**
      * Reactiva el otorgamiento anterior si existe en vez de insertar uno
-     * nuevo: `sec_role_permission` acumula el historial por soft delete, y
+     * nuevo: `sec_rol_permisos` acumula el historial por soft delete, y
      * devolverle un permiso a un rol que ya lo tuvo es el mismo hecho de
      * negocio, no uno nuevo. Sin esto la tabla junta una fila muerta por cada
      * vez que alguien duda con un interruptor.
@@ -199,8 +281,8 @@ final class AsignarPermisosRol
     private function otorgar(int $idRol, int $idPermiso, int $idActor): void
     {
         $previo = SecRolePermission::withTrashed()
-            ->where('id_role', $idRol)
-            ->where('id_permission', $idPermiso)
+            ->where('rol_id', $idRol)
+            ->where('permiso_id', $idPermiso)
             ->first();
 
         if ($previo !== null) {
@@ -211,7 +293,7 @@ final class AsignarPermisosRol
             return;
         }
 
-        $pivote = new SecRolePermission(['id_role' => $idRol, 'id_permission' => $idPermiso]);
+        $pivote = new SecRolePermission(['rol_id' => $idRol, 'permiso_id' => $idPermiso]);
         $pivote->created_by = $idActor;
         $pivote->updated_by = $idActor;
         $pivote->save();
@@ -227,8 +309,8 @@ final class AsignarPermisosRol
         }
 
         SecRolePermission::query()
-            ->where('id_role', $idRol)
-            ->whereIn('id_permission', $idsPermiso)
+            ->where('rol_id', $idRol)
+            ->whereIn('permiso_id', $idsPermiso)
             ->get()
             ->each(function (SecRolePermission $pivote) use ($idActor): void {
                 // Asignación directa + save() ANTES de delete(): `updated_by`

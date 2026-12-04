@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
 use App\Dominios\Seguridad\Dominio\Excepciones\UsuarioDuplicado;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Hash;
  * panel siempre pasa `null`: el nombre de una cuenta interna dejó de ser
  * autoservicio y lo cambia un administrador desde Seguridad › Usuarios
  * ({@see ActualizarUsuario}). El motivo es que `plt_bitacoras` guarda solo
- * `user_id` y resuelve el nombre del actor por join contra el valor VIGENTE
+ * `usuario_id` y resuelve el nombre del actor por join contra el valor VIGENTE
  * ({@see ListarBitacora}), así que renombrarse reescribía la autoría de toda
  * la historia: una entrada de hace seis meses pasaba a decir quién es hoy esa
  * persona, no quién era cuando hizo la mutación. El portal del cliente sigue
@@ -89,9 +90,7 @@ final class ActualizarPerfilPropio
     {
         $mensaje = $excepcion->getMessage();
 
-        if ($email !== null
-            && (str_contains($mensaje, 'sec_user_email_unico') || str_contains($mensaje, 'sec_user.email'))
-        ) {
+        if ($email !== null && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_EMAIL_TIPO_CUENTA)) {
             throw UsuarioDuplicado::porEmail($email);
         }
 

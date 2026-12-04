@@ -2,31 +2,45 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Seguridad\Dominio\Excepciones\PermisoDenegado;
-use App\Dominios\Seguridad\Dominio\Excepciones\RolDuplicado;
 use App\Dominios\Seguridad\Dominio\Excepciones\RolProtegido;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
-use Illuminate\Database\QueryException;
 
 /**
- * Alta y edición de un rol del catálogo: nombre, descripción y estado. Los
+ * Alta y edición de un rol del panel: nombre, descripción y estado. Los
  * permisos NO se tocan acá — eso es {@see AsignarPermisosRol}, que tiene sus
- * propias guardas. Un rol nuevo nace sin ninguno.
+ * propias guardas; un rol nuevo nace sin ningún permiso.
  *
- * Alta y edición comparten caso de uso a propósito, mismo criterio que
- * {@see AsignarRolesUsuario}: si la guarda de estado viviera solo en el alta,
- * se la esquivaría creando el rol y editándolo después.
+ * El panel parte de un solo rol sembrado, `administrador` (id 1), y
+ * el administrador puede crear más, editarlos y —salvo el suyo— eliminarlos
+ * ({@see EliminarRol}). Una cuenta de panel tiene un solo rol, así que cada rol
+ * nuevo es un perfil que se asigna desde Usuarios. Reglas:
+ *
+ * 1. EL ROL DEL SISTEMA NO SE TOCA. El administrador (id 1) conserva su nombre y
+ *    su estado: solo se edita su descripción. El código lo nombra (sus permisos
+ *    reservados, la guarda de «asignar rol administrador») y desactivarlo cerraría
+ *    el panel entero.
+ * 2. SOLO ROLES DEL PANEL. Los de ámbito `app` (transitorios hasta A5) no se
+ *    crean, editan ni eliminan desde acá.
+ * 3. NOMBRE ÚNICO sin distinguir mayúsculas, también frente a un rol eliminado
+ *    (el índice único de `sec_roles.name` no libera el nombre al dar de baja). Así
+ *    nadie crea «Administrador» para parecerse al rol del sistema.
  *
  * Desactivar un rol (`state = false`) no es un cambio cosmético: deja de ser
  * elegible al iniciar sesión y deja de contar como portador de sus permisos
- * (ver {@see CatalogoDePermisos}). Por eso lleva las mismas dos guardas que
- * la baja:
+ * (ver {@see CatalogoDePermisos}). Por eso lleva las mismas dos guardas que la
+ * baja:
  *
  * 1. No desactivar el rol con el que estás operando — `ResolverRolActivo`
  *    revalida en cada request y te dejaría afuera en el clic siguiente.
  * 2. No desactivar el último rol vivo que puede administrar permisos: sería
  *    tirar la llave adentro de la casa por la puerta de al lado.
+ *
+ * La bitácora de auditoría la escribe el observador de `SecRole`
+ * ({@see RegistraBitacora}):
+ * quién, cuándo y qué cambió, sin llamada manual.
  */
 final class GuardarRol
 {
@@ -43,10 +57,10 @@ final class GuardarRol
      * @param  int|null  $idRolActivo  Ver la nota de {@see AsignarPermisosRol::ejecutar()}.
      *
      * @throws PermisoDenegado si al actor le falta `crear`/`editar`.
-     * @throws RolProtegido si la desactivación dejaría al actor afuera o al
-     *                      sistema sin quién administre permisos.
-     * @throws RolDuplicado si el nombre ya pertenece a otro rol (vivo o dado
-     *                      de baja: `sec_role.name` es UNIQUE plano).
+     * @throws RolProtegido si el rol no es del panel, es el del sistema y se
+     *                      renombra o desactiva, el nombre ya existe, o desactivar
+     *                      dejaría al actor afuera o al sistema sin quién
+     *                      administre permisos.
      */
     public function ejecutar(
         SecUser $actor,
@@ -56,34 +70,75 @@ final class GuardarRol
         bool $activo,
         ?int $idRolActivo,
     ): SecRole {
-        $esAlta = $rol === null;
-        $codigo = $esAlta ? self::PERMISO_CREAR : self::PERMISO_EDITAR;
+        $nombre = trim($nombre);
+        $codigo = $rol === null ? self::PERMISO_CREAR : self::PERMISO_EDITAR;
 
         if (! $this->actorTienePermiso($actor, $idRolActivo, $codigo)) {
             throw PermisoDenegado::porFaltaDePermiso($codigo);
         }
 
-        if (! $esAlta && $rol->state && ! $activo) {
-            $this->verificarQueSePuedeDesactivar($rol, $idRolActivo);
+        if ($rol !== null) {
+            $this->verificarEdicion($rol, $nombre, $activo, $idRolActivo);
         }
 
-        $rol ??= new SecRole;
+        $this->verificarNombreLibre($nombre, $rol);
+
+        if ($rol === null) {
+            $rol = new SecRole([
+                'name' => $nombre,
+                'description' => $descripcion,
+                'ambito' => 'panel',
+                'state' => $activo,
+            ]);
+            $rol->created_by = $actor->id;
+            $rol->updated_by = $actor->id;
+            $rol->save();
+
+            return $rol->refresh();
+        }
+
         $rol->name = $nombre;
         $rol->description = $descripcion;
         $rol->state = $activo;
-
-        if (! $rol->exists) {
-            $rol->created_by = $actor->id;
-        }
         $rol->updated_by = $actor->id;
-
-        try {
-            $rol->save();
-        } catch (QueryException $excepcion) {
-            $this->relanzarComoDuplicado($excepcion, $nombre);
-        }
+        $rol->save();
 
         return $rol->refresh();
+    }
+
+    /**
+     * @throws RolProtegido
+     */
+    private function verificarEdicion(SecRole $rol, string $nombre, bool $activo, ?int $idRolActivo): void
+    {
+        if (! $rol->esDelPanel()) {
+            throw RolProtegido::porRolQueNoEsDelPanel((string) $rol->name);
+        }
+
+        if ($rol->esDelSistema() && ($nombre !== $rol->name || ! $activo)) {
+            throw RolProtegido::porRolDelSistema((string) $rol->name);
+        }
+
+        if ($rol->state && ! $activo) {
+            $this->verificarQueSePuedeDesactivar($rol, $idRolActivo);
+        }
+    }
+
+    /**
+     * El nombre no lo tiene otro rol, vivo o dado de baja, sin distinguir mayúsculas.
+     *
+     * @throws RolProtegido
+     */
+    private function verificarNombreLibre(string $nombre, ?SecRole $rol): void
+    {
+        $existe = SecRole::withTrashed()
+            ->whereRaw('lower(name) = ?', [mb_strtolower($nombre)])
+            ->when($rol !== null, fn ($consulta) => $consulta->where('id', '!=', $rol?->id))
+            ->exists();
+
+        if ($existe) {
+            throw RolProtegido::porNombreDuplicado($nombre);
+        }
     }
 
     /**
@@ -100,27 +155,6 @@ final class GuardarRol
         if ($conLaLlave === [$rol->id]) {
             throw RolProtegido::porUltimaLlave(self::PERMISO_LLAVE);
         }
-    }
-
-    /**
-     * Traduce la violación del índice único de `sec_role.name` a una
-     * excepción de dominio legible — nunca deja propagarse el 500 crudo del
-     * motor (mismo criterio y mismo problema de portabilidad que
-     * {@see AsignarRolesUsuario::relanzarComoDuplicado()}: Postgres nombra el
-     * índice, SQLite nombra tabla.columna, y los tests corren sobre SQLite).
-     *
-     * @throws RolDuplicado
-     * @throws QueryException si la violación no es la contemplada.
-     */
-    private function relanzarComoDuplicado(QueryException $excepcion, string $nombre): never
-    {
-        $mensaje = $excepcion->getMessage();
-
-        if (str_contains($mensaje, 'sec_role_name_unique') || str_contains($mensaje, 'sec_role.name')) {
-            throw RolDuplicado::porNombre($nombre);
-        }
-
-        throw $excepcion;
     }
 
     private function actorTienePermiso(SecUser $actor, ?int $idRolActivo, string $codigo): bool

@@ -1,103 +1,69 @@
 /*
  * Tokens de marca (capa 1 — primitivos de marca)
  * ------------------------------------------------
- * Únicos valores literales (hex) de todo el sistema de diseño derivados del
- * logo oficial de Agrocom (`public/logo.png`):
- *   - Verde: degradado de la letra "A" del isotipo, de lima a bosque.
- *   - Ámbar: degradado del ícono de señal (wifi) sobre la "A".
+ * Identidad Industrial AgTech: los mismos valores que la app móvil
+ * (`agroya`, `docs/diseno/tokens/tokens.json`, claves `color.light` y
+ * `color.dark`). Verde para la acción principal, grafito para la estructura y
+ * ámbar para lo que pide atención; el resto son contenedores, informativo y
+ * error.
  *
- * Por qué este archivo existe separado de `base.css` y de `semantic/`:
- * hoy el sistema es de una sola marca (Agrocom). Si en el futuro el panel
- * se ofrece como SaaS multi-tenant (cada cliente con su propio logo/colores
- * corporativos), el único archivo que un tenant nuevo necesitaría reemplazar
- * u override-ar es este — ninguna otra capa (semantic/theme-*, componentes,
- * Blade) cambia, porque nada fuera de acá referencia estos valores por su
- * hex: todo pasa por los tokens semánticos de `semantic/`. Esto NO implementa
- * multi-tenant (no hay tabla, no hay selector de marca, no hay resolución
- * por tenant) — es únicamente el criterio de organización del archivo para
- * que esa puerta quede abierta sin costo adicional hoy.
+ * Este es el único archivo con hex de marca. Nada fuera de `semantic/` los
+ * referencia: los componentes consumen solo tokens semánticos (`--ag-color-*`).
+ * Un valor nuevo de la app móvil se copia aquí tal cual y se mapea en
+ * `semantic/theme-light.css` y `semantic/theme-dark.css`.
+ *
+ * Nomenclatura: `--ag-brand-<tema>-<rol>`, con el rol en kebab-case como
+ * aparece en tokens.json (`primaryContainer` -> `primary-container`).
  */
 
 :root {
-    /* Rampa verde — degradado del isotipo, de #8CC63F (lima) a #1E7A34 (bosque).
-       green-200 (quinta vuelta): lima claro del riel de módulos (ícono/texto
-       activo sobre la superficie oliva oscura), un escalón por encima del
-       lima del logo. */
-    --ag-color-green-100: #e8f4d9;
-    --ag-color-green-200: #c6e86a;
-    --ag-color-green-300: #8cc63f;
-    /* green-400 (auditoría visual externa, obs. #1): paso intermedio 300→500
-       (65% green-300 / 35% green-500), menos saturado que el lima puro del
-       logo. Existe para que el tema oscuro deje de usar green-300 crudo como
-       texto/ícono de marca — en tema claro la identidad "verde de marca" es
-       green-700 (bosque); en oscuro usar green-300 (lima muy saturado)
-       leía como una marca distinta. AA verificado contra las superficies
-       oscuras: 5.2:1 sobre --ag-color-surface-card, 5.86:1 sobre
-       --ag-color-bg-chrome (cálculo en sistema_diseno_panel.md §1.3). */
-    --ag-color-green-400: #79b93d;
-    --ag-color-green-500: #55a03a;
-    --ag-color-green-700: #1e7a34;
-    --ag-color-green-900: #0f3d1a;
+    /* Tema claro */
+    --ag-brand-light-bg: #f3f5f1;
+    --ag-brand-light-surface: #ffffff;
+    --ag-brand-light-surface2: #e9eee7;
+    --ag-brand-light-border: #dde4dc;
+    --ag-brand-light-text: #202a2e;
+    --ag-brand-light-text2: #68756d;
+    --ag-brand-light-primary: #347a36;
+    --ag-brand-light-primary-hover: #28632c;
+    --ag-brand-light-on-primary: #ffffff;
+    --ag-brand-light-primary-container: #e1eedd;
+    --ag-brand-light-on-primary-container: #22562a;
+    --ag-brand-light-graphite: #29343a;
+    --ag-brand-light-on-graphite: #ffffff;
+    --ag-brand-light-amber: #f5a623;
+    --ag-brand-light-on-amber: #29343a;
+    --ag-brand-light-amber-container: #fdf0d3;
+    --ag-brand-light-on-amber-container: #7a4b00;
+    --ag-brand-light-info: #2785c7;
+    --ag-brand-light-info-container: #e2f0fa;
+    --ag-brand-light-on-info-container: #14577f;
+    --ag-brand-light-error: #dc4545;
+    --ag-brand-light-error-container: #fce6e6;
+    --ag-brand-light-on-error-container: #a12727;
 
-    /* Rampa ámbar — degradado del ícono de señal, de #F5A623 a #E8720C */
-    --ag-color-amber-100: #fdedd3;
-    --ag-color-amber-300: #f5a623;
-    --ag-color-amber-500: #ef8c18;
-    --ag-color-amber-700: #e8720c;
-    /* Escalón intermedio 700→900 (rediseño login, HU-02 tercera vuelta):
-       existe específicamente para dar un ámbar oscurecido usable como TEXTO
-       sobre superficie clara. Ámbar-700 falla AA como texto (~3.1:1 con
-       blanco — ver sistema_diseno_panel.md §1.3, ya documentado para el
-       botón de acento); ámbar-900 sí pasa contraste pero es demasiado
-       oscuro/marrón para leerse como "ámbar" (pierde la identidad del
-       color de acento como enlace). --ag-color-amber-800 es el punto medio
-       entre ambos: oscuro suficiente para servir de texto de enlace,
-       todavía reconociblemente ámbar. Consumido por
-       --ag-color-accent-link en tokens/semantic/theme-light.css. */
-    --ag-color-amber-800: #a85408;
-    --ag-color-amber-900: #743906;
-
-    /*
-     * Rampas neutras cálidas del panel (quinta vuelta — rediseño de layout
-     * sobre las maquetas aprobadas 4a/5a/5b/5c del mockup de panel admin).
-     * No salen del logo sino del lenguaje visual aprobado (ocres del panel,
-     * verdes oliva del riel/fotografía) — viven acá y no en base.css porque
-     * SÍ son identidad de marca del panel: un tenant hipotético las
-     * reemplazaría junto con las rampas verde/ámbar (ver nota de cabecera),
-     * mientras que los grises fríos de base.css quedan como infraestructura
-     * agnóstica (hoy usados por el tema oscuro como base de mezcla).
-     *
-     * ARENA — superficies y bordes claros (fondo de panel, tarjetas,
-     * cabecera de tabla, inputs del chrome, pistas de barras). De más clara
-     * a más oscura; el paso 700 es el "piedra" de la barra de pausas sin
-     * causa asignada.
-     */
-    --ag-color-sand-50: #fbfaf6;
-    --ag-color-sand-100: #f6f2e6;
-    --ag-color-sand-150: #f3f0e7;
-    --ag-color-sand-200: #f1eee4;
-    --ag-color-sand-300: #ede7d7;
-    --ag-color-sand-400: #e7e1cf;
-    --ag-color-sand-500: #e2dbc7;
-    --ag-color-sand-600: #dfd8c4;
-    --ag-color-sand-700: #a8a08a;
-
-    /*
-     * OLIVA — escala de texto/íconos sobre superficies arena (150-600) y
-     * superficies oscuras del riel/header móvil (900-1000). Reemplaza a los
-     * grises fríos como neutro de texto del panel en tema claro.
-     * Contrastes verificados en sistema_diseno_panel.md §1.3: como texto
-     * sobre arena solo se usan 500 en adelante (olive-300/400 son
-     * decorativos o placeholders grandes, nunca texto normal AA).
-     */
-    --ag-color-olive-150: #c9d3be;
-    --ag-color-olive-300: #8a8f7b;
-    --ag-color-olive-400: #7c8270;
-    --ag-color-olive-500: #6a6f5e;
-    --ag-color-olive-600: #5f6553;
-    --ag-color-olive-700: #4e5544;
-    --ag-color-olive-800: #3e4536;
-    --ag-color-olive-900: #2c3a22;
-    --ag-color-olive-950: #24331c;
-    --ag-color-olive-1000: #1b2116;
+    /* Tema oscuro */
+    --ag-brand-dark-bg: #17251c;
+    --ag-brand-dark-surface: #293832;
+    --ag-brand-dark-surface2: #34443b;
+    --ag-brand-dark-border: #405247;
+    --ag-brand-dark-text: #edf3ec;
+    --ag-brand-dark-text2: #aab8ac;
+    --ag-brand-dark-primary: #62b66a;
+    --ag-brand-dark-primary-hover: #79ca80;
+    --ag-brand-dark-on-primary: #0f1f12;
+    --ag-brand-dark-primary-container: #2e4a35;
+    --ag-brand-dark-on-primary-container: #a8dcac;
+    --ag-brand-dark-graphite: #34443b;
+    --ag-brand-dark-on-graphite: #edf3ec;
+    --ag-brand-dark-amber: #ffb52e;
+    --ag-brand-dark-on-amber: #17251c;
+    --ag-brand-dark-amber-container: #4a3a17;
+    --ag-brand-dark-on-amber-container: #ffd488;
+    --ag-brand-dark-info: #50a5d8;
+    --ag-brand-dark-info-container: #1e3a4c;
+    --ag-brand-dark-on-info-container: #a6d4f0;
+    --ag-brand-dark-error: #ff6868;
+    --ag-brand-dark-error-container: #4a2326;
+    --ag-brand-dark-on-error-container: #ffb4b4;
 }

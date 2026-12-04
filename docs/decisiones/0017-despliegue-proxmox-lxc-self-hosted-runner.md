@@ -1,12 +1,12 @@
 # ADR 0017 — Despliegue en Proxmox: contenedor LXC dedicado + runner self-hosted disparado por tag
 
-**Estado:** Aceptada · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
+**Estado:** Aceptada · **Modificada por:** [ADR 0056](0056-seguridad-del-pipeline.md) en el punto 6 (la imagen la construye y firma `release.yml` en un runner de GitHub; el servidor despliega por digest) y **sustituida en el punto 2**: no hay runner propio; el contenedor 119 consulta el último release publicado y despliega solo lo firmado (`deploy/servidor/desplegar`, riesgo SEC-5) · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
 
 ## Contexto
 
 ADR 0010 resolvió el entorno de desarrollo local con Docker Compose y dejó explícitamente afuera cómo se despliega en un servidor real. `docs/gestion/entornos.md` hoy describe staging y producción como "VPS" sin más precisión, y dice literalmente que ese servidor no está definido.
 
-El dueño ya administra un Proxmox VE 9.1.7 (`server1`) que aloja, además de este proyecto, servicios de terceros ajenos a Agrocom: un ISP, redes, IoT, e institutos. Es un host **compartido**, no un servidor dedicado a `agrocom-api`. Dentro de ese Proxmox ya existe un contenedor LXC reservado para este proyecto: el **contenedor 119**, nombrado "Drones". Ese Proxmox corre además Nginx Proxy Manager para exponer HTTPS de otros servicios — reutilizable a futuro, no parte de esta decisión.
+El dueño ya administra un Proxmox VE 9.1.7 (`server1`) que aloja, además de este proyecto, servicios de terceros ajenos a Agrocom: un ISP, redes, IoT, e institutos. Es un host **compartido**, no un servidor dedicado a `agroya-web`. Dentro de ese Proxmox ya existe un contenedor LXC reservado para este proyecto: el **contenedor 119**, nombrado "Drones". Ese Proxmox corre además Nginx Proxy Manager para exponer HTTPS de otros servicios — reutilizable a futuro, no parte de esta decisión.
 
 El proyecto todavía no tiene un release formal ni usuarios reales en producción: lo que se define acá es cómo se llega a una primera versión pública, no cómo se opera un sistema con campaña real corriendo.
 
@@ -14,9 +14,11 @@ El proyecto todavía no tiene un release formal ni usuarios reales en producció
 
 ### 1. Alcance: solo el contenedor 119, nunca el host ni otros contenedores
 
-Toda automatización de despliegue de `agrocom-api` — el runner, los workflows, cualquier script de setup — actúa exclusivamente dentro del contenedor 119. Ningún workflow de este repositorio tiene ni necesita credenciales, acceso o alcance sobre el host Proxmox (`server1`) ni sobre ningún otro contenedor. Esto no es una preferencia de higiene: ese Proxmox sirve a clientes y proyectos que no tienen relación con Agrocom, y una fuga de alcance ahí es un incidente de terceros, no solo propio.
+Toda automatización de despliegue de `agroya-web` — el runner, los workflows, cualquier script de setup — actúa exclusivamente dentro del contenedor 119. Ningún workflow de este repositorio tiene ni necesita credenciales, acceso o alcance sobre el host Proxmox (`server1`) ni sobre ningún otro contenedor. Esto no es una preferencia de higiene: ese Proxmox sirve a clientes y proyectos que no tienen relación con Agrocom, y una fuga de alcance ahí es un incidente de terceros, no solo propio.
 
 ### 2. Mecanismo de CD: runner self-hosted de GitHub Actions dentro del contenedor 119
+
+> **Sustituido por el [ADR 0056](0056-seguridad-del-pipeline.md), riesgo SEC-5.** No hay runner propio en el contenedor 119 ni ningún workflow con acceso a producción. El contenedor consulta cada 5 minutos el último release publicado del repositorio (`agroya-desplegar.timer`), verifica con cosign la firma de sus archivos y de la imagen contra la identidad de `release.yml` en ese tag, y despliega por digest. Se conserva lo que este punto buscaba: ningún puerto de entrada y ninguna clave en GitHub. El texto de abajo queda como registro de la decisión original.
 
 Se instala un **runner self-hosted de GitHub Actions** como servicio del sistema operativo dentro del contenedor 119, registrado contra este repositorio. El workflow de deploy corre `runs-on: [self-hosted, ...]` en vez de en la infraestructura de GitHub.
 
@@ -32,6 +34,8 @@ No existe todavía un ambiente de staging separado. Todo lo que se despliega en 
 
 El deploy **no es continuo**. No se dispara en cada push a `master` ni en cada merge de PR. Se dispara al pushear un tag Git con formato SemVer prefijado por `v` y **sin sufijo de prerelease**: `v1.0.0`, `v1.0.1`, `v1.1.0` — explícitamente **no** `v1.0.0-beta.1` ni similares. "Beta" describe la etapa del proyecto y del ambiente (ver punto 3), no un calificador dentro del número de versión: el ambiente es beta, la versión que corre en él es una versión final normal.
 
+> Con el [ADR 0056](0056-seguridad-del-pipeline.md), el tag crea el GitHub Release en borrador y **publicarlo** es lo que despliega: el gesto deliberado del dueño pasa a ser el tag más la publicación.
+
 El workflow correspondiente escucha:
 
 ```yaml
@@ -43,7 +47,7 @@ on:
 
 (o patrón equivalente `v[0-9]+.[0-9]+.[0-9]+` si se necesita excluir sufijos de forma más estricta que el glob de tags de GitHub Actions). Empujar un tag es un acto deliberado del dueño — decide cuándo una versión pasa a producción beta, no lo decide el ritmo de los merges.
 
-**Nota sobre ADR 0006:** ADR 0006 dice, heredado de `docs/legacy/definicion_tecnica_repos_modulos_stack.md`, que "cada merge a `master` dispara el deploy continuo (staging → producción)". Esa cláusula queda **reemplazada** por el trigger de tag descrito acá: el merge a `master` sigue siendo la integración estable del código, pero ya no dispara despliegue por sí solo. El resto de ADR 0006 (ramas, PRs, convención de commits) no cambia.
+**Nota sobre ADR 0006:** ADR 0006 dice, heredado de la definición técnica inicial, que "cada merge a `master` dispara el deploy continuo (staging → producción)". Esa cláusula queda **reemplazada** por el trigger de tag descrito acá: el merge a `master` sigue siendo la integración estable del código, pero ya no dispara despliegue por sí solo. El resto de ADR 0006 (ramas, PRs, convención de commits) no cambia.
 
 ### 5. Sin dominio ni HTTPS por ahora
 
@@ -84,3 +88,7 @@ Configurar los *secrets* de GitHub Actions y cualquier protección de rama que d
 - ADR 0006 queda desactualizado en su cláusula de disparo de despliegue; quien lea ADR 0006 sin leer este ADR se lleva una idea equivocada del trigger real. Se deja la nota cruzada en ambos sentidos (ver "Nota sobre ADR 0006" arriba) en vez de reescribir ADR 0006, para no perder el registro histórico de por qué existía esa cláusula.
 - Configurar los secrets de GitHub Actions y la protección de rama para este workflow requiere la cuenta admin del repositorio (`agrocom-developer`) operando desde el navegador; ningún agente con la cuenta `Angello-27` puede completar ese paso.
 - `docs/gestion/entornos.md` sigue describiendo hoy "staging/producción: VPS, sin definir" — ese documento se actualiza en un cambio aparte para reflejar este ADR; no se edita como parte de este trabajo.
+
+## Revisión (27/11/2026) — dominio y HTTPS antes de publicar en las tiendas
+
+El punto 5 («sin dominio ni HTTPS por ahora») sigue valiendo para la beta del equipo, pero **no para publicar**: Google Play y App Store piden una URL pública de privacidad, de términos y de eliminación de cuenta, Google exige manejar los datos personales por HTTPS y Apple bloquea HTTP por defecto. Conseguir el dominio, el certificado y las páginas públicas es un trabajo de infraestructura del dueño y una condición para el primer envío; la lista de verificación está en «Antes de publicar en las tiendas» de `docs/politicas/tiendas-y-privacidad.md` (ADR 0047, punto 20). Nginx Proxy Manager, que ya corre en ese Proxmox, es una vía para el certificado.

@@ -34,7 +34,7 @@
     - activeRoleLabel / userName (nullable string).
     - notifications (list, default []): ver organisms/topbar.
     - menuBadges (array<string, array{numero: string, texto: string}>,
-      default []): contadores de pendientes por clave `label` de sec_menu
+      default []): contadores de pendientes por clave `label` de sec_menus
       (contadores reales por módulo). `numero` es lo que pinta el badge; `texto`,
       la frase completa que se resuelve como tooltip en menu-item.
     - version (nullable string): versión de la app, en el pie.
@@ -45,6 +45,19 @@
     - vistaActual (nullable string): segundo tramo del breadcrumb
       ("Módulo › Vista"), ya traducido por la página. Default: el label del
       ítem activo.
+    - tituloPagina (nullable string): nombre de una página que NO pertenece a
+      ningún ítem del menú (búsqueda, perfil, Mis notificaciones), ya traducido.
+      Casi nunca hace falta pasarlo: por defecto sale de
+      `lang/es/paginas.php` (`rutas.<nombre de la ruta>`), una sola entrada
+      por página, sin consultar la base. Ver «Página fuera del menú» abajo.
+
+    Página fuera del menú: si la ruta actual no activa ningún módulo y tiene
+    título declarado, el módulo Inicio queda activo en el riel y su panel
+    muestra UN solo ítem, seleccionado y sin enlace (no navega), con el
+    nombre de esa página. En el tablero o en una página con ítem de menú,
+    Inicio sigue siendo el acceso directo de siempre. Una página fuera del
+    menú sin título declarado conserva el comportamiento anterior (el primer
+    módulo queda activo); `PaginasFueraDelMenuTest` impide que haya una.
 
     El header quedó sin contexto de negocio el 9/9/2026 (pedido del dueño,
     mirando el panel andando): se fueron el chip de campaña — que ya venía
@@ -66,6 +79,7 @@
     'version' => null,
     'vistaActual' => null,
     'zonaHoraria' => null,
+    'tituloPagina' => null,
 ])
 
 @php
@@ -79,11 +93,11 @@
         return \Illuminate\Support\Facades\Route::has($ruta) ? route($ruta) : $ruta;
     };
 
-    // Un ítem de sec_menu solo registra la ruta de SU LISTADO ("panel.clientes.index"),
+    // Un ítem de sec_menus solo registra la ruta de SU LISTADO ("panel.clientes.index"),
     // nunca la de sus sub-pantallas (crear/editar/show/...) — sembrarlas todas
     // sería repetir el árbol por cada acción. Sin esto, cualquier pantalla que
     // no sea literalmente ese listado (p. ej. `panel.clientes.create`) no
-    // igualaba ninguna ruta de sec_menu y el riel caía al primer módulo de la
+    // igualaba ninguna ruta de sec_menus y el riel caía al primer módulo de la
     // lista por descarte — "Operación" quedaba resaltado por casualidad de
     // posición, no porque la pantalla fuera suya (bug real: tarea 33, HU-22,
     // se veía "Operación" al crear un Cliente). Un ítem "panel.<recurso>.<accion>"
@@ -132,14 +146,50 @@
             ];
         })->values();
 
+        // Un módulo sin ítems pero con ruta propia (Inicio) es un acceso directo:
+        // el riel y el menú móvil enlazan a ella en vez de abrir un sidebar.
+        $rutaPropia = data_get($mod, 'ruta');
+
         return [
             'label' => data_get($mod, 'label'),
             'descripcion' => data_get($mod, 'descripcion'),
             'icono' => data_get($mod, 'icono'),
             'items' => $items,
-            'active' => $items->contains(fn ($item) => $item['active']),
+            // Inicio: el acceso directo al tablero (único módulo sin ítems cuya ruta es esa).
+            'esInicio' => $items->isEmpty() && $rutaPropia === 'panel.dashboard',
+            'href' => $rutaPropia ? $resolverHref($rutaPropia) : null,
+            'active' => $items->contains(fn ($item) => $item['active'])
+                || ($rutaPropia && $itemEsActivo($rutaPropia)),
         ];
     })->values();
+
+    // Página fuera del menú: ningún módulo se activó y la ruta declara su título
+    // (`paginas.rutas.<ruta>`) o la página lo pasó. Inicio se activa y su panel
+    // muestra solo el nombre de esta página, sin enlace. Solo se resuelve el
+    // título de la página visible, nunca la lista de todas.
+    if (! $modulos->contains(fn ($modulo) => $modulo['active']) && $modulos->contains(fn ($modulo) => $modulo['esInicio'])) {
+        $claveTitulo = $rutaActual !== null ? "paginas.rutas.{$rutaActual}" : null;
+        $tituloFueraDelMenu = $tituloPagina
+            ?? ($claveTitulo !== null && is_string(__($claveTitulo)) && __($claveTitulo) !== $claveTitulo ? __($claveTitulo) : null);
+
+        if ($tituloFueraDelMenu !== null) {
+            $modulos = $modulos->map(fn ($modulo) => $modulo['esInicio']
+                ? [
+                    ...$modulo,
+                    'active' => true,
+                    'items' => collect([[
+                        'label' => $tituloFueraDelMenu,
+                        'icono' => 'description',
+                        'href' => null,
+                        'active' => true,
+                        'actual' => true,
+                        'badge' => null,
+                        'badgeTitle' => null,
+                    ]]),
+                ]
+                : $modulo)->values();
+        }
+    }
 
     // Módulo activo: el que contiene el ítem de la ruta actual; si ninguno
     // (pantalla fuera del menú, p. ej. organización vía engranaje), el
@@ -149,10 +199,7 @@
 
     $vistaActual ??= $itemActivo !== null ? __($itemActivo['label']) : null;
 
-    // Tarea 140: en una vista "como otro usuario" no se ofrece cambiar de rol
-    // (es escribir la sesión de la cuenta observada); el rol con el que se la ve
-    // ya lo eligió el administrador al entrar.
-    $tieneVariosRoles = count($roles) > 1 && ! isset($vistaComo);
+    $tieneVariosRoles = count($roles) > 1;
     $cambiarRolHref = $tieneVariosRoles ? route('panel.rol-activo.selector', ['cambiar' => 1]) : null;
     // Tarea 62 (fuga 2): el engranaje ya no se ofrece a un rol sin
     // `seguridad.organizacion.ver` — antes era un atajo visible para
@@ -175,9 +222,6 @@
     />
 
     <div class="ag-panel__main">
-        {{-- Tarea 140: franja persistente de "viendo como" (sin `$vistaComo` no pinta nada). --}}
-        <x-organisms.vista-como-banner />
-
         <x-organisms.topbar
             :modulo-label="$moduloActivo !== null ? __($moduloActivo['label']) : null"
             :vista-actual="$vistaActual"
@@ -206,7 +250,14 @@
                 <h2 class="ag-module-band__title">{{ __($moduloActivo['label']) }}</h2>
                 <div class="ag-module-band__pills">
                     @foreach ($moduloActivo['items'] as $item)
-                        @if ($item['href'])
+                        @if ($item['actual'] ?? false)
+                            <span class="ag-module-band__pill is-active" aria-current="page">
+                                @if ($item['icono'])
+                                    <x-atoms.icon :name="$item['icono']" size="sm" />
+                                @endif
+                                {{ $item['label'] }}
+                            </span>
+                        @elseif ($item['href'])
                             <a
                                 href="{{ $item['href'] }}"
                                 class="ag-module-band__pill {{ $item['active'] ? 'is-active' : '' }}"
@@ -239,7 +290,10 @@
              fechas (badge de lectura, ver molecules/timezone-badge) junto a
              la versión. --}}
         <footer class="ag-panel__footer">
-            <span>{{ __('ui.footer.copyright', ['year' => date('Y')]) }}</span>
+            <span class="ag-panel__footer-marca">
+                <x-atoms.logo variante="simbolo" size="sm" alt="" aria-hidden="true" />
+                <span>{{ __('ui.footer.copyright', ['year' => date('Y')]) }}</span>
+            </span>
             <span class="ag-panel__footer-meta">
                 <x-molecules.timezone-badge :value="$zonaHoraria" />
                 @if ($version)

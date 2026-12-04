@@ -1,0 +1,37 @@
+{
+    "operationId": "actualizarTerreno",
+    "descripcion": "Corrige los datos de un terreno propio.",
+    "peticion": {
+        "metodo": "PUT",
+        "ruta": "/api/terrenos/11",
+        "autenticada": true,
+        "cuerpo": {
+            "nombre": "Lote Los Álamos",
+            "hectareas": "118.2500",
+            "cultivo": "Soya"
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "terreno": {
+                "id": 11,
+                "uuid_cliente": null,
+                "nombre": "Lote Los Álamos",
+                "hectareas": "118.2500",
+                "cultivo": "Soya",
+                "geometria": null,
+                "referencias_acceso": "Camino vecinal, portón azul a 2 km de la ruta.",
+                "colindantes_sensibles": null,
+                "acceso_dificil": false,
+                "limpieza": null,
+                "distancia_hacienda_km": null,
+                "departamento_codigo": "07",
+                "provincia_codigo": "0702",
+                "municipio": "Warnes",
+                "comunidad": "Los Álamos",
+                "fotos": []
+            }
+        }
+    }
+}

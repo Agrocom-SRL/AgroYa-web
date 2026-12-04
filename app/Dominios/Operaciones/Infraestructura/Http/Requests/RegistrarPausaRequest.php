@@ -10,11 +10,11 @@ use Illuminate\Validation\Rules\Enum;
 /**
  * `POST /panel/pausas` (HU-44, tarea 58). La autorización (permiso
  * `operaciones.pausa.registrar`) se verifica en el controlador, contra el
- * rol activo — no acá, mismo criterio que `CrearGastoRequest`.
+ * rol activo — no acá.
  *
  * `causa` valida contra el catálogo cerrado {@see CausaPausa} — así un
  * intento con una causa fuera de catálogo recibe un 422 estándar de Laravel,
- * nunca el `QueryException` crudo del `CHECK` de Postgres (que además SQLite
+ * nunca el `QueryException` crudo del `CHECK` de MariaDB (que además SQLite
  * no reproduce en la suite local).
  *
  * El formulario pide una fecha y un rango horario (`atoms/date` +

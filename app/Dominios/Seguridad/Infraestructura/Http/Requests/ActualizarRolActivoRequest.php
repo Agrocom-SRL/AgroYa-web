@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * 27/8/2026, punto 4). Solo valida forma (entero positivo); que `id_role`
  * sea de verdad uno de los roles vivos del usuario lo revalida
  * {@see ElegirRolActivo} contra la base
- * — esta request nunca confía en un `exists:sec_role` a secas porque eso no
+ * — esta request nunca confía en un `exists:sec_roles` a secas porque eso no
  * alcanza a verificar "vivo para ESTE usuario".
  *
  * `authorize()` devuelve `true` y delega la exigencia de sesión autenticada

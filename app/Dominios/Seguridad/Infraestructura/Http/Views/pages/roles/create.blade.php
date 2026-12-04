@@ -1,13 +1,12 @@
 {{--
     Page: roles/create (GET /panel/roles/crear, panel.roles.create)
-    Alta de un rol: el formulario real vive en `_formulario.blade.php`,
-    compartido con `edit.blade.php`.
+    Alta de un rol: el formulario real vive en `_formulario.blade.php`, compartido con
+    `edit.blade.php`. El rol nace sin permisos y el guardado aterriza en su matriz.
 
-    Datos esperados (ver RolesController::create()): solo la cáscara de
-    CascaraPanel — el alta no necesita catálogos.
+    Datos esperados (ver RolesController::create()): la cáscara de CascaraPanel, más
+    `$rol` (null), `$esRolActivo` y `$esDelSistema` (false).
 
-    Gateada por `seguridad.rol.crear`, verificado server-side en el
-    controlador. Al guardar redirige a la matriz de permisos, no al listado.
+    Gateada por `seguridad.rol.crear`, verificado server-side en el controlador.
 --}}
 <x-templates.panel-shell :title="__('seguridad.roles.crear_titulo')" :tema="$tema">
     <x-templates.panel-layout
@@ -22,6 +21,6 @@
         :version="$version"
         :vista-actual="__('seguridad.roles.crear_titulo')"
     >
-        @include('seguridad::pages.roles._formulario', ['rol' => null, 'esRolActivo' => false])
+        @include('seguridad::pages.roles._formulario')
     </x-templates.panel-layout>
 </x-templates.panel-shell>

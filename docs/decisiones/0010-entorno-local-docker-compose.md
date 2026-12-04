@@ -1,5 +1,7 @@
 # ADR 0010 — Entorno de desarrollo local con Docker Compose
 
+> **Vigente desde el ADR 0055:** el servicio `db` es MariaDB 10.11.13 (`docker/mariadb`, misma versión y configuración que producción), la imagen de `app` instala `pdo_mysql` y CI levanta la misma imagen en el job `esquema-mariadb`. Lo que sigue sobre PostgreSQL es historia.
+
 **Estado:** Aceptada. **Alcance: solo entorno local** — la decisión de cómo se despliega en el servidor (Proxmox u otro) queda abierta para cuando ese entorno esté más definido; no se reabre este ADR para eso, se crea uno nuevo cuando corresponda.
 
 ## Contexto

@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Dominios\Solicitudes\Infraestructura;
+
+use App\Dominios\Calificaciones\Contratos\PlazoParaCalificarAlCliente;
+use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
+use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
+use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\TipoCliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+
+/** Implementación Eloquent de {@see LecturaServiciosDelProveedor}. */
+final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelProveedor
+{
+    public function __construct(private readonly PlazoParaCalificarAlCliente $plazo) {}
+
+    public function delProveedor(?int $proveedorId, array $equipoIds): array
+    {
+        if ($proveedorId === null && $equipoIds === []) {
+            return [];
+        }
+
+        $activos = array_map(fn (EstadoSolicitud $estado): string => $estado->value, EstadoSolicitud::conEquipo());
+
+        $solicitudes = SolicitudServicio::query()
+            ->where(fn (Builder $alcance) => $alcance
+                ->when($proveedorId !== null, fn (Builder $consulta) => $consulta->where('proveedor_id', $proveedorId))
+                ->when($equipoIds !== [], fn (Builder $consulta) => $consulta->orWhereIn('equipo_id', $equipoIds)))
+            ->where(fn (Builder $estado) => $estado
+                ->whereIn('estado', [...$activos, EstadoSolicitud::Finalizada->value, EstadoSolicitud::Calificada->value, EstadoSolicitud::EnReclamo->value])
+                ->orWhere(fn (Builder $rescindida) => $rescindida
+                    ->where('estado', EstadoSolicitud::Cancelada->value)
+                    ->whereNotNull('rescindida_por')))
+            ->with(['terreno', 'cliente', 'contacto'])
+            ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $activos)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
+
+        // La misma regla que `EmitirCalificacion::exigirCalificable()`: el plazo corre desde `finalizada_en` (finalizada o
+        // calificada) o `rescindida_en` (rescisión); un servicio en reclamo no se califica.
+        $puedenCalificar = $this->plazo->puedenCalificar($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $this->calificableDesde($solicitud)])->all());
+
+        return $solicitudes
+            ->map(fn (SolicitudServicio $solicitud): ServicioDelProveedor => new ServicioDelProveedor(
+                id: $solicitud->id,
+                uuidCliente: $solicitud->uuid_cliente,
+                estado: $solicitud->estado->value,
+                equipoId: (int) $solicitud->equipo_id,
+                tipoAplicacion: $solicitud->tipo_aplicacion->value,
+                hectareasSolicitadas: $solicitud->hectareas_solicitadas,
+                cultivo: $solicitud->cultivo,
+                productoIndicado: $solicitud->producto_indicado,
+                aportaProducto: $solicitud->aporta_producto->value,
+                ventanaDesde: $solicitud->ventana_desde?->toDateString(),
+                ventanaHasta: $solicitud->ventana_hasta?->toDateString(),
+                urgente: $solicitud->urgente,
+                observaciones: $solicitud->observaciones,
+                terreno: [
+                    'nombre' => $solicitud->terreno->nombre,
+                    'hectareas' => $solicitud->terreno->hectareas,
+                    'geometria' => $solicitud->terreno->geometria,
+                    'referencias_acceso' => $solicitud->terreno->referencias_acceso,
+                    'colindantes_sensibles' => $solicitud->terreno->colindantes_sensibles,
+                    'acceso_dificil' => $solicitud->terreno->acceso_dificil,
+                ],
+                updatedAt: Carbon::parse($solicitud->updated_at)->toIso8601String(),
+                precioHaPropuesto: $solicitud->precio_ha_propuesto,
+                precioHaAcordado: $solicitud->precio_ha_acordado,
+                hectareasEjecutadas: $solicitud->hectareas_ejecutadas,
+                porcentajeAvance: $solicitud->porcentaje_avance,
+                // El contacto del cliente se entrega solo con el servicio adjudicado (§3.4): la persona
+                // elegida y, sin ella (solicitudes anteriores a los contactos), el cliente mismo.
+                contacto: $this->contactoDe($solicitud),
+                rescindidaPor: $solicitud->rescindida_por?->value,
+                motivoRescision: $solicitud->motivo_rescision,
+                rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
+                montoFinal: $solicitud->monto_final,
+                puedeCalificarCliente: $puedenCalificar[$solicitud->id] ?? false,
+            ))
+            ->all();
+    }
+
+    private function calificableDesde(SolicitudServicio $solicitud): ?string
+    {
+        return match (true) {
+            in_array($solicitud->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $solicitud->finalizada_en?->toIso8601String(),
+            $solicitud->estado === EstadoSolicitud::Cancelada && $solicitud->rescindida_por !== null => $solicitud->rescindida_en?->toIso8601String(),
+            default => null,
+        };
+    }
+
+    /** @return array{nombre: string, telefono: string|null, cargo: string|null, empresa: string|null} */
+    private function contactoDe(SolicitudServicio $solicitud): array
+    {
+        $cliente = $solicitud->cliente;
+        $contacto = $solicitud->contacto;
+
+        if ($contacto === null) {
+            return ['nombre' => $cliente->razon_social, 'telefono' => $cliente->telefono, 'cargo' => null, 'empresa' => null];
+        }
+
+        return [
+            'nombre' => $contacto->nombre,
+            'telefono' => $contacto->telefono,
+            'cargo' => $contacto->cargo,
+            'empresa' => $cliente->tipo === TipoCliente::Empresa ? $cliente->razon_social : null,
+        ];
+    }
+}

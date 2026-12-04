@@ -1,0 +1,570 @@
+<?php
+
+use App\Dominios\Calificaciones\Aplicacion\CalificarComoCliente;
+use App\Dominios\Calificaciones\Aplicacion\CalificarComoProveedor;
+use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
+use App\Dominios\Calificaciones\Aplicacion\ResumirCalificacionesDelCliente;
+use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
+use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
+use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
+use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
+use App\Dominios\Flota\Contratos\DatosIntegrantesEquipo;
+use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
+use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
+use App\Dominios\Proveedores\Contratos\DatosOperador;
+use App\Dominios\Proveedores\Contratos\DatosProveedor;
+use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
+use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
+use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
+use App\Dominios\Solicitudes\Contratos\DatosServicio;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
+use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
+use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RescindirSolicitudRequest;
+use Illuminate\Foundation\Auth\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Soporte\Esquema;
+use Tests\Soporte\ProveedoresFalsos;
+use Tests\TestCase;
+
+/*
+ * Rescisión y cierre por el cliente (ADR 0052), contra el esquema real de solicitudes y calificaciones
+ * (SQLite en memoria); los módulos vecinos entran por sus contratos con datos de la prueba.
+ *
+ * Mundo: cliente 1 (cuenta 900), otro cliente 2 (cuenta 901), proveedor 7 (titular 700, operador 71 con
+ * cuenta 710) y otro proveedor 8 (titular 800). Las solicitudes nacen `adjudicada` con proveedor 7.
+ */
+
+uses(TestCase::class);
+
+const RC_CLIENTE = 900;
+const RC_OTRO_CLIENTE = 901;
+const RC_TITULAR = 700;
+const RC_OPERADOR = 710;
+const RC_OTRO_TITULAR = 800;
+const MOTIVO_VALIDO = 'El dron quedó en reparación y no llegamos a la fecha.';
+
+/** Doble de `CalificacionDeProveedores`: guarda lo último que recibió por proveedor. */
+final class PromediosDelProveedor implements CalificacionDeProveedores
+{
+    /** @var array<int, array{promedio: string, conteo: int}> */
+    public array $porProveedor = [];
+
+    public function actualizar(int $proveedorId, string $promedio, int $conteo): void
+    {
+        $this->porProveedor[$proveedorId] = ['promedio' => $promedio, 'conteo' => $conteo];
+    }
+}
+
+function rcMundo(): PromediosDelProveedor
+{
+    Esquema::migrar([
+        'create_plt_bitacoras_table',
+        'create_sol_clientes_table',
+        'create_sol_terrenos_table',
+        'create_sol_solicitudes_servicio_table',
+        'create_flo_drones_table',
+        'create_prv_proveedores_table',
+        'create_sol_solicitud_cambios_estado_table',
+        'create_cal_calificaciones_table',
+        'create_cal_moderaciones_table',
+        'create_cal_penalizaciones_table',
+        'create_sol_terreno_fotos_table',
+        'create_sol_cliente_contactos_table',
+        'create_sec_usuario_preferencias_table',
+    ]);
+
+    foreach (['cal_penalizaciones', 'cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
+        DB::table($tabla)->delete();
+    }
+
+    foreach ([[1, RC_CLIENTE, 'Cliente Ana'], [2, RC_OTRO_CLIENTE, 'Cliente Beto']] as [$id, $usuario, $nombre]) {
+        DB::table('sol_clientes')->insert([
+            'id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'estado' => 'aprobado',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, RC_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado'),
+            8 => new DatosProveedor(8, RC_OTRO_TITULAR, 'tercero', 'Proveedor Ocho', 'aprobado'),
+        ],
+        [71 => new DatosOperador(71, 7, RC_OPERADOR, 'Operador Pedro', 'aprobado')],
+    ));
+
+    app()->instance(LecturaIntegrantesDeEquipo::class, new class implements LecturaIntegrantesDeEquipo
+    {
+        public function integrantes(int $equipoId): ?DatosIntegrantesEquipo
+        {
+            return new DatosIntegrantesEquipo($equipoId, 7, 71, 701, 'externo');
+        }
+    });
+
+    $promedios = new PromediosDelProveedor;
+    app()->instance(CalificacionDeProveedores::class, $promedios);
+
+    // Lo que la negociación hace al oír estos hechos (cerrar ofertas, avisar) se prueba aparte.
+    Event::fake([SolicitudRescindida::class, SolicitudFinalizadaPorCliente::class]);
+
+    return $promedios;
+}
+
+/** Una solicitud del cliente 1 con proveedor 7 en el estado dado. */
+function rcSolicitud(string $estado = 'adjudicada', string $hectareas = '100.0000', string $precio = '118.0000', ?Carbon $rescindidaEn = null, ?string $rescindidaPor = null, ?Carbon $finalizadaEn = null): int
+{
+    $id = DB::table('sol_solicitudes_servicio')->insertGetId([
+        'uuid_cliente' => (string) Str::uuid(), 'cliente_id' => 1, 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida',
+        'hectareas_solicitadas' => $hectareas, 'producto_indicado' => 'Glifosato', 'aporta_producto' => 'cliente',
+        'ventana_desde' => '2026-12-01', 'ventana_hasta' => '2026-12-10', 'urgente' => false,
+        'monto_estimado' => '12000.00', 'precio_ha_acordado' => $precio, 'estado' => $estado, 'proveedor_id' => 7, 'equipo_id' => 70,
+        'rescindida_por' => $rescindidaPor, 'rescindida_en' => $rescindidaEn, 'finalizada_en' => $finalizadaEn,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    DB::table('sol_solicitud_cambios_estado')->insert([
+        'solicitud_id' => $id, 'estado_nuevo' => $estado, 'origen' => 'cliente', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return $id;
+}
+
+function rcEstrellas(int $estrellas, string $sujeto = 'proveedor'): array
+{
+    return ['uuid_cliente' => (string) Str::uuid(), 'sujeto_tipo' => $sujeto, 'estrellas' => $estrellas, 'etiquetas' => [], 'comentario' => 'Comentario'];
+}
+
+// --- Rescindir ------------------------------------------------------------
+
+test('el cliente rescinde una solicitud adjudicada: queda cancelada, con su motivo y su penalización', function () {
+    Event::fake([SolicitudRescindida::class]);
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+
+    $solicitud = app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $id, MOTIVO_VALIDO);
+
+    expect($solicitud->estado->value)->toBe('cancelada')
+        ->and($solicitud->rescindida_por->value)->toBe('cliente')
+        ->and($solicitud->motivo_rescision)->toBe(MOTIVO_VALIDO)
+        ->and($solicitud->motivo_cancelacion)->toBe(MOTIVO_VALIDO)
+        ->and($solicitud->rescindida_en)->not->toBeNull()
+        ->and($solicitud->proveedor_id)->toBe(7)
+        ->and(Penalizacion::query()->where('solicitud_id', $id)->pluck('parte')->all())->toBe(['cliente'])
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo'))->toBe(MOTIVO_VALIDO);
+
+    Event::assertDispatched(SolicitudRescindida::class, fn (SolicitudRescindida $e): bool => $e->rescindidaPor === 'cliente' && $e->estadoPrevio === 'adjudicada' && $e->clienteUsuarioId === RC_CLIENTE && $e->proveedorId === 7);
+});
+
+test('el proveedor rescinde un servicio en ejecución, también desde la cuenta de su operador', function (int $usuario) {
+    Event::fake([SolicitudRescindida::class]);
+    rcMundo();
+    $id = rcSolicitud('en_ejecucion');
+
+    $solicitud = app(RescindirSolicitud::class)->ejecutar($usuario, $id, MOTIVO_VALIDO);
+
+    expect($solicitud->estado->value)->toBe('cancelada')
+        ->and($solicitud->rescindida_por->value)->toBe('proveedor')
+        ->and($solicitud->cancelada_por->value)->toBe('proveedor')
+        ->and(Penalizacion::query()->where('solicitud_id', $id)->value('parte'))->toBe('proveedor');
+
+    Event::assertDispatched(SolicitudRescindida::class, fn (SolicitudRescindida $e): bool => $e->rescindidaPor === 'proveedor' && $e->estadoPrevio === 'en_ejecucion');
+})->with([[RC_TITULAR], [RC_OPERADOR]]);
+
+test('la penalización del proveedor cuenta como 1 estrella en su promedio y no escribe calificaciones', function () {
+    $promedios = rcMundo();
+
+    $finalizada = rcSolicitud('finalizada', finalizadaEn: Carbon::now()->subDay());
+    app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $finalizada, [rcEstrellas(5)]);
+    expect($promedios->porProveedor[7])->toBe(['promedio' => '5.00', 'conteo' => 1]);
+
+    $id = rcSolicitud('adjudicada');
+    app(RescindirSolicitud::class)->ejecutar(RC_TITULAR, $id, MOTIVO_VALIDO);
+
+    // (5 + 1) / 2 con el mismo peso del proveedor; el servicio rescindido cuenta en el conteo.
+    expect($promedios->porProveedor[7])->toBe(['promedio' => '3.00', 'conteo' => 2])
+        ->and(Calificacion::query()->where('solicitud_id', $id)->count())->toBe(0)
+        ->and(app(PenalizacionesPorRescision::class)->rescisionesDelProveedor(7))->toBe(1)
+        ->and(app(PenalizacionesPorRescision::class)->rescisionesDelProveedor(8))->toBe(0);
+});
+
+test('la penalización del cliente cuenta como 1 estrella en su promedio y en su resumen', function () {
+    rcMundo();
+    $finalizada = rcSolicitud('finalizada', finalizadaEn: Carbon::now()->subDay());
+    app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $finalizada, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 5, 'etiquetas' => []]);
+
+    $id = rcSolicitud('adjudicada');
+    app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $id, MOTIVO_VALIDO);
+
+    $cliente = DB::table('sol_clientes')->where('id', 1)->first();
+    $resumen = app(ResumirCalificacionesDelCliente::class)->ejecutar(RC_CLIENTE);
+
+    expect((float) $cliente->calificacion_promedio)->toBe(3.0)
+        ->and((int) $cliente->calificaciones_conteo)->toBe(2)
+        ->and($resumen['calificacion_promedio'])->toBe('3.00')
+        ->and($resumen['calificaciones_conteo'])->toBe(2)
+        ->and($resumen['rescisiones'])->toBe(1)
+        ->and($resumen['por_estrellas'])->toBe([5 => 1, 4 => 0, 3 => 0, 2 => 0, 1 => 1]);
+});
+
+test('quien no es parte del servicio lo ve como inexistente y nada cambia', function (int $usuario) {
+    Event::fake([SolicitudRescindida::class]);
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+
+    try {
+        app(RescindirSolicitud::class)->ejecutar($usuario, $id, MOTIVO_VALIDO);
+        $this->fail('debió rechazarse');
+    } catch (SolicitudInvalida $excepcion) {
+        expect($excepcion->esAjeno)->toBeTrue();
+    }
+
+    expect(SolicitudServicio::query()->find($id)->estado->value)->toBe('adjudicada')
+        ->and(Penalizacion::query()->count())->toBe(0);
+    Event::assertNotDispatched(SolicitudRescindida::class);
+})->with([[RC_OTRO_CLIENTE], [RC_OTRO_TITULAR], [12345]]);
+
+test('una solicitud que no existe responde como una ajena', function () {
+    rcMundo();
+
+    expect(fn () => app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, 9999, MOTIVO_VALIDO))->toThrow(SolicitudInvalida::class);
+});
+
+test('solo se rescinde un servicio adjudicado o en ejecución', function (string $estado) {
+    Event::fake([SolicitudRescindida::class]);
+    rcMundo();
+    $id = rcSolicitud($estado);
+
+    try {
+        app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $id, MOTIVO_VALIDO);
+        $this->fail('debió rechazarse');
+    } catch (EstadoNoPermiteAccion $excepcion) {
+        expect($excepcion->codigo)->toBe('estado_no_permite_rescindir');
+    }
+
+    expect(SolicitudServicio::query()->find($id)->estado->value)->toBe($estado)
+        ->and(Penalizacion::query()->count())->toBe(0);
+    Event::assertNotDispatched(SolicitudRescindida::class);
+})->with(['borrador', 'abierta', 'con_ofertas', 'finalizada', 'calificada', 'cancelada']);
+
+test('el motivo tiene de 10 a 500 caracteres', function () {
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+
+    foreach (['', '   ', 'No puedo', str_repeat('a', 501)] as $motivo) {
+        expect(fn () => app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $id, $motivo))->toThrow(SolicitudInvalida::class);
+    }
+
+    expect(SolicitudServicio::query()->find($id)->estado->value)->toBe('adjudicada');
+
+    $regla = (new RescindirSolicitudRequest)->rules();
+    $valida = fn (mixed $motivo): bool => ! Validator::make(['motivo' => $motivo], $regla)->fails();
+
+    expect($valida('No puedo'))->toBeFalse()
+        ->and($valida(null))->toBeFalse()
+        ->and($valida(str_repeat('a', 501)))->toBeFalse()
+        ->and($valida(str_repeat('a', 10)))->toBeTrue()
+        ->and($valida(str_repeat('a', 500)))->toBeTrue();
+});
+
+test('la penalización se crea una sola vez por solicitud y parte', function () {
+    $promedios = rcMundo();
+    $id = rcSolicitud('adjudicada');
+    app(RescindirSolicitud::class)->ejecutar(RC_TITULAR, $id, MOTIVO_VALIDO);
+
+    // Un segundo pedido ya no encuentra la solicitud en un estado que admita rescindir...
+    expect(fn () => app(RescindirSolicitud::class)->ejecutar(RC_TITULAR, $id, MOTIVO_VALIDO))->toThrow(EstadoNoPermiteAccion::class);
+
+    // ...y el registro de la penalización es idempotente por sí mismo.
+    $penalizaciones = app(PenalizacionesPorRescision::class);
+    expect($penalizaciones->penalizar($id, 'proveedor', 1, 7, RC_TITULAR, MOTIVO_VALIDO))->toBeFalse()
+        ->and(Penalizacion::query()->where('solicitud_id', $id)->count())->toBe(1)
+        ->and($promedios->porProveedor[7])->toBe(['promedio' => '1.00', 'conteo' => 1]);
+});
+
+test('después de adjudicar el cliente no cancela: la única salida es rescindir', function (string $estado) {
+    rcMundo();
+    $id = rcSolicitud($estado);
+
+    try {
+        app(CancelarSolicitud::class)->porCliente(RC_CLIENTE, $id, 'Quiero cancelar sin penalización');
+        $this->fail('debió rechazarse');
+    } catch (EstadoNoPermiteAccion $excepcion) {
+        expect($excepcion->codigo)->toBe('usar_rescindir')
+            ->and($excepcion->getMessage())->toContain('Rescindir contrato');
+    }
+
+    expect(SolicitudServicio::query()->find($id)->estado->value)->toBe($estado);
+})->with(['adjudicada', 'en_ejecucion']);
+
+test('antes de adjudicar el cliente sigue cancelando con motivo y sin penalización', function (string $estado) {
+    rcMundo();
+    Event::fake([SolicitudCancelada::class]);
+    $id = rcSolicitud($estado);
+
+    $solicitud = app(CancelarSolicitud::class)->porCliente(RC_CLIENTE, $id, 'Se adelantó la lluvia');
+
+    expect($solicitud->estado->value)->toBe('cancelada')
+        ->and($solicitud->rescindida_por)->toBeNull()
+        ->and(Penalizacion::query()->count())->toBe(0);
+})->with(['borrador', 'abierta', 'con_ofertas']);
+
+test('cancelar responde 409 usar_rescindir con el servicio adjudicado', function () {
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+    $peticion = Request::create('/x', 'POST', ['motivo' => 'Quiero cancelar']);
+    $cancelar = CancelarSolicitudRequest::createFrom($peticion);
+    $cancelar->setContainer(app());
+    $cancelar->setValidator(Validator::make(['motivo' => 'Quiero cancelar'], $cancelar->rules()));
+
+    $respuesta = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->cancelar($cancelar, $id);
+
+    expect($respuesta->getStatusCode())->toBe(409)
+        ->and(json_decode((string) $respuesta->getContent(), true)['codigo'])->toBe('usar_rescindir');
+});
+
+// --- Calificar tras una rescisión ------------------------------------------
+
+test('el cliente califica al proveedor que rescindió', function () {
+    $promedios = rcMundo();
+    $id = rcSolicitud('adjudicada');
+    app(RescindirSolicitud::class)->ejecutar(RC_TITULAR, $id, MOTIVO_VALIDO);
+
+    $resultado = app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $id, [rcEstrellas(2)]);
+
+    // La penalización (1) y la calificación (2) del mismo servicio promedian 1.50 con el mismo peso.
+    expect($resultado[0]['creada'])->toBeTrue()
+        ->and($promedios->porProveedor[7])->toBe(['promedio' => '1.50', 'conteo' => 1])
+        ->and(SolicitudServicio::query()->find($id)->estado->value)->toBe('cancelada');
+});
+
+test('el proveedor califica al cliente que rescindió sin que el cliente haya calificado antes', function () {
+    rcMundo();
+    $id = rcSolicitud('en_ejecucion');
+    app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $id, MOTIVO_VALIDO);
+
+    $resultado = app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 2, 'etiquetas' => []]);
+
+    expect($resultado['creada'])->toBeTrue()
+        ->and(Calificacion::query()->where('solicitud_id', $id)->where('autor_rol', 'proveedor')->count())->toBe(1)
+        ->and((float) DB::table('sol_clientes')->where('id', 1)->value('calificacion_promedio'))->toBe(1.5);
+});
+
+test('el plazo para calificar un servicio rescindido corre desde la rescisión', function () {
+    rcMundo();
+    $dentro = rcSolicitud('cancelada', rescindidaEn: Carbon::now()->subDays(6), rescindidaPor: 'proveedor');
+    $vencida = rcSolicitud('cancelada', rescindidaEn: Carbon::now()->subDays(8), rescindidaPor: 'proveedor');
+
+    expect(app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $dentro, [rcEstrellas(3)]))->toHaveCount(1)
+        ->and(fn () => app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $vencida, [rcEstrellas(3)]))->toRechazarCon(CalificacionInvalida::class, 'calificaciones.errores.plazo_vencido')
+        ->and(fn () => app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $vencida, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 3, 'etiquetas' => []]))->toRechazarCon(CalificacionInvalida::class, 'calificaciones.errores.plazo_vencido');
+});
+
+test('una cancelación común no se califica', function () {
+    rcMundo();
+    $id = rcSolicitud('cancelada');
+
+    expect(fn () => app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $id, [rcEstrellas(3)]))->toRechazarCon(CalificacionInvalida::class, 'calificaciones.errores.servicio_no_completado')
+        ->and(fn () => app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 3, 'etiquetas' => []]))->toRechazarCon(CalificacionInvalida::class, 'calificaciones.errores.servicio_no_completado');
+});
+
+test('DatosServicio dice desde cuándo se califica', function () {
+    $finalizada = new DatosServicio(1, 'finalizada', 1, 900, 'Ana', 7, 70, '1.0000', null, null, null, null, '2026-12-01T10:00:00+00:00');
+    $calificada = new DatosServicio(1, 'calificada', 1, 900, 'Ana', 7, 70, '1.0000', null, null, null, null, '2026-12-01T10:00:00+00:00');
+    $rescindida = new DatosServicio(1, 'cancelada', 1, 900, 'Ana', 7, 70, '1.0000', null, null, null, null, null, 'cliente', '2026-12-02T10:00:00+00:00');
+    $cancelada = new DatosServicio(1, 'cancelada', 1, 900, 'Ana', 7, 70, '1.0000', null, null, null, null, null);
+
+    expect($finalizada->calificableDesde())->toBe('2026-12-01T10:00:00+00:00')
+        ->and($calificada->calificableDesde())->toBe('2026-12-01T10:00:00+00:00')
+        ->and($rescindida->calificableDesde())->toBe('2026-12-02T10:00:00+00:00')
+        ->and($cancelada->calificableDesde())->toBeNull();
+});
+
+// --- Finalizar por el cliente -----------------------------------------------
+
+test('el cliente finaliza un servicio adjudicado o en ejecución con el monto en decimal exacto', function (string $estado) {
+    Event::fake([SolicitudFinalizadaPorCliente::class]);
+    rcMundo();
+    // 1.0050 × 1.0000 = 1.005: a dos decimales, mitad hacia arriba, es 1.01 (con float daría 1.00).
+    $id = rcSolicitud($estado, '1.0050', '1.0000');
+
+    $solicitud = app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);
+
+    expect($solicitud->estado->value)->toBe('finalizada')
+        ->and($solicitud->monto_final)->toBe('1.01')
+        ->and($solicitud->hectareas_ejecutadas)->toBe('1.0050')
+        ->and($solicitud->porcentaje_avance)->toBe('100.00')
+        ->and($solicitud->finalizada_en)->not->toBeNull()
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->value('origen'))->toBe('cliente');
+
+    Event::assertDispatched(SolicitudFinalizadaPorCliente::class, fn (SolicitudFinalizadaPorCliente $e): bool => $e->montoFinal === '1.01' && $e->proveedorId === 7 && $e->clienteUsuarioId === RC_CLIENTE);
+})->with(['adjudicada', 'en_ejecucion']);
+
+test('finalizar con hectáreas y precio grandes no pierde decimales', function () {
+    rcMundo();
+    $id = rcSolicitud('adjudicada', '33.3333', '118.1250');
+
+    // 33.3333 × 118.1250 = 3937.4960625 → 3937.50
+    expect(app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id)->monto_final)->toBe('3937.50');
+});
+
+test('finalizar abre el plazo de calificación como lo abre el cierre del operador', function () {
+    $promedios = rcMundo();
+    $id = rcSolicitud('adjudicada');
+    app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);
+
+    expect(app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $id, [rcEstrellas(4)]))->toHaveCount(1)
+        ->and(app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 5, 'etiquetas' => []])['creada'])->toBeTrue()
+        ->and($promedios->porProveedor[7]['promedio'])->toBe('4.00');
+});
+
+test('solo se finaliza un servicio adjudicado o en ejecución, y solo el cliente de la solicitud', function () {
+    rcMundo();
+    $finalizada = rcSolicitud('finalizada');
+    $abierta = rcSolicitud('abierta');
+    $adjudicada = rcSolicitud('adjudicada');
+
+    foreach ([$finalizada, $abierta] as $id) {
+        try {
+            app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);
+            $this->fail('debió rechazarse');
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            expect($excepcion->codigo)->toBe('estado_no_permite_finalizar');
+        }
+    }
+
+    // Otro cliente, y una cuenta de proveedor (sin ficha de cliente), no alcanzan la solicitud.
+    expect(fn () => app(FinalizarPorCliente::class)->ejecutar(RC_OTRO_CLIENTE, $adjudicada))->toThrow(SolicitudInvalida::class)
+        ->and(fn () => app(FinalizarPorCliente::class)->ejecutar(RC_TITULAR, $adjudicada))->toThrow(SolicitudInvalida::class)
+        ->and(SolicitudServicio::query()->find($adjudicada)->estado->value)->toBe('adjudicada');
+});
+
+// --- Eliminación de cuenta --------------------------------------------------
+
+test('al eliminar la cuenta de quien rescindió se anonimiza el motivo y se conserva la penalización', function () {
+    $promedios = rcMundo();
+    $id = rcSolicitud('adjudicada');
+    $otra = rcSolicitud('adjudicada');
+    app(RescindirSolicitud::class)->ejecutar(RC_TITULAR, $id, MOTIVO_VALIDO);
+    app(RescindirSolicitud::class)->ejecutar(RC_CLIENTE, $otra, 'Otro motivo con datos de la persona.');
+
+    foreach ([EliminacionDePenalizaciones::class, EliminacionDeMotivosDeRescision::class] as $participante) {
+        app($participante)->anonimizar(RC_TITULAR);
+        app($participante)->anonimizar(RC_TITULAR);
+    }
+
+    $solicitud = DB::table('sol_solicitudes_servicio')->find($id);
+    $historial = DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo');
+
+    expect(DB::table('cal_penalizaciones')->where('solicitud_id', $id)->value('motivo'))->toBe('[motivo eliminado]')
+        ->and($solicitud->motivo_rescision)->toBe('[motivo eliminado]')
+        ->and($solicitud->motivo_cancelacion)->toBe('[motivo eliminado]')
+        ->and($solicitud->rescindida_por)->toBe('proveedor')
+        ->and($historial)->toBe('[motivo eliminado]')
+        ->and(Penalizacion::query()->where('solicitud_id', $id)->count())->toBe(1)
+        ->and($promedios->porProveedor[7]['promedio'])->toBe('1.00')
+        // La rescisión del cliente no se toca.
+        ->and(DB::table('cal_penalizaciones')->where('solicitud_id', $otra)->value('motivo'))->toBe('Otro motivo con datos de la persona.')
+        ->and(DB::table('sol_solicitudes_servicio')->find($otra)->motivo_rescision)->toBe('Otro motivo con datos de la persona.');
+});
+
+// --- La puerta HTTP ---------------------------------------------------------
+
+/** El controlador con una identidad que concede solo los permisos dados. */
+function rcControlador(array $permisos, int $usuarioId): SolicitudesController
+{
+    app()->instance(IdentidadOperarioToken::class, new class($permisos) implements IdentidadOperarioToken
+    {
+        public function __construct(private readonly array $permisos) {}
+
+        public function personaId(Request $request): ?int
+        {
+            return null;
+        }
+
+        public function tienePermiso(Request $request, string $codigo): bool
+        {
+            return in_array($codigo, $this->permisos, true);
+        }
+    });
+
+    Auth::guard('sanctum')->setUser((new User)->forceFill(['id' => $usuarioId]));
+
+    return app(SolicitudesController::class);
+}
+
+function rcPeticion(array $cuerpo): RescindirSolicitudRequest
+{
+    $peticion = RescindirSolicitudRequest::create('/api/solicitudes/1/rescindir', 'POST', $cuerpo);
+    $peticion->setContainer(app());
+    $peticion->setValidator(Validator::make($cuerpo, $peticion->rules()));
+
+    return $peticion;
+}
+
+test('rescindir responde 200 con la solicitud, 404 al que no es parte, 409 con su código y 403 sin rol', function () {
+    rcMundo();
+    Event::fake([SolicitudRescindida::class]);
+    $id = rcSolicitud('adjudicada');
+
+    $ajena = rcControlador(['solicitudes.solicitud.gestionar'], RC_OTRO_CLIENTE)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+    expect($ajena->getStatusCode())->toBe(404);
+
+    $ok = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+    $cuerpo = json_decode((string) $ok->getContent(), true)['solicitud'];
+
+    expect($ok->getStatusCode())->toBe(200)
+        ->and($cuerpo)->toMatchArray(['estado' => 'cancelada', 'rescindida_por' => 'cliente', 'motivo_rescision' => MOTIVO_VALIDO, 'cancelada_por' => 'cliente'])
+        ->and($cuerpo['rescindida_en'])->not->toBeNull();
+
+    $conflicto = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+    expect($conflicto->getStatusCode())->toBe(409)
+        ->and(json_decode((string) $conflicto->getContent(), true)['codigo'])->toBe('estado_no_permite_rescindir');
+
+    expect(fn () => rcControlador([], RC_CLIENTE)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id))->toThrow(HttpException::class);
+});
+
+test('rescindir lo acepta el rol de proveedor con el permiso de ofertar', function () {
+    rcMundo();
+    Event::fake([SolicitudRescindida::class]);
+    $id = rcSolicitud('en_ejecucion');
+
+    $respuesta = rcControlador(['negociacion.oferta.proveedor'], RC_TITULAR)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+
+    expect($respuesta->getStatusCode())->toBe(200)
+        ->and(json_decode((string) $respuesta->getContent(), true)['solicitud']['rescindida_por'])->toBe('proveedor');
+});
+
+test('finalizar responde 200 al cliente, 409 con su código, 404 al ajeno y 403 al rol de proveedor', function () {
+    rcMundo();
+    Event::fake([SolicitudFinalizadaPorCliente::class]);
+    $id = rcSolicitud('adjudicada', '10.0000', '100.0000');
+
+    expect(fn () => rcControlador(['negociacion.oferta.proveedor'], RC_TITULAR)->finalizar(Request::create('/x', 'POST'), $id))->toThrow(HttpException::class);
+
+    expect(rcControlador(['solicitudes.solicitud.gestionar'], RC_OTRO_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id)->getStatusCode())->toBe(404);
+
+    $ok = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id);
+    $cuerpo = json_decode((string) $ok->getContent(), true)['solicitud'];
+
+    expect($ok->getStatusCode())->toBe(200)
+        ->and($cuerpo)->toMatchArray(['estado' => 'finalizada', 'monto_final' => '1000.00', 'hectareas_ejecutadas' => '10.0000']);
+
+    $conflicto = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id);
+    expect($conflicto->getStatusCode())->toBe(409)
+        ->and(json_decode((string) $conflicto->getContent(), true)['codigo'])->toBe('estado_no_permite_finalizar');
+});

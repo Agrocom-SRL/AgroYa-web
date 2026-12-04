@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Dominios\Calificaciones\Infraestructura;
+
+use App\Dominios\Calificaciones\Aplicacion\ConsultarPlazoParaCalificarAlCliente;
+use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
+use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
+use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
+use App\Dominios\Calificaciones\Contratos\PlazoParaCalificarAlCliente;
+use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Cablea el módulo `Calificaciones` (especificación del marketplace §4.7, ADR 0031
+ * y 0039): la calificación bidireccional de cada servicio completado, su
+ * moderación y la reputación que de ella se deriva. Solo registra el namespace de
+ * vistas `calificaciones::`: lee los demás módulos por sus contratos, que ellos
+ * mismos enlazan.
+ */
+final class CalificacionesServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
+        $this->app->tag(EliminacionDePenalizaciones::class, 'eliminacion.participantes');
+
+        $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
+        $this->app->bind(PlazoParaCalificarAlCliente::class, ConsultarPlazoParaCalificarAlCliente::class);
+        $this->app->bind(PuntajesDelClienteEnSolicitudes::class, PuntajesDelClienteEnSolicitudesEloquent::class);
+    }
+
+    public function boot(): void
+    {
+        View::addNamespace('calificaciones', app_path('Dominios/Calificaciones/Infraestructura/Http/Views'));
+    }
+}

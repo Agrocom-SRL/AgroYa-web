@@ -1,0 +1,75 @@
+{
+    "operationId": "listarCatalogoDeProductos",
+    "descripcion": "Productos por tipo de insumo (HU-79), tope de aplicaciones y limpieza del terreno (HU-73); sin token, de solo lectura.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/catalogos/productos",
+        "autenticada": false
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "tipos_insumo": [
+                {
+                    "codigo": "liquido",
+                    "nombre": "Líquido",
+                    "productos": [
+                        {
+                            "codigo": "insecticida",
+                            "nombre": "Insecticida"
+                        },
+                        {
+                            "codigo": "herbicida",
+                            "nombre": "Herbicida"
+                        },
+                        {
+                            "codigo": "fungicida",
+                            "nombre": "Fungicida"
+                        },
+                        {
+                            "codigo": "fertilizante",
+                            "nombre": "Fertilizante"
+                        },
+                        {
+                            "codigo": "coadyuvante",
+                            "nombre": "Coadyuvante"
+                        },
+                        {
+                            "codigo": "antiespumante",
+                            "nombre": "Antiespumante"
+                        }
+                    ]
+                },
+                {
+                    "codigo": "solido",
+                    "nombre": "Sólido",
+                    "productos": [
+                        {
+                            "codigo": "fertilizante",
+                            "nombre": "Fertilizante"
+                        },
+                        {
+                            "codigo": "semilla_pasto",
+                            "nombre": "Semilla de pasto"
+                        }
+                    ]
+                }
+            ],
+            "aplicaciones_maximas": 3,
+            "limpieza": [
+                {
+                    "codigo": "limpio",
+                    "nombre": "Terreno limpio"
+                },
+                {
+                    "codigo": "algunos_obstaculos",
+                    "nombre": "Algunos obstáculos"
+                },
+                {
+                    "codigo": "muchos_obstaculos",
+                    "nombre": "Muchos obstáculos"
+                }
+            ]
+        }
+    }
+}

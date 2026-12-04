@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Mantenimiento\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Mantenimiento\Dominio\Excepciones\FichaDronDuplicada;
 use App\Dominios\Mantenimiento\Infraestructura\Eloquent\FichaDron;
 use Illuminate\Database\QueryException;
@@ -18,7 +19,7 @@ final class CrearFichaDron
     /**
      * @throws FichaDronDuplicada si el identificador ya pertenece a otra
      *                            ficha activa (índice parcial
-     *                            `man_drones_identificador_dron_unico`).
+     *                            `man_drones_identificador_dron_activo_unique`).
      */
     public function ejecutar(
         string $identificadorDron,
@@ -56,8 +57,8 @@ final class CrearFichaDron
      * Traduce la violación del índice único parcial a una excepción de
      * dominio legible — mismo criterio que
      * `CrearBateria::relanzarComoDuplicada`. El formato del mensaje difiere
-     * por driver: Postgres nombra el índice
-     * (`man_drones_identificador_dron_unico`); SQLite (motor de los tests)
+     * por driver: MariaDB nombra el índice
+     * (`man_drones_identificador_dron_activo_unique`); SQLite (motor de los tests)
      * nombra tabla.columna (`man_drones.identificador_dron`).
      *
      * @throws FichaDronDuplicada si la violación corresponde al identificador.
@@ -67,7 +68,7 @@ final class CrearFichaDron
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'man_drones_identificador_dron_unico') || str_contains($mensaje, 'man_drones.identificador_dron')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::MAN_DRONES_IDENTIFICADOR_DRON)) {
             throw FichaDronDuplicada::porIdentificador($identificadorDron);
         }
 

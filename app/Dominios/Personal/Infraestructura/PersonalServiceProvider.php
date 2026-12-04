@@ -2,15 +2,12 @@
 
 namespace App\Dominios\Personal\Infraestructura;
 
-use App\Dominios\Personal\Contratos\LecturaCuadrillasPorRecurso;
+use App\Dominios\Personal\Contratos\LecturaDatosPersonales;
 use App\Dominios\Personal\Contratos\LecturaEquipoTrabajo;
 use App\Dominios\Personal\Contratos\LecturaFichaPersona;
+use App\Dominios\Personal\Contratos\LecturaNombresDePersonas;
 use App\Dominios\Personal\Contratos\LecturaPanelPersonal;
 use App\Dominios\Personal\Contratos\LecturaPersonas;
-use App\Dominios\Personal\Infraestructura\Busqueda\BusquedaBases;
-use App\Dominios\Personal\Infraestructura\Busqueda\BusquedaEquiposTrabajo;
-use App\Dominios\Personal\Infraestructura\Busqueda\BusquedaPersonas;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -30,20 +27,9 @@ final class PersonalServiceProvider extends ServiceProvider
     {
         $this->app->bind(LecturaPersonas::class, LecturaPersonasEloquent::class);
         $this->app->bind(LecturaFichaPersona::class, LecturaFichaPersonaEloquent::class);
+        $this->app->bind(LecturaNombresDePersonas::class, LecturaNombresDePersonasEloquent::class);
+        $this->app->bind(LecturaDatosPersonales::class, LecturaDatosPersonalesEloquent::class);
         $this->app->bind(LecturaPanelPersonal::class, LecturaPanelPersonalEloquent::class);
         $this->app->bind(LecturaEquipoTrabajo::class, LecturaEquipoTrabajoEloquent::class);
-        $this->app->bind(LecturaCuadrillasPorRecurso::class, LecturaCuadrillasPorRecursoEloquent::class);
-
-        // Buscador global (`busqueda.proveedores`): el agregador de Seguridad
-        // no conoce estas clases, las recibe por tag. Sumar una entidad al
-        // buscador es escribir su proveedor y taggearlo acá.
-        $this->app->tag(BusquedaPersonas::class, 'busqueda.proveedores');
-        $this->app->tag(BusquedaBases::class, 'busqueda.proveedores');
-        $this->app->tag(BusquedaEquiposTrabajo::class, 'busqueda.proveedores');
-    }
-
-    public function boot(): void
-    {
-        View::addNamespace('personal', app_path('Dominios/Personal/Infraestructura/Http/Views'));
     }
 }

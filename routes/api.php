@@ -1,19 +1,42 @@
 <?php
 
-use App\Dominios\Distribucion\Infraestructura\Http\Controllers\Api\VersionController;
-use App\Dominios\Operaciones\Infraestructura\Http\Controllers\Api\ActaController;
-use App\Dominios\Operaciones\Infraestructura\Http\Controllers\Api\EvidenciaController;
-use App\Dominios\Operaciones\Infraestructura\Http\Controllers\Api\OrdenAplicacionController;
-use App\Dominios\Operaciones\Infraestructura\Http\Controllers\Api\ReporteTecnicoController;
+use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelClienteController;
+use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelProveedorController;
+use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
+use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
+use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
+use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\OfertasController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorController;
+use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
+use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
+use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContrasenaDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
-use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\CatalogoController;
-use App\Dominios\Sincronizacion\Infraestructura\Http\Controllers\Api\SyncController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API — apps de campo (agrocom-field)
+| API — apps de campo (agroya)
 |--------------------------------------------------------------------------
 |
 | Este archivo sirve exclusivamente a las apps de campo (ADR 0008): nunca
@@ -30,66 +53,335 @@ use Illuminate\Support\Facades\Route;
 
 // Emisión del token: es el login de la app, así que va sin autenticación —
 // pero con throttle, porque un endpoint de credenciales sin límite es un
-// oráculo de fuerza bruta. 6 intentos por minuto y por IP.
+// oráculo de fuerza bruta. Limitador `login-campo` (SeguridadServiceProvider):
+// 6 intentos por minuto por usuario + IP y 60 por IP. No es solo por IP porque
+// los dispositivos del lote comparten la IP del enlace satelital.
 Route::post('/auth/token', [SesionCampoController::class, 'store'])
-    ->middleware('throttle:6,1')
+    ->middleware('throttle:login-campo')
     ->name('api.auth.token.emitir');
 
-// HU-20: la app todavía no tiene token cuando consulta esto — es lo primero
-// que hace antes de operar. Mismo throttle que el login: sin límite sería
-// un endpoint de descubrimiento gratis para golpear el bucket de r2.
-Route::get('/version', [VersionController::class, 'show'])
-    ->middleware('throttle:6,1')
-    ->name('api.version.show');
+// Recuperar el acceso desde la app (ADR 0046, punto 27): sin token, con un código por WhatsApp, SMS o correo. El limitador
+// `codigos-publicos` cuenta por IP y por identificador, exista o no la cuenta, y la respuesta es siempre igual.
+Route::post('/auth/recuperar', [RecuperarAccesoController::class, 'solicitar'])
+    ->middleware('throttle:codigos-publicos')
+    ->name('api.auth.recuperar');
+Route::post('/auth/recuperar/confirmar', [RecuperarAccesoController::class, 'confirmar'])
+    ->middleware('throttle:codigos-publicos')
+    ->name('api.auth.recuperar.confirmar');
 
-Route::middleware('auth:sanctum')->group(function () {
+// Marketplace (ADR 0036): registro público de clientes y proveedores. Crean
+// cuentas sin autenticación, así que llevan el límite `registro-publico`
+// (SeguridadServiceProvider): 5 por minuto y 20 por hora por IP. `sondeo.cuentas`
+// corta además el sondeo de teléfonos y documentos por el `409 cuenta_ya_registrada`
+// (5 por hora por IP, por teléfono y por documento consultados).
+Route::post('/clientes/registro', [ClientesController::class, 'store'])
+    ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
+    ->name('api.clientes.registro');
+
+Route::post('/proveedores/registro', [RegistroProveedorController::class, 'store'])
+    ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
+    ->name('api.proveedores.registro');
+
+// Versiones vigentes de los términos y la privacidad, con sus páginas (ADR 0046, punto 31): la app las muestra en el
+// registro y envía las que la persona aceptó. Solo lectura y sin token.
+Route::get('/legal/vigentes', [LegalController::class, 'vigentes'])
+    ->middleware('throttle:60,1')
+    ->name('api.legal.vigentes');
+
+// Catálogo oficial de departamentos y provincias de Bolivia (ADR 0045): solo
+// lectura y sin token, lo usan las dos apps para ubicar un terreno.
+Route::get('/catalogos/ubicaciones', [CatalogosController::class, 'ubicaciones'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.ubicaciones');
+
+// Catálogos de la solicitud (HU-79 y `negociacion-contrato.md` §3.10): productos por tipo de
+// insumo y parámetros de la urgencia. Solo lectura y sin token, como las ubicaciones.
+Route::get('/catalogos/productos', [CatalogosController::class, 'productos'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.productos');
+Route::get('/catalogos/urgencia', [CatalogosController::class, 'urgencia'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.urgencia');
+
+// Cultivos que el administrador mantiene en el panel: la app del cliente los ofrece como
+// sugerencias (el cultivo del terreno sigue siendo texto libre). Solo lectura y sin token.
+Route::get('/catalogos/cultivos', [CatalogosController::class, 'cultivos'])
+    ->middleware('throttle:60,1')
+    ->name('api.catalogos.cultivos');
+
+// Foto del estado de un terreno: la URL es firmada y de corta vida (la entregan el terreno del
+// cliente dueño y el detalle de la solicitud abierta), así que la imagen carga sin token.
+Route::get('/terrenos/fotos/{foto}/archivo', [TerrenosController::class, 'archivoDeFoto'])
+    ->middleware(['signed:relative', 'throttle:120,1'])
+    ->whereNumber('foto')
+    ->name('api.terrenos.fotos.archivo');
+
+// Foto de perfil de una cuenta: URL firmada y de corta vida que solo emite el servidor
+// (la propia sesión y la tarjeta del proveedor que ve el cliente), así que carga sin token.
+Route::get('/personas/{usuario}/foto', [FotoDePerfilController::class, 'archivo'])
+    ->middleware(['signed:relative', 'throttle:120,1'])
+    ->whereNumber('usuario')
+    ->name('api.personas.foto');
+
+// Una cuenta con la eliminación pedida solo ve su estado, la cancela y cierra sesión (`cuenta.sin-eliminacion`, ADR 0047).
+Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function () {
     Route::get('/auth/sesion', [SesionCampoController::class, 'show'])->name('api.auth.sesion');
+
+    // Cuántos archivos multimedia admite cada entidad (config/medios.php): las apps avisan antes de subir.
+    Route::get('/medios/limites', [LimitesDeMediosController::class, 'index'])->name('api.medios.limites');
+
+    // Renueva el token de ESTE dispositivo antes de que caduque (sesión por biometría: el desbloqueo es local, ADR 0046, punto 32).
+    Route::post('/auth/renovar', [SesionCampoController::class, 'renovar'])->middleware('throttle:10,1')->name('api.auth.renovar');
 
     // Cierra la sesión de ESTE dispositivo (el del token que firma el
     // request). Revocar el de otro es cosa del panel, con permiso propio.
     Route::delete('/auth/token', [SesionCampoController::class, 'destroy'])->name('api.auth.token.revocar');
+
+    // Códigos de un solo uso con la sesión iniciada (ADR 0046, puntos 27 y 29): cambiar la contraseña y verificar el teléfono.
+    Route::post('/cuenta/contrasena/codigo', [ContrasenaDeCuentaController::class, 'codigo'])->name('api.cuenta.contrasena.codigo');
+    Route::put('/cuenta/contrasena', [ContrasenaDeCuentaController::class, 'update'])->name('api.cuenta.contrasena.update');
+    Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
+    Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
+
+    // Eliminar mi cuenta (ADR 0047): estado e impedimentos, código por el canal elegido, solicitud con contraseña o código y cancelación en la gracia.
+    Route::get('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'estado'])->name('api.cuenta.eliminacion.estado');
+    Route::post('/cuenta/eliminacion/codigo', [EliminacionDeCuentaController::class, 'codigo'])->name('api.cuenta.eliminacion.codigo');
+    Route::post('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'store'])->middleware('throttle:5,1')->name('api.cuenta.eliminacion.solicitar');
+    Route::post('/cuenta/eliminacion/cancelar', [EliminacionDeCuentaController::class, 'cancelar'])->name('api.cuenta.eliminacion.cancelar');
+
+    // Foto de perfil de la propia cuenta (cliente, proveedor o operador).
+    Route::put('/perfil/foto', [FotoDePerfilController::class, 'update'])->name('api.perfil.foto.update');
+    Route::delete('/perfil/foto', [FotoDePerfilController::class, 'destroy'])->name('api.perfil.foto.destroy');
 
     // Dispositivos del propio operario. El scoping vive en los casos de uso
     // (consultan desde la relación del usuario del token, nunca desde la
     // tabla global): un id ajeno devuelve 404, igual que en el portal del
     // cliente (invariante 5 de CLAUDE.md).
     Route::get('/dispositivos', [DispositivoController::class, 'index'])->name('api.dispositivos.index');
+    // Token de push del aparato (`negociacion-contrato.md` §7): se registra al iniciar sesión y se retira al cerrarla.
+    Route::post('/dispositivos', [DispositivosPushController::class, 'store'])->name('api.dispositivos.push.store');
+    Route::delete('/dispositivos/{token}', [DispositivosPushController::class, 'destroy'])
+        ->where('token', '.+')
+        ->name('api.dispositivos.push.destroy');
     Route::get('/dispositivos/{id}', [DispositivoController::class, 'show'])
         ->whereNumber('id')
         ->name('api.dispositivos.show');
 
-    // Espec §8: GET /api/ordenes?lote_id=&estado= — órdenes para el piloto.
-    Route::get('/ordenes', [OrdenAplicacionController::class, 'index'])->name('api.ordenes.index');
+    // Marketplace (ADR 0036): el proveedor gestiona lo SUYO. El permiso del rol
+    // del token es la puerta; el alcance (solo sus registros, un id ajeno es
+    // 404) lo hacen los casos de uso.
+    Route::get('/proveedores/mi', [MiProveedorController::class, 'show'])->name('api.proveedores.mi');
+    // Los servicios adjudicados a la cuenta (titular o operador del equipo), con su terreno y el contacto del cliente (ADR 0052).
+    Route::get('/proveedores/mi/servicios', [ServiciosDelProveedorController::class, 'index'])->name('api.proveedores.mi.servicios');
+    Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
+    Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
-    // Espec §2.1 punto 6: GET /api/sync/catalogo?desde= — pull de catálogo
-    // con cursor (TE-06 parcial: órdenes, lotes y personas; ver
-    // runs/08-diseno.md para lo que queda afuera y por qué).
-    Route::get('/sync/catalogo', [CatalogoController::class, 'index'])->name('api.sync.catalogo');
+    Route::get('/proveedores/operadores', [OperadoresController::class, 'index'])->name('api.proveedores.operadores.index');
+    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->middleware('sondeo.cuentas')->name('api.proveedores.operadores.store');
+    Route::put('/proveedores/operadores/{id}/disponibilidad', [OperadoresController::class, 'cambiarDisponibilidad'])
+        ->whereNumber('id')
+        ->name('api.proveedores.operadores.disponibilidad');
+    Route::post('/proveedores/operadores/{id}/reenviar', [OperadoresController::class, 'reenviar'])
+        ->whereNumber('id')
+        ->name('api.proveedores.operadores.reenviar');
 
-    // Espec §2.1 puntos 3 a 5: POST /api/sync — push en lote de la cola
-    // offline. TE-05 (tarea 09): solo trabajo y sesion; ver "Recorte de
-    // alcance" en el prompt de la tarea para mezcla/recarga/incidencia/acta.
-    Route::post('/sync', [SyncController::class, 'store'])->name('api.sync.store');
+    Route::get('/proveedores/documentos', [DocumentosController::class, 'index'])->name('api.proveedores.documentos.index');
+    Route::post('/proveedores/documentos', [DocumentosController::class, 'store'])->name('api.proveedores.documentos.store');
 
-    // Espec §2.1 punto 7: cola separada de evidencias — fuera del "sobre"
-    // JSON de /api/sync a propósito (lleva un binario). TE-07 parte servidor
-    // (tarea 19).
-    Route::post('/evidencias', [EvidenciaController::class, 'store'])->name('api.evidencias.store');
+    Route::get('/proveedores/drones', [DronesController::class, 'index'])->name('api.proveedores.drones.index');
+    Route::post('/proveedores/drones', [DronesController::class, 'store'])->name('api.proveedores.drones.store');
+    Route::put('/proveedores/drones/{id}', [DronesController::class, 'update'])
+        ->whereNumber('id')
+        ->name('api.proveedores.drones.update');
+    Route::post('/proveedores/drones/{id}/reenviar', [DronesController::class, 'reenviar'])
+        ->whereNumber('id')
+        ->name('api.proveedores.drones.reenviar');
 
-    // Espec §4.3/§314-315, reinterpretados sobre `uuid_cliente` en vez de
-    // `id` (HU-17, tarea 24; ver runs/24.md): acta de conformidad por lote.
-    // Primeros endpoints de esta API que además del token exigen un permiso
-    // `sec_permission` puntual (`operaciones.acta.generar`/`.firmar`).
-    Route::post('/trabajos/{trabajo:uuid_cliente}/acta', [ActaController::class, 'generar'])->name('api.actas.generar');
-    Route::post('/actas/{acta:uuid_cliente}/firmar', [ActaController::class, 'firmar'])->name('api.actas.firmar');
-    Route::get('/actas/{acta:uuid_cliente}/pdf', [ActaController::class, 'pdf'])->name('api.actas.pdf');
+    Route::post('/proveedores/drones/{id}/fotos', [FotosDeDronController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.proveedores.drones.fotos.store');
+    Route::get('/proveedores/drones/{id}/fotos', [FotosDeDronController::class, 'index'])
+        ->whereNumber('id')
+        ->name('api.proveedores.drones.fotos.index');
+    Route::delete('/proveedores/drones/{id}/fotos/{foto}', [FotosDeDronController::class, 'destroy'])
+        ->whereNumber(['id', 'foto'])
+        ->name('api.proveedores.drones.fotos.destroy');
+    Route::get('/drones/fotos/{foto}/archivo', [FotosDeDronController::class, 'archivo'])
+        ->whereNumber('foto')
+        ->name('api.drones.fotos.archivo');
 
-    // Espec §8/§9/§328 (HU-18, tarea 25): reporte técnico por lote — generado
-    // solo al firmar el acta (`GenerarReporteTecnico`, enganchado en
-    // `FirmarActa`), nunca por este endpoint. `{id}` = `trabajo_id` (no
-    // `uuid_cliente`: el reporte no nace de una acción del dispositivo, ver
-    // runs/25.md).
-    Route::get('/reportes/lote/{trabajo}', [ReporteTecnicoController::class, 'mostrar'])
-        ->whereNumber('trabajo')
-        ->name('api.reportes.lote');
+    Route::get('/proveedores/equipos', [EquiposController::class, 'index'])->name('api.proveedores.equipos.index');
+    Route::post('/proveedores/equipos', [EquiposController::class, 'store'])->name('api.proveedores.equipos.store');
+    Route::put('/proveedores/equipos/{id}', [EquiposController::class, 'update'])
+        ->whereNumber('id')
+        ->name('api.proveedores.equipos.update');
+
+    // Negociación oferta-demanda (`negociacion-contrato.md`): el operador ve el mapa de solicitudes
+    // abiertas, ofrece su precio por hectárea y negocia por rondas con el cliente, que elige. Requieren
+    // red (no pasan por el outbox). El permiso del rol del token es la puerta; el alcance (solo lo
+    // propio, un id ajeno es 404) lo hacen los casos de uso.
+    Route::get('/solicitudes-abiertas', [MercadoController::class, 'index'])->name('api.solicitudes-abiertas.index');
+    Route::get('/solicitudes-abiertas/{id}', [MercadoController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.solicitudes-abiertas.show');
+
+    Route::get('/ofertas', [OfertasController::class, 'index'])->name('api.ofertas.index');
+    Route::get('/ofertas/{id}', [OfertasController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.ofertas.show');
+    Route::post('/ofertas/{id}/contraofertar', [OfertasController::class, 'contraofertar'])
+        ->whereNumber('id')
+        ->name('api.ofertas.contraofertar');
+    Route::post('/ofertas/{id}/aceptar', [OfertasController::class, 'aceptar'])
+        ->whereNumber('id')
+        ->name('api.ofertas.aceptar');
+    Route::post('/ofertas/{id}/rechazar', [OfertasController::class, 'rechazar'])
+        ->whereNumber('id')
+        ->name('api.ofertas.rechazar');
+    Route::post('/ofertas/{id}/retirar', [OfertasController::class, 'retirar'])
+        ->whereNumber('id')
+        ->name('api.ofertas.retirar');
+    Route::post('/solicitudes/{id}/ofertas', [OfertasController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.ofertas.store');
+    Route::get('/solicitudes/{id}/ofertas', [OfertasController::class, 'deLaSolicitud'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.ofertas.index');
+
+    // Tras adjudicar la única salida del proveedor es rescindir (ADR 0052): este camino solo responde `usar_rescindir`.
+    Route::post('/solicitudes/{id}/cancelar-proveedor', [ProveedorController::class, 'cancelarProveedor'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.cancelar-proveedor');
+    Route::get('/reputacion', [ProveedorController::class, 'reputacion'])->name('api.reputacion.show');
+
+    // Chat sencillo entre el cliente y el proveedor adjudicado: consulta incremental por cursor.
+    Route::get('/solicitudes/{id}/mensajes', [MensajesController::class, 'index'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.mensajes.index');
+    Route::post('/solicitudes/{id}/mensajes', [MensajesController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.mensajes.store');
+    Route::post('/solicitudes/{id}/mensajes/fotos', [MensajesController::class, 'foto'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.mensajes.fotos');
+    Route::get('/mensajes/{id}/archivo', [MensajesController::class, 'archivo'])
+        ->whereNumber('id')
+        ->name('api.mensajes.archivo');
+    Route::post('/solicitudes/{id}/mensajes/leidos', [MensajesController::class, 'leidos'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.mensajes.leidos');
+
+    // Preferencias de aviso: el operador activa o desactiva las nuevas solicitudes.
+    Route::get('/notificaciones/preferencias', [PreferenciasController::class, 'show'])->name('api.notificaciones.preferencias.show');
+    Route::put('/notificaciones/preferencias', [PreferenciasController::class, 'update'])->name('api.notificaciones.preferencias.update');
+
+    // Cliente: su propio perfil (el alta es pública, arriba).
+    Route::get('/clientes/mi', [ClientesController::class, 'show'])->name('api.clientes.mi');
+    // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
+    Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
+
+    // Contactos de referencia del cliente: las personas con quienes el proveedor coordina el servicio.
+    Route::get('/clientes/mi/contactos', [ContactosController::class, 'index'])->name('api.clientes.contactos.index');
+    Route::post('/clientes/mi/contactos', [ContactosController::class, 'store'])->name('api.clientes.contactos.store');
+    Route::put('/clientes/mi/contactos/{id}', [ContactosController::class, 'update'])
+        ->whereNumber('id')
+        ->name('api.clientes.contactos.update');
+    Route::delete('/clientes/mi/contactos/{id}', [ContactosController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('api.clientes.contactos.destroy');
+
+    // Marketplace (ADR 0027): el cliente registra sus terrenos y pide servicios.
+    // Superficie online, sin outbox (ADR 0028). El alcance (solo lo propio, un
+    // id ajeno es 404) lo hacen los casos de uso; el permiso del rol del token
+    // es la puerta.
+    Route::get('/terrenos', [TerrenosController::class, 'index'])->name('api.terrenos.index');
+    Route::post('/terrenos', [TerrenosController::class, 'store'])->name('api.terrenos.store');
+    Route::get('/terrenos/{id}', [TerrenosController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.terrenos.show');
+    Route::post('/terrenos/{id}/fotos', [TerrenosController::class, 'subirFoto'])
+        ->whereNumber('id')
+        ->name('api.terrenos.fotos.store');
+    Route::delete('/terrenos/{id}/fotos/{foto}', [TerrenosController::class, 'borrarFoto'])
+        ->whereNumber(['id', 'foto'])
+        ->name('api.terrenos.fotos.destroy');
+    Route::put('/terrenos/{id}', [TerrenosController::class, 'update'])
+        ->whereNumber('id')
+        ->name('api.terrenos.update');
+
+    Route::get('/solicitudes', [SolicitudesController::class, 'index'])->name('api.solicitudes.index');
+    Route::post('/solicitudes', [SolicitudesController::class, 'store'])->name('api.solicitudes.store');
+    Route::get('/solicitudes/{id}', [SolicitudesController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.show');
+    Route::get('/solicitudes/{id}/estimacion', [SolicitudesController::class, 'estimacion'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.estimacion');
+    Route::post('/solicitudes/{id}/publicar', [SolicitudesController::class, 'publicar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.publicar');
+    Route::post('/solicitudes/{id}/cancelar', [SolicitudesController::class, 'cancelar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.cancelar');
+    Route::post('/solicitudes/{id}/precio', [SolicitudesController::class, 'precio'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.precio');
+    // ADR 0052: el cliente finaliza el servicio; cualquiera de las dos partes lo rescinde (con penalización).
+    Route::post('/solicitudes/{id}/finalizar', [SolicitudesController::class, 'finalizar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.finalizar');
+    Route::post('/solicitudes/{id}/rescindir', [SolicitudesController::class, 'rescindir'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescindir');
+
+    // Calificaciones (ADR 0031 y 0039): el cliente califica al proveedor y al operador
+    // de un servicio completado; el proveedor califica al cliente en
+    // privado, ve lo que recibe y reporta lo abusivo. Requieren red; el alcance lo
+    // hacen los casos de uso (un id ajeno es 404).
+    Route::get('/solicitudes/{id}/calificaciones', [CalificacionesDelClienteController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.calificaciones.show');
+    Route::post('/solicitudes/{id}/calificaciones', [CalificacionesDelClienteController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.calificaciones.store');
+    Route::get('/solicitudes/{id}/calificar-cliente', [CalificacionesDelProveedorController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.calificar-cliente.show');
+    Route::post('/solicitudes/{id}/calificar-cliente', [CalificacionesDelProveedorController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.calificar-cliente.store');
+    Route::get('/calificaciones/recibidas', [CalificacionesDelProveedorController::class, 'recibidas'])->name('api.calificaciones.recibidas');
+    Route::post('/calificaciones/{id}/reportar', [CalificacionesDelProveedorController::class, 'reportar'])
+        ->whereNumber('id')
+        ->name('api.calificaciones.reportar');
+
+    // Reclamos (ADR 0033 y 0039): el cliente o el proveedor abren un reclamo por
+    // servicio, la argumentan, la retiran o apelan la resolución. Ambas apps comparten
+    // la superficie; el lado lo decide el permiso del rol del token. Requieren red; el
+    // alcance lo hacen los casos de uso (un reclamo ajeno es 404).
+    Route::post('/solicitudes/{id}/reclamos', [ReclamosController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reclamos.store');
+    Route::get('/solicitudes/{id}/reclamo', [ReclamosController::class, 'deLaSolicitud'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reclamo.show');
+    Route::get('/reclamos', [ReclamosController::class, 'index'])->name('api.reclamos.index');
+    Route::get('/reclamos/{id}', [ReclamosController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.reclamos.show');
+    Route::post('/reclamos/{id}/mensajes', [ReclamosController::class, 'mensaje'])
+        ->whereNumber('id')
+        ->name('api.reclamos.mensajes');
+    Route::post('/reclamos/{id}/retirar', [ReclamosController::class, 'retirar'])
+        ->whereNumber('id')
+        ->name('api.reclamos.retirar');
+    Route::post('/reclamos/{id}/apelar', [ReclamosController::class, 'apelar'])
+        ->whereNumber('id')
+        ->name('api.reclamos.apelar');
+
+    // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
+    Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');
+    Route::post('/notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])
+        ->whereNumber('id')
+        ->name('api.notificaciones.leida');
 });

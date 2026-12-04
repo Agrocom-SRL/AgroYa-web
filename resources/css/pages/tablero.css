@@ -1,0 +1,115 @@
+/*
+ * Page: tablero del panel
+ * (app/Dominios/Seguridad/Infraestructura/Http/Views/pages/dashboard.blade.php)
+ * KPIs, la tabla de datos que acompaña a cada gráfica (molecules/grafico) y la cola de pendientes. Cero color ni
+ * tamaño hardcodeado: todo por token (CLAUDE.md invariante 11).
+ */
+
+.ag-tablero__kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: var(--ag-space-4);
+}
+
+.ag-tablero__scroll {
+    overflow-x: auto;
+}
+
+.ag-tablero__tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-tablero__tabla th,
+.ag-tablero__tabla td {
+    padding: var(--ag-space-2) var(--ag-space-3);
+    text-align: left;
+    border-bottom: 1px solid var(--ag-color-border-row);
+    color: var(--ag-color-text);
+    font-weight: var(--ag-font-weight-regular);
+}
+
+.ag-tablero__tabla thead th {
+    font-size: var(--ag-font-size-xs);
+    font-weight: var(--ag-font-weight-bold);
+    color: var(--ag-color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ag-tablero__tabla tbody th {
+    font-weight: var(--ag-font-weight-bold);
+}
+
+.ag-tablero__tabla tbody tr:last-child th,
+.ag-tablero__tabla tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.ag-tablero__tabla .ag-tablero__num {
+    text-align: right;
+    font-family: var(--ag-font-family-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.ag-tablero__ayuda {
+    margin: 0;
+    font-size: var(--ag-font-size-xs);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-tablero__pendientes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: var(--ag-space-3);
+}
+
+.ag-tablero__pendiente {
+    display: flex;
+    align-items: center;
+    gap: var(--ag-space-3);
+    padding: var(--ag-space-3);
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-color-surface-card);
+}
+
+.ag-tablero__pendiente-cifra {
+    font-family: var(--ag-font-family-mono);
+    font-size: var(--ag-font-size-lg);
+    font-weight: var(--ag-font-weight-bold);
+    color: var(--ag-color-warning-strong);
+    min-width: 2ch;
+    text-align: right;
+}
+
+.ag-tablero__pendiente-texto {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--ag-font-size-sm);
+    color: var(--ag-color-text);
+}
+
+/* Dentro de un bloque del lienzo las tarjetas KPI caben en menos ancho: dos por fila en el celular. */
+.ag-lienzo__bloque > .ag-tablero__kpis {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+}
+
+@container ag-lienzo (min-width: 60rem) {
+    .ag-lienzo__bloque > .ag-tablero__kpis {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+    }
+}
+
+/* La cola de pendientes en un bloque de altura repartida: filas compactas para que quepan más. */
+.ag-lienzo__bloque .ag-tablero__pendientes {
+    gap: var(--ag-space-2);
+}
+
+.ag-lienzo__bloque .ag-tablero__pendiente {
+    padding: var(--ag-space-2) var(--ag-space-3);
+}

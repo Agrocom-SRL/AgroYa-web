@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
+
+use App\Dominios\Proveedores\Dominio\TipoProveedor;
+use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Cuerpo de `POST /panel/operadores`: la oficina suma un operador a un proveedor
+ * tercero que ya existe. Las reglas del operador son las del registro por la API
+ * ({@see RegistrarOperadorRequest::reglasDeRegistro()}).
+ */
+final class RegistrarOperadorDesdePanelRequest extends FormRequest
+{
+    public const PERMISO = 'proveedores.operador.crear';
+
+    public function authorize(): bool
+    {
+        return app(AutorizacionPanelWeb::class)->tienePermiso($this, self::PERMISO);
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'proveedor_id' => ['required', 'integer', Rule::exists('prv_proveedores', 'id')->where('tipo', TipoProveedor::Tercero->value)->whereNull('deleted_at')],
+            ...RegistrarOperadorRequest::reglasDeRegistro(),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return __('proveedores.campos');
+    }
+}

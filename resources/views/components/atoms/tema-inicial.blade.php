@@ -24,7 +24,7 @@
 
     Sin props: el tema del servidor ya está en el `data-bs-theme` que escribió
     el `<html>` de la página (`templates/panel-shell` desde
-    `sec_user_preferencia.tema`; `light` fijo en las páginas públicas).
+    `sec_usuario_preferencias.tema`; `light` fijo en las páginas públicas).
 --}}
 <script>
     (function () {

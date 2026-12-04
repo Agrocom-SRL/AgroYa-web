@@ -11,6 +11,6 @@ namespace App\Dominios\Personal\Dominio;
  */
 enum RolEquipo: string
 {
-    case Piloto = 'piloto';
+    case Operador = 'operador';
     case Auxiliar = 'auxiliar';
 }

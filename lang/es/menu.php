@@ -3,113 +3,79 @@
 /*
  * Etiquetas y descripciones del menú de tres niveles del panel (quinta
  * vuelta — maquetas aprobadas 4a/5a/5b/5c): módulos (nivel 1, riel) con sus
- * ítems (nivel 2, sidebar). `sec_menu.label`/`sec_menu.descripcion` guardan
+ * ítems (nivel 2, sidebar). `sec_menus.label`/`sec_menus.descripcion` guardan
  * estas claves tal cual (ver Database\Seeders\Catalogo\SecMenuSeeder) y se
  * resuelven vía __() recién en presentación (ADR 0013).
  *
- * Los módulos y su vocabulario salen de la ESPECIFICACIÓN, no del mockup
- * (pedido explícito del 28/8/2026): §4 de
- * `docs/especificacion/especificacion_funcional_tecnica.md` — Comercial
- * (4.1), Recursos (4.2), Operación (4.3), Financiero (4.4), Mantenimiento e
- * inventario (4.5), Seguridad (4.6) — más Reportes (cap. 9/10). El mockup
- * aprobado fija el LAYOUT (riel + sidebar + badges); los nombres "Flota",
- * "Insumos", "Personas" y "Finanzas" que ese mockup inventaba se reemplazan
- * por las áreas reales del documento.
+ * Los módulos y su vocabulario salen de la ESPECIFICACIÓN
+ * (`docs/especificacion/marketplace.md`): Mercado, Proveedores, Atención,
+ * Seguridad y Sistema, más el acceso directo a Inicio.
  *
  * Archivo propio (no `seguridad.php`): el menú es transversal a todos los
- * módulos de dominio, aunque el catálogo `sec_menu` viva en Seguridad.
+ * módulos de dominio, aunque el catálogo `sec_menus` viva en Seguridad.
  */
 
 return [
 
-    'operacion' => [
-        'label' => 'Operación',
-        'descripcion' => 'Órdenes, trabajos, cuadrillas, estadías y seguimiento de vuelos de cada jornada.',
+    // Acceso directo del riel al tablero: no es un módulo con ítems.
+    'inicio' => [
+        'label' => 'Inicio',
+        'descripcion' => 'El tablero del mercado: lo que pasa hoy y lo que espera una decisión.',
+    ],
+
+    // Marketplace (ADR 0027): la solicitud de servicio es la unidad de negocio.
+    'solicitudes' => [
+        'label' => 'Mercado',
+        'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas, las calificaciones que reciben operadores y clientes, y los cultivos que sugiere la app.',
         'items' => [
-            'tablero' => 'Tablero',
-            'ordenes' => 'Órdenes de aplicación',
-            'orden_trabajo' => 'Orden de Trabajo',
-            'cuadrillas' => 'Cuadrillas',
-            'estadias' => 'Estadías en hacienda',
-            'seguimiento_vuelos' => 'Seguimiento de vuelos',
+            'metricas' => 'Métricas del mercado',
+            'solicitudes' => 'Solicitudes',
+            'calificaciones' => 'Calificaciones',
+            'cultivos' => 'Cultivos',
         ],
     ],
 
-    'comercial' => [
-        'label' => 'Comercial',
-        'descripcion' => 'Clientes, contratos, propiedades, lotes, cultivos y campañas.',
+    // Marketplace (ADR 0028, 0029, 0032): aprobación de quienes prestan el servicio.
+    'proveedores' => [
+        'label' => 'Proveedores',
+        'descripcion' => 'Aprobación de las cuentas de proveedores (personas y empresas que ofrecen el servicio), sus operadores, sus drones y los documentos de verificación.',
+        'items' => [
+            'proveedores' => 'Cuentas',
+            'operadores' => 'Operadores',
+            'drones_flota' => 'Drones',
+            'documentos' => 'Documentos',
+        ],
+    ],
+
+    // La relación con quienes usan la plataforma: quiénes son y qué reclaman.
+    'atencion' => [
+        'label' => 'Atención',
+        'descripcion' => 'Clientes y reclamos de quienes usan la plataforma.',
         'items' => [
             'clientes' => 'Clientes',
-            'contratos' => 'Contratos',
-            'propiedades' => 'Propiedades',
-            'campos' => 'Campos',
-            'lotes' => 'Lotes',
-            'cultivos' => 'Cultivos',
-            'campanias' => 'Campañas',
-        ],
-    ],
-
-    'recursos' => [
-        'label' => 'Recursos',
-        'descripcion' => 'Drones, baterías, vehículos, generadores, bases, personal y fichas de inventario de dron.',
-        'items' => [
-            'drones' => 'Drones',
-            'baterias' => 'Baterías',
-            'vehiculos' => 'Vehículos',
-            'generadores' => 'Generadores',
-            'bases' => 'Bases',
-            'personal' => 'Personal',
-            'fichas_dron' => 'Fichas de dron',
-        ],
-    ],
-
-    'mantenimiento' => [
-        'label' => 'Mantenimiento',
-        'descripcion' => 'Planes, órdenes de mantenimiento, repuestos y stock por base.',
-        'items' => [
-            'ordenes' => 'Órdenes de mantenimiento',
-            'planes' => 'Planes de mantenimiento',
-            'repuestos' => 'Repuestos',
-            'stock' => 'Stock por base',
-        ],
-    ],
-
-    'financiero' => [
-        'label' => 'Financiero',
-        'descripcion' => 'Gastos, combustible, devengos, anticipos, planilla, tarifas de pago y facturación.',
-        'items' => [
-            'gastos' => 'Gastos',
-            'combustible' => 'Combustible',
-            'rendiciones' => 'Rendiciones',
-            'devengos' => 'Devengos',
-            'planilla' => 'Planilla de pagos',
-            'facturas' => 'Facturas y cobranzas',
-            'anticipos' => 'Anticipos',
-            'tarifas' => 'Tarifas de pago',
-        ],
-    ],
-
-    'reportes' => [
-        'label' => 'Reportes',
-        'descripcion' => 'Reportes técnicos y comerciales, alertas por excepción.',
-        'items' => [
-            'tecnicos' => 'Técnicos',
-            'comerciales' => 'Comerciales',
-            'alertas' => 'Alertas',
+            'reclamos' => 'Reclamos',
         ],
     ],
 
     'seguridad' => [
         'label' => 'Seguridad',
-        'descripcion' => 'Usuarios, roles y organización del sistema.',
+        'descripcion' => 'Usuarios, permisos y bitácora.',
         'items' => [
             'usuarios' => 'Usuarios',
-            'roles' => 'Roles y permisos',
-            'dispositivos' => 'Dispositivos',
-            'organizacion' => 'Organización',
-            'versiones_apk' => 'Versiones del APK',
-            'configuracion' => 'Configuración del sistema',
+            'roles' => 'Roles',
             'bitacora' => 'Bitácora',
+        ],
+    ],
+
+    // Ajustes de la plataforma que se tocan poco, y los avisos del sistema,
+    // que son una herramienta de auditoría y no de gestión del mercado.
+    'sistema' => [
+        'label' => 'Sistema',
+        'descripcion' => 'Organización, avisos y configuración del sistema.',
+        'items' => [
+            'organizacion' => 'Organización',
+            'avisos' => 'Avisos del sistema',
+            'configuracion' => 'Configuración',
         ],
     ],
 

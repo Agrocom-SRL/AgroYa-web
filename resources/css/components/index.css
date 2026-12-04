@@ -15,6 +15,7 @@
 @import './datetime.css';
 @import './button.css';
 @import './badge.css';
+@import './modulo-tono.css';
 @import './switch.css';
 @import './checkbox.css';
 @import './radio-group.css';
@@ -27,22 +28,20 @@
 @import './timezone-badge.css';
 @import './menu-item.css';
 @import './stat-card.css';
+@import './grafico.css';
+@import './lienzo.css';
 @import './plan-card.css';
 @import './form-section.css';
 @import './alert-strip.css';
 @import './empty-state.css';
 @import './role-card.css';
 @import './section-head.css';
-@import './distribution-bar.css';
-@import './apex-chart.css';
-@import './lote-card.css';
-@import './captura-rc-card.css';
 @import './summary-card.css';
 @import './confirm-button.css';
 @import './color-swatch-field.css';
 @import './progress-meter.css';
-@import './tiered-progress-bar.css';
 @import './file-field.css';
+@import './mapa-marcador.css';
 @import './table-search.css';
 @import './pagination.css';
 @import './index-table.css';
@@ -62,10 +61,9 @@
 @import './topbar.css';
 @import './filter-panel.css';
 @import './row-actions.css';
-@import './vista-como-banner.css';
+@import './cuadricula-medios.css';
+@import './modal-revision-medio.css';
 @import './tabs.css';
-@import './mapa-pantalla-completa.css';
-@import './mapa-operativo.css';
 
 /* Organisms (tarea 31 — arquetipo formulario) */
 @import './page-header.css';
@@ -74,4 +72,4 @@
 /* Templates */
 @import './panel-layout.css';
 @import './auth-layout.css';
-@import './portal-layout.css';
+@import './legal-layout.css';

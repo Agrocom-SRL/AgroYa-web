@@ -13,7 +13,7 @@ return [
     'documentations' => [
         'default' => [
             'api' => [
-                'title' => 'Agrocom API',
+                'title' => 'AgroYa API',
             ],
 
             'routes' => [

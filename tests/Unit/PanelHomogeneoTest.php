@@ -30,7 +30,7 @@ $raizProyecto = dirname(__DIR__, 2);
 /**
  * Todo `.blade.php` bajo `app/Dominios/<Módulo>/Infraestructura/Http/Views/pages`.
  * `ruta` es la forma en que se nombra en la lista de pendientes:
- * `<Módulo>/<carpeta>/<archivo>` (p. ej. `Finanzas/gastos/index.blade.php`).
+ * `<Módulo>/<carpeta>/<archivo>` (p. ej. `Solicitudes/zonas/index.blade.php`).
  *
  * @return list<array{ruta: string, modulo: string, directorio: string, archivo: string, absoluta: string}>
  */
@@ -90,7 +90,7 @@ function panelHomogeneoExcluida(array $vista): bool
     $segmento = $vista['directorio'] === '' ? $vista['archivo'] : explode('/', $vista['directorio'])[0];
 
     return str_starts_with($segmento, 'dashboard')
-        || in_array($segmento, ['roles', 'organizacion', 'bitacora', 'perfil', 'configuracion', 'busqueda'], true);
+        || in_array($segmento, ['organizacion', 'bitacora', 'perfil', 'configuracion', 'busqueda'], true);
 }
 
 /**
@@ -106,6 +106,19 @@ function panelHomogeneoExcluida(array $vista): bool
 function panelHomogeneoFichasSinNombreShow(): array
 {
     return ['Personal/personas/desempeno.blade.php'];
+}
+
+/**
+ * Listados que no llevan buscador: informes de solo lectura, sin filtros ni paginación,
+ * donde buscar no tiene sentido. Una lista explícita con el motivo, no una adivinanza.
+ *
+ * @return array<string, string> ruta → motivo
+ */
+function panelHomogeneoListadosSinBuscador(): array
+{
+    return [
+        'Metricas/metricas/index.blade.php' => 'ranking de solo lectura: se lee entero, no se filtra',
+    ];
 }
 
 /**
@@ -165,15 +178,7 @@ function panelHomogeneoPantallas(string $raiz): array
  */
 function panelHomogeneoMaquinasConFicha(): array
 {
-    return [
-        'TransicionesCampania' => 'Campania/campanias',
-        'TransicionesContrato' => 'Comercial/contratos',
-        'TransicionesOrden' => 'Operaciones/ordenes',
-        'TransicionesEstadia' => 'Operaciones/estadias',
-        'TransicionesEquipoTrabajo' => 'Personal/cuadrillas',
-        'TransicionesOrdenMantenimiento' => 'Mantenimiento/ordenes',
-        'TransicionesTrabajo' => 'Operaciones/trabajos',
-    ];
+    return [];
 }
 
 /**
@@ -184,11 +189,15 @@ function panelHomogeneoMaquinasConFicha(): array
 function panelHomogeneoMaquinasSinFicha(): array
 {
     return [
-        'TransicionesPlanilla' => 'listado + detalle; solo badge y acciones de fila con el tono del estado',
-        'TransicionesRendicion' => 'listado + detalle; solo badge y acciones de fila con el tono del estado',
-        'TransicionesVersionApk' => 'solo listado; badge y acciones de fila con el tono del estado',
-        'TransicionesActa' => 'se valida desde pantallas propias',
+        'TransicionesEquipoTrabajo' => 'el panel ya no administra equipos de trabajo',
         'TransicionesSesion' => 'se valida desde pantallas propias',
+        'TransicionesDocumento' => 'se revisa desde la cola de documentos, con motivo en el rechazo',
+        'TransicionesAprobacion' => 'la aprobación se resuelve con acciones de la ficha y de la cola, con motivo en un modal',
+        'TransicionesTrabajo' => 'los trabajos nacen en la app de campo; el panel los consulta y los da de baja, no los edita',
+        'TransicionesSolicitud' => 'la crea el cliente desde la app; el panel solo la consulta y la cancela con motivo en un modal',
+        'TransicionesOferta' => 'las generan el cliente y el proveedor al negociar; el panel las consulta y cierra la negociación de un proveedor con motivo en un modal',
+        'TransicionesCalificacion' => 'las escriben los clientes y los proveedores desde la app; el panel las modera (ocultar o dejar visible) con causa y motivo en un modal',
+        'TransicionesReclamo' => 'los abren las partes desde la app; el panel los toma, media y resuelve con resultado, reembolso y motivo en un modal',
     ];
 }
 
@@ -220,25 +229,16 @@ function panelHomogeneoMaquinasExistentes(string $raiz): array
 /**
  * Directorios cuyo LISTADO y/o FORMULARIO es la pantalla de referencia (plan
  * §1). Un directorio puede ser referencia de esto sin serlo de su ficha
- * (arquetipo Detalle) — `Personal/cuadrillas` es la referencia de "tabla de
- * detalle con paginación dentro del formulario", pero su `show.blade.php`
- * todavía no sigue el arquetipo Detalle (tarea 125): ver
- * `panelHomogeneoReferenciasFicha()`, que es la lista aparte para eso.
+ * (arquetipo Detalle) — ver `panelHomogeneoReferenciasFicha()`,
+ * que es la lista aparte para eso.
  *
  * @return list<string>
  */
 function panelHomogeneoReferencias(): array
 {
     return [
-        'Campania/campanias',
-        'Comercial/clientes',
-        'Comercial/propiedades',
-        'Comercial/lotes',
-        'Comercial/contratos',
-        'Operaciones/ordenes',
-        'Operaciones/ordenes-trabajo',
-        'Operaciones/estadias',
-        'Personal/cuadrillas',
+        'Proveedores/proveedores',
+        'Solicitudes/solicitudes',
     ];
 }
 
@@ -253,8 +253,8 @@ function panelHomogeneoReferencias(): array
 function panelHomogeneoReferenciasFicha(): array
 {
     return [
-        'Operaciones/ordenes',
-        'Operaciones/ordenes-trabajo',
+        'Proveedores/proveedores',
+        'Solicitudes/solicitudes',
     ];
 }
 
@@ -593,42 +593,75 @@ function panelHomogeneoViolacionesListado(string $raiz, array $pantalla): array
         }
     }
 
-    $variantePorIcono = ['edit' => 'warning-outline', 'visibility' => 'info-outline', 'delete' => 'danger-outline'];
-
+    // Las acciones de fila van en `<x-organisms.row-actions>`, que fija el orden y el color:
+    // cada acción es un `<x-molecules.row-action>` dentro del slot con nombre que le toca.
     foreach (panelHomogeneoBloques($blade, 'x-organisms.row-actions') as $acciones) {
         $cuerpo = $acciones['cuerpo'] ?? '';
 
         if (preg_match('/<form\b/', $cuerpo) === 1) {
-            $violaciones[] = '[row-actions] hay un <form> dentro de <x-organisms.row-actions>: el organism repite su slot y el id se duplica; el form va fuera, en la celda.';
+            $violaciones[] = '[row-actions] hay un <form> dentro de <x-organisms.row-actions>: el form va fuera, en la celda.';
         }
 
         if (str_contains($cuerpo, 'x-molecules.confirm-modal')) {
             $violaciones[] = '[row-actions] hay un <x-molecules.confirm-modal> dentro de <x-organisms.row-actions>: el modal va fuera, en la celda.';
         }
 
-        foreach (['x-atoms.button' => 'primary', 'x-molecules.confirm-button' => 'outline'] as $componente => $variantePorOmision) {
-            foreach (panelHomogeneoBloques($cuerpo, $componente) as $boton) {
-                $icono = panelHomogeneoAtributo($boton['atributos'], 'icon');
-                $variante = panelHomogeneoAtributo($boton['atributos'], 'variant');
-                $esperada = $variantePorIcono[$icono] ?? null;
+        if (panelHomogeneoUsa($cuerpo, 'x-atoms.button') || panelHomogeneoUsa($cuerpo, 'x-molecules.confirm-button') || preg_match('/<button\b/', $cuerpo) === 1) {
+            $violaciones[] = '[row-actions] hay un botón suelto dentro de <x-organisms.row-actions>: cada acción es un <x-molecules.row-action kind="…"> en su slot.';
+        }
 
-                if ($esperada !== null && $variante !== $esperada) {
-                    $violaciones[] = sprintf(
-                        '[color-accion] el botón icon="%s" de la fila es variant="%s" (tiene %s): Ver = info-outline, Editar = warning-outline, Eliminar = danger-outline.',
-                        $icono,
-                        $esperada,
-                        $variante === null ? (panelHomogeneoAtributoLigado($boton['atributos'], 'variant') ? 'variant ligado' : $variantePorOmision.' por omisión') : 'variant="'.$variante.'"',
-                    );
+        $sinSlots = $cuerpo;
+        foreach (['ver', 'editar', 'permisos', 'aprobar', 'transiciones', 'eliminar'] as $slot) {
+            $sinSlots = preg_replace('~<x-slot:'.$slot.'\b[^>]*>.*?</x-slot:'.$slot.'>~s', '', $sinSlots) ?? $sinSlots;
+        }
+
+        if (trim(preg_replace('/@(?:if|endif|puede|endpuede|else|elseif|can|endcan)\b(?:\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/', '', $sinSlots) ?? $sinSlots) !== '') {
+            $violaciones[] = '[row-actions] hay contenido fuera de los slots ver, editar, aprobar, transiciones y eliminar: sin slot una acción no tiene lugar en el orden.';
+        }
+
+        // Cada tipo de acción va solo en su slot: Eliminar nunca entre las transiciones, ni una transición como Ver.
+        $kindPorSlot = ['ver' => ['ver', 'revisar'], 'editar' => ['editar'], 'permisos' => ['permisos'], 'aprobar' => ['aprobar'], 'transiciones' => ['transicion'], 'eliminar' => ['eliminar']];
+
+        foreach ($kindPorSlot as $slot => $permitidos) {
+            if (preg_match('~<x-slot:'.$slot.'\b[^>]*>(.*?)</x-slot:'.$slot.'>~s', $cuerpo, $coincidencia) !== 1) {
+                continue;
+            }
+
+            foreach (panelHomogeneoBloques($coincidencia[1], 'x-molecules.row-action') as $accion) {
+                $kind = panelHomogeneoAtributo($accion['atributos'], 'kind');
+
+                if (! in_array($kind, $permitidos, true)) {
+                    $violaciones[] = sprintf('[row-actions] <x-molecules.row-action kind="%s"> está en el slot «%s»: ese slot solo admite kind="%s".', $kind ?? '?', $slot, implode('|', $permitidos));
                 }
 
-                // Un `:variant` ligado (p. ej. un ternario editar/ver) no se puede
-                // leer acá: solo se juzga el literal o la omisión.
-                $variantePropia = $variante ?? (panelHomogeneoAtributoLigado($boton['atributos'], 'variant') ? null : $variantePorOmision);
-
-                if (panelHomogeneoAtributo($boton['atributos'], 'size') === 'sm' && $variantePropia === 'primary') {
-                    $violaciones[] = '[color-accion] un botón size="sm" de la fila usa variant="primary": una acción de fila es <tono>-outline.';
+                // El rojo vino (`danger`) es solo de Eliminar: una transición (suspender, bloquear, ocultar) va
+                // en gris y rechazar en `alert`; nunca `tone="danger"`.
+                if ($kind === 'transicion' && panelHomogeneoAtributo($accion['atributos'], 'tone') === 'danger') {
+                    $violaciones[] = '[row-actions] una transición con tone="danger": el rojo vino es solo de Eliminar (suspender va en neutral, rechazar en alert).';
                 }
             }
+        }
+    }
+
+    // Todo listado trae el buscador estándar; con filtros, «Limpiar filtros» (que pinta
+    // `filter-panel` cuando recibe `active-count`) y «Limpiar búsqueda» (`clear-label`).
+    if (! in_array($pantalla['ruta'], array_keys(panelHomogeneoListadosSinBuscador()), true)) {
+        $buscadores = panelHomogeneoBloques($blade, 'x-molecules.table-search');
+
+        if ($buscadores === []) {
+            $violaciones[] = '[buscador] falta <x-molecules.table-search>: todo listado tiene el buscador estándar.';
+        }
+
+        foreach ($buscadores as $buscador) {
+            if (! str_contains($buscador['atributos'], 'clear-label')) {
+                $violaciones[] = '[buscador] <x-molecules.table-search> sin :clear-label: con una búsqueda activa tiene que poder limpiarse.';
+            }
+        }
+    }
+
+    foreach (panelHomogeneoBloques($blade, 'x-organisms.filter-panel') as $panel) {
+        if (! str_contains($panel['atributos'], 'active-count')) {
+            $violaciones[] = '[limpiar-filtros] <x-organisms.filter-panel> sin :active-count: sin él no aparece «Limpiar filtros».';
         }
     }
 
@@ -774,17 +807,19 @@ test('el descubrimiento encuentra las pantallas de referencia y deja afuera las 
     $rutas = array_column(panelHomogeneoPantallas($raizProyecto), 'ruta');
 
     expect($rutas)
-        ->toContain('Comercial/clientes/index.blade.php')
-        ->toContain('Comercial/clientes/_formulario.blade.php')
-        ->toContain('Operaciones/ordenes-trabajo/create.blade.php')
-        ->toContain('Mantenimiento/ordenes/_formulario.blade.php')
-        ->toContain('Operaciones/trabajos/edit.blade.php')
-        ->toContain('Operaciones/ordenes/show.blade.php')
-        ->toContain('Personal/personas/desempeno.blade.php')
-        ->not->toContain('Seguridad/roles/index.blade.php')
+        ->toContain('Solicitudes/solicitudes/index.blade.php')
+        ->toContain('Solicitudes/solicitudes/show.blade.php')
+        ->toContain('Proveedores/proveedores/index.blade.php')
+        ->toContain('Proveedores/proveedores/_formulario.blade.php')
+        ->toContain('Solicitudes/clientes/show.blade.php')
+        ->toContain('Seguridad/usuarios/index.blade.php')
+        ->toContain('Seguridad/usuarios/_formulario.blade.php')
+        ->toContain('Seguridad/usuarios/show.blade.php')
+        ->toContain('Seguridad/roles/index.blade.php')
+        ->toContain('Seguridad/roles/_formulario.blade.php')
+        ->toContain('Seguridad/roles/show.blade.php')
         ->not->toContain('Seguridad/usuarios/create.blade.php')
-        ->not->toContain('Portal/actas/index.blade.php')
-        ->not->toContain('Operaciones/ordenes/create.blade.php');
+        ->not->toContain('Portal/actas/index.blade.php');
 });
 
 test('todo index evaluado pinta una tabla de objetos', function () use ($raizProyecto) {
@@ -886,8 +921,8 @@ test('ninguna pantalla de referencia se esconde en la lista de pendientes', func
     // Cada entrada es una referencia PARA CIERTOS TIPOS de pantalla: un
     // directorio puede ser la referencia de su listado/formulario sin serlo
     // (todavía) de su ficha, y viceversa — un mismo directorio puede aparecer
-    // en las dos listas (Operaciones/ordenes y ordenes-trabajo lo son de
-    // las tres cosas).
+    // en las dos listas (Proveedores/proveedores y Solicitudes/solicitudes lo
+    // son de las tres cosas).
     $referencias = [
         ...array_map(fn (string $carpeta): array => ['carpeta' => $carpeta, 'tipos' => ['listado', 'formulario']], panelHomogeneoReferencias()),
         ...array_map(fn (string $carpeta): array => ['carpeta' => $carpeta, 'tipos' => ['ficha']], panelHomogeneoReferenciasFicha()),
@@ -992,6 +1027,8 @@ function panelHomogeneoReglasSinteticas(string $tipo, string $principal, array $
 const PANEL_HOMOGENEO_LISTADO_CONFORME = <<<'BLADE'
 {{-- El `confirm()` de antes se cambió por un modal; ver confirm-button. --}}
 <x-organisms.page-header :title="__('x.titulo')" />
+<x-organisms.filter-panel :action="route('x.index')" :active-count="0"></x-organisms.filter-panel>
+<x-molecules.table-search :action="route('x.index')" :clear-label="__('x.l')" />
 @if ($cosas->isEmpty())
     <x-molecules.empty-state icon="search_off" :title="__('x.a')" :detail="__('x.b')" />
 @else
@@ -1000,9 +1037,9 @@ const PANEL_HOMOGENEO_LISTADO_CONFORME = <<<'BLADE'
             <span role="cell" class="ag-index-table__acciones">
                 <form id="cosa-eliminar" method="POST" action="{{ route('x.destroy') }}"></form>
                 <x-organisms.row-actions>
-                    <x-atoms.button :href="route('x.show')" variant="info-outline" size="sm" icon="visibility">Ver</x-atoms.button>
-                    <x-atoms.button :href="route('x.edit')" variant="warning-outline" size="sm" icon="edit">Editar</x-atoms.button>
-                    <x-molecules.confirm-button :form-id="'cosa-eliminar'" :title="__('x.t')" :message="__('x.m')" :confirm-label="__('x.c')" variant="danger-outline" size="sm" icon="delete">Eliminar</x-molecules.confirm-button>
+                    <x-slot:ver><x-molecules.row-action kind="ver" :href="route('x.show')" icon="visibility" label="Ver" /></x-slot:ver>
+                    <x-slot:editar><x-molecules.row-action kind="editar" :href="route('x.edit')" icon="edit" label="Editar" /></x-slot:editar>
+                    <x-slot:eliminar><x-molecules.row-action kind="eliminar" modal="cosa-eliminar-modal" icon="delete" label="Eliminar" /></x-slot:eliminar>
                 </x-organisms.row-actions>
                 <x-molecules.info-modal id="aviso" :title="__('x.t')">
                     <x-atoms.button :href="route('x.otra')" variant="outline">Ir a otra pantalla</x-atoms.button>
@@ -1044,26 +1081,45 @@ test('las reglas de listado detectan cada incumplimiento', function () {
 BLADE;
 
     expect(panelHomogeneoReglasSinteticas('listado', $defectuoso))
-        ->toBe(['color-accion', 'confirm-nativo', 'empty-state', 'filtros-viejos', 'row-actions']);
+        ->toBe(['buscador', 'confirm-nativo', 'empty-state', 'filtros-viejos', 'row-actions']);
 
     $sinTabla = '<div role="table"><div role="row"></div></div>';
 
     expect(panelHomogeneoReglasSinteticas('listado', $sinTabla))->toContain('index-table')->toContain('empty-state');
 });
 
-test('un botón con :variant ligado no se juzga como primary', function () {
-    $ligado = str_replace(
-        '<x-atoms.button :href="route(\'x.edit\')" variant="warning-outline" size="sm" icon="edit">Editar</x-atoms.button>',
-        '<x-atoms.button :href="route(\'x.edit\')" :variant="$enCurso ? \'warning-outline\' : \'info-outline\'" size="sm" :icon="$enCurso ? \'edit\' : \'visibility\'">Editar</x-atoms.button>',
+test('el buscador y «Limpiar filtros» son parte de las reglas de listado', function () {
+    $sinBuscador = str_replace("<x-molecules.table-search :action=\"route('x.index')\" :clear-label=\"__('x.l')\" />\n", '', PANEL_HOMOGENEO_LISTADO_CONFORME);
+    $sinLimpiar = str_replace(' :active-count="0"', '', PANEL_HOMOGENEO_LISTADO_CONFORME);
+    $buscadorSinLimpiar = str_replace(' :clear-label="__(\'x.l\')"', '', PANEL_HOMOGENEO_LISTADO_CONFORME);
+
+    expect($sinBuscador)->not->toBe(PANEL_HOMOGENEO_LISTADO_CONFORME)
+        ->and(panelHomogeneoReglasSinteticas('listado', $sinBuscador))->toBe(['buscador'])
+        ->and(panelHomogeneoReglasSinteticas('listado', $sinLimpiar))->toBe(['limpiar-filtros'])
+        ->and(panelHomogeneoReglasSinteticas('listado', $buscadorSinLimpiar))->toBe(['buscador']);
+});
+
+test('una acción de fila va en el slot de su tipo y sin botones sueltos', function () {
+    $eliminarEntreTransiciones = str_replace(
+        '<x-slot:eliminar><x-molecules.row-action kind="eliminar" modal="cosa-eliminar-modal" icon="delete" label="Eliminar" /></x-slot:eliminar>',
+        '<x-slot:transiciones><x-molecules.row-action kind="eliminar" modal="cosa-eliminar-modal" icon="delete" label="Eliminar" /></x-slot:transiciones>',
+        PANEL_HOMOGENEO_LISTADO_CONFORME,
+    );
+    $sinSlot = str_replace(
+        '<x-slot:ver><x-molecules.row-action kind="ver" :href="route(\'x.show\')" icon="visibility" label="Ver" /></x-slot:ver>',
+        '<x-molecules.row-action kind="ver" :href="route(\'x.show\')" icon="visibility" label="Ver" />',
         PANEL_HOMOGENEO_LISTADO_CONFORME,
     );
 
-    expect($ligado)->not->toBe(PANEL_HOMOGENEO_LISTADO_CONFORME)
-        ->and(panelHomogeneoReglasSinteticas('listado', $ligado))->toBe([]);
+    expect($eliminarEntreTransiciones)->not->toBe(PANEL_HOMOGENEO_LISTADO_CONFORME)
+        ->and(panelHomogeneoReglasSinteticas('listado', $eliminarEntreTransiciones))->toBe(['row-actions'])
+        ->and($sinSlot)->not->toBe(PANEL_HOMOGENEO_LISTADO_CONFORME)
+        ->and(panelHomogeneoReglasSinteticas('listado', $sinSlot))->toBe(['row-actions']);
 });
 
 test('las reglas de listado siguen los parciales que se incluyen', function () {
     $index = <<<'BLADE'
+<x-molecules.table-search :action="route('x.index')" :clear-label="__('x.l')" />
 <x-molecules.empty-state icon="a" :title="__('x.a')" :detail="__('x.b')" />
 <x-molecules.index-table columns="3rem">
     <div role="row">
@@ -1078,7 +1134,7 @@ BLADE;
 </x-organisms.row-actions>
 BLADE;
 
-    expect(panelHomogeneoReglasSinteticas('listado', $index, ['_acciones.blade.php' => $acciones]))->toBe(['color-accion']);
+    expect(panelHomogeneoReglasSinteticas('listado', $index, ['_acciones.blade.php' => $acciones]))->toBe(['row-actions']);
 });
 
 test('el confirm() nativo de un JS de página también cuenta, pero no el comentado', function () {
@@ -1119,22 +1175,6 @@ test('las reglas de formulario detectan cada incumplimiento', function () {
     $flashSuelto = str_replace('x-molecules.alert-strip', 'div', PANEL_HOMOGENEO_FORMULARIO_CONFORME);
 
     expect(panelHomogeneoReglasSinteticas('formulario', $flashSuelto, ['edit.blade.php' => '']))->toBe(['flash']);
-});
-
-test('un objeto con máquina de estados y ficha de edición debe mostrar los pasos', function () {
-    // `Comercial/contratos` está en la tabla de máquinas con ficha de edición.
-    expect(panelHomogeneoReglasSinteticas('formulario', PANEL_HOMOGENEO_FORMULARIO_CONFORME, ['edit.blade.php' => ''], 'Comercial', 'contratos'))
-        ->toBe(['step-arrow']);
-
-    $conPasos = str_replace('</x-organisms.page-header>', '', PANEL_HOMOGENEO_FORMULARIO_CONFORME);
-    $conPasos = str_replace('<x-molecules.form-layout>', "<x-molecules.step-arrow :steps=\"\$pasos\" />\n<x-molecules.form-layout>", $conPasos);
-
-    expect(panelHomogeneoReglasSinteticas('formulario', $conPasos, ['edit.blade.php' => ''], 'Comercial', 'contratos'))->toBe([]);
-
-    // Los pasos pueden venir de un parcial que el formulario incluye.
-    $conParcial = str_replace('<x-molecules.form-layout>', "@include('comercial::pages.contratos._pasos')\n<x-molecules.form-layout>", PANEL_HOMOGENEO_FORMULARIO_CONFORME);
-
-    expect(panelHomogeneoReglasSinteticas('formulario', $conParcial, ['edit.blade.php' => '', '_pasos.blade.php' => '<x-molecules.step-arrow :steps="$pasos" />'], 'Comercial', 'contratos'))->toBe([]);
 });
 
 const PANEL_HOMOGENEO_FICHA_CONFORME = <<<'BLADE'
@@ -1195,4 +1235,138 @@ test('el lector de etiquetas no se corta en un -> ni confunde componentes con el
         ->and($bloques[1]['cuerpo'])->toBeNull()
         ->and(panelHomogeneoAtributo($bloques[1]['atributos'], 'variant'))->toBe('outline')
         ->and(panelHomogeneoAtributo('modal-icon="x" :icon="y"', 'icon'))->toBeNull();
+});
+
+test('ninguna transición de fila usa el rojo vino: es solo de Eliminar', function () {
+    $transicion = '<x-slot:transiciones><x-molecules.row-action kind="transicion" tone="danger" modal="m" icon="block" label="Suspender" /></x-slot:transiciones>';
+    $listado = str_replace(
+        '<x-slot:eliminar><x-molecules.row-action kind="eliminar" modal="cosa-eliminar-modal" icon="delete" label="Eliminar" /></x-slot:eliminar>',
+        '<x-slot:eliminar><x-molecules.row-action kind="eliminar" modal="cosa-eliminar-modal" icon="delete" label="Eliminar" /></x-slot:eliminar>'.$transicion,
+        PANEL_HOMOGENEO_LISTADO_CONFORME,
+    );
+
+    expect($listado)->not->toBe(PANEL_HOMOGENEO_LISTADO_CONFORME)
+        ->and(panelHomogeneoReglasSinteticas('listado', $listado))->toBe(['row-actions']);
+});
+
+test('en el panel real, solo Eliminar usa variant danger-outline y ninguna transición usa tone danger', function () use ($raizProyecto) {
+    $archivos = array_merge(
+        glob($raizProyecto.'/app/Dominios/*/Infraestructura/Http/Views/pages/**/*.blade.php') ?: [],
+        glob($raizProyecto.'/app/Dominios/*/Infraestructura/Http/Views/pages/*.blade.php') ?: [],
+        glob($raizProyecto.'/resources/views/components/organisms/*.blade.php') ?: [],
+    );
+    $infractores = [];
+
+    foreach ($archivos as $archivo) {
+        $contenido = (string) file_get_contents($archivo);
+        $sinComentarios = preg_replace('/\{\{--.*?--\}\}/s', '', $contenido) ?? $contenido;
+
+        // Única excepción: «Vaciar» las propias notificaciones, que sí es una eliminación (botón del encabezado).
+        if (preg_match('/variant="danger-outline"/', $sinComentarios) === 1 && ! str_contains($archivo, 'pages/notificaciones/index.blade.php')) {
+            $infractores[] = basename($archivo).': danger-outline';
+        }
+
+        if (preg_match('/kind="transicion"[^>]*\btone="danger"/s', $sinComentarios) === 1) {
+            $infractores[] = basename($archivo).': transicion danger';
+        }
+    }
+
+    expect($infractores)->toBe([]);
+});
+
+test('Usuarios sigue la plantilla de las demás páginas, sin exenciones', function () use ($raizProyecto) {
+    $carpeta = $raizProyecto.'/app/Dominios/Seguridad/Infraestructura/Http/Views/pages/usuarios';
+    $propias = array_values(array_filter(
+        panelHomogeneoPantallas($raizProyecto),
+        fn (array $pantalla): bool => $pantalla['modulo'] === 'Seguridad' && $pantalla['directorio'] === 'usuarios',
+    ));
+
+    // Listado, formulario y ficha se evalúan con las mismas reglas que Proveedores, Operadores o Clientes.
+    expect(array_column($propias, 'tipo'))->toEqualCanonicalizing(['listado', 'formulario', 'ficha'])
+        ->and(panelHomogeneoPendientes($raizProyecto))->not->toContain('Seguridad/usuarios/index.blade.php')
+        ->and(array_keys(panelHomogeneoListadosSinBuscador()))->not->toContain('Seguridad/usuarios/index.blade.php');
+
+    foreach ($propias as $pantalla) {
+        expect(panelHomogeneoViolaciones($raizProyecto, $pantalla))->toBe([], $pantalla['ruta']);
+    }
+
+    $indice = panelHomogeneoSinComentarios((string) file_get_contents($carpeta.'/index.blade.php'));
+    $ficha = panelHomogeneoSinComentarios((string) file_get_contents($carpeta.'/show.blade.php'));
+
+    // Filtros por estado y rol con el componente común, y Ver en la fila hacia la ficha.
+    expect($indice)
+        ->toContain('x-organisms.filter-panel')
+        ->toContain('name="estado"')
+        ->toContain('name="rol"')
+        ->toContain('<x-slot:ver>')
+        ->toContain("route('panel.usuarios.show'")
+        ->not->toContain('ag-usuarios');
+
+    // Ficha: Eliminar es lo último del encabezado, en peligro, y fuera de la transición de acceso.
+    expect($ficha)->toContain('variant="danger"')
+        ->and(strrpos($ficha, 'usuario-eliminar-modal'))->toBeGreaterThan(strrpos($ficha, 'usuario-bloqueo-modal'))
+        ->and(strpos($ficha, 'variant="danger"'))->toBeGreaterThan(strpos($ficha, 'usuario-bloqueo-modal'))
+        ->and(strpos($ficha, 'variant="danger"'))->toBeLessThan(strpos($ficha, '</x-slot:actions>'));
+
+    // «Ver como» y su permiso están retirados y no vuelven a Usuarios.
+    foreach (glob($carpeta.'/*.blade.php') ?: [] as $archivo) {
+        expect(file_get_contents($archivo))->not->toContain('ver_como');
+    }
+
+    expect(file_exists($raizProyecto.'/resources/css/pages/usuarios.css'))->toBeFalse();
+});
+
+test('Roles sigue la plantilla de las demás páginas, sin exenciones', function () use ($raizProyecto) {
+    $carpeta = $raizProyecto.'/app/Dominios/Seguridad/Infraestructura/Http/Views/pages/roles';
+    $propias = array_values(array_filter(
+        panelHomogeneoPantallas($raizProyecto),
+        fn (array $pantalla): bool => $pantalla['modulo'] === 'Seguridad' && $pantalla['directorio'] === 'roles',
+    ));
+
+    // Listado, formulario y ficha se evalúan con las mismas reglas que Usuarios, Proveedores o Clientes.
+    expect(array_column($propias, 'tipo'))->toEqualCanonicalizing(['listado', 'formulario', 'ficha'])
+        ->and(panelHomogeneoPendientes($raizProyecto))->not->toContain('Seguridad/roles/index.blade.php')
+        ->and(array_keys(panelHomogeneoListadosSinBuscador()))->not->toContain('Seguridad/roles/index.blade.php');
+
+    foreach ($propias as $pantalla) {
+        expect(panelHomogeneoViolaciones($raizProyecto, $pantalla))->toBe([], $pantalla['ruta']);
+    }
+
+    $indice = panelHomogeneoSinComentarios((string) file_get_contents($carpeta.'/index.blade.php'));
+    $ficha = panelHomogeneoSinComentarios((string) file_get_contents($carpeta.'/show.blade.php'));
+
+    // Filtro por estado y buscador con los componentes comunes, y las cuatro acciones de fila en su slot.
+    expect($indice)
+        ->toContain('x-organisms.filter-panel')
+        ->toContain('x-molecules.table-search')
+        ->toContain('x-molecules.pagination')
+        ->toContain('<x-slot:ver>')
+        ->toContain('<x-slot:editar>')
+        ->toContain('<x-slot:permisos>')
+        ->toContain('<x-slot:eliminar>')
+        ->toContain("route('panel.roles.show'")
+        ->toContain("route('panel.roles.permisos.edit'")
+        ->not->toContain('ag-roles');
+
+    // Permisos va antes de Eliminar, y Eliminar solo se ofrece si el rol no es el del sistema.
+    expect(strpos($indice, '<x-slot:permisos>'))->toBeLessThan(strpos($indice, '<x-slot:eliminar>'))
+        ->and($indice)->toContain('! $fila[\'esDelSistema\']');
+
+    // Ficha: Volver, Editar, Permisos y, al final, Eliminar en peligro, antes de cerrar las acciones del encabezado.
+    $volver = strpos($ficha, 'x-molecules.boton-volver');
+    $editar = strpos($ficha, "route('panel.roles.edit'");
+    $permisos = strpos($ficha, "route('panel.roles.permisos.edit'");
+    $eliminar = strpos($ficha, 'variant="danger"');
+
+    expect($volver)->not->toBeFalse()
+        ->and($editar)->toBeGreaterThan($volver)
+        ->and($permisos)->toBeGreaterThan($editar)
+        ->and($eliminar)->toBeGreaterThan($permisos)
+        ->and($eliminar)->toBeLessThan(strpos($ficha, '</x-slot:actions>'))
+        ->and($ficha)->toContain('! $esDelSistema')
+        ->and($ficha)->toContain("route('panel.usuarios.show'");
+
+    // El CSS propio del listado y del formulario viejo ya no existe: solo quedan la matriz y el resumen por módulo.
+    $css = (string) file_get_contents($raizProyecto.'/resources/css/pages/roles.css');
+    expect($css)->not->toContain('.ag-roles__')->not->toContain('.ag-rol-form');
 });

@@ -4,7 +4,7 @@
     selección de rol, usuarios, organización): antes cada página duplicaba el
     <!DOCTYPE html> completo con `data-bs-theme="light"` hardcodeado — ahora
     el tema sale de la preferencia persistida del usuario
-    (`sec_user_preferencia.tema`, resuelta por el controlador) y el toggle
+    (`sec_usuario_preferencias.tema`, resuelta por el controlador) y el toggle
     del header la actualiza vía POST `panel.preferencias.tema` (ver
     resources/js/molecules/theme-toggle.js).
 
@@ -12,7 +12,7 @@
     - title (nullable string): sufijo del <title>, ya traducido.
     - tema ("light"|"dark", default "light"): valor inicial de
       `data-bs-theme`, resuelto por el controlador desde la preferencia
-      (`sec_user_preferencia.tema`). Si el navegador tiene otro tema guardado
+      (`sec_usuario_preferencias.tema`). Si el navegador tiene otro tema guardado
       en localStorage, lo aplica el script inline `atoms/tema-inicial` de
       acá arriba — antes del primer pintado, no en `DOMContentLoaded`, que
       era exactamente el parpadeo de claro a oscuro que reportó el usuario el
@@ -37,12 +37,6 @@
       la mitad entrante del salto login → selección de rol (la saliente,
       `pages/login.blade.php`, arma su propio <head> y la incluye ahí).
 
-    Vista "como otro usuario" (tarea 140): si `AplicarVistaComo` compartió
-    `$vistaComo`, el `<html>` lleva `data-ag-vista-como`. Es la señal para que
-    `theme-toggle.js` y `timezone-badge.js` NO persistan preferencias: esa vista
-    es de solo lectura y el servidor rechazaría el POST — además, guardar tema o
-    zona horaria sería escribir sobre la cuenta observada.
-
     Slot (default): el cuerpo completo de la página.
 --}}
 @props([
@@ -54,7 +48,7 @@
 ])
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="{{ $tema }}" @isset($vistaComo) data-ag-vista-como @endisset>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="{{ $tema }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -66,7 +60,9 @@
          del panel/portal — timezone-badge.js postea acá cuando la zona que informa
          el navegador no es la que tiene guardada el usuario. --}}
     <meta name="ag-preferencias-zona-horaria-url" content="{{ $zonaHorariaUrl ?? route('panel.preferencias.zona-horaria') }}">
-    <title>{{ config('app.name', 'Agrocom') }}{{ $title ? ' — '.$title : '' }}</title>
+    <title>{{ config('app.name', 'AgroYa') }}{{ $title ? ' — '.$title : '' }}</title>
+
+    <x-head-marca :titulo="$title" />
 
     {{-- Antes de `@vite`: fija `data-bs-theme` desde el navegador sin esperar
          al primer pintado (ver el componente). --}}
@@ -75,12 +71,10 @@
     @vite($transicionDeVista
         ? ['resources/css/app.css', 'resources/css/transicion-vista.css']
         : 'resources/css/app.css')
-    @livewireStyles
 </head>
 <body>
     {{ $slot }}
 
     @vite('resources/js/app.js')
-    @livewireScripts
 </body>
 </html>

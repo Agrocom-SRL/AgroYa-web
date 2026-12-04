@@ -4,8 +4,8 @@ namespace App\Dominios\Personal\Contratos;
 
 /**
  * Frontera de lectura de equipos de trabajo hacia otros módulos (ADR 0003,
- * regla 2; ADR 0015 punto 3) — las tareas 73 (gasto/combustible) y 74
- * (estadía) necesitan saber qué equipos existen, quién los integraba y qué
+ * regla 2; ADR 0015 punto 3)— la estadía
+ * necesita saber qué equipos existen, quién los integraba y qué
  * recursos tenían, sin importar los modelos Eloquent de `Personal`.
  *
  * `vigentesAFecha()` reemplaza a "equipos vigentes de una campaña" (la forma
@@ -14,7 +14,7 @@ namespace App\Dominios\Personal\Contratos;
  * dueño del 8/9/2026, ADR 0015 punto 3, "el equipo es de Agrocom y trabaja
  * para varias campañas" — así que no existe un recorte por campaña que
  * hacer acá. Lo que sí existe, y es lo que el consumidor necesita para
- * poblar un selector al registrar un gasto o una estadía en una fecha dada,
+ * poblar un selector al registrar una estadía en una fecha dada,
  * es el recorte por vigencia del equipo en sí (`desde`/`hasta`).
  *
  * `integrantesAFecha()`/`recursosAFecha()` comparten la misma forma —fecha
@@ -41,6 +41,29 @@ interface LecturaEquipoTrabajo
 
     /** @return list<DatosIntegranteEquipo> integrantes del equipo cuya vigencia contiene `$fecha`. */
     public function integrantesAFecha(int $equipoTrabajoId, string $fecha): array;
+
+    /**
+     * Ids de TODOS los equipos en los que `$personaId` es integrante vigente
+     * a `$fecha` (`per_equipo_integrantes`: `desde <= $fecha` y `hasta` nulo
+     * o `>= $fecha`), sin repetir. Una persona puede estar en varios equipos
+     * a la vez — no hay unicidad que lo impida — y se devuelven todos
+     * (decisión del dueño del 1/10/2026, filtro de `trabajos[]` del catálogo
+     * de la app de campo).
+     *
+     * @return list<int>
+     */
+    public function equiposDePersonaAFecha(int $personaId, string $fecha): array;
+
+    /**
+     * Ids de TODOS los equipos en los que `$personaId` fue integrante alguna
+     * vez, con cualquier vigencia (pasada, actual o futura) y sin repetir;
+     * las integraciones dadas de baja no cuentan. Lo usa el catálogo de la
+     * app de campo para retirar trabajos que la persona tuvo y ya no son de
+     * sus equipos, sin exponer los de equipos que nunca integró.
+     *
+     * @return list<int>
+     */
+    public function equiposHistoricosDePersona(int $personaId): array;
 
     /** @return list<DatosRecursoEquipo> recursos del equipo cuya vigencia contiene `$fecha`. */
     public function recursosAFecha(int $equipoTrabajoId, string $fecha): array;

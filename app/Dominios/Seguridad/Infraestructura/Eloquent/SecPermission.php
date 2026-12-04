@@ -17,18 +17,20 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
  * @property int $id
  * @property string $code
  * @property string $description
+ * @property string $ambito `panel` (matriz de roles) o `app` (config/permisos_app.php)
  * @property bool $state
  */
 class SecPermission extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'sec_permission';
+    protected $table = 'sec_permisos';
 
     /** @var list<string> */
     protected $fillable = [
         'code',
         'description',
+        'ambito',
         'state',
     ];
 

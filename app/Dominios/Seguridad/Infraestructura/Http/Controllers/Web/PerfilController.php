@@ -3,9 +3,12 @@
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Seguridad\Aplicacion\ActualizarPerfilPropio;
+use App\Dominios\Seguridad\Aplicacion\ItemMenu;
 use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
 use App\Dominios\Seguridad\Dominio\Excepciones\UsuarioDuplicado;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\AccesosRapidos;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarPerfilRequest;
 use Illuminate\Http\RedirectResponse;
@@ -25,14 +28,14 @@ final class PerfilController
 {
     public function edit(Request $request, CascaraPanel $cascara): View
     {
-        /** @var SecUser $usuario */
         $usuario = $request->user('interno');
         $idRolActivo = (int) $request->session()->get('sec_rol_activo_id');
+        $cuerpo = $cascara->para($usuario, $idRolActivo);
 
-        return view('seguridad::pages.perfil.index', array_merge(
-            $cascara->para($usuario, $idRolActivo),
-            ['usuario' => $usuario],
-        ));
+        return view('seguridad::pages.perfil.index', array_merge($cuerpo, [
+            'usuario' => $usuario,
+            'accesos' => $this->accesosDelRol($idRolActivo, $cuerpo['menu']),
+        ]));
     }
 
     public function update(ActualizarPerfilRequest $request, ActualizarPerfilPropio $actualizar): RedirectResponse
@@ -65,6 +68,26 @@ final class PerfilController
         return redirect()
             ->route('panel.perfil.edit')
             ->with('estado', __('seguridad.perfil.actualizado'));
+    }
+
+    /**
+     * Los accesos rápidos del rol activo, ya con el texto traducido y el destino resuelto.
+     * Salen del menú de ese rol (ver {@see AccesosRapidos}): no hay otra lista de permisos.
+     *
+     * @param  list<ItemMenu>  $menu
+     * @return list<array{href: string, icono: string, titulo: string, meta: string, tono: string}>
+     */
+    private function accesosDelRol(int $idRolActivo, array $menu): array
+    {
+        $rolClave = SecRole::query()->whereKey($idRolActivo)->value('name');
+
+        return array_map(static fn (array $acceso): array => [
+            'href' => route($acceso['ruta']),
+            'icono' => $acceso['icono'],
+            'titulo' => __($acceso['etiqueta']),
+            'meta' => __($acceso['modulo']),
+            'tono' => $acceso['tono'],
+        ], AccesosRapidos::para(is_string($rolClave) ? $rolClave : null, $menu));
     }
 
     private function cadenaONull(mixed $valor): ?string

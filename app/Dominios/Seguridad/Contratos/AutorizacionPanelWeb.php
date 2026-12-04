@@ -24,7 +24,7 @@ interface AutorizacionPanelWeb
      * `persona_id` del usuario de panel autenticado, o `null` si esa cuenta
      * no tiene persona asociada (mismo caso límite que
      * `IdentidadOperarioToken::personaId()`, del lado del token de campo).
-     * Necesaria para la policy "validador ≠ piloto de esa sesión, a nivel de
+     * Necesaria para la policy "validador ≠ operador de esa sesión, a nivel de
      * persona" (invariante 4) — sin esto, `Operaciones` tendría que importar
      * `SecUser` directo para resolver quién es, de persona, el jefe que está
      * mirando la pantalla.
@@ -36,7 +36,7 @@ interface AutorizacionPanelWeb
      * ítem visible del árbol de menú del rol activo de la sesión, recorrido
      * en el mismo orden en que lo pinta el sidebar (tarea 62, fuga 2). Nunca
      * un destino fijo (`panel.dashboard`): un rol sin `seguridad.dashboard.ver`
-     * (p. ej. `piloto`/`auxiliar`) tiene que aterrizar en la primera pantalla
+     * (p. ej. `operador`) tiene que aterrizar en la primera pantalla
      * que sí puede ver, no en un 403.
      */
     public function primerDestinoVisible(Request $request): string;

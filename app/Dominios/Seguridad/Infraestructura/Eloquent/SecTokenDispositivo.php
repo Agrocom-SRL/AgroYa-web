@@ -11,7 +11,7 @@ use Laravel\Sanctum\Contracts\HasAbilities;
 
 /**
  * Token de acceso de un dispositivo de campo (HU-03). Es la credencial con la
- * que `agrocom-field` opera sin volver a loguearse: la app la guarda una vez
+ * que `agroya` opera sin volver a loguearse: la app la guarda una vez
  * y la reusa mientras no se la revoquen.
  *
  * Implementa el contrato de token de Sanctum (`HasAbilities` + `findToken()`
@@ -31,8 +31,8 @@ use Laravel\Sanctum\Contracts\HasAbilities;
  * {@see EmitirTokenDispositivo} y {@see RevocarTokenDispositivo}.
  *
  * @property int $id
- * @property int $user_id
- * @property int $role_id
+ * @property int $usuario_id
+ * @property int $rol_id
  * @property string $uuid_dispositivo
  * @property string|null $nombre_dispositivo
  * @property string $token
@@ -42,12 +42,12 @@ use Laravel\Sanctum\Contracts\HasAbilities;
  */
 class SecTokenDispositivo extends ModeloDominio implements HasAbilities
 {
-    protected $table = 'sec_token_dispositivo';
+    protected $table = 'sec_tokens_dispositivo';
 
     /** @var list<string> */
     protected $fillable = [
-        'user_id',
-        'role_id',
+        'usuario_id',
+        'rol_id',
         'uuid_dispositivo',
         'nombre_dispositivo',
         'token',
@@ -69,8 +69,8 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
     protected function casts(): array
     {
         return [
-            'user_id' => 'integer',
-            'role_id' => 'integer',
+            'usuario_id' => 'integer',
+            'rol_id' => 'integer',
             'abilities' => 'array',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
@@ -82,18 +82,18 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      * (`Guard` accede a `$accessToken->tokenable`), no vocabulario del
      * dominio — por eso queda en inglés, como el resto de la infraestructura.
      *
-     * Apunta a `SecUsuarioInterno`, no a `SecUser` a secas: es el modelo del
-     * provider `usuarios_internos` que usa el guard `sanctum`
-     * (`config/auth.php`), y `Guard::hasValidProvider()` compara la instancia
-     * contra esa clase — con `SecUser` la comparación fallaría y ningún token
-     * autenticaría. De paso hereda el global scope `type = 'interno'`: una
-     * cuenta de portal jamás autentica en la API de campo.
+     * Apunta a `SecUsuarioApp`, no a `SecUser` a secas: es el modelo del
+     * provider `usuarios_app` que usa el guard `sanctum` (`config/auth.php`), y
+     * `Guard::hasValidProvider()` compara la instancia contra esa clase — con
+     * `SecUser` la comparación fallaría y ningún token autenticaría. De paso
+     * hereda el global scope `tipo_cuenta IN (cliente, proveedor)`: una cuenta de
+     * panel jamás autentica en la API de las apps.
      *
-     * @return BelongsTo<SecUsuarioInterno, $this>
+     * @return BelongsTo<SecUsuarioApp, $this>
      */
     public function tokenable(): BelongsTo
     {
-        return $this->belongsTo(SecUsuarioInterno::class, 'user_id');
+        return $this->belongsTo(SecUsuarioApp::class, 'usuario_id');
     }
 
     /**
@@ -108,7 +108,7 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      */
     public function rol(): BelongsTo
     {
-        return $this->belongsTo(SecRole::class, 'role_id');
+        return $this->belongsTo(SecRole::class, 'rol_id');
     }
 
     /**
@@ -144,7 +144,7 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
      * porque la interfaz tampoco lo declara y PHP no permite estrecharlo.
      *
      * Las `abilities` NO son el sistema de permisos de Agrocom: los permisos
-     * efectivos salen de `sec_permission` evaluados contra el rol activo del
+     * efectivos salen de `sec_permisos` evaluados contra el rol activo del
      * token ({@see SecUser::tienePermisoEnRol()}), que se revalidan contra la
      * base en cada request. Un ability grabado en la fila sería una copia
      * congelada de un permiso que puede haberse revocado — exactamente el

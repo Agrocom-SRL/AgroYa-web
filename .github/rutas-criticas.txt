@@ -1,0 +1,39 @@
+# Rutas críticas (ADR 0056, brecha 6). Un PR que toca alguna NO se fusiona solo:
+# auto-merge.yml lo etiqueta `requiere-fusion-manual` y el dueño lee el diff y fusiona.
+# .github/CODEOWNERS declara las mismas rutas (lo comprueba .github/scripts/verificar-pipeline),
+# para que la regla «Require review from Code Owners» del ruleset lo haga cumplir en el servidor.
+#
+# Formato: una ruta por línea, relativa a la raíz, sin «/» inicial.
+#   - termina en «/»: todo lo que está debajo de esa carpeta;
+#   - con «*»: comodín de shell sobre la ruta completa;
+#   - otra cosa: ese archivo exacto.
+
+# Pipeline: workflows, acciones, esta lista, CODEOWNERS y las afirmaciones de los ADR
+.github/
+.gitleaks.toml
+
+# Guardarraíles de los agentes
+.claude/hooks/
+.claude/settings.json
+
+# Esquema de la base
+database/migrations/
+
+# Contenedores, despliegue y respaldo
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+docker/
+deploy/
+
+# Compuertas de la CI que viven en bin/
+bin/verify
+bin/tests-afectados
+bin/correr-pruebas
+bin/probar-esquema-mariadb
+
+# Autenticación, sesiones, tokens y cuentas
+app/Dominios/Seguridad/
+config/auth.php
+config/sanctum.php
+bootstrap/app.php

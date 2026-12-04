@@ -1,0 +1,40 @@
+{
+    "operationId": "verTerreno",
+    "descripcion": "El terreno trae sus fotos con URL firmada de corta vida.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/terrenos/11",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "terreno": {
+                "id": 11,
+                "uuid_cliente": null,
+                "nombre": "Lote Los Álamos",
+                "hectareas": "118.2500",
+                "cultivo": "Soya",
+                "geometria": null,
+                "referencias_acceso": "Camino vecinal, portón azul a 2 km de la ruta.",
+                "colindantes_sensibles": null,
+                "acceso_dificil": false,
+                "limpieza": null,
+                "distancia_hacienda_km": null,
+                "departamento_codigo": "07",
+                "provincia_codigo": "0702",
+                "municipio": "Warnes",
+                "comunidad": "Los Álamos",
+                "fotos": [
+                    {
+                        "id": 1,
+                        "descripcion": "Borde norte con maleza alta",
+                        "url": "/api/terrenos/fotos/1/archivo?expires=1796147153&signature=41956a5e6f0168883983ea12c2dba1ac67073032465840a387813f9d5e411349",
+                        "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796147153&variante=miniatura&signature=db9605023072b62bbf389bee2b13cd3cf78820dae61daf04751d2c35a31511cc",
+                        "url_media": "/api/terrenos/fotos/1/archivo?expires=1796147153&variante=media&signature=d0eb3bfbd3d3f067db171800e3dd27a1828bfe35f027711a9212006ae4688c65"
+                    }
+                ]
+            }
+        }
+    }
+}

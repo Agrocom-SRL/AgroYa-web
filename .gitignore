@@ -40,3 +40,13 @@ runs/
 # adentro) y se regenera con el helper de la skill `design`.
 /docs/diseno/canvas/*.html
 !/docs/diseno/canvas/*.dc.html
+phpunit.afectadas.xml
+
+# Archivos de personas (documentos, fotos del dron, del terreno, de avance, del chat y de perfil): viven en
+# storage/app/private (y r2 en local) y NUNCA se versionan; esas carpetas se ignoran en storage/app/.gitignore.
+# `storage/demo/` queda LIBRE (sin ignorar) mientras dure el desarrollo: es para las
+# imágenes y PDF de EJEMPLO que el equipo quiera versionar. Solo medios ficticios, nunca de una persona real.
+# El estado de la demo local (clave de la app, PID y log) nunca se versiona.
+/storage/demo/*.key
+/storage/demo/*.pid
+/storage/demo/*.log

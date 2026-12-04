@@ -1,0 +1,23 @@
+{
+    "operationId": "rescindirSolicitud",
+    "descripcion": "Validación: el motivo debe tener entre 10 y 500 caracteres.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/21/rescindir",
+        "autenticada": true,
+        "cuerpo": {
+            "motivo": "No puedo"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Escribe al menos 10 caracteres.",
+            "errors": {
+                "motivo": [
+                    "Escribe al menos 10 caracteres."
+                ]
+            }
+        }
+    }
+}

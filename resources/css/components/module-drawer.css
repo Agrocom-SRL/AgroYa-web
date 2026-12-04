@@ -75,3 +75,36 @@
     padding: var(--ag-space-3) var(--ag-space-4);
     border-top: 1px solid var(--ag-color-border-row);
 }
+
+/* Acceso directo del menú móvil (Inicio): un módulo sin ítems que enlaza a su
+   propia pantalla, con el mismo ritmo que el encabezado de un grupo. */
+.ag-drawer__direct {
+    display: flex;
+    align-items: center;
+    gap: var(--ag-space-3);
+    padding: var(--ag-space-3) var(--ag-space-3);
+    border-radius: var(--ag-radius-md);
+    color: var(--ag-color-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ag-drawer__direct:hover,
+.ag-drawer__direct.is-active {
+    background-color: var(--ag-color-primary-subtle);
+    color: var(--ag-color-primary-emphasis);
+}
+
+/* Página actual fuera del menú, bajo el acceso directo a Inicio: se ve
+   seleccionada pero no es un enlace (sin cursor ni hover de enlace). */
+.ag-drawer__actual {
+    display: block;
+    margin-inline-start: var(--ag-space-4);
+    padding: var(--ag-space-2) var(--ag-space-3);
+    border-radius: var(--ag-radius-md);
+    background-color: var(--ag-color-bg-nav-active);
+    color: var(--ag-color-success-strong);
+    font-size: 0.84375rem;
+    font-weight: var(--ag-font-weight-bold);
+    cursor: default;
+}

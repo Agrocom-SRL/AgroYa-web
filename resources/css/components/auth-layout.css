@@ -126,28 +126,15 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--ag-space-3);
     padding: var(--ag-space-5);
     color: var(--ag-color-text-on-scrim);
 }
 
 .ag-auth-layout__wordmark {
     margin: 0;
-    font-family: var(--ag-font-family-display);
-    font-optical-sizing: auto;
-    font-size: clamp(1.75rem, 0.5rem + 3.5vw, 28px);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    font-weight: var(--ag-font-weight-regular);
     display: flex;
-    gap: 0;
-}
-
-.ag-auth-layout__wordmark-agro {
-    color: var(--ag-color-text-on-scrim);
-}
-
-.ag-auth-layout__wordmark-com {
-    color: var(--ag-color-wordmark-accent);
 }
 
 .ag-auth-layout__chip {
@@ -160,9 +147,8 @@
     background: transparent;
     color: var(--ag-color-chip-icon);
     font-family: var(--ag-font-family-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
 }
 
 .ag-auth-layout__chip-text {
@@ -185,8 +171,8 @@
     width: 64px;
     background: linear-gradient(
         90deg,
-        var(--ag-color-green-300),
-        var(--ag-color-amber-300)
+        var(--ag-color-chip-icon),
+        var(--ag-color-wordmark-accent)
     );
 }
 
@@ -262,9 +248,9 @@
 
 .ag-auth-layout__header {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
-    margin-bottom: var(--ag-space-6);
+    margin-bottom: var(--ag-space-4);
 }
 
 /* Extremo derecho del header (quinta vuelta): agrupa el theme-toggle con lo
@@ -276,17 +262,12 @@
     gap: var(--ag-space-3);
 }
 
-/* Logo del header de auth-layout un poco más grande que el resto del panel
-   (pedido puntual, cuarta vuelta) — override LOCAL vía la custom property
-   que ya expone el átomo (`--ag-logo-height`, ver atoms/logo.blade.php/css),
-   nunca tocando `.ag-logo--md` global (eso afectaría sidebar-nav/topbar en
-   todo el panel). +15% sobre los 2.5rem de `size="md"` (2.5rem * 1.15 =
-   2.875rem) — incremento moderado, no el salto a `size="lg"` (4rem). Mayor
-   especificidad (`.ag-auth-layout__header .ag-logo`, dos clases) que
-   `.ag-logo--md` (una clase) gana el empate sin depender del orden de los
-   imports. */
-.ag-auth-layout__header .ag-logo {
-    --ag-logo-height: 2.875rem;
+/* Logo horizontal centrado arriba de las pestañas (o del título) del formulario. */
+.ag-auth-layout__marca {
+    display: flex;
+    width: fit-content;
+    margin-inline: auto;
+    align-self: center;
 }
 
 .ag-auth-layout__content {
@@ -301,9 +282,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ag-space-2) var(--ag-space-4);
     font-family: var(--ag-font-family-mono);
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ag-color-text-muted-auth);
     margin-top: var(--ag-space-6);
@@ -311,6 +294,25 @@
 
 .ag-auth-layout__version {
     color: var(--ag-color-text-muted-auth);
+}
+
+/* Enlaces «Términos» y «Privacidad» del pie (documentos legales públicos). */
+.ag-auth-layout__legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ag-space-2) var(--ag-space-4);
+}
+
+.ag-auth-layout__legal-link {
+    color: var(--ag-color-text-muted-auth);
+    text-decoration: underline;
+    text-underline-offset: var(--ag-space-1);
+}
+
+.ag-auth-layout__legal-link:hover,
+.ag-auth-layout__legal-link:focus-visible {
+    color: var(--ag-color-text);
 }
 
 @keyframes ag-auth-content-in {
@@ -396,4 +398,12 @@
     .ag-auth-layout__dot {
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Fondo 3D (misma escena del sitio, `resources/css/escena.css`): cuando pintó su
+   primer cuadro, las fotos de los slides se apagan y el scrim y los textos quedan
+   encima de la escena. */
+.ag-auth-layout__visual:has(.ag-escena--lista) .ag-auth-layout__image {
+    opacity: 0;
+    transition: opacity 600ms ease-out;
 }

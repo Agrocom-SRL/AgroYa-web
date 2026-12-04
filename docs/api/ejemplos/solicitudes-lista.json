@@ -1,0 +1,632 @@
+{
+    "operationId": "listarSolicitudes",
+    "descripcion": "Solicitudes del cliente, la más reciente primero.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/solicitudes",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "solicitudes": [
+                {
+                    "id": 16,
+                    "uuid_cliente": "10f1d792-107e-5521-8e5b-836b4a2a6df2",
+                    "terreno_id": 1,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "40.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-12-13",
+                    "ventana_hasta": "2026-12-16",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "limpio",
+                    "distancia_hacienda_km": "2.50",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "121.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "121.0000",
+                    "monto_estimado": "4840.00",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "monto_final": null,
+                    "estado": "cancelada",
+                    "oferta_adjudicada_id": 16,
+                    "proveedor_id": 2,
+                    "publicada_en": "2026-11-30T05:30:48+00:00",
+                    "motivo_cancelacion": "El dron entró a mantenimiento y no llego a la fecha.",
+                    "cancelada_por": "proveedor",
+                    "rescindida_por": "proveedor",
+                    "motivo_rescision": "El dron entró a mantenimiento y no llego a la fecha.",
+                    "rescindida_en": "2026-12-01T05:30:40+00:00",
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0702",
+                    "municipio": "Warnes",
+                    "comunidad": "Comunidad Lote Norte",
+                    "oferta_adjudicada": {
+                        "id": 16,
+                        "proveedor_id": 2,
+                        "proveedor_nombre": "Mamani Agroservicios",
+                        "proveedor_telefono": "+59170012345"
+                    },
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 1,
+                        "uuid_cliente": null,
+                        "nombre": "Lote Norte",
+                        "hectareas": "80.0000",
+                        "cultivo": "Soya",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2018,
+                                        -17.5391
+                                    ],
+                                    [
+                                        -63.1918,
+                                        -17.5391
+                                    ],
+                                    [
+                                        -63.1918,
+                                        -17.5291
+                                    ],
+                                    [
+                                        -63.2018,
+                                        -17.5291
+                                    ],
+                                    [
+                                        -63.2018,
+                                        -17.5391
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "limpio",
+                        "distancia_hacienda_km": "2.50",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0702",
+                        "municipio": "Warnes",
+                        "comunidad": "Comunidad Lote Norte"
+                    }
+                },
+                {
+                    "id": 13,
+                    "uuid_cliente": "e9f34f6f-bacc-5af6-a08d-b60d911f46d5",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "120.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-11-23",
+                    "ventana_hasta": "2026-11-24",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "distancia_hacienda_km": "5.50",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "118.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "124.0000",
+                    "monto_estimado": "14880.00",
+                    "hectareas_ejecutadas": "120.0000",
+                    "porcentaje_avance": "100.00",
+                    "monto_final": "14880.00",
+                    "estado": "calificada",
+                    "oferta_adjudicada_id": 14,
+                    "proveedor_id": 1,
+                    "publicada_en": "2026-11-23T09:30:45+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "comunidad": "Comunidad Las Palmas",
+                    "oferta_adjudicada": {
+                        "id": 14,
+                        "proveedor_id": 1,
+                        "proveedor_nombre": "Agrocom SRL",
+                        "proveedor_telefono": "+591 3 3512000"
+                    },
+                    "puntaje_cliente": 4,
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "distancia_hacienda_km": "5.50",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra",
+                        "comunidad": "Comunidad Las Palmas"
+                    }
+                },
+                {
+                    "id": 10,
+                    "uuid_cliente": "36f903f7-d01b-5b58-89c7-97fc3a48b3bb",
+                    "terreno_id": 1,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "80.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-11-30",
+                    "ventana_hasta": "2026-12-03",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "limpio",
+                    "distancia_hacienda_km": "2.50",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "115.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "115.0000",
+                    "monto_estimado": "9200.00",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "monto_final": null,
+                    "estado": "adjudicada",
+                    "oferta_adjudicada_id": 11,
+                    "proveedor_id": 1,
+                    "publicada_en": "2026-11-29T05:30:43+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0702",
+                    "municipio": "Warnes",
+                    "comunidad": "Comunidad Lote Norte",
+                    "oferta_adjudicada": {
+                        "id": 11,
+                        "proveedor_id": 1,
+                        "proveedor_nombre": "Agrocom SRL",
+                        "proveedor_telefono": "+591 3 3512000"
+                    },
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 1,
+                        "uuid_cliente": null,
+                        "nombre": "Lote Norte",
+                        "hectareas": "80.0000",
+                        "cultivo": "Soya",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2018,
+                                        -17.5391
+                                    ],
+                                    [
+                                        -63.1918,
+                                        -17.5391
+                                    ],
+                                    [
+                                        -63.1918,
+                                        -17.5291
+                                    ],
+                                    [
+                                        -63.2018,
+                                        -17.5291
+                                    ],
+                                    [
+                                        -63.2018,
+                                        -17.5391
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "limpio",
+                        "distancia_hacienda_km": "2.50",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0702",
+                        "municipio": "Warnes",
+                        "comunidad": "Comunidad Lote Norte"
+                    }
+                },
+                {
+                    "id": 6,
+                    "uuid_cliente": "23ffae79-1b18-5c8a-95b3-81fc6da7ffec",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "100.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-12-03",
+                    "ventana_hasta": "2026-12-10",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "distancia_hacienda_km": "5.50",
+                    "observaciones": "Entrar por el portón de la calle lateral. Maíz de 1,8 m de altura.",
+                    "precio_ha_propuesto": "125.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": null,
+                    "monto_estimado": "12500.00",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "monto_final": null,
+                    "estado": "con_ofertas",
+                    "oferta_adjudicada_id": null,
+                    "proveedor_id": null,
+                    "publicada_en": "2026-11-30T11:30:40+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "comunidad": "Comunidad Las Palmas",
+                    "oferta_adjudicada": null,
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 3,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "distancia_hacienda_km": "5.50",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra",
+                        "comunidad": "Comunidad Las Palmas"
+                    }
+                },
+                {
+                    "id": 5,
+                    "uuid_cliente": "74affe0c-98b3-50f8-8001-d8d5ff842254",
+                    "terreno_id": 1,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "70.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-12-02",
+                    "ventana_hasta": "2026-12-04",
+                    "urgente": true,
+                    "fecha_limite": "2026-12-05",
+                    "motivo_urgencia": "plaga",
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "limpio",
+                    "distancia_hacienda_km": "2.50",
+                    "observaciones": "Hay una línea de alta tensión en el borde este.",
+                    "precio_ha_propuesto": "120.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": null,
+                    "monto_estimado": "8400.00",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "monto_final": null,
+                    "estado": "abierta",
+                    "oferta_adjudicada_id": null,
+                    "proveedor_id": null,
+                    "publicada_en": "2026-12-01T16:30:40+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0702",
+                    "municipio": "Warnes",
+                    "comunidad": "Comunidad Lote Norte",
+                    "oferta_adjudicada": null,
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 1,
+                        "uuid_cliente": null,
+                        "nombre": "Lote Norte",
+                        "hectareas": "80.0000",
+                        "cultivo": "Soya",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2018,
+                                        -17.5391
+                                    ],
+                                    [
+                                        -63.1918,
+                                        -17.5391
+                                    ],
+                                    [
+                                        -63.1918,
+                                        -17.5291
+                                    ],
+                                    [
+                                        -63.2018,
+                                        -17.5291
+                                    ],
+                                    [
+                                        -63.2018,
+                                        -17.5391
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "limpio",
+                        "distancia_hacienda_km": "2.50",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0702",
+                        "municipio": "Warnes",
+                        "comunidad": "Comunidad Lote Norte"
+                    }
+                },
+                {
+                    "id": 1,
+                    "uuid_cliente": "8c5a1392-3daa-5872-be11-c425b6d70578",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "30.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-12-03",
+                    "ventana_hasta": "2026-12-10",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "distancia_hacienda_km": "5.50",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "125.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": null,
+                    "monto_estimado": null,
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "monto_final": null,
+                    "estado": "borrador",
+                    "oferta_adjudicada_id": null,
+                    "proveedor_id": null,
+                    "publicada_en": null,
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "departamento_codigo": null,
+                    "provincia_codigo": null,
+                    "municipio": null,
+                    "comunidad": null,
+                    "oferta_adjudicada": null,
+                    "puntaje_cliente": null,
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "distancia_hacienda_km": "5.50",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra",
+                        "comunidad": "Comunidad Las Palmas"
+                    }
+                }
+            ],
+            "resumen": {
+                "hectareas_fumigadas": "120.0000",
+                "hectareas_por_mes": [
+                    {
+                        "mes": "2026-01",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-02",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-03",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-04",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-05",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-06",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-07",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-08",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-09",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-10",
+                        "hectareas": "0.0000"
+                    },
+                    {
+                        "mes": "2026-11",
+                        "hectareas": "120.0000"
+                    },
+                    {
+                        "mes": "2026-12",
+                        "hectareas": "0.0000"
+                    }
+                ],
+                "conteos": {
+                    "todas": 6,
+                    "activas": 4,
+                    "terminadas": 1
+                }
+            },
+            "pagina": 1,
+            "paginas": 1,
+            "total": 6
+        }
+    }
+}

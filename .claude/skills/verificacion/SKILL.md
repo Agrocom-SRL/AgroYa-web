@@ -1,35 +1,55 @@
 ---
 name: verificacion
-description: La compuerta de calidad de agrocom-api — cómo correr la cascada (bin/verify), qué significa cada etapa que falla y cómo se corrige, y qué NO se toca para hacerla pasar. Usar antes de dar por cerrado cualquier cambio de código, y siempre antes de commitear.
+description: La compuerta de calidad de agroya-web — cómo correr la cascada (bin/verify), qué significa cada etapa que falla y cómo se corrige, y qué NO se toca para hacerla pasar. Usar antes de dar por cerrado cualquier cambio de código, y siempre antes de commitear.
 ---
 
-# Verificación — la compuerta de agrocom-api
+# Verificación — la compuerta de agroya-web
 
 Un cambio está terminado cuando `bin/verify` devuelve 0. No cuando "se ve bien",
-no cuando el test que escribiste pasa: cuando la cascada completa pasa.
+no cuando el test que escribiste pasa: cuando la cascada pasa.
 
 ## Cómo se corre
 
 ```
-./bin/verify                # cascada completa (PHP en el contenedor + assets en el host)
-./bin/verify --sin-assets   # solo PHP, para iterar rápido
+./bin/verify                # lo afectado por tu diff contra origin/develop (meta: < 3 min)
+./bin/verify --todo         # TODO: Pint completo + Larastan + suite entera + assets
+./bin/verify --sin-assets   # no compila assets, aunque el diff los toque
 ```
+
+**Por defecto se verifica solo lo afectado.** Nadie —persona ni agente— corre la suite
+entera para iterar ni para cerrar una tarea: ni `php artisan test`, ni `pest`, ni
+`composer verify` sin filtro. El selector (`bin/tests-afectados`) elige las pruebas que
+pueden verse afectadas por el diff y siempre suma el humo mínimo (arquitectura de módulos
+y contrato de API); ante la duda elige más, nunca menos, y si el diff toca algo que no puede
+acotar (lockfiles, `config/`, migraciones, `.github/`, `bin/`, pruebas compartidas…) la
+cascada pasa sola a `TODO` e imprime el motivo. `--todo` se usa cuando el selector ya lo
+manda, para un release o para reproducir una falla nocturna. Detalle completo en
+`docs/gestion/ci-por-impacto.md`.
+
+`bin/tests-afectados --explicar` muestra qué pruebas elige y por qué. Una prueba nueva no
+se registra en ningún lado: el selector la descubre por su contenido.
 
 El grueso corre **dentro del contenedor `app`** (PHP 8.3, igual que CI). El PHP del
 host puede ser otra versión y dar resultados distintos a los del CI — por eso el
 script prefiere el contenedor y solo cae al host si Docker no está disponible.
 Los assets se compilan en el host porque la imagen no trae Node.
 
-Dentro del contenedor, `composer verify` encadena las tres etapas de PHP y se
-detiene en la primera que falla.
+La cascada se detiene en la primera etapa que falla. En modo afectado Pint revisa solo los
+`.php` tocados; Larastan es siempre completo (usa su caché y el análisis de un archivo depende
+de todo lo que usa).
+
+En CI el mismo criterio reparte el trabajo: un PR a `develop` corre lo afectado; el PR de
+release a `master`, el disparo manual, la etiqueta `full-ci` y la corrida nocturna corren la
+suite completa en fragmentos. El check requerido sigue llamándose `laravel-tests` (es el job
+agregador).
 
 ## Las etapas, en orden, y qué significa que fallen
 
 | Etapa | Herramienta | Qué mide | Cómo se corrige |
 |---|---|---|---|
-| Estilo | `vendor/bin/pint --test` | Formato PSR-12 + preset Laravel | `vendor/bin/pint` (sin `--test`) lo arregla solo |
+| Estilo | `vendor/bin/pint --test` (solo lo tocado en modo afectado) | Formato PSR-12 + preset Laravel | `vendor/bin/pint` (sin `--test`) lo arregla solo |
 | Análisis estático | Larastan **nivel 6** (`phpstan.neon`) | Tipos, propiedades inexistentes, retornos | Se corrige tipando de verdad — no con `@phpstan-ignore` |
-| Tests | Pest 4 | `tests/Unit`: arquitectura de módulos, máquinas de estado, bitácora y reglas de dominio puras — sin base de datos | Ver abajo |
+| Tests | Pest 4 (las afectadas + humo; todas con `--todo`) | `tests/Unit`: arquitectura de módulos, máquinas de estado, bitácora y reglas de dominio puras — sin base de datos | Ver abajo |
 | Assets | `npm run build` (Vite) | Que el CSS/JS compile | Suele ser un import o un token CSS inexistente |
 
 Nivel 6 es exigente: exige tipos en parámetros y retornos, y detecta accesos a
@@ -38,28 +58,24 @@ no silenciándola.
 
 ## Los tests no tocan la base de desarrollo
 
-`tests/Unit` es Pest puro, **sin base de datos**: Pest solo extiende `TestCase`
-para `tests/Feature`, que ya no existe. Correr la suite **no** afecta al Postgres
-del compose ni al seed demo del panel. Por eso nunca hace falta `migrate:fresh`
-para "limpiar antes de probar" — y por eso ese comando está bloqueado por el
-guardarraíl (`.claude/hooks/guardarrail-bash.sh`).
+Pest corre en **SQLite en memoria** (`tests/bootstrap.php` lo fija antes de que
+arranque Laravel): cada prueba que necesita tablas las levanta desde los archivos
+de migración con `tests/Soporte/Esquema::migrar([...])`. Correr la suite **no**
+afecta a la MariaDB del compose ni al seed demo del panel. Por eso nunca hace falta
+`migrate:fresh` para "limpiar antes de probar" — y por eso ese comando está
+bloqueado por el guardarraíl (`.claude/hooks/guardarrail-bash.sh`).
 
-Consecuencia a tener presente: como ningún test toca una base, la cascada **no
-prueba migraciones ni SQL de Postgres**, y las migraciones tampoco corren en
-SQLite (un `drop column` con índice en `cpn_campanias`, por ejemplo, falla ahí).
-Los `ALTER TABLE ... ADD CONSTRAINT` siguen yendo dentro de la guarda
-`DB::getDriverName() === 'pgsql'`. Para ver el comportamiento contra Postgres
-sin dejar rastro: un script temporal en `storage/app/` (git-ignorado), ejecutado
-dentro del contenedor (`docker exec agrocom-api-app-1 php storage/app/<script>.php`),
-envuelto en `DB::beginTransaction()` y `try { ... } finally { DB::rollBack(); }`.
-Postgres revierte también el DDL, así que incluso una migración nueva se puede
-aplicar adentro (`Artisan::call('migrate')`) y validar sin que quede nada; al
-final se comprueba que la base quedó intacta y se borra el script (detalle en el
-skill [modelo-datos]).
+Consecuencia a tener presente: Pest no prueba los `CHECK`, los triggers ni los
+únicos condicionales tal como los aplica MariaDB. Eso lo prueba
+`bin/probar-esquema-mariadb` en el job de CI `esquema-mariadb`, que migra, siembra,
+revierte y vuelve a migrar contra una MariaDB 10.11 real (`docker/mariadb`).
+MariaDB no revierte el DDL dentro de una transacción: una migración nueva se prueba
+en una base desechable, nunca en la del compose (detalle en el skill
+[modelo-datos]).
 
 ## Los datos demo de la base del compose no se borran
 
-Todo lo que se cargue en el Postgres del compose para probar —seeders, un
+Todo lo que se cargue en la MariaDB del compose para probar —seeders, un
 usuario, un lote, una orden de ejemplo— **se deja ahí**. El usuario los revisa
 por su cuenta después, así que borrarlos "para dejar limpio" destruye
 justamente lo que quería mirar.
@@ -70,8 +86,7 @@ Concretamente: nada de `migrate:fresh`, `migrate:refresh`, `db:wipe`,
 `delete()` de limpieza al final de un script de prueba.
 
 No hace falta limpiar para probar: la suite no toca esa base, y lo que se quiera
-comprobar contra Postgres se hace dentro de una transacción que se revierte (ver
-arriba). Si un dato demo nuevo estorba, se agrega uno distinto, no se borra el
+comprobar contra MariaDB se hace en una base desechable (ver arriba). Si un dato demo nuevo estorba, se agrega uno distinto, no se borra el
 anterior.
 
 ## Lo que no se hace para que la cascada pase
@@ -104,8 +119,8 @@ Saberlo importa para no confiar de más en un verde:
   procedimiento de captura ad-hoc (claro/oscuro) que ya se usa para revisión
   humana.
 - **Invariantes 2 y 3 de CLAUDE.md no tienen gate automático todavía** (no
-  sobrescribir un registro validado, devengo solo al validar una sesión):
-  vigilan tablas que aún no existen (`sesion`, `devengo`, la máquina de
+  sobrescribir un registro validado, sesión validada una sola vez):
+  vigilan tablas que aún no existen (`sesion`, la máquina de
   estados operativos), así que su gate se escribe recién cuando ese dominio
   se implemente — antes, una aduana sobre algo inexistente pasaría siempre y
   simularía una cobertura que no hay.

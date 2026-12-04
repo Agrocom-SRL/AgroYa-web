@@ -22,7 +22,7 @@ use Stringable;
  *    que escribir la razón social exacta.
  * 2. **Cada palabra puede caer en cualquier posición** (`%palabra%`), también
  *    a mitad de otra: "peranza" encuentra "Esperanza". Por eso el motor NO es
- *    full-text de Postgres, que indexa palabras enteras y ahí fallaría.
+ *    full-text del motor, que indexa palabras enteras y ahí fallaría.
  * 3. **Un término de una sola letra se descarta**: con `%a%` no hay fila que
  *    no coincida, así que ensucia el resultado en vez de acotarlo. Si TODOS
  *    los términos son de una letra, la búsqueda queda vacía y quien la

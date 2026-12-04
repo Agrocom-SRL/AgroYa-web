@@ -1,0 +1,21 @@
+{
+    "operationId": "registrarDispositivoPush",
+    "descripcion": "Repetir el token no duplica: responde 200.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/dispositivos",
+        "autenticada": true,
+        "cuerpo": {
+            "token": "fcm:ejemplo-token-de-push",
+            "plataforma": "android"
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "id": 1,
+            "plataforma": "android",
+            "registrado_en": "2026-12-01T17:30:55+00:00"
+        }
+    }
+}

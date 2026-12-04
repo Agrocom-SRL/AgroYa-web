@@ -4,9 +4,9 @@ Ver el porqué en `docs/decisiones/0006-gitflow-simplificado.md`. Esta es la ver
 
 ## Ramas
 
-- **`master`**: rama estable. Cada merge dispara el deploy continuo (staging → producción).
+- **`master`**: rama estable. No despliega por sí sola: un tag `vX.Y.Z` sobre `master` dispara `release.yml`, que publica la imagen firmada y crea el release en borrador; publicarlo es la aprobación, y el contenedor 119 lo despliega solo, tras verificar la firma (ADR 0017 y 0056, `docs/seguridad/despliegue.md`).
 - **`develop`**: rama de integración. Toda `feature/*` se mergea acá primero, por PR.
-- **`feature/<nombre-corto>`**: una por historia de usuario o tarea técnica del plan de sprints (`docs/gestion/plan_sprints.md`). Nace de `develop`, muere mergeada a `develop`. El nombre son 2–3 palabras de **la función del proyecto** que construye (`feature/sync-idempotente`, `feature/ordenes-offline`), nunca de la actividad ni del número de tarea.
+- **`feature/<nombre-corto>`**: una por tarea de la cola (`docs/gestion/cola_tareas.md`). Nace de `develop`, muere mergeada a `develop`. El nombre son 2–3 palabras de **la función del proyecto** que construye (`feature/sync-idempotente`, `feature/ordenes-offline`), nunca de la actividad ni del número de tarea.
 - **`fix/<nombre-corto>`**: corrección puntual. Nace de `master`, se mergea a `master` y se reincorpora a `develop`.
 
 No hay `release/*` ni `hotfix/*` — un solo desarrollador no necesita esa ceremonia.
@@ -28,9 +28,12 @@ git push -u origin feature/nombre-de-la-hu
 ./bin/verify
 ```
 
-Es la misma cascada que corre CI (Pint + Larastan + Pest en el contenedor con PHP
-8.3, más la compilación de assets en el host) y devuelve 0 solo si todo pasa.
-Detalle en `docs/gestion/automatizacion_desarrollo.md`.
+Verifica lo afectado por tu diff contra `origin/develop` (Pint sobre lo tocado,
+Larastan, las pruebas que el selector elige más el humo mínimo, y los assets si el
+diff los toca) en el contenedor con PHP 8.3, y devuelve 0 solo si todo pasa. La suite
+completa es `./bin/verify --todo` y corre sola en CI en el release a `master` y de
+noche. Detalle en `docs/gestion/ci-por-impacto.md` y
+`docs/gestion/automatizacion_desarrollo.md`.
 
 El PR es el punto de revisión — propio y del agente de IA — antes de integrar, aunque el desarrollo sea en solitario. Se mergea cuando: la suite está en verde, el criterio de aceptación de la HU/TE tiene test, y (si toca sync, estados o dinero) se revisó línea por línea.
 
@@ -38,6 +41,11 @@ El merge no es manual: `.github/workflows/auto-merge.yml` integra el PR con
 squash en cuanto el check `laravel-tests` queda verde. Un PR en **draft** queda
 excluido a propósito (el job se saltea los borradores) — es la forma de decir
 "esto espera revisión". Al marcarlo *Ready for review* el auto-merge corre.
+
+Excepción: un PR que toca una ruta crítica (`.github/rutas-criticas.txt`: pipeline,
+guardarraíles de los agentes, migraciones, contenedores y despliegue, compuertas de
+la CI y autenticación) no se integra solo. Queda con la etiqueta
+`requiere-fusion-manual` y el dueño lee el diff y lo fusiona (ADR 0056).
 
 `develop` se mergea a `master` cuando un conjunto de features está listo para desplegarse — no automáticamente en cada PR a develop.
 

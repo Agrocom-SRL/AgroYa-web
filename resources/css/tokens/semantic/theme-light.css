@@ -1,441 +1,188 @@
 /*
  * Tokens semánticos (capa 2) — tema claro
  * -----------------------------------------
- * Ningún valor literal (hex) acá: todo resuelve sobre los primitivos de
- * `../primitives/brand.css` y `../primitives/base.css`. Los componentes
- * (atoms/molecules/organisms) SOLO referencian los tokens de esta capa
- * (`--ag-color-*` semánticos), nunca los de `primitives/` directamente —
- * así el cambio de tema es reasignar valores acá, sin tocar ninguna regla
- * de componente (CLAUDE.md invariante 11).
+ * Lo que consumen los componentes. Se resuelve desde los primitivos de marca
+ * de `primitives/brand.css` (identidad Industrial AgTech, la misma de la app
+ * móvil). Ningún componente declara colores propios: si necesita uno nuevo,
+ * se agrega aquí con su par en `theme-dark.css`.
  *
- * `[data-bs-theme]` es el atributo nativo de Bootstrap 5.3 para color modes;
- * lo reutilizamos en vez de inventar uno propio para que los componentes
- * Bootstrap/AdminLTE de estructura hereden el tema sin overrides adicionales.
+ * Reglas de contraste (AA, ver sistema_diseno_panel.md §1.3):
+ *  - texto plano sobre la tarjeta o el fondo: >=4,5:1;
+ *  - `-strong` sobre su propio `-subtle`: >=4,5:1;
+ *  - `-contrast-fill` lleva texto blanco encima: >=4,5:1.
  */
 
 :root,
 [data-bs-theme='light'] {
-    /* Superficie — retinte cálido (quinta vuelta, maquetas aprobadas
-       4a/5a/5b/5c): el panel completo pasa de grises fríos a la rampa arena
-       de brand.css. El FONDO del contenido es EL MISMO crema del login
-       (--ag-color-bg-auth, definido más abajo en este archivo — pedido
-       explícito del 28/8/2026: el bg de temas claro/oscuro definido en el
-       login se mantiene en el dashboard y todo el layout del panel; el
-       resto de componentes sí sigue los colores de la maqueta).
-       bg-elevated/bg-chrome comparten el arena más claro (tarjetas y chrome
-       de header/sidebar son la misma superficie en las maquetas). */
-    --ag-color-bg: var(--ag-color-bg-auth);
-    --ag-color-bg-elevated: var(--ag-color-sand-50);
-    --ag-color-bg-chrome: var(--ag-color-sand-50);
+    /* Superficies */
+    --ag-color-bg: var(--ag-brand-light-bg);
+    --ag-color-bg-elevated: var(--ag-brand-light-surface);
+    --ag-color-bg-chrome: var(--ag-brand-light-surface);
     --ag-color-overlay: rgba(0, 0, 0, 0.5);
+    /* Fondo del lienzo (templates/lienzo): un gris apenas más hondo que la página, para que los bloques blancos se lean como piezas. */
+    --ag-color-bg-lienzo: color-mix(in srgb, var(--ag-brand-light-bg) 65%, var(--ag-brand-light-border) 35%);
 
-    /* Texto — escala oliva sobre arena (quinta vuelta). text-muted usa
-       olive-500, NO olive-400: es el escalón más claro que pasa AA 4.5:1
-       contra sand-50 (~5.0:1) y sand-150 (~4.6:1) — ver §1.3. olive-400
-       queda en --ag-color-text-faint, solo decorativo. */
-    --ag-color-text: var(--ag-color-olive-950);
-    --ag-color-text-muted: var(--ag-color-olive-500);
-    --ag-color-text-faint: var(--ag-color-olive-400);
+    /* Texto y bordes */
+    --ag-color-text: var(--ag-brand-light-text);
+    --ag-color-text-muted: color-mix(in srgb, var(--ag-brand-light-text2) 80%, var(--ag-brand-light-text) 20%);
+    --ag-color-text-faint: var(--ag-brand-light-text2);
     --ag-color-text-inverse: var(--ag-color-gray-0);
+    --ag-color-border: var(--ag-brand-light-border);
+    --ag-color-border-strong: color-mix(in srgb, var(--ag-brand-light-border) 60%, var(--ag-brand-light-text2) 40%);
 
-    /* Bordes */
-    --ag-color-border: var(--ag-color-sand-500);
-    --ag-color-border-strong: var(--ag-color-sand-600);
+    /* Primario (verde) */
+    --ag-color-primary: var(--ag-brand-light-primary);
+    --ag-color-primary-hover: var(--ag-brand-light-primary-hover);
+    --ag-color-primary-contrast: var(--ag-brand-light-on-primary);
+    --ag-color-primary-emphasis: var(--ag-brand-light-primary);
+    --ag-color-primary-subtle: var(--ag-brand-light-primary-container);
+    --ag-color-bg-nav-active: var(--ag-brand-light-primary-container);
 
-    /* Marca — primario (verde). Fondo sólido de botones/CTA: constante entre
-       temas (identidad de marca), verificado AA (~5.4:1) con texto blanco. */
-    --ag-color-primary: var(--ag-color-green-700);
-    --ag-color-primary-hover: var(--ag-color-green-900);
-    --ag-color-primary-contrast: var(--ag-color-gray-0);
-    --ag-color-primary-emphasis: var(--ag-color-green-700);
-    --ag-color-primary-subtle: var(--ag-color-green-100);
+    /* Acento (ámbar) */
+    --ag-color-accent: var(--ag-brand-light-amber);
+    --ag-color-accent-hover: color-mix(in srgb, var(--ag-brand-light-amber) 80%, var(--ag-brand-light-graphite) 20%);
+    --ag-color-accent-contrast: var(--ag-brand-light-on-amber);
+    --ag-color-accent-emphasis: var(--ag-brand-light-on-amber-container);
+    --ag-color-accent-subtle: var(--ag-brand-light-amber-container);
+    --ag-color-accent-contrast-fill: var(--ag-brand-light-on-amber);
 
-    /* Fondo del ítem de menú/píldora ACTIVO del sidebar (nivel 2) — séptima
-       vuelta (28/8/2026, ver theme-dark.css): token propio en vez de
-       reutilizar --ag-color-primary-subtle directamente, para que ambos
-       temas expongan el mismo NOMBRE de token aunque en oscuro deba ser un
-       sólido en vez de una mezcla. Acá el valor es idéntico al de
-       --ag-color-primary-subtle (green-100, ya sólido) — sin cambio visual
-       en claro. */
-    --ag-color-bg-nav-active: var(--ag-color-green-100);
+    /* Neutro */
+    --ag-color-neutral-subtle: var(--ag-brand-light-surface2);
+    --ag-color-neutral-strong: color-mix(in srgb, var(--ag-brand-light-text2) 80%, var(--ag-brand-light-text) 20%);
 
-    /* Marca — acento (ámbar). Texto oscuro sobre acento, no blanco: el ámbar
-       de marca (#E8720C) da ~3.1:1 con blanco (falla AA texto normal) y
-       ~5:1 con gris-900 (pasa AA). `--ag-color-accent-contrast` es el que
-       usan las superficies TINTADAS/sutiles de acento (`--ag-color-accent-subtle`
-       — badge de rol en topbar.css, badge de menu-item.css): ahí gris-900
-       es correcto porque el fondo es un ámbar muy claro (casi blanco), no el
-       relleno sólido. */
-    --ag-color-accent: var(--ag-color-amber-700);
-    --ag-color-accent-hover: var(--ag-color-amber-900);
-    --ag-color-accent-contrast: var(--ag-color-gray-900);
-    --ag-color-accent-emphasis: var(--ag-color-amber-700);
-    --ag-color-accent-subtle: var(--ag-color-amber-100);
+    /* Estado success */
+    --ag-color-success: var(--ag-brand-light-primary);
+    --ag-color-success-subtle: var(--ag-brand-light-primary-container);
+    --ag-color-success-strong: var(--ag-brand-light-on-primary-container);
+    --ag-color-success-border: color-mix(in srgb, var(--ag-brand-light-primary) 30%, var(--ag-brand-light-surface) 70%);
 
-    /* Texto sobre el RELLENO SÓLIDO de acento (botón `variant="accent"` —
-       hoy solo "Enviar solicitud" del tab de recuperar acceso). Deliberadamente
-       DISTINTO de `--ag-color-accent-contrast`: gris-900 puro ahí se lee muy
-       duro/negro sobre el naranja vivo del relleno (pedido explícito del
-       usuario de suavizarlo). Ámbar-100 (el mismo tono cálido y claro que ya
-       usa `--ag-color-accent-subtle` como fondo) funciona igual de bien como
-       TEXTO acá: da ~5.1:1 contra `--ag-color-accent` (ámbar-700), pasa AA
-       con margen, y se ve como un blanco cálido en vez de un blanco clínico
-       o un negro duro. */
-    --ag-color-accent-contrast-fill: var(--ag-color-amber-100);
+    /* Estado danger */
+    --ag-color-danger: color-mix(in srgb, var(--ag-brand-light-error) 60%, var(--ag-brand-light-on-error-container) 40%);
+    --ag-color-danger-subtle: var(--ag-brand-light-error-container);
+    --ag-color-danger-strong: var(--ag-brand-light-on-error-container);
+    --ag-color-danger-border: color-mix(in srgb, var(--ag-brand-light-error) 30%, var(--ag-brand-light-surface) 70%);
+    --ag-color-danger-contrast-fill: color-mix(in srgb, var(--ag-brand-light-error) 60%, var(--ag-brand-light-on-error-container) 40%);
 
-    /* Neutro para superficies "sin estado" (atoms/badge variante "neutral",
-       chips de filtro inactivos) — arena un peldaño más oscuro que la
-       tarjeta. `-strong` es su par de texto AA (chip "Programada"). */
-    --ag-color-neutral-subtle: var(--ag-color-sand-200);
-    --ag-color-neutral-strong: var(--ag-color-olive-600);
+    /* Estado warning */
+    --ag-color-warning: color-mix(in srgb, var(--ag-brand-light-amber) 25%, var(--ag-brand-light-on-amber-container) 75%);
+    --ag-color-warning-subtle: var(--ag-brand-light-amber-container);
+    --ag-color-warning-strong: var(--ag-brand-light-on-amber-container);
+    --ag-color-warning-border: color-mix(in srgb, var(--ag-brand-light-amber) 30%, var(--ag-brand-light-surface) 70%);
 
-    /* Estados (quinta vuelta): el aviso pasa del amarillo Bootstrap al ÁMBAR
-       de marca (lenguaje aprobado — "Sin evidencia", franja de ventana
-       volable) y el peligro al rojo óxido cálido (base.css). Cada estado
-       expone el trío `-subtle` (fondo tenue) / crudo (ícono, dot, relleno) /
-       `-strong` (TEXTO apto AA 4.5:1 sobre su propio `-subtle`, verificado
-       en §1.3 en ambos temas — los chips de estado usan siempre el par
-       subtle+strong, nunca el crudo como texto). */
-    /* success (auditoría visual externa, obs. #2): antes era literalmente
-       igual a primary en los tres tonos (green-700 crudo, green-100 subtle)
-       — un chip "Validada" competía visualmente con el botón "Programar
-       sesión". Usa green-600 (ver primitives/base.css — Fiori "positive"
-       literal, no el green-500/700 de la rampa de marca), sin reutilizar
-       green-700 (primary) en ningún punto de la cadena. success-strong
-       sigue derivando por fórmula de green-900 como ancla oscura — AA
-       verificado: 7.36:1 contra el nuevo success-subtle (antes 6.61:1). */
-    --ag-color-success: var(--ag-color-green-600);
-    --ag-color-success-subtle: color-mix(in srgb, var(--ag-color-green-600) 16%, var(--ag-color-sand-50) 84%);
-    --ag-color-success-strong: color-mix(in srgb, var(--ag-color-green-600) 30%, var(--ag-color-green-900) 70%);
-    --ag-color-success-border: color-mix(in srgb, var(--ag-color-green-600) 30%, var(--ag-color-sand-50) 70%);
-    /* danger (tarea de tokens, 17/9/2026): red-600/-700 son ahora las UI
-       Indication 2/1 de Fiori (#bb0000/#880000, literales) — crudo/ícono
-       y texto `-strong` respectivamente, ver primitives/base.css. */
-    --ag-color-danger: var(--ag-color-red-600);
-    --ag-color-danger-subtle: var(--ag-color-red-50);
-    --ag-color-danger-strong: var(--ag-color-red-700);
-    --ag-color-danger-border: var(--ag-color-red-200);
-    /* Relleno sólido de botón "danger", constante entre temas (mismo
-       criterio que --ag-color-accent-contrast-fill) — ver button.css. Mismo
-       valor que --ag-color-danger en este tema, a propósito. AA 6.75:1
-       contra texto blanco (ver sistema_diseno_panel.md §1.3). */
-    --ag-color-danger-contrast-fill: var(--ag-color-red-600);
-    /* warning (tarea de tokens, 17/9/2026): pasa de amber-500 a amber-700
-       (marca) — coincide casi exacto con la UI Indication 3 de Fiori
-       (#e9730c/#e8720c, literalmente el mismo tono a simple vista, ver
-       primitives/base.css) sin sumar un primitivo nuevo. warning-subtle deja
-       de ser el primitivo fijo amber-100 (compartido con accent-subtle/
-       bg-auth — no se puede oscurecer sin arrastrar esas superficies) y pasa
-       a fórmula color-mix, mismo criterio que success/distintivo.
-       warning-strong pasa de amber-800 a amber-900: contra el warning-subtle
-       nuevo (más saturado), amber-800 cae a 4.29:1 (bajo AA); amber-900 da
-       7.25:1. amber-900 ya es primitivo existente (--ag-color-accent-hover
-       en oscuro), no es un valor nuevo. */
-    --ag-color-warning: var(--ag-color-amber-700);
-    --ag-color-warning-subtle: color-mix(in srgb, var(--ag-color-amber-700) 16%, var(--ag-color-sand-50) 84%);
-    --ag-color-warning-strong: var(--ag-color-amber-900);
-    --ag-color-warning-border: color-mix(in srgb, var(--ag-color-amber-700) 30%, var(--ag-color-sand-50) 70%);
-    /* info (tarea de tokens, tercera vuelta, 18/9/2026 — reasignación
-       explícita del usuario, con su propia tabla de nombres): pasa de
-       blue-600 a teal-500 (UI Indication 6 de Fiori, #0f828f, literal). El
-       azul (blue-600, #0a6ed1, UI Indication 5) que hasta ahora era `info`
-       queda libre — el usuario lo nombró "primary 2", ver el bloque nuevo
-       más abajo, token de referencia sin conectar a pantalla todavía.
-       info-subtle/-strong pasan a la misma fórmula que ya usaba
-       `distintivo-3` (mismo primitivo teal-500/700, ver primitives/base.css)
-       — nota: `--ag-color-distintivo-3` (abajo) queda con el MISMO valor
-       crudo que `info` a partir de esta vuelta, duplicado a propósito
-       porque la tabla de 8 nombres que dio el usuario no tiene una novena
-       posición para el categórico "teal" — no se retiró `distintivo-3`
-       porque hoy no está conectado a ninguna pantalla (a diferencia de
-       `info`, que sí), pero es candidato a fusionarse/retirarse si esto
-       genera confusión visual real en el futuro. --ag-color-focus-ring
-       (más abajo) sigue en blue-500, sin tocar — no es parte de este
-       cambio. */
-    --ag-color-info: var(--ag-color-teal-500);
-    --ag-color-info-subtle: color-mix(in srgb, var(--ag-color-teal-500) 16%, var(--ag-color-sand-50) 84%);
-    --ag-color-info-strong: var(--ag-color-teal-700);
-    --ag-color-info-border: color-mix(in srgb, var(--ag-color-teal-500) 30%, var(--ag-color-sand-50) 70%);
+    /* Estado info */
+    --ag-color-info: color-mix(in srgb, var(--ag-brand-light-info) 60%, var(--ag-brand-light-on-info-container) 40%);
+    --ag-color-info-subtle: var(--ag-brand-light-info-container);
+    --ag-color-info-strong: var(--ag-brand-light-on-info-container);
+    --ag-color-info-border: color-mix(in srgb, var(--ag-brand-light-info) 30%, var(--ag-brand-light-surface) 70%);
 
-    /* "Distintivo" (tarea de tokens, 17/9/2026, ver primitives/base.css):
-       dos tonos puramente CATEGÓRICOS (violeta/magenta), sin carga de
-       "bueno"/"malo" a diferencia de los cuatro estados de arriba — para
-       diferenciar más de 4 valores sin pisarse (seis categorías de
-       insumo, un estado con más de cuatro pasos). Valores literales de
-       Fiori (UI Indication 7/8, pedido explícito del usuario). Mismo trío
-       crudo/-subtle/-strong que los estados de arriba, mismo criterio de
-       fórmula que `success` (color-mix del crudo sobre sand-50, nunca un
-       primitivo -subtle aparte). AA verificado en sistema_diseno_panel.md
-       §1.3: `-strong` sobre su propio `-subtle` ≥7.5:1 y sobre
-       `--ag-color-surface-card` ≥8.6:1 (AAA) en este tema. Sin conectar a
-       ninguna pantalla todavía. */
+    /* Estado primary-2 */
+    --ag-color-primary-2: color-mix(in srgb, var(--ag-brand-light-info) 60%, var(--ag-brand-light-on-info-container) 40%);
+    --ag-color-primary-2-subtle: var(--ag-brand-light-info-container);
+    --ag-color-primary-2-strong: var(--ag-brand-light-on-info-container);
+    --ag-color-primary-2-border: color-mix(in srgb, var(--ag-brand-light-info) 30%, var(--ag-brand-light-surface) 70%);
+
+    /* Estado distintivo-3 */
+    --ag-color-distintivo-3: color-mix(in srgb, var(--ag-brand-light-info) 60%, var(--ag-brand-light-on-info-container) 40%);
+    --ag-color-distintivo-3-subtle: var(--ag-brand-light-info-container);
+    --ag-color-distintivo-3-strong: var(--ag-brand-light-on-info-container);
+    --ag-color-distintivo-3-border: color-mix(in srgb, var(--ag-brand-light-info) 30%, var(--ag-brand-light-surface) 70%);
+
+    /* Estado distintivo-1 */
     --ag-color-distintivo-1: var(--ag-color-violet-500);
-    --ag-color-distintivo-1-subtle: color-mix(in srgb, var(--ag-color-violet-500) 16%, var(--ag-color-sand-50) 84%);
+    --ag-color-distintivo-1-subtle: color-mix(in srgb, var(--ag-color-violet-500) 16%, var(--ag-brand-light-surface) 84%);
     --ag-color-distintivo-1-strong: var(--ag-color-violet-700);
-    --ag-color-distintivo-1-border: color-mix(in srgb, var(--ag-color-violet-500) 30%, var(--ag-color-sand-50) 70%);
+    --ag-color-distintivo-1-border: color-mix(in srgb, var(--ag-color-violet-500) 30%, var(--ag-brand-light-surface) 70%);
+
+    /* Estado distintivo-2 */
     --ag-color-distintivo-2: var(--ag-color-magenta-500);
-    --ag-color-distintivo-2-subtle: color-mix(in srgb, var(--ag-color-magenta-500) 16%, var(--ag-color-sand-50) 84%);
+    --ag-color-distintivo-2-subtle: color-mix(in srgb, var(--ag-color-magenta-500) 16%, var(--ag-brand-light-surface) 84%);
     --ag-color-distintivo-2-strong: var(--ag-color-magenta-700);
-    --ag-color-distintivo-2-border: color-mix(in srgb, var(--ag-color-magenta-500) 30%, var(--ag-color-sand-50) 70%);
-    /* Tercer categórico (teal, UI Indication 6) — mismo criterio que
-       distintivo-1/2 de arriba. Ver nota en el bloque `info` más arriba:
-       desde la tercera vuelta (18/9/2026) comparte el mismo primitivo
-       crudo que `--ag-color-info`. */
-    --ag-color-distintivo-3: var(--ag-color-teal-500);
-    --ag-color-distintivo-3-subtle: color-mix(in srgb, var(--ag-color-teal-500) 16%, var(--ag-color-sand-50) 84%);
-    --ag-color-distintivo-3-strong: var(--ag-color-teal-700);
-    --ag-color-distintivo-3-border: color-mix(in srgb, var(--ag-color-teal-500) 30%, var(--ag-color-sand-50) 70%);
+    --ag-color-distintivo-2-border: color-mix(in srgb, var(--ag-color-magenta-500) 30%, var(--ag-brand-light-surface) 70%);
 
-    /* "primary 2" (tarea de tokens, tercera vuelta, 18/9/2026): blue-600
-       (UI Indication 5 de Fiori, #0a6ed1) — el tono que hasta esta vuelta
-       ocupaba `info`. El usuario lo renombró explícitamente "primary 2" en
-       su tabla de 8 colores/8 nombres; queda como token de referencia, SIN
-       conectar a ningún componente ni pantalla todavía (mismo estado que
-       `distintivo-1/2/3` cuando se crearon el 17/9). Mismo trío
-       crudo/-subtle/-strong/-border que el resto de esta familia —
-       info-strong anterior (blue-700, "acero") se reutiliza acá como
-       -strong, ya estaba AA-verificado (§1.3). */
-    --ag-color-primary-2: var(--ag-color-blue-600);
-    --ag-color-primary-2-subtle: var(--ag-color-blue-50);
-    --ag-color-primary-2-strong: var(--ag-color-blue-700);
-    --ag-color-primary-2-border: color-mix(in srgb, var(--ag-color-blue-600) 30%, var(--ag-color-sand-50) 70%);
+    /* Tonos de módulo (roles): el 4.º y el 5.º tono propios, para que cada módulo del menú tenga un color distinto en la matriz de permisos y en la ficha del rol (ver ColorDeModulo). Bloque contiguo; el par oscuro vive en theme-dark.css. El relleno `-contrast-fill` lleva texto blanco (AA ≥4,5:1). */
+    --ag-color-distintivo-4: var(--ag-color-teal-500);
+    --ag-color-distintivo-4-subtle: color-mix(in srgb, var(--ag-color-teal-500) 16%, var(--ag-brand-light-surface) 84%);
+    --ag-color-distintivo-4-strong: var(--ag-color-teal-700);
+    --ag-color-distintivo-4-border: color-mix(in srgb, var(--ag-color-teal-500) 30%, var(--ag-brand-light-surface) 70%);
+    --ag-color-distintivo-4-contrast-fill: var(--ag-color-teal-500);
+    --ag-color-distintivo-5: var(--ag-color-olive-500);
+    --ag-color-distintivo-5-subtle: color-mix(in srgb, var(--ag-color-olive-500) 16%, var(--ag-brand-light-surface) 84%);
+    --ag-color-distintivo-5-strong: var(--ag-color-olive-700);
+    --ag-color-distintivo-5-border: color-mix(in srgb, var(--ag-color-olive-500) 30%, var(--ag-brand-light-surface) 70%);
+    --ag-color-distintivo-5-contrast-fill: var(--ag-color-olive-500);
 
-    /* "alert" (18/9/2026, novena vuelta): UI Indication 1 de Fiori
-       (`#880000`, red-700) — el mismo primitivo que ya usa `danger-strong`
-       como texto, ahora con nombre y token PROPIOS porque el usuario lo
-       necesita como color independiente (campanias/index.blade.php,
-       "Cerrar" → estado `cerrada`, para diferenciarlo del rojo de
-       "Eliminar", que es `danger`/red-600). `-strong` se queda igual al
-       crudo: red-700 ya es el escalón más oscuro de la rampa roja, no hay
-       un cuarto tono más oscuro para derivar. AA: 9.82:1 contra
-       `--ag-color-surface-card` (claro) — ver sistema_diseno_panel.md
-       §1.3. */
-    --ag-color-alert: var(--ag-color-red-700);
-    --ag-color-alert-subtle: color-mix(in srgb, var(--ag-color-red-700) 16%, var(--ag-color-sand-50) 84%);
-    --ag-color-alert-strong: var(--ag-color-red-700);
-    --ag-color-alert-border: color-mix(in srgb, var(--ag-color-red-700) 30%, var(--ag-color-sand-50) 70%);
+    /* Estado alert */
+    --ag-color-alert: var(--ag-brand-light-on-error-container);
+    --ag-color-alert-subtle: color-mix(in srgb, var(--ag-brand-light-on-error-container) 16%, var(--ag-brand-light-surface) 84%);
+    --ag-color-alert-strong: var(--ag-brand-light-on-error-container);
+    --ag-color-alert-border: color-mix(in srgb, var(--ag-brand-light-on-error-container) 30%, var(--ag-brand-light-surface) 70%);
 
-    /* Relleno sólido "chip fuerte" (segunda vuelta paleta Fiori, 17/9/2026):
-       pedido explícito del usuario de dejar el par tenue `-subtle` + texto
-       `-strong` en `atoms/badge` y en las tarjetas KPI (`molecules/stat-card`)
-       — se leía "con poca opacity", no como estado. Mismo criterio que
-       `--ag-color-danger-contrast-fill`/`--ag-color-accent-contrast-fill` de
-       arriba: relleno CONSTANTE entre temas (idéntico en theme-dark.css), no
-       se aclara/oscurece por tema — es la marca del estado, no una superficie
-       que dependa de fondo claro/oscuro.
-       Texto/ícono encima es SIEMPRE blanco (`--ag-color-gray-0`), SIN
-       excepciones (19/9/2026, decisión del dueño): warning también. Blanco
-       sobre `#e9730c`/amber-700 da 3.03:1 —bajo el 4.5:1 de AA para texto
-       chico— y es un costo asumido a cambio de que todos los estados se lean
-       como una sola familia (ver badge.css). Resto ≥4.56:1 contra blanco
-       (verificado sistema_diseno_panel.md §1.3).
-       Alcance deliberadamente ACOTADO a chips de estado y KPI — los
-       controles de formulario (checkbox/input/switch/select/etc.) siguen
-       con el par tenue/-subtle existente, que ahí sigue siendo el patrón
-       correcto (un campo de error con relleno sólido rojo se lee como roto,
-       no como aviso). danger ya tenía su -contrast-fill (red-600, arriba);
-       acá se completan los estados que faltaban.
-
-       TRAMPA encontrada 18/9/2026 (aviso del usuario, cuarta vuelta): un
-       `-contrast-fill` NUNCA es texto/borde de un elemento sobre una
-       superficie que cambia de tema (`.ag-button--danger-outline` lo usó
-       así un rato y contra la tarjeta oscura daba ~1.91:1, casi
-       invisible) — es SOLO para relleno sólido con su propio texto/ícono
-       fijo encima (blanco, ver arriba), que es constante
-       porque el texto que va ENCIMA también lo es. Para texto/borde
-       DIRECTO sobre `--ag-color-surface-card`/`-bg` (que sí cambia), usar
-       el token PLANO (`--ag-color-danger`, `-warning`, `-info`,
-       `-primary-2`, `-distintivo-1`, `-distintivo-2`) — ya tiene su propio
-       aclarado por tema, AA verificado en oscuro contra la tarjeta:
-       danger ~5.95:1, warning ~6.37:1, primary-2 ~6.15:1, distintivo-1
-       (violeta) ~5.7:1, distintivo-2 (magenta) ~6.17:1 — los seis pasan
-       AA/AAA. success no tiene esta trampa: no existe (todavía) ningún
-       `-outline` de success. Ver sistema_diseno_panel.md §1.3. */
-    --ag-color-success-contrast-fill: var(--ag-color-green-600);
-    --ag-color-warning-contrast-fill: var(--ag-color-amber-700);
-    --ag-color-info-contrast-fill: var(--ag-color-teal-500);
+    /* Rellenos sólidos de chips, KPI y pasos: constantes entre temas, con texto o ícono blanco encima (AA ≥4,5:1, ver sistema_diseno_panel.md §1.3). Nunca se usan como texto o borde directo sobre una superficie que cambia de tema: para eso están los tokens planos. */
+    --ag-color-success-contrast-fill: var(--ag-brand-light-primary);
+    --ag-color-warning-contrast-fill: color-mix(in srgb, var(--ag-brand-light-amber) 25%, var(--ag-brand-light-on-amber-container) 75%);
+    --ag-color-info-contrast-fill: color-mix(in srgb, var(--ag-brand-light-info) 60%, var(--ag-brand-light-on-info-container) 40%);
     --ag-color-distintivo-1-contrast-fill: var(--ag-color-violet-500);
     --ag-color-distintivo-2-contrast-fill: var(--ag-color-magenta-500);
-    --ag-color-distintivo-3-contrast-fill: var(--ag-color-teal-500);
-    --ag-color-primary-2-contrast-fill: var(--ag-color-blue-600);
-    --ag-color-alert-contrast-fill: var(--ag-color-red-700);
+    --ag-color-distintivo-3-contrast-fill: color-mix(in srgb, var(--ag-brand-light-info) 60%, var(--ag-brand-light-on-info-container) 40%);
+    --ag-color-primary-2-contrast-fill: color-mix(in srgb, var(--ag-brand-light-info) 60%, var(--ag-brand-light-on-info-container) 40%);
+    --ag-color-alert-contrast-fill: var(--ag-brand-light-on-error-container);
 
-    /* Foco (accesibilidad) */
-    --ag-color-focus-ring: var(--ag-color-blue-500);
+    /* Foco */
+    --ag-color-focus-ring: var(--ag-brand-light-info);
 
-    /* Layout de tres niveles (quinta vuelta, maqueta 4a) — nivel 1: riel de
-       módulos. Superficie oliva OSCURA EN AMBOS TEMAS (mismo criterio de
-       constancia que --ag-color-scrim*): el riel es chrome de marca, no
-       sigue al tema. Contrastes sobre olive-1000/olive-900 en §1.3. */
-    --ag-color-bg-rail: var(--ag-color-olive-1000);
-    --ag-color-bg-rail-active: var(--ag-color-olive-900);
-    --ag-color-text-rail: var(--ag-color-olive-300);
-    --ag-color-text-rail-active: var(--ag-color-green-200);
+    /* Riel de módulos: grafito en ambos temas */
+    --ag-color-bg-rail: var(--ag-brand-light-graphite);
+    --ag-color-bg-rail-active: color-mix(in srgb, var(--ag-brand-light-on-graphite) 10%, var(--ag-brand-light-graphite) 90%);
+    --ag-color-text-rail: color-mix(in srgb, var(--ag-brand-light-on-graphite) 70%, var(--ag-brand-light-graphite) 30%);
+    --ag-color-text-rail-active: var(--ag-brand-dark-primary-hover);
 
-    /* Tarjetas y tablas del panel (quinta vuelta). La tarjeta tiene borde
-       propio más suave que --ag-color-border (que queda para el chrome);
-       la cabecera de tabla y el borde de fila son todavía más tenues. */
-    --ag-color-surface-card: var(--ag-color-sand-50);
-    --ag-color-border-card: var(--ag-color-sand-400);
-    --ag-color-bg-table-head: var(--ag-color-sand-100);
-    --ag-color-border-row: color-mix(in srgb, var(--ag-color-sand-300) 65%, var(--ag-color-sand-50) 35%);
-    --ag-color-bg-row-hover: var(--ag-color-sand-100);
+    /* Tarjetas, tablas e inputs */
+    --ag-color-surface-card: var(--ag-brand-light-surface);
+    --ag-color-border-card: var(--ag-brand-light-border);
+    --ag-color-bg-table-head: color-mix(in srgb, var(--ag-brand-light-surface2) 60%, var(--ag-brand-light-surface) 40%);
+    --ag-color-border-row: color-mix(in srgb, var(--ag-brand-light-border) 65%, var(--ag-brand-light-surface) 35%);
+    --ag-color-bg-row-hover: color-mix(in srgb, var(--ag-brand-light-surface2) 60%, var(--ag-brand-light-surface) 40%);
+    --ag-color-bg-input-chrome: var(--ag-brand-light-surface2);
+    --ag-color-primary-border-subtle: color-mix(in srgb, var(--ag-brand-light-primary) 30%, var(--ag-brand-light-surface) 70%);
+    --ag-color-accent-border-subtle: color-mix(in srgb, var(--ag-brand-light-amber) 30%, var(--ag-brand-light-surface) 70%);
+    --ag-color-track: var(--ag-brand-light-border);
+    --ag-color-bar-unassigned: var(--ag-brand-light-text2);
 
-    /* Inputs/píldoras del chrome (buscador del header, chips de filtro
-       inactivos) — arena de relleno, ni blanco ni el fondo del panel. */
-    --ag-color-bg-input-chrome: var(--ag-color-sand-200);
-
-    /* Borde tenue verde (chip de campaña, píldora de filtro activa, tarjeta
-       de rol seleccionada usa --ag-color-primary directo). */
-    --ag-color-primary-border-subtle: color-mix(in srgb, var(--ag-color-green-500) 30%, var(--ag-color-sand-50) 70%);
-
-    /* Borde tenue ámbar (badge de pendientes de menu-item) — mismo criterio
-       que --ag-color-primary-border-subtle: sistema_diseno_panel.md §8
-       regla 3/4, un chip sobre una superficie de chrome ya tintada necesita
-       borde propio del mismo tono que su texto para no leerse plano. */
-    --ag-color-accent-border-subtle: color-mix(in srgb, var(--ag-color-amber-500) 30%, var(--ag-color-sand-50) 70%);
-
-    /* Barras de progreso de "Pausas por causa": pista + el "piedra" de la
-       barra sin causa asignada (las demás barras reutilizan accent /
-       info-strong / danger / text-faint — no-texto, exigencia 3:1). */
-    --ag-color-track: var(--ag-color-sand-300);
-    --ag-color-bar-unassigned: var(--ag-color-sand-700);
-
-    /* Tramos de la barra de avance del informe de contratos (HU-52, tarea
-       75, espec §9.1, invariante 11 — ningún color hardcodeado): un token
-       por tramo, cada uno alias de un estado semántico ya verificado AA en
-       este tema, para no inventar una rampa de color nueva. El quinto tramo
-       (más de 100%, se puede aplicar de más) usa primary-emphasis en vez de
-       reciclar success: a simple vista tiene que leerse distinto de
-       "cumplido exacto", no como el mismo verde un poco más oscuro —
-       primary-emphasis y no primary a secas por consistencia con el token
-       de tema oscuro (ver theme-dark.css), donde primary crudo sí falla
-       contraste contra el track. */
+    /* Avance (barras de cumplimiento) */
     --ag-color-avance-bajo: var(--ag-color-danger);
     --ag-color-avance-medio: var(--ag-color-warning);
     --ag-color-avance-alto: var(--ag-color-info);
     --ag-color-avance-cumplido: var(--ag-color-success);
     --ag-color-avance-excedido: var(--ag-color-primary-emphasis);
 
-    /* Overlay/texto sobre foto de marca (auth-layout, HU-02) — DELIBERADAMENTE
-       constantes entre temas, mismo criterio que --ag-color-primary(-contrast):
-       la fotografía (drone-hero.jpg) no reasigna por tema, así que el scrim y
-       el texto que van encima tampoco pueden hacerlo. Nunca usar
-       --ag-color-text-inverse acá: en tema oscuro resuelve a gris-900 (casi
-       negro), invisible sobre una foto ya oscurecida por el scrim. Ver
-       verificación de contraste en sistema_diseno_panel.md §1.3. */
+    /* Sobre fotografía (constantes entre temas) */
     --ag-color-scrim-strong: rgba(0, 0, 0, 0.82);
     --ag-color-scrim: rgba(0, 0, 0, 0.68);
     --ag-color-text-on-scrim: var(--ag-color-gray-0);
-
-    /* Superficie de auth-layout (HU-02, rediseño login, tercera vuelta;
-       retocado en la cuarta vuelta) — tokens EXCLUSIVOS del panel de
-       formulario, deliberadamente separados de --ag-color-bg/-bg-elevated:
-       esta vuelta quita la tarjeta blanca elevada de las anteriores y pinta
-       el panel completo con un tono propio, a propósito distinto del gris
-       neutro que usa el resto del panel. Si el panel reasignara
-       --ag-color-bg-elevated en cambio, cualquier otra tarjeta genérica del
-       sistema (que sí usa ese token) heredaría sin querer el tinte — de ahí
-       un token nuevo, no una reasignación del existente.
-
-       Cuarta vuelta (ajuste puntual, mismo criterio de color-mix() sobre
-       primitivos, ningún hex nuevo): el usuario pidió "más blanco crema"
-       manteniendo el guiño anaranjado — se bajó el peso de
-       --ag-color-amber-100 (45%→30%) y se cambió la base de mezcla de
-       --ag-color-gray-50 a --ag-color-gray-0 (blanco puro), para que el
-       resultado se lea "crema" en vez de "ocre pastel"/"gris tibio". El
-       contraste de texto MEJORA con este cambio (el fondo es más luminoso
-       que antes) — ver tabla actualizada en sistema_diseno_panel.md §1.3.
-
-       Quinta vuelta: este tono dejó de ser exclusivo del panel de login —
-       por pedido explícito (28/8/2026) también es el FONDO del contenido de
-       todo el panel admin (--ag-color-bg lo referencia arriba). La
-       advertencia original de "no reasignar --ag-color-bg-elevated" sigue
-       vigente: las tarjetas usan su propio --ag-color-surface-card. */
-    --ag-color-bg-auth: color-mix(in srgb, var(--ag-color-amber-100) 30%, var(--ag-color-gray-0) 70%);
-
-    /* Texto muted EXCLUSIVO de superficies montadas sobre --ag-color-bg-auth
-       (labels uppercase, subtítulos, pie mono del formulario de login).
-       --ag-color-text-muted (gris-600) ya está al límite de AA (~4.7:1)
-       contra blanco puro — ver §1.3 — y contra el tono tintado de
-       --ag-color-bg-auth el ratio cae por debajo de 4.5:1 (verificado:
-       ~4.3:1 con el tono anterior, falla). La corrección NO es oscurecer el
-       token global --ag-color-text-muted (afectaría todo el panel, que hoy
-       sí pasa AA sobre blanco/gris-50 sin margen para perder) sino declarar
-       esta variante propia de la superficie auth: gris-700 (más oscuro que
-       el gris-600 de --ag-color-text-muted) da ~7.9:1 contra el
-       --ag-color-bg-auth claro reajustado en la cuarta vuelta (era ~7.5:1
-       con el tono anterior, más oscuro — AAA en ambos casos). */
-    --ag-color-text-muted-auth: var(--ag-color-gray-700);
-
-    /* Ámbar seguro como TEXTO de enlace ("¿Olvidaste tu contraseña?" del
-       login). Distinto de --ag-color-accent-emphasis: ese token resuelve a
-       ámbar-700 en claro y ya está documentado como no apto para texto
-       (~3.1:1 con blanco, fila de arriba en §1.3) — sobre el nuevo
-       --ag-color-bg-auth (más claro que blanco) seguiría fallando. Usa el
-       primitivo --ag-color-amber-800 (ver primitives/brand.css) en vez de
-       -900 para no perder la identidad de "ámbar" como marrón oscuro.
-       Verificado ~5.2:1 contra --ag-color-bg-auth claro reajustado en la
-       cuarta vuelta (era ~4.9:1 con el tono anterior — pasa AA en ambos
-       casos, con más margen ahora por ser el fondo más claro).
-       El link verde ("Volver al ingreso", estado de recuperación) NO
-       necesita un token equivalente: reutiliza --ag-color-primary-emphasis
-       (verde-700 en claro), ~5.2:1 contra este mismo fondo (era ~4.9:1) —
-       pasa AA sin declarar nada nuevo. Tampoco hace falta token para el
-       subrayado ámbar del tab activo (decorativo, no-texto): reutiliza
-       --ag-color-accent directamente, porque el contraste no-texto exigido
-       es 3:1, que --ag-color-accent ya cumple de sobra contra
-       --ag-color-bg-auth. */
-    --ag-color-accent-link: var(--ag-color-amber-800);
-
-    /* Editorial de auth-layout: wordmark bicromía "COM" + chip de ícono,
-       constantes entre temas (igual que --ag-color-scrim*), porque la foto
-       no cambia por tema — así el branding tipográfico y el ícono quedan con
-       identidad visual fija. */
-    --ag-color-wordmark-accent: var(--ag-color-amber-300);
-    --ag-color-chip-icon: var(--ag-color-green-300);
-
-    /* Borde y texto translúcidos del chip/subheadline montados sobre la foto
-       (CLAUDE.md invariante 11: ningún color hardcodeado en un componente —
-       estos dos NO pueden vivir como rgba() sueltos en auth-layout.css).
-       Mismo criterio "constante entre temas" que el resto de este bloque:
-       blanco es blanco encima de la foto en los dos temas, la opacidad no
-       depende de [data-bs-theme]. */
     --ag-color-chip-border: rgba(255, 255, 255, 0.22);
     --ag-color-chip-text: rgba(255, 255, 255, 0.86);
     --ag-color-text-on-scrim-muted: rgba(255, 255, 255, 0.8);
+    --ag-color-wordmark-accent: var(--ag-brand-light-amber);
+    --ag-color-chip-icon: var(--ag-brand-dark-primary);
 
-    /* Elevación de una tarjeta SELECCIONADA (hoy: role-card en el selector de
-       rol, maqueta 5c) — halo del verde bosque de marca. Vive en el tema y no
-       en primitives/base.css junto a --ag-shadow-sm/-md/-lg porque es la única
-       sombra teñida del sistema: las tres genéricas son negro neutro y no
-       necesitan reasignar por tema, esta sí. Antes era un rgba() suelto dentro
-       de role-card.css, que es exactamente lo que prohíbe la invariante 11 de
-       CLAUDE.md; el color resultante es idéntico (green-700 = #1e7a34 al 14%). */
-    --ag-shadow-selected: 0 4px 14px color-mix(in srgb, var(--ag-color-green-700) 14%, transparent);
+    /* Autenticación */
+    --ag-color-bg-auth: var(--ag-color-bg);
+    --ag-color-text-muted-auth: var(--ag-color-text-muted);
+    --ag-color-accent-link: var(--ag-color-primary-emphasis);
 
-    /* Segunda sombra reasignada por tema (mismo motivo que --ag-shadow-selected
-       arriba): los overlays flotantes del editor de mapa de propiedad
-       (acciones, buscador, coordenadas) viven SOBRE una imagen satelital, no
-       sobre --ag-color-bg — una sombra negra los separa bien en claro, pero
-       en oscuro el mapa ya es oscuro y esa misma sombra se vuelve invisible
-       (pedido directo del dueño, 16/9/2026: "sombra casi clara" en oscuro). */
+    /* Sombras */
+    --ag-shadow-selected: 0 4px 14px color-mix(in srgb, var(--ag-brand-light-primary) 14%, transparent);
     --ag-shadow-overlay-mapa: var(--ag-shadow-md);
 
-    /* Bootstrap 5 hereda la marca reasignando sus propias variables nativas
-       — así `.btn-primary`, `.alert-success`, el sidebar de AdminLTE, etc.
-       no necesitan overrides por componente ni por tema. */
-    /* Fuente de interfaz explícita (quinta vuelta): sin esto, el body cae
-       al stack del sistema de Bootstrap — los subtítulos/textos de interfaz
-       deben ser SIEMPRE IBM Plex Sans (tres familias, una por contexto). */
+    /* Bootstrap hereda la marca reasignando sus variables nativas */
     --bs-body-font-family: var(--ag-font-family-base);
     --bs-body-bg: var(--ag-color-bg);
     --bs-body-color: var(--ag-color-text);
     --bs-border-color: var(--ag-color-border);
     --bs-primary: var(--ag-color-primary);
-    --bs-primary-rgb: 30, 122, 52;
+    --bs-primary-rgb: 52, 122, 54;
     --bs-secondary: var(--ag-color-accent);
-    --bs-secondary-rgb: 232, 114, 12;
+    --bs-secondary-rgb: 245, 166, 35;
     --bs-success: var(--ag-color-success);
     --bs-danger: var(--ag-color-danger);
     --bs-warning: var(--ag-color-warning);

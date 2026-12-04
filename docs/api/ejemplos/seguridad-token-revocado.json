@@ -1,0 +1,15 @@
+{
+    "operationId": "verSesionCampo",
+    "descripcion": "Con el token ya revocado, la sesión responde 401.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/auth/sesion",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 401,
+        "cuerpo": {
+            "message": "Tu sesión no es válida o ya venció. Vuelve a iniciar sesión."
+        }
+    }
+}

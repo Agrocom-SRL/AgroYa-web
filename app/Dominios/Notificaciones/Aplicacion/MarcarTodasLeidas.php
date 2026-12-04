@@ -7,9 +7,9 @@ use Carbon\CarbonImmutable;
 
 /**
  * «Marcar todas como leídas» de la campana: solo los avisos de la cuenta que
- * lo pide. Se recorre fila por fila y no con un `update()` masivo, para que
- * cada cambio pase por la autoría y la bitácora (invariantes 8 y 9): un
- * `update()` de query builder no dispara los eventos de Eloquent.
+ * lo pide. Se recorre fila por fila y no con un `update()` masivo, para que cada
+ * cambio pase por la autoría y la bitácora (invariantes 8 y 9): un `update()` de
+ * query builder no dispara los eventos de Eloquent.
  */
 final class MarcarTodasLeidas
 {

@@ -1,0 +1,27 @@
+{
+    "operationId": "subirFotoDeTerreno",
+    "descripcion": "El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB); el operador la ve antes de ofertar.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/terrenos/11/fotos",
+        "autenticada": true,
+        "cuerpo": {
+            "descripcion": "Borde norte con maleza alta"
+        },
+        "multipart": {
+            "archivo": "foto.jpg (image/jpeg)"
+        }
+    },
+    "respuesta": {
+        "estado": 201,
+        "cuerpo": {
+            "foto": {
+                "id": 1,
+                "descripcion": "Borde norte con maleza alta",
+                "url": "/api/terrenos/fotos/1/archivo?expires=1796147153&signature=41956a5e6f0168883983ea12c2dba1ac67073032465840a387813f9d5e411349",
+                "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796147153&variante=miniatura&signature=db9605023072b62bbf389bee2b13cd3cf78820dae61daf04751d2c35a31511cc",
+                "url_media": "/api/terrenos/fotos/1/archivo?expires=1796147153&variante=media&signature=d0eb3bfbd3d3f067db171800e3dd27a1828bfe35f027711a9212006ae4688c65"
+            }
+        }
+    }
+}

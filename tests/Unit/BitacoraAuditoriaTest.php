@@ -25,8 +25,7 @@
  * (`com_contratos`, `com_lotes`) y "estados operativos"
  * (`com_contratos.estado`, `ope_ordenes_aplicacion.estado`) YA tienen tablas
  * reales hoy, deliberadamente fuera de esta regla: instrumentarlas es
- * trabajo de la tarea que implemente la máquina de estados/devengos —la
- * siguiente en la cola—, que de todos modos va a tocar esos modelos. Ampliar
+ * trabajo de la tarea que implemente la máquina de estados, que de todos modos va a tocar esos modelos. Ampliar
  * la regla de abajo para incluirlas es el primer paso natural de esa tarea,
  * no una laguna escondida de esta.
  *
@@ -34,24 +33,27 @@
  *
  *   1. Una columna booleana `state` — la marca que este mismo esquema ya usa
  *      para "catálogo de control de acceso que se activa/desactiva para
- *      todo el sistema" (`sec_role`, `sec_permission`, `sec_user`). No es
+ *      todo el sistema" (`sec_roles`, `sec_permisos`, `sec_usuarios`). No es
  *      cualquier bandera de encendido/apagado: `per_personas` tiene la
  *      misma idea con otro nombre (`activo`), y la propia migración de
- *      `sec_menu` explica por qué ESE catálogo, a propósito, no lleva
+ *      `sec_menus` explica por qué ESE catálogo, a propósito, no lleva
  *      `state` — la distinción ya es una convención documentada del
  *      proyecto, no una que esta aduana inventa.
- *   2. Una columna `id_role` o `id_permission` — el par con prefijo (no
- *      sufijo) que ADR 0004 usa exclusivamente para las tablas de
- *      asignación rol↔permiso (`sec_user_role`, `sec_role_permission`); los
- *      docblocks de esos dos modelos ya llaman "inconsistencia heredada" a
- *      esa forma, distinta de `role_id`/`permission_id` (sufijo) que usan
- *      `sec_menu` y `sec_token_dispositivo` para una referencia común, no
- *      una asignación.
+ *   2. Un índice único que incluye `rol_id` o `permiso_id` (la columna
+ *      generada `rol_id_activo`/`permiso_id_activo` del único condicional):
+ *      la marca de una tabla de asignación rol↔usuario o rol↔permiso
+ *      (`sec_usuario_roles`, `sec_rol_permisos`). Una referencia común a un
+ *      rol o a un permiso (`sec_menus.permiso_id`,
+ *      `sec_tokens_dispositivo.rol_id`, `sec_vistas_como.rol_id`) no hace
+ *      única la pareja y no es una asignación. Desde la convención de
+ *      nombres (docs/base-de-datos/convencion.md) todas las claves foráneas
+ *      se llaman `<entidad>_id`, así que la forma de la columna ya no
+ *      distingue una asignación de una referencia; la unicidad sí.
  *
  * Ninguna de las dos señales aparece hoy fuera de `Seguridad` (verificado:
- * `grep -rn "id_role\|id_permission\|boolean('state')" database/migrations`
- * solo devuelve `sec_role`, `sec_permission`, `sec_user`, `sec_user_role` y
- * `sec_role_permission`) — la regla es general (cualquier módulo futuro con
+ * `grep -rn "rol_id_activo\|permiso_id_activo\|boolean('state')" database/migrations`
+ * solo devuelve `sec_roles`, `sec_permisos`, `sec_usuarios`, `sec_usuario_roles` y
+ * `sec_rol_permisos`) — la regla es general (cualquier módulo futuro con
  * estas señales queda cubierto sin tocar este archivo), simplemente hoy solo
  * la cumple ese conjunto de cinco tablas.
  *
@@ -66,7 +68,7 @@
 $raizProyecto = dirname(__DIR__, 2);
 
 const PATRON_BITACORA_STATE = '/\$table->boolean\(\s*[\'"]state[\'"]\s*[,)]/';
-const PATRON_BITACORA_ROL_PERMISO = '/\$table->(?:foreignId|unsignedBigInteger)\(\s*[\'"](?:id_role|id_permission)[\'"]\s*[,)]/';
+const PATRON_BITACORA_ROL_PERMISO = '/\$table->unique\(\s*\[[^\]]*[\'"](?:rol_id|permiso_id)_activo[\'"]/';
 const PATRON_BITACORA_TABLA_DECLARADA = '/protected\s+\$table\s*=\s*[\'"]([a-z0-9_]+)[\'"]/';
 const PATRON_BITACORA_USA_TRAIT = '/^[ \t]+use\s+RegistraBitacora\s*;/m';
 const PATRON_BITACORA_LINEA_CLASE = '/^(?:final\s+|abstract\s+)?class\s+\w+/m';
@@ -163,7 +165,7 @@ test('el descubrimiento encuentra los modelos de dominio con tabla propia', func
 
     expect($archivos)
         ->toContain('app/Dominios/Seguridad/Infraestructura/Eloquent/SecRole.php')
-        ->toContain('app/Dominios/Comercial/Infraestructura/Eloquent/Contrato.php')
+        ->toContain('app/Dominios/Solicitudes/Infraestructura/Eloquent/SolicitudServicio.php')
         ->not->toContain('app/Dominios/Seguridad/Infraestructura/Eloquent/SecUsuarioInterno.php');
 });
 
@@ -187,7 +189,7 @@ test('todo modelo cuyo esquema lo marca como rol/permiso lleva la bitácora (CLA
         $faltantes[] = sprintf('%s:%d: %s (tabla %s)', $modelo['archivo'], $linea, trim($lineas[$linea - 1] ?? ''), $modelo['tabla']);
     }
 
-    expect($faltantes)->toBe([], "El esquema de esta tabla la marca como catálogo o asignación de rol/permiso (columna `state`, o `id_role`/`id_permission`) — agregá `use RegistraBitacora;` al modelo (ver app/Dominios/Compartido/Infraestructura/Eloquent/RegistraBitacora.php).\n".implode("\n", $faltantes));
+    expect($faltantes)->toBe([], "El esquema de esta tabla la marca como catálogo o asignación de rol/permiso (columna `state`, o un único sobre `rol_id`/`permiso_id`) — agregá `use RegistraBitacora;` al modelo (ver app/Dominios/Compartido/Infraestructura/Eloquent/RegistraBitacora.php).\n".implode("\n", $faltantes));
 });
 
 /*
@@ -203,11 +205,11 @@ test('la regla de auditar reconoce cada señal de rol/permiso y no confunde cat�
     expect($coincide)->toBe($esperado);
 })->with([
     'boolean state, catálogo de rol/permiso' => ["\$table->boolean('state')->default(true);", true],
-    'foreignId id_role, asignación' => ["\$table->foreignId('id_role')->constrained('sec_role');", true],
-    'unsignedBigInteger id_permission' => ["\$table->unsignedBigInteger('id_permission');", true],
+    'único sobre usuario y rol, asignación' => ["\$table->unique(['usuario_id_activo', 'rol_id_activo'], 'sec_usuario_roles_usuario_id_rol_id_activo_unique');", true],
+    'único sobre rol y permiso, asignación' => ["\$table->unique(['rol_id_activo', 'permiso_id_activo'], 'x_unique');", true],
     'boolean activo, no es la señal de rol/permiso' => ["\$table->boolean('activo')->default(true);", false],
-    'foreignId role_id, sufijo: referencia común, no asignación' => ["\$table->foreignId('role_id')->constrained('sec_role');", false],
-    'foreignId permission_id, sufijo' => ["\$table->foreignId('permission_id')->nullable()->constrained('sec_permission');", false],
+    'foreignId rol_id sin único: referencia común, no asignación' => ["\$table->foreignId('rol_id')->constrained('sec_roles');", false],
+    'foreignId permiso_id sin único' => ["\$table->foreignId('permiso_id')->nullable()->constrained('sec_permisos');", false],
     'string estado, máquina de estados: otra categoría' => ["\$table->string('estado', 20)->default('borrador');", false],
     'decimal, dinero: otra categoría' => ["\$table->decimal('monto_total', 12, 2);", false],
 ]);
@@ -219,19 +221,19 @@ test('el detector de la señal mira la tabla correcta, no cualquier migración q
     mkdir($migraciones, 0o755, true);
 
     file_put_contents(
-        $migraciones.'/1_create_sec_role_table.php',
-        "<?php\nSchema::create('sec_role', function (Blueprint \$table) {\n    \$table->boolean('state')->default(true);\n});\n"
+        $migraciones.'/1_create_sec_roles_table.php',
+        "<?php\nSchema::create('sec_roles', function (Blueprint \$table) {\n    \$table->boolean('state')->default(true);\n});\n"
     );
     file_put_contents(
-        $migraciones.'/2_create_sec_menu_table.php',
-        "<?php\n// comenta sec_role de paso, sin crearla ni alterarla\nSchema::create('sec_menu', function (Blueprint \$table) {\n    \$table->foreignId('permission_id')->nullable();\n});\n"
+        $migraciones.'/2_create_sec_menus_table.php',
+        "<?php\n// comenta sec_roles de paso, sin crearla ni alterarla\nSchema::create('sec_menus', function (Blueprint \$table) {\n    \$table->foreignId('permiso_id')->nullable();\n});\n"
     );
 
-    $debeRol = bitacoraDebeAuditar('sec_role', $raiz);
-    $debeMenu = bitacoraDebeAuditar('sec_menu', $raiz);
+    $debeRol = bitacoraDebeAuditar('sec_roles', $raiz);
+    $debeMenu = bitacoraDebeAuditar('sec_menus', $raiz);
 
-    unlink($migraciones.'/1_create_sec_role_table.php');
-    unlink($migraciones.'/2_create_sec_menu_table.php');
+    unlink($migraciones.'/1_create_sec_roles_table.php');
+    unlink($migraciones.'/2_create_sec_menus_table.php');
     rmdir($migraciones);
     rmdir($raiz.'/database');
     rmdir($raiz);
@@ -243,13 +245,13 @@ test('el detector de la señal mira la tabla correcta, no cualquier migración q
 test('detecta el trait solo cuando el CUERPO de la clase lo usa, no cuando solo se importa el namespace', function (string $codigo, bool $esperado) {
     expect(bitacoraUsaTrait($codigo))->toBe($esperado);
 })->with([
-    'use de trait, indentado dentro de la clase' => ["<?php\n\nclass SecRole extends ModeloDominio\n{\n    use RegistraBitacora;\n\n    protected \$table = 'sec_role';\n}\n", true],
-    'solo el import del namespace, nunca usado en el cuerpo' => ["<?php\n\nuse App\\Dominios\\Compartido\\Infraestructura\\Eloquent\\RegistraBitacora;\n\nclass SecRole extends ModeloDominio\n{\n    protected \$table = 'sec_role';\n}\n", false],
-    'ningún use en absoluto' => ["<?php\n\nclass SecRole extends ModeloDominio\n{\n    protected \$table = 'sec_role';\n}\n", false],
+    'use de trait, indentado dentro de la clase' => ["<?php\n\nclass SecRole extends ModeloDominio\n{\n    use RegistraBitacora;\n\n    protected \$table = 'sec_roles';\n}\n", true],
+    'solo el import del namespace, nunca usado en el cuerpo' => ["<?php\n\nuse App\\Dominios\\Compartido\\Infraestructura\\Eloquent\\RegistraBitacora;\n\nclass SecRole extends ModeloDominio\n{\n    protected \$table = 'sec_roles';\n}\n", false],
+    'ningún use en absoluto' => ["<?php\n\nclass SecRole extends ModeloDominio\n{\n    protected \$table = 'sec_roles';\n}\n", false],
 ]);
 
 test('la línea reportada es la de la declaración de la clase, para ir directo a agregar el use', function () {
-    $codigo = "<?php\n\nnamespace App\\Dominios\\Seguridad\\Infraestructura\\Eloquent;\n\nuse App\\Dominios\\Compartido\\Infraestructura\\Eloquent\\ModeloDominio;\n\n/**\n * Un docblock\n * de varias líneas.\n */\nclass SecRole extends ModeloDominio\n{\n    protected \$table = 'sec_role';\n}\n";
+    $codigo = "<?php\n\nnamespace App\\Dominios\\Seguridad\\Infraestructura\\Eloquent;\n\nuse App\\Dominios\\Compartido\\Infraestructura\\Eloquent\\ModeloDominio;\n\n/**\n * Un docblock\n * de varias líneas.\n */\nclass SecRole extends ModeloDominio\n{\n    protected \$table = 'sec_roles';\n}\n";
 
     expect(bitacoraLineaDeClase($codigo))->toBe(11);
 });

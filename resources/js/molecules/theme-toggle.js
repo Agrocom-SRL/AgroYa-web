@@ -1,7 +1,7 @@
 // Comportamiento de la molécula `theme-toggle`
 // (resources/views/components/molecules/theme-toggle.blade.php): switch
 // binario claro/oscuro. Aplica `data-bs-theme` en <html>, lo persiste
-// contra `sec_user_preferencia.tema` (POST a la URL de
+// contra `sec_usuario_preferencias.tema` (POST a la URL de
 // `<meta name="ag-preferencias-tema-url">`) y despacha
 // `agrocom:theme-changed`.
 //
@@ -50,13 +50,6 @@ function persistirTema(tema) {
 
     if (!url) {
         return; // página sin usuario autenticado (login) — nada que persistir
-    }
-
-    // Vista "como otro usuario" (tarea 140): solo lectura. El tema se aplica en
-    // el navegador (localStorage, arriba) pero no se guarda en la cuenta que se
-    // está mirando — el servidor tampoco lo aceptaría.
-    if (document.documentElement.hasAttribute('data-ag-vista-como')) {
-        return;
     }
 
     fetch(url, {

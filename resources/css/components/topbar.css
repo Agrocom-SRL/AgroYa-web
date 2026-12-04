@@ -381,9 +381,19 @@
 }
 
 .ag-notifications-popover__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ag-space-1) var(--ag-space-2);
     margin: var(--ag-space-3) 0 0;
     padding-top: var(--ag-space-3);
     border-top: 1px solid var(--ag-color-border);
+}
+
+/* «Limpiar» va siempre a la derecha, con o sin «Marcar todas como leídas». */
+.ag-notifications-popover__limpiar {
+    margin-left: auto;
 }
 
 .ag-notifications-popover__mark-all {
@@ -517,16 +527,13 @@
     border: none;
     border-radius: var(--ag-radius-pill);
     background: transparent;
-    color: var(--ag-color-olive-150);
+    color: var(--ag-color-text-rail);
     cursor: pointer;
 }
 
-/* `contain` — mismo motivo que .ag-rail__logo (wordmark bajo el isotipo). */
+/* Símbolo `-oscuro` de 32 px sobre la barra grafito. */
 .ag-mobile-topbar__logo {
-    width: 2rem;
-    height: 2rem;
-    border-radius: 9px;
-    object-fit: contain;
+    flex: 0 0 auto;
 }
 
 .ag-mobile-topbar__id {
@@ -540,7 +547,7 @@
 .ag-mobile-topbar__app {
     font-size: var(--ag-font-size-sm);
     font-weight: var(--ag-font-weight-bold);
-    color: var(--ag-color-olive-150);
+    color: var(--ag-color-text-rail);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -560,7 +567,7 @@
 /* Campana y avatar de mobile: BOTONES reales (11/9/2026, antes `<span>`
    decorativos sin `data-bs-toggle` — no abrían nada al tocarlos). Mismo
    objetivo táctil ≥44px que `.ag-mobile-topbar__menu-btn`; los tokens son
-   los constantes del riel (`olive`/`rail-*`), no los del tema — coherente
+   los constantes del riel (`rail-*`), no los del tema — coherente
    con que este header es "oscuro, constante entre temas" (docblock del
    componente). */
 .ag-mobile-topbar__bell-btn {
@@ -574,7 +581,7 @@
     border: none;
     border-radius: var(--ag-radius-pill);
     background: transparent;
-    color: var(--ag-color-olive-150);
+    color: var(--ag-color-text-rail);
     cursor: pointer;
 }
 
@@ -588,7 +595,7 @@
 .ag-mobile-topbar__bell-btn .ag-notification-badge {
     top: 6px;
     right: 6px;
-    background: var(--ag-color-red-600);
+    background: var(--ag-color-danger-contrast-fill);
 }
 
 .ag-mobile-topbar__avatar-btn {
@@ -628,7 +635,7 @@
    chrome claro de escritorio, ilegible sobre el fondo siempre-oscuro de
    este header. */
 .ag-mobile-topbar__theme-toggle {
-    color: var(--ag-color-olive-150);
+    color: var(--ag-color-text-rail);
 }
 
 .ag-mobile-topbar__theme-toggle:hover,

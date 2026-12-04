@@ -1,0 +1,12 @@
+# Cada 6 horas (00, 06, 12 y 18 UTC): RPO de 6 horas (ADR 0056).
+[Unit]
+Description=Respaldo de agroya-web cada 6 horas
+
+[Timer]
+OnCalendar=*-*-* 00/6:00:00 UTC
+# Si el contenedor estuvo apagado a la hora, corre al arrancar.
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

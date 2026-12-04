@@ -10,7 +10,7 @@ Este documento es la **receta reproducible** para construir una pantalla nueva d
 | `diseno-laravel.md` | Checklist genérico de gobernanza importado de otro proyecto. Sus valores son de ejemplo y **no** son los de este panel | Como checklist de proceso, nunca como fuente de valores |
 | **este archivo** | Receta: dónde va cada archivo, en qué nivel de Atomic Design entra cada pieza, cómo se aplican SOLID y clean code en Blade, con qué se arma cada arquetipo de pantalla, y qué verificar antes de cerrar | **Cada vez que construís una pantalla** |
 
-Ya no quedan pantallas del menú por construir: el menú de `miguelo` (administrador de plataforma) trae 7 módulos y 39 ítems, los 39 con ruta (medido el 20/9/2026 por el barrido final de la tarea 122; «Devengos» exige una persona vinculada y no aparece para él, y «Pausas» se retiró del menú el 17/9/2026 aunque su pantalla sigue vigente). Desde ese día cada listado y cada formulario se lleva al mismo patrón y `tests/Unit/PanelHomogeneoTest.php` lo exige (alcance y reglas en `docs/gestion/plan_homogeneizacion_panel.md`; lo que todavía falta, en `docs/diseno/panel_homogeneo_pendientes.txt`). Esta guía existe para que las pantallas nuevas —y las que se corrijan— salgan iguales sin revisarlas una por una.
+Ya no quedan pantallas del menú por construir: el menú de `miguelo` (administrador de plataforma) trae un acceso directo (Inicio) y cinco módulos —Mercado, Proveedores, Atención, Seguridad y Sistema— con 17 ítems (contando Inicio), todos con ruta; `tests/Unit/MenuDelPanelTest.php` fija el árbol y el orden (el reparto y su motivo, en `docs/especificacion/marketplace.md` §10.4). Desde ese día cada listado y cada formulario se lleva al mismo patrón y `tests/Unit/PanelHomogeneoTest.php` lo exige (alcance y reglas en `docs/gestion/plan_homogeneizacion_panel.md`; lo que todavía falta, en `docs/diseno/panel_homogeneo_pendientes.txt`). Esta guía existe para que las pantallas nuevas —y las que se corrijan— salgan iguales sin revisarlas una por una.
 
 ---
 
@@ -43,9 +43,9 @@ lang/es/<modulo>.php                                todo el copy — cero texto 
 3. **Vista** en `app/Dominios/<Modulo>/Infraestructura/Http/Views/pages/`.
 4. **Namespace de vista** — solo la primera vez que el módulo tiene una pantalla. En su `ServiceProvider::boot()`:
    ```php
-   View::addNamespace('comercial', app_path('Dominios/Comercial/Infraestructura/Http/Views'));
+   View::addNamespace('proveedores', app_path('Dominios/Proveedores/Infraestructura/Http/Views'));
    ```
-   y se consume como `view('comercial::pages.clientes.index')`. Namespace, no `View::addLocation`: evita que dos módulos con una `index.blade.php` colisionen.
+   y se consume como `view('proveedores::pages.operadores.index')`. Namespace, no `View::addLocation`: evita que dos módulos con una `index.blade.php` colisionen.
 5. **Copy** en `lang/es/<modulo>.php`. **Ítem de menú** en `SecMenuSeeder`, con `ruta` y `codigoPermiso`.
 6. **CSS de página**, si hace falta, en `resources/css/pages/<pantalla>.css` + su `@import` en `pages/index.css`. Si el patrón se repite en dos pantallas, ya no es CSS de página: es un componente del catálogo y se lo pedís a `design-ui`.
 
@@ -114,7 +114,7 @@ Toda pantalla autenticada del panel se envuelve igual:
 
 `panel-layout` ya resuelve el **chrome** completo — no lo redibujes:
 
-- Nivel 1: riel de módulos (74px, oliva oscuro en ambos temas).
+- Nivel 1: riel de módulos (74px, grafito en ambos temas).
 - Nivel 2: sidebar de ítems del módulo activo (252px, solo ≥1200px; en 768–1199 se convierte en banda de píldoras; en <768 en drawer).
 - Header: breadcrumb, buscador, usuario + rol activo, tema, notificaciones, período, campaña.
 - Pie mono con copyright y versión.
@@ -166,14 +166,14 @@ Hasta el 15/9/2026 eran dos piezas (`alert-strip` para "el filtro no trae nada",
 @if ($hayFiltrosActivos)
     <x-molecules.empty-state
         icon="search_off"
-        :title="__('finanzas.combustible.filtro_vacio_titulo')"
-        :detail="__('finanzas.combustible.filtro_vacio_detalle')"
+        :title="__('mantenimiento.baterias.filtro_vacio_titulo')"
+        :detail="__('mantenimiento.baterias.filtro_vacio_detalle')"
     />
 @else
     <x-molecules.empty-state
-        icon="local_gas_station"
-        :title="__('finanzas.combustible.vacio_titulo')"
-        :detail="__('finanzas.combustible.vacio_detalle')"
+        icon="battery_charging_full"
+        :title="__('mantenimiento.baterias.vacio_titulo')"
+        :detail="__('mantenimiento.baterias.vacio_detalle')"
     />
 @endif
 ```
@@ -190,7 +190,7 @@ Estado al cerrar la homogeneización (tareas 122 y 123, 20/9/2026): todo `index`
 
 Referencia viva: `seguridad::pages.dashboard`.
 
-Cabecera → tabs → por cada sector: `molecules/section-head` (barra de color + rótulo mono uppercase + contador opcional) y debajo su contenido. Gráficos con `molecules/apex-chart` (import dinámico, ver `sistema_diseno_panel.md` §13.1); indicadores con `molecules/stat-card`; distribuciones con `molecules/distribution-bar` (**nunca** un donut nuevo: `donut-chart` se retiró).
+Cabecera → tabs → por cada sector: `molecules/section-head` (barra de color + rótulo mono uppercase + contador opcional) y debajo su contenido. Indicadores con `molecules/stat-card`; para distribuciones, **nunca** un donut.
 
 ### 6.2. Listado
 
@@ -245,9 +245,9 @@ Orden fijo de secciones: cabecera → toolbar (buscador + filtros) → tabla →
 - **Qué cuentan:** responden al MISMO filtro que la tabla (las resuelve el caso de uso del listado, p. ej. `ListarEstadiasHacienda::resumen()`; la vista solo formatea). Una cifra en cero va con `state` nulo, no con color.
 - **Cuándo no:** si el listado está vacío sin filtros, no se dibuja (igual que la toolbar).
 
-**Columna de acciones: header con texto, ancho fijo, `organisms/row-actions`.** El `role="columnheader"` de acciones lleva `{{ __('ui.tabla.col_acciones') }}` (nunca `aria-hidden` vacío) y la celda envuelve sus botones en `<x-organisms.row-actions>` — el componente colapsa a un menú "⋮" las acciones que no entran (más de 3 en desktop, más de 2 en tablet, todas en mobile), siempre con ícono + texto (nunca solo-ícono). La última columna del `grid-template-columns` de esa página (head y fila comparten la MISMA declaración, ver `.ag-usuarios__head, .ag-usuarios__fila` en `usuarios.css`) es un **ancho fijo en rem calculado a mano para los botones reales de esa página** (`24rem` en Usuarios: 3 acciones con texto), nunca `auto` — con `auto`, el head (antes vacío) y la fila (con botones) son grids separados que resuelven ese ancho cada uno por su cuenta y el header queda corrido respecto al resto de columnas. Páginas sin celda de acciones (solo lectura, o un único control con su propio header ya con texto) no usan `row-actions`.
+**Columna de acciones: header con texto, ancho fijo, `organisms/row-actions`.** El `role="columnheader"` de acciones lleva `{{ __('ui.tabla.col_acciones') }}` (nunca `aria-hidden` vacío) y la celda envuelve sus botones en `<x-organisms.row-actions>` — el componente colapsa a un menú "⋮" las acciones que no entran (más de 3 en desktop, más de 2 en tablet, todas en mobile), siempre con ícono + texto (nunca solo-ícono). La última columna del `grid-template-columns` de esa página (head y fila comparten la MISMA declaración, ver `--ag-row-actions-width` en `row-actions.css`) es un **ancho fijo en rem calculado a mano para los botones reales de esa página** (`var(--ag-row-actions-width)`), nunca `auto` — con `auto`, el head (antes vacío) y la fila (con botones) son grids separados que resuelven ese ancho cada uno por su cuenta y el header queda corrido respecto al resto de columnas. Páginas sin celda de acciones (solo lectura, o un único control con su propio header ya con texto) no usan `row-actions`.
 
-**Color de las acciones de una fila y confirmaciones (20/9/2026, criterio del dueño; plan `docs/gestion/plan_homogeneizacion_panel.md` §3.1 y §3.2).** Tres colores son fijos en todo el panel, sea cual sea la pantalla: **Ver = `info-outline`**, **Editar = `warning-outline`**, **Eliminar = `danger-outline`**. Toda otra acción de una fila es un cambio de estado y lleva **el tono del estado al que lleva** (`<tono>-outline`) —el mismo de su badge y del `tone` de su `confirm-modal`—, y ese mapa vive **una sola vez**, en el `TONO_POR_ESTADO` del controlador o del presentador de pasos, que leen el badge, el botón y el modal (nunca un color escrito en cada uno). Referencias vivas: `finanzas::pages.planillas.index` (Ver `info-outline`, Aprobar `success-outline`, con `PlanillasController::TONO_POR_ESTADO`), `comercial::pages.contratos.index` (varios cambios de estado con `PasosDeContrato::TONO_POR_ESTADO`) y `comercial::pages.clientes.index` (Editar y Eliminar). Ninguna confirmación es un `confirm()` de navegador: un cambio de estado o una baja confirman en `molecules/confirm-modal`, y un aviso que no confirma nada es un `molecules/info-modal`. Los `<form>` y los modales van **fuera** de `row-actions` (el organism renderiza su slot dos veces, en la fila visible y en el menú «⋮», y decide cuál se ve; un `<form>` o un modal ahí adentro se duplicaría con el mismo id), y el botón de la fila los abre con `data-bs-toggle="modal"`; `PanelHomogeneoTest` falla ante un color de acción que no corresponde (`color-accion`) o un `confirm()` nativo (`confirm-nativo`).
+**Color de las acciones de una fila y confirmaciones (20/9/2026, criterio del dueño; plan `docs/gestion/plan_homogeneizacion_panel.md` §3.1 y §3.2).** Tres colores son fijos en todo el panel, sea cual sea la pantalla: **Ver = `info-outline`**, **Editar = `warning-outline`**, **Eliminar = `danger-outline`**. **Revisar** (colas de aprobación) no cambia el estado y lleva `distintivo-1-outline` (violeta, ícono `fact_check`) para no confundirse con Ver. Los textos dicen siempre «Eliminar» / «Eliminado», nunca «dar de baja». Toda otra acción de una fila es un cambio de estado y lleva **el tono del estado al que lleva** (`<tono>-outline`) —el mismo de su badge y del `tone` de su `confirm-modal`—, y ese mapa vive **una sola vez**, en el `TONO_POR_ESTADO` del controlador o del presentador de pasos, que leen el badge, el botón y el modal (nunca un color escrito en cada uno). Referencias vivas: `finanzas::pages.planillas.index` (Ver `info-outline`, Aprobar `success-outline`, con `PlanillasController::TONO_POR_ESTADO`), `comercial::pages.contratos.index` (varios cambios de estado con `PasosDeContrato::TONO_POR_ESTADO`) y `comercial::pages.clientes.index` (Editar y Eliminar). Ninguna confirmación es un `confirm()` de navegador: un cambio de estado o una baja confirman en `molecules/confirm-modal`, y un aviso que no confirma nada es un `molecules/info-modal`. Los `<form>` y los modales van **fuera** de `row-actions` (el organism renderiza su slot dos veces, en la fila visible y en el menú «⋮», y decide cuál se ve; un `<form>` o un modal ahí adentro se duplicaría con el mismo id), y el botón de la fila los abre con `data-bs-toggle="modal"`; `PanelHomogeneoTest` falla ante un color de acción que no corresponde (`color-accion`) o un `confirm()` nativo (`confirm-nativo`).
 
 **Listado filtrado por su padre (19/9/2026).** Un listado al que se llega con el filtro de su padre —`lotes?propiedad_id=`, desde «Ver lista de lotes» del resumen de la propiedad o al terminar de crear lotes en bloque— se llegó desde la ficha de ese padre, así que ofrece «Volver a…» en el slot `actions` del header (`molecules/boton-volver`, con el permiso de editar al padre): con la pila del memento vuelve al escalón anterior y lo dice («Volver a Santa Cecilia»); sin pila cae a la ficha del padre («Volver a la propiedad»). Sin filtro no hay botón. Los códigos de lote se ordenan en orden natural —L1, L2, … L10, no L1, L10, L11, L2— con `Lote::ordenadosPorCodigo()`.
 
@@ -393,7 +393,7 @@ Todas las piezas de la anatomía de arriba ya existen en el catálogo — nada p
 
 Corrección del 17/9/2026 sobre la redacción original de esta regla (quedó escrita al revés y se alcanzó a aplicar a Cultivo antes de corregirse — ver commit que la revierte). Queda así:
 
-**Toda entidad propia del dominio —la que vive en su propia tabla con identidad propia, no una tabla pivote/de unión (`com_lote_campania`, `sec_user_role`…) ni un resultado calculado/concatenado (un informe, un resumen)— tiene una columna `activo` (boolean, default `true`).** Es un patrón de esquema, no de pantalla.
+**Toda entidad propia del dominio —la que vive en su propia tabla con identidad propia, no una tabla pivote/de unión (`com_lote_campania`, `sec_usuario_roles`…) ni un resultado calculado/concatenado (un informe, un resumen)— tiene una columna `activo` (boolean, default `true`).** Es un patrón de esquema, no de pantalla.
 
 - **El campo `activo` NO va en el formulario de alta ni de edición.** No hay `atoms/switch` para esto en `_formulario.blade.php`, en ninguna pantalla. Un registro nuevo nace `activo = true` siempre (lo fija el caso de uso de `Aplicacion/`, no lo decide quien completa el formulario), y una edición nunca lo toca — el caso de uso de actualización ni siquiera recibe `activo` como parámetro.
 - Sigue sin mostrarse en el listado ni en sus filtros (regla de §6.2 "Catálogos simples con toggle activo/inactivo") — ahora por la misma razón de fondo: si no se edita desde ningún lado del panel todavía, mostrarlo en la tabla sería puro dato muerto.
@@ -470,7 +470,7 @@ Reglas fijas:
 1. **Nunca se inventa una acción que no existe.** Las del `actions` slot son exactamente las que ya ofrece el listado de esa entidad (Editar/Activar/Eliminar, con el mismo `confirm-modal` — nunca `confirm()` nativo). Un mockup de referencia puede traer botones como "Duplicar"/"Anular" que no son funciones reales del sistema — no se agregan solo porque estaban dibujados.
 2. **Nunca se muestra un valor calculado que el sistema no sabe calcular todavía.** Si una especificación menciona una herencia/default (p. ej. "hereda del contrato o del valor por defecto del sistema") pero no hay código que la resuelva, el campo nulo se muestra como "Sin definir" — no se inventa el número.
 3. **Una "Actividad"/timeline solo lista eventos reconstruibles desde columnas reales** (`created_at`/`created_by` de la entidad y de sus hijas) — nunca una bitácora antes/después que todavía no existe (invariante 9 de CLAUDE.md, pendiente).
-4. **Mismo permiso que `index()`/`edit()`**, nunca uno de grano más fino solo para el detalle (5 de 6 pantallas `.show` ya homogeneizadas del panel — Trabajos, Devengos, Planillas, Rendiciones, EquiposTrabajo — confirman este criterio).
+4. **Mismo permiso que `index()`/`edit()`**, nunca uno de grano más fino solo para el detalle (las pantallas `.show` ya homogeneizadas del panel — Trabajos, EquiposTrabajo — confirman este criterio).
 5. **"Ver" es la primera row-action del listado**, antes de "Editar" — a diferencia de "Editar" (solo para el estado editable), "Ver" se ofrece siempre.
 
 #### Estado del catálogo para este arquetipo
@@ -528,6 +528,7 @@ Y el aviso que ya cobró dos veces: un canvas es un mockup, no la implementació
 **Diseño**
 - [ ] Cero color, tamaño, radio o duración literal en Blade y CSS: todo por token (invariante 11). Verificable con `grep -nE '#[0-9a-fA-F]{3,8}|[0-9]+px' resources/css/pages/<pantalla>.css` — las únicas apariciones legítimas son el hairline `1px solid`, los breakpoints de la escala (768/1200) y los comentarios. Todo lo demás (un `max-width: 600px`, un `minmax(250px, …)`) es una medida inventada que se le escapó al sistema.
 - [ ] Cero texto literal en Blade: todo por `__()`, con las claves en `lang/es/<modulo>.php`.
+- [ ] Los textos siguen `docs/diseno/guia_redaccion_panel.md`: etiquetas con el sustantivo primero, español neutro, una palabra por concepto y mayúscula solo inicial.
 - [ ] Un solo botón sólido sobre el pliegue.
 
 **Layout**
@@ -555,6 +556,7 @@ Y el aviso que ya cobró dos veces: un canvas es un mockup, no la implementació
 ## Referencias
 
 - `docs/diseno/sistema_diseno_panel.md` — valores exactos de tokens y catálogo.
+- `docs/diseno/guia_redaccion_panel.md` — cómo se escriben los textos visibles del panel (registro, etiquetas, vocabulario, mensajes).
 - `docs/decisiones/0002-...`, `0003-...`, `0008-...` — por qué el panel está armado así.
 - `.claude/skills/panel-design-ui/SKILL.md` — mapa rápido y reglas de pulido ya confirmadas.
 - Canvas "Registro de la compañía" (Claude Design) — referencia de composición del arquetipo formulario, §6.3.

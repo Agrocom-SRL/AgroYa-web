@@ -1,0 +1,82 @@
+# Vigilancia de dependencias (ADR 0056, brecha 2). Cada lunes, contra develop.
+# `cooldown`: una versión recién publicada espera unos días antes de proponerse, para
+# no adoptar el mismo día una versión comprometida que después se retira. Las
+# actualizaciones de seguridad no esperan.
+# Los PR de Dependabot corren con un token de solo lectura: auto-merge.yml no los
+# integra y el dueño los fusiona a mano.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: "actualiza"
+    groups:
+      composer-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: "actualiza"
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  # Acciones fijadas por hash: Dependabot propone el hash nuevo y actualiza el
+  # comentario de versión. Incluye la acción compuesta de .github/actions.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "actualiza"
+
+  # Imágenes base por etiqueta y digest: Dockerfile.prod (producción), Dockerfile
+  # (desarrollo) y docker/mariadb (local y CI).
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /docker/mariadb
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "actualiza"
+
+  # Imágenes de las herramientas de docker-compose.prod.yml (cliente y respaldo de MariaDB).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    target-branch: develop
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "actualiza"

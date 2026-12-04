@@ -1,0 +1,292 @@
+# Despliegue a producción beta
+
+GitHub no tiene ningún acceso a producción: no hay runner propio, ni SSH, ni secretos de despliegue (ADR 0056, riesgo SEC-5). El contenedor 119 **consulta** cada 5 minutos el último release publicado de este repositorio y despliega solo lo que viene firmado por `release.yml`.
+
+1. El dueño pushea un tag `vX.Y.Z` sobre un commit de `master`.
+2. `.github/workflows/release.yml`, en un runner de GitHub, construye la imagen una sola vez, la publica en GHCR, la escanea con Trivy, genera su SBOM y la firma con cosign keyless. Crea el GitHub Release **en borrador** con `imagen.txt` (la referencia por digest), el SBOM, el informe de Trivy, `docker-compose.prod.yml`, los archivos de `deploy/servidor/`, la lista `SHA256SUMS` de todos ellos y su firma `SHA256SUMS.sigstore.json`.
+3. **Publicar el borrador es la aprobación del despliegue.** Mientras es borrador, el servidor no lo ve.
+4. `agroya-desplegar.timer` corre `deploy/servidor/desplegar` como el usuario dedicado `agroya-despliegue`. Si el último release publicado es distinto del desplegado, verifica las firmas y despliega. Uno a la vez (`flock`).
+
+## Aprobar un despliegue (publicar el release)
+
+1. Esperar a que `release.yml` termine en verde. El resumen del run dice «Release vX.Y.Z creado en borrador».
+2. En GitHub, **Releases** > el borrador `vX.Y.Z` > **Edit**. Revisar las notas, el informe `trivy.txt` y que estén `imagen.txt`, `docker-compose.prod.yml`, `SHA256SUMS` y `SHA256SUMS.sigstore.json`.
+3. Dejar marcado **Set as the latest release** y sin marcar **Set as a pre-release** (un prerelease no se despliega solo). **Publish release**.
+   Desde la terminal: `gh release edit vX.Y.Z --repo Agrocom-SRL/agroya-web --draft=false --latest`.
+4. En 5 a 6 minutos el servidor lo despliega. Se sigue en el contenedor 119 con `journalctl -u agroya-desplegar -f`.
+
+Para no desplegar una versión, se deja en borrador o se borra el borrador. Un release publicado no se edita: con **Release immutability** activo ([`rulesets.md`](rulesets.md)), GitHub impide cambiar sus archivos, y `release.yml` se niega a reemplazarlos.
+
+## Secuencia en el servidor
+
+`deploy/servidor/desplegar`, en orden. Cualquier fallo antes del paso 13 deja la app como estaba.
+
+1. **Candado**: `flock` sobre `~/agroya-despliegues/.candado`; si otro despliegue corre, sale con `75`.
+2. **cosign**: el binario `/usr/local/bin/cosign` tiene que tener el SHA-256 de la v3.1.6 fijada (la misma de `release.yml`) e informar esa versión.
+3. **Qué versión**: `--version vX.Y.Z` si se pidió; si no, la **fijación** (`~/agroya-despliegues/fijada`), y si no hay fijación, el último release publicado (`GET /repos/Agrocom-SRL/agroya-web/releases/latest`, sin token: el repositorio es público). Si coincide con `~/agroya-despliegues/actual-tag`, sale `0` sin hacer nada. Sin ningún release publicado, sale `0` con «sin release firmado publicado». Un borrador nunca se despliega; un prerelease, solo con `--version`.
+4. **Descarga** de `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `imagen.txt` y `docker-compose.prod.yml` a un directorio temporal, solo por HTTPS.
+5. **Firma de la lista**: `cosign verify-blob` con identidad `https://github.com/Agrocom-SRL/agroya-web/.github/workflows/release.yml@refs/tags/<tag>` y emisor `https://token.actions.githubusercontent.com`. Un archivo firmado por otro workflow, otra rama, otro tag u otro repositorio se rechaza (salida `5`).
+6. **Archivos**: cada archivo que se usa tiene que figurar en `SHA256SUMS` y pasar `sha256sum --check --strict`. Avisa si el `desplegar` instalado difiere del de ese release (ver «Actualizar los scripts del servidor»).
+7. **Imagen**: `imagen.txt` tiene que ser `ghcr.io/agrocom-srl/agroya-web@sha256:<64 hex>`, y `cosign verify` de esa referencia con la misma identidad y el repositorio. La imagen se firma después de pasar el escaneo.
+8. **`.env`**: se exige `~/agroya-web.env` con `DB_CONNECTION=mariadb`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`. Con `--simular`, el script termina aquí: dice qué haría y no toca nada.
+9. **Versión**: con `--version`, se escribe la fijación. Se copian los archivos verificados a `~/agroya-despliegues/versiones/<tag>/` y el `.env` (permisos `600`). Todos los `docker compose` usan ese directorio y el proyecto `agroya-web`, siempre el mismo: el volumen es `agroya-web_agroya-storage-prod` y el contenedor `agroya-web`.
+10. **Descarga por digest** de la imagen de la app y de las herramientas (`cliente`, `respaldo`: `mariadb:10.11.13` fijada por digest). Falla con `6`.
+11. **Conexión**: el servicio `cliente` consulta `VERSION()` y `CURRENT_USER()` con el usuario de la app. Falla con `7`.
+12. **Respaldo previo**: el servicio `respaldo` corre `mariadb-dump --single-transaction --routines --triggers` hacia `~/agroya-backups/pre-<tag>-<fecha>.sql` (`600` en un directorio `700`; la clave entra por `MYSQL_PWD` desde el `.env`). Se exige que no esté vacío y termine en `-- Dump completed`. Se conservan los 14 más recientes y ninguno de más de 30 días (`respaldos.retencion_dias`). Es un respaldo en claro y local para deshacer una migración; el que protege contra la pérdida del servidor es el programado y cifrado ([`respaldos.md`](respaldos.md)). Falla con `8`.
+13. Se detiene `app`.
+14. `php artisan migrate --force` en un contenedor de un solo uso de la imagen nueva, y la verificación de que no quedan migraciones pendientes. MariaDB no envuelve el DDL en transacciones: una migración que falla a mitad deja aplicado lo anterior; por eso la app está detenida mientras se migra y el respaldo del paso 12 es la vuelta atrás. **Si la migración falla, la app queda detenida**, la salida es `9` y la versión queda en `~/agroya-despliegues/fallido`.
+15. Se levanta `app` con el digest verificado y se espera `/up` (60 s). Si no responde, salida `10` y la versión queda en `fallido`.
+16. **Registro** en `~/agroya-despliegues/`: `actual` (la imagen que corre), `anterior` y `anterior-tag` (la que corría), `actual-tag`, `trabajo` (enlace a la versión en uso, la única que conserva el `.env`) e `historial.log` (fecha, tag, digest y commit de cada despliegue exitoso). Se guardan los archivos firmados de las últimas 10 versiones.
+
+Nunca se usa `docker compose down -v`. El script escribe en la salida estándar (journald) y no imprime secretos: el token opcional va por un archivo de cabeceras y la clave de la base solo por `MYSQL_PWD`.
+
+| Salida | Causa |
+|---|---|
+| `0` | Desplegado, o nada que hacer (ya desplegado, sin release publicado, prerelease) |
+| `2` | Uso incorrecto |
+| `3` | Requisitos o configuración: falta un comando, el `.env` o una variable, o cosign no es el fijado |
+| `4` | GitHub no respondió, no hay release publicado para esa versión o le falta un archivo |
+| `5` | Firma o checksums inválidos: no se tocó nada |
+| `6` | No se pudo descargar una imagen |
+| `7` | Sin conexión con la base |
+| `8` | El respaldo previo falló |
+| `9` | La migración falló: la app está detenida |
+| `10` | La app no respondió a `/up` |
+| `11` | `docker compose` no pudo detener o levantar la app |
+| `12` | Esa versión ya falló antes (`fallido`): el timer no la reintenta sola |
+| `75` | Otro despliegue en curso |
+
+Con cualquier salida distinta de `0`, la unidad queda en `failed` (`systemctl --failed`) y `agroya-desplegar-fallo.service` agrega una línea a `~/agroya-despliegues/fallos.log`. El detalle está en `journalctl -u agroya-desplegar`.
+
+### Versión fallida
+
+Tras un fallo en la migración, en `/up` o al levantar la app, el timer no vuelve a intentar esa versión cada 5 minutos (cada intento sería otro respaldo y otra caída): sale con `12` hasta que alguien decida.
+
+- Reintentar la misma versión: `desplegar --version vX.Y.Z` (queda fijada; luego `--liberar`).
+- Volver a la anterior: ver «Rollback».
+- Publicar una versión corregida: el timer la toma sola, porque es otra versión.
+
+## Instalación en el contenedor 119 (una vez)
+
+Todo como `root` en la consola del contenedor 119. El usuario dedicado es `agroya-despliegue`; el respaldo programado ([`respaldos.md`](respaldos.md)) usa el mismo usuario.
+
+### 1. Retirar el runner de GitHub
+
+Si el contenedor tiene el runner self-hosted de la configuración anterior:
+
+1. En GitHub, **Settings** > **Actions** > **Runners** > el runner del 119 > **Remove**. La pantalla muestra el token de eliminación (vale una hora).
+2. En el contenedor, desde la carpeta donde se instaló (por ejemplo `/home/<usuario-runner>/actions-runner`):
+
+   ```bash
+   cd /home/<usuario-runner>/actions-runner
+   sudo ./svc.sh stop
+   sudo ./svc.sh uninstall
+   sudo -u <usuario-runner> ./config.sh remove --token <TOKEN_DE_ELIMINACION>
+   ```
+
+3. Comprobar que **Settings** > **Actions** > **Runners** queda vacío y que `systemctl list-units 'actions.runner.*'` no muestra nada. Después se puede borrar la carpeta `actions-runner`.
+4. Si el usuario del runner tenía `~/agroya-web.env`, `~/agroya-despliegues/` o `~/agroya-backups/`, se mueven al usuario nuevo en el paso 3.
+
+### 2. Paquetes y cosign
+
+Docker Engine con el plugin de Compose ya instalado (https://docs.docker.com/engine/install/). Además:
+
+```bash
+apt-get install -y curl jq ca-certificates util-linux     # util-linux trae flock
+
+COSIGN_VERSION=3.1.6
+COSIGN_SHA256=318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+curl -fsSL -o /tmp/cosign "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
+echo "${COSIGN_SHA256}  /tmp/cosign" | sha256sum --check --strict
+install -m 755 -o root -g root /tmp/cosign /usr/local/bin/cosign
+rm /tmp/cosign
+cosign version | grep GitVersion                          # GitVersion:    v3.1.6
+```
+
+Versión y SHA-256 son los de `release.yml` y los valores por defecto de `desplegar`. Para actualizar cosign se cambian en los dos archivos por PR y se repite este bloque.
+
+### 3. Usuario dedicado, `.env` y carpetas
+
+```bash
+U=agroya-despliegue
+useradd --system --user-group --create-home --home-dir /home/$U --shell /usr/sbin/nologin $U
+usermod -aG docker $U
+
+# .env real de producción (plantilla: docs/seguridad/produccion-variables.ejemplo).
+# Si ya existía en el usuario del runner, se mueve:
+mv /home/<usuario-runner>/agroya-web.env /home/$U/agroya-web.env
+# (y, si existen, /home/<usuario-runner>/agroya-despliegues y /home/<usuario-runner>/agroya-backups)
+chown -R $U:$U /home/$U
+chmod 600 /home/$U/agroya-web.env
+```
+
+Pertenecer al grupo `docker` equivale a ser `root` dentro del contenedor 119: el usuario no tiene shell de entrada ni contraseña, y solo lo usan los timers y el uso a mano de esta página.
+
+### 4. Primer release
+
+Antes, si el repo acaba de transferirse a `Agrocom-SRL`, se revisan en la organización Actions, el paquete de GHCR y la visibilidad ([`rulesets.md`](rulesets.md), al inicio).
+
+1. Pushear `vX.Y.Z` sobre `master` y esperar `release.yml`.
+2. Publicar el borrador («Aprobar un despliegue»).
+3. Comprobar que el paquete de GHCR es público ([`rulesets.md`](rulesets.md), «Paquete de GHCR»): `docker pull ghcr.io/agrocom-srl/agroya-web:vX.Y.Z` desde una máquina sin `docker login`.
+
+### 5. Descargar y verificar los archivos del servidor
+
+Del mismo release publicado, verificados igual que los verifica el script:
+
+```bash
+TAG=vX.Y.Z
+D=$(mktemp -d) && cd "$D"
+for f in SHA256SUMS SHA256SUMS.sigstore.json desplegar desplegar.conf.ejemplo \
+         agroya-desplegar.service agroya-desplegar.timer agroya-desplegar-fallo.service; do
+  curl -fsSLO --proto '=https' "https://github.com/Agrocom-SRL/agroya-web/releases/download/$TAG/$f"
+done
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity "https://github.com/Agrocom-SRL/agroya-web/.github/workflows/release.yml@refs/tags/$TAG" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com          # Verified OK
+sha256sum --check --strict --ignore-missing SHA256SUMS                           # cada archivo: OK
+```
+
+Si cualquiera de los dos comandos falla, no se instala nada.
+
+### 6. Instalar el script y las unidades
+
+En la misma carpeta:
+
+```bash
+U=agroya-despliegue; H=/home/$U
+install -d -m 755 /opt/agroya/despliegue /etc/agroya
+install -m 755 -o root -g root desplegar /opt/agroya/despliegue/desplegar
+sed "s|@USUARIO@|$U|g" desplegar.conf.ejemplo > /etc/agroya/desplegar.conf
+chmod 644 /etc/agroya/desplegar.conf
+for u in agroya-desplegar.service agroya-desplegar-fallo.service; do
+  sed "s|@USUARIO@|$U|g; s|@HOME@|$H|g" "$u" > "/etc/systemd/system/$u"
+done
+install -m 644 agroya-desplegar.timer /etc/systemd/system/
+systemctl daemon-reload
+```
+
+El script y su configuración son de `root`: el usuario del despliegue no puede modificarlos.
+
+### 7. Simular y activar
+
+```bash
+sudo -u agroya-despliegue -H /opt/agroya/despliegue/desplegar --simular
+# «firma de SHA256SUMS verificada», «firma de la imagen verificada», «[simulación] desplegaría vX.Y.Z ...»
+systemctl enable --now agroya-desplegar.timer
+systemctl list-timers agroya-desplegar.timer
+journalctl -u agroya-desplegar -f                      # el primer ciclo despliega vX.Y.Z
+```
+
+Tras el primer despliegue, sembrar el catálogo una vez:
+
+```bash
+cd /home/agroya-despliegue/agroya-despliegues/trabajo
+sudo -u agroya-despliegue -H env AGROYA_IMAGEN="$(cat /home/agroya-despliegue/agroya-despliegues/actual)" \
+  docker compose -p agroya-web -f docker-compose.prod.yml run --rm app php artisan db:seed --force
+```
+
+### Token opcional
+
+El repositorio y el paquete son públicos: el script no necesita credenciales. Solo si el paquete de GHCR quedara privado, o si la API limitara las consultas sin token (60 por hora por IP; el timer hace 12 como máximo), se crea un token de **solo lectura** (*fine-grained* con Contents: read sobre este repositorio; para un paquete privado, uno clásico con solo `read:packages`), se guarda en `/home/agroya-despliegue/.config/agroya/gh-token` (dueño `agroya-despliegue`, permisos `600`) y se descomenta `GH_TOKEN_ARCHIVO` en `/etc/agroya/desplegar.conf`. Las credenciales de GHCR van a un `DOCKER_CONFIG` temporal que se borra al terminar.
+
+## Actualizar los scripts del servidor
+
+El timer no se actualiza a sí mismo: `/opt/agroya/despliegue/desplegar` y las unidades son de `root`. Cuando un release cambia `deploy/servidor/` (el journal dice «AVISO: el desplegar instalado no es el de vX.Y.Z»), se repiten los pasos 5 y 6 con ese tag. Lo mismo vale para el respaldo programado ([`respaldos.md`](respaldos.md)).
+
+## Uso a mano
+
+Siempre como el usuario del despliegue:
+
+```bash
+D="sudo -u agroya-despliegue -H /opt/agroya/despliegue/desplegar"
+$D --simular                # qué haría ahora, sin tocar nada
+$D --version v1.4.2         # desplegar esa versión y fijarla
+$D --liberar                # quitar la fijación: el timer vuelve a seguir el último release
+```
+
+Para usar `docker compose` sobre la versión en uso, desde su directorio:
+
+```bash
+cd /home/agroya-despliegue/agroya-despliegues/trabajo
+C="sudo -u agroya-despliegue -H env AGROYA_IMAGEN=$(cat /home/agroya-despliegue/agroya-despliegues/actual) docker compose -p agroya-web -f docker-compose.prod.yml"
+$C logs -f app
+```
+
+## Base de datos
+
+La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), compartida con otros sistemas; no está en `docker-compose.prod.yml`. La base y su usuario se llaman `agroya`, el nombre del sistema. La app llega a ella por la red privada con las variables del `.env` (plantilla en [`produccion-variables.ejemplo`](produccion-variables.ejemplo)). Checklist, una sola vez, en el servidor de la base y como administrador:
+
+- **Base propia** con el charset y la collation del servidor:
+
+  ```sql
+  CREATE DATABASE agroya CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+  ```
+
+- **Usuario dedicado**, solo desde la IP del contenedor 119, con permisos solo sobre su base (nunca root ni `%`):
+
+  ```sql
+  CREATE USER 'agroya'@'<IP_DEL_CT_119>' IDENTIFIED BY '<CLAVE_GENERADA>';
+  GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,
+        CREATE VIEW, SHOW VIEW, TRIGGER, LOCK TABLES, CREATE TEMPORARY TABLES
+     ON agroya.* TO 'agroya'@'<IP_DEL_CT_119>';
+  ```
+
+  `CREATE VIEW`/`SHOW VIEW` los piden las vistas de métricas y `TRIGGER` los triggers de integridad; `SHOW VIEW`, `TRIGGER` y `LOCK TABLES` también los usa `mariadb-dump`. La clave se genera en el servidor (`openssl rand -hex 24`) y se escribe solo en `~/agroya-web.env` del usuario del despliegue.
+- **Binlog**: si el servidor tiene el binlog activo, crear triggers sin `SUPER` exige `log_bin_trust_function_creators = 1` en su configuración.
+- **Red**: `bind-address` en la IP privada del servidor de base (no `0.0.0.0` ni una pública), y el firewall del contenedor de la base solo deja entrar al 3306 desde las IP de los sistemas que lo usan, entre ellas la del contenedor 119.
+- **Servidor**: `character_set_server = utf8mb4`, `collation_server = utf8mb4_general_ci`, `lower_case_table_names = 0`, motor InnoDB y `innodb_default_row_format = dynamic`. Desarrollo y CI levantan la misma versión con la misma configuración (`docker/mariadb/`).
+- **TLS**: el tráfico va por la red privada de Proxmox. Para cifrarlo, el servidor publica un certificado, el usuario se crea con `REQUIRE SSL`, `MYSQL_ATTR_SSL_CA` apunta a la CA en el `.env` y los servicios `cliente` y `respaldo` agregan `--ssl`.
+- **Comprobación** desde el contenedor 119 (el despliegue la hace en cada versión, en el paso 11): `$C --profile herramientas run --rm -T cliente -e "SELECT VERSION(), CURRENT_USER()"`, con `$C` como en «Uso a mano».
+
+## Rollback
+
+1. **Código**: desplegar la versión anterior y fijarla, para que el timer no vuelva a subir:
+
+   ```bash
+   cat /home/agroya-despliegue/agroya-despliegues/anterior-tag        # o historial.log
+   sudo -u agroya-despliegue -H /opt/agroya/despliegue/desplegar --version vX.Y.Z
+   ```
+
+   La firma de esa versión se verifica igual y no se reconstruye nada: es la misma imagen que corrió antes. Solo los tags con release publicado por `release.yml` tienen imagen firmada. Cuando haya una versión corregida publicada, `desplegar --liberar` y el timer la toma.
+2. **Datos**, solo si la migración dejó el esquema o los datos incompatibles con la versión anterior. **Antes** del paso 1, con `$C` como en «Uso a mano», se detiene la app y se carga el respaldo previo con el cliente `mariadb`:
+
+   ```bash
+   $C stop app
+   $C --profile herramientas run --rm -T cliente < /home/agroya-despliegue/agroya-backups/<archivo>.sql
+   ```
+
+   El volcado borra y recrea cada tabla, vista y trigger que contiene, pero no borra las tablas que una migración posterior haya creado. Si la migración fallida creó tablas, el administrador de la base vacía la base (`DROP DATABASE agroya; CREATE DATABASE agroya CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;`) antes de cargar el respaldo. Restaurar el respaldo descarta lo escrito en la base después de ese momento.
+3. Confirmar `/up` y una consulta autenticada de `GET /api/auth/sesion`.
+
+## Prueba periódica
+
+La restauración mensual del respaldo programado, con el tiempo medido, está en [`respaldos.md`](respaldos.md#prueba-mensual-de-restauración).
+
+## Respaldos y cuentas eliminadas
+
+Un respaldo contiene los datos de las cuentas que existían cuando se hizo, también los de una cuenta que la persona eliminó después. Para que la eliminación sea real (ADR 0047):
+
+- **Rotación.** Ningún respaldo de la base ni de los archivos privados vive más de **30 días** (`respaldos.retencion_dias`); la política de privacidad dice esa cifra. El respaldo previo al despliegue se borra con el mismo plazo aunque no se llegue a 14.
+- **Registro de eliminaciones fuera de la base (pendiente, ADR 0047).** Cada día que `EjecutarEliminacionesDeCuenta` ejecuta una eliminación, agrega una línea (id de cuenta y fecha, sin datos personales) a un archivo del servidor que no forma parte del respaldo ni se restaura con él (`~/agroya-backups/eliminaciones-ejecutadas.log`, permisos `600`).
+- **Restaurar reaplica las eliminaciones.** Después de cargar el respaldo, y antes de abrir el servicio, se vuelve a ejecutar la anonimización de cada cuenta del registro que reaparezca con datos. Sin ese paso, una restauración revive a una cuenta eliminada. Pendiente: ni el registro ni `bin/reaplicar-eliminaciones` existen todavía (ADR 0047, «Parcial»).
+- **Archivos.** El almacenamiento de objetos de las evidencias no conserva versiones de lo borrado más allá de los 30 días (sin versionado, o con una regla de ciclo de vida que elimine las versiones antiguas).
+- **Prueba periódica.** La restauración mensual de esta página comprueba también que una cuenta eliminada después del respaldo queda anonimizada tras `bin/reaplicar-eliminaciones`.
+
+## Cuentas demo para la revisión de las tiendas
+
+Las tiendas piden credenciales de una cuenta ya aprobada de cada app (`docs/politicas/tiendas-y-privacidad.md` §1.10). Se crean una vez, en el contenedor 119 y contra producción, con `$C` como en «Uso a mano»:
+
+```bash
+$C exec app php artisan agroya:cuentas-demo \
+  --telefono-cliente=<TELEFONO_CLIENTE> --telefono-operador=<TELEFONO_OPERADOR> \
+  --correo-cliente=<CORREO_CLIENTE> --correo-operador=<CORREO_OPERADOR>
+```
+
+- Crea una cuenta de cliente (persona) y una de proveedor independiente (app operador), con los mismos casos de uso que el alta del panel, y las aprueba con la verificación marcada como «verificada por la oficina»: archivos marcador en lugar de selfie y documento (ADR 0046, punto 19) y ese motivo en el historial de aprobación. El proveedor queda disponible, con un dron aprobado (fotos marcador) y su equipo; el cliente, con un terreno en Santa Cruz (Warnes) y una solicitud abierta para que el operador tenga qué ofertar. El autor de todo es el primer administrador activo del panel (`--admin=<usuario>` elige otro); sin administrador, el comando no crea nada.
+- Las cuentas son visibles como cualquier otra: entran a los avisos y a las métricas.
+- El usuario es `demo.cliente.<teléfono>` y `demo.operador.<teléfono>`; el login acepta también el teléfono. Las contraseñas se generan al azar y se muestran **una sola vez** en la tabla final: no quedan en logs, bitácora ni archivos.
+- Si falta un dato, lo pregunta; con `--no-interaction` falla y nombra lo que falta. Todo corre en una transacción: si algo falla, no queda nada.
+- Correrlo otra vez no duplica nada (las cuentas se reconocen por teléfono y tipo, y no se crea otra solicitud si ya hay una abierta). `--restablecer-clave` genera contraseñas nuevas para las cuentas existentes y cierra sus sesiones; nunca toca una cuenta cuyo usuario no empiece con `demo.`.
+
+**Al terminar la revisión de las tiendas**, rota las contraseñas con `--restablecer-clave` o da de baja las dos cuentas desde el panel. Una cuenta demo con contraseña conocida y aprobada es una puerta abierta al mercado real.

@@ -1,0 +1,42 @@
+{
+    "operationId": "verMiCliente",
+    "descripcion": "Perfil del cliente de la cuenta.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/clientes/mi",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "cliente": {
+                "id": 1,
+                "tipo": "empresa",
+                "razon_social": "Agropecuaria San Rafael SRL",
+                "documento_fiscal": "1029384027",
+                "telefono": "+59176543210",
+                "estado": "aprobado",
+                "calificacion_promedio": "5.00",
+                "calificaciones_conteo": 1,
+                "publicacion_limitada": false,
+                "aviso_calificacion": false,
+                "contactos": [
+                    {
+                        "id": 1,
+                        "nombre": "Rosario Antelo Vaca",
+                        "telefono": "+591 76543210",
+                        "cargo": "Gerente",
+                        "es_principal": true
+                    },
+                    {
+                        "id": 2,
+                        "nombre": "Mario Suárez Rojas",
+                        "telefono": "+591 71234567",
+                        "cargo": "Encargado de campo",
+                        "es_principal": false
+                    }
+                ]
+            }
+        }
+    }
+}

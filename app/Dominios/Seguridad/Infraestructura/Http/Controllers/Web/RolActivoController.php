@@ -75,7 +75,7 @@ final class RolActivoController
             return redirect()->to($autorizacion->primerDestinoVisible($request));
         }
 
-        $preferencia = SecUserPreferencia::query()->where('user_id', $usuario->id)->first();
+        $preferencia = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->first();
         $idsVivos = $roles->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         $idPreferido = $preferencia?->rol_preferido_id;
@@ -130,7 +130,7 @@ final class RolActivoController
      * `PermisoDenegado` en `AsignarRolesUsuario`.
      *
      * No cruza ningún límite de autenticación: sigue siendo el mismo
-     * `sec_user.id` ya autenticado por la ruta (`auth:interno`), por eso no
+     * `sec_usuarios.id` ya autenticado por la ruta (`auth:interno`), por eso no
      * regenera sesión ni token CSRF.
      */
     public function update(

@@ -1,0 +1,33 @@
+{
+    "operationId": "listarOperadores",
+    "descripcion": "Operadores del proveedor.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/proveedores/operadores",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "data": [
+                {
+                    "id": 3,
+                    "proveedor_id": 2,
+                    "usuario_id": 4,
+                    "nombre": "Carlos Mamani Quispe",
+                    "licencia_numero": "RPA-2291",
+                    "licencia_vence": "2028-06-01",
+                    "categoria_habilitacion": "RPAS agrícola",
+                    "estado": "aprobado",
+                    "motivo_estado": null,
+                    "disponibilidad": {
+                        "valor": "disponible",
+                        "cambiada_en": null,
+                        "cambiada_por_usuario_id": null,
+                        "cambiada_por_propia": null
+                    }
+                }
+            ]
+        }
+    }
+}

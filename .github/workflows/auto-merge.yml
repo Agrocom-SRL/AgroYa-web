@@ -19,16 +19,22 @@ concurrency:
   group: auto-merge-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Solo lectura por defecto; el job pide lo que necesita para fusionar y etiquetar.
 permissions:
-  pull-requests: write
-  contents: write
-  checks: read
-  actions: read
+  contents: read
 
 jobs:
   merge-when-green:
     name: merge-when-green
     runs-on: ubuntu-latest
+    permissions:
+      # gh pr merge
+      contents: write
+      pull-requests: write
+      # etiqueta y comentario «requiere fusión manual»
+      issues: write
+      checks: read
+      actions: read
     # Un PR en draft se abre justamente para que NO se integre solo: es el
     # modo en que una tarea automatizada entrega trabajo para revisión. Sin
     # esta guarda el job igual llegaba a `gh pr merge` y moría con
@@ -36,10 +42,72 @@ jobs:
     # significaba nada. Al marcarlo "Ready for review" salta el evento
     # ready_for_review y el auto-merge corre normalmente.
     if: github.event.pull_request.draft == false
+    # Sin checkout: el job no necesita el código del PR, y no traerlo evita
+    # ejecutar nada de la rama con un token que puede escribir.
     steps:
-      - uses: actions/checkout@v5
+      # Rutas críticas (ADR 0056, brecha 6): si el PR toca alguna, no se fusiona
+      # solo. La lista se lee de la rama BASE, no de la del PR: un PR no puede
+      # quitarse a sí mismo de la lista. Que el propio workflow venga del PR es la
+      # razón de que CODEOWNERS + «Require review from Code Owners» lo haga cumplir
+      # además en el servidor (docs/seguridad/rulesets.md).
+      - name: Revisar rutas críticas
+        id: rutas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/contents/.github/rutas-criticas.txt?ref=$BASE_SHA" \
+            -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/rutas.txt" \
+            || { echo "::warning::la base no tiene .github/rutas-criticas.txt: se trata todo el PR como crítico"; echo '*' > "$RUNNER_TEMP/rutas.txt"; }
+          # Archivos del PR, con el nombre anterior de los renombrados.
+          gh api "repos/$REPO/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > "$RUNNER_TEMP/archivos.txt"
+
+          TOCADAS=""
+          while IFS= read -r archivo; do
+            while IFS= read -r ruta; do
+              case "$ruta" in ''|'#'*) continue ;; esac
+              coincide=false
+              case "$ruta" in
+                */) [[ "$archivo" == "$ruta"* ]] && coincide=true ;;
+                *) # shellcheck disable=SC2053 # la ruta es un comodín a propósito
+                   [[ "$archivo" == $ruta ]] && coincide=true ;;
+              esac
+              if [ "$coincide" = true ]; then
+                TOCADAS="$TOCADAS"$'\n'"- \`$archivo\` (regla \`$ruta\`)"
+                break
+              fi
+            done < "$RUNNER_TEMP/rutas.txt"
+          done < "$RUNNER_TEMP/archivos.txt"
+
+          ETIQUETA=requiere-fusion-manual
+          if [ -z "$TOCADAS" ]; then
+            echo "critica=false" >> "$GITHUB_OUTPUT"
+            gh pr edit "$PR" --repo "$REPO" --remove-label "$ETIQUETA" >/dev/null 2>&1 || true
+            exit 0
+          fi
+
+          echo "critica=true" >> "$GITHUB_OUTPUT"
+          echo "El PR toca rutas críticas:$TOCADAS"
+          gh label create "$ETIQUETA" --repo "$REPO" --color D93F0B \
+            --description "Toca rutas críticas: el dueño revisa y fusiona (ADR 0056)" 2>/dev/null || true
+          gh pr edit "$PR" --repo "$REPO" --add-label "$ETIQUETA"
+          MARCA='<!-- rutas-criticas -->'
+          if ! gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[].body' | grep -qF "$MARCA"; then
+            # shellcheck disable=SC2016 # las comillas invertidas son Markdown
+            printf '%s\n**Requiere fusión manual.** Este PR toca rutas críticas (`.github/rutas-criticas.txt`), así que no se integra solo: el dueño lee el diff y lo fusiona cuando `laravel-tests` esté en verde.\n%s\n' \
+              "$MARCA" "$TOCADAS" | gh pr comment "$PR" --repo "$REPO" --body-file -
+          fi
+          {
+            echo "### Requiere fusión manual"
+            echo "$TOCADAS"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Esperar checks requeridos y mergear si todos pasan
+        if: steps.rutas.outputs.critica == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}

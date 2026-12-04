@@ -14,13 +14,13 @@ interface IdentidadOperarioToken
 {
     /**
      * `persona_id` de la cuenta autenticada, o `null` si esa cuenta no tiene
-     * persona asociada (hoy posible: `sec_user.persona_id` es nullable).
+     * persona asociada (hoy posible: `sec_usuarios.persona_id` es nullable).
      */
     public function personaId(Request $request): ?int;
 
     /**
      * ¿La cuenta autenticada tiene el permiso `$codigo` en ALGUNO de sus
-     * roles vivos (unión, no "rol activo")? Primer chequeo de `sec_permission`
+     * roles vivos (unión, no "rol activo")? Primer chequeo de `sec_permisos`
      * dentro de `routes/api.php` (HU-17, tarea 24): un token de dispositivo
      * (Sanctum, ADR 0008) no tiene noción de "rol activo de sesión" — ese
      * concepto es de la cookie de sesión del panel (ADR 0004, extensión

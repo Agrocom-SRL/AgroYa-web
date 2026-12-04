@@ -1,0 +1,36 @@
+{
+    "operationId": "listarCatalogoDeCultivos",
+    "descripcion": "Cultivos activos que el administrador mantiene, por nombre; la app los ofrece como sugerencias (el cultivo del terreno sigue siendo texto libre). Sin token, de solo lectura.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/catalogos/cultivos",
+        "autenticada": false
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "cultivos": [
+                {
+                    "id": 7,
+                    "nombre": "Algodón"
+                },
+                {
+                    "id": 6,
+                    "nombre": "Arroz"
+                },
+                {
+                    "id": 5,
+                    "nombre": "Caña de azúcar"
+                },
+                {
+                    "id": 2,
+                    "nombre": "Maíz"
+                },
+                {
+                    "id": 1,
+                    "nombre": "Soya"
+                }
+            ]
+        }
+    }
+}

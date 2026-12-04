@@ -1,0 +1,49 @@
+name: CodeQL
+
+# Análisis estático de los workflows (`actions`) y del JavaScript del panel
+# (`javascript-typescript`, resources/js) (ADR 0056). Es informativo: no está en el
+# agregador `laravel-tests`, así que un hallazgo se ve en la pestaña Security y en el
+# PR, pero no detiene la integración. Pasa a bloqueante en severidad alta cuando las
+# reglas estén ajustadas al código. El repositorio es público: CodeQL no requiere
+# GitHub Advanced Security. PHP no está entre los lenguajes de CodeQL; lo cubre Larastan.
+on:
+  pull_request:
+    branches: [develop, master]
+  schedule:
+    # Lunes 06:41 UTC, después del escaneo semanal de seguridad.
+    - cron: '41 6 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analizar:
+    name: codeql (${{ matrix.lenguaje }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Sube los hallazgos a la pestaña Security (code scanning).
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        lenguaje: [actions, javascript-typescript]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.lenguaje }}
+          # Sin compilación: CodeQL extrae JavaScript y los workflows directamente.
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.lenguaje }}

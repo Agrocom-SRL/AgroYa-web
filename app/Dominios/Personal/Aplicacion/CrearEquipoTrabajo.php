@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Personal\Aplicacion;
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\IndiceUnico;
 use App\Dominios\Personal\Aplicacion\MaquinaEstados\MaquinaEstadosEquipoTrabajo;
 use App\Dominios\Personal\Dominio\Excepciones\EquipoTrabajoDuplicado;
 use App\Dominios\Personal\Infraestructura\Eloquent\EquipoTrabajo;
@@ -12,7 +13,7 @@ use Illuminate\Database\QueryException;
  * nombre opcional, base y vigencia propia. Sin integrantes ni recursos
  * todavía — se asignan aparte, cada uno con su propia vigencia (ver
  * `AsignarIntegranteEquipo`/`AsignarRecursoEquipo`; para el alta de una sola
- * vez con piloto/ayudante/dron ya incluidos, ver `ArmarCuadrilla`).
+ * vez con operador/ayudante/dron ya incluidos, ver `ArmarCuadrilla`).
  *
  * Ya NO recibe `estado` (corrección 19/9/2026, invariante 7 de CLAUDE.md):
  * el estado inicial (`activo`) lo fija
@@ -26,7 +27,7 @@ final class CrearEquipoTrabajo
     /**
      * @throws EquipoTrabajoDuplicado si el código ya pertenece a otro equipo
      *                                activo (índice parcial
-     *                                `per_equipos_trabajo_codigo_unico`).
+     *                                `per_equipos_trabajo_codigo_activo_unique`).
      */
     public function ejecutar(
         string $codigo,
@@ -49,8 +50,8 @@ final class CrearEquipoTrabajo
     }
 
     /**
-     * Mismo criterio que `CrearGenerador::relanzarComoDuplicado`: el mensaje
-     * difiere por driver (Postgres nombra el índice; SQLite, tabla.columna).
+     * Mismo criterio que `CrearBateria::relanzarComoDuplicado`: el mensaje
+     * difiere por driver (MariaDB nombra el índice; SQLite, tabla.columna).
      *
      * @throws EquipoTrabajoDuplicado si la violación corresponde al código.
      * @throws QueryException si la violación no es la contemplada.
@@ -59,7 +60,7 @@ final class CrearEquipoTrabajo
     {
         $mensaje = $excepcion->getMessage();
 
-        if (str_contains($mensaje, 'per_equipos_trabajo_codigo_unico') || str_contains($mensaje, 'per_equipos_trabajo.codigo')) {
+        if (IndiceUnico::violado($mensaje, IndiceUnico::PER_EQUIPOS_TRABAJO_CODIGO)) {
             throw EquipoTrabajoDuplicado::porCodigo($codigo);
         }
 

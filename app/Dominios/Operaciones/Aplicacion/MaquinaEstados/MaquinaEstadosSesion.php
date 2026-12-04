@@ -23,18 +23,18 @@ use Illuminate\Support\Facades\DB;
  * {@see TransicionesSesion::permitida()} antes de escribir y lanza
  * {@see TransicionSesionNoPermitida} si la transición no está permitida.
  * `$motivoCierre` es la columna simple del catálogo de la espec §4.3
- * (completado / relevo_piloto / cambio_dron / falla_equipo / clima /
+ * (completado / relevo_operador / cambio_dron / falla_equipo / clima /
  * fin_jornada / otro) — sin la lógica de relevo de HU-07, que esta tarea no
  * implementa. `$hectareasDeclaradas` es la condición central de la
  * transición (espec §5: "Sesión → cerrada | Hectáreas de la sesión + ...") —
  * pisa el valor de la apertura (que en el caso normal llega en `'0'`, porque
- * el piloto no sabe cuánto va a cubrir antes de volar) con lo realmente
+ * el operador no sabe cuánto va a cubrir antes de volar) con lo realmente
  * cubierto.
  *
  * `validar()` (HU-14, tarea 14) es la contraparte de `cerrar()`: mismo
  * patrón de guarda vía {@see TransicionesSesion}, pero además idempotente
  * (ver su docblock) y dispara `SesionValidada` — el evento de dominio que
- * HU-16 escuchará para generar el devengo.
+ * anuncia que la sesión quedó validada.
  */
 final class MaquinaEstadosSesion
 {
@@ -73,7 +73,7 @@ final class MaquinaEstadosSesion
 
     /**
      * `validar()` (HU-14, tarea 14): aprueba una sesión `cerrado` desde el
-     * panel. La policy "validador ≠ piloto de esa sesión" (invariante 4) NO
+     * panel. La policy "validador ≠ operador de esa sesión" (invariante 4) NO
      * vive acá — esta clase es solo la que escribe `estado` (invariante 7);
      * la autorización vive en `Aplicacion/ValidarSesion.php`, mismo criterio
      * que `EscrituraSincronizacionEloquent::operarioPuedeCerrarTrabajo()`
@@ -87,19 +87,11 @@ final class MaquinaEstadosSesion
      * ese caso) sigue el camino normal de {@see TransicionesSesion} y lanza
      * {@see TransicionSesionNoPermitida} si no está permitido.
      *
-     * La mutación y el disparo del evento van dentro de una transacción
-     * (HU-16, tarea 16): el oyente real de `SesionValidada`
-     * (`Finanzas\Aplicacion\GenerarDevengosSesion`) corre síncrono, dentro de
-     * ese `event()`, y puede lanzar
-     * `Finanzas\Dominio\Excepciones\TrabajoSinCondicionDePago` si ni el
-     * trabajo ni el catálogo dan una condición de pago. Sin la transacción, esa
-     * excepción dejaría la sesión ya guardada como `validado` pero sin su
-     * devengo — exactamente el estado a medias que la invariante 6 de
-     * CLAUDE.md prohíbe. Con ella, la validación entera se revierte: la
-     * sesión sigue `cerrado`, y quien la validó puede reintentar una vez
-     * definida la tarifa predeterminada. Esta clase no importa nada de `Finanzas` (no
-     * hace falta: no atrapa la excepción, solo se asegura de que su efecto
-     * sea atómico).
+     * La mutación y el disparo del evento van dentro de una transacción: los
+     * oyentes de `SesionValidada` corren síncronos, dentro de ese `event()`, y
+     * si alguno lanza una excepción la validación entera se revierte — la
+     * sesión sigue `cerrado` y quien la validó puede reintentar, sin dejar un
+     * estado a medias.
      *
      * @throws TransicionSesionNoPermitida si `$sesion` no está `cerrado` ni `validado`.
      */
@@ -134,9 +126,7 @@ final class MaquinaEstadosSesion
      * normaliza — y `ope_sesiones.inicio`/`fin` son `dateTime` sin tz. Sin
      * este `->utc()`, `format()` escribiría la hora LOCAL literal
      * ("16:30:00") y una relectura posterior la interpretaría como UTC,
-     * corriendo el instante real por el valor del offset. Mismo mecanismo
-     * (y mismo fix) que `MaquinaEstadosActa::firmar()` ya aplica a
-     * `fecha_firma` (runs/24.md).
+     * corriendo el instante real por el valor del offset.
      */
     private static function normalizarUtc(string|\DateTimeInterface|null $valor): ?CarbonImmutable
     {

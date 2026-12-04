@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Dominios\Solicitudes\Aplicacion;
+
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\MontoDelServicio;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
+use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
+use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
+use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
+use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
+use Brick\Math\BigDecimal;
+use Illuminate\Support\Carbon;
+
+/**
+ * Abre una solicitud al mercado (`POST /solicitudes/{id}/publicar`,
+ * `negociacion-contrato.md` §1): `borrador` pasa a `abierta`. La solicitud no vence
+ * sola: sigue en el mercado hasta que se adjudica o el cliente la cancela. Guardas:
+ * precio por hectárea propuesto y dentro del tope de sanidad, hectáreas que no superan
+ * las del terreno, terreno con departamento y provincia coherentes entre sí (se
+ * congelan en la solicitud, ADR 0045 punto 3), fecha deseada (opcional) no pasada ni
+ * más allá de la anticipación máxima, y cuenta con teléfono. El aviso a los
+ * operadores lo da la negociación al escuchar {@see SolicitudAbierta}.
+ */
+final class PublicarSolicitud
+{
+    public function __construct(
+        private readonly ClienteDeLaCuenta $clientes,
+        private readonly ObtenerSolicitudDelCliente $solicitudes,
+        private readonly MaquinaEstadosSolicitud $estados,
+        private readonly LecturaUbicaciones $ubicaciones,
+    ) {}
+
+    /**
+     * @throws SolicitudInvalida
+     * @throws CuentaNoAprobada si el cliente todavía no está aprobado.
+     * @throws TransicionSolicitudNoPermitida
+     */
+    public function ejecutar(int $usuarioId, int $solicitudId): SolicitudServicio
+    {
+        // Solo un cliente aprobado publica (ADR 0046, punto 12): `403 cuenta_no_aprobada` con su estado.
+        $cliente = $this->clientes->aprobado($usuarioId);
+
+        if ($cliente->publicacion_limitada_en !== null) {
+            throw SolicitudInvalida::publicacionLimitada();
+        }
+
+        if (trim((string) $cliente->telefono) === '') {
+            throw SolicitudInvalida::sinTelefono();
+        }
+
+        $solicitud = $this->solicitudes->ejecutar($usuarioId, $solicitudId);
+
+        $this->validarPrecio($solicitud->precio_ha_propuesto);
+
+        if (BigDecimal::of($solicitud->hectareas_solicitadas)->isGreaterThan(BigDecimal::of($solicitud->terreno->hectareas))) {
+            throw SolicitudInvalida::hectareasExcedenTerreno($solicitud->hectareas_solicitadas, $solicitud->terreno->hectareas);
+        }
+
+        self::validarVentanaDe($solicitud->ventana_hasta?->toDateString());
+
+        $this->validarUbicacion($solicitud->terreno);
+
+        // Una urgente que esperó en borrador se vuelve a medir contra hoy, como la fecha deseada.
+        UrgenciaDeSolicitud::validar(
+            $solicitud->urgente,
+            $solicitud->fecha_limite?->toDateString(),
+            $solicitud->motivo_urgencia?->value,
+            $solicitud->ventana_desde?->toDateString(),
+            $solicitud->ventana_hasta?->toDateString(),
+        );
+
+        // Limpieza y distancia se congelan como la ubicación: lo que la solicitud no trae, sale del terreno de hoy.
+        $condicionesDelTerreno = array_filter([
+            'limpieza' => $solicitud->limpieza ?? $solicitud->terreno->limpieza,
+            'distancia_hacienda_km' => $solicitud->distancia_hacienda_km ?? $solicitud->terreno->distancia_hacienda_km,
+        ], fn (mixed $valor): bool => $valor !== null);
+
+        $abierta = $this->estados->transicionar($solicitud, EstadoSolicitud::Abierta, ActorSolicitud::Cliente, $usuarioId, null, [
+            ...$condicionesDelTerreno,
+            'publicada_en' => Carbon::now(),
+            // La ubicación se congela al publicar: corregir el terreno después no cambia la solicitud.
+            'departamento_codigo' => $solicitud->terreno->departamento_codigo,
+            'provincia_codigo' => $solicitud->terreno->provincia_codigo,
+            'municipio' => $solicitud->terreno->municipio,
+            'comunidad' => $solicitud->terreno->comunidad,
+            'monto_estimado' => MontoDelServicio::monto($solicitud->hectareas_solicitadas, (string) $solicitud->precio_ha_propuesto),
+        ]);
+
+        event(new SolicitudAbierta(
+            $abierta->id,
+            $abierta->cliente_id,
+            $cliente->usuario_id,
+            $abierta->hectareas_solicitadas,
+            (string) $abierta->precio_ha_propuesto,
+            $abierta->tipo_aplicacion->value,
+        ));
+
+        return $abierta->load(['terreno', 'historial']);
+    }
+
+    /**
+     * La fecha deseada es opcional y no vence nada: solo se pide que no haya pasado y que no caiga más allá de la
+     * anticipación máxima (`negociacion.anticipacion_maxima_dias`, validación de sanidad).
+     *
+     * @throws SolicitudInvalida
+     */
+    public static function validarVentanaDe(?string $hasta): void
+    {
+        if ($hasta === null) {
+            return;
+        }
+
+        $fecha = Carbon::parse($hasta)->startOfDay();
+
+        if ($fecha->lt(Carbon::today())) {
+            throw SolicitudInvalida::ventanaVencida();
+        }
+
+        $maximo = (int) config('negociacion.anticipacion_maxima_dias', 365);
+
+        if ($fecha->gt(Carbon::today()->addDays($maximo))) {
+            throw SolicitudInvalida::ventanaFueraDeRango($maximo);
+        }
+    }
+
+    /**
+     * Departamento y provincia obligatorios y coherentes entre sí (ADR 0045, punto 3).
+     *
+     * @throws SolicitudInvalida
+     */
+    private function validarUbicacion(Terreno $terreno): void
+    {
+        if ($terreno->departamento_codigo === null || $terreno->departamento_codigo === '') {
+            throw SolicitudInvalida::terrenoSinDepartamento();
+        }
+
+        if ($terreno->provincia_codigo === null || $terreno->provincia_codigo === '') {
+            throw SolicitudInvalida::terrenoSinProvincia();
+        }
+
+        if (! $this->ubicaciones->provinciaEsDelDepartamento($terreno->departamento_codigo, $terreno->provincia_codigo)) {
+            throw SolicitudInvalida::provinciaNoEsDelDepartamento();
+        }
+    }
+
+    /** @throws SolicitudInvalida */
+    public static function validarPrecioDe(?string $precio): void
+    {
+        if ($precio === null || BigDecimal::of($precio)->isLessThanOrEqualTo(0)) {
+            throw SolicitudInvalida::precioRequerido();
+        }
+
+        if (BigDecimal::of($precio)->isGreaterThan(BigDecimal::of((string) config('negociacion.precio_ha_maximo', '10000')))) {
+            throw SolicitudInvalida::precioExcedeMaximo((string) config('negociacion.precio_ha_maximo', '10000'));
+        }
+    }
+
+    private function validarPrecio(?string $precio): void
+    {
+        self::validarPrecioDe($precio);
+    }
+}

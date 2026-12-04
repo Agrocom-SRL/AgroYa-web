@@ -37,7 +37,7 @@ final class PreferenciasController
         $usuario = $request->user('interno');
 
         $idiomaActual = SecUserPreferencia::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->value('idioma') ?? 'es';
 
         $preferencia = $actualizar->ejecutar(
@@ -68,7 +68,7 @@ final class PreferenciasController
         /** @var SecUser $usuario */
         $usuario = $request->user('interno');
 
-        $preferenciaActual = SecUserPreferencia::query()->where('user_id', $usuario->id)->first();
+        $preferenciaActual = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->first();
 
         $preferencia = $actualizar->ejecutar(
             $usuario,

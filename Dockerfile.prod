@@ -2,21 +2,26 @@
 # (docs/decisiones/0017-despliegue-proxmox-lxc-self-hosted-runner.md)
 #
 # PHP-FPM atiende en puerto 9000 (socket interno); Nginx proxy inverso expone puerto 80.
-# Ambos procesos se controlan por supervisord dentro del mismo contenedor,
-# reutilizando el patrón de ADR 0010 (servicios `app` y `db` en compose).
+# Ambos procesos se controlan por supervisord dentro del mismo contenedor.
+# La base no va en esta imagen ni en el compose: es la MariaDB del contenedor
+# Proxmox dedicado (ADR 0055).
 #
 # Multi-stage: primero compilar assets con Node (ephemeral), luego imagen final con PHP-FPM + Nginx.
+#
+# La construye solo .github/workflows/release.yml, una vez por tag, y el servidor la
+# descarga por digest (ADR 0056). Cada imagen base va con su etiqueta y su digest:
+# la etiqueta dice qué versión es, el digest fija el contenido. Dependabot (docker)
+# propone el digest nuevo cuando la etiqueta cambia de contenido.
 
-FROM node:22-alpine AS assets-builder
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS assets-builder
 WORKDIR /var/www/html
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM php:8.3-fpm
+FROM php:8.3-fpm@sha256:f4156d29d5d5926242b563ae311a493b2718154d3030335564a3078638a9793c
 RUN apt-get update && apt-get install -y \
-        libpq-dev \
         libzip-dev \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
@@ -28,10 +33,10 @@ RUN apt-get update && apt-get install -y \
         nginx \
         supervisor \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install pdo pdo_pgsql zip gd exif \
+    && docker-php-ext-install pdo pdo_mysql zip gd exif \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 /usr/bin/composer /usr/bin/composer
 
 # Margen sobre el límite de negocio de subida de archivos (ver docker/uploads.ini).
 COPY docker/uploads.ini /usr/local/etc/php/conf.d/uploads.ini

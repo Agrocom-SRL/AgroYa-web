@@ -1,12 +1,11 @@
 {{--
-    Page: restablecer (GET/POST /restablecer y /portal/restablecer)
+    Page: restablecer (GET/POST /restablecer)
     Tarea 66: pantalla de "elegir contraseña nueva" llegada desde el enlace
-    del correo de recuperar acceso — compartida por panel y portal
-    (RestablecerContrasenaController / RestablecerContrasenaPortalController
-    pasan `$accion`/`$volverA` distintos, mismo formulario).
+    del correo de recuperar acceso, solo para el personal del panel
+    (RestablecerContrasenaController pasa `$accion`/`$volverA`).
 
     Sobre `auth-layout` (mismo layout que login) — quien llega acá nunca
-    tiene sesión: es un formulario público, sin cáscara de panel/portal.
+    tiene sesión: es un formulario público, sin cáscara de panel.
 
     Datos esperados: $accion (URL del POST), $volverA (URL del link "Volver
     al ingreso"), $token, $email (prefill, editable — el usuario puede
@@ -18,7 +17,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'Agrocom') }} — {{ __('seguridad.restablecer.titulo') }}</title>
+    <title>{{ config('app.name', 'AgroYa') }} — {{ __('seguridad.restablecer.titulo') }}</title>
+
+    <x-head-marca />
 
     <x-atoms.tema-inicial />
 
@@ -27,6 +28,7 @@
 <body>
     <x-templates.auth-layout>
         <div class="ag-login-form">
+            <x-atoms.logo variante="horizontal" size="md" class="ag-auth-layout__marca" />
             <div class="ag-login-form__panel">
                 <div class="ag-login-form__header">
                     <h1 class="ag-login-form__title">{{ __('seguridad.restablecer.titulo') }}</h1>

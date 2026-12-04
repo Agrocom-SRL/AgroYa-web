@@ -1,0 +1,104 @@
+{
+    "operationId": "listarTerrenos",
+    "descripcion": "Terrenos del cliente.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/terrenos",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "terrenos": [
+                {
+                    "id": 2,
+                    "uuid_cliente": null,
+                    "nombre": "Las Palmas",
+                    "hectareas": "120.0000",
+                    "cultivo": "Maíz",
+                    "geometria": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [
+                                    -63.2171,
+                                    -17.7883
+                                ],
+                                [
+                                    -63.2071,
+                                    -17.7883
+                                ],
+                                [
+                                    -63.2071,
+                                    -17.7783
+                                ],
+                                [
+                                    -63.2171,
+                                    -17.7783
+                                ],
+                                [
+                                    -63.2171,
+                                    -17.7883
+                                ]
+                            ]
+                        ]
+                    },
+                    "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                    "colindantes_sensibles": null,
+                    "acceso_dificil": false,
+                    "limpieza": "algunos_obstaculos",
+                    "distancia_hacienda_km": "5.50",
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "comunidad": "Comunidad Las Palmas",
+                    "fotos": []
+                },
+                {
+                    "id": 1,
+                    "uuid_cliente": null,
+                    "nombre": "Lote Norte",
+                    "hectareas": "80.0000",
+                    "cultivo": "Soya",
+                    "geometria": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [
+                                    -63.2018,
+                                    -17.5391
+                                ],
+                                [
+                                    -63.1918,
+                                    -17.5391
+                                ],
+                                [
+                                    -63.1918,
+                                    -17.5291
+                                ],
+                                [
+                                    -63.2018,
+                                    -17.5291
+                                ],
+                                [
+                                    -63.2018,
+                                    -17.5391
+                                ]
+                            ]
+                        ]
+                    },
+                    "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                    "colindantes_sensibles": null,
+                    "acceso_dificil": false,
+                    "limpieza": "limpio",
+                    "distancia_hacienda_km": "2.50",
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0702",
+                    "municipio": "Warnes",
+                    "comunidad": "Comunidad Lote Norte",
+                    "fotos": []
+                }
+            ]
+        }
+    }
+}

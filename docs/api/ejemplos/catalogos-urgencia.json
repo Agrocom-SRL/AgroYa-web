@@ -1,0 +1,38 @@
+{
+    "operationId": "verCatalogoDeUrgencia",
+    "descripcion": "Tope de la fecha límite, umbral de sugerencia y motivos de la urgencia; sin token, de solo lectura.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/catalogos/urgencia",
+        "autenticada": false
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "dias_maximos": 14,
+            "dias_sugerencia": 2,
+            "motivos": [
+                {
+                    "codigo": "plaga",
+                    "nombre": "Plaga"
+                },
+                {
+                    "codigo": "siembra",
+                    "nombre": "Siembra"
+                },
+                {
+                    "codigo": "cosecha",
+                    "nombre": "Cosecha"
+                },
+                {
+                    "codigo": "clima",
+                    "nombre": "Clima"
+                },
+                {
+                    "codigo": "otro",
+                    "nombre": "Otro"
+                }
+            ]
+        }
+    }
+}

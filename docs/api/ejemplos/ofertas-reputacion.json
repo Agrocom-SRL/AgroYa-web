@@ -1,0 +1,23 @@
+{
+    "operationId": "verReputacion",
+    "descripcion": "Calificación, tasa de cancelación y alertas propias; sin sanciones automáticas.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/reputacion",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "reputacion": {
+                "calificacion_promedio": "1.00",
+                "calificaciones_conteo": 1,
+                "tasa_cancelacion": "0.0000",
+                "adjudicadas": 2,
+                "canceladas": 0,
+                "alerta_cancelacion": false,
+                "rescisiones": 1
+            }
+        }
+    }
+}

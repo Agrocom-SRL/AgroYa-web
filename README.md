@@ -1,54 +1,45 @@
-# Agrocom — Sistema de Gestión de Operaciones de Fumigación
+# Agrocom — Marketplace de fumigación con drones
 
-**Agrocom SRL** fumiga cultivos con drones DJI Agras en Santa Cruz, Bolivia. Vende **hectáreas bien aplicadas y bien documentadas**: el cliente no compra horas de dron ni litros de caldo — compra que su cultivo reciba la dosis que su agrónomo ordenó, en la ventana que la plaga exige, con prueba de que ocurrió.
+**Agrocom SRL** conecta a quien necesita fumigar un cultivo con quien sabe y puede hacerlo. Un cliente publica el servicio sobre su propiedad con un precio por hectárea; los operadores lo ven en un mapa y aceptan el precio o contraofertan; el cliente elige y, al terminar, califica. El precio nace de la negociación entre las partes. Los drones cumplen el papel del vehículo. Agrocom capta a los clientes, es el nexo entre las partes y el registro del estado y del resultado, y además es proveedor con su propia flota y sus propios operadores.
 
-Este sistema existe para tres cosas:
+Este repositorio es el backend (API REST) y el panel web de administración. Las apps móviles viven en el repo hermano [`agroya`](https://github.com/Agrocom-SRL/agroya).
 
-1. **Que cada persona cobre exactamente lo que trabajó.** Pilotos y auxiliares ganan por hectárea validada; el registro por sesión garantiza que nadie cobre hectáreas de otro ni pierda las suyas al entregar un lote a medias.
-2. **Que el cliente reciba exactamente lo que se le factura.** Cada hectárea se reconstruye de punta a punta: qué se aplicó, dónde, cuándo, en qué condiciones, con qué mezcla y con qué prueba (la captura del control remoto y el acta firmada).
-3. **Que el dueño vea dónde se gana y se pierde la plata.** Gastos por rubro, costo por hectárea, repuestos, pausas explicadas — lo que hoy vive en WhatsApp, Excel y la memoria.
+## Cómo funciona
 
-## Cómo trabaja Agrocom (y qué registra el sistema)
+1. El cliente marca su propiedad y sus lotes en el mapa y publica una **solicitud** con las hectáreas, los datos previos y un **precio por hectárea**.
+2. Los operadores ven las solicitudes abiertas en un **mapa** (sin zonas: cada solicitud lleva su departamento y su provincia), revisan el estado de la propiedad y **aceptan el precio o contraofertan**.
+3. El cliente compara las ofertas (precio, calificación, dron, distancia), negocia ronda por ronda y **elige una**: la solicitud queda adjudicada y se abren el contacto y el chat.
+4. El operador marca el inicio, **sube fotos y marca su avance**, sin conexión si hace falta, y al final cierra con las hectáreas ejecutadas. El cliente ve las fotos, el chat y la última ubicación del operador.
+5. El sistema muestra el **precio final** (hectáreas ejecutadas por precio acordado). Después el cliente califica al proveedor y el proveedor califica al cliente de forma privada; cualquiera puede abrir un reclamo.
 
-El agrónomo del cliente emite la **orden de aplicación** (producto, dosis, litros por hectárea). El jefe de campo planifica el día: qué lotes, qué pareja piloto/auxiliar. En el lote, el piloto mapea la misión y vuela en tandas de 10–12 minutos, mientras el auxiliar sostiene el ritmo: cambia baterías, recarga caldo, alimenta el generador. Al cerrar cada lote, el piloto captura la pantalla del control — la evidencia que hoy ya zanja toda discusión de hectáreas. El jefe **valida** lo volado, el agrónomo **firma el acta**, y de ahí salen el reporte, la factura y la planilla de pagos.
-
-El flujo completo con sus excepciones reales (lluvia, caldo cortado, dron caído, demoras del cliente) está en [`docs/negocio/flujo_base_y_excepciones.md`](docs/negocio/flujo_base_y_excepciones.md).
+La app no cobra: el pago se hace fuera de ella.
 
 ## Quién usa qué
 
 | Quién | Dónde | Para qué |
 |---|---|---|
-| **Piloto** | App en el control remoto del dron | Ver órdenes y lotes, cerrar sesiones con evidencia, registrar pausas e incidencias — siempre con el dron en tierra |
-| **Auxiliar** | App en su celular | Mezclas, recargas, baterías, combustible del generador |
-| **Jefe de campo** | Panel web | Planificar el día, validar lo volado, rendir la caja chica |
-| **Encargado de operaciones** | Panel web | Gastos, repuestos, reportes al cliente |
-| **Dueño** | Panel web | Aprobar anticipos y planilla, ver el estado de resultados |
-| **Cliente** (dueño del campo y su agrónomo) | Portal de solo lectura | Reportes, actas firmadas, historial de sus aplicaciones |
+| **Cliente** | App móvil `cliente` (online) | Propiedad, solicitudes, comparar y elegir ofertas, seguimiento, chat y calificación |
+| **Operador** | App móvil `operador` (offline en el lote) | Mapa de solicitudes, ofertas, avance, fotos y chat |
+| **Proveedor** | Web y app | Flota, equipo, documentos y reputación |
+| **Administrador y soporte** | Panel web | Aprobaciones, moderación, reclamos, parámetros y métricas |
 
-En el lote no hay señal (la conectividad Starlink está en el campamento base), así que las apps de campo funcionan **sin internet** y sincronizan al volver a cobertura — sin duplicar jamás una hectárea.
+Una misma persona puede cumplir varios roles con un solo usuario, y opera bajo un único rol activo por sesión.
 
-Una misma persona puede cumplir varios roles con un solo usuario — en la operación real el dueño también vuela y valida (pero nunca sus propias sesiones).
+## Documentación
 
-## La lógica de negocio, documento por documento
-
-Todo el conocimiento del negocio salió de la gente que hace el trabajo: en agosto de 2026 los cinco roles operativos respondieron cuestionarios sobre su día real, sus excepciones y sus números. De ahí derivan:
-
-- [`docs/negocio/ventana_al_negocio.md`](docs/negocio/ventana_al_negocio.md) — el negocio de punta a punta: la cadena comercial, la economía del piloto, los conflictos típicos.
-- [`docs/negocio/politicas/`](docs/negocio/politicas/) — políticas y reglas por rol: piloto, auxiliar, jefe de campo, encargado, agrónomo, dueño y cliente.
-- [`docs/negocio/flujo_base_y_excepciones.md`](docs/negocio/flujo_base_y_excepciones.md) — de la orden al cobro, con las excepciones ancladas a cada etapa.
-- [`docs/negocio/automatizacion_sistematizacion.md`](docs/negocio/automatizacion_sistematizacion.md) — qué hace el sistema solo, qué estructura, y qué decisiones siguen siendo humanas.
-- [`docs/negocio/alcance_objetivos.md`](docs/negocio/alcance_objetivos.md) — para qué existe el proyecto, con metas medibles.
-- [`docs/glosario.md`](docs/glosario.md) — el vocabulario del negocio y del campo (qué es un chaco, la calda, las cortinas, el sereno).
-- [`docs/gestion/respuestas_campo/`](docs/gestion/respuestas_campo/) — las respuestas crudas de las encuestas y su análisis consolidado.
-
-## Estado del proyecto
-
-**Fase de fundación**: la documentación de negocio y las decisiones de arquitectura están completas; el código de la aplicación aún no arranca. Lo procesado hasta ahora y lo que sigue (capturas del control remoto, reunión de cierre con el equipo, primer sprint de desarrollo) está siempre al día en [`docs/gestion/estado_proyecto.md`](docs/gestion/estado_proyecto.md).
+- [`docs/README.md`](docs/README.md): mapa de la documentación y orden de lectura.
+- [`docs/especificacion/marketplace.md`](docs/especificacion/marketplace.md): la fuente de verdad funcional y técnica.
+- [`docs/decisiones/`](docs/decisiones/): los porqués, como ADRs. Los 0027 a 0042 definen el marketplace.
+- [`docs/politicas/`](docs/politicas/): negociación, precio y pago, cancelación, calificación, verificación de proveedores, seguimiento y privacidad, seguridad, reclamos y los documentos legales públicos.
+- [`docs/glosario.md`](docs/glosario.md): el vocabulario del negocio y del campo.
+- [`docs/api/openapi.yaml`](docs/api/openapi.yaml): el contrato de API que consumen las apps, generado desde el código.
+- [`docs/gestion/estado-api.md`](docs/gestion/estado-api.md): qué quedó hecho en la API y qué falta.
 
 ## Para desarrolladores
 
-- **Stack**: PHP 8.3 + Laravel 12 + PostgreSQL 16 (API REST y panel AdminLTE/Livewire); las apps de campo son Flutter, en el repo hermano [`agrocom-field`](https://github.com/agrocom-developer/agrocom-field). Monolito modular con un módulo por dominio de negocio.
-- **Fuente de verdad técnica**: [`docs/especificacion/`](docs/especificacion/) (especificación funcional, requerimientos, insumos del modelo de datos) y [`docs/decisiones/`](docs/decisiones/) (los porqués, como ADRs).
-- **Reglas para agentes de IA**: [`CLAUDE.md`](CLAUDE.md) — las invariantes no negociables. Los subagentes especializados viven en [`.claude/agents/`](.claude/agents/).
-- **Flujo de trabajo**: [`CONTRIBUTING.md`](CONTRIBUTING.md) — GitFlow simplificado, todo por PR; el CI protege `docs/legacy/` y auto-fusiona con checks en verde (ver `.github/workflows/`).
-- **Entorno local**: `docker compose up -d` levanta PHP, PostgreSQL y Mailpit (ver [`docs/gestion/entornos.md`](docs/gestion/entornos.md)).
+- **Stack**: PHP 8.3 + Laravel 13 + MariaDB 10.11 (API REST y panel AdminLTE/Blade). Monolito modular con un módulo por dominio.
+- **Reglas para agentes de IA**: [`CLAUDE.md`](CLAUDE.md), las invariantes no negociables. Los subagentes especializados viven en [`.claude/agents/`](.claude/agents/).
+- **Flujo de trabajo**: [`CONTRIBUTING.md`](CONTRIBUTING.md). GitFlow simplificado, todo por PR; el CI auto-fusiona con checks en verde (ver `.github/workflows/`).
+- **Entorno local**: `docker compose up -d` levanta PHP, MariaDB (`docker/mariadb`, la versión de producción) y Mailpit (ver [`docs/gestion/entornos.md`](docs/gestion/entornos.md)).
+- **Demo para las apps**: `bin/demo up` levanta la API con datos de ejemplo en `0.0.0.0:8000` (ver [`docs/gestion/demo-local.md`](docs/gestion/demo-local.md)).
+- **Contrato de API**: `composer openapi` regenera `docs/api/openapi.yaml`; nunca se edita a mano.

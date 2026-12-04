@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
  * app de campo pueda mostrar "dónde tenés sesión abierta".
  *
  * Consulta **desde `$usuario->tokens()`**, nunca desde
- * `SecTokenDispositivo::query()` con un `where('user_id', ...)` agregado
+ * `SecTokenDispositivo::query()` con un `where('usuario_id', ...)` agregado
  * después: es la misma regla que la invariante 5 de CLAUDE.md fija para el
  * portal del cliente. La diferencia no es estética — si mañana alguien agrega
  * un filtro más y se olvida del `where`, la versión "desde la relación" sigue

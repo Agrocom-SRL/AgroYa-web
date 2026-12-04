@@ -24,17 +24,17 @@ use Illuminate\Support\Collection;
  *
  * ### Regla de visibilidad de un ítem con hijos (decisión de diseño)
  *
- * Un ítem SIN hijos en el catálogo (hoja) es visible si `permission_id` es
+ * Un ítem SIN hijos en el catálogo (hoja) es visible si `permiso_id` es
  * `null` o el rol activo tiene ese permiso — tal cual define la migración
- * de `sec_menu`.
+ * de `sec_menus`.
  *
  * Un ítem CON hijos en el catálogo (grupo/`collapsible-menu-group`) sigue
- * una regla distinta a propósito: un `permission_id` NULO en un grupo NO lo
+ * una regla distinta a propósito: un `permiso_id` NULO en un grupo NO lo
  * hace visible por sí solo (a diferencia de una hoja). Si lo hiciera,
  * cualquier grupo cuyos hijos estén todos ocultos por falta de permiso
  * igual se mostraría vacío en el sidebar — justo el caso que se quiere
  * evitar. Un grupo es visible si:
- * - tiene su PROPIO `permission_id` (no nulo) y el rol activo lo cumple (el
+ * - tiene su PROPIO `permiso_id` (no nulo) y el rol activo lo cumple (el
  *   grupo también actúa como link directo, además de contenedor), o
  * - al menos uno de sus hijos quedó visible tras el filtrado recursivo.
  *
@@ -48,17 +48,16 @@ use Illuminate\Support\Collection;
  *
  * El permiso responde «¿este rol puede ver esta clase de cosa?». Las
  * pantallas de «lo mío» hacen además una segunda pregunta, sobre el usuario
- * y no sobre su rol: «¿de quién?». `GET /panel/devengos` (HU-28) redirige a
- * los devengos de la persona del usuario autenticado y hace `abort(404)` si
- * ese usuario no tiene `persona_id` — cosa perfectamente posible, porque
- * vincular una cuenta a una persona es opcional en el ABM de usuarios
- * (HU-45). Sin este chequeo, un usuario interno sin persona con el permiso
- * `finanzas.devengo.ver` (lo tienen `piloto`, `auxiliar` y `dueno`) ve
- * «Devengos» en el sidebar y recibe un 404 al hacer clic.
+ * y no sobre su rol: «¿de quién?». Una pantalla que resuelve por la persona
+ * del usuario autenticado hace `abort(404)` si ese usuario no tiene
+ * `persona_id` — cosa perfectamente posible, porque vincular una cuenta a una
+ * persona es opcional en el ABM de usuarios (HU-45). Sin este chequeo, un
+ * usuario interno sin persona con el permiso de esa pantalla la ve en el
+ * sidebar y recibe un 404 al hacer clic.
  *
  * Un ítem con `requiere_persona` sigue siendo un ítem gobernado por su
  * permiso: la bandera solo agrega una condición, nunca reemplaza ni relaja
- * la del permiso. Y ocultar el ítem NO es autorizar: `DevengosController`
+ * la del permiso. Y ocultar el ítem NO es autorizar: el controlador
  * mantiene su propio `abort_if`, porque un ítem oculto no protege una URL
  * tipeada a mano (invariante 2 del modelo de seguridad).
  */
@@ -108,8 +107,8 @@ final class ObtenerMenuPorRolActivo
             // Hoja: la regla simple de la migración (permiso nulo o cumplido).
             ? $cumplePermisoPropio
             // Grupo: permiso propio EXPLÍCITO y cumplido, o algún hijo visible.
-            // Un permission_id nulo NO habilita por sí solo (evita grupos vacíos).
-            : (($item->permission_id !== null && $cumplePermisoPropio) || $hijosVisibles !== []);
+            // Un permiso_id nulo NO habilita por sí solo (evita grupos vacíos).
+            : (($item->permiso_id !== null && $cumplePermisoPropio) || $hijosVisibles !== []);
 
         if (! $esVisible) {
             return null;
@@ -140,18 +139,18 @@ final class ObtenerMenuPorRolActivo
             return true;
         }
 
-        return $usuario->persona_id !== null;
+        return $usuario->persona_legada_id !== null;
     }
 
     private function cumplePermiso(SecMenu $item, SecUser $usuario, int $idRolActivo): bool
     {
-        if ($item->permission_id === null) {
+        if ($item->permiso_id === null) {
             return true;
         }
 
         $codigo = $item->permiso?->code;
 
-        // FK con RESTRICT + soft delete en `sec_permission`: la fila del
+        // FK con RESTRICT + soft delete en `sec_permisos`: la fila del
         // permiso no puede borrarse físicamente mientras este ítem exista,
         // pero SÍ puede quedar soft-deleteada (se retira el permiso del
         // catálogo sin tocar el menú). Sin código no hay permiso que

@@ -46,7 +46,7 @@ final class IniciarSesionPanel
         }
 
         $idRolPreferido = SecUserPreferencia::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->value('rol_preferido_id');
 
         if ($idRolPreferido !== null && in_array((int) $idRolPreferido, $idsRolesVivos, true)) {

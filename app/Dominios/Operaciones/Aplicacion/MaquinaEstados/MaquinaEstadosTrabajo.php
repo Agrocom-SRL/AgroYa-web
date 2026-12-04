@@ -43,27 +43,6 @@ final class MaquinaEstadosTrabajo
     }
 
     /**
-     * Apertura desde el panel (HU-70, tarea 85): el jefe de campo confirma el
-     * reparto de equipos ANTES de que el piloto toque el dispositivo — a
-     * diferencia de {@see self::abrir()}, acá no hay `uuid_cliente` de
-     * dispositivo que preceda a la fila (invariante 1 de CLAUDE.md: ese
-     * `uuid_cliente` solo es obligatorio para lo que "nace en la app de
-     * campo"; `AsignarEquiposOrden` genera el suyo propio con `Str::uuid()`,
-     * que la app relee del catálogo y usa tal cual para abrir sesiones).
-     *
-     * `inicio` no es "cuándo abrió el dispositivo" en este camino: es el
-     * instante de la confirmación en el panel — "el trabajo quedó abierto en
-     * el sistema desde acá", no "arrancó el vuelo". Las horas reales de vuelo
-     * siguen viniendo de las sesiones, ninguna se pierde por esta elección.
-     *
-     * @param  array<string, mixed>  $atributos  sin `estado` ni `inicio`: los fija esta clase.
-     */
-    public function abrirPorAsignacion(array $atributos): Trabajo
-    {
-        return $this->abrir([...$atributos, 'inicio' => CarbonImmutable::now()]);
-    }
-
-    /**
      * @throws TransicionTrabajoNoPermitida si `$trabajo` no está `abierto`.
      */
     public function cerrar(Trabajo $trabajo, string $cierreUuidCliente, string $fin): Trabajo
@@ -81,13 +60,11 @@ final class MaquinaEstadosTrabajo
         $trabajo->save();
 
         // Recién DESPUÉS de persistir la transición (mismo criterio que
-        // `SesionValidada`/`AplicacionCerrada`); no cambia ninguna guarda.
+        // `SesionValidada`); no cambia ninguna guarda.
         // Tarea 141: quien se entera lo decide `Notificaciones`.
         event(new TrabajoCerrado(
             trabajoId: $trabajo->id,
-            ordenId: $trabajo->orden_id,
-            ordenTrabajoId: $trabajo->orden_trabajo_id,
-            nroAplicacion: $trabajo->nro_aplicacion,
+            solicitudId: (int) $trabajo->solicitud_id,
             hectareas: (string) $trabajo->hectareas_declaradas,
         ));
 
@@ -100,9 +77,7 @@ final class MaquinaEstadosTrabajo
      * normaliza — y `ope_trabajos.inicio`/`fin` son `dateTime` sin tz. Sin
      * este `->utc()`, `format()` escribiría la hora LOCAL literal
      * ("16:30:00") y una relectura posterior la interpretaría como UTC,
-     * corriendo el instante real por el valor del offset. Mismo mecanismo
-     * (y mismo fix) que `MaquinaEstadosActa::firmar()` ya aplica a
-     * `fecha_firma` (runs/24.md).
+     * corriendo el instante real por el valor del offset.
      */
     private static function normalizarUtc(string|\DateTimeInterface|null $valor): ?CarbonImmutable
     {

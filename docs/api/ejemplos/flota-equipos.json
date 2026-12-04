@@ -1,0 +1,24 @@
+{
+    "operationId": "listarEquipos",
+    "descripcion": "Equipos del proveedor.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/proveedores/equipos",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "data": [
+                {
+                    "id": 3,
+                    "proveedor_id": 2,
+                    "operador_id": 3,
+                    "dron_id": 4,
+                    "vigente_desde": "2026-11-10",
+                    "vigente_hasta": null
+                }
+            ]
+        }
+    }
+}

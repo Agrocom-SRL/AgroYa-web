@@ -7,8 +7,8 @@
     con foto real en vez de la tarjeta centrada sobre fondo liso — es
     explícitamente lo que HU-02 pidió para dejar de verse "plano".
     Refinamiento editorial (tercera vuelta, rediseño visual a partir de
-    mockup de referencia aprobado): wordmark arriba en dos tonos (AGRO
-    blanco + COM ámbar) con chip verde a la derecha, headline grande en
+    mockup de referencia aprobado): wordmark arriba en dos tonos (Dron
+    blanco + Agro ámbar) con chip verde a la derecha, headline grande en
     serif abajo, ambos montados sobre la foto con un scrim degradado para
     legibilidad y una regla de gradiente que marca la transición visual. Sin
     blobs/gradientes decorativos de color: la profundidad la da la foto, el
@@ -38,14 +38,12 @@
     (ahí la foto es decorativa en segundo plano, no compite con el
     formulario en pantallas chicas).
 
-    El wordmark NO usa el átomo `logo` (aunque `public/logo.png` ya es
-    transparente — la limitación de fondo horneado que forzaba esto antes
-    está resuelta, ver logo.css): sobre la foto el mockup pide el tratamiento
-    tipográfico bicromía "AGRO"/"COM" en `--ag-font-family-display`, no el
-    isotipo cuadrado del logo — es una decisión de diseño, no una limitación
-    técnica. Se resuelve como texto tipográfico con `--ag-font-family-display`,
-    partiendo "AGRO" (blanco) de "COM" (ámbar) para marcar el branding de
-    marca. El color del wordmark, el scrim y el headline son tokens CONSTANTES
+    La marca va en los dos lados sin repetirse: sobre la foto (arriba a la
+    izquierda) el logo vertical del átomo `logo` en su variante `-oscuro` (la foto
+    lleva scrim oscuro en los dos temas), y en el panel del formulario solo el
+    símbolo (tema auto, `.ag-auth-layout__marca`) centrado arriba de las pestañas
+    o del título. En mobile la foto se oculta y queda el símbolo. El color del
+    scrim y el headline son tokens CONSTANTES
     entre temas (`--ag-color-text-on-scrim`, `--ag-color-scrim*`,
     `--ag-color-wordmark-accent`, `--ag-color-chip-icon`) — la foto no
     reasigna por tema, así que lo que va montado sobre ella tampoco. Ver
@@ -91,6 +89,11 @@
 <div class="ag-auth-layout">
     <div class="ag-auth-layout__visual" data-ag-auth-gallery>
         <div class="ag-auth-layout__slides">
+            {{-- Fondo 3D compartido con el inicio del sitio (`resources/js/sitio/fondo.js`, modo
+                 `fondo`): se pinta debajo de los slides y, cuando está listo, las fotos se ocultan y
+                 quedan el scrim y los textos encima. Sin WebGL, con «reducir movimiento» o en
+                 pantallas chicas (donde este panel visual no se muestra) siguen las fotos. --}}
+            <div class="ag-escena ag-auth-layout__escena" data-ag-escena aria-hidden="true"></div>
             @foreach ($galeria as $indice => $slide)
                 <div
                     class="ag-auth-layout__slide{{ $indice === 0 ? ' is-active' : '' }}"
@@ -118,11 +121,11 @@
         {{-- Wordmark/chip: fijos, no cambian por slide. --}}
         <div class="ag-auth-layout__top">
             <div class="ag-auth-layout__wordmark">
-                <span class="ag-auth-layout__wordmark-agro">AGRO</span><span class="ag-auth-layout__wordmark-com">COM</span>
+                <x-atoms.logo variante="vertical" tema="oscuro" size="sm" />
             </div>
 
             <div class="ag-auth-layout__chip">
-                <x-atoms.icon name="flight_takeoff" size="sm" />
+                <x-atoms.icon name="handshake" size="sm" />
                 <span class="ag-auth-layout__chip-text">{{ __('seguridad.auth.tagline') }}</span>
             </div>
         </div>
@@ -142,7 +145,6 @@
 
     <div class="ag-auth-layout__panel">
         <div class="ag-auth-layout__header">
-            <x-atoms.logo size="md" />
             <span class="ag-auth-layout__header-end">
                 <x-molecules.theme-toggle />
                 @isset($headerEnd)
@@ -157,7 +159,13 @@
 
         <div class="ag-auth-layout__footer">
             <span>{{ __('ui.footer.copyright', ['year' => date('Y')]) }}</span>
+            <nav class="ag-auth-layout__legal" aria-label="{{ __('legal.enlaces.aria_label') }}">
+                <a href="{{ route('legal.terminos') }}" class="ag-auth-layout__legal-link">{{ __('legal.enlaces.terminos') }}</a>
+                <a href="{{ route('legal.privacidad') }}" class="ag-auth-layout__legal-link">{{ __('legal.enlaces.privacidad') }}</a>
+            </nav>
             <span class="ag-auth-layout__version">v1.0</span>
         </div>
     </div>
 </div>
+
+@vite(['resources/css/escena.css', 'resources/js/sitio/fondo.js'])

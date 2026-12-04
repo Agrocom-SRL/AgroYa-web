@@ -11,11 +11,16 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserRole;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Baja lógica de un rol (ADR 0007: soft delete, nunca `DELETE` físico).
+ * Baja lógica de un rol del panel (ADR 0007: soft delete, nunca `DELETE`
+ * físico). Es lo que hay detrás del botón «Eliminar» de /panel/roles, y la regla
+ * vive acá, no en la vista: ocultar el botón no protege nada si alguien manda el
+ * `DELETE` a mano.
  *
- * Tres guardas, y las tres son sobre cosas que la base aceptaría sin
- * chistar:
+ * Cuatro guardas (de la 0 a la 3), todas sobre cosas que la base aceptaría sin chistar:
  *
+ * 0. SOLO ROLES DEL PANEL, Y NUNCA EL DEL SISTEMA. El administrador (id 1) es el
+ *    único rol que no se elimina; los de ámbito `app` no se administran desde el
+ *    panel.
  * 1. NO CON USUARIOS DETRÁS. La FK no lo impide (el rol sigue existiendo,
  *    solo con `deleted_at`), así que quien lo tuviera asignado quedaría con
  *    un rol fantasma: elegible en el selector hasta que `ResolverRolActivo`
@@ -53,6 +58,15 @@ final class EliminarRol
             throw PermisoDenegado::porFaltaDePermiso(self::PERMISO_ELIMINAR);
         }
 
+        // El administrador (id 1) es el único rol que no se elimina; los de app no son del panel.
+        if ($rol->esDelSistema()) {
+            throw RolProtegido::porRolDelSistema((string) $rol->name);
+        }
+
+        if (! $rol->esDelPanel()) {
+            throw RolProtegido::porRolQueNoEsDelPanel((string) $rol->name);
+        }
+
         if ($idRolActivo !== null && $rol->id === $idRolActivo) {
             throw RolProtegido::porSerElRolActivo($rol->name);
         }
@@ -69,7 +83,7 @@ final class EliminarRol
 
         DB::transaction(function () use ($rol, $actor): void {
             SecRolePermission::query()
-                ->where('id_role', $rol->id)
+                ->where('rol_id', $rol->id)
                 ->get()
                 ->each(function (SecRolePermission $pivote) use ($actor): void {
                     // save() antes de delete(): `updated_by` no es fillable y
@@ -87,15 +101,15 @@ final class EliminarRol
 
     /**
      * Asignaciones vivas del rol a cuentas vivas. Las dos condiciones hacen
-     * falta: un usuario dado de baja conserva sus filas en `sec_user_role`, y
+     * falta: un usuario dado de baja conserva sus filas en `sec_usuario_roles`, y
      * contarlo bloquearía para siempre la baja de un rol que en la práctica
      * ya no usa nadie.
      */
     private function cuentasVivasCon(int $idRol): int
     {
         return SecUserRole::query()
-            ->where('id_role', $idRol)
-            ->whereIn('id_user', SecUser::query()->select('id'))
+            ->where('rol_id', $idRol)
+            ->whereIn('usuario_id', SecUser::query()->select('id'))
             ->count();
     }
 

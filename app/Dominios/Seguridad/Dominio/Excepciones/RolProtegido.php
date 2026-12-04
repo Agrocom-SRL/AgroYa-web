@@ -12,7 +12,7 @@ use DomainException;
  * ({@see PermisoDenegado}): el actor está autorizado, la operación misma es
  * la que no puede existir.
  *
- * Son las cuatro formas de tirar la llave adentro de la casa que la pantalla
+ * Son las formas de tirar la llave adentro de la casa que la pantalla
  * de roles hace posibles por primera vez — antes roles y permisos solo se
  * tocaban por seeder, donde el error se corrige editando el archivo y
  * volviendo a sembrar. Desde el panel no hay tal salida: si el último rol que
@@ -60,6 +60,19 @@ final class RolProtegido extends DomainException
         return new self(Texto::de('seguridad.errores.rol_protegido_ultimo_portador', ['permiso' => $codigoPermiso]));
     }
 
+    /**
+     * Permiso reservado al administrador (`PermisosReservados`: usuarios,
+     * roles, configuración, «ver como», carga de verificación) que se quiere
+     * otorgar a otro rol: ningún otro rol los tiene.
+     */
+    public static function porPermisoReservado(string $codigoPermiso, string $nombreRol): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_permiso_reservado', [
+            'permiso' => $codigoPermiso,
+            'rol' => $nombreRol,
+        ]));
+    }
+
     /** Roles con cuentas vivas detrás: dar de baja el rol las dejaría sin él. */
     public static function porTenerUsuarios(string $nombreRol, int $cantidad): self
     {
@@ -74,5 +87,56 @@ final class RolProtegido extends DomainException
     public static function porSerElRolActivo(string $nombreRol): self
     {
         return new self(Texto::de('seguridad.errores.rol_protegido_es_rol_activo', ['rol' => $nombreRol]));
+    }
+
+    /** La matriz del administrador no se edita: tiene todos los permisos del panel. */
+    public static function porMatrizDelAdministrador(): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_matriz_administrador'));
+    }
+
+    /**
+     * El rol del sistema (el administrador, id 1) no se elimina, no se renombra y
+     * no se desactiva: es el que sostiene todo el panel.
+     */
+    public static function porRolDelSistema(string $nombreRol): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_rol_del_sistema', ['rol' => $nombreRol]));
+    }
+
+    /** Un rol de las apps no es del panel: no se crea, edita ni elimina desde acá. */
+    public static function porRolQueNoEsDelPanel(string $nombreRol): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_no_es_del_panel', ['rol' => $nombreRol]));
+    }
+
+    /** Ya hay un rol con ese nombre (sin distinguir mayúsculas), también uno eliminado. */
+    public static function porNombreDuplicado(string $nombreRol): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_nombre_duplicado', ['rol' => $nombreRol]));
+    }
+
+    /** Quitarle el rol administrador a la única cuenta activa que lo tiene dejaría el sistema sin administrador. */
+    public static function porUltimoAdministrador(): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_ultimo_administrador'));
+    }
+
+    /** Una cuenta de panel tiene un solo rol, y es de ámbito panel. */
+    public static function porUnSoloRolDelPanel(): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_un_solo_rol'));
+    }
+
+    /** Los permisos de las apps no son del panel: no se otorgan a un rol del panel. */
+    public static function porPermisoDeApp(string $codigoPermiso): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_permiso_de_app', ['permiso' => $codigoPermiso]));
+    }
+
+    /** El panel no cambia el tipo ni el rol de una cuenta de app. */
+    public static function porCuentaDeApp(): self
+    {
+        return new self(Texto::de('seguridad.errores.rol_protegido_cuenta_de_app'));
     }
 }

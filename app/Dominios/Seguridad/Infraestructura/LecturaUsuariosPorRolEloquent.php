@@ -3,7 +3,7 @@
 namespace App\Dominios\Seguridad\Infraestructura;
 
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
-use App\Dominios\Seguridad\Dominio\TipoUsuario;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserRole;
@@ -22,14 +22,14 @@ final class LecturaUsuariosPorRolEloquent implements LecturaUsuariosPorRol
     public function idsConRol(string $claveRol): array
     {
         $asignados = SecUserRole::query()
-            ->select('id_user')
-            ->whereIn('id_role', SecRole::query()
+            ->select('usuario_id')
+            ->whereIn('rol_id', SecRole::query()
                 ->select('id')
                 ->where('name', $claveRol)
                 ->where('state', true));
 
         return SecUser::query()
-            ->where('type', TipoUsuario::Interno->value)
+            ->where('tipo_cuenta', TipoCuenta::Panel->value)
             ->where('state', true)
             ->whereIn('id', $asignados)
             ->orderBy('id')

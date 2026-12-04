@@ -17,7 +17,7 @@ Cargá los skills `verificacion` y los que correspondan al área que se tocó
    hallazgos.
 
    Una tarea del ciclo entrega **una HU o TE entera** de
-   `docs/gestion/plan_sprints.md`. Buscá ahí la historia que el prompt dice
+   `docs/gestion/cola_tareas.md`. Buscá ahí la historia que el prompt dice
    cubrir y andá criterio de aceptación por criterio de aceptación: si alguno
    quedó sin implementar o sin test, eso es alcance de menos y es `RECHAZADO`,
    por más que `./bin/verify` esté en verde. El único recorte admisible es el
@@ -33,7 +33,7 @@ Cargá los skills `verificacion` y los que correspondan al área que se tocó
    no cuenta como cobertura — decilo si lo ves.
 4. **Invariantes de `CLAUDE.md`**: las once, pero mirá con lupa las que toca el
    cambio. Las que más caro salen: 2 (nunca se sobrescribe un registro
-   validado), 3 (devengo solo al validar), 5 (scoping desde el contrato o el
+   validado), 3 (sesión validada una sola vez), 5 (scoping desde el contrato o el
    usuario autenticado, nunca un `where` agregado después), 7 (transiciones por
    el servicio de estados), 8 (soft delete), 9 (bitácora), 10 (rol activo, no
    la unión de roles), 11 (ningún color hardcodeado).

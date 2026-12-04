@@ -12,13 +12,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Sesión (espec §4.3, tabla ope_sesiones; TE-05): unidad de trabajo continua
- * de un piloto con un dron. Nace en la app de campo con su `uuid_cliente` y
+ * de un operador con un dron. Nace en la app de campo con su `uuid_cliente` y
  * referencia su `trabajo` — que puede haber llegado en el mismo lote de sync
  * y todavía no tener id de servidor al momento de armar el payload — por el
  * `uuid_cliente` de ese trabajo (espec §2.1 punto 5); esa resolución es
  * responsabilidad del caso de uso de `Sincronizacion`, no de este modelo.
  *
- * `piloto_id`/`auxiliar_id` referencian `per_personas` (módulo `Personal`)
+ * `operador_id`/`auxiliar_id` referencian `per_personas` (módulo `Personal`)
  * solo por FK + entero plano (ADR 0003, regla 3).
  *
  * Recorte de alcance de la tarea 09: sin `dron_id` (ADR 0011 punto 3, tabla
@@ -51,10 +51,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * CLAUDE.md prohíbe sobrescribir lo ya registrado, así que un rechazo nunca
  * pisa `estado`/`motivo_cierre`/`hectareas_declaradas`/etc. de esta fila.
  *
- * `dron_id`/`hectarea_inicial_acumulada` (HU-07, tarea 20): relevo de piloto
+ * `dron_id`/`hectarea_inicial_acumulada` (HU-07, tarea 20): relevo de operador
  * y cambio de dron. `dron_id` referencia `ope_drones` (catálogo mínimo,
  * mismo módulo — ver `Dron`) por FK + entero plano, NULLABLE (a diferencia
- * de `piloto_id`, ver runs/20.md). `hectarea_inicial_acumulada`: el
+ * de `operador_id`, ver runs/20.md). `hectarea_inicial_acumulada`: el
  * acumulado de DJI al momento de abrir esta sesión (control de doble
  * conteo, espec §5) — dato de trazabilidad; el servidor no recalcula
  * `hectareas_declaradas` a partir de él, esa diferencia ya la trae calculada
@@ -64,7 +64,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $uuid_cliente
  * @property int $trabajo_id
  * @property int $secuencia
- * @property int $piloto_id
+ * @property int $operador_id
  * @property int|null $auxiliar_id
  * @property int|null $dron_id
  * @property int|null $captura_rc_id
@@ -92,7 +92,7 @@ class Sesion extends ModeloDominio
         'uuid_cliente',
         'trabajo_id',
         'secuencia',
-        'piloto_id',
+        'operador_id',
         'auxiliar_id',
         'dron_id',
         'captura_rc_id',
@@ -142,7 +142,7 @@ class Sesion extends ModeloDominio
      * Incidencias registradas durante esta sesión (HU-08, tarea 22): a
      * diferencia de `Condiciones` (denormaliza `trabajo_id`), `Incidencia`
      * solo referencia `sesion_id` — se recolectan por sesión, no por trabajo
-     * directo (ver `ArmarContenidoReporteTecnico`).
+     * directo.
      *
      * @return HasMany<Incidencia, $this>
      */
@@ -152,7 +152,7 @@ class Sesion extends ModeloDominio
     }
 
     /**
-     * Captura de la pantalla del control remoto con la que el piloto cierra
+     * Captura de la pantalla del control remoto con la que el operador cierra
      * esta sesión (espec §4.3): la evidencia de rendimiento del vuelo
      * —hectáreas aplicadas, tiempo de vuelo, litros consumidos— que sostiene
      * lo declarado en `hectareas_declaradas`.
@@ -184,7 +184,7 @@ class Sesion extends ModeloDominio
 
     /**
      * El dron con el que se voló esta sesión (HU-07, tarea 20). Nullable: el
-     * relevo de piloto puede cambiarlo y una sesión vieja puede no tenerlo.
+     * relevo de operador puede cambiarlo y una sesión vieja puede no tenerlo.
      *
      * @return BelongsTo<Dron, $this>
      */
@@ -195,9 +195,7 @@ class Sesion extends ModeloDominio
 
     /**
      * Recargas de batería/caldo registradas durante esta sesión (HU-13,
-     * tarea 23). `ArmarContenidoReporteTecnico` (HU-80, tarea 86) las
-     * recorre para saber qué baterías (`bateria_saliente_id`) se usaron y
-     * pedir sus ciclos acumulados a `Mantenimiento`.
+     * tarea 23).
      *
      * @return HasMany<Recarga, $this>
      */

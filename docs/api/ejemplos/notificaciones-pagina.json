@@ -1,0 +1,27 @@
+{
+    "operationId": "listarNotificaciones",
+    "descripcion": "Primera página de la bandeja por cursor (`limite`), de la más nueva a la más vieja; `siguiente_cursor` trae la siguiente y es nulo al final.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/notificaciones?limite=1",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "data": [
+                {
+                    "id": 12,
+                    "tipo": "sujeto_aprobado",
+                    "titulo": "El cliente «Agropecuaria San Rafael SRL» fue aprobado.",
+                    "recurso_tipo": "cliente",
+                    "recurso_id": 1,
+                    "leida": false,
+                    "creada_en": "2026-12-01T17:30:38+00:00"
+                }
+            ],
+            "no_leidas": 16,
+            "siguiente_cursor": "WyIyMDI2LTEyLTAxIDE3OjMwOjM4IiwxMl0"
+        }
+    }
+}

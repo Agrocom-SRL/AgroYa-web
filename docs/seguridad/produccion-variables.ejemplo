@@ -1,0 +1,14 @@
+# Variables de la base en ~/agroya-web.env del usuario del despliegue en el contenedor 119
+# (deploy/servidor/desplegar lo copia a .env de cada versión).
+# El archivo real nunca se versiona; el resto de variables de la app sigue a .env.example.
+# La base y el usuario, ambos `agroya`, los crea el administrador del servidor de base
+# (docs/seguridad/despliegue.md, «Base de datos»).
+
+DB_CONNECTION=mariadb
+DB_HOST=                   # IP privada del contenedor de MariaDB (no un nombre de servicio del compose)
+DB_PORT=3306
+DB_DATABASE=agroya
+DB_USERNAME=agroya
+DB_PASSWORD=               # openssl rand -hex 24, generada en el servidor
+DB_TABLE_PREFIX=
+MYSQL_ATTR_SSL_CA=         # ruta a la CA dentro del contenedor si el servidor exige TLS; vacío si no

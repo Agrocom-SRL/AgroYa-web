@@ -1,0 +1,24 @@
+{
+    "operationId": "listarMisContactos",
+    "descripcion": "Primera página de los contactos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/clientes/mi/contactos?limite=1",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "contactos": [
+                {
+                    "id": 1,
+                    "nombre": "Rosario Antelo Vaca",
+                    "telefono": "+591 76543210",
+                    "cargo": "Gerente",
+                    "es_principal": true
+                }
+            ],
+            "siguiente_cursor": "WzEsMV0"
+        }
+    }
+}

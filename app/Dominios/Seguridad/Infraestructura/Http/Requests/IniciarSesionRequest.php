@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Credenciales de login del panel: `username` + password, nunca correo
  * (memoria del proyecto). Sin regla de formato sobre `username` acá — la
- * valida el intento de autenticación contra `sec_user`, no esta request.
+ * valida el intento de autenticación contra `sec_usuarios`, no esta request.
  *
  * `zona_horaria` (tarea 63, opcional): lo que declara el navegador
  * (`Intl.DateTimeFormat().resolvedOptions().timeZone`) en un campo oculto del

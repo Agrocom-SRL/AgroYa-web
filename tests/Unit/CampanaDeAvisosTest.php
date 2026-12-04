@@ -4,9 +4,8 @@ use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CampanaDeAvisos;
 use Illuminate\Support\Carbon;
 
 /*
- * Tarea 141 (ADR 0025, punto 7) — qué avisos entran en la campana cuando se
- * mezclan las dos fuentes (el motor de `Notificaciones` y las alertas técnicas
- * de `ope_alertas`) y en qué orden. Pura: sin base de datos.
+ * Tarea 141 (ADR 0025, punto 7) — qué avisos del motor de `Notificaciones`
+ * entran en la campana y en qué orden. Pura: sin base de datos.
  *
  * Lo que importa: el badge de la campana cuenta lo no leído de la lista que
  * recibe, así que la lista tiene que incluir todo lo no leído (hasta el tope)

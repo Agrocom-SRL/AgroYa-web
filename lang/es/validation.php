@@ -130,7 +130,7 @@ return [
     'present_unless' => 'Falta este campo.',
     'present_with' => 'Falta este campo.',
     'present_with_all' => 'Falta este campo.',
-    'prohibited' => 'Este campo no corresponde acá.',
+    'prohibited' => 'Este campo no corresponde aquí.',
     'prohibited_if' => 'Este campo no corresponde en este caso.',
     'prohibited_if_accepted' => 'Este campo no corresponde en este caso.',
     'prohibited_if_declined' => 'Este campo no corresponde en este caso.',
@@ -163,6 +163,8 @@ return [
     'url' => 'Escribe una dirección web válida.',
     'ulid' => 'El identificador de este campo no es válido.',
     'uuid' => 'El identificador de este campo no es válido.',
+
+    'cursor_invalido' => 'El cursor de paginación no es válido: vuelve a empezar la lista.',
 
     'attributes' => [
         'base_id' => 'la base',

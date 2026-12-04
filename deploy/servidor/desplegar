@@ -1,0 +1,395 @@
+#!/usr/bin/env bash
+# Despliegue por consulta (pull) de agroya-web en el contenedor 119 (ADR 0017 y 0056).
+# Lo corre agroya-desplegar.timer cada 5 minutos como el usuario dedicado del despliegue.
+# GitHub no tiene ningún acceso a producción: este script pregunta por el último release
+# PUBLICADO del repositorio, verifica su firma y la de la imagen, y despliega por digest.
+# Instalación y operación: docs/seguridad/despliegue.md.
+#
+#   desplegar                     despliega el último release publicado si es nuevo (o la fijación)
+#   desplegar --version vX.Y.Z    despliega esa versión y la FIJA (el timer no sube de versión)
+#   desplegar --liberar           quita la fijación: el timer vuelve a seguir el último release
+#   desplegar --simular [...]     descarga y verifica todo, dice qué haría y no toca nada
+#
+# Secuencia: consulta → descarga de SHA256SUMS, su firma y los archivos → cosign verify-blob
+# (identidad release.yml@refs/tags/<tag>) → sha256sum --check → cosign verify de la imagen
+# por digest → .env → variables DB_* → descarga por digest → conexión con la base →
+# respaldo previo → detener app → migrate --force (contenedor de un solo uso) → sin
+# pendientes → levantar app → /up → registro en ~/agroya-despliegues/.
+#
+# Nunca imprime secretos ni usa `down -v`. No usar `bash -x` con este script.
+#
+# Salida:  0 hecho, o nada que hacer       2 uso incorrecto
+#          3 requisitos o configuración     4 GitHub no respondió o el release está incompleto
+#          5 firma o checksums inválidos    6 no se pudo descargar la imagen
+#          7 sin conexión con la base       8 el respaldo previo falló
+#          9 la migración falló (app DETENIDA)          10 la app no respondió a /up
+#         11 docker compose no pudo detener o levantar la app
+#         12 bloqueado por un fallo anterior de esa versión (ver ~/agroya-despliegues/fallido)
+#         75 otro despliegue en curso
+set -euo pipefail
+umask 077
+
+CONFIG="${DESPLEGAR_CONFIG:-/etc/agroya/desplegar.conf}"
+if [ -r "$CONFIG" ]; then
+    # Solo rutas y versiones: la configuración no lleva secretos (el token, si hay, va aparte).
+    # shellcheck disable=SC1090
+    . "$CONFIG"
+fi
+
+REPO="${REPO:-Agrocom-SRL/agroya-web}"
+# GitHub conserva el dueño con mayúsculas (Agrocom-SRL) en la identidad de cosign; GHCR exige
+# minúsculas, así que la imagen se deriva de REPO en minúsculas.
+IMAGEN_BASE="${IMAGEN_BASE:-ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')}"
+GITHUB_API="${GITHUB_API:-https://api.github.com}"
+GITHUB_WEB="${GITHUB_WEB:-https://github.com}"
+EMISOR_OIDC="https://token.actions.githubusercontent.com"
+ENV_ARCHIVO="${ENV_ARCHIVO:-$HOME/agroya-web.env}"
+DIR_DESPLIEGUES="${DIR_DESPLIEGUES:-$HOME/agroya-despliegues}"
+DIR_RESPALDOS="${DIR_RESPALDOS:-$HOME/agroya-backups}"
+# Token de solo lectura OPCIONAL (fine-grained, Contents y Packages de lectura). Solo hace
+# falta si el paquete de GHCR es privado o si se agota el límite de la API sin token.
+GH_TOKEN_ARCHIVO="${GH_TOKEN_ARCHIVO:-}"
+# Nombre de proyecto fijo: el volumen es agroya-web_agroya-storage-prod y el contenedor
+# agroya-web.
+PROYECTO="${PROYECTO:-agroya-web}"
+URL_SALUD="${URL_SALUD:-http://localhost/up}"
+ESPERA_SALUD="${ESPERA_SALUD:-60}"
+# cosign por versión exacta y SHA-256 del binario oficial linux-amd64 (los mismos de release.yml).
+COSIGN="${COSIGN:-/usr/local/bin/cosign}"
+COSIGN_VERSION="${COSIGN_VERSION:-3.1.6}"
+COSIGN_SHA256="${COSIGN_SHA256:-318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6}"
+RETENER_RESPALDOS=14
+MAX_DIAS_RESPALDOS=30
+RETENER_VERSIONES=10
+MAX_DESCARGA=$((50 * 1024 * 1024))
+# Lo que el servidor necesita de cada release. Todo tiene que estar en SHA256SUMS.
+ARCHIVOS="imagen.txt docker-compose.prod.yml"
+
+log() { printf 'desplegar: %s\n' "$*"; }
+fallar() { local codigo=$1; shift; printf 'desplegar: ERROR: %s\n' "$*" >&2; exit "$codigo"; }
+
+uso() {
+    sed -n '8,11p' "$0" | sed 's/^# \{0,1\}//'
+    exit "${1:-2}"
+}
+
+# --- Argumentos -------------------------------------------------------------------------
+SIMULAR=0
+EXPLICITA=""
+LIBERAR=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --simular) SIMULAR=1 ;;
+        --liberar) LIBERAR=1 ;;
+        --version)
+            [ $# -ge 2 ] || fallar 2 "--version necesita vX.Y.Z"
+            EXPLICITA=$2
+            shift ;;
+        --version=*) EXPLICITA=${1#--version=} ;;
+        -h|--ayuda|--help) uso 0 ;;
+        *) printf 'desplegar: opción desconocida: %s\n' "$1" >&2; uso 2 ;;
+    esac
+    shift
+done
+es_tag() { printf '%s' "$1" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; }
+[ -z "$EXPLICITA" ] || es_tag "$EXPLICITA" || fallar 2 "versión inválida: '$EXPLICITA' (se espera vX.Y.Z)"
+[ "$LIBERAR" -eq 0 ] || [ -z "$EXPLICITA" ] || fallar 2 "--liberar y --version no van juntos"
+
+# --- Requisitos y candado -----------------------------------------------------------------
+for comando in curl jq docker flock sha256sum; do
+    command -v "$comando" >/dev/null || fallar 3 "falta el comando $comando"
+done
+mkdir -p "$DIR_DESPLIEGUES"
+chmod 700 "$DIR_DESPLIEGUES"
+exec 9>"$DIR_DESPLIEGUES/.candado"
+flock -n 9 || fallar 75 "otro despliegue está en curso"
+
+FIJADA_ARCHIVO="$DIR_DESPLIEGUES/fijada"
+FALLIDO_ARCHIVO="$DIR_DESPLIEGUES/fallido"
+leer_tag() { [ -f "$1" ] && head -n 1 "$1" | cut -f1 || true; }
+
+if [ "$LIBERAR" -eq 1 ]; then
+    if [ "$SIMULAR" -eq 1 ]; then
+        log "[simulación] quitaría la fijación ($(leer_tag "$FIJADA_ARCHIVO"))"
+    else
+        rm -f "$FIJADA_ARCHIVO"
+        log "fijación quitada: el próximo ciclo del timer sigue el último release publicado"
+    fi
+    exit 0
+fi
+
+# cosign: el binario instalado tiene que ser exactamente el fijado.
+[ -x "$COSIGN" ] || fallar 3 "falta cosign en $COSIGN (instalación en docs/seguridad/despliegue.md)"
+hash_cosign=$(sha256sum "$COSIGN" | cut -d' ' -f1)
+[ "$hash_cosign" = "$COSIGN_SHA256" ] \
+    || fallar 3 "el SHA-256 de $COSIGN no es el de cosign v$COSIGN_VERSION; reinstálalo verificado"
+"$COSIGN" version 2>&1 | grep -qE "GitVersion:[[:space:]]+v${COSIGN_VERSION//./\\.}\$" \
+    || fallar 3 "$COSIGN no informa la versión v$COSIGN_VERSION"
+
+TEMPORAL=$(mktemp -d)
+DIR_VERSION=""
+EXITO=0
+limpiar() {
+    if [ "$EXITO" -ne 1 ] && [ -n "$DIR_VERSION" ]; then
+        # El .env de una versión que no quedó en uso no se conserva.
+        rm -f "$DIR_VERSION/.env"
+    fi
+    if [ -n "${DOCKER_CONFIG:-}" ] && [ "${DOCKER_CONFIG#"$TEMPORAL"}" != "$DOCKER_CONFIG" ]; then
+        docker logout ghcr.io >/dev/null 2>&1 || true
+    fi
+    rm -rf "$TEMPORAL"
+}
+trap limpiar EXIT
+
+TOKEN=""
+if [ -n "$GH_TOKEN_ARCHIVO" ]; then
+    [ -r "$GH_TOKEN_ARCHIVO" ] || fallar 3 "no se puede leer GH_TOKEN_ARCHIVO ($GH_TOKEN_ARCHIVO)"
+    TOKEN=$(head -n 1 "$GH_TOKEN_ARCHIVO" | tr -d '[:space:]')
+fi
+
+# GET a la API de GitHub. Imprime el cuerpo; devuelve 0 (200), 1 (404) o 2 (otro error).
+# El token, si hay, va por un archivo de cabeceras: no aparece en la línea de comandos.
+api() {
+    local salida="$TEMPORAL/api.json" cabeceras="$TEMPORAL/cabeceras" codigo
+    : > "$cabeceras"
+    [ -z "$TOKEN" ] || printf 'Authorization: Bearer %s\n' "$TOKEN" > "$cabeceras"
+    codigo=$(curl -sS --proto '=https' --max-time 30 -o "$salida" -w '%{http_code}' \
+        -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+        -H "@$cabeceras" "$GITHUB_API/repos/$REPO/$1") || codigo=000
+    rm -f "$cabeceras"
+    case "$codigo" in
+        200) cat "$salida" ;;
+        404) return 1 ;;
+        *) printf 'desplegar: GitHub respondió %s a %s\n' "$codigo" "$1" >&2; return 2 ;;
+    esac
+}
+
+# --- Qué versión toca ---------------------------------------------------------------------
+ACTUAL_TAG=$(leer_tag "$DIR_DESPLIEGUES/actual-tag")
+FIJADA=$(leer_tag "$FIJADA_ARCHIVO")
+if [ -n "$EXPLICITA" ]; then
+    OBJETIVO=$EXPLICITA
+    origen="pedida con --version"
+elif [ -n "$FIJADA" ]; then
+    es_tag "$FIJADA" || fallar 3 "$FIJADA_ARCHIVO no contiene un tag vX.Y.Z"
+    OBJETIVO=$FIJADA
+    origen="fijada en $FIJADA_ARCHIVO"
+else
+    if ultimo=$(api releases/latest); then :; else
+        case $? in
+            1) log "sin release firmado publicado en $REPO: nada que desplegar"; exit 0 ;;
+            *) fallar 4 "no se pudo consultar el último release" ;;
+        esac
+    fi
+    OBJETIVO=$(printf '%s' "$ultimo" | jq -r '.tag_name // empty')
+    es_tag "$OBJETIVO" || { log "el último release publicado ('$OBJETIVO') no es un tag vX.Y.Z: se ignora"; exit 0; }
+    origen="último release publicado"
+fi
+
+if [ "$OBJETIVO" = "$ACTUAL_TAG" ]; then
+    if [ -n "$EXPLICITA" ] && [ "$SIMULAR" -eq 0 ]; then
+        printf '%s\n' "$OBJETIVO" > "$FIJADA_ARCHIVO"
+        log "$OBJETIVO ya está desplegada; queda fijada"
+    else
+        log "$OBJETIVO ($origen) ya está desplegada: sin novedades"
+    fi
+    exit 0
+fi
+
+FALLIDO=$(leer_tag "$FALLIDO_ARCHIVO")
+if [ -z "$EXPLICITA" ] && [ "$FALLIDO" = "$OBJETIVO" ]; then
+    fallar 12 "$OBJETIVO falló antes ($(cut -f2- "$FALLIDO_ARCHIVO")); no se reintenta solo. Reintentar: desplegar --version $OBJETIVO · volver atrás: desplegar --version <anterior> (docs/seguridad/despliegue.md)"
+fi
+
+log "objetivo $OBJETIVO ($origen); desplegada: ${ACTUAL_TAG:-ninguna}"
+
+# --- Release, archivos y firma ------------------------------------------------------------
+if release=$(api "releases/tags/$OBJETIVO"); then :; else
+    case $? in
+        1) fallar 4 "no hay release publicado para $OBJETIVO ($origen); un borrador no cuenta" ;;
+        *) fallar 4 "no se pudo consultar el release $OBJETIVO" ;;
+    esac
+fi
+[ "$(printf '%s' "$release" | jq -r '.draft')" = "false" ] || fallar 4 "$OBJETIVO es un borrador: publícalo para aprobar el despliegue"
+if [ "$(printf '%s' "$release" | jq -r '.prerelease')" != "false" ] && [ -z "$EXPLICITA" ]; then
+    log "$OBJETIVO está marcado como prerelease: solo se despliega con --version"
+    exit 0
+fi
+
+descargar() {
+    local nombre=$1
+    printf '%s' "$release" | jq -e --arg n "$nombre" '.assets | any(.name == $n)' >/dev/null \
+        || fallar 4 "el release $OBJETIVO no tiene $nombre"
+    curl -fsSL --proto '=https' --max-time 120 --max-filesize "$MAX_DESCARGA" \
+        -o "$TEMPORAL/release/$nombre" "$GITHUB_WEB/$REPO/releases/download/$OBJETIVO/$nombre" \
+        || fallar 4 "no se pudo descargar $nombre de $OBJETIVO"
+}
+mkdir -p "$TEMPORAL/release"
+for nombre in SHA256SUMS SHA256SUMS.sigstore.json $ARCHIVOS; do
+    descargar "$nombre"
+done
+
+IDENTIDAD="$GITHUB_WEB/$REPO/.github/workflows/release.yml@refs/tags/$OBJETIVO"
+# 1. La lista de hashes la firmó release.yml en ESE tag de ESTE repositorio.
+"$COSIGN" verify-blob "$TEMPORAL/release/SHA256SUMS" \
+    --bundle "$TEMPORAL/release/SHA256SUMS.sigstore.json" \
+    --certificate-identity "$IDENTIDAD" \
+    --certificate-oidc-issuer "$EMISOR_OIDC" >/dev/null 2>"$TEMPORAL/cosign.log" \
+    || { cat "$TEMPORAL/cosign.log" >&2; fallar 5 "la firma de SHA256SUMS de $OBJETIVO no es de $IDENTIDAD"; }
+log "firma de SHA256SUMS verificada ($IDENTIDAD)"
+
+# 2. Cada archivo que se usa figura en la lista firmada y coincide.
+: > "$TEMPORAL/a-verificar"
+for nombre in $ARCHIVOS; do
+    grep -E "^[0-9a-f]{64}  ${nombre//./\\.}\$" "$TEMPORAL/release/SHA256SUMS" >> "$TEMPORAL/a-verificar" \
+        || fallar 5 "$nombre no figura en SHA256SUMS de $OBJETIVO"
+done
+(cd "$TEMPORAL/release" && sha256sum --check --strict --quiet "$TEMPORAL/a-verificar") \
+    || fallar 5 "algún archivo de $OBJETIVO no coincide con SHA256SUMS"
+log "archivos verificados contra SHA256SUMS: $ARCHIVOS"
+
+# Aviso si este mismo script difiere del firmado en el release (hay que reinstalarlo).
+linea_script=$(grep -E '^[0-9a-f]{64}  desplegar$' "$TEMPORAL/release/SHA256SUMS" || true)
+if [ -n "$linea_script" ] && [ "${linea_script%% *}" != "$(sha256sum "$0" | cut -d' ' -f1)" ]; then
+    log "AVISO: el desplegar instalado no es el de $OBJETIVO; reinstálalo desde el release (docs/seguridad/despliegue.md)"
+fi
+
+REF=$(head -n 1 "$TEMPORAL/release/imagen.txt")
+printf '%s' "$REF" | grep -qE "^${IMAGEN_BASE//./\\.}@sha256:[0-9a-f]{64}\$" \
+    || fallar 5 "imagen.txt no es una referencia por digest de $IMAGEN_BASE: '$REF'"
+DIGEST=${REF#*@}
+
+# Credenciales de GHCR solo si hay token (paquete privado), en una configuración temporal.
+if [ -n "$TOKEN" ]; then
+    export DOCKER_CONFIG="$TEMPORAL/docker"
+    mkdir -p "$DOCKER_CONFIG"
+    printf '%s' "$TOKEN" | docker login ghcr.io -u agroya-despliegue --password-stdin >/dev/null \
+        || fallar 6 "GHCR rechazó el token de GH_TOKEN_ARCHIVO"
+fi
+
+# 3. La imagen, por digest, la firmó release.yml en ese tag (se firma después del escaneo).
+"$COSIGN" verify "$REF" \
+    --certificate-identity "$IDENTIDAD" \
+    --certificate-oidc-issuer "$EMISOR_OIDC" \
+    --certificate-github-workflow-repository "$REPO" >/dev/null 2>"$TEMPORAL/cosign.log" \
+    || { cat "$TEMPORAL/cosign.log" >&2; fallar 5 "la imagen $REF no tiene una firma válida de $IDENTIDAD"; }
+log "firma de la imagen verificada: $REF"
+
+# --- .env y variables de la base (solo lectura en la simulación) --------------------------
+[ -r "$ENV_ARCHIVO" ] || fallar 3 "falta $ENV_ARCHIVO (plantilla: docs/seguridad/produccion-variables.ejemplo)"
+for v in DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD; do
+    grep -Eq "^${v}=.+" "$ENV_ARCHIVO" || fallar 3 "falta $v en $ENV_ARCHIVO"
+done
+grep -Eq '^DB_CONNECTION=mariadb$' "$ENV_ARCHIVO" || fallar 3 "DB_CONNECTION debe ser mariadb"
+
+if [ "$SIMULAR" -eq 1 ]; then
+    log "[simulación] desplegaría $OBJETIVO con $REF (proyecto $PROYECTO): descarga por digest, conexión con la base, respaldo en $DIR_RESPALDOS, detener app, migrate --force, levantar app y esperar $URL_SALUD"
+    [ -z "$EXPLICITA" ] || log "[simulación] fijaría $OBJETIVO en $FIJADA_ARCHIVO"
+    log "[simulación] no se tocó nada"
+    exit 0
+fi
+
+# --- Despliegue ---------------------------------------------------------------------------
+if [ -n "$EXPLICITA" ]; then
+    # La fijación va antes de tocar nada: si esto falla, el timer no sube de versión solo.
+    printf '%s\n' "$OBJETIVO" > "$FIJADA_ARCHIVO"
+    [ "$FALLIDO" != "$OBJETIVO" ] || rm -f "$FALLIDO_ARCHIVO"
+    log "$OBJETIVO queda fijada (desplegar --liberar para volver a seguir el último release)"
+fi
+
+marcar_fallido() {
+    printf '%s\t%s\t%s\n' "$OBJETIVO" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" > "$FALLIDO_ARCHIVO"
+}
+
+DIR_VERSION="$DIR_DESPLIEGUES/versiones/$OBJETIVO"
+mkdir -p "$DIR_VERSION"
+for nombre in SHA256SUMS SHA256SUMS.sigstore.json $ARCHIVOS; do
+    cp "$TEMPORAL/release/$nombre" "$DIR_VERSION/"
+done
+cp "$ENV_ARCHIVO" "$DIR_VERSION/.env"
+chmod 600 "$DIR_VERSION/.env"
+
+export AGROYA_IMAGEN="$REF"
+compose() {
+    docker compose -p "$PROYECTO" --project-directory "$DIR_VERSION" \
+        -f "$DIR_VERSION/docker-compose.prod.yml" "$@"
+}
+
+docker pull --quiet "$REF" >/dev/null || fallar 6 "no se pudo descargar $REF (¿paquete de GHCR privado sin GH_TOKEN_ARCHIVO?)"
+compose --profile herramientas pull --quiet cliente respaldo || fallar 6 "no se pudieron descargar las imágenes de cliente y respaldo"
+log "imágenes descargadas por digest"
+
+# Antes de tocar nada: la app llega a la base con su usuario. Si falla, todo sigue como estaba.
+compose --profile herramientas run --rm -T cliente \
+    -N -e "SELECT CONCAT('Conectado a MariaDB ', VERSION(), ' como ', CURRENT_USER())" \
+    || fallar 7 "no hay conexión con la base; la app sigue como estaba"
+
+# Respaldo previo a migrar (en claro, local, para deshacer una migración). El cifrado y
+# externo es el programado (respaldos.md). La clave entra por MYSQL_PWD desde el .env.
+mkdir -p "$DIR_RESPALDOS"
+chmod 700 "$DIR_RESPALDOS"
+respaldo="$DIR_RESPALDOS/pre-${OBJETIVO}-$(date -u +%Y%m%dT%H%M%SZ).sql"
+compose --profile herramientas run --rm -T respaldo > "$respaldo" \
+    || { rm -f "$respaldo"; fallar 8 "el respaldo previo falló; la app sigue como estaba"; }
+if ! [ -s "$respaldo" ] || ! tail -n 1 "$respaldo" | grep -q '^-- Dump completed'; then
+    rm -f "$respaldo"
+    fallar 8 "el respaldo previo salió vacío o cortado; la app sigue como estaba"
+fi
+log "respaldo verificado: $respaldo ($(du -h "$respaldo" | cut -f1))"
+find "$DIR_RESPALDOS" -maxdepth 1 -name 'pre-*.sql' -type f -printf '%T@ %p\n' \
+    | sort -rn | tail -n +$((RETENER_RESPALDOS + 1)) | cut -d' ' -f2- | xargs -r rm --
+find "$DIR_RESPALDOS" -maxdepth 1 -name 'pre-*.sql' -type f -mtime +"$MAX_DIAS_RESPALDOS" -delete
+
+# MariaDB no envuelve el DDL en transacciones: una migración que falla a mitad deja
+# aplicado lo anterior. Por eso la app se detiene antes de migrar y el respaldo es la
+# vuelta atrás. Nunca se bajan los volúmenes.
+compose stop app || fallar 11 "no se pudo detener la app; no se migró nada"
+if ! compose run --rm --no-deps -T app php artisan migrate --force; then
+    marcar_fallido "la migración falló; app detenida; respaldo $respaldo"
+    fallar 9 "la migración de $OBJETIVO falló: la app queda DETENIDA; respaldo previo en $respaldo"
+fi
+if compose run --rm --no-deps -T app php artisan migrate:status --pending 2>&1 | grep -q 'Pending'; then
+    marcar_fallido "quedaron migraciones pendientes; app detenida; respaldo $respaldo"
+    fallar 9 "quedaron migraciones pendientes tras migrate --force: la app queda DETENIDA"
+fi
+log "migraciones aplicadas"
+
+if ! compose up -d app; then
+    marcar_fallido "docker compose no levantó la app"
+    fallar 11 "docker compose no levantó la app de $OBJETIVO (migración ya aplicada)"
+fi
+listo=0
+for _ in $(seq 1 "$ESPERA_SALUD"); do
+    if curl -sf --max-time 5 "$URL_SALUD" >/dev/null 2>&1; then listo=1; break; fi
+    sleep 1
+done
+if [ "$listo" -ne 1 ]; then
+    compose logs --tail 100 app >&2 || true
+    marcar_fallido "la app no respondió a $URL_SALUD"
+    fallar 10 "$OBJETIVO no respondió a $URL_SALUD en ${ESPERA_SALUD} s"
+fi
+log "la app responde en $URL_SALUD"
+
+# --- Registro -----------------------------------------------------------------------------
+# `actual` es la imagen que corre, `anterior` la que corría, `actual-tag` su versión,
+# `trabajo` el directorio de la versión en uso e historial.log una línea por despliegue.
+if [ -f "$DIR_DESPLIEGUES/actual" ] && [ "$(cat "$DIR_DESPLIEGUES/actual")" != "$REF" ]; then
+    cp "$DIR_DESPLIEGUES/actual" "$DIR_DESPLIEGUES/anterior"
+    [ -z "$ACTUAL_TAG" ] || printf '%s\n' "$ACTUAL_TAG" > "$DIR_DESPLIEGUES/anterior-tag"
+fi
+printf '%s\n' "$REF" > "$DIR_DESPLIEGUES/actual"
+printf '%s\n' "$OBJETIVO" > "$DIR_DESPLIEGUES/actual-tag"
+commit=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$REF" 2>/dev/null || true)
+printf '%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$OBJETIVO" "$DIGEST" "${commit:--}" >> "$DIR_DESPLIEGUES/historial.log"
+[ "$(leer_tag "$FALLIDO_ARCHIVO")" != "$OBJETIVO" ] || rm -f "$FALLIDO_ARCHIVO"
+
+# El .env solo queda en la versión en uso; se conservan los archivos firmados de las últimas.
+anterior_dir=$(readlink "$DIR_DESPLIEGUES/trabajo" 2>/dev/null || true)
+ln -sfn "versiones/$OBJETIVO" "$DIR_DESPLIEGUES/trabajo"
+if [ -n "$anterior_dir" ] && [ "$anterior_dir" != "versiones/$OBJETIVO" ]; then
+    rm -f "$DIR_DESPLIEGUES/$anterior_dir/.env"
+fi
+find "$DIR_DESPLIEGUES/versiones" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
+    | sort -rn | tail -n +$((RETENER_VERSIONES + 1)) | cut -d' ' -f2- | xargs -r rm -rf --
+EXITO=1
+log "desplegado $OBJETIVO con $REF"

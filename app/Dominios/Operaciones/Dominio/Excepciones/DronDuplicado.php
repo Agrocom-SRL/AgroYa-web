@@ -7,7 +7,7 @@ use RuntimeException;
 
 /**
  * Traducción legible de la violación del índice único parcial
- * `ope_drones_identificador_unico` (HU-27, tarea 36): un identificador no
+ * `ope_drones_identificador_activo_unique` (HU-27, tarea 36): un identificador no
  * puede repetirse entre drones ACTIVOS (un dron dado de baja lógica no
  * bloquea el re-alta con el mismo identificador). El caso de uso que
  * persiste `Dron` captura la `QueryException` y la relanza como esta

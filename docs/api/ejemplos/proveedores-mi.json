@@ -1,0 +1,47 @@
+{
+    "operationId": "verMiProveedor",
+    "descripcion": "El proveedor de la cuenta y su estado de aprobación.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/proveedores/mi",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "proveedor": {
+                "id": 2,
+                "tipo": "independiente",
+                "razon_social": "Mamani Agroservicios",
+                "documento_fiscal": "4521897012",
+                "telefono": "+59170012345",
+                "estado": "aprobado",
+                "motivo_estado": null,
+                "aprobado_en": "2026-12-01T17:30:34+00:00",
+                "calificacion_promedio": "1.00",
+                "calificaciones_conteo": 1,
+                "disponibilidad": {
+                    "valor": "disponible",
+                    "cambiada_en": null,
+                    "cambiada_por_usuario_id": null,
+                    "cambiada_por_propia": null
+                }
+            },
+            "documentos_faltantes": [],
+            "siguiente_paso": "listo",
+            "apto_para_ofertas": true,
+            "disponibilidad": {
+                "valor": "disponible",
+                "cambiada_en": null,
+                "cambiada_por_usuario_id": null,
+                "cambiada_por_propia": null
+            },
+            "disponibilidad_empresa": {
+                "valor": "disponible",
+                "cambiada_en": null,
+                "cambiada_por_usuario_id": null,
+                "cambiada_por_propia": null
+            }
+        }
+    }
+}

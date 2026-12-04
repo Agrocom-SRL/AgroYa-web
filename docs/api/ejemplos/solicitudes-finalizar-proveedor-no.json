@@ -1,0 +1,15 @@
+{
+    "operationId": "finalizarSolicitud",
+    "descripcion": "Solo el cliente finaliza: el rol de proveedor no puede.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/20/finalizar",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 403,
+        "cuerpo": {
+            "message": "No tienes permiso para hacer esto."
+        }
+    }
+}

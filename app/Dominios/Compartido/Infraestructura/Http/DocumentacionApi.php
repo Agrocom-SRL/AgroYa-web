@@ -13,16 +13,16 @@ use OpenApi\Attributes as OA;
  * documentación de módulos.
  *
  * El spec generado desde estos atributos es el contrato que consume
- * `agrocom-field`; la copia versionada vive en `docs/api/openapi.yaml`
+ * `agroya`; la copia versionada vive en `docs/api/openapi.yaml`
  * (`composer openapi` la regenera).
  */
 #[OA\Info(
     version: '0.1.0',
     description: 'API del Sistema de Gestión de Operaciones de Fumigación de Agrocom SRL. '
-        .'Sirve a las apps de campo (`agrocom-field`) y al portal del cliente; el spec generado '
+        .'Sirve a las apps de campo (`agroya`) y al portal del cliente; el spec generado '
         .'desde el código es el contrato de la API (ADR 0014). Dinero y hectáreas viajan como '
         .'string decimal, nunca como número de punto flotante.',
-    title: 'Agrocom API',
+    title: 'AgroYa API',
 )]
 #[OA\Server(
     url: '/',
@@ -34,10 +34,10 @@ use OpenApi\Attributes as OA;
     description: 'Links de navegación de la respuesta paginada estándar de Laravel.',
     required: ['first', 'last', 'prev', 'next'],
     properties: [
-        new OA\Property(property: 'first', description: 'URL de la primera página.', type: 'string', example: 'http://localhost:8000/api/ordenes?page=1'),
-        new OA\Property(property: 'last', description: 'URL de la última página.', type: 'string', example: 'http://localhost:8000/api/ordenes?page=3'),
+        new OA\Property(property: 'first', description: 'URL de la primera página.', type: 'string', example: 'http://localhost:8000/api/solicitudes?page=1'),
+        new OA\Property(property: 'last', description: 'URL de la última página.', type: 'string', example: 'http://localhost:8000/api/solicitudes?page=3'),
         new OA\Property(property: 'prev', description: 'URL de la página anterior; null en la primera.', type: 'string', example: null, nullable: true),
-        new OA\Property(property: 'next', description: 'URL de la página siguiente; null en la última.', type: 'string', example: 'http://localhost:8000/api/ordenes?page=2', nullable: true),
+        new OA\Property(property: 'next', description: 'URL de la página siguiente; null en la última.', type: 'string', example: 'http://localhost:8000/api/solicitudes?page=2', nullable: true),
     ],
     type: 'object',
 )]
@@ -57,7 +57,7 @@ use OpenApi\Attributes as OA;
             items: new OA\Items(
                 required: ['url', 'label', 'page', 'active'],
                 properties: [
-                    new OA\Property(property: 'url', type: 'string', example: 'http://localhost:8000/api/ordenes?page=1', nullable: true),
+                    new OA\Property(property: 'url', type: 'string', example: 'http://localhost:8000/api/solicitudes?page=1', nullable: true),
                     new OA\Property(property: 'label', type: 'string', example: '1'),
                     new OA\Property(property: 'page', type: 'integer', example: 1, nullable: true),
                     new OA\Property(property: 'active', type: 'boolean', example: true),
@@ -65,7 +65,7 @@ use OpenApi\Attributes as OA;
                 type: 'object',
             ),
         ),
-        new OA\Property(property: 'path', description: 'URL base del listado, sin query string.', type: 'string', example: 'http://localhost:8000/api/ordenes', nullable: true),
+        new OA\Property(property: 'path', description: 'URL base del listado, sin query string.', type: 'string', example: 'http://localhost:8000/api/solicitudes', nullable: true),
         new OA\Property(property: 'per_page', description: 'Registros por página.', type: 'integer', example: 15),
         new OA\Property(property: 'to', description: 'Posición del último registro de la página; null si está vacía.', type: 'integer', example: 15, nullable: true),
         new OA\Property(property: 'total', description: 'Total de registros que matchean los filtros.', type: 'integer', example: 42),
@@ -88,6 +88,57 @@ use OpenApi\Attributes as OA;
                 items: new OA\Items(type: 'string'),
             ),
         ),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'CuentaNoAprobada',
+    title: 'Cuenta no aprobada',
+    description: 'Respuesta 403 de la compuerta de la cuenta (ADR 0046, punto 12): la cuenta existe pero su estado no permite publicar, aceptar o contraofertar (cliente), ni ofertar, contraofertar o aceptar (proveedor). La app lo muestra como la pantalla de verificación, no como un error genérico. Distinto de `proveedor_no_habilitado` (falta un equipo apto). La app no replica la regla: la decide el servidor.',
+    required: ['message', 'codigo', 'estado', 'falta'],
+    properties: [
+        new OA\Property(property: 'message', type: 'string', example: 'Tu cuenta está en revisión. Cuando la aprobemos podrás publicar y negociar; mientras tanto puedes revisar tus datos.'),
+        new OA\Property(property: 'codigo', type: 'string', enum: ['cuenta_no_aprobada'], example: 'cuenta_no_aprobada'),
+        new OA\Property(property: 'estado', type: 'string', enum: ['pendiente', 'rechazado', 'suspendido', 'baja'], example: 'pendiente'),
+        new OA\Property(property: 'falta', description: 'Qué impide aprobar la cuenta (`verificacion`, `documentos`, `dron_fotos`, `equipo`…). Mientras no existan esos pasos viene vacío.', type: 'array', items: new OA\Items(type: 'string'), example: []),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'CuentaYaRegistrada',
+    title: 'Cuenta ya registrada',
+    description: 'Respuesta 409 de un registro (ADR 0046): el teléfono o la persona (documento) ya tiene una cuenta de ESE tipo. No dice cuál de los dos datos chocó, ni datos de nadie, ni si la cuenta está completa: la persona inicia sesión o recupera su acceso. Cada 409 cuenta contra un tope por hora por IP, teléfono y documento (después, 429).',
+    required: ['message', 'codigo', 'tipo_cuenta'],
+    properties: [
+        new OA\Property(property: 'message', type: 'string', example: 'Ya tienes una cuenta de cliente. Inicia sesión o recupera tu acceso.'),
+        new OA\Property(property: 'codigo', type: 'string', enum: ['cuenta_ya_registrada'], example: 'cuenta_ya_registrada'),
+        new OA\Property(property: 'tipo_cuenta', description: 'Tipo de la cuenta que ya existe.', type: 'string', enum: ['cliente', 'proveedor'], example: 'cliente'),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'ErrorDeCodigo',
+    title: 'Error de código de un solo uso',
+    description: 'Respuesta de los códigos de verificación (ADR 0046, puntos 27 a 30). `codigo_invalido` (422) cubre cuenta inexistente, código errado, vencido, usado o con los intentos agotados, sin distinguirlos. `canal_no_disponible` (503) dice que el medio no tiene adaptador o no está configurado; la app ofrece otro. `demasiados_codigos` y `reenvio_demasiado_pronto` (429, con `Retry-After`) dicen que la cuenta agotó su cupo de códigos o pidió otro por el mismo canal hace menos de 30 segundos.',
+    required: ['message', 'codigo'],
+    properties: [
+        new OA\Property(property: 'message', type: 'string', example: 'El código no es válido o venció. Pide uno nuevo.'),
+        new OA\Property(property: 'codigo', type: 'string', enum: ['codigo_invalido', 'canal_no_disponible', 'sin_destino', 'demasiados_codigos', 'reenvio_demasiado_pronto'], example: 'codigo_invalido'),
+        new OA\Property(property: 'canal', description: 'Solo en `canal_no_disponible`: el canal que falló.', type: 'string', enum: ['whatsapp', 'sms', 'correo'], nullable: true, example: 'whatsapp'),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'Eliminacion',
+    title: 'Eliminación de cuenta',
+    description: 'Solicitud de eliminar la cuenta (ADR 0047). `solicitada`: dentro de la gracia se puede cancelar; `pospuesta`: vencida la gracia algo la impide todavía y se reintenta cada día (`motivo_posposicion`); `cancelada`: la persona conservó su cuenta; `ejecutada`: los datos personales ya se anonimizaron.',
+    required: ['estado', 'solicitada_en', 'ejecutar_desde', 'cancelada_en', 'motivo_posposicion'],
+    properties: [
+        new OA\Property(property: 'estado', type: 'string', enum: ['solicitada', 'pospuesta', 'cancelada', 'ejecutada'], example: 'solicitada'),
+        new OA\Property(property: 'solicitada_en', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'ejecutar_desde', description: 'Hasta esta fecha la persona puede arrepentirse; después la tarea diaria la ejecuta.', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'cancelada_en', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'motivo_posposicion', description: 'Solo si está `pospuesta`: los motivos que la impiden, separados por coma.', type: 'string', nullable: true),
     ],
     type: 'object',
 )]

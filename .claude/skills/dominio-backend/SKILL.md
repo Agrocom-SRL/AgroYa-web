@@ -1,28 +1,21 @@
 ---
 name: dominio-backend
-description: Mapa de la arquitectura modular de agrocom-api (app/Dominios/, capas, qué módulos existen y qué escribe cada uno, modelo base de plataforma, casos de uso). Usar antes de escribir código PHP de negocio — para saber dónde va lo nuevo sin releer los ADRs enteros.
+description: Mapa de la arquitectura modular de agroya-web (app/Dominios/, capas, qué módulos existen y qué escribe cada uno, modelo base de plataforma, casos de uso). Usar antes de escribir código PHP de negocio — para saber dónde va lo nuevo sin releer los ADRs enteros.
 ---
 
-# Backend de dominio — agrocom-api
+# Backend de dominio — agroya-web
 
 Monolito modular Laravel: un módulo de dominio = una carpeta bajo `app/Dominios/`.
 Este skill dice dónde va cada cosa; el porqué está en `docs/decisiones/0003-arquitectura-modular-clean-por-feature.md`.
 
 ## Módulos que existen hoy
 
-| Módulo | Prefijo de tabla | Qué escribe |
-|---|---|---|
-| `Comercial` | `com_` | clientes, contactos, contratos, ventanas, campos, lotes |
-| `Operaciones` | `ope_` | órdenes de aplicación |
-| `Personal` | `per_` | personas, bases |
-| `Seguridad` | `sec_` | usuarios, roles, permisos, menú, preferencias |
-| `Notificaciones` | `ntf_` | avisos internos de la campana del panel: una fila por cuenta destinataria (ADR 0025) |
-| `Compartido` | — | plataforma: `ModeloDominio`, `RegistraAutoria`, middleware transversal |
-
-Prefijos ya reservados para módulos que aún no existen (ADR 0011): `syn_` Sync,
-`mez_` Mezclas, `fin_` Finanzas, `inv_` Inventario, `man_` Mantenimiento,
-`vw_` vistas de solo lectura. Un módulo nuevo registra su prefijo en el ADR 0011
-**antes** de su primera migración.
+La tabla de prefijos de módulo vigente (`cal_`, `flo_`, `neg_`, `ntf_`, `plt_`, `prv_`,
+`rcl_`, `sec_`, `sol_` y los del sistema anterior) está en
+`docs/base-de-datos/convencion.md`, con el resto de la convención de nombres del esquema.
+`Compartido` es la plataforma (`ModeloDominio`, `RegistraAutoria`, middleware transversal)
+y escribe las tablas `plt_`. Un módulo nuevo registra su prefijo en ese documento y en
+`bin/lib/ConvencionEsquema.php` **antes** de su primera migración.
 
 ## Las cuatro capas
 
@@ -45,11 +38,11 @@ y `Personal` hoy son solo `Dominio` + `Infraestructura/Eloquent`.
 - **Un módulo solo escribe sus propias tablas.** Entre módulos se viaja por
   contratos o eventos de dominio.
 - **Cero relaciones Eloquent cruzando módulos.** La referencia se guarda como FK
-  de base de datos + atributo entero plano. Ejemplo vigente: `sec_user.persona_id`
+  de base de datos + atributo entero plano. Ejemplo vigente: `sec_usuarios.persona_id`
   apunta a `per_personas.id` por FK, sin `belongsTo`.
 - **Eventos de dominio vigentes entre módulos** (viven en `Operaciones/Contratos/Eventos/`,
-  el oyente en el módulo que reacciona): `SesionValidada` (Operaciones → Finanzas,
-  genera el devengo) y `AplicacionCerrada` (Operaciones → Comercial, finaliza el
+  el oyente en el módulo que reacciona): `SesionValidada` (Operaciones, anuncia que la
+  sesión quedó validada) y `AplicacionCerrada` (Operaciones → Comercial, finaliza el
   contrato al cerrarse su última aplicación).
 - **Avisos de la campana (ADR 0025, tarea 141):** `ContratoCreado` (Comercial),
   `OrdenTrabajoCreada` y `TrabajoCerrado` (Operaciones) los escucha UN solo

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Ítem de menú del panel (ADR 0002 punto 5; ADR 0004 "Consecuencias"): el
- * menú se arma DESDE esta tabla y `sec_permission`, nunca al revés —
+ * menú se arma DESDE esta tabla y `sec_permisos`, nunca al revés —
  * ningún botón/ítem de navegación se protege "por rol" directamente
  * (invariante 2 del modelo de seguridad).
  *
@@ -25,12 +25,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $ruta nombre de ruta Laravel o URL; null = agrupador visual sin link propio
  * @property int|null $padre_id
  * @property int $orden
- * @property int|null $permission_id
+ * @property int|null $permiso_id
  * @property bool $requiere_persona el ítem exige que el usuario tenga persona vinculada, no solo el permiso
  */
 class SecMenu extends ModeloDominio
 {
-    protected $table = 'sec_menu';
+    protected $table = 'sec_menus';
 
     /** @var list<string> */
     protected $fillable = [
@@ -40,7 +40,7 @@ class SecMenu extends ModeloDominio
         'ruta',
         'padre_id',
         'orden',
-        'permission_id',
+        'permiso_id',
         'requiere_persona',
     ];
 
@@ -50,7 +50,7 @@ class SecMenu extends ModeloDominio
         return [
             'padre_id' => 'integer',
             'orden' => 'integer',
-            'permission_id' => 'integer',
+            'permiso_id' => 'integer',
             'requiere_persona' => 'boolean',
         ];
     }
@@ -89,6 +89,6 @@ class SecMenu extends ModeloDominio
      */
     public function permiso(): BelongsTo
     {
-        return $this->belongsTo(SecPermission::class, 'permission_id');
+        return $this->belongsTo(SecPermission::class, 'permiso_id');
     }
 }

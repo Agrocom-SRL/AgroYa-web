@@ -14,30 +14,13 @@ import './molecules/view-toggle.js';
 import './organisms/login-form.js';
 import './organisms/topbar.js';
 import './organisms/role-selection.js';
+import './organisms/modal-revision-medio.js';
 import './organisms/module-sidebar.js';
-import './organisms/vista-como-banner.js';
 import './templates/auth-layout.js';
 import './pages/login.js';
-import './pages/clientes-form.js';
-import './pages/contratos-form.js';
-import './pages/lotes-form.js';
-import './pages/lotes-generar.js';
-import './pages/siembra-form.js';
-import './pages/propiedades-form.js';
-import './pages/usuarios-form.js';
-import './pages/gastos-form.js';
-import './pages/combustible-form.js';
-import './pages/stock-movimiento-form.js';
-import './pages/ordenes-mantenimiento-form.js';
-import './pages/ordenes-form.js';
-import './pages/ordenes-detalle.js';
-import './pages/ordenes-trabajo-form.js';
-import './pages/reparto-cuadrillas-form.js';
-import './pages/cuadrillas-form.js';
 import './pages/roles-permisos.js';
 import './pages/configuracion-form.js';
-import './pages/reportes-comerciales.js';
-import './pages/personas-desempeno.js';
+import './pages/metricas-secciones.js';
 // Al final: repone campos y avisa con `change`, así que los átomos y las páginas
 // de arriba ya tienen que estar escuchando.
 import './shared/borrador-formulario.js';
@@ -100,43 +83,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Carga diferida de ApexCharts/Leaflet (dashboard): un solo entrypoint Vite
-// para todo el panel, así que un import estático acá los bajaría hasta en el
-// login. `import()` dinámico + guard de presencia en el DOM hace que Vite
-// genere chunks separados que el navegador solo pide cuando la página
-// realmente tiene un gráfico o un mapa.
+// Carga diferida: un solo entrypoint Vite para todo el panel, así que un import
+// estático acá lo bajaría hasta en el login. `import()` dinámico + guard de
+// presencia en el DOM hace que Vite genere un chunk separado que el navegador
+// solo pide cuando la página realmente lo usa.
 document.addEventListener('DOMContentLoaded', () => {
-    if (document.querySelector('[data-ag-chart]')) {
-        import('./organisms/dashboard-charts.js');
-    }
-
-    if (document.querySelector('[data-ag-map]')) {
-        import('./organisms/dashboard-map.js');
-    }
-
-    // Editor del perímetro de un lote (formulario de campos): Leaflet más el
-    // plugin de dibujo, que no entra en ninguna otra pantalla.
-    if (document.querySelector('[data-ag-lote-mapa]')) {
-        import('./organisms/lote-mapa-editor.js');
-    }
-
-    // Editor de coordenadas de una propiedad (adenda 16/9/2026 a ADR 0018
-    // punto 1 / ADR 0020): marcador + polígonos múltiples, módulo aparte del
-    // de Lote (ver su docblock).
-    if (document.querySelector('[data-ag-propiedad-mapa]')) {
-        import('./organisms/propiedad-mapa-editor.js');
-    }
-
-    // Marcador de ubicación de una Base (tarea 132): mapa embebido, módulo
-    // aparte del de Propiedad (ver su docblock — compartir el chunk de
-    // Leaflet entre editores de mapa rompe la inicialización).
-    if (document.querySelector('[data-ag-base-mapa]')) {
-        import('./organisms/base-mapa-marcador.js');
-    }
-
-    // atoms/datetime (flatpickr): solo dos usos hoy (pausas), no vale la
-    // pena bajarlo en el resto del panel.
+    // atoms/datetime (flatpickr): no vale la pena bajarlo en el resto del panel.
     if (document.querySelector('[data-ag-datetime]')) {
         import('./atoms/datetime.js');
+    }
+
+    // organisms/mapa-marcador (Leaflet): solo en las páginas con un mapa de punto.
+    if (document.querySelector('[data-ag-mapa-marcador]')) {
+        import('./organisms/mapa-marcador.js');
+    }
+
+    // molecules/grafico (Chart.js): solo en las páginas con una gráfica.
+    if (document.querySelector('[data-ag-grafico]')) {
+        import('./molecules/grafico.js');
     }
 });

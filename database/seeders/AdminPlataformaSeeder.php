@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraAutoria;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -12,7 +13,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Tarea 100: la única cuenta con la que arranca una instalación nueva de
- * `local`/`staging` — el resto de los datos (clientes, contratos, personas,
+ * `local`/`staging` (`miguelo`, rol `administrador` — ADR 0046) — el resto de los datos (clientes, contratos, personas,
  * órdenes...) los carga el usuario a mano desde el panel, ya no hay familia
  * `Demo/`.
  *
@@ -40,7 +41,7 @@ class AdminPlataformaSeeder extends Seeder
 
     public function run(): void
     {
-        $rol = SecRole::query()->where('name', 'admin_plataforma')->first();
+        $rol = SecRole::query()->where('name', 'administrador')->first();
 
         if ($rol === null) {
             return; // catálogo de roles no sembrado — nada que asignar
@@ -53,13 +54,14 @@ class AdminPlataformaSeeder extends Seeder
                 'email' => null,
                 'password' => self::PASSWORD,
                 'type' => TipoUsuario::Interno,
+                'tipo_cuenta' => TipoCuenta::Panel,
                 'persona_id' => null,
             ],
         );
 
         $yaAsignado = SecUserRole::withTrashed()
-            ->where('id_user', $usuario->id)
-            ->where('id_role', $rol->id)
+            ->where('usuario_id', $usuario->id)
+            ->where('rol_id', $rol->id)
             ->exists();
 
         if ($yaAsignado) {
@@ -67,8 +69,8 @@ class AdminPlataformaSeeder extends Seeder
         }
 
         (new SecUserRole([
-            'id_user' => $usuario->id,
-            'id_role' => $rol->id,
+            'usuario_id' => $usuario->id,
+            'rol_id' => $rol->id,
         ]))->save();
     }
 }

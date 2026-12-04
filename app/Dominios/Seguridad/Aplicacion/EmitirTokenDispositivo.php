@@ -5,6 +5,7 @@ namespace App\Dominios\Seguridad\Aplicacion;
 use App\Dominios\Seguridad\Dominio\Excepciones\RolNoAsignado;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -29,7 +30,7 @@ use Illuminate\Support\Str;
  * teléfono revoca el token anterior y emite uno nuevo, en una transacción.
  * No se puede "devolver el mismo": el valor en claro solo existió en la
  * respuesta de emisión. Es la contracara del índice parcial único
- * `(user_id, uuid_dispositivo) WHERE deleted_at IS NULL` — un login repetido
+ * `(usuario_id, uuid_dispositivo) WHERE deleted_at IS NULL` — un login repetido
  * no acumula credenciales vivas que después haya que revocar de a una.
  */
 final class EmitirTokenDispositivo
@@ -74,15 +75,16 @@ final class EmitirTokenDispositivo
             $this->revocarTokenVivoDelDispositivo($usuario, $uuidDispositivo);
 
             $token = new SecTokenDispositivo([
-                'user_id' => $usuario->id,
-                'role_id' => $idRol,
+                'usuario_id' => $usuario->id,
+                'rol_id' => $idRol,
                 'uuid_dispositivo' => $uuidDispositivo,
                 'nombre_dispositivo' => $nombreDispositivo,
                 'token' => hash('sha256', $secreto),
-                // El token no caduca por tiempo: la app de campo puede estar
-                // días sin señal y tiene que seguir operando (CA "sesión
-                // persistente offline"). Deja de valer cuando lo revocan.
-                'expires_at' => null,
+                // Vigencia configurable (`sanctum.expiration`, minutos): lo
+                // bastante larga para una campaña sin señal en el lote, lo
+                // bastante corta para acotar un token robado. Sin valor, no
+                // caduca por tiempo y vale hasta que lo revocan.
+                'expires_at' => $this->vencimiento(),
             ]);
 
             // La emisión ocurre en el login de la app, donde todavía no hay
@@ -114,10 +116,17 @@ final class EmitirTokenDispositivo
         return sprintf('%s%s%s', config('sanctum.token_prefix', ''), $entropia, hash('crc32b', $entropia));
     }
 
+    private function vencimiento(): ?Carbon
+    {
+        $minutos = config('sanctum.expiration');
+
+        return is_numeric($minutos) && (int) $minutos > 0 ? now()->addMinutes((int) $minutos) : null;
+    }
+
     private function revocarTokenVivoDelDispositivo(SecUser $usuario, string $uuidDispositivo): void
     {
         $anterior = SecTokenDispositivo::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->where('uuid_dispositivo', $uuidDispositivo)
             ->first();
 

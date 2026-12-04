@@ -2,21 +2,37 @@
 
 namespace App\Dominios\Seguridad\Infraestructura;
 
+use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Aplicacion\BuscarEnElPanel;
+use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
+use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
+use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
+use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
+use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
+use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
+use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
-use App\Dominios\Seguridad\Contratos\AutorizacionPortalCliente;
+use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
+use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
-use App\Dominios\Seguridad\Contratos\LecturaUsuarioDePersona;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
+use App\Dominios\Seguridad\Contratos\RegistroCuentas;
+use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
+use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
+use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioInterno;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
-use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPortalClienteSesion;
 use App\Dominios\Seguridad\Infraestructura\Http\IdentidadOperarioTokenSanctum;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\PermisoVista;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Events\TokenAuthenticated;
@@ -51,27 +67,48 @@ final class SeguridadServiceProvider extends ServiceProvider
     public function register(): void
     {
         // Frontera de Seguridad hacia otros módulos (ADR 0003, regla 2): un
-        // controlador web de OTRO módulo (p. ej. Distribucion, HU-20) nunca
+        // controlador web de OTRO módulo (p. ej. Solicitudes) nunca
         // importa `SecUser` — pide el permiso/la cáscara por acá.
         $this->app->bind(AutorizacionPanelWeb::class, AutorizacionPanelWebSesion::class);
-
-        // Misma frontera, para el portal del cliente (HU-41, tarea 55):
-        // `Portal` necesita el `contrato_id` de la sesión sin importar
-        // `SecUser`/`SecUsuarioCliente`.
-        $this->app->bind(AutorizacionPortalCliente::class, AutorizacionPortalClienteSesion::class);
 
         // Misma frontera, para la API de campo (tarea 12): `Sincronizacion`
         // necesita saber qué persona de `Personal` firma el token sin
         // importar `SecUser`.
         $this->app->bind(IdentidadOperarioToken::class, IdentidadOperarioTokenSanctum::class);
 
-        // Misma frontera, para la ficha de una persona (tarea 112): `Personal`
-        // muestra la cuenta vinculada sin importar `SecUser`.
-        $this->app->bind(LecturaUsuarioDePersona::class, LecturaUsuarioDePersonaEloquent::class);
-
         // Misma frontera, para `Notificaciones` (tarea 141, ADR 0025): a qué
         // cuentas avisar cuando un hecho le importa a un rol.
         $this->app->bind(LecturaUsuariosPorRol::class, LecturaUsuariosPorRolEloquent::class);
+
+        // Misma frontera, para el marketplace (ADR 0036): `Proveedores` y
+        // `Solicitudes` registran cuentas con rol y leen su nombre sin importar
+        // `SecUser`.
+        $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
+        $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+
+        // Aceptación de términos y privacidad y declaración de mayoría de edad del autorregistro (ADR 0046, punto 31).
+        $this->app->bind(AceptacionesLegales::class, AceptacionesLegalesEloquent::class);
+
+        // Códigos de un solo uso (ADR 0046, punto 29): el dominio pide `EnviadorDeCodigo`; el correo sale por `Notification` y
+        // WhatsApp y SMS por el adaptador de `config/verificacion.php`.
+        $this->app->bind(EnviadorDeCodigo::class, EnviadorEnrutado::class);
+
+        // Eliminar mi cuenta (ADR 0047): cada módulo aporta impedimentos, efectos y anonimización etiquetando su
+        // `ParticipanteDeEliminacion` con `eliminacion.participantes`; Seguridad no los conoce.
+        $this->app->bind(EliminarMiCuenta::class, static fn ($app): EliminarMiCuenta => new EliminarMiCuenta(
+            $app->make(CodigosDeVerificacion::class),
+            $app->make(RevocarTokensDeCuenta::class),
+            $app->make(MaquinaEstadosEliminacion::class),
+            $app->tagged('eliminacion.participantes'),
+        ));
+        $this->app->bind(EjecutarEliminacionesDeCuenta::class, static fn ($app): EjecutarEliminacionesDeCuenta => new EjecutarEliminacionesDeCuenta(
+            $app->tagged('eliminacion.participantes'),
+            $app->make(AnonimizarCuentaDeSeguridad::class),
+            $app->make(MaquinaEstadosEliminacion::class),
+        ));
+
+        // Foto de perfil de la cuenta: otros módulos piden solo su URL firmada.
+        $this->app->bind(FotosDePerfil::class, GestionarFotoDePerfil::class);
 
         // Buscador global: el agregador recibe TODOS los proveedores que cada
         // módulo taggeó, sin conocer ninguno (ADR 0003, regla 2 — acá el
@@ -93,14 +130,88 @@ final class SeguridadServiceProvider extends ServiceProvider
         // (CLAUDE.md invariante 10).
         Blade::if('puede', fn (string $codigo): bool => PermisoVista::puede($codigo));
 
+        // Datos públicos de la empresa (Sistema › Datos de la empresa) para el sitio y las páginas legales.
+        View::composer(['sitio.*', 'legal.documento', 'components.templates.sitio-layout'], function ($vista): void {
+            $vista->with('empresa', $this->app->make(DatosPublicosDeLaEmpresa::class)->todos());
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([EjecutarEliminacionesDeCuentaCommand::class]);
+        }
+
         $this->configurarTokensDeDispositivo();
+        $this->configurarLimitesDeLogin();
+        $this->configurarLimiteDeRegistroPublico();
+        $this->configurarLimiteDeCodigosPublicos();
+    }
+
+    /**
+     * Límite de los códigos sin sesión (`POST /api/auth/recuperar` y `/confirmar`, ADR 0046, punto 27). Cuenta por IP (5 por
+     * minuto y 30 por hora) y por identificador escrito (10 cada 15 minutos), exista o no la cuenta, para que el límite no
+     * revele nada y nadie agote los códigos de otra persona desde muchas IP.
+     */
+    private function configurarLimiteDeCodigosPublicos(): void
+    {
+        RateLimiter::for('codigos-publicos', function (Request $request): array {
+            $crudo = trim((string) $request->input('identificador'));
+            $identificador = NumeroDeTelefono::normalizar($crudo) ?? mb_strtolower($crudo);
+
+            return [
+                Limit::perMinute(5)->by('codigos-publicos|minuto|'.$request->ip()),
+                Limit::perHour(30)->by('codigos-publicos|hora|'.$request->ip()),
+                Limit::perMinutes(15, 10)->by('codigos-publicos|identificador|'.sha1($request->input('app').'|'.$identificador)),
+            ];
+        });
+    }
+
+    /**
+     * Límite del registro público de clientes y proveedores (ADR 0036): son
+     * endpoints sin autenticación que crean cuentas, así que sin un tope sirven
+     * para llenar la base de cuentas basura. Por IP: 5 altas por minuto y 20
+     * por hora (una oficina que registra a varios clientes seguidos cabe; un
+     * script no).
+     */
+    private function configurarLimiteDeRegistroPublico(): void
+    {
+        RateLimiter::for('registro-publico', function (Request $request): array {
+            return [
+                Limit::perMinute(5)->by('registro-publico|minuto|'.$request->ip()),
+                Limit::perHour(20)->by('registro-publico|hora|'.$request->ip()),
+            ];
+        });
+    }
+
+    /**
+     * Límite del login de la app de campo (`POST /api/auth/token`).
+     *
+     * Dos cubos, no uno. Los dispositivos del lote comparten una sola IP
+     * (el enlace satelital), así que limitar solo por IP bloquearía a todo el
+     * equipo por los errores de uno. Y limitar solo por usuario permitiría
+     * probar miles de usuarios distintos desde una sola IP:
+     * - por usuario + IP: 6 intentos por minuto. Frena la fuerza bruta contra
+     *   una cuenta sin afectar a los compañeros de la misma IP.
+     * - por IP: 60 intentos por minuto. Techo amplio contra el barrido de
+     *   usuarios; un lote real con decenas de dispositivos no lo alcanza.
+     */
+    private function configurarLimitesDeLogin(): void
+    {
+        RateLimiter::for('login-campo', function (Request $request): array {
+            // El teléfono se normaliza igual que en el login: `70012345` y `+591 700-12345` son el mismo cubo.
+            $crudo = trim((string) $request->input('username'));
+            $usuario = NumeroDeTelefono::normalizar($crudo) ?? mb_strtolower($crudo);
+
+            return [
+                Limit::perMinute(6)->by('login-campo|usuario|'.sha1($usuario).'|'.$request->ip()),
+                Limit::perMinute(60)->by('login-campo|ip|'.$request->ip()),
+            ];
+        });
     }
 
     /**
      * Cableado de Sanctum para el token por dispositivo (HU-03).
      *
      * `usePersonalAccessTokenModel` apunta al modelo del módulo
-     * ({@see SecTokenDispositivo}, tabla `sec_token_dispositivo`) — sin esto,
+     * ({@see SecTokenDispositivo}, tabla `sec_tokens_dispositivo`) — sin esto,
      * Sanctum buscaría en `personal_access_tokens`, una tabla que este
      * proyecto no crea a propósito: no lleva prefijo de módulo (ADR 0011) ni
      * las columnas de auditoría y soft delete del ADR 0007.
@@ -125,7 +236,7 @@ final class SeguridadServiceProvider extends ServiceProvider
                     return false;
                 }
 
-                /** @var SecUsuarioInterno|null $usuario */
+                /** @var SecUsuarioApp|null $usuario */
                 $usuario = $token->tokenable;
 
                 if ($usuario === null || ! $usuario->state) {
@@ -135,7 +246,7 @@ final class SeguridadServiceProvider extends ServiceProvider
                 // Nunca la unión de roles: el token vale por el rol con el
                 // que se emitió, y solo mientras ese rol siga vivo
                 // (invariante 10 de CLAUDE.md).
-                return in_array($token->role_id, $usuario->idsDeRolesActivos(), true);
+                return in_array($token->rol_id, $usuario->idsDeRolesActivos(), true);
             },
         );
 

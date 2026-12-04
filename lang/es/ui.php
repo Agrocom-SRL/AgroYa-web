@@ -13,7 +13,12 @@
 return [
 
     'logo' => [
-        'alt' => 'Agrocom',
+        'alt' => 'AgroYa',
+    ],
+
+    // Vista previa al compartir un enlace (Open Graph / Twitter).
+    'marca' => [
+        'descripcion' => 'AgroYa conecta a quien necesita fumigar con quien opera el dron: publica tu solicitud, negocia el precio por hectárea y elige.',
     ],
 
     'input' => [
@@ -115,7 +120,7 @@ return [
     'sidebar' => [
         'open' => 'Abrir menú',
         'close' => 'Cerrar menú',
-        'collapse' => 'Colapsar menú',
+        'collapse' => 'Contraer menú',
         'expand' => 'Expandir menú',
     ],
 
@@ -132,7 +137,7 @@ return [
         'configuracion' => 'Configuración',
     ],
     'header' => [
-        'buscador_placeholder' => 'Buscar lote, orden, piloto o dron',
+        'buscador_placeholder' => 'Buscar cliente, proveedor o dron',
         'buscador_aria' => 'Buscador global',
         'atajo_buscador' => '⌘K',
     ],
@@ -150,6 +155,9 @@ return [
         'notifications' => 'Notificaciones',
         'no_notifications' => 'Sin notificaciones nuevas',
         'mark_all_read' => 'Marcar todas como leídas',
+        'clear_all' => 'Eliminar todas',
+        'clear_all_label' => 'Eliminar todas las notificaciones',
+        'see_all' => 'Ver todas',
         'logout' => 'Cerrar sesión',
     ],
 
@@ -157,6 +165,16 @@ return [
     // índice numérico de fila y el link de "Limpiar" de molecules/table-search
     // son idénticos en cualquier pantalla, no hace falta redefinirlos en cada
     // lang/es/<dominio>.php.
+    // Gráficas del panel (molecules/grafico).
+    'grafico' => [
+        'cargando' => 'Cargando la gráfica…',
+        'error' => 'No se pudo dibujar la gráfica. Abre «Ver datos» para ver las cifras en una tabla.',
+        'vacio' => 'Todavía no hay datos para graficar.',
+        'ver_datos' => 'Ver datos en una tabla',
+        'sin_dato' => 'sin datos',
+        'alternativa' => 'Gráfica sin soporte en este navegador; las cifras están en la tabla «Ver datos».',
+    ],
+
     'tabla' => [
         'col_indice' => '#',
         'col_acciones' => 'Acciones',
@@ -166,13 +184,15 @@ return [
         'col_estado' => 'Estado',
         'buscador_limpiar' => 'Limpiar búsqueda',
         'mas_acciones' => 'Más acciones',
+        'acciones_fila' => 'Acciones de la fila',
+        'ver' => 'Ver',
         'filtros_boton' => 'Filtros',
         'filtros_aplicar' => 'Aplicar',
         'filtros_limpiar' => 'Limpiar filtros',
         'filtro_placeholder' => 'Filtrar…',
         'vista_grupo' => 'Vista del listado',
         'vista_lista' => 'Ver como lista',
-        'vista_grilla' => 'Ver como grilla',
+        'vista_grilla' => 'Ver como cuadrícula',
     ],
 
     // Paginador de listas que ya están completas en la página (modal de
@@ -219,10 +239,10 @@ return [
 
     // Mensajes de error.
     'errores' => [
-        'borrado_fisico_no_permitido' => 'Borrado físico bloqueado para :clase: los modelos de dominio solo admiten borrado lógico (ADR 0007 — soft delete y bitácora de auditoría).',
-        'escritura_en_modo_solo_lectura' => 'Estás en modo de solo lectura: no se puede guardar, borrar ni restaurar nada. Vuelve a tu vista para hacerlo.',
+        'borrado_fisico_no_permitido' => 'No se puede eliminar definitivamente ningún dato de :clase: los datos solo se marcan como eliminados y la bitácora conserva el rastro.',
+        'escritura_en_modo_solo_lectura' => 'Estás en modo de solo lectura: no se puede guardar, eliminar ni restaurar nada. Vuelve a tu vista para hacerlo.',
         // Aviso cuando no carga el mapa de Google.
-        'google_maps_no_disponible' => 'No se pudo cargar el SDK de Google Maps',
+        'google_maps_no_disponible' => 'No se pudo cargar Google Maps. Revisa tu conexión y vuelve a intentarlo.',
     ],
 
     // Textos de los comandos de consola.
@@ -231,6 +251,39 @@ return [
         'listar_modelos_vacio' => 'No se encontró ningún modelo Eloquent bajo app/Dominios/*/Infraestructura/Eloquent.',
         'listar_modelos_columnas' => ['Módulo', 'Modelo', 'Tabla', 'Namespace'],
         'listar_modelos_resumen' => ':cantidad modelo(s) en :modulos módulo(s).',
+
+        // `php artisan agroya:cuentas-demo`: cuentas de revisión de las tiendas.
+        'cuentas_demo' => [
+            'pregunta_telefono_cliente' => 'Teléfono de la cuenta demo de cliente',
+            'pregunta_telefono_operador' => 'Teléfono de la cuenta demo de operador',
+            'pregunta_correo_cliente' => 'Correo de respaldo de la cuenta demo de cliente',
+            'pregunta_correo_operador' => 'Correo de respaldo de la cuenta demo de operador',
+            'faltan_opciones' => 'Faltan datos y el comando corre sin interacción. Pasa :opciones.',
+            'dato_invalido' => ':campo: :error',
+            'sin_administrador' => 'No hay ninguna cuenta de administrador activa. Crea primero el administrador de la plataforma y vuelve a correr el comando.',
+            'administrador_no_encontrado' => 'La cuenta «:usuario» no es un administrador activo del panel.',
+            'telefono_ajeno' => 'El teléfono :telefono ya tiene una cuenta de :app que no es de demostración («:usuario»). Usa otro teléfono.',
+            'autor' => 'Autor de las altas: :usuario.',
+            'cuenta_creada' => 'Cuenta de :app creada, aprobada y verificada por la oficina: :usuario.',
+            'cuenta_existente' => 'La cuenta de :app ya existía (:usuario): no se cambió nada.',
+            'clave_restablecida' => 'Contraseña de la cuenta de :app restablecida (:usuario); sus sesiones en dispositivos se cerraron.',
+            'solicitud_creada' => 'Solicitud abierta #:id creada para el cliente demo.',
+            'solicitud_existente' => 'El cliente demo ya tiene la solicitud abierta #:id: no se creó otra.',
+            'solicitud_omitida' => 'El cliente demo no está aprobado (:estado): no se creó la solicitud.',
+            'fallo' => 'No se creó nada: :error',
+            'columnas' => ['App', 'Usuario', 'Teléfono', 'Contraseña'],
+            'app_cliente' => 'AgroYa (cliente)',
+            'app_operador' => 'AgroYa Operador',
+            'claves_una_vez' => 'Las contraseñas se muestran solo esta vez y no se guardan en ningún lado: cópialas ahora.',
+            'sin_claves' => 'No hay contraseñas nuevas que mostrar. Usa --restablecer-clave para generar otras.',
+            'advertencia' => 'Cuando termine la revisión de las tiendas, rota las contraseñas (--restablecer-clave) o da de baja estas cuentas desde el panel.',
+            // Motivo que queda en el historial de aprobación y en la bitácora.
+            'motivo_aprobacion' => 'Cuenta demo para revisión de tiendas; verificada por la oficina, sin documento de la persona.',
+            'observaciones_solicitud' => 'Cuenta demo para revisión de tiendas.',
+            'referencias_terreno' => 'Lote de demostración para la revisión de las tiendas.',
+            // Leyenda del archivo marcador que reemplaza a la selfie y al documento (ADR 0046, punto 19).
+            'leyenda_marcador' => 'Documento no cargado por la persona; verificada por la oficina. Cuenta demo para revisión de tiendas.',
+        ],
     ],
 
 ];

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 /**
  * Caso de uso de lectura para `/panel/bitacora` (tarea 63): listado paginado
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Lang;
  * módulos que `UsuariosController::personasDisponibles()` (consulta directa,
  * nunca una relación Eloquent cruzando módulos, ADR 0003 regla 3). Puede
  * importar `SecUser` porque es del propio módulo — resuelve el actor acá
- * mismo, en el mismo lote, para no golpear `sec_user` fila por fila.
+ * mismo, en el mismo lote, para no golpear `sec_usuarios` fila por fila.
  *
  * Los nombres legibles de tabla/acción salen de `lang/es/seguridad.php`
  * (`bitacora.entidades.*`/`bitacora.acciones.*`), nunca importando el modelo
@@ -47,7 +48,7 @@ final class ListarBitacora
             ->paginate($porPagina)
             ->withQueryString();
 
-        $actores = $this->actoresPorId($paginadorBitacoras->getCollection()->pluck('user_id')->filter()->unique()->all());
+        $actores = $this->actoresPorId($paginadorBitacoras->getCollection()->pluck('usuario_id')->filter()->unique()->all());
 
         $filas = $paginadorBitacoras->getCollection()
             ->map(fn (Bitacora $fila): FilaBitacora => $this->aFila($fila, $zonaQueVe, $actores));
@@ -81,7 +82,7 @@ final class ListarBitacora
             ->limit($cantidad)
             ->get();
 
-        $actores = $this->actoresPorId($bitacoras->pluck('user_id')->filter()->unique()->all());
+        $actores = $this->actoresPorId($bitacoras->pluck('usuario_id')->filter()->unique()->all());
 
         return array_values($bitacoras->map(fn (Bitacora $fila): FilaBitacora => $this->aFila($fila, $zonaQueVe, $actores))->all());
     }
@@ -104,7 +105,7 @@ final class ListarBitacora
         $hastaUtc = $hasta !== null ? Carbon::parse($hasta, $zonaQueVe)->endOfDay()->utc() : null;
 
         return Bitacora::query()
-            ->when($usuarioId !== null, fn (Builder $consulta) => $consulta->where('user_id', $usuarioId))
+            ->when($usuarioId !== null, fn (Builder $consulta) => $consulta->where('usuario_id', $usuarioId))
             ->when($tabla !== null, fn (Builder $consulta) => $consulta->where('tabla', $tabla))
             ->when($accion !== null, fn (Builder $consulta) => $consulta->where('accion', $accion))
             ->when($desdeUtc !== null, fn (Builder $consulta) => $consulta->where('created_at', '>=', $desdeUtc))
@@ -129,7 +130,7 @@ final class ListarBitacora
     private function aFila(Bitacora $fila, string $zonaQueVe, array $actores): FilaBitacora
     {
         $instante = $fila->created_at->copy()->setTimezone($zonaQueVe);
-        $actor = $fila->user_id !== null ? ($actores[$fila->user_id] ?? null) : null;
+        $actor = $fila->usuario_id !== null ? ($actores[$fila->usuario_id] ?? null) : null;
 
         return new FilaBitacora(
             id: $fila->id,
@@ -166,7 +167,13 @@ final class ListarBitacora
     {
         $clave = "seguridad.bitacora.entidades.{$tabla}";
 
-        return Lang::has($clave) ? __($clave) : $tabla;
+        if (Lang::has($clave)) {
+            return __($clave);
+        }
+
+        // Una tabla sin etiqueta nunca se muestra con su nombre técnico (`neg_evidencias`): se quita el
+        // prefijo del módulo y se deja una frase legible. La etiqueta propia va en `lang/es/seguridad.php`.
+        return (string) Str::of($tabla)->after('_')->replace('_', ' ')->ucfirst();
     }
 
     /**

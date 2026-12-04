@@ -1,0 +1,102 @@
+{
+    "operationId": "cancelarSolicitud",
+    "descripcion": "El cliente cancela una solicitud abierta con motivo; sin penalidad.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/solicitudes/22/cancelar",
+        "autenticada": true,
+        "cuerpo": {
+            "motivo": "Se adelantó la lluvia y se pospone la aplicación."
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "solicitud": {
+                "id": 22,
+                "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e02",
+                "terreno_id": 11,
+                "contacto_id": 2,
+                "tipo_aplicacion": "herbicida",
+                "hectareas_solicitadas": "40.0000",
+                "cultivo": "Soya",
+                "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                "aporta_producto": "cliente",
+                "ventana_desde": "2026-12-21",
+                "ventana_hasta": "2026-12-27",
+                "urgente": false,
+                "fecha_limite": null,
+                "motivo_urgencia": null,
+                "tipo_insumo": "liquido",
+                "productos": [
+                    "herbicida",
+                    "coadyuvante"
+                ],
+                "numero_aplicaciones": 2,
+                "limpieza": "limpio",
+                "distancia_hacienda_km": "8.50",
+                "observaciones": "Entrar por el portón sur.",
+                "precio_ha_propuesto": "125.0000",
+                "justificacion_precio": null,
+                "precio_ha_acordado": null,
+                "monto_estimado": "5000.00",
+                "hectareas_ejecutadas": null,
+                "porcentaje_avance": "0.00",
+                "monto_final": null,
+                "estado": "cancelada",
+                "oferta_adjudicada_id": null,
+                "proveedor_id": null,
+                "publicada_en": "2026-12-01T17:30:58+00:00",
+                "motivo_cancelacion": "Se adelantó la lluvia y se pospone la aplicación.",
+                "cancelada_por": "cliente",
+                "rescindida_por": null,
+                "motivo_rescision": null,
+                "rescindida_en": null,
+                "departamento_codigo": "07",
+                "provincia_codigo": "0702",
+                "municipio": "Warnes",
+                "comunidad": "Los Álamos",
+                "terreno": {
+                    "id": 11,
+                    "uuid_cliente": null,
+                    "nombre": "Lote Los Álamos",
+                    "hectareas": "118.2500",
+                    "cultivo": "Soya",
+                    "geometria": null,
+                    "referencias_acceso": "Camino vecinal, portón azul a 2 km de la ruta.",
+                    "colindantes_sensibles": null,
+                    "acceso_dificil": false,
+                    "limpieza": null,
+                    "distancia_hacienda_km": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0702",
+                    "municipio": "Warnes",
+                    "comunidad": "Los Álamos"
+                },
+                "historial": [
+                    {
+                        "estado_anterior": null,
+                        "estado_nuevo": "borrador",
+                        "origen": "cliente",
+                        "motivo": null,
+                        "creado_en": "2026-12-01T17:30:58+00:00"
+                    },
+                    {
+                        "estado_anterior": "borrador",
+                        "estado_nuevo": "abierta",
+                        "origen": "cliente",
+                        "motivo": null,
+                        "creado_en": "2026-12-01T17:30:58+00:00"
+                    },
+                    {
+                        "estado_anterior": "abierta",
+                        "estado_nuevo": "cancelada",
+                        "origen": "cliente",
+                        "motivo": "Se adelantó la lluvia y se pospone la aplicación.",
+                        "creado_en": "2026-12-01T17:30:58+00:00"
+                    }
+                ]
+            }
+        }
+    }
+}

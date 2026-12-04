@@ -1,7 +1,7 @@
 {{--
     Molecule: theme-toggle (docs/diseno/sistema_diseno_panel.md §4.2, §12)
     Switch binario claro/oscuro: resuelve y aplica `data-bs-theme` en
-    `<html>`, persiste contra `sec_user_preferencia.tema` y despacha
+    `<html>`, persiste contra `sec_usuario_preferencias.tema` y despacha
     `agrocom:theme-changed` — ver resources/js/molecules/theme-toggle.js.
 
     Se usa más de una vez en la misma página a propósito (topbar y header de
@@ -15,7 +15,7 @@
     docs/diseno/sistema_diseno_panel.md §7.7) a un solo botón que ALTERNA
     entre las dos preferencias que persiste el backend. Se retira "sistema"
     por pedido directo (no una re-auditoría): simplifica de vuelta el modelo
-    a exactamente lo que `sec_user_preferencia.tema` sabe representar, sin
+    a exactamente lo que `sec_usuario_preferencias.tema` sabe representar, sin
     la indirección `data-ag-theme-preference` vs. `data-bs-theme` que
     "sistema" obligaba (con "sistema" resuelto a oscuro, ambos atributos
     podían diferir; sin "sistema" son siempre el mismo valor — se retira

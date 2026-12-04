@@ -2,106 +2,111 @@
 
 **Agrocom SRL · Documento oficial vigente**
 
-Referencia rápida de vocabulario — de negocio y técnico — para que cualquier persona o agente de IA nuevo en el proyecto entienda un término sin tener que leer toda la especificación. Cuando un término tiene definición formal en otro documento, se referencia en vez de repetirla completa.
+Referencia rápida de vocabulario, de negocio y técnico, para que cualquier persona o agente de IA entienda un término sin leer toda la especificación. Cuando un término tiene definición formal en otro documento, se referencia en vez de repetirla.
 
-## Negocio y operación
-
-| Término | Definición | Referencia |
-|---|---|---|
-| **Campaña** | Ciclo productivo de **un cliente** (`2025-2026`): Agrocom no corre campañas propias, aplica dentro de la del cliente. Única por `(cliente_id, código)`, varias abiertas a la vez y solapadas — un cliente cosechando mientras otro siembra. **No hay campaña activa de sesión**: se elige dentro del cliente o del contrato (corrección del 8/9/2026). Se escribe `campania` en código — `campana` es el ícono de notificaciones | especificación §4.0, §5; ADR 0015 |
-| **Propiedad** | Nivel de negocio (`com_propiedades`) por encima de **campo**: un cliente tiene varias propiedades, y una propiedad puede tener uno o más campos físicos (ej. dos mitades separadas por una carretera, cada una con su propia campaña — caso "Gamelera"). El contrato puede pactarse por propiedad entera, por campo, o mixto | especificación §4.1; ADR 0018 |
-| **Hacienda** | Como la nombra el negocio, la **propiedad** del cliente (`com_propiedades`) a la que llega la cuadrilla y donde se registran las estadías. Desde ADR 0020 no hay nivel intermedio: el lote cuelga directo de la propiedad, así que «hacienda» y «propiedad» son el mismo registro | especificación §4.1, §4.3; ADR 0020 |
-| **Personal** | Rótulo del menú para las personas operativas (`per_personas`). El personal es **móvil**: puede trabajar en propiedades, campañas, equipos y lotes distintos — si falta gente, se acopla la disponible | ADR 0015 |
-| **Día completo** | Contrato sin ninguna ventana horaria cargada: se aplica a cualquier hora. Es el valor por defecto, y las horas desde/hasta nunca son obligatorias | especificación §4.1; ADR 0015 |
-| **Estadía** | Registro de entrada y salida de una cuadrilla en una hacienda: dice cuántos días efectivos estuvo cada cuadrilla en cada propiedad y **dónde se alojó** (en la hacienda, en el pueblo más cercano o acampando en la propiedad). Es un hecho con fechas —«en curso» mientras no tenga salida, «finalizada» después—; la registra la cuadrilla desde la app de campo o la oficina desde el panel. No confundir con **base**: la base es un lugar fijo de Agrocom, la estadía es el paso de una cuadrilla por el campo de un cliente | especificación §4.3; ADR 0015 (adenda 19/9/2026) |
-| **Cuadrilla** | El grupo que sale junto al campo: un piloto, su ayudante (con posibilidad de un segundo) y su dron — **no** dónde están trabajando. Lleva además su equipamiento (baterías, generador, camioneta) y sus accesorios (machete, palas, linternas…), y es la unidad a la que se imputa el gasto que no pertenece a ningún trabajo concreto. Es el término visible en todo el panel desde el 19/9/2026 (antes «equipo de trabajo», y por unas horas «escuadra»); **en el código sigue siendo `equipo_trabajo`** (`per_equipos_trabajo`, `EquipoTrabajo`, `equipo_trabajo_id` del sync). No confundir con los casilleros «Equipo 1», «Equipo 2» de una orden de trabajo —cada uno se cubre con una cuadrilla— ni con `equipos` de la especificación §4.5, la vista unificada de maquinaria | especificación §4.2; ADR 0015 |
-| **Gestión** | Como la usa el dueño, sinónimo de **campaña**: el período que se abre, se imputa y se cierra. El sistema la nombra "campaña"; "gestión" queda como la palabra contable equivalente | ADR 0015 |
-| **Campaña activa** | La campaña bajo la que opera la sesión del panel, elegida igual que el rol activo y visible en el chip del header. **Filtra, no autoriza**: cambiarla no da acceso a nada nuevo | ADR 0015 |
-| **Equipo de trabajo** | Nombre anterior de la **cuadrilla** y el que conserva en el código (`equipo_trabajo`). En pantalla ya no se usa | ADR 0015 |
-| **Equipamiento asignado** | Los recursos (dron, vehículo, generador) que tiene asignado un equipo de trabajo, con vigencia. Es lo que permite saber qué unidad consumió el combustible que se imputó al equipo | especificación §4.2 |
-| **Generador** | Grupo electrógeno del campamento; alimenta la carga rápida de baterías y consume combustible propio, imputable al equipo que lo tiene asignado | especificación §4.2, §4.4 |
-| **Parámetros de vuelo** | Altura, velocidad y ancho de pasada acordados para volar. Hoy se pactan a voz entre piloto y agrónomo; el contrato fija los del cliente y la orden puede afinarlos | especificación §4.1, §4.3 |
-| **Barbecho / presiembra** | Momento previo a sembrar, cuando se aplica para limpiar el terreno; es el `tipo_aplicacion = siembra` | especificación §4.3 |
-| **Desecante** | Aplicación previa a la cosecha que seca el cultivo para poder cosecharlo parejo; es el `tipo_aplicacion = cosecha` | especificación §4.3 |
-| **A aplicar** | Hectáreas pactadas menos hectáreas aplicadas: lo que falta cumplir de un contrato. Es la columna que totaliza el informe de avance | especificación §9.1 |
-| **Cultivo** | Qué se sembró en un lote en una campaña (soya, maíz, girasol…). Es dimensión de la dupla lote-campaña, no atributo del lote: el lote no "es" de soya, se siembra de soya esta campaña | especificación §4.1 |
-| **Etapa del cultivo** | En qué momento de su ciclo está el cultivo de un lote en la campaña: preparación del terreno, germinación, crecimiento vegetativo, floración, fructificación, cosecha o madurez. Es del lote, no del cultivo: en la caña una misma propiedad tiene todas a la vez. Un contrato junta lotes del mismo cultivo y la misma etapa | `docs/negocio/observaciones_siembra_etapas_2026-09-21.md` |
-| **Tipo de aplicación** | Momento del ciclo en que se fumiga: `siembra` (barbecho o presiembra), `desarrollo` (el grueso de las 6-8 aplicaciones) o `cosecha` (desecante previo a cosechar) | especificación §4.3 |
-| **Lote** | Superficie física dentro de un campo, con hectáreas y geometría propias, unidad sobre la que se aplica una orden | `docs/especificacion/...` §4.1 |
-| **Lote retenido** | Lote de un contrato `vigente` ("En Ejecución") o `pausado`: queda bloqueado para cualquier otro contrato de la **misma campaña** hasta que ese contrato pase a `finalizado` ("Ejecutado") o `cancelado`. La pausa no lo libera. Un contrato en `borrador` ("En Aprobación") no retiene nada: el mismo lote puede repetirse en varios contratos aún no aprobados | especificación §4.1, §5; ADR 0021 |
-| **Conflicto (contrato)** | Estado `conflicto` ("En conflicto"): un contrato en `borrador` que comparte al menos un lote con otro contrato de la misma campaña que se acaba de aprobar. No se puede aprobar; vuelve solo a `borrador` cuando ya no comparte ningún lote con un contrato que retenga lotes, y también puede cancelarse. Lo fija y lo levanta solo el sistema, nunca un usuario desde el panel | especificación §4.1, §5; ADR 0021 |
-| **Trabajo** | Un lote en una aplicación concreta; agrupa una o más sesiones hasta cubrir sus hectáreas | especificación §4.3 |
-| **Sesión** | Unidad de trabajo continua de un piloto con un dron dentro de un trabajo; se abre, se ejecuta, se cierra y se valida | especificación §4.3, §5 |
-| **Orden de aplicación** | Instrucción del agrónomo (producto, dosis, L/ha) que habilita abrir un trabajo; sin orden vigente no se vuela. Es **una aplicación completa del contrato** —todas sus hectáreas y lotes, sin elegir lotes ni hectáreas por orden—, con número correlativo, y un contrato solo tiene una abierta a la vez. Estados: `emitida`, `vigente`, `pausada`, `consumida`, `cancelada`, `vencida` | especificación §4.3, §5; ADR 0022 |
-| **Aplicación abierta** | Aplicación (orden de aplicación) que sigue en curso: estado `emitida`, `vigente` o `pausada`. Un contrato admite una sola a la vez —la siguiente se emite cuando esta se cierra o se cancela— y no se puede cancelar ni finalizar mientras tenga una | especificación §5; ADR 0022 |
-| **Número de aplicación (correlativo)** | Posición de la orden dentro de las aplicaciones del contrato (1, 2, 3…, hasta `aplicaciones_previstas`); lo calcula el servidor, no se elige. Una aplicación cancelada por fuerza mayor no consume su número (se rehace con el mismo); una cancelada por causa del cliente sí | especificación §4.3, §5; ADR 0022 |
-| **Consumida** | Estado de la orden de aplicación cumplida: el encargado la cierra a mano (`vigente → consumida`) con el informe del equipo a la vista. Cerrar la última aplicación del contrato lo pasa a `finalizado` ("Ejecutado") y libera sus lotes | especificación §5; ADR 0022 |
-| **Receta de mezcla** | Secuencia de incorporación de productos definida por el agrónomo para una orden; Agrocom la ejecuta y documenta, no la modifica | especificación §4.3, §7 |
-| **Mezcla** | Un tanque de caldo preparado según la receta; cada mezcla queda ligada a una sesión y a las hectáreas que cubrió | especificación §4.3, §7 |
-| **Recarga** | Evento de reabastecimiento de caldo y cambio de batería durante una sesión | especificación §4.3 |
-| **Incidencia** | Evento anómalo registrado durante una sesión (caldo, ESC, batería, mecánica, clima) con evidencia | especificación §4.3 |
-| **Acta (de conformidad)** | Documento firmado por el agrónomo, por lote, que certifica lo aplicado — habilita la factura | especificación §4.3, §9 |
-| **Devengo** | Monto que un piloto o auxiliar gana por una sesión validada; se genera solo al validar, nunca al cerrar | especificación §4.4, §5 |
-| **Validación** | Acto de un jefe de campo o encargado (nunca el propio piloto de esa sesión) que confirma una sesión y dispara el devengo | especificación §5 |
-| **Rendición** | Registro de gastos de campo con comprobante, presentado por el jefe de campo | especificación §4.4 |
-| **Planilla** | Liquidación mensual de pagos para los cuatro roles operativos | especificación §11 |
-| **Base** | Punto físico de operación de Agrocom (campamento, conectividad Starlink) desde donde se despliega al lote. Es un **catálogo fijo** (`per_bases`): a una base pertenecen personas, cuadrillas, vehículos, baterías, generadores y el stock de repuestos, y a ella se imputan gastos. No confundir con **estadía**, que es el paso —con fecha de entrada y de salida— de una cuadrilla por la hacienda de un cliente | `docs/negocio/ventana_al_negocio.md` §3; especificación §4.2 |
-| **Hectárea acumulada (de partida)** | Valor que registra el piloto entrante en un relevo — evita el doble conteo cuando la misión de DJI se retoma | especificación §5 |
-| **Solape** | Superposición real entre pasadas de vuelo; tolerado hasta un parámetro configurable antes de disparar `observado` | especificación §5, §16 |
-| **EPP** | Equipo de protección personal del auxiliar (guantes, respirador, antiparras, ropa impermeable); se confirma al iniciar cada mezcla | especificación §7.3 |
-
-## Vocabulario de campo (capturado en las encuestas del 25/8/2026)
-
-Jerga real del equipo, registrada al procesar las respuestas del banco de preguntas (`docs/gestion/respuestas_campo/`). El detalle por rol vive en `docs/negocio/politicas/`.
+## Marketplace
 
 | Término | Definición | Referencia |
 |---|---|---|
-| **Chaco** | El campo/terreno del cliente donde se fumiga (uso regional cruceño) | negocio/politicas/rol_piloto.md |
-| **Caldo / calda** | La mezcla líquida de agua + productos que aplica el dron; "calda" es la forma habitual del equipo | especificación §7 |
-| **Tanque de mezcla** | Recipiente en tierra (200–1.000 L) donde se prepara la calda; de ahí se recarga el dron. Cuando se habla de "tanque" hay que especificar cuál de los tres | especificación §7 |
-| **Tanque del dron** | Depósito líquido del dron que se llena de caldo en cada vuelo (T30 20–26 L, T50 30–36 L, T70 ~50 L, T100 ~60 L); no se carga al máximo para cuidar las baterías | especificación §7.1 |
-| **Tolva / boleadora** | Depósito de sólidos del dron para el boleo (esparcido de semilla/fertilizante); es un accesorio distinto del tanque líquido, con volumen propio | negocio/politicas/rol_jefe_campo.md |
-| **Mapeo** | Planificación de la misión de vuelo sobre el lote en el RC; solo se hace con luz de día; los obstáculos marcados quedan registrados y el dron los rodea | negocio/flujo_base_y_excepciones.md |
-| **Cortinas** | Bordes arbolados del lote; ahí se aplica ("repaca") el sobrante del último tanque | negocio/politicas/rol_auxiliar.md |
-| **Sereno** | Humedad nocturna que hace resbalar la gota de la planta; límite natural del vuelo nocturno | negocio/politicas/rol_piloto.md |
-| **Ventana horaria de aplicación** | Franjas típicas 6:00–10:00 y 16:00–20:00: con sol fuerte la gota se pulveriza antes de caer; modulable por cliente y clima | negocio/flujo_base_y_excepciones.md §3 |
-| **Pausa atribuible** | Interrupción de la operación con causa registrada (clima / imprevisto del cliente / falla / logística); hoy no se registra y es la información que "falta siempre" | especificación (pendiente §4.3) |
-| **Encargado de la propiedad** | Persona del cliente en campo: indica lotes, prepara el caldo, ordena pausas y recoge envases; opera mucho, no firma nada | negocio/politicas/rol_cliente.md |
-| **Anemómetro ("medidor del tiempo")** | Instrumento con que el equipo mide el viento para decidir pausas y reanudaciones | negocio/politicas/rol_jefe_campo.md |
-| **Captura del RC** | Foto de la pantalla del control remoto al cerrar un lote: hectáreas, tiempo, caudal, altura — la evidencia que hoy zanja toda disputa | especificación §4.3 |
-| **Carta de confirmación de efecto laboral** | Pantalla de DJI al terminar un vuelo/misión: área de trabajo, pendiente, plan, margen, obstáculo, tiempo, litros y L/ha — el "reporte" que los pilotos fotografían | especificacion/analisis_capturas_rc.md |
-| **Nube DJI** | Respaldo en línea de las misiones del RC; de ahí se descarga hoy el PDF para el reporte al cliente | negocio/politicas/rol_encargado_operaciones.md |
-| **Inicio de sesión (RC)** | Registro de quién operó el control; junto a las capturas, prueba quién voló qué | negocio/politicas/rol_jefe_campo.md |
-| **Pines** | Contactos eléctricos de batería y dron; su limpieza evita el "ciclo de daños" (pines sucios → placa del dron → daña las demás baterías) | negocio/politicas/rol_auxiliar.md |
-| **RPM de bombas y centrífugas** | Indicador de salud del sistema de aspersión; una caída delata grumos en el tanque ("el enemigo silencioso") | negocio/politicas/rol_auxiliar.md |
-| **Carga rápida** | Carga de batería en ~8 min con el generador DJI — menos que un vuelo (10–12 min): con 3 baterías el dron no espera | negocio/politicas/rol_auxiliar.md |
-| **Boleo** | Aplicación de sólidos al voleo con dron (esparcido); línea de servicio adicional a la fumigación líquida | negocio/politicas/rol_jefe_campo.md |
-| **Zona GEO** | Geocerca de DJI donde el dron no puede volar; exclusión técnica, no decisión del agrónomo | negocio/politicas/rol_agronomo.md |
-| **Papel hidrosensible** | Tarjeta que revela la cobertura de gota; verificación de calidad deseada por el agrónomo | negocio/politicas/rol_agronomo.md |
-| **Deriva** | Arrastre de la gota fuera del lote por viento; riesgo con vecinos y colmenas, y motivo de pausa | negocio/ventana_al_negocio.md §7 |
-| **Lote bueno / lote feo** | Bueno: plano, recto, sin obstáculos. Feo: desniveles, árboles, bordes irregulares — menos ha/hora a igual tarifa; su reparto equitativo es la regla abierta de `ventana_al_negocio.md` §6.3 | negocio/politicas/rol_piloto.md |
-| **Día volable / día perdido** | Día con ventana de aplicación aprovechable vs. día comido por lluvia o viento (≈1 de cada 4; 15–16 volables/mes) | negocio/politicas/rol_jefe_campo.md |
-| **Trufi / encomienda** | Transporte interurbano usado para enviar repuestos al campo (4–48 h según distancia) | negocio/politicas/rol_encargado_operaciones.md |
-| **QR (pago por)** | Medio de pago bancario usado para pagar al personal y respaldar rendiciones con capturas | negocio/politicas/rol_encargado_operaciones.md |
-| **Aplicación de emergencia** | Trabajo spot para otro cliente, negociado por el encargado fuera del contrato residente | negocio/politicas/rol_encargado_operaciones.md |
-| **Chata** | Carro de arrastre donde viaja el dron cuando no va en la camioneta | negocio/politicas/rol_piloto.md |
-| **Ración seca** | Víveres de respaldo del equipo para cuando el cliente no provee alimentación | negocio/politicas/rol_jefe_campo.md |
+| **Marketplace** | Plataforma donde clientes publican solicitudes de fumigación con drones y proveedores ofertan; el precio se negocia. Agrocom es el nexo y el registro del resultado | `especificacion/marketplace.md` |
+| **Cliente** | Tipo de cuenta de app: quien publica la solicitud, elige la oferta, finaliza o rescinde el servicio y califica; persona o empresa; debe estar aprobado para publicar y aceptar | especificación §2; ADR 0046 |
+| **Cuenta de panel** | Cuenta del personal de Agrocom; tiene un solo rol: Administrador (el rol del sistema) u otro rol del panel (uno creado en Roles) | ADR 0046 |
+| **Cuenta de app** | Cuenta de una persona en una de las dos apps; es de cliente o de proveedor, sin roles ni conversión entre tipos; con su propia verificación y aprobación | ADR 0046 |
+| **Administrador** | Rol del panel que ve todo: verifica y aprueba, atiende, modera y configura | ADR 0046 |
+| **Operador** | Quien opera el dron en campo; es la cuenta de proveedor de la app `operador` | ADR 0046 |
+| **Persona** (`sec_personas`) | Persona real dueña de una o dos cuentas de app, identificada por su documento (único): nombres, apellidos y documento. Tiene a lo sumo una cuenta de cliente y una de proveedor | ADR 0046 |
+| **Teléfono de la cuenta** | Dato de referencia para entrar a una cuenta de app; único por tipo de cuenta (el mismo teléfono puede estar en una cuenta de cliente y una de proveedor); no prueba posesión hasta que exista un código por SMS o WhatsApp | ADR 0046 |
+| **Correo de respaldo** | Correo de la cuenta de app al que llegan los códigos para recuperar el acceso y cambiar el teléfono | ADR 0046 |
+| **Recuperar mi acceso** | Pantalla de la app que, con un código enviado por WhatsApp, SMS o al correo de respaldo (el que la persona elige), permite fijar una contraseña nueva y ver el usuario; no hay página web de restablecimiento | ADR 0046 |
+| **Aceptación de términos y privacidad** | Registro por cuenta de la versión y la fecha de los términos y de la privacidad que aceptó al registrarse | ADR 0046 |
+| **Contador de solicitudes abiertas** | Número que ve el proveedor no aprobado en lugar del mapa, filtrable por departamento, para saber cuántos trabajos no puede ver todavía | ADR 0045, 0046 |
+| **Encargado de la empresa** | Titular de un proveedor tercero, con su propia cuenta; gestiona el vínculo de los operadores de la empresa y puede liberarlos | ADR 0046 |
+| **Vínculo de operador** | Relación entre la cuenta de un operador y una empresa, con el consentimiento de ambos; el encargado la libera para que el operador trabaje por su cuenta | ADR 0046 |
+| **Verificación de identidad** | Selfie tomada con la cámara y documento (carnet de identidad, licencia de conducir o pasaporte) que cada cuenta de app necesita para ser aprobada | ADR 0046; `politicas/verificacion_proveedores.md` |
+| **Selfie** | Foto del rostro tomada en el momento con la cámara de la app, distinta de la foto de perfil; solo la ve quien revisa, con permiso; se conserva mientras exista la cuenta y después 12 meses si hubo antecedentes o 90 días si la persona eliminó su cuenta sin antecedentes | ADR 0046, 0047 |
+| **Cargada por administrador** | Marca de una verificación que el administrador creó desde el panel; si no hay documento de la persona, lleva un archivo marcador generado por el sistema y el motivo | ADR 0046 |
+| **Eliminación de cuenta** | Lo que pide la persona para dejar de existir en Agrocom: anonimiza sus datos personales en el lugar tras 7 días de gracia; no es la baja administrativa ni un congelamiento | ADR 0047; `politicas/eliminacion_de_cuenta.md` |
+| **Anonimización** | Reemplazar o borrar los datos personales de una cuenta eliminada (nombre, teléfono, correo, foto, documento, textos), conservando servicios, ofertas y calificaciones sin datos identificables | ADR 0047 |
+| **Antecedentes** | Suspensión, rechazo por fraude o falsedad documental, incidencia grave o reclamo con responsabilidad de la cuenta, o baja administrativa; alargan a 12 meses la retención de la selfie y el documento | ADR 0047 |
+| **Registro mínimo antifraude** | Lo único que queda de una cuenta eliminada: una huella del documento con clave del servidor, el motivo y la fecha, sin imágenes ni nombre | ADR 0047 |
+| **Reclamo de conducta** | Reclamo que nace al reportar un mensaje, una conversación o una foto; sin monto; soporte lee solo lo reportado | ADR 0047; `politicas/reclamos.md` |
+| **Reportar** | Avisar a soporte de un mensaje, una conversación o una foto que incumple la política de conducta, con un motivo | ADR 0047 |
+| **Bloquear** | Cerrar el chat y la negociación con la otra parte y dejar de verse en el mapa y en los avisos; un servicio adjudicado sigue | ADR 0047 |
+| **Ubicación de emergencia** | Posición que acompaña a un SOS o una incidencia; se guarda 90 días después de cerrar la incidencia | ADR 0047 |
+| **Solicitud de servicio** | Pedido del cliente sobre sus lotes: hectáreas, tipo de aplicación, producto, fecha deseada y precio por hectárea propuesto. Es la unidad de negocio | especificación §4.2; ADR 0027 |
+| **Terreno** | Superficie del cliente con geometría y hectáreas, sobre la que se pide un servicio | especificación §4.1 |
+| **Proveedor** | Entidad que presta el servicio: propio, independiente o tercero | ADR 0028 |
+| **Proveedor propio** | Agrocom como proveedor, con sus operadores y drones; compite como cualquier otro | ADR 0028 |
+| **Proveedor independiente** | Operador que es su propio proveedor; se registra solo (o lo registra la oficina) y lo aprueba un administrador | ADR 0028, 0032, 0046 |
+| **Proveedor tercero** | Empresa o dueño de drones con operadores a su cargo | ADR 0028 |
+| **Operador** | Persona que opera el dron, ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron | especificación §2 |
+| **Dron (vehículo)** | Activo que presta el servicio, con dueño y operador; requiere aprobación | ADR 0029 |
+| **Dueño del dron** | Proveedor que posee el dron, aunque lo opere otro | ADR 0029 |
+| **Equipo** | Combinación operativa de operador y dron que ejecuta una solicitud | especificación §4.4 |
+| **Integrantes del equipo del servicio** | Personas que el proveedor anota, de forma opcional y solo como información, junto al operador (nombre y celular opcional); sin cuenta ni verificación; el cliente las ve solo tras adjudicar | ADR 0046 |
+| **Mapa de solicitudes abiertas** | Vista del operador con las solicitudes `abierta` y `con_ofertas` que le son visibles, con filtros por departamento, hectáreas, precio, fecha y cultivo; el proveedor aún no aprobado ve solo un contador de solicitudes abiertas | ADR 0041, 0045 |
+| **Departamento y provincia** | Ubicación de la solicitud, elegida de un catálogo oficial de Bolivia, de solo lectura (el departamento es el único filtro geográfico); el municipio y la comunidad son texto libre. No hay zonas, regiones, radio ni distancia | ADR 0045 |
+| **Departamentos donde trabaja** | Los departamentos (uno o más, al menos uno) que un proveedor declara en su cuenta; una solicitud solo le llega, y solo la ve en su mapa, si es de uno de ellos o si el cliente la amplió. En una empresa los define el encargado | ADR 0045 (punto 47) |
+| **Alcance de la solicitud** | `departamento` (se ofrece a los proveedores que trabajan en su departamento) o `ampliado` (el cliente autorizó ofrecerla también en otros departamentos). Solo lo cambia el cliente, y de forma reversible hasta adjudicar | ADR 0045 (punto 48) |
+| **Buscar también en otros departamentos** | Acción del cliente que amplía el alcance de su solicitud a los demás departamentos; típicamente cuando está «Esperando operador». Ni el sistema, ni la urgencia, ni un administrador la activan | ADR 0045 (punto 48) |
+| **En otro departamento** | Indicación que ve el proveedor en el mapa, el detalle y el aviso de una solicitud ampliada cuyo departamento no es de los que trabaja; no necesita estar allí y el viaje se negocia | ADR 0045 (punto 49) |
+| **Criterio de alcance (filtro)** | Regla que decide si un proveedor es alcanzable por una solicitud; hay del sistema (entre ellos `departamento`), del cliente y del proveedor, y la lista crece sin migraciones | ADR 0045 |
+| **Oleada de aviso** | Aviso de una nueva solicitud por anillos de prioridad («sistema solar»): primero a quienes cumplen todos los filtros (propios y mejor calificados primero) y, pasado un intervalo, a los nuevos que cumplen tras relajar un filtro; a nadie dos veces por ciclo | ADR 0045 |
+| **Súper ola** | Último paso de la escalera (o único paso de un aviso forzado por el administrador): aviso a todos los elegibles del alcance autorizado (aprobados, disponibles, que trabajan en el departamento de la solicitud o en cualquiera si el cliente amplió, y que no excluyeron la solicitud con sus filtros); nunca a quien está ocupado o en trabajo, y no abre sola a otros departamentos | ADR 0045 |
+| **Esperando operador** | Etapa de la solicitud a la que nadie aceptó tras la súper ola; no se desactiva ni vence, y el cliente la relanza a mano o por su horario, o busca también en otros departamentos; al cliente solo se le avisa cuánto lleva sin respuesta (nombre visible confirmado) | ADR 0045 |
+| **Relanzamiento** | Ciclo nuevo de oleadas desde el primer anillo; lo pide el cliente o lo hace el sistema según los días y la hora que el cliente eligió (mínimo 2 días por semana, a lo más uno por día) | ADR 0045 |
+| **Escalera de oleadas** | Lista ordenada de pasos que dice qué filtro se relaja en cada oleada | ADR 0045 |
+| **Aceptación** | Primera oferta de un proveedor sobre una solicitud (acepta el precio o contraoferta); llega a la bandeja del cliente o espera en la cola | ADR 0045 |
+| **Bandeja** | Aceptaciones que el cliente ve y puede responder («Tienes N aceptaciones nuevas»); nunca más que el cupo a la vez | ADR 0045 |
+| **Cupo de negociaciones** | Cuántos proveedores conversan a la vez con el cliente en una solicitud (`cupo_negociaciones`, 3 por defecto) | ADR 0045 |
+| **Cola** | Aceptaciones que superan el cupo o cuyo proveedor no está disponible; el cliente no las ve ni sabe cuántas son; se ordenan por propios, calificación y llegada y pasan a la bandeja cuando se libera un lugar | ADR 0045 |
+| **Casilla** | Lugar de la bandeja que ocupa una negociación `en_bandeja` o `en_conversacion`; hay tantas como el cupo | ADR 0045 |
+| **En acuerdo** | Estado de la solicitud que el cliente marca cuando la conversación llega a un punto sólido: ya no se avisa a más operadores y la cola se congela; se puede volver a buscar (el término «tomada» no se usa) | ADR 0045 |
+| **Solicitud urgente** | Solicitud que el cliente declara urgente porque pisa una ventana agronómica que se pierde (siembra, cosecha, plaga); lleva una fecha límite obligatoria y un motivo opcional. La declara el cliente, nunca el sistema. Para el operador cambia la insignia, el orden y la frecuencia de los avisos; no lleva recargo | ADR 0045 (punto K) |
+| **Fecha límite** | Día después del cual el servicio ya no sirve al cliente urgente; es dura y distinta de la fecha deseada (una preferencia). Pasada sin trato, la solicitud no se cancela: deja de recibir olas y queda «Esperando operador» | ADR 0045 (puntos 38 y 42) |
+| **Motivo de urgencia** | Causa opcional de la urgencia: plaga, siembra, cosecha, clima u otro | ADR 0045 (punto 37) |
+| **Perfil de la oleada** | `normal` o `urgente`; fija por ciclo el intervalo T, la escalera y el relanzamiento por defecto (los de urgencia son más cortos) | ADR 0045 (punto 40) |
+| **Avisar ahora a todos** | Acción manual del administrador, con motivo y en la bitácora, que fuerza una súper ola en un ciclo propio y dentro del alcance autorizado | ADR 0045 (punto 43) |
+| **Recibir solicitudes urgentes** | Filtro del proveedor (`recibir_urgentes`): si lo apaga no recibe avisos de urgentes; nunca se relaja en las oleadas | ADR 0045 (punto 39) |
+| **Disponibilidad** | Interruptor manual de cada cuenta de proveedor (`disponible`, `ocupado`, `en_trabajo`); un operador de una empresa tiene el suyo y el encargado puede marcarlo; los dos últimos estados no reciben avisos | ADR 0045 |
+| **Oferta que no cumple** | Oferta de un equipo que no cumple un requisito del cliente (p. ej. la capacidad del dron); se marca y el cliente decide | ADR 0045 |
+| **Oferta** | Precio por hectárea que una parte propone en una negociación, con vencimiento; se acepta, se contraoferta o se rechaza | especificación §4.5, §5.3 |
+| **Total estimado** | Hectáreas por precio por hectárea (`monto_estimado`); lo calcula el servidor con decimal exacto y ninguna parte lo edita | ADR 0049 |
+| **Justificación del precio** | Texto opcional de hasta 500 caracteres con que una parte explica su precio (`justificacion_precio`); cada parte escribe el suyo y la contraparte lo ve | ADR 0049 |
+| **Comparador** | Lista que el servidor arma al cliente con las ofertas encontradas para su solicitud, ordenable (`orden`) y filtrable por precio, total, calificación, tipo de proveedor y capacidad del dron; no es un directorio de operadores | ADR 0045, 0049 |
+| **Negociación** | Conjunto de ofertas entre el cliente y un proveedor sobre una solicitud; hay una sola oferta vigente y un máximo de ofertas; es asíncrona (cada quien responde cuando puede) y pasa por `en_cola`, `en_bandeja` y `en_conversacion` | ADR 0030, 0045 |
+| **Adjudicación** | Aceptar la oferta vigente de la contraparte: fija el precio acordado, el proveedor y el equipo y cierra las demás negociaciones | ADR 0030 |
+| **Precio por hectárea** | Precio que el cliente propone y que se negocia; se congela al adjudicar como precio acordado. No hay precio de referencia | ADR 0030, 0034, 0045 |
+| **Precio final** | Monto final que congela el cierre del cliente: hectáreas solicitadas por precio acordado; es el monto a pagar, fuera de la app. El cliente ya no lo confirma | ADR 0034, 0052 |
+| **Mensajes** | Chat de texto entre el cliente y el proveedor adjudicado | ADR 0040 |
+| **Preferencias de notificación** | Categorías de aviso que cada cuenta activa o desactiva; para las nuevas solicitudes, los filtros del proveedor (hectáreas mínimas, tipos de aplicación que no quiere y solicitudes urgentes; los departamentos donde trabaja son su alcance, no un filtro de aviso) | ADR 0041, 0045 |
+| **Rescisión** | Una de las partes da por terminado un servicio adjudicado, con motivo; la solicitud queda `cancelada` y quien rescinde recibe una penalización de 1 estrella en su promedio | ADR 0052 |
+| **Calificación** | Valoración de 1 a 5 estrellas con etiquetas y comentario opcional que el cliente da a un proveedor (que la ve) o el proveedor da al cliente (que la ve como reseña); un administrador la modera | ADR 0031, 0051 |
+| **Moderación** | Ocultamiento con motivo y autor de una calificación que incumple la política | `politicas/calificacion.md` |
+| **Reclamo** | Queja sobre un servicio ya prestado que abre un cliente o un proveedor y atiende un administrador, con evidencia y un monto ajustado | ADR 0033 |
+| **Incidencia** | Evento anómalo (deriva, caída, lesión, derrame, conflicto) reportado durante o tras un servicio | `politicas/seguridad.md` |
+| **SOS** | Botón de emergencia que avisa a soporte con la ubicación (la del dispositivo en el operador; la del terreno en el cliente) | `politicas/seguridad.md`; ADR 0047 |
+| **Tasa de cancelación** | Proporción de servicios adjudicados que cancela una parte; es visible y alimenta alertas, no sanciones automáticas | ADR 0033 |
+| **Suspensión** | Retiro de la cuenta por documentos vencidos, incidencia grave o decisión de un administrador | `politicas/verificacion_proveedores.md` |
+| **Ciclos de batería** | Contador conservado dentro del dron | ADR 0029 |
+| **Deriva** | Arrastre de la gota fuera del lote por viento; riesgo para vecinos y colmenas | `politicas/seguridad.md` |
+| **Tanque del dron** | Depósito líquido del dron; su capacidad se muestra en la oferta | especificación §4.4 |
 
 ## Técnico
 
 | Término | Definición | Referencia |
 |---|---|---|
-| **`campania` vs. `campana`** | **`campania` (con `i`) es el ciclo productivo; `campana` es el ícono de notificaciones.** No son variantes de lo mismo y ya convivieron a una letra de distancia en `CascaraPanel`. Si vas a escribir `campana`, es porque estás tocando notificaciones | ADR 0015 |
-| **Configuración del sistema** | `/panel/configuracion`: llaves y tokens con que el sistema funciona (mapas, correo, integraciones), cifrados en reposo y nunca devueltos al navegador. **Distinta** de `/panel/organizacion`, que son los datos de la empresa | ADR 0016 |
-| **`campania_id`** | Obligatorio donde alguien elige la campaña explícitamente: `contratos` (de la campaña de su propio cliente) y `lote_campania`. **Nullable** en `gastos` y `cargas_combustible`, donde significa en qué campaña se **consumió** — atribución de costo interno, nunca un cargo al cliente, que paga por hectárea. No lo llevan órdenes, trabajos, sesiones, actas ni facturas (lo heredan por contrato), ni `equipos_trabajo` ni `estadias_hacienda` | ADR 0015 |
-| **`uuid_cliente`** | Identificador único generado en el dispositivo de campo antes de sincronizar; garantiza idempotencia | especificación §2.1 |
-| **Outbox** | Patrón de cola local (`cola_sync`) donde toda escritura offline se encola antes de sincronizar | especificación §2.1 |
-| **Idempotencia** | Propiedad de que reintentar la misma operación no cambia el resultado; se logra con `UNIQUE (uuid_cliente)` en base, no en el código | ADR 0001, especificación §2.1 |
-| **`sec_permission`** | Código de permiso abstracto (`operaciones.sesion.validar`) que el menú referencia — no al revés | ADR 0004 |
-| **Policy** | Clase de Laravel que responde "¿puede este usuario, sobre ESTE registro?" — complementa a `sec_permission`, que responde "¿puede en general?" | ADR 0004 |
-| **ADR** (Architecture Decision Record) | Documento corto en `docs/decisiones/` que registra una decisión de arquitectura: contexto, decisión, alternativas descartadas, consecuencias | `docs/README.md` |
-| **`feature/*`** | Rama de GitFlow simplificado para una historia de usuario o tarea técnica; nace y muere en `develop` | ADR 0006 |
-| **Soft delete** | Borrado lógico (`deleted_at`); ningún módulo hace `DELETE` físico salvo excepción justificada | ADR 0007 |
-| **Bitácora (de auditoría)** | Registro transversal de quién hizo qué, cuándo, sobre qué entidad — no limitado a un módulo | ADR 0007 |
-| **Atomic Design** | Metodología de componentes del panel: atoms/molecules/organisms/templates/pages en Blade | ADR 0002 |
-| **Token (de diseño)** | Variable CSS (custom property) que representa un color/espaciado/tipografía — nunca se hardcodea un valor literal | ADR 0002 |
+| **`uuid_cliente`** | Identificador único generado en el dispositivo antes de sincronizar; garantiza idempotencia | especificación §10.3 |
+| **Outbox** | Cola local donde toda escritura offline se encola antes de sincronizar | especificación §13 |
+| **Idempotencia** | Reintentar la misma operación no cambia el resultado; se logra con `UNIQUE (uuid_cliente)` | ADR 0001 |
+| **`secuencia`** | Contador local de cada dispositivo que ordena sus registros; el orden causal no usa el reloj | especificación §4.6 |
+| **Flavor** | Variante de la app móvil: `cliente` o `operador` | especificación §13 |
+| **`sec_permisos`** | Código de permiso abstracto que el menú referencia | ADR 0004 |
+| **Policy** | Clase de Laravel que responde si un usuario puede actuar sobre un registro concreto | ADR 0004 |
+| **ADR** | Documento corto en `docs/decisiones/` con contexto, decisión, alternativas y consecuencias | `README.md` |
+| **Parámetro** | Valor de negocio configurable sin desplegar | ADR 0016 |
+| **`feature/*`** | Rama de GitFlow simplificado para una tarea | ADR 0006 |
+| **Soft delete** | Borrado lógico (`deleted_at`) | ADR 0007 |
+| **Bitácora (de auditoría)** | Registro transversal de quién hizo qué, cuándo y sobre qué | ADR 0007 |
+| **Atomic Design** | Metodología de componentes del panel Blade | ADR 0002 |
+| **Token (de diseño)** | Variable CSS que representa un color, espaciado o tipografía; nunca se hardcodea un valor | ADR 0002 |

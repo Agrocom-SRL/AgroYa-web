@@ -1,0 +1,31 @@
+{
+    "operationId": "listarDrones",
+    "descripcion": "Drones del proveedor, con su modelo.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/proveedores/drones",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "data": [
+                {
+                    "id": 4,
+                    "dueno_proveedor_id": 2,
+                    "operador_proveedor_id": 2,
+                    "marca": "DJI",
+                    "modelo": "Agras T40",
+                    "numero_serie": "1WNDH2K00A0417",
+                    "anio": null,
+                    "capacidad_tanque_l": "40.00",
+                    "ancho_pasada_m": "11.00",
+                    "ciclos_bateria": 0,
+                    "estado": "aprobado",
+                    "motivo_estado": null,
+                    "origen": "externo"
+                }
+            ]
+        }
+    }
+}

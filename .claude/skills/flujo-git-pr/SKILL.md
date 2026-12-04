@@ -1,9 +1,9 @@
 ---
 name: flujo-git-pr
-description: Cómo se integra el trabajo en agrocom-api — ramas GitFlow simplificado, convención de mensajes de commit en español, PR contra develop y el auto-merge que mergea solo cuando CI está en verde. Usar antes de crear una rama, commitear o abrir un PR.
+description: Cómo se integra el trabajo en agroya-web — ramas GitFlow simplificado, convención de mensajes de commit en español, PR contra develop y el auto-merge que mergea solo cuando CI está en verde. Usar antes de crear una rama, commitear o abrir un PR.
 ---
 
-# Flujo de integración — agrocom-api
+# Flujo de integración — agroya-web
 
 GitFlow simplificado (ADR 0006). La versión operativa está en `CONTRIBUTING.md`;
 esto es lo que hay que tener presente al trabajar.
@@ -27,7 +27,7 @@ Nunca de la actividad ni del número de tarea (`feature/implementar-tests`,
 ## Un PR = una HU, con varios commits adentro
 
 La unidad de entrega es la **historia de usuario o tarea técnica completa** de
-`docs/gestion/plan_sprints.md`, con todos sus criterios de aceptación cubiertos.
+`docs/gestion/cola_tareas.md`, con todos sus criterios de aceptación cubiertos.
 No el commit, y no el pedazo que entró en una sesión de trabajo. Mientras se
 trabaje sobre el mismo objetivo se agregan commits a la misma rama y al mismo PR
 — **nunca un PR por commit**. Un PR nuevo se abre cuando cambia el objetivo.
@@ -71,8 +71,14 @@ Consecuencias prácticas:
 
 - Abrir un PR equivale a decidir que ese código entra a `develop`. Si no está
   listo, no se abre el PR todavía.
+- **Excepción: rutas críticas.** Si el PR toca algo de `.github/rutas-criticas.txt`
+  (`.github/`, `.claude/hooks/`, migraciones, Docker y `deploy/`, las compuertas de
+  `bin/`, `app/Dominios/Seguridad/`, `config/auth.php`, `config/sanctum.php`,
+  `bootstrap/app.php`), el auto-merge no lo fusiona: lo etiqueta
+  `requiere-fusion-manual` y lo fusiona el dueño (ADR 0056). Conviene separar esos
+  cambios en su propio PR para que el resto no espere.
 - El gate real es `ci.yml` → `laravel-tests` (Pint + Larastan + Pest sobre PHP 8.3
-  con Postgres 16). Lo mismo que corre `bin/verify` localmente — por eso conviene
+  en SQLite, más el esquema contra MariaDB 10.11 en `esquema-mariadb`). Lo mismo que corre `bin/verify` localmente — por eso conviene
   que la cascada esté en verde **antes** de pushear, no después.
 - **Un PR en draft NO se integra.** El job `merge-when-green` se saltea los
   borradores (`if: github.event.pull_request.draft == false`); al marcarlo

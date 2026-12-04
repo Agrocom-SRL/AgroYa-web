@@ -7,9 +7,9 @@ use RuntimeException;
 
 /**
  * Traducción legible de la violación de un índice único parcial de
- * `sec_user` (HU-01, diseño `modulos-roles` §4): "un usuario nunca tiene dos
+ * `sec_usuarios` (HU-01, diseño `modulos-roles` §4): "un usuario nunca tiene dos
  * logins". El caso de uso que persiste `SecUser` captura la
- * `QueryException` de Postgres (código `23505`, unique_violation) y la
+ * `UniqueConstraintViolationException` del motor (error 1062 de MariaDB) y la
  * relanza como esta excepción — nunca deja propagarse el 500 crudo del
  * motor de base de datos.
  */
@@ -18,11 +18,6 @@ final class UsuarioDuplicado extends RuntimeException
     public static function porUsername(string $username): self
     {
         return new self(Texto::de('seguridad.errores.usuario_duplicado_username', ['username' => $username]));
-    }
-
-    public static function porPersona(int $personaId): self
-    {
-        return new self(Texto::de('seguridad.errores.usuario_duplicado_persona', ['persona_id' => $personaId]));
     }
 
     public static function porEmail(string $email): self

@@ -1,0 +1,29 @@
+# Despliegue por consulta (pull) de agroya-web (ADR 0017 y 0056). Instalación:
+# docs/seguridad/despliegue.md. @USUARIO@ es el usuario dedicado del despliegue (dueño de
+# ~/agroya-web.env y del grupo docker) y @HOME@ su carpeta personal.
+[Unit]
+Description=Despliegue de agroya-web desde el último release firmado
+Wants=network-online.target
+After=network-online.target docker.service
+OnFailure=agroya-desplegar-fallo.service
+
+[Service]
+Type=oneshot
+User=@USUARIO@
+Group=@USUARIO@
+Environment=DESPLEGAR_CONFIG=/etc/agroya/desplegar.conf
+ExecStart=/opt/agroya/despliegue/desplegar
+# Endurecimiento compatible con el cliente de Docker (habla con /run/docker.sock; los
+# contenedores los crea dockerd, no este proceso). Solo puede escribir en su carpeta personal.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=@HOME@
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+# Migraciones largas y la espera de /up caben de sobra; un despliegue colgado no bloquea el timer para siempre.
+TimeoutStartSec=45min

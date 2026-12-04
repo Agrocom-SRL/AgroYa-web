@@ -23,8 +23,8 @@ use OpenApi\Attributes as OA;
     required: ['id', 'name', 'description'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
-        new OA\Property(property: 'name', description: 'Nombre interno del rol.', type: 'string', example: 'piloto'),
-        new OA\Property(property: 'description', description: 'Descripción legible del rol.', type: 'string', example: 'Piloto de dron: ejecuta sesiones de vuelo en campo.', nullable: true),
+        new OA\Property(property: 'name', description: 'Nombre interno del rol.', type: 'string', example: 'operador'),
+        new OA\Property(property: 'description', description: 'Descripción legible del rol.', type: 'string', example: 'Operador de dron: ejecuta sesiones de vuelo en campo.', nullable: true),
     ],
     type: 'object',
 )]

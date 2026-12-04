@@ -1,0 +1,50 @@
+{
+    "operationId": "emitirTokenDispositivo",
+    "descripcion": "El mismo usuario elige con qué rol opera mediante `role_id`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/auth/token",
+        "autenticada": false,
+        "cuerpo": {
+            "username": "carlos.mamani",
+            "password": "0000",
+            "uuid_dispositivo": "7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a42",
+            "nombre_dispositivo": "Celular del proveedor",
+            "role_id": 5
+        }
+    },
+    "respuesta": {
+        "estado": 201,
+        "cuerpo": {
+            "token": "12|<token-del-dispositivo>",
+            "token_type": "Bearer",
+            "usuario": {
+                "id": 4,
+                "name": "Carlos Mamani Quispe",
+                "username": "carlos.mamani",
+                "persona_id": 3,
+                "telefono_verificado": false,
+                "foto_url": null
+            },
+            "rol": {
+                "id": 5,
+                "name": "proveedor",
+                "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
+            },
+            "dispositivo": {
+                "id": 7,
+                "uuid_dispositivo": "7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a42",
+                "nombre_dispositivo": "Celular del proveedor",
+                "rol": {
+                    "id": 5,
+                    "name": "proveedor",
+                    "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
+                },
+                "last_used_at": null,
+                "created_at": "2026-12-01T17:30:56+00:00",
+                "expira_en": "2026-12-31T17:30:56+00:00"
+            },
+            "eliminacion": null
+        }
+    }
+}

@@ -10,7 +10,12 @@ namespace App\Dominios\Notificaciones\Dominio;
  */
 enum RecursoNotificable: string
 {
-    case Contrato = 'contrato';
-    case OrdenTrabajo = 'orden_trabajo';
     case Trabajo = 'trabajo';
+    case Proveedor = 'proveedor';
+    case Operador = 'operador';
+    case Dron = 'dron';
+    case Documento = 'documento';
+    case Solicitud = 'solicitud';
+    case Reclamo = 'reclamo';
+    case Cliente = 'cliente';
 }

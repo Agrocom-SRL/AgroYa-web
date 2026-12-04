@@ -1,24 +1,33 @@
 ---
 name: seguridad-roles
-description: Modelo de seguridad sec_* de agrocom-api — un login por usuario, varios roles asignados, un único rol activo por sesión, permisos efectivos y menú dinámico. Usar antes de tocar autenticación, permisos, roles, menú del panel o cualquier pantalla que dependa de quién está mirando.
+description: Modelo de seguridad sec_* de agroya-web — cuentas de panel (un rol del panel: administrador o uno creado en /panel/roles) y cuentas de app (cliente o proveedor, cada una con verificación), permisos efectivos y menú dinámico. Usar antes de tocar autenticación, permisos, roles, menú del panel o cualquier pantalla que dependa de quién está mirando.
 ---
 
-# Seguridad y roles — agrocom-api
+# Seguridad y roles — agroya-web
 
-Modelo `sec_*` del ADR 0004, más su extensión del 27/8/2026 (rol activo por
-sesión). Este skill mapea lo que ya está implementado y las trampas conocidas.
+Modelo `sec_*` del ADR 0004 y, para cuentas y roles, el ADR 0046
+(que sustituye el multi-rol y el rol activo por sesión). Este skill mapea lo que
+ya está implementado y las trampas conocidas; donde diga «rol activo», «guard
+`cliente`» o «ver como» sobre cuentas de app, manda el ADR 0046.
 
 ## La regla que ordena todo
 
-**Un usuario, un login, múltiples roles, un rol activo por sesión.**
+**Un usuario, un login. El panel es del personal; cada app admite un solo tipo de cuenta.**
 
-Nunca se crean cuentas duplicadas por rol. Un usuario puede tener varios roles
-vía `sec_user_role`, pero en cada sesión opera bajo **un único rol activo**, y los
-permisos efectivos son los de ese rol — **jamás la unión de todos sus roles**.
-Cambiar de rol activo no requiere volver a loguearse (invariante 10 de CLAUDE.md).
-
-Corolario del negocio (invariante 4): validador ≠ piloto **a nivel de persona, no
-de rol**. Un jefe de campo que además es piloto no valida sus propias sesiones.
+- Cuenta `panel` (`sec_usuarios.tipo_cuenta`): un solo rol, `administrador` (todo) o uno creado en /panel/roles (los permisos que el administrador le
+  asigna en la matriz, salvo los reservados). Los permisos son los de ese rol.
+- Cuenta `cliente` o `proveedor`: sin roles ni conversión entre tipos. El token
+  no lleva rol; el login declara la app de origen y un tipo distinto responde 403
+  `tipo_de_cuenta_incorrecto`. Lo que puede hacer lo decide el caso de uso según
+  el tipo y el estado de aprobación (403 `cuenta_no_aprobada`). Los permisos de
+  app viven en `config/permisos_app.php`, no en `sec_roles`.
+- El teléfono (`sec_usuarios.telefono`, único por `tipo_cuenta`) es la referencia de
+  autenticación y el correo es el respaldo para recuperar el acceso desde la app
+  con un código (`sec_codigos_verificacion`); el teléfono no prueba posesión hasta
+  que exista un código por SMS o WhatsApp.
+- Una persona (`sec_personas`, documento único) tiene a lo sumo una cuenta de
+  cada tipo, y cada cuenta sube su propia verificación; nadie aprueba su propia cuenta y el administrador sí aprueba lo que
+  dio de alta. Una persona no ofrece sobre solicitudes suyas (invariantes 10 y 16).
 
 ## Autenticación
 
@@ -33,7 +42,7 @@ de rol**. Un jefe de campo que además es piloto no valida sus propias sesiones.
 ## Dónde vive el rol activo
 
 En la **sesión**, bajo la clave `sec_rol_activo_id`. Nunca en una columna de
-`sec_user`: es estado de sesión, no atributo de la cuenta.
+`sec_usuarios`: es estado de sesión, no atributo de la cuenta.
 
 Un único escritor: `Aplicacion/ElegirRolActivo`. Lo llaman tres lugares (login con
 rol único, cambio explícito de rol, y el middleware) y ninguno reimplementa la
@@ -41,19 +50,19 @@ validación. **Si necesitás fijar el rol activo, pasás por ahí.**
 
 `Infraestructura/Http/Middleware/ResolverRolActivo` corre después de
 `auth:interno` en cada request y revalida contra la base que el rol siga vivo
-(`sec_user_role.deleted_at IS NULL` + `sec_role.state = true`). Es deliberado: una
+(`sec_usuario_roles.deleted_at IS NULL` + `sec_roles.state = true`). Es deliberado: una
 revocación de rol a mitad de sesión tiene efecto en el request siguiente. Sin rol
 activo resoluble no hay panel — redirige al selector, o responde 409 con los roles
 disponibles si el request pide JSON.
 
 ## Menú y permisos
 
-El menú se renderiza desde `sec_menu` según los permisos del **rol activo**
+El menú se renderiza desde `sec_menus` según los permisos del **rol activo**
 (`Aplicacion/ObtenerMenuPorRolActivo`), no desde una lista fija en Blade. Un botón
 sin permiso no se muestra — y la pantalla detrás igual valida del lado del
 servidor.
 
-Permisos abstractos en `sec_permission`, ligados al rol por `sec_role_permission`.
+Permisos abstractos en `sec_permisos`, ligados al rol por `sec_rol_permisos`.
 El seeder `SeguridadSeeder` carga el catálogo base (5 roles, 6 permisos).
 
 ## Piezas ya implementadas
@@ -102,6 +111,9 @@ porqué: ADR 0004, extensión del 23/9/2026. Lo que hay que respetar al tocar se
 - **El permiso se evalúa contra el rol activo** con el que el administrador entró
   (`tienePermisoEnRol`), nunca la unión de sus roles (invariante 10), y se revalida en
   cada request.
+- **No se delega:** `ver_como` está en `Dominio/PermisosReservados`, y `AsignarPermisosRol`
+  rechaza otorgarlo a todo rol que no sea `admin_plataforma` (guarda 5). Un permiso de
+  plataforma nuevo se agrega a esa lista, no al seeder.
 - **La bitácora sale del modelo:** `SecVistaComo` lleva `RegistraBitacora`; la salida
   corre con el guard `interno` siendo el administrador real para que el actor sea él.
 

@@ -1,0 +1,19 @@
+{
+    "operationId": "subirFotoDePerfil",
+    "descripcion": "La cuenta sube su foto de perfil (multipart, menos de 300 KB).",
+    "peticion": {
+        "metodo": "PUT",
+        "ruta": "/api/perfil/foto",
+        "autenticada": true,
+        "cuerpo": null,
+        "multipart": {
+            "archivo": "foto.jpg (image/jpeg)"
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "foto_url": "/api/personas/2/foto?expires=1796147155&signature=171c1be3440239a91ebec508bb764cafe6d44ec7ec06411e6c2cc6d331f358e7"
+        }
+    }
+}
