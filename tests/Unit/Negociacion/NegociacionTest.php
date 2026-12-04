@@ -89,8 +89,8 @@ function negMundo(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_solicitud_historial_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_solicitud_cambios_estado_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
         'create_sol_cliente_contactos_table',
@@ -103,7 +103,7 @@ function negMundo(): void
     ]);
     Ubicaciones::sembrar();
 
-    foreach (['sol_cliente_historial_estados', 'sol_terreno_fotos', 'neg_preferencias', 'neg_mensajes', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['sol_cliente_cambios_estado', 'sol_terreno_fotos', 'neg_preferencias', 'neg_mensajes', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -906,7 +906,7 @@ test('el cliente nuevo nace pendiente, la oficina lo aprueba con historial y qui
     $cambiar->suspender($cliente->id, 'Reclamo repetido', 8001);
     $cambiar->reactivar($cliente->id, 8001);
 
-    $pasos = DB::table('sol_cliente_historial_estados')->where('cliente_id', $cliente->id)->orderBy('id')->get(['estado_anterior', 'estado_nuevo', 'accion', 'actor_usuario_id', 'motivo']);
+    $pasos = DB::table('sol_cliente_cambios_estado')->where('cliente_id', $cliente->id)->orderBy('id')->get(['estado_anterior', 'estado_nuevo', 'accion', 'actor_usuario_id', 'motivo']);
 
     expect($pasos->map(fn ($p) => "{$p->estado_anterior}>{$p->estado_nuevo}:{$p->accion}")->all())->toBe(['pendiente>aprobado:aprobar', 'aprobado>suspendido:suspender', 'suspendido>aprobado:rehabilitar'])
         ->and($pasos[1]->motivo)->toBe('Reclamo repetido')

@@ -6,18 +6,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `sol_cliente_historial_estados` — módulo SOL. Estado vigente de la tabla (ADR 0024).
+ * `sol_solicitud_cambios_estado` — módulo SOL. Estado vigente de la tabla (ADR 0024).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('sol_cliente_historial_estados', function (Blueprint $table) {
+        Schema::create('sol_solicitud_cambios_estado', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('cliente_id')->constrained('sol_clientes')->restrictOnDelete();
-            $table->string('estado_anterior', 12)->nullable();
-            $table->string('estado_nuevo', 12);
-            $table->string('accion', 12);
+            $table->foreignId('solicitud_id')->constrained('sol_solicitudes_servicio')->restrictOnDelete();
+            $table->string('estado_anterior', 24)->nullable();
+            $table->string('estado_nuevo', 24);
             $table->string('origen', 14);
             $table->foreignId('actor_usuario_id')->nullable()->constrained('sec_usuarios')->restrictOnDelete();
             $table->text('motivo')->nullable();
@@ -25,7 +24,7 @@ return new class extends Migration
             $table->unsignedBigInteger('updated_by')->nullable();
             $table->datetimes();
             $table->softDeletesDatetime();
-            $table->index(['cliente_id', 'id'], 'sol_cliente_historial_estados_cliente_id_id_index');
+            $table->index(['solicitud_id', 'id'], 'sol_solicitud_cambios_estado_solicitud_id_id_index');
         });
 
         // Las pruebas levantan el esquema en SQLite, que no admite ADD CONSTRAINT.
@@ -35,13 +34,13 @@ return new class extends Migration
 
         $p = DB::getTablePrefix();
         DB::statement(<<<SQL
-            ALTER TABLE `{$p}sol_cliente_historial_estados`
-            ADD CONSTRAINT `{$p}sol_cliente_historial_estados_origen_check` CHECK (`origen` IN ('administrador', 'solicitante', 'sistema'))
+            ALTER TABLE `{$p}sol_solicitud_cambios_estado`
+            ADD CONSTRAINT `{$p}sol_solicitud_cambios_estado_origen_check` CHECK (`origen` IN ('cliente', 'proveedor', 'administrador', 'sistema'))
         SQL);
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('sol_cliente_historial_estados');
+        Schema::dropIfExists('sol_solicitud_cambios_estado');
     }
 };

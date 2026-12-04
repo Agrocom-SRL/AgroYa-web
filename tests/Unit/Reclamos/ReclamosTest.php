@@ -66,14 +66,14 @@ function rclMundo(): void
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
-        'create_sol_solicitud_historial_table',
+        'create_sol_solicitud_cambios_estado_table',
         'create_rcl_reclamos_table',
         'create_rcl_mensajes_table',
         'create_rcl_resoluciones_table',
         'create_rcl_historial_table',
     ]);
 
-    foreach (['rcl_historial', 'rcl_resoluciones', 'rcl_mensajes', 'rcl_reclamos', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
+    foreach (['rcl_historial', 'rcl_resoluciones', 'rcl_mensajes', 'rcl_reclamos', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -111,7 +111,7 @@ function rclSolicitud(string $estado, ?Carbon $enElEstadoDesde = null, ?string $
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    DB::table('sol_solicitud_historial')->insert([
+    DB::table('sol_solicitud_cambios_estado')->insert([
         'solicitud_id' => $id, 'estado_nuevo' => $estado, 'origen' => 'sistema',
         'created_at' => $enElEstadoDesde ?? Carbon::now()->subHours(2), 'updated_at' => now(),
     ]);
@@ -197,7 +197,7 @@ test('el cliente abre un reclamo sobre un servicio ejecutado: la solicitud pasa 
         ->and($reclamo->responde_antes_de)->not->toBeNull()
         ->and(rclEstadoDeSolicitud($solicitud))->toBe('en_reclamo')
         ->and(DB::table('rcl_historial')->where('reclamo_id', $reclamo->id)->count())->toBe(1)
-        ->and(DB::table('sol_solicitud_historial')->where('solicitud_id', $solicitud)->orderByDesc('id')->value('origen'))->toBe('cliente');
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $solicitud)->orderByDesc('id')->value('origen'))->toBe('cliente');
     Event::assertDispatched(ReclamoAbierto::class, fn (ReclamoAbierto $e): bool => $e->abiertaPor === 'cliente' && $e->usuariosContraparte === [RCL_TITULAR, RCL_OPERADOR]);
 });
 

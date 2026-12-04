@@ -80,7 +80,7 @@ function rcMundo(): PromediosDelProveedor
         'create_sol_solicitudes_servicio_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
-        'create_sol_solicitud_historial_table',
+        'create_sol_solicitud_cambios_estado_table',
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
         'create_cal_penalizaciones_table',
@@ -89,7 +89,7 @@ function rcMundo(): PromediosDelProveedor
         'create_sec_usuario_preferencias_table',
     ]);
 
-    foreach (['cal_penalizaciones', 'cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
+    foreach (['cal_penalizaciones', 'cal_moderaciones', 'cal_calificaciones', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -137,7 +137,7 @@ function rcSolicitud(string $estado = 'adjudicada', string $hectareas = '100.000
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    DB::table('sol_solicitud_historial')->insert([
+    DB::table('sol_solicitud_cambios_estado')->insert([
         'solicitud_id' => $id, 'estado_nuevo' => $estado, 'origen' => 'cliente', 'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -165,7 +165,7 @@ test('el cliente rescinde una solicitud adjudicada: queda cancelada, con su moti
         ->and($solicitud->rescindida_en)->not->toBeNull()
         ->and($solicitud->proveedor_id)->toBe(7)
         ->and(Penalizacion::query()->where('solicitud_id', $id)->pluck('parte')->all())->toBe(['cliente'])
-        ->and(DB::table('sol_solicitud_historial')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo'))->toBe(MOTIVO_VALIDO);
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo'))->toBe(MOTIVO_VALIDO);
 
     Event::assertDispatched(SolicitudRescindida::class, fn (SolicitudRescindida $e): bool => $e->rescindidaPor === 'cliente' && $e->estadoPrevio === 'adjudicada' && $e->clienteUsuarioId === RC_CLIENTE && $e->proveedorId === 7);
 });
@@ -409,7 +409,7 @@ test('el cliente finaliza un servicio adjudicado o en ejecución con el monto en
         ->and($solicitud->hectareas_ejecutadas)->toBe('1.0050')
         ->and($solicitud->porcentaje_avance)->toBe('100.00')
         ->and($solicitud->finalizada_en)->not->toBeNull()
-        ->and(DB::table('sol_solicitud_historial')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->value('origen'))->toBe('cliente');
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->value('origen'))->toBe('cliente');
 
     Event::assertDispatched(SolicitudFinalizadaPorCliente::class, fn (SolicitudFinalizadaPorCliente $e): bool => $e->montoFinal === '1.01' && $e->proveedorId === 7 && $e->clienteUsuarioId === RC_CLIENTE);
 })->with(['adjudicada', 'en_ejecucion']);
@@ -468,7 +468,7 @@ test('al eliminar la cuenta de quien rescindió se anonimiza el motivo y se cons
     }
 
     $solicitud = DB::table('sol_solicitudes_servicio')->find($id);
-    $historial = DB::table('sol_solicitud_historial')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo');
+    $historial = DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo');
 
     expect(DB::table('cal_penalizaciones')->where('solicitud_id', $id)->value('motivo'))->toBe('[motivo eliminado]')
         ->and($solicitud->motivo_rescision)->toBe('[motivo eliminado]')

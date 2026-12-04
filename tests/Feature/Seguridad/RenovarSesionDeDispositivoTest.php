@@ -33,7 +33,7 @@ beforeEach(function () {
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',

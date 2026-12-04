@@ -34,8 +34,8 @@ function contactosEsquema(): void
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
-        'create_sol_solicitud_historial_table',
-        'create_sol_cliente_historial_estados_table',
+        'create_sol_solicitud_cambios_estado_table',
+        'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table',
         'create_prv_proveedores_table',
         'create_sol_cliente_contactos_table',
@@ -93,7 +93,7 @@ function datosContacto(string $nombre = 'Rosa Condori', string $telefono = '7654
 
 beforeEach(function () {
     contactosEsquema();
-    foreach (['sol_solicitud_historial', 'sol_solicitudes_servicio', 'sol_cliente_contactos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_cliente_contactos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
     Carbon::setTestNow('2026-12-02 10:00:00');

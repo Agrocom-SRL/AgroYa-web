@@ -90,7 +90,7 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 | `oferta_adjudicada_id`, `proveedor_id`, `equipo_id` | FK nulas | Se fijan al adjudicar |
 | `motivo_cancelacion`, `cancelada_por` | nulos | |
 
-**`sol_solicitud_historial`**: `solicitud_id`, `estado_anterior`, `estado_nuevo`, `actor_usuario_id`, `origen`, `motivo`, `creado_en`. Solo se inserta.
+**`sol_solicitud_cambios_estado`**: `solicitud_id`, `estado_anterior`, `estado_nuevo`, `actor_usuario_id`, `origen`, `motivo`, `creado_en`. Solo se inserta.
 
 ### 4.3 Proveedores y personas
 

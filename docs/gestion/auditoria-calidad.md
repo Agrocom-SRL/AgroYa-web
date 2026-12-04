@@ -107,7 +107,7 @@ PostgreSQL no crea índice sobre una clave foránea. Consulta sobre el esquema m
 | `sol_solicitudes_servicio.proveedor_id`, `.terreno_id` | bandeja del proveedor, ficha y mercado |
 | `neg_ofertas.equipo_id`, `.oferta_anterior_id` | cadena de contraofertas |
 | `neg_cancelaciones.solicitud_id`, `neg_avances.usuario_id`, `neg_evidencias.avance_id`, `.usuario_id`, `neg_mensajes.autor_usuario_id` | seguimiento y mensajes |
-| `neg_pagos_confirmados.confirmado_por_usuario_id`, `sol_solicitud_historial.actor_usuario_id` | auditoría de actor |
+| `neg_pagos_confirmados.confirmado_por_usuario_id`, `sol_solicitud_cambios_estado.actor_usuario_id` | auditoría de actor |
 | `ope_sesiones.dron_id`, `.auxiliar_id`, `.captura_rc_id`, `.validado_por`, `ope_alertas.sesion_id`, `ope_evidencias.subido_por` | sync y reporte técnico |
 | `flo_equipos.auxiliar_id`, `flo_drones.aprobado_por`, `prv_documentos.subido_por`, `.revisado_por`, `prv_*.aprobado_por` | flota y aprobación |
 | `cal_calificaciones.autor_usuario_id`, `rcl_reclamos.abierta_por_usuario_id`, `rcl_mensajes.autor_usuario_id` | calificaciones y reclamos |

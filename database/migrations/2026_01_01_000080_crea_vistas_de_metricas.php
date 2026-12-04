@@ -67,7 +67,7 @@ return new class extends Migration
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_finalizaciones` AS
             SELECT solicitud_id, created_at AS finalizada_en
-            FROM `{$p}sol_solicitud_historial`
+            FROM `{$p}sol_solicitud_cambios_estado`
             WHERE deleted_at IS NULL AND estado_nuevo = 'finalizada'
         SQL);
 

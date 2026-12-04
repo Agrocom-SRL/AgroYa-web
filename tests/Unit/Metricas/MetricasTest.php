@@ -36,7 +36,7 @@ function metricasEsquema(): void
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
-        'create_sol_solicitud_historial_table',
+        'create_sol_solicitud_cambios_estado_table',
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
         'create_rcl_reclamos_table',
@@ -44,7 +44,7 @@ function metricasEsquema(): void
         'crea_vistas_de_metricas',
     ]);
 
-    foreach (['rcl_resoluciones', 'rcl_reclamos', 'cal_calificaciones', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_historial', 'sol_solicitudes_servicio', 'flo_drones', 'prv_proveedores'] as $tabla) {
+    foreach (['rcl_resoluciones', 'rcl_reclamos', 'cal_calificaciones', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'flo_drones', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -72,7 +72,7 @@ function metricasSolicitud(string $estado, ?int $proveedor, Carbon $publicada, a
 
 function metricasHistorial(int $solicitud, string $estado, Carbon $cuando): void
 {
-    DB::table('sol_solicitud_historial')->insert(['solicitud_id' => $solicitud, 'estado_nuevo' => $estado, 'origen' => 'sistema', 'created_at' => $cuando, 'updated_at' => $cuando]);
+    DB::table('sol_solicitud_cambios_estado')->insert(['solicitud_id' => $solicitud, 'estado_nuevo' => $estado, 'origen' => 'sistema', 'created_at' => $cuando, 'updated_at' => $cuando]);
 }
 
 function metricasOferta(int $solicitud, int $proveedor, string $estado, Carbon $creada, ?Carbon $respondida, string $autor = 'proveedor', int $numero = 1): int

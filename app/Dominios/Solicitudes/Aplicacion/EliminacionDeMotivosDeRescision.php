@@ -22,7 +22,7 @@ final class EliminacionDeMotivosDeRescision implements ParticipanteDeEliminacion
 
     public function anonimizar(int $usuarioId): void
     {
-        $solicitudes = DB::table('sol_solicitud_historial')
+        $solicitudes = DB::table('sol_solicitud_cambios_estado')
             ->where('actor_usuario_id', $usuarioId)
             ->where('estado_nuevo', 'cancelada')
             ->whereIn('solicitud_id', DB::table('sol_solicitudes_servicio')->whereNotNull('rescindida_por')->select('id'))
@@ -36,7 +36,7 @@ final class EliminacionDeMotivosDeRescision implements ParticipanteDeEliminacion
         $texto = __('seguridad.eliminacion.motivo_borrado');
 
         DB::table('sol_solicitudes_servicio')->whereIn('id', $solicitudes)->update(['motivo_rescision' => $texto, 'motivo_cancelacion' => $texto]);
-        DB::table('sol_solicitud_historial')
+        DB::table('sol_solicitud_cambios_estado')
             ->whereIn('solicitud_id', $solicitudes)
             ->where('actor_usuario_id', $usuarioId)
             ->where('estado_nuevo', 'cancelada')

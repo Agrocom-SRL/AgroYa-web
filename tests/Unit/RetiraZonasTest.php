@@ -33,7 +33,7 @@ function zonasRetiradas(): void
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
-        'create_sol_solicitud_historial_table',
+        'create_sol_solicitud_cambios_estado_table',
         'create_prv_operadores_table',
         'create_prv_documentos_table',
         'create_cal_calificaciones_table',
