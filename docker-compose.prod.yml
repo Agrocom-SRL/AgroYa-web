@@ -4,8 +4,10 @@
 #
 # Levanta el servicio `app` (Laravel + PHP-FPM + Nginx). Nada se construye en el servidor:
 # la imagen de `app` la construye, escanea, describe (SBOM) y firma
-# .github/workflows/release.yml, y deploy.yml la descarga por digest después de verificar
-# la firma. AGROCOM_IMAGEN es esa referencia completa (ghcr.io/...@sha256:...); el último
+# .github/workflows/release.yml, y deploy/servidor/desplegar (timer de systemd en el
+# contenedor 119) la descarga por digest después de verificar la firma. Este archivo viaja
+# en el GitHub Release, dentro de SHA256SUMS firmado: el servidor usa esa copia, no un
+# checkout. AGROCOM_IMAGEN es la referencia completa (ghcr.io/...@sha256:...); el último
 # digest desplegado queda en ~/agrocom-despliegues/actual.
 #
 # La base NO está en este compose: es la MariaDB 10.11 del contenedor Proxmox dedicado, a la
@@ -13,43 +15,22 @@
 # del .env del servidor. Sin Mailpit (correo real vía SMTP, configurado por .env).
 # Variables de entorno se cargan desde .env en el servidor, nunca hardcodeadas.
 #
-# Uso en el contenedor 119 (el despliegue normal lo hace .github/workflows/deploy.yml), desde
-# el checkout del último despliegue:
-#   export AGROCOM_IMAGEN="$(cat ~/agrocom-despliegues/actual)"
-#   docker compose -f docker-compose.prod.yml logs -f app
-#   docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
+# Uso a mano en el contenedor 119, como el usuario del despliegue, sobre la versión en uso
+# (~/agrocom-despliegues/trabajo apunta a ella y tiene su .env). El proyecto es siempre
+# `agrocom-api`: conserva el volumen agrocom-api_agrocom-storage-prod.
+#   cd ~/agrocom-despliegues/trabajo && export AGROCOM_IMAGEN="$(cat ../actual)"
+#   docker compose -p agrocom-api -f docker-compose.prod.yml logs -f app
+#   docker compose -p agrocom-api -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
 #
-# --- Checklist de setup manual (una sola vez, en la consola del contenedor 119) ---
-#
-# 1. Instalar Docker Engine + plugin de Compose: https://docs.docker.com/engine/install/
-#    (seguir la guía oficial de la distro del contenedor; no hay comandos fijos acá
-#    porque se desactualizan con las versiones de Docker).
-#
-# 2. Instalar y registrar el runner self-hosted de GitHub Actions contra este
-#    repositorio: Settings → Actions → Runners → New self-hosted runner en GitHub
-#    (con la cuenta admin `agrocom-developer`), y seguir los pasos que esa pantalla
-#    genera para el contenedor. Correrlo como servicio (`./svc.sh install && ./svc.sh start`)
-#    para que sobreviva a un reinicio del contenedor.
-#
-# 3. Preparar la base en el contenedor de MariaDB (usuario dedicado, permisos solo
-#    sobre su base, acceso solo desde la IP del contenedor 119): checklist en
-#    docs/seguridad/despliegue.md, «Base de datos».
-#
-# 4. Crear el .env real de producción en `$HOME/agrocom-api.env` (fuera de
-#    cualquier checkout de git — `.github/workflows/deploy.yml` lo copia a `.env`
-#    en cada corrida, porque `actions/checkout` limpia el workspace), a partir de
-#    docs/seguridad/produccion-variables.ejemplo, con permisos 600.
-#
-# 5. Instalar el respaldo programado: docs/seguridad/respaldos.md.
-#
-# 6. Primer deploy: pushear un tag `vX.Y.Z` (ver ADR 0017 §4 y ADR 0056) para disparar
-#    `.github/workflows/release.yml`, y sembrar el catálogo una vez:
-#      docker compose -f docker-compose.prod.yml run --rm app php artisan db:seed --force
+# Instalación del servidor (Docker, usuario dedicado, cosign, base, .env, timers) y primer
+# despliegue: docs/seguridad/despliegue.md. Respaldo programado: docs/seguridad/respaldos.md.
+# Sembrar el catálogo una vez, tras el primer despliegue:
+#   docker compose -p agrocom-api -f docker-compose.prod.yml run --rm app php artisan db:seed --force
 
 services:
   app:
     # Referencia por digest, verificada con cosign antes de usarse. Sin ella, compose no arranca.
-    # pull_policy never: deploy.yml ya la descargó por digest; compose no descarga por su cuenta.
+    # pull_policy never: desplegar ya la descargó por digest; compose no descarga por su cuenta.
     image: ${AGROCOM_IMAGEN:?falta AGROCOM_IMAGEN (ghcr.io/agrocom-developer/agrocom-api@sha256:...)}
     pull_policy: never
     container_name: agrocom-api
@@ -92,7 +73,7 @@ services:
     entrypoint: ["sh", "-c", 'exec mariadb -h"$$DB_HOST" -P"$$DB_PORT" -u"$$DB_USERNAME" --default-character-set=utf8mb4 "$$DB_DATABASE" "$$@"', "--"]
 
   # Volcado lógico de la base de producción por la red, con el mismo usuario.
-  # Lo usa deploy.yml antes de migrar; la salida va por stdout.
+  # Lo usa deploy/servidor/desplegar antes de migrar; la salida va por stdout.
   respaldo:
     image: mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2
     profiles: ["herramientas"]

@@ -76,7 +76,7 @@ echo "Respaldo: $(basename "$respaldo")"
 #    root es aleatoria y viaja por el entorno, no por la línea de comandos.
 MARIADB_ROOT_PASSWORD=$(openssl rand -hex 24)
 export MARIADB_ROOT_PASSWORD
-docker run -d --name "$contenedor" -e MARIADB_ROOT_PASSWORD -e MARIADB_DATABASE=agrocom_prueba \
+docker run -d --name "$contenedor" -e MARIADB_ROOT_PASSWORD -e MARIADB_DATABASE=agroya_prueba \
     "$RESPALDO_IMAGEN" \
     --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci \
     --lower-case-table-names=0 --innodb-default-row-format=dynamic >/dev/null
@@ -90,13 +90,13 @@ docker exec "$contenedor" healthcheck.sh --connect --innodb_initialized >/dev/nu
 # 3. Descifrar, descomprimir y cargar en un solo flujo: el volcado en claro no toca el disco.
 age --decrypt -i "$identidad" "$respaldo" | gunzip \
     | MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -i -e MYSQL_PWD "$contenedor" \
-        mariadb -uroot --default-character-set=utf8mb4 agrocom_prueba
+        mariadb -uroot --default-character-set=utf8mb4 agroya_prueba
 
 # 4. Lo mínimo que tiene que estar: tablas y migraciones registradas.
 consulta() {
-    MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -e MYSQL_PWD "$contenedor" mariadb -uroot -N agrocom_prueba -e "$1"
+    MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -e MYSQL_PWD "$contenedor" mariadb -uroot -N agroya_prueba -e "$1"
 }
-tablas=$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'agrocom_prueba'")
+tablas=$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'agroya_prueba'")
 migraciones=$(consulta "SELECT COUNT(*) FROM migrations" 2>/dev/null || echo 0)
 [ "$tablas" -gt 0 ] && [ "$migraciones" -gt 0 ] || fallar "la restauración quedó vacía ($tablas tablas, $migraciones migraciones)"
 
