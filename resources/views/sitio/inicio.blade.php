@@ -25,6 +25,11 @@
     // El dron de Blender solo se pide si el archivo existe; si no, la escena dibuja el procedimental.
     $modelo = config('sitio.modelo_dron');
     $modelo = $modelo && is_file(public_path($modelo)) ? $modelo : null;
+    // El campo de Blender (terreno + soya) se pide solo si están los tres archivos.
+    $campo = config('sitio.modelo_campo', []);
+    $campo = $campo && collect($campo)->every(fn ($ruta) => $ruta && is_file(public_path($ruta))) ? $campo : null;
+    // Los archivos de `modelos/` no llevan hash en el nombre: la fecha del archivo en la URL permite cachearlos un mes.
+    $versionado = fn (string $ruta) => asset($ruta).'?v='.filemtime(public_path($ruta));
 @endphp
 <x-templates.sitio-layout
     :titulo="__('sitio.inicio.titulo_pestana')"
@@ -44,7 +49,7 @@
 
     <section class="s-relato" id="como-funciona" data-ag-relato aria-label="{{ __('sitio.inicio.relato.aria_label') }}">
         <div class="s-relato__escena">
-            <div class="ag-escena" data-ag-escena @if ($modelo) data-ag-escena-modelo="{{ asset($modelo) }}" @endif>
+            <div class="ag-escena" data-ag-escena @if ($modelo) data-ag-escena-modelo="{{ $versionado($modelo) }}" @endif @if ($campo) data-ag-escena-terreno="{{ $versionado($campo['terreno']) }}" data-ag-escena-soya="{{ $versionado($campo['soya']) }}" data-ag-escena-soya-estres="{{ $versionado($campo['soya_estres']) }}" @endif>
                 <picture class="ag-escena__respaldo">
                     <source media="(max-width: 767px)" type="image/avif" srcset="{{ asset('images/sitio/escena-vertical-480.avif') }} 480w, {{ asset('images/sitio/escena-vertical-720.avif') }} 720w" sizes="100vw">
                     <source media="(max-width: 767px)" type="image/webp" srcset="{{ asset('images/sitio/escena-vertical-480.webp') }} 480w, {{ asset('images/sitio/escena-vertical-720.webp') }} 720w" sizes="100vw">

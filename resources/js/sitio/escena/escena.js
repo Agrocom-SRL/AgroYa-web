@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { cargarDronGlb, crearDronProcedimental } from './dron.js';
+import { cargarRecursosDelCampo, crearCampo } from './campo.js';
 
 const LOTE = { ancho: 44, fondo: 30 };
 
@@ -64,6 +65,9 @@ function leerColores() {
         cultivo: color('--ag-escena-cultivo'),
         cultivoClaro: color('--ag-escena-cultivo-claro'),
         tratado: color('--ag-escena-tratado'),
+        sueloSeco: color('--ag-escena-suelo-seco'),
+        cultivoEstres: color('--ag-escena-cultivo-estres'),
+        cultivoProtegido: color('--ag-escena-cultivo-protegido'),
         arbol: color('--ag-escena-arbol'),
         rocio: color('--ag-escena-rocio'),
         dronCuerpo: color('--ag-escena-dron-cuerpo'),
@@ -173,17 +177,20 @@ function crearCielo(colores, direccionSol) {
 
 /**
  * @param {HTMLElement} contenedor
- * @param {{ modo?: 'relato'|'fondo', movil?: boolean, modeloUrl?: string }} opciones
+ * @param {{ modo?: 'relato'|'fondo', movil?: boolean, modeloUrl?: string, campoUrls?: { terrenoUrl: string, soyaUrl: string, estresUrl: string } }} opciones
+ *        `campoUrls`: terreno y soya de Blender; sin ellos (o si no cargan) el campo es procedimental.
  */
-export async function crearEscena(contenedor, { modo = 'relato', movil = false, modeloUrl = null } = {}) {
+export async function crearEscena(contenedor, { modo = 'relato', movil = false, modeloUrl = null, campoUrls = null } = {}) {
     const colores = leerColores();
     const sombras = !movil;
 
     const renderer = new THREE.WebGLRenderer({ antialias: !movil, powerPreference: movil ? 'low-power' : 'high-performance', alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, movil ? 1.25 : 1.75));
+    const razonDePixeles = Math.min(window.devicePixelRatio || 1, movil ? 1.25 : 1.75);
+    renderer.setPixelRatio(razonDePixeles);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    // Neutral (Khronos): comprime las luces altas sin desteñir los verdes ni el ámbar, a diferencia de ACES.
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = sombras;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.domElement.className = 'ag-escena__lienzo';
@@ -218,74 +225,107 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
 
     escena.add(crearCielo(colores, direccionSol));
 
-    // Suelo con surcos hasta el horizonte.
-    const suelo = new THREE.Mesh(
-        new THREE.PlaneGeometry(700, 700),
-        new THREE.MeshStandardMaterial({ map: texturaSuelo(colores, movil), roughness: 1 }),
-    );
-    suelo.rotation.x = -Math.PI / 2;
-    suelo.receiveShadow = sombras;
-    escena.add(suelo);
-
-    // Cultivo en hileras: una mata por instancia, en grilla.
-    const paso = movil ? { x: 1.35, z: 1.7 } : { x: 0.95, z: 1.15 };
-    const extension = movil ? { x: 92, z: 64 } : { x: 120, z: 84 };
-    const columnas = Math.floor(extension.x / paso.x);
-    const filas = Math.floor(extension.z / paso.z);
-    const origen = { x: -extension.x / 2, z: -extension.z / 2 };
-    const geoMata = new THREE.IcosahedronGeometry(0.4, movil ? 0 : 1);
-    geoMata.scale(1, 0.8, 1);
-    geoMata.translate(0, 0.3, 0);
-    const matas = new THREE.InstancedMesh(geoMata, new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }), columnas * filas);
-    matas.receiveShadow = sombras;
-    const base = new Float32Array(columnas * filas * 3);
-    const tratadas = new Uint8Array(columnas * filas);
-    {
-        const matriz = new THREE.Matrix4();
-        const cuaternion = new THREE.Quaternion();
-        const escala = new THREE.Vector3();
-        const posicion = new THREE.Vector3();
-        const color = new THREE.Color();
-        let i = 0;
-        for (let f = 0; f < filas; f++) {
-            for (let c = 0; c < columnas; c++) {
-                const azar = Math.sin(f * 12.9898 + c * 78.233) * 43758.5453;
-                const r = azar - Math.floor(azar);
-                posicion.set(origen.x + c * paso.x + (r - 0.5) * 0.25, 0, origen.z + f * paso.z);
-                cuaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r * Math.PI * 2);
-                const s = 0.75 + r * 0.5;
-                escala.set(s, s * (0.85 + r * 0.3), s);
-                matriz.compose(posicion, cuaternion, escala);
-                matas.setMatrixAt(i, matriz);
-                color.copy(colores.cultivo).lerp(colores.cultivoClaro, r * 0.7);
-                matas.setColorAt(i, color);
-                base[i * 3] = color.r;
-                base[i * 3 + 1] = color.g;
-                base[i * 3 + 2] = color.b;
-                i++;
-            }
+    // Campo de soya: el de Blender (terreno + plantas) si cargó; si no, el procedimental de abajo.
+    const recursos = campoUrls ? await cargarRecursosDelCampo(campoUrls) : null;
+    let campo = null;
+    if (recursos) {
+        try {
+            campo = crearCampo(recursos, { colores, movil, sombras });
+            escena.add(campo.grupo);
+        } catch (error) {
+            console.warn('Campo 3D no disponible, se usa el procedimental:', error);
         }
-        matas.instanceMatrix.needsUpdate = true;
     }
-    escena.add(matas);
 
-    // Árboles en el borde, para dar profundidad.
+    let matas = null;
+    let base = null;
+    let tratadas = null;
+    let columnas = 0;
+    let filas = 0;
+    let origen = { x: 0, z: 0 };
+    let paso = { x: 1, z: 1 };
+    if (!campo) {
+        // Suelo con surcos hasta el horizonte.
+        const suelo = new THREE.Mesh(
+            new THREE.PlaneGeometry(700, 700),
+            new THREE.MeshStandardMaterial({ map: texturaSuelo(colores, movil), roughness: 1 }),
+        );
+        suelo.rotation.x = -Math.PI / 2;
+        suelo.receiveShadow = sombras;
+        escena.add(suelo);
+
+        // Cultivo en hileras: una mata por instancia, en grilla.
+        paso = movil ? { x: 1.35, z: 1.7 } : { x: 0.95, z: 1.15 };
+        const extension = movil ? { x: 92, z: 64 } : { x: 120, z: 84 };
+        columnas = Math.floor(extension.x / paso.x);
+        filas = Math.floor(extension.z / paso.z);
+        origen = { x: -extension.x / 2, z: -extension.z / 2 };
+        const geoMata = new THREE.IcosahedronGeometry(0.4, movil ? 0 : 1);
+        geoMata.scale(1, 0.8, 1);
+        geoMata.translate(0, 0.3, 0);
+        matas = new THREE.InstancedMesh(geoMata, new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }), columnas * filas);
+        matas.receiveShadow = sombras;
+        base = new Float32Array(columnas * filas * 3);
+        tratadas = new Uint8Array(columnas * filas);
+        {
+            const matriz = new THREE.Matrix4();
+            const cuaternion = new THREE.Quaternion();
+            const escala = new THREE.Vector3();
+            const posicion = new THREE.Vector3();
+            const color = new THREE.Color();
+            let i = 0;
+            for (let f = 0; f < filas; f++) {
+                for (let c = 0; c < columnas; c++) {
+                    const azar = Math.sin(f * 12.9898 + c * 78.233) * 43758.5453;
+                    const r = azar - Math.floor(azar);
+                    posicion.set(origen.x + c * paso.x + (r - 0.5) * 0.25, 0, origen.z + f * paso.z);
+                    cuaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, r * Math.PI * 2);
+                    const s = 0.75 + r * 0.5;
+                    escala.set(s, s * (0.85 + r * 0.3), s);
+                    matriz.compose(posicion, cuaternion, escala);
+                    matas.setMatrixAt(i, matriz);
+                    color.copy(colores.cultivo).lerp(colores.cultivoClaro, r * 0.7);
+                    matas.setColorAt(i, color);
+                    base[i * 3] = color.r;
+                    base[i * 3 + 1] = color.g;
+                    base[i * 3 + 2] = color.b;
+                    i++;
+                }
+            }
+            matas.instanceMatrix.needsUpdate = true;
+        }
+        escena.add(matas);
+    }
+
+    // Árboles en el borde, para dar profundidad. Con el campo de Blender van más lejos
+    // y con copas sin aristas, para que la niebla los deje como siluetas del horizonte.
     {
+        const hayCampo = campo !== null;
         const cantidad = movil ? 24 : 60;
-        const copa = new THREE.IcosahedronGeometry(2.6, 1);
-        copa.scale(1, 0.85, 1);
+        const copa = new THREE.IcosahedronGeometry(2.6, hayCampo ? 2 : 1);
+        if (hayCampo) {
+            // Contorno irregular y estable (misma deformación en cada carga).
+            const pos = copa.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const ruido = 1 + 0.16 * Math.sin(pos.getX(i) * 2.3 + pos.getZ(i) * 1.7) * Math.cos(pos.getY(i) * 2.9 + pos.getX(i));
+                pos.setXYZ(i, pos.getX(i) * ruido, pos.getY(i) * ruido, pos.getZ(i) * ruido);
+            }
+            copa.computeVertexNormals();
+        }
+        copa.scale(hayCampo ? 1.5 : 1, hayCampo ? 0.62 : 0.85, hayCampo ? 1.15 : 1);
         copa.translate(0, 2.3, 0);
         const arboles = new THREE.InstancedMesh(
             copa,
-            new THREE.MeshStandardMaterial({ color: colores.arbol, roughness: 0.95, flatShading: true }),
+            new THREE.MeshStandardMaterial({ color: colores.arbol, roughness: 0.95, flatShading: !hayCampo }),
             cantidad,
         );
         const matriz = new THREE.Matrix4();
         for (let i = 0; i < cantidad; i++) {
             const angulo = (i / cantidad) * Math.PI * 2 + Math.sin(i * 3.1) * 0.08;
-            const radio = 78 + Math.abs(Math.sin(i * 7.7)) * 40;
-            const s = 0.8 + Math.abs(Math.sin(i * 5.3)) * 0.9;
-            matriz.makeScale(s, s, s).setPosition(Math.cos(angulo) * radio, 0, Math.sin(angulo) * radio);
+            const radio = (hayCampo ? 140 : 78) + Math.abs(Math.sin(i * 7.7)) * (hayCampo ? 90 : 40);
+            const s = (0.8 + Math.abs(Math.sin(i * 5.3)) * 0.9) * (hayCampo ? 2.1 : 1);
+            const sy = campo ? campo.altura(Math.cos(angulo) * radio, Math.sin(angulo) * radio) : 0;
+            matriz.makeScale(s, s, s).setPosition(Math.cos(angulo) * radio, sy, Math.sin(angulo) * radio);
             arboles.setMatrixAt(i, matriz);
         }
         escena.add(arboles);
@@ -294,7 +334,7 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     // Lote de la solicitud: borde ámbar que se dibuja en el capítulo 1.
     const borde = new THREE.Group();
     {
-        const material = new THREE.MeshBasicMaterial({ color: colores.ambar, transparent: true, opacity: 0.95, fog: false });
+        const material = new THREE.MeshBasicMaterial({ color: colores.ambar, transparent: true, opacity: 0.95, fog: false, toneMapped: false });
         const lados = [
             { largo: LOTE.ancho, pos: [0, LOTE.fondo / 2], rot: 0 },
             { largo: LOTE.fondo, pos: [LOTE.ancho / 2, 0], rot: Math.PI / 2 },
@@ -303,7 +343,8 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         ];
         for (const lado of lados) {
             const tramo = new THREE.Mesh(new THREE.BoxGeometry(lado.largo, 0.12, 0.32), material);
-            tramo.position.set(lado.pos[0], 1.15, lado.pos[1]);
+            // Con el campo de Blender las plantas y el relieve llegan a ~1,4 m: el borde va por encima.
+            tramo.position.set(lado.pos[0], campo ? 2.1 : 1.15, lado.pos[1]);
             tramo.rotation.y = lado.rot;
             borde.add(tramo);
         }
@@ -315,10 +356,10 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     const marcadores = MARCADORES.map((punto) => {
         const grupo = new THREE.Group();
         grupo.position.copy(punto);
-        const material = new THREE.MeshBasicMaterial({ color: colores.ambar.clone(), transparent: true, fog: false });
+        const material = new THREE.MeshBasicMaterial({ color: colores.ambar.clone(), transparent: true, fog: false, toneMapped: false });
         const haz = new THREE.Mesh(
             new THREE.CylinderGeometry(0.7, 0.7, 14, 16, 1, true).translate(0, 7, 0),
-            new THREE.MeshBasicMaterial({ color: colores.ambar.clone(), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+            new THREE.MeshBasicMaterial({ color: colores.ambar.clone(), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }),
         );
         const cabeza = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), material);
         cabeza.position.y = 6;
@@ -337,7 +378,7 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         new THREE.Vector3(0, 2, 0),
     );
     const geoEnlace = new THREE.TubeGeometry(curva, 64, 0.16, 6, false);
-    const enlace = new THREE.Mesh(geoEnlace, new THREE.MeshBasicMaterial({ color: colores.verde, transparent: true, opacity: 0.95, fog: false }));
+    const enlace = new THREE.Mesh(geoEnlace, new THREE.MeshBasicMaterial({ color: colores.verde, transparent: true, opacity: 0.95, fog: false, toneMapped: false }));
     const indicesEnlace = geoEnlace.index.count;
     enlace.visible = false;
     escena.add(enlace);
@@ -372,13 +413,51 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     let visible = true;
     let lista = false;
     let acumulado = 0;
-    // Vigilancia de rendimiento: si en el primer segundo y medio visible no llega a
-    // ~12 cuadros por segundo (un equipo sin aceleración gráfica), la escena se
-    // retira sola y queda la imagen de respaldo.
+    // Vigilancia de rendimiento, por ventanas de 2 s visibles (se descartan los
+    // primeros cuadros, donde el navegador aún compila y sube texturas): bajo
+    // ~24 cuadros por segundo se baja el detalle un nivel (1: sin plantas
+    // completas y sin resolución extra; 2: alcance corto y menos gotas); si aun
+    // en el nivel 2 no llega a ~10, la escena se retira sola y queda la imagen
+    // de respaldo.
+    const CUADROS_DE_CALENTAMIENTO = 20;
+    let nivelDeDetalle = 0;
     let cuadrosMedidos = 0;
     let tiempoMedido = 0;
-    let medido = false;
+    let cuadrosVistos = 0;
+    let fraccionDeGotas = 1;
     const intervalo = movil ? 1 / 30 : 0;
+
+    function bajarDetalle() {
+        nivelDeDetalle++;
+        campo?.bajarDetalle(nivelDeDetalle);
+        renderer.setPixelRatio(nivelDeDetalle === 1 ? 1 : 0.8);
+        if (nivelDeDetalle >= 2) {
+            fraccionDeGotas = 0.5;
+        }
+        ajustarTamano();
+    }
+
+    function vigilarRendimiento(real) {
+        // Un cuadro de más de 0,25 s es una pausa (pestaña dormida), no lentitud.
+        if (++cuadrosVistos <= CUADROS_DE_CALENTAMIENTO || real > 0.25) {
+            return false;
+        }
+        cuadrosMedidos++;
+        tiempoMedido += real;
+        if (tiempoMedido < 2) {
+            return false;
+        }
+        const cuadrosPorSegundo = cuadrosMedidos / tiempoMedido;
+        cuadrosMedidos = 0;
+        tiempoMedido = 0;
+        if (nivelDeDetalle >= 2) {
+            return cuadrosPorSegundo < 10;
+        }
+        if (cuadrosPorSegundo < 24) {
+            bajarDetalle();
+        }
+        return false;
+    }
 
     const posDron = new THREE.Vector3();
     const posPrevia = new THREE.Vector3();
@@ -486,6 +565,15 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     }
 
     function tratarHileras(activar) {
+        if (campo) {
+            // Campo de Blender: el dron pinta la máscara de «protegido» por donde pasa.
+            if (activar) {
+                campo.pintar(posDron.x, posDron.z, 2.2);
+            } else {
+                campo.limpiar();
+            }
+            return;
+        }
         if (!activar) {
             if (hayTratadas) {
                 tratadas.fill(0);
@@ -523,12 +611,12 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
     }
 
     function rociar(dt, intensidad) {
-        const activas = Math.floor(cantidadGotas * intensidad);
+        const activas = Math.floor(cantidadGotas * intensidad * fraccionDeGotas);
         const boquillas = dron.boquillas;
         for (let i = 0; i < cantidadGotas; i++) {
             const j = i * 3;
             vidas[i] -= dt;
-            if (vidas[i] <= 0 || posiciones[j + 1] < 0.35) {
+            if (vidas[i] <= 0 || posiciones[j + 1] < (campo ? campo.altura(posiciones[j], posiciones[j + 2]) : 0) + 0.35) {
                 if (i >= activas) {
                     posiciones[j + 1] = -200;
                     vidas[i] = 1;
@@ -572,16 +660,9 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         const real = (ahora - anterior) / 1000;
         const dt = Math.min(0.05, real);
         anterior = ahora;
-        if (!medido && lista) {
-            cuadrosMedidos++;
-            tiempoMedido += real;
-            if (tiempoMedido > 1.5) {
-                medido = true;
-                if (cuadrosMedidos / tiempoMedido < 12) {
-                    api.destruir();
-                    return;
-                }
-            }
+        if (lista && vigilarRendimiento(real)) {
+            api.destruir();
+            return;
         }
         acumulado += dt;
         if (acumulado < intervalo) {
@@ -614,6 +695,7 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         tratarHileras(estado.tratar);
         rociar(delta, estado.rocio);
         ubicarCamara(delta);
+        campo?.actualizar(camara, posDron);
 
         renderer.render(escena, camara);
 
@@ -658,14 +740,40 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         camara.position.set(11, 3.2, 0).add(posDron);
     }
     camara.lookAt(modo === 'fondo' ? posDron : miraCamara);
+
+    // Compila los sombreadores antes del primer cuadro (en paralelo, sin bloquear la
+    // página) y coloca las plantas de la primera toma; así el arranque no da un tirón
+    // que el vigilante de rendimiento confunda con un equipo lento.
+    campo?.actualizar(camara, posDron);
+    try {
+        await renderer.compileAsync(escena, camara);
+    } catch {
+        // Sin compilación previa, se compilan en el primer cuadro.
+    }
+    anterior = performance.now();
     reanudar();
+
+    // Contexto WebGL perdido (memoria de vídeo agotada, cambio de GPU): se retira la
+    // escena y queda la imagen de respaldo en lugar de un lienzo en blanco.
+    renderer.domElement.addEventListener('webglcontextlost', (evento) => {
+        evento.preventDefault();
+        api.destruir();
+    });
 
     const api = {
         /** @param {number} valor avance del relato, de 0 a 4 */
         fijarAvance(valor) {
             avanceObjetivo = Math.min(4, Math.max(0, valor));
         },
+        /** Para QA: carga de dibujo del último cuadro y nivel de detalle vigente. */
+        diagnostico() {
+            const { calls, triangles } = renderer.info.render;
+            return { nivelDeDetalle, llamadas: calls, triangulos: triangles, pixeles: renderer.getPixelRatio() };
+        },
         destruir() {
+            if (!activo) {
+                return;
+            }
             activo = false;
             pausar();
             observadorTamano.disconnect();
@@ -679,6 +787,7 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
                     m?.dispose();
                 });
             });
+            campo?.liberar();
             renderer.dispose();
             renderer.domElement.remove();
             contenedor.classList.remove('ag-escena--lista');

@@ -41,6 +41,12 @@ export function esMovil() {
     return window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
 }
 
+/** Terreno y soya de Blender: solo si la vista pasó las tres direcciones (los archivos existen). */
+function urlsDelCampo({ dataset }) {
+    const { agEscenaTerreno: terrenoUrl, agEscenaSoya: soyaUrl, agEscenaSoyaEstres: estresUrl } = dataset;
+    return terrenoUrl && soyaUrl && estresUrl ? { terrenoUrl, soyaUrl, estresUrl } : null;
+}
+
 const INTERACCIONES = ['scroll', 'pointerdown', 'pointermove', 'touchstart', 'keydown', 'wheel'];
 
 /**
@@ -92,6 +98,7 @@ export function iniciarEscenaDiferida(contenedor, { modo = 'relato', alListo } =
                 modo,
                 movil,
                 modeloUrl: contenedor.dataset.agEscenaModelo || null,
+                campoUrls: urlsDelCampo(contenedor),
             });
             consultaMovimiento.addEventListener('change', (evento) => {
                 if (evento.matches) {

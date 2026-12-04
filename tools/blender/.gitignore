@@ -1,0 +1,5 @@
+# El .blend pesa >100 MB y se regenera con construir_escena.py.
+salida/*.blend
+salida/*.blend1
+__pycache__/
+salida/e5_*.png
