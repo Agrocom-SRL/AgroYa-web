@@ -1,0 +1,152 @@
+name: Seguridad
+
+# Controles de seguridad del pipeline (ADR 0056). Tres formas de correr:
+#
+#   - Desde ci.yml (workflow_call) en cada PR y en la corrida nocturna: sus jobs
+#     entran al agregador `laravel-tests`, el único check requerido, así que un
+#     fallo bloqueante detiene la integración.
+#   - Cada lunes (schedule) sobre la rama por defecto: detecta avisos nuevos sobre
+#     dependencias que no cambiaron y secretos en todo el historial.
+#   - A mano (workflow_dispatch).
+#
+# Bloqueante: secretos (gitleaks) y dependencias de producción con severidad alta o
+# crítica (composer y npm).
+# Informativo: dependencias de desarrollo y avisos de Composer sin severidad asignada.
+# CodeQL vive aparte (codeql.yml) porque es informativo.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Referencia a revisar (vacío = la del evento)
+        type: string
+        default: ''
+  schedule:
+    # Lunes 06:23 UTC (02:23 en Bolivia).
+    - cron: '23 6 * * 1'
+  workflow_dispatch: {}
+
+# Solo lectura por defecto. Cada job pide lo suyo.
+permissions:
+  contents: read
+
+jobs:
+  secretos:
+    name: secretos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Versión exacta y SHA-256 del binario oficial; se verifica antes de ejecutarlo.
+      GITLEAKS_VERSION: '8.30.1'
+      GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # Historial completo: gitleaks revisa commits, no solo el árbol.
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      # El binario y no gitleaks-action: en una organización esa acción exige licencia.
+      - name: Instalar gitleaks (versión y checksum fijados)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $dir/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Escanear los commits del PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 --log-opts "${BASE_SHA}..${HEAD_SHA}" .
+
+      - name: Escanear todo el historial
+        if: github.event_name != 'pull_request'
+        run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
+
+  dependencias:
+    name: dependencias
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      # `composer audit --locked` lee composer.lock sin instalar vendor/. Su código de
+      # salida no distingue severidades, así que se evalúa el JSON: falla solo con alta
+      # o crítica. Un aviso sin severidad asignada (recién publicado) sale como
+      # advertencia y se revisa a mano: bloquearlo detendría todos los PR por un dato
+      # que todavía no existe.
+      - name: Composer de producción (bloqueante desde severidad alta)
+        run: |
+          set -euo pipefail
+          composer audit --locked --no-dev --abandoned=report --no-interaction --format=json > "$RUNNER_TEMP/composer-prod.json" || true
+          jq -e 'has("advisories")' "$RUNNER_TEMP/composer-prod.json" >/dev/null \
+            || { echo "::error::composer audit no produjo un resultado válido"; cat "$RUNNER_TEMP/composer-prod.json"; exit 1; }
+          jq -r '.advisories | to_entries[].value[] | "\(.severity // "sin severidad")\t\(.packageName)\t\(.cve // .advisoryId)\t\(.title)"' "$RUNNER_TEMP/composer-prod.json" | tee "$RUNNER_TEMP/composer-prod.tsv"
+          ALTAS=$(awk -F'\t' 'tolower($1)=="high" || tolower($1)=="critical"' "$RUNNER_TEMP/composer-prod.tsv" | wc -l)
+          SIN=$(awk -F'\t' '$1=="sin severidad"' "$RUNNER_TEMP/composer-prod.tsv" | wc -l)
+          [ "$SIN" -eq 0 ] || echo "::warning::$SIN aviso(s) de Composer sin severidad asignada: revisar y actualizar"
+          if [ "$ALTAS" -gt 0 ]; then
+            echo "::error::$ALTAS aviso(s) de severidad alta o crítica en dependencias de producción"
+            exit 1
+          fi
+
+      - name: Composer con desarrollo (informativo)
+        run: |
+          composer audit --locked --abandoned=report --no-interaction --format=plain \
+            || echo "::warning::composer audit reporta avisos en dependencias de desarrollo"
+
+      - name: Setup Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '22'
+
+      # Solo el lockfile: no instala nada, así que no corre ningún script de paquetes.
+      - name: npm de producción (bloqueante desde severidad alta)
+        run: npm audit --omit=dev --audit-level=high --package-lock-only
+
+      # Vite y las herramientas de build corren en la CI y en la imagen, pero no
+      # llegan al servidor como código ejecutable. Se revisan cada semana.
+      - name: npm con desarrollo (informativo)
+        run: |
+          npm audit --audit-level=high --package-lock-only \
+            || echo "::warning::npm audit reporta avisos altos en dependencias de desarrollo"
+
+  # Solo en el escaneo semanal: un fallo abre (o actualiza) un issue para que no
+  # quede perdido entre las corridas programadas.
+  aviso-semanal:
+    name: aviso-semanal
+    needs: [secretos, dependencias]
+    if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir o actualizar el issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create seguridad-semanal --repo "$REPO" --color B60205 --description "Falla del escaneo semanal de seguridad" 2>/dev/null || true
+          CUERPO="El escaneo semanal de seguridad falló: $RUN_URL"
+          EXISTENTE=$(gh issue list --repo "$REPO" --label seguridad-semanal --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTENTE" ]; then
+            gh issue comment "$EXISTENTE" --repo "$REPO" --body "$CUERPO"
+          else
+            gh issue create --repo "$REPO" --title "Seguridad: el escaneo semanal falló" --label seguridad-semanal --body "$CUERPO"
+          fi

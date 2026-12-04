@@ -331,7 +331,7 @@ jobs:
   # verde).
   laravel-tests:
     name: laravel-tests
-    needs: [detect-laravel, detectar, laravel-calidad, esquema-mariadb, laravel-tests-afectados, laravel-tests-completo]
+    needs: [detect-laravel, detectar, laravel-calidad, esquema-mariadb, laravel-tests-afectados, laravel-tests-completo, seguridad]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -344,8 +344,11 @@ jobs:
           R_ESQUEMA: ${{ needs.esquema-mariadb.result }}
           R_AFECTADOS: ${{ needs.laravel-tests-afectados.result }}
           R_COMPLETO: ${{ needs.laravel-tests-completo.result }}
+          R_SEGURIDAD: ${{ needs.seguridad.result }}
         run: |
-          echo "existe=$EXISTE modo=$MODO detectar=$R_DETECTAR calidad=$R_CALIDAD esquema=$R_ESQUEMA afectados=$R_AFECTADOS completo=$R_COMPLETO"
+          echo "existe=$EXISTE modo=$MODO detectar=$R_DETECTAR calidad=$R_CALIDAD esquema=$R_ESQUEMA afectados=$R_AFECTADOS completo=$R_COMPLETO seguridad=$R_SEGURIDAD"
+          # Los controles de seguridad no dependen de que exista el proyecto Laravel.
+          [ "$R_SEGURIDAD" = "success" ] || { echo "::error::seguridad: $R_SEGURIDAD"; exit 1; }
           if [ "$EXISTE" = "false" ]; then
             echo "Sin composer.json: no hay proyecto Laravel que probar."
             exit 0
@@ -398,47 +401,17 @@ jobs:
             gh issue create --repo "$REPO" --title "$TITULO" --label ci-nocturno --body "$CUERPO"
           fi
 
-  # Auditoría de dependencias. Falla ante una vulnerabilidad de severidad alta
-  # o crítica; las bajas y medias se ven en el log y las propone Dependabot.
-  # No es un check requerido de auto-merge (ese espera solo `laravel-tests`):
-  # un advisory nuevo sobre una dependencia no debe bloquear un PR ajeno, pero
-  # sí queda en rojo y visible en la pestaña de checks.
+  # Controles de seguridad (ADR 0056): secretos, dependencias de producción,
+  # cadena fijada del pipeline y coherencia de los ADR. Viven en seguridad.yml,
+  # que también corre solo cada lunes; desde aquí entran al agregador
+  # `laravel-tests`, así que un fallo bloqueante detiene la integración.
+  # `issues: write` lo pide el job de aviso del escaneo semanal, que en un PR
+  # no corre; un workflow llamado no puede pedir más permisos que su llamador.
   seguridad:
     name: seguridad
-    needs: detect-laravel
-    if: needs.detect-laravel.outputs.exists == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: '8.3'
-          coverage: none
-
-      # `composer audit` consulta los advisories de packagist contra
-      # composer.lock; no necesita instalar vendor/. Sale con código distinto
-      # de cero ante cualquier advisory, así que se filtra por severidad:
-      # el JSON se evalúa y solo alta/crítica hacen fallar el job.
-      - name: Auditar dependencias de Composer
-        run: |
-          composer audit --locked --no-interaction --format=plain || true
-          composer audit --locked --no-interaction --format=json > composer-audit.json || true
-          ALTAS=$(jq '[.advisories // {} | to_entries[].value[] | select((.severity // "" | ascii_downcase) == "high" or (.severity // "" | ascii_downcase) == "critical")] | length' composer-audit.json)
-          echo "Advisories de severidad alta o crítica: $ALTAS"
-          if [ "$ALTAS" -gt 0 ]; then
-            exit 1
-          fi
-
-      - name: Setup Node
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version: '22'
-
-      # Solo dependencias de producción: lo que viaja al build final. Las de
-      # desarrollo (Vite, herramientas) no llegan a producción.
-      - name: Auditar dependencias de npm
-        run: npm audit --omit=dev --audit-level=high
+    uses: ./.github/workflows/seguridad.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
