@@ -273,10 +273,10 @@ Un respaldo contiene los datos de las cuentas que existían cuando se hizo, tamb
 
 ## Cuentas demo para la revisión de las tiendas
 
-Las tiendas piden credenciales de una cuenta ya aprobada de cada app (`docs/politicas/tiendas-y-privacidad.md` §1.10). Se crean una vez, en el contenedor 119 y contra producción:
+Las tiendas piden credenciales de una cuenta ya aprobada de cada app (`docs/politicas/tiendas-y-privacidad.md` §1.10). Se crean una vez, en el contenedor 119 y contra producción, con `$C` como en «Uso a mano»:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec app php artisan agroya:cuentas-demo \
+$C exec app php artisan agroya:cuentas-demo \
   --telefono-cliente=<TELEFONO_CLIENTE> --telefono-operador=<TELEFONO_OPERADOR> \
   --correo-cliente=<CORREO_CLIENTE> --correo-operador=<CORREO_OPERADOR>
 ```
