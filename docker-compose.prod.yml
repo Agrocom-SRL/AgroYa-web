@@ -18,7 +18,7 @@
 # Uso a mano en el contenedor 119, como el usuario del despliegue, sobre la versión en uso
 # (~/agrocom-despliegues/trabajo apunta a ella y tiene su .env). El proyecto es siempre
 # `agrocom-api`: conserva el volumen agrocom-api_agrocom-storage-prod.
-#   cd ~/agrocom-despliegues/trabajo && export AGROCOM_IMAGEN="$(cat ../actual)"
+#   cd ~/agrocom-despliegues/trabajo && export AGROCOM_IMAGEN="$(cat ~/agrocom-despliegues/actual)"
 #   docker compose -p agrocom-api -f docker-compose.prod.yml logs -f app
 #   docker compose -p agrocom-api -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
 #
