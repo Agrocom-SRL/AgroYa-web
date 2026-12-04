@@ -158,7 +158,7 @@
                 @foreach ($apps as $app => $datos)
                     <article class="s-app" data-ag-revelar>
                         <div class="s-app__cabeza">
-                            <img class="s-app__icono" src="{{ asset('img/apps/agroya-icono-'.$app.'.png') }}" width="56" height="56" alt="" loading="lazy">
+                            <img class="s-app__icono" src="{{ asset('img/apps/agroya-icono-'.$app.'.svg') }}" width="80" height="80" alt="" loading="lazy">
                             <div>
                                 <h3 class="s-app__nombre">{{ $datos['nombre'] }}</h3>
                                 <p class="s-app__para">{{ $datos['para'] }}</p>
