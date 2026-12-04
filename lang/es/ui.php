@@ -284,6 +284,18 @@ return [
             // Leyenda del archivo marcador que reemplaza a la selfie y al documento (ADR 0046, punto 19).
             'leyenda_marcador' => 'Documento no cargado por la persona; verificada por la oficina. Cuenta demo para revisión de tiendas.',
         ],
+
+        // `php artisan agroya:crear-admin`: arranque de una instalación nueva en producción.
+        'crear_admin' => [
+            'requiere_interactivo' => 'Este comando necesita una terminal interactiva para pedir la contraseña en forma oculta: usa -it (sin -T) al correrlo con docker compose.',
+            'pregunta_usuario' => 'Usuario (username) de la cuenta de administrador',
+            'pregunta_nombre' => 'Nombre completo de la persona',
+            'pregunta_password' => 'Contraseña',
+            'pregunta_password_confirmar' => 'Confirma la contraseña',
+            'password_no_coincide' => 'La confirmación no coincide con la contraseña. Vuelve a intentarlo.',
+            'dato_invalido' => ':campo: :error',
+            'creado' => 'Cuenta de administrador creada: «:usuario» (id :id).',
+        ],
     ],
 
 ];

@@ -24,4 +24,9 @@ final class UsuarioDuplicado extends RuntimeException
     {
         return new self(Texto::de('seguridad.errores.usuario_duplicado_email', ['email' => $email]));
     }
+
+    public static function porTelefono(string $telefono): self
+    {
+        return new self(Texto::de('seguridad.errores.usuario_duplicado_telefono', ['telefono' => $telefono]));
+    }
 }

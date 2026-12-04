@@ -45,6 +45,7 @@ Si existe el environment `produccion-beta` de la configuración anterior, ya no 
 El primer `release.yml` crea el paquete `ghcr.io/agrocom-srl/agroya-web`. Después, en **Packages** > `agroya-web` > **Package settings**:
 
 - **Manage Actions access**: el repositorio `agroya-web` con rol **Write** (lo usa `release.yml` para publicar). Si el paquete se creó vinculado al repositorio, ya figura.
+- En una organización, **Change visibility** > **Public** aparece trabado («Setting is disabled by organization administrators») hasta habilitarlo primero a nivel de organización: [github.com/organizations/Agrocom-SRL/settings/packages](https://github.com/organizations/Agrocom-SRL/settings/packages) > **Package creation** > marca **Public** > **Save**. Recién después la opción del paquete deja de estar trabada.
 - **Danger Zone** > **Change visibility** > **Public** (recomendado). El servidor descarga la imagen sin credenciales; la integridad no depende de la visibilidad sino de la firma, que el servidor verifica. Si queda privado, el servidor necesita el token de solo lectura de [`despliegue.md`](despliegue.md#token-opcional).
 
 **Settings** > **Actions** > **Runners** tiene que estar vacío: ningún workflow usa runners propios y `verificar-pipeline` falla si alguno lo pide. Retirar el runner del contenedor 119: [`despliegue.md`](despliegue.md#1-retirar-el-runner-de-github).
