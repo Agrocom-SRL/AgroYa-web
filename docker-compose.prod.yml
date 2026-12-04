@@ -62,7 +62,7 @@ services:
   #   docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente -e "SELECT 1"
   #   docker compose -f docker-compose.prod.yml --profile herramientas run --rm -T cliente < respaldo.sql
   cliente:
-    image: mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2
+    image: mariadb:13.0.2@sha256:54f493ea0d60b621a5bff84e5b20100f8b86b6efa6b79158e04756c5194a5e4d
     profiles: ["herramientas"]
     environment:
       DB_HOST: ${DB_HOST:?falta DB_HOST en el .env}
@@ -75,7 +75,7 @@ services:
   # Volcado lógico de la base de producción por la red, con el mismo usuario.
   # Lo usa deploy/servidor/desplegar antes de migrar; la salida va por stdout.
   respaldo:
-    image: mariadb:10.11.13@sha256:24bb6e3d8e46f4581ddcc2b2c22fd78c99c77ac4e3fb7c9aba3a5c4c4d934ca2
+    image: mariadb:13.0.2@sha256:54f493ea0d60b621a5bff84e5b20100f8b86b6efa6b79158e04756c5194a5e4d
     profiles: ["herramientas"]
     environment:
       DB_HOST: ${DB_HOST:?falta DB_HOST en el .env}
