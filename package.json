@@ -7,21 +7,21 @@
         "dev": "vite"
     },
     "devDependencies": {
-        "concurrently": "^10.0.3",
-        "laravel-vite-plugin": "^3.1",
-        "vite": "^8.0.0"
+        "concurrently": "^10.0.7",
+        "laravel-vite-plugin": "^3.2",
+        "vite": "^8.4.0"
     },
     "optionalDependencies": {
-        "@laravel/multiplex": "^0.4.1"
+        "@laravel/multiplex": "^0.4.5"
     },
     "dependencies": {
         "@fontsource/jetbrains-mono": "^5.3.0",
         "@fontsource/manrope": "^5.3.0",
-        "bootstrap": "^5.3.8",
-        "chart.js": "^4.5.1",
+        "bootstrap": "^5.3.9",
+        "chart.js": "^4.6.2",
         "flatpickr": "^4.6.13",
         "leaflet": "^1.9.4",
-        "material-symbols": "^0.47.0",
+        "material-symbols": "^0.49.0",
         "three": "^0.187.0"
     }
 }
