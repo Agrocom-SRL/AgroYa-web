@@ -675,7 +675,7 @@ return [
             'per_equipo_accesorios' => 'Accesorios de equipo',
             'prv_auxiliares' => 'Auxiliares',
             'prv_documentos' => 'Documentos de proveedor',
-            'prv_historial_estados' => 'Historial de estados del proveedor',
+            'prv_cambios_estado' => 'Historial de estados del proveedor',
             'prv_operadores' => 'Operadores',
             'prv_proveedores' => 'Proveedores',
             'rcl_historial' => 'Historial de reclamos',

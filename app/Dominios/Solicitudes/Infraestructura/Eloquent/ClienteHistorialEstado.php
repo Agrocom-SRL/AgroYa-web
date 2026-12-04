@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Fila del historial de aprobación de un cliente (`sol_cliente_historial_estados`): solo se
- * inserta. Es la contraparte, para el cliente, de `prv_historial_estados` de proveedores y
+ * inserta. Es la contraparte, para el cliente, de `prv_cambios_estado` de proveedores y
  * operadores (ADR 0046, punto 11): cada transición con su autor, su motivo y su momento.
  *
  * @property int $id

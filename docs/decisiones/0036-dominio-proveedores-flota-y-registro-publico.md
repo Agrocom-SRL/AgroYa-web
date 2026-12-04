@@ -11,7 +11,7 @@ Los ADR 0028, 0029 y 0032 fijan el qué: proveedores propio, independiente y ter
 ## Decisión
 
 1. **Tres módulos nuevos** bajo `app/Dominios/`, cada uno con sus tablas y comunicados por contratos y eventos (ADR 0003):
-   - **`Proveedores`** (`prv_`): `prv_proveedores`, `prv_operadores`, `prv_auxiliares`, `prv_documentos` y `prv_historial_estados`.
+   - **`Proveedores`** (`prv_`): `prv_proveedores`, `prv_operadores`, `prv_auxiliares`, `prv_documentos` y `prv_cambios_estado`.
    - **`Flota`** (`flo_`): `flo_drones` (dueño, operador, ficha, `ciclos_bateria`), `flo_equipos` (operador + dron + auxiliar opcional, con vigencia) y `flo_dron_cambios_estado`.
    - **`Solicitudes`** (`sol_`): por ahora `sol_clientes` y `sol_zonas`; el resto de la solicitud de servicio (ADR 0027) llega en su propia tarea.
 2. **El ciclo de aprobación es uno solo para los cuatro sujetos** (`pendiente → aprobado ⇄ suspendido`, `pendiente → rechazado → pendiente`, cualquiera → `baja`). Vive en `Compartido` (`EstadoAprobacion`, `AccionAprobacion`, `TransicionesAprobacion`, `DecisionDeAprobacion`) porque lo usan `Proveedores` y `Flota` sin importarse entre sí. Cada módulo tiene su servicio en `Aplicacion/MaquinaEstados/` (`MaquinaEstadosAprobacion`, `MaquinaEstadosDocumento`, `MaquinaEstadosDron`) y es la única clase que escribe `estado` (invariante 7). Aprobar exige además los documentos obligatorios aprobados y vigentes; rechazar, suspender y dar de baja exigen motivo. Cada cambio inserta una fila de historial con autor, origen (`administrador` o `sistema`) y motivo, y anuncia `EstadoDeAprobacionCambiado`.
