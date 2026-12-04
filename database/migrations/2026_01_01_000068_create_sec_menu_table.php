@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('ruta', 150)->nullable();
             $table->foreignId('padre_id')->nullable()->constrained('sec_menu')->restrictOnDelete();
             $table->integer('orden')->default(0);
-            $table->foreignId('permission_id')->nullable()->constrained('sec_permission')->restrictOnDelete();
+            $table->foreignId('permiso_id')->nullable()->constrained('sec_permission')->restrictOnDelete();
             $table->string('descripcion', 150)->nullable();
             $table->boolean('requiere_persona')->default(false);
             $table->unsignedBigInteger('created_by')->nullable();
@@ -26,7 +26,7 @@ return new class extends Migration
             $table->datetimes();
             $table->softDeletesDatetime();
             $table->index(['padre_id'], 'sec_menu_padre_id_index');
-            $table->index(['permission_id'], 'sec_menu_permission_id_index');
+            $table->index(['permiso_id'], 'sec_menu_permiso_id_index');
         });
     }
 

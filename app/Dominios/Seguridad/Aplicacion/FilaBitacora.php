@@ -26,7 +26,7 @@ final readonly class FilaBitacora
      *                                   SOLO si es distinta de la del que mira
      *                                   (si coincide o no hay dato, `null` — nada
      *                                   que aclarar).
-     * @param  ?string  $actorNombre  `null` si `user_id` es NULL (mutación sin
+     * @param  ?string  $actorNombre  `null` si `usuario_id` es NULL (mutación sin
      *                                sesión: seeder, comando) — la vista imprime
      *                                "Sistema" vía `__()`, no este DTO.
      * @param  list<array{campo: string, antes: mixed, despues: mixed}>  $diff

@@ -200,9 +200,9 @@ final class AsignarRolesUsuario
         }
 
         $otros = SecUserRole::query()
-            ->where('id_role', $idAdministrador)
-            ->where('id_user', '!=', $usuario->id)
-            ->whereIn('id_user', SecUser::query()->where('state', true)->select('id'))
+            ->where('rol_id', $idAdministrador)
+            ->where('usuario_id', '!=', $usuario->id)
+            ->whereIn('usuario_id', SecUser::query()->where('state', true)->select('id'))
             ->exists();
 
         if (! $otros) {
@@ -259,8 +259,8 @@ final class AsignarRolesUsuario
     {
         foreach (array_diff($rolesDeseados, $rolesActuales) as $idRol) {
             $pivote = new SecUserRole([
-                'id_user' => $usuario->id,
-                'id_role' => $idRol,
+                'usuario_id' => $usuario->id,
+                'rol_id' => $idRol,
             ]);
             $pivote->created_by = $actor->id;
             $pivote->updated_by = $actor->id;
@@ -274,8 +274,8 @@ final class AsignarRolesUsuario
         }
 
         SecUserRole::query()
-            ->where('id_user', $usuario->id)
-            ->whereIn('id_role', $aRevocar)
+            ->where('usuario_id', $usuario->id)
+            ->whereIn('rol_id', $aRevocar)
             ->get()
             ->each(function (SecUserRole $pivote) use ($actor): void {
                 // Asignación directa + save() antes de delete(): `updated_by`

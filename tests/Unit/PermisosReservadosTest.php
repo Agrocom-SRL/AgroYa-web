@@ -88,7 +88,7 @@ function reservadosRol(string $nombre, array $permisos = []): SecRole
 
     foreach ($permisos as $codigo) {
         DB::table('sec_role_permission')->insert([
-            'id_role' => $rolId, 'id_permission' => reservadosPermiso($codigo), 'created_at' => $ahora, 'updated_at' => $ahora,
+            'rol_id' => $rolId, 'permiso_id' => reservadosPermiso($codigo), 'created_at' => $ahora, 'updated_at' => $ahora,
         ]);
     }
 
@@ -116,7 +116,7 @@ function reservadosActor(string $nombreRol, array $permisos): array
         'created_at' => $ahora,
         'updated_at' => $ahora,
     ]);
-    DB::table('sec_user_role')->insert(['id_user' => $id, 'id_role' => $rol->id, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sec_user_role')->insert(['usuario_id' => $id, 'rol_id' => $rol->id, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $actor = SecUser::withTrashed()->findOrFail($id);
     Auth::guard('interno')->setUser($actor);
@@ -136,8 +136,8 @@ function reservadosAsignar(SecUser $actor, SecRole $rolActor, SecRole $destino, 
 function reservadosDelRol(SecRole $rol): array
 {
     return DB::table('sec_role_permission as rp')
-        ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-        ->where('rp.id_role', $rol->id)
+        ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+        ->where('rp.rol_id', $rol->id)
         ->whereNull('rp.deleted_at')
         ->orderBy('p.code')
         ->pluck('p.code')

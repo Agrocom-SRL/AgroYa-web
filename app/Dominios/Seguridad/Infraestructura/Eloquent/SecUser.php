@@ -174,7 +174,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
      */
     public function asignacionesDeRol(): HasMany
     {
-        return $this->hasMany(SecUserRole::class, 'id_user');
+        return $this->hasMany(SecUserRole::class, 'usuario_id');
     }
 
     /**
@@ -188,7 +188,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function idsDeRoles(): array
     {
         return $this->asignacionesDeRol()
-            ->pluck('id_role')
+            ->pluck('rol_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->all();
     }
@@ -208,8 +208,8 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function idsDeRolesActivos(): array
     {
         return SecRole::query()
-            ->join('sec_user_role', 'sec_user_role.id_role', '=', 'sec_role.id')
-            ->where('sec_user_role.id_user', $this->id)
+            ->join('sec_user_role', 'sec_user_role.rol_id', '=', 'sec_role.id')
+            ->where('sec_user_role.usuario_id', $this->id)
             ->whereNull('sec_user_role.deleted_at')
             ->where('sec_role.state', true)
             ->pluck('sec_role.id')
@@ -219,7 +219,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
 
     /**
      * Tokens de dispositivo vivos del usuario (HU-03). Sobrescribe el
-     * `morphMany` del trait de Sanctum por un `HasMany` sobre `user_id`:
+     * `morphMany` del trait de Sanctum por un `HasMany` sobre `usuario_id`:
      * `sec_token_dispositivo` no lleva las columnas polimórficas
      * `tokenable_type`/`tokenable_id` porque el único portador posible de un
      * token en este sistema es una cuenta `sec_user` — con morph se perdería
@@ -233,7 +233,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
      */
     public function tokens(): HasMany
     {
-        return $this->hasMany(SecTokenDispositivo::class, 'user_id');
+        return $this->hasMany(SecTokenDispositivo::class, 'usuario_id');
     }
 
     /**
@@ -265,7 +265,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
      */
     public function preferencia(): HasOne
     {
-        return $this->hasOne(SecUserPreferencia::class, 'user_id');
+        return $this->hasOne(SecUserPreferencia::class, 'usuario_id');
     }
 
     /**
@@ -300,10 +300,10 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function tienePermiso(string $codigo): bool
     {
         return SecRole::query()
-            ->join('sec_user_role', 'sec_user_role.id_role', '=', 'sec_role.id')
-            ->join('sec_role_permission', 'sec_role_permission.id_role', '=', 'sec_role.id')
-            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.id_permission')
-            ->where('sec_user_role.id_user', $this->id)
+            ->join('sec_user_role', 'sec_user_role.rol_id', '=', 'sec_role.id')
+            ->join('sec_role_permission', 'sec_role_permission.rol_id', '=', 'sec_role.id')
+            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.permiso_id')
+            ->where('sec_user_role.usuario_id', $this->id)
             ->whereNull('sec_user_role.deleted_at')
             ->whereNull('sec_role_permission.deleted_at')
             ->whereNull('sec_permission.deleted_at')
@@ -331,8 +331,8 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
     public function tienePermisoEnRol(string $codigo, int $idRol): bool
     {
         return SecRole::query()
-            ->join('sec_role_permission', 'sec_role_permission.id_role', '=', 'sec_role.id')
-            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.id_permission')
+            ->join('sec_role_permission', 'sec_role_permission.rol_id', '=', 'sec_role.id')
+            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.permiso_id')
             ->where('sec_role.id', $idRol)
             ->whereNull('sec_role_permission.deleted_at')
             ->whereNull('sec_permission.deleted_at')

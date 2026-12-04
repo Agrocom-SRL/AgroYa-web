@@ -37,7 +37,7 @@ final class BitacoraObserver
 
     /**
      * Bookkeeping de plataforma que ya queda registrado por otro lado: el
-     * actor y el momento de la mutación son `plt_bitacoras.user_id` y
+     * actor y el momento de la mutación son `plt_bitacoras.usuario_id` y
      * `.created_at` (esta misma fila), y `created_by`/`updated_by` los pone
      * `RegistraAutoria` en la propia fila auditada. Repetirlos dentro de
      * `antes`/`despues` en cada mutación sería ruido, no una columna que
@@ -128,7 +128,7 @@ final class BitacoraObserver
         $actorId = $this->actorId();
 
         Bitacora::query()->create([
-            'user_id' => $actorId,
+            'usuario_id' => $actorId,
             'tabla' => $modelo->getTable(),
             'registro_id' => (int) $modelo->getKey(),
             'accion' => $accion,
@@ -142,7 +142,7 @@ final class BitacoraObserver
      * `Auth::id()` a secas solo mira el guard POR DEFECTO
      * (`config('auth.defaults.guard')`, hoy `interno`) — una mutación hecha
      * por una cuenta de portal autenticada en el guard `cliente` (p. ej. su
-     * propia preferencia) quedaba con `user_id` NULL aunque hubiera un actor
+     * propia preferencia) quedaba con `usuario_id` NULL aunque hubiera un actor
      * real. Recorre todos los guards declarados en `config('auth.guards')`
      * (agnóstico de sus nombres: son configuración de la app, no vocabulario
      * de un módulo) y devuelve el primero con sesión viva — en la práctica,
@@ -173,6 +173,6 @@ final class BitacoraObserver
      */
     private function zonaHorariaDeActor(int $actorId): ?string
     {
-        return DB::table('sec_user_preferencia')->where('user_id', $actorId)->value('zona_horaria');
+        return DB::table('sec_user_preferencia')->where('usuario_id', $actorId)->value('zona_horaria');
     }
 }

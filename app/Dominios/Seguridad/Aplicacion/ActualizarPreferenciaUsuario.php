@@ -47,7 +47,7 @@ final class ActualizarPreferenciaUsuario
             throw ZonaHorariaInvalida::paraIdentificador($zonaHoraria);
         }
 
-        $preferencia = SecUserPreferencia::query()->firstOrNew(['user_id' => $usuario->id]);
+        $preferencia = SecUserPreferencia::query()->firstOrNew(['usuario_id' => $usuario->id]);
 
         $preferencia->tema = $tema;
         $preferencia->idioma = $idioma;

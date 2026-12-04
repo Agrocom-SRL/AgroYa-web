@@ -265,7 +265,7 @@ final class SesionCampoController
             usuario: $usuario,
             uuidDispositivo: $actual->uuid_dispositivo,
             nombreDispositivo: $actual->nombre_dispositivo,
-            idRolDeseado: $actual->role_id,
+            idRolDeseado: $actual->rol_id,
         );
 
         /** @var SecTokenDispositivo $token */

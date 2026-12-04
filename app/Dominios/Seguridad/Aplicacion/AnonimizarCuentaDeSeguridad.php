@@ -29,8 +29,8 @@ final class AnonimizarCuentaDeSeguridad
             $this->fotos->quitar($usuarioId);
         }
 
-        DB::table('sec_token_dispositivo')->where('user_id', $usuarioId)->delete();
-        DB::table('sec_user_preferencia')->where('user_id', $usuarioId)->delete();
+        DB::table('sec_token_dispositivo')->where('usuario_id', $usuarioId)->delete();
+        DB::table('sec_user_preferencia')->where('usuario_id', $usuarioId)->delete();
         DB::table('sec_codigos_verificacion')->where('usuario_id', $usuarioId)->delete();
 
         // La constancia de lo aceptado (versión, fecha y app) se conserva como prueba (`retencion.aceptaciones_meses`),

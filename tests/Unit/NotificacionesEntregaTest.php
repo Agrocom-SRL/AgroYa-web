@@ -152,7 +152,7 @@ function ntfCuenta(array $roles = [], array $extra = []): SecUser
     ]);
 
     foreach ($roles as $rolId) {
-        DB::table('sec_user_role')->insert(['id_user' => $id, 'id_role' => $rolId, 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('sec_user_role')->insert(['usuario_id' => $id, 'rol_id' => $rolId, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 
     return SecUser::withTrashed()->findOrFail($id);
@@ -415,7 +415,7 @@ test('quedan fuera del reparto por rol: cuenta bloqueada, de app, dada de baja, 
     ntfCuenta([$rol], ['deleted_at' => now()]);
 
     $revocada = ntfCuenta([$rol]);
-    DB::table('sec_user_role')->where('id_user', $revocada->id)->update(['deleted_at' => now()]);
+    DB::table('sec_user_role')->where('usuario_id', $revocada->id)->update(['deleted_at' => now()]);
 
     expect(app(LecturaUsuariosPorRol::class)->idsConRol('administrador'))->toBe([$vigente->id]);
 

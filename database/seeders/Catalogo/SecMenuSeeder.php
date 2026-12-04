@@ -194,13 +194,13 @@ class SecMenuSeeder extends Seeder
                 'icono' => $icono,
                 'ruta' => $ruta,
                 'orden' => $orden,
-                'permission_id' => $permissionId,
+                'permiso_id' => $permissionId,
             ],
         );
 
-        if ($fila->ruta !== $ruta || $fila->permission_id !== $permissionId || $fila->orden !== $orden || $fila->icono !== $icono) {
+        if ($fila->ruta !== $ruta || $fila->permiso_id !== $permissionId || $fila->orden !== $orden || $fila->icono !== $icono) {
             $fila->ruta = $ruta;
-            $fila->permission_id = $permissionId;
+            $fila->permiso_id = $permissionId;
             $fila->orden = $orden;
             $fila->icono = $icono;
             $fila->save();
@@ -218,7 +218,7 @@ class SecMenuSeeder extends Seeder
                 'icono' => $icono,
                 'ruta' => null,
                 'orden' => $orden,
-                'permission_id' => null,
+                'permiso_id' => null,
             ],
         );
     }
@@ -300,14 +300,14 @@ class SecMenuSeeder extends Seeder
                 'icono' => $icono,
                 'ruta' => $ruta,
                 'orden' => $orden,
-                'permission_id' => $permissionId,
+                'permiso_id' => $permissionId,
                 'requiere_persona' => $requierePersona,
             ],
         );
 
         $activaRuta = $fila->ruta === null && $ruta !== null;
-        $activaPermiso = $fila->permission_id === null && $permissionId !== null;
-        // A diferencia de `ruta`/`permission_id`, estas dos SÍ se sincronizan
+        $activaPermiso = $fila->permiso_id === null && $permissionId !== null;
+        // A diferencia de `ruta`/`permiso_id`, estas dos SÍ se sincronizan
         // siempre: no son placeholders que el catálogo va completando, son
         // propiedades de la pantalla que el seeder define — una base ya
         // sembrada tiene que recibir el cambio sin que haya que truncar
@@ -329,7 +329,7 @@ class SecMenuSeeder extends Seeder
 
         if ($activaRuta || $activaPermiso || $ajustaRequisito || $ajustaOrden || $ajustaIcono) {
             $fila->ruta ??= $ruta;
-            $fila->permission_id ??= $permissionId;
+            $fila->permiso_id ??= $permissionId;
             $fila->requiere_persona = $requierePersona;
             $fila->orden = $orden;
             $fila->icono = $icono;

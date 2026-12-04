@@ -53,37 +53,37 @@ final class ListarRolesConPermisos
 
         $idsPantalla = DB::table('sec_menu')
             ->whereNull('deleted_at')
-            ->whereNotNull('permission_id')
-            ->pluck('permission_id')
+            ->whereNotNull('permiso_id')
+            ->pluck('permiso_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->unique()
             ->all();
 
         $porRol = DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->whereIn('rp.id_role', $idsRol)
+            ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+            ->whereIn('rp.rol_id', $idsRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
             ->where('p.ambito', 'panel')
-            ->get(['rp.id_role', 'rp.id_permission'])
-            ->groupBy(static fn (object $fila): int => (int) $fila->id_role);
+            ->get(['rp.rol_id', 'rp.permiso_id'])
+            ->groupBy(static fn (object $fila): int => (int) $fila->rol_id);
 
         // `count(*) as total` con alias explícito, no `pluck(DB::raw('count(*)'))`:
         // `pluck` lee la propiedad por nombre y la columna volvería llamándose
         // literalmente `count(*)`, que no es un identificador válido.
         $usuariosPorRol = DB::table('sec_user_role as ur')
-            ->join('sec_user as u', 'u.id', '=', 'ur.id_user')
-            ->whereIn('ur.id_role', $idsRol)
+            ->join('sec_user as u', 'u.id', '=', 'ur.usuario_id')
+            ->whereIn('ur.rol_id', $idsRol)
             ->whereNull('ur.deleted_at')
             ->whereNull('u.deleted_at')
-            ->groupBy('ur.id_role')
-            ->selectRaw('ur.id_role, count(*) as total')
-            ->pluck('total', 'id_role');
+            ->groupBy('ur.rol_id')
+            ->selectRaw('ur.rol_id, count(*) as total')
+            ->pluck('total', 'rol_id');
 
         return $pagina->through(function (SecRole $rol) use ($porRol, $usuariosPorRol, $idsPantalla): array {
             $suyos = $porRol->get($rol->id, collect())
-                ->map(static fn (object $fila): int => (int) $fila->id_permission);
+                ->map(static fn (object $fila): int => (int) $fila->permiso_id);
 
             $pantallas = $suyos->filter(static fn (int $id): bool => in_array($id, $idsPantalla, true))->count();
 
@@ -105,7 +105,7 @@ final class ListarRolesConPermisos
     public function totales(): array
     {
         $pantallas = DB::table('sec_menu as m')
-            ->join('sec_permission as p', 'p.id', '=', 'm.permission_id')
+            ->join('sec_permission as p', 'p.id', '=', 'm.permiso_id')
             ->whereNull('m.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)

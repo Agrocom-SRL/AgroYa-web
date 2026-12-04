@@ -14,13 +14,13 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
  * falta, esa relación no se usa acá.
  *
  * Lleva {@see RegistraBitacora} (ADR 0007, invariante 9 de CLAUDE.md): es la
- * asignación de rol a un usuario, con `id_role` como FK — quién ganó o
+ * asignación de rol a un usuario, con `rol_id` como FK — quién ganó o
  * perdió qué rol y cuándo es, junto con `sec_role_permission`, el caso que el
  * propio ADR nombra explícitamente ("empezando por... roles/permisos").
  *
  * @property int $id
- * @property int $id_user
- * @property int $id_role
+ * @property int $usuario_id
+ * @property int $rol_id
  */
 class SecUserRole extends ModeloDominio
 {
@@ -30,7 +30,7 @@ class SecUserRole extends ModeloDominio
 
     /** @var list<string> */
     protected $fillable = [
-        'id_user',
-        'id_role',
+        'usuario_id',
+        'rol_id',
     ];
 }

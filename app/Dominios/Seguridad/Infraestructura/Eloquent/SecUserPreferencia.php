@@ -26,7 +26,7 @@ use App\Dominios\Seguridad\Dominio\TemaPreferencia;
  * y ambos ids se revalidan como "rol vivo" antes de usarse.
  *
  * @property int $id
- * @property int $user_id
+ * @property int $usuario_id
  * @property TemaPreferencia $tema
  * @property string $idioma
  * @property string|null $zona_horaria
@@ -39,7 +39,7 @@ class SecUserPreferencia extends ModeloDominio
 
     /** @var list<string> */
     protected $fillable = [
-        'user_id',
+        'usuario_id',
         'tema',
         'idioma',
         'zona_horaria',
@@ -51,7 +51,7 @@ class SecUserPreferencia extends ModeloDominio
     protected function casts(): array
     {
         return [
-            'user_id' => 'integer',
+            'usuario_id' => 'integer',
             'tema' => TemaPreferencia::class,
             'rol_preferido_id' => 'integer',
             'ultimo_rol_id' => 'integer',

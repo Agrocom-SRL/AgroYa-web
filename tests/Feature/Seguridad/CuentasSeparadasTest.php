@@ -58,7 +58,7 @@ function cuentaDeTipo(string $username, string $tipoCuenta, array $roles): SecUs
 
     foreach ($roles as $rol) {
         DB::table('sec_user_role')->insert([
-            'id_user' => $id, 'id_role' => DB::table('sec_role')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora,
+            'usuario_id' => $id, 'rol_id' => DB::table('sec_role')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora,
         ]);
     }
 
@@ -105,7 +105,7 @@ it('cada cuenta de app entra por su app y recibe su token', function (string $ti
 
     // El rol sigue viajando como alias hasta la fase A5.
     expect($respuesta->json('rol.name'))->toBe($rol)
-        ->and(SecTokenDispositivo::query()->where('user_id', $cuenta->id)->count())->toBe(1);
+        ->and(SecTokenDispositivo::query()->where('usuario_id', $cuenta->id)->count())->toBe(1);
 })->with([
     'cliente en la app cliente' => ['cliente', 'cliente', 'cliente'],
     'proveedor en la app proveedor' => ['proveedor', 'proveedor', 'proveedor'],

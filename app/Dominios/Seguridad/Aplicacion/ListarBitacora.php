@@ -48,7 +48,7 @@ final class ListarBitacora
             ->paginate($porPagina)
             ->withQueryString();
 
-        $actores = $this->actoresPorId($paginadorBitacoras->getCollection()->pluck('user_id')->filter()->unique()->all());
+        $actores = $this->actoresPorId($paginadorBitacoras->getCollection()->pluck('usuario_id')->filter()->unique()->all());
 
         $filas = $paginadorBitacoras->getCollection()
             ->map(fn (Bitacora $fila): FilaBitacora => $this->aFila($fila, $zonaQueVe, $actores));
@@ -82,7 +82,7 @@ final class ListarBitacora
             ->limit($cantidad)
             ->get();
 
-        $actores = $this->actoresPorId($bitacoras->pluck('user_id')->filter()->unique()->all());
+        $actores = $this->actoresPorId($bitacoras->pluck('usuario_id')->filter()->unique()->all());
 
         return array_values($bitacoras->map(fn (Bitacora $fila): FilaBitacora => $this->aFila($fila, $zonaQueVe, $actores))->all());
     }
@@ -105,7 +105,7 @@ final class ListarBitacora
         $hastaUtc = $hasta !== null ? Carbon::parse($hasta, $zonaQueVe)->endOfDay()->utc() : null;
 
         return Bitacora::query()
-            ->when($usuarioId !== null, fn (Builder $consulta) => $consulta->where('user_id', $usuarioId))
+            ->when($usuarioId !== null, fn (Builder $consulta) => $consulta->where('usuario_id', $usuarioId))
             ->when($tabla !== null, fn (Builder $consulta) => $consulta->where('tabla', $tabla))
             ->when($accion !== null, fn (Builder $consulta) => $consulta->where('accion', $accion))
             ->when($desdeUtc !== null, fn (Builder $consulta) => $consulta->where('created_at', '>=', $desdeUtc))
@@ -130,7 +130,7 @@ final class ListarBitacora
     private function aFila(Bitacora $fila, string $zonaQueVe, array $actores): FilaBitacora
     {
         $instante = $fila->created_at->copy()->setTimezone($zonaQueVe);
-        $actor = $fila->user_id !== null ? ($actores[$fila->user_id] ?? null) : null;
+        $actor = $fila->usuario_id !== null ? ($actores[$fila->usuario_id] ?? null) : null;
 
         return new FilaBitacora(
             id: $fila->id,

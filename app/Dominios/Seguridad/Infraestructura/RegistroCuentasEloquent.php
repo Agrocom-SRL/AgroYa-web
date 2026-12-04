@@ -77,7 +77,7 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
             }
 
             foreach ($idsRol as $idRol) {
-                (new SecUserRole(['id_user' => $cuenta->id, 'id_role' => $idRol]))->save();
+                (new SecUserRole(['usuario_id' => $cuenta->id, 'rol_id' => $idRol]))->save();
             }
 
             return $cuenta->id;
@@ -88,18 +88,18 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
     {
         $idRol = $this->idDeRol($rol);
 
-        $existe = SecUserRole::query()->where('id_user', $usuarioId)->where('id_role', $idRol)->exists();
+        $existe = SecUserRole::query()->where('usuario_id', $usuarioId)->where('rol_id', $idRol)->exists();
 
         if (! $existe) {
-            (new SecUserRole(['id_user' => $usuarioId, 'id_role' => $idRol]))->save();
+            (new SecUserRole(['usuario_id' => $usuarioId, 'rol_id' => $idRol]))->save();
         }
     }
 
     public function quitarRol(int $usuarioId, string $rol): void
     {
         SecUserRole::query()
-            ->where('id_user', $usuarioId)
-            ->where('id_role', $this->idDeRol($rol))
+            ->where('usuario_id', $usuarioId)
+            ->where('rol_id', $this->idDeRol($rol))
             ->get()
             ->each(static fn (SecUserRole $asignacion) => $asignacion->delete());
     }

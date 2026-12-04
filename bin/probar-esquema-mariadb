@@ -177,12 +177,12 @@ try {
         ['token' => 'tok-1'],
         ['token' => 'tok-1'],
         ['el mismo token borrado' => ['token' => 'tok-1', 'deleted_at' => $borrado]]);
-    $unico('sec_token_dispositivo', 'sec_token_dispositivo_user_uuid_activo_unique',
-        ['user_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
-        ['user_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
+    $unico('sec_token_dispositivo', 'sec_token_dispositivo_usuario_uuid_activo_unique',
+        ['usuario_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
+        ['usuario_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
         [
-            'otro usuario en el mismo dispositivo' => ['user_id' => 900062, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
-            'el mismo par borrado' => ['user_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001', 'deleted_at' => $borrado],
+            'otro usuario en el mismo dispositivo' => ['usuario_id' => 900062, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001'],
+            'el mismo par borrado' => ['usuario_id' => 900061, 'uuid_dispositivo' => 'c0000000-0000-4000-8000-000000000001', 'deleted_at' => $borrado],
         ]);
 
     // Cuentas: teléfono, correo y persona únicos por tipo de cuenta.

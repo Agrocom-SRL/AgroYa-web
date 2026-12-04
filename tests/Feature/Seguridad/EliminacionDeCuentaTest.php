@@ -223,7 +223,7 @@ it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono 
         ->and($cuenta->telefono)->toBeNull()
         ->and((bool) $cuenta->state)->toBeFalse();
     expect(DB::table('sec_eliminaciones')->value('estado'))->toBe('ejecutada')
-        ->and(DB::table('sec_token_dispositivo')->where('user_id', $id)->count())->toBe(0)
+        ->and(DB::table('sec_token_dispositivo')->where('usuario_id', $id)->count())->toBe(0)
         ->and(in_array("anonimizar:{$id}", ParticipanteDePrueba::$llamadas, true))->toBeTrue();
 
     $this->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertStatus(422);

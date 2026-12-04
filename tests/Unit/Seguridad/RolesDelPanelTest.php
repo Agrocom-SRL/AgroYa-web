@@ -52,7 +52,7 @@ beforeEach(function () {
     $supervisor = SecRole::query()->create(['name' => 'supervisor', 'description' => 'Rol de prueba', 'ambito' => 'panel', 'state' => true]);
     $codigos = ['seguridad.dashboard.ver', 'solicitudes.solicitud.ver', 'solicitudes.cliente.ver', 'proveedores.proveedor.ver', 'flota.dron.ver', 'calificaciones.calificacion.ver', 'reclamos.reclamo.ver'];
     foreach (DB::table('sec_permission')->whereIn('code', $codigos)->pluck('id') as $idPermiso) {
-        DB::table('sec_role_permission')->insert(['id_role' => $supervisor->id, 'id_permission' => $idPermiso, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_role_permission')->insert(['rol_id' => $supervisor->id, 'permiso_id' => $idPermiso, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
@@ -93,7 +93,7 @@ function rolesCuenta(string $username, string $rol): SecUser
         'name' => ucfirst($username), 'username' => $username, 'password' => 'x', 'type' => TipoUsuario::Interno->value,
         'tipo_cuenta' => 'panel', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
-    DB::table('sec_user_role')->insert(['id_user' => $id, 'id_role' => SecRole::query()->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('sec_user_role')->insert(['usuario_id' => $id, 'rol_id' => SecRole::query()->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     return SecUser::query()->findOrFail($id);
 }
@@ -111,7 +111,7 @@ function rolesCrear(string $nombre, bool $conPermisos = false): SecRole
 
     if ($conPermisos) {
         DB::table('sec_role_permission')->insert([
-            'id_role' => $rol->id, 'id_permission' => DB::table('sec_permission')->where('code', 'solicitudes.solicitud.ver')->value('id'),
+            'rol_id' => $rol->id, 'permiso_id' => DB::table('sec_permission')->where('code', 'solicitudes.solicitud.ver')->value('id'),
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }
@@ -265,14 +265,14 @@ test('el rol 1 conserva su nombre y su estado aunque se mande el formulario a ma
 test('eliminar el rol 1 por URL directa se rechaza con un mensaje y no borra nada', function () {
     rolesEntrar($this, rolesCuenta('admin', 'administrador'));
     $administrador = SecRole::query()->where('name', 'administrador')->firstOrFail();
-    $permisosAntes = DB::table('sec_role_permission')->where('id_role', $administrador->id)->whereNull('deleted_at')->count();
+    $permisosAntes = DB::table('sec_role_permission')->where('rol_id', $administrador->id)->whereNull('deleted_at')->count();
 
     $this->from('/panel/roles')->delete(route('panel.roles.destroy', $administrador))
         ->assertRedirect(route('panel.roles.index'))
         ->assertSessionHasErrors('estado');
 
     expect(SecRole::query()->whereKey(1)->exists())->toBeTrue()
-        ->and(DB::table('sec_role_permission')->where('id_role', $administrador->id)->whereNull('deleted_at')->count())->toBe($permisosAntes);
+        ->and(DB::table('sec_role_permission')->where('rol_id', $administrador->id)->whereNull('deleted_at')->count())->toBe($permisosAntes);
 });
 
 test('eliminar exige seguridad.rol.eliminar: sin él responde 403 y el rol sigue vivo', function () {
@@ -292,7 +292,7 @@ test('un rol sin cuentas se elimina con sus permisos, queda en la bitácora y su
 
     expect(SecRole::query()->whereKey($rol->id)->exists())->toBeFalse()
         ->and(SecRole::withTrashed()->whereKey($rol->id)->exists())->toBeTrue()
-        ->and(DB::table('sec_role_permission')->where('id_role', $rol->id)->whereNull('deleted_at')->count())->toBe(0)
+        ->and(DB::table('sec_role_permission')->where('rol_id', $rol->id)->whereNull('deleted_at')->count())->toBe(0)
         ->and(DB::table('plt_bitacoras')->where('tabla', 'sec_role')->where('registro_id', $rol->id)->count())->toBeGreaterThanOrEqual(2);
 
     // El nombre del rol eliminado no se libera: crearlo de nuevo se rechaza en el campo.
@@ -308,13 +308,13 @@ test('un rol con cuentas asignadas no se elimina: hay que reasignarlas antes', f
     rolesEntrar($this, rolesCuenta('admin', 'administrador'));
     $rol = rolesCrear('Taller');
     $cuenta = rolesCuenta('beto', 'supervisor');
-    DB::table('sec_user_role')->where('id_user', $cuenta->id)->update(['id_role' => $rol->id]);
+    DB::table('sec_user_role')->where('usuario_id', $cuenta->id)->update(['rol_id' => $rol->id]);
 
     $this->from('/panel/roles')->delete(route('panel.roles.destroy', $rol))->assertSessionHasErrors('estado');
     expect(SecRole::query()->whereKey($rol->id)->exists())->toBeTrue();
 
     // Con la cuenta ya reasignada se puede.
-    DB::table('sec_user_role')->where('id_user', $cuenta->id)->update(['id_role' => SecRole::query()->where('name', 'supervisor')->value('id')]);
+    DB::table('sec_user_role')->where('usuario_id', $cuenta->id)->update(['rol_id' => SecRole::query()->where('name', 'supervisor')->value('id')]);
     $this->delete(route('panel.roles.destroy', $rol))->assertSessionHas('estado');
     expect(SecRole::query()->whereKey($rol->id)->exists())->toBeFalse();
 });
@@ -323,7 +323,7 @@ test('el rol con el que operas no se elimina', function () {
     // Un rol propio con la llave de eliminar (reservada al administrador, así que se le da a mano).
     $propio = rolesCrear('Jefatura');
     foreach (['seguridad.rol.ver', 'seguridad.rol.eliminar'] as $codigo) {
-        DB::table('sec_role_permission')->insert(['id_role' => $propio->id, 'id_permission' => DB::table('sec_permission')->where('code', $codigo)->value('id'), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('sec_role_permission')->insert(['rol_id' => $propio->id, 'permiso_id' => DB::table('sec_permission')->where('code', $codigo)->value('id'), 'created_at' => now(), 'updated_at' => now()]);
     }
     rolesEntrar($this, rolesCuenta('jefe', 'Jefatura'), 'Jefatura');
 

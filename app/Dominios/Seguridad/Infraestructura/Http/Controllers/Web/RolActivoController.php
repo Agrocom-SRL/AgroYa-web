@@ -75,7 +75,7 @@ final class RolActivoController
             return redirect()->to($autorizacion->primerDestinoVisible($request));
         }
 
-        $preferencia = SecUserPreferencia::query()->where('user_id', $usuario->id)->first();
+        $preferencia = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->first();
         $idsVivos = $roles->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         $idPreferido = $preferencia?->rol_preferido_id;

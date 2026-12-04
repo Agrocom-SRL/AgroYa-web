@@ -187,6 +187,6 @@ test('abrir o descargar un original deja constancia en la bitácora sin contenid
     $fila = Bitacora::query()->latest('id')->first();
 
     expect($fila->accion)->toBe(AccionBitacora::Descargado)
-        ->and($fila->user_id)->toBe(5)->and($fila->tabla)->toBe('prv_documentos')->and($fila->registro_id)->toBe(41)
+        ->and($fila->usuario_id)->toBe(5)->and($fila->tabla)->toBe('prv_documentos')->and($fila->registro_id)->toBe(41)
         ->and($fila->despues)->toBe(['medio' => 'descargado'])->and($fila->antes)->toBeNull();
 });

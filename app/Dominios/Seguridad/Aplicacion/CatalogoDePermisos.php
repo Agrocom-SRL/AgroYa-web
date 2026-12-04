@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * iniciar sesión.
  *
  * SEGUNDA: los 91 permisos NO son 91 cosas equivalentes, aunque la tabla los
- * guarde igual. 31 de ellos son el `permission_id` de un ítem de `sec_menu`:
+ * guarde igual. 31 de ellos son el `permiso_id` de un ítem de `sec_menu`:
  * otorgarlos es literalmente "este rol ve esta pantalla en el sidebar". Los
  * 58 siguientes son acciones DENTRO de una de esas pantallas, y se reconocen
  * porque comparten el prefijo `modulo.entidad` con el permiso de la pantalla
@@ -49,12 +49,12 @@ final class CatalogoDePermisos
     public function idsPermisoDeRol(int $idRol): array
     {
         return DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->where('rp.id_role', $idRol)
+            ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+            ->where('rp.rol_id', $idRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
-            ->pluck('rp.id_permission')
+            ->pluck('rp.permiso_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->unique()
             ->values()
@@ -87,15 +87,15 @@ final class CatalogoDePermisos
     public function idsRolVivoConPermiso(string $codigoPermiso): array
     {
         return DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->join('sec_role as r', 'r.id', '=', 'rp.id_role')
+            ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+            ->join('sec_role as r', 'r.id', '=', 'rp.rol_id')
             ->where('p.code', $codigoPermiso)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
             ->whereNull('r.deleted_at')
             ->where('r.state', true)
-            ->pluck('rp.id_role')
+            ->pluck('rp.rol_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->unique()
             ->values()
@@ -116,8 +116,8 @@ final class CatalogoDePermisos
     public function idsPermisoConPortadorUnico(int $idRol): array
     {
         $delRol = DB::table('sec_role_permission as rp')
-            ->join('sec_permission as p', 'p.id', '=', 'rp.id_permission')
-            ->where('rp.id_role', $idRol)
+            ->join('sec_permission as p', 'p.id', '=', 'rp.permiso_id')
+            ->where('rp.rol_id', $idRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('p.deleted_at')
             ->where('p.state', true)
@@ -130,13 +130,13 @@ final class CatalogoDePermisos
         // Otros roles VIVOS que también los tienen: lo que quede afuera de
         // esta lista es lo que solo sostiene el rol en cuestión.
         $sostenidosPorOtro = DB::table('sec_role_permission as rp')
-            ->join('sec_role as r', 'r.id', '=', 'rp.id_role')
-            ->whereIn('rp.id_permission', $delRol)
-            ->where('rp.id_role', '!=', $idRol)
+            ->join('sec_role as r', 'r.id', '=', 'rp.rol_id')
+            ->whereIn('rp.permiso_id', $delRol)
+            ->where('rp.rol_id', '!=', $idRol)
             ->whereNull('rp.deleted_at')
             ->whereNull('r.deleted_at')
             ->where('r.state', true)
-            ->pluck('rp.id_permission')
+            ->pluck('rp.permiso_id')
             ->map(static fn (int|string $id): int => (int) $id)
             ->all();
 
@@ -184,7 +184,7 @@ final class CatalogoDePermisos
 
         $items = DB::table('sec_menu as item')
             ->join('sec_menu as modulo', 'modulo.id', '=', 'item.padre_id')
-            ->join('sec_permission as p', 'p.id', '=', 'item.permission_id')
+            ->join('sec_permission as p', 'p.id', '=', 'item.permiso_id')
             ->whereNull('item.deleted_at')
             ->whereNull('modulo.deleted_at')
             ->whereNull('p.deleted_at')

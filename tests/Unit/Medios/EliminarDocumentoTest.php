@@ -94,7 +94,7 @@ test('eliminar borra lógicamente, deja constancia sin contenido y retira el arc
 
     $filas = Bitacora::query()->where('tabla', 'prv_documentos')->where('accion', AccionBitacora::Eliminado->value)->get();
     expect($filas)->not->toBeEmpty()
-        ->and($filas->every(fn ($fila) => $fila->user_id === 9 && $fila->registro_id === $documento->id))->toBeTrue();
+        ->and($filas->every(fn ($fila) => $fila->usuario_id === 9 && $fila->registro_id === $documento->id))->toBeTrue();
 
     $textoBitacora = json_encode($filas->map(fn ($fila) => [$fila->antes, $fila->despues])->all());
     expect($textoBitacora)->toContain('Subido por error')

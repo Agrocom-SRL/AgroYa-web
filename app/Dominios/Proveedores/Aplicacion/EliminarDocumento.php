@@ -58,13 +58,13 @@ final class EliminarDocumento
             $documento->delete();
 
             Bitacora::query()->create([
-                'user_id' => $actorUsuarioId,
+                'usuario_id' => $actorUsuarioId,
                 'tabla' => $documento->getTable(),
                 'registro_id' => $documento->id,
                 'accion' => AccionBitacora::Eliminado,
                 'antes' => null,
                 'despues' => ['motivo' => $motivo, 'archivo_retirado' => true],
-                'zona_horaria' => DB::table('sec_user_preferencia')->where('user_id', $actorUsuarioId)->value('zona_horaria'),
+                'zona_horaria' => DB::table('sec_user_preferencia')->where('usuario_id', $actorUsuarioId)->value('zona_horaria'),
             ]);
 
             return $archivo;

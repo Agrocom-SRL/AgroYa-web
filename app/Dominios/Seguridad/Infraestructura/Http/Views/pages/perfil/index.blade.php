@@ -7,7 +7,7 @@
     sujeto es siempre quien está logueado.
 
     El NOMBRE se muestra pero no se edita (9/9/2026, decisión del dueño): la
-    bitácora guarda solo `user_id` y resuelve el nombre del actor por join
+    bitácora guarda solo `usuario_id` y resuelve el nombre del actor por join
     contra el valor vigente, así que renombrarse reescribía la autoría de
     toda la historia. Lo cambia un administrador desde Seguridad › Usuarios,
     donde el cambio queda auditado con autor. El `readonly` de acá es la

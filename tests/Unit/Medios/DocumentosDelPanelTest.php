@@ -102,7 +102,7 @@ test('el visor sirve el original con encabezados seguros y deja constancia; la m
 
     $filas = Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->get();
     expect($filas)->toHaveCount(1)
-        ->and($filas[0]->user_id)->toBe(9)->and($filas[0]->tabla)->toBe('prv_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
+        ->and($filas[0]->usuario_id)->toBe(9)->and($filas[0]->tabla)->toBe('prv_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
         ->and($filas[0]->despues)->toBe(['medio' => 'visto']);
 });
 
@@ -127,7 +127,7 @@ test('la descarga del original sale como adjunto con un nombre armado por el ser
         ->and($respuesta->headers->get('Cache-Control'))->toContain('no-store');
 
     $fila = Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->sole();
-    expect($fila->despues)->toBe(['medio' => 'descargado'])->and($fila->user_id)->toBe(9);
+    expect($fila->despues)->toBe(['medio' => 'descargado'])->and($fila->usuario_id)->toBe(9);
 });
 
 test('si el archivo ya no está, el visor y la descarga responden 404 sin error y sin constancia', function () {

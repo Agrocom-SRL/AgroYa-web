@@ -80,6 +80,6 @@ class SecRole extends ModeloDominio
      */
     public function asignacionesDePermiso(): HasMany
     {
-        return $this->hasMany(SecRolePermission::class, 'id_role');
+        return $this->hasMany(SecRolePermission::class, 'rol_id');
     }
 }

@@ -62,7 +62,7 @@ final class ElegirRolActivo
      */
     private function registrarUltimoRol(SecUser $usuario, SecRole $rol): void
     {
-        $preferencia = SecUserPreferencia::query()->firstOrNew(['user_id' => $usuario->id]);
+        $preferencia = SecUserPreferencia::query()->firstOrNew(['usuario_id' => $usuario->id]);
 
         if ($preferencia->ultimo_rol_id === $rol->id) {
             return;
@@ -83,8 +83,8 @@ final class ElegirRolActivo
         /** @var SecRole|null */
         return SecRole::query()
             ->select('sec_role.*')
-            ->join('sec_user_role', 'sec_user_role.id_role', '=', 'sec_role.id')
-            ->where('sec_user_role.id_user', $usuario->id)
+            ->join('sec_user_role', 'sec_user_role.rol_id', '=', 'sec_role.id')
+            ->where('sec_user_role.usuario_id', $usuario->id)
             ->where('sec_role.id', $idRol)
             ->whereNull('sec_user_role.deleted_at')
             ->where('sec_role.state', true)

@@ -93,7 +93,7 @@ Estado actual: el esquema no tiene ninguna vista (`vw_*`), ningún trigger y nin
 | D3 | Filtro geográfico del mercado | `MercadoDeSolicitudes::filtrar()` carga todas las abiertas y descarta por `bbox` en PHP; la distancia se calcula en `Negociacion/Dominio/Distancia.php` | Columnas `centro_lat`/`centro_lon` en el terreno con índice compuesto, o función SQL `vw_solicitudes_abiertas` con la distancia al proveedor (función inmutable haversine); `bbox` como `WHERE` | Alto: hoy el costo crece con las abiertas totales |
 | D4 | Idempotencia del sync | Cada escritor hace `INSERT` y captura `QueryException` para responder `duplicado` | Funciones `syn_registrar_<tipo>(...)` con `INSERT ... ON CONFLICT (uuid_cliente) DO NOTHING RETURNING` y resultado `creado`/`duplicado` | Alto, pero toca el motor de sync: revisión línea por línea |
 | D5 | Hectáreas acumuladas del trabajo | `recalcularHectareasTrabajo()` y `hectareasCerradasDeLaSolicitud()` suman en PHP tras cada cierre | Vista `vw_hectareas_por_trabajo` o trigger que mantiene el acumulado; el `DECIMAL` queda calculado en la base y cuadra por construcción (invariante 6) | Medio |
-| D6 | Bitácora de auditoría | `BitacoraObserver` (PHP) calcula antes/después en cada evento Eloquent; no registra los cambios hechos por SQL directo, y lee `sec_` para el actor | Trigger genérico `plt_registrar_bitacora()` con `to_jsonb(OLD)`/`to_jsonb(NEW)` por tabla de dominio; el actor llega con `SET LOCAL app.user_id` | Alto para el invariante 9: hoy un `DB::table()->update()` no deja rastro |
+| D6 | Bitácora de auditoría | `BitacoraObserver` (PHP) calcula antes/después en cada evento Eloquent; no registra los cambios hechos por SQL directo, y lee `sec_` para el actor | Trigger genérico `plt_registrar_bitacora()` con `to_jsonb(OLD)`/`to_jsonb(NEW)` por tabla de dominio; el actor llega con `SET LOCAL app.usuario_id` | Alto para el invariante 9: hoy un `DB::table()->update()` no deja rastro |
 | D7 | Inmutabilidad de lo validado y transiciones | Invariantes 2 y 7 solo viven en PHP (`MaquinaEstados*`) | Trigger `BEFORE UPDATE` que rechaza cambios a una fila validada, y una tabla de transiciones permitidas consultada por un trigger de estado (defensa en profundidad; la máquina de PHP sigue siendo la fuente) | Alto: cierra la puerta a un `UPDATE` suelto |
 | D8 | Búsqueda global con `unaccent(col) ILIKE` | `BusquedaTexto`/`BusquedaEloquent` aplican la función sobre la columna y sin índice, así que cada búsqueda recorre la tabla | Extensión `pg_trgm` y un índice GIN sobre `unaccent(lower(col))` (función `IMMUTABLE` envoltorio) en las columnas buscadas | Medio |
 | D9 | Detalle de solicitud y bandejas | Varias consultas por solicitud (ofertas vigentes, negociaciones, lotes) | Vista `vw_solicitud_resumen` con las cuentas ya agregadas | Medio |
@@ -111,11 +111,11 @@ PostgreSQL no crea índice sobre una clave foránea. Consulta sobre el esquema m
 | `ope_sesiones.dron_id`, `.auxiliar_id`, `.captura_rc_id`, `.validado_por`, `ope_alertas.sesion_id`, `ope_evidencias.subido_por` | sync y reporte técnico |
 | `flo_equipos.auxiliar_id`, `flo_drones.aprobado_por`, `prv_documentos.subido_por`, `.revisado_por`, `prv_*.aprobado_por` | flota y aprobación |
 | `cal_calificaciones.autor_usuario_id`, `rcl_reclamos.abierta_por_usuario_id`, `rcl_mensajes.autor_usuario_id` | calificaciones y reclamos |
-| `sec_token_dispositivo.role_id`, `sec_user_preferencia.rol_preferido_id`, `.ultimo_rol_id`, `sec_vistas_como.rol_id` | sesión y vista como |
+| `sec_token_dispositivo.rol_id`, `sec_user_preferencia.rol_preferido_id`, `.ultimo_rol_id`, `sec_vistas_como.rol_id` | sesión y vista como |
 
 Faltan además índices de consulta:
 
-- `plt_bitacoras`: solo tiene `(tabla, registro_id)` y `user_id`; el listado de bitácora filtra por fecha y acción. Proponer `(tabla, created_at)` y `(user_id, created_at)`.
+- `plt_bitacoras`: solo tiene `(tabla, registro_id)` y `usuario_id`; el listado de bitácora filtra por fecha y acción. Proponer `(tabla, created_at)` y `(usuario_id, created_at)`.
 - `ntf_notificaciones` y `neg_mensajes` ya tienen índices compuestos adecuados; no requieren cambio.
 - Los índices parciales por `deleted_at IS NULL` existen en las claves únicas, pero no en los índices de consulta: con soft delete en todas las tablas, convienen índices parciales `WHERE deleted_at IS NULL` en las bandejas (`sol_solicitudes_servicio (estado, vence_en)`, `neg_ofertas (estado, vence_en)`).
 

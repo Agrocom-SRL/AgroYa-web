@@ -26,8 +26,8 @@ final class ListarUsuarios
             ->when($rolId !== null, fn ($consulta) => $consulta->whereExists(
                 fn ($sub) => $sub->selectRaw('1')
                     ->from('sec_user_role as ur')
-                    ->whereColumn('ur.id_user', 'sec_user.id')
-                    ->where('ur.id_role', $rolId)
+                    ->whereColumn('ur.usuario_id', 'sec_user.id')
+                    ->where('ur.rol_id', $rolId)
                     ->whereNull('ur.deleted_at'),
             ))
             ->when(

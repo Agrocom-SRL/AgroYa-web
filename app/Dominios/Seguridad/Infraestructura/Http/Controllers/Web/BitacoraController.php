@@ -41,7 +41,7 @@ final class BitacoraController
 
         /** @var SecUser $usuario */
         $usuario = $request->user('interno');
-        $zonaQueVe = SecUserPreferencia::query()->where('user_id', $usuario->id)->value('zona_horaria')
+        $zonaQueVe = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->value('zona_horaria')
             ?? config('app.timezone');
 
         $usuarioId = $request->integer('usuario_id') ?: null;
@@ -89,7 +89,7 @@ final class BitacoraController
      */
     private function usuariosDisponibles(): Collection
     {
-        $ids = Bitacora::query()->whereNotNull('user_id')->distinct()->pluck('user_id');
+        $ids = Bitacora::query()->whereNotNull('usuario_id')->distinct()->pluck('usuario_id');
 
         return SecUser::query()
             ->whereIn('id', $ids)

@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('sec_token_dispositivo', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('sec_user')->restrictOnDelete();
-            $table->foreignId('role_id')->constrained('sec_role')->restrictOnDelete();
+            $table->foreignId('usuario_id')->constrained('sec_user')->restrictOnDelete();
+            $table->foreignId('rol_id')->constrained('sec_role')->restrictOnDelete();
             $table->string('uuid_dispositivo', 36);
             $table->string('nombre_dispositivo', 80)->nullable();
             $table->string('token', 64);
@@ -30,9 +30,9 @@ return new class extends Migration
             // Unicidad condicional (MariaDB no tiene índices parciales): cada columna generada
             // vale la clave cuando la condición se cumple y NULL si no; NULL nunca choca en un UNIQUE.
             // En MariaDB son invisibles: no aparecen en `SELECT *` ni en los modelos.
-            $table->unsignedBigInteger('user_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `user_id` END')->invisible();
+            $table->unsignedBigInteger('usuario_id_activo')->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `usuario_id` END')->invisible();
             $table->string('uuid_dispositivo_activo', 36)->nullable()->virtualAs('CASE WHEN `deleted_at` IS NULL THEN `uuid_dispositivo` END')->invisible();
-            $table->unique(['user_id_activo', 'uuid_dispositivo_activo'], 'sec_token_dispositivo_user_uuid_activo_unique');
+            $table->unique(['usuario_id_activo', 'uuid_dispositivo_activo'], 'sec_token_dispositivo_usuario_uuid_activo_unique');
         });
     }
 

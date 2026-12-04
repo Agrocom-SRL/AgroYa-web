@@ -36,7 +36,7 @@ final class RecordarRolPreferido
             throw RolNoAsignado::paraUsuario($usuario->id, $idRol);
         }
 
-        $preferencia = SecUserPreferencia::query()->firstOrNew(['user_id' => $usuario->id]);
+        $preferencia = SecUserPreferencia::query()->firstOrNew(['usuario_id' => $usuario->id]);
 
         $preferencia->rol_preferido_id = $idRol;
 

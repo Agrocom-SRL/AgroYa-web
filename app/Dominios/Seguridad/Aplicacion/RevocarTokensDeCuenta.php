@@ -17,7 +17,7 @@ final class RevocarTokensDeCuenta
         $revocados = 0;
 
         SecTokenDispositivo::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->when($conservarTokenId !== null, fn ($consulta) => $consulta->where('id', '!=', $conservarTokenId))
             ->get()
             ->each(function (SecTokenDispositivo $token) use ($usuario, &$revocados): void {

@@ -26,12 +26,12 @@ final class ConsultarRolesDeUsuarios
         }
 
         return DB::table('sec_user_role as ur')
-            ->join('sec_role as r', 'r.id', '=', 'ur.id_role')
-            ->whereIn('ur.id_user', $idsUsuario)
+            ->join('sec_role as r', 'r.id', '=', 'ur.rol_id')
+            ->whereIn('ur.usuario_id', $idsUsuario)
             ->whereNull('ur.deleted_at')
             ->orderBy('r.name')
-            ->get(['ur.id_user', 'r.name'])
-            ->groupBy(fn (object $fila): int => (int) $fila->id_user)
+            ->get(['ur.usuario_id', 'r.name'])
+            ->groupBy(fn (object $fila): int => (int) $fila->usuario_id)
             ->map(fn (Collection $filas) => $filas->map(fn (object $fila) => (string) $fila->name)->all())
             ->all();
     }
@@ -51,13 +51,13 @@ final class ConsultarRolesDeUsuarios
         }
 
         return DB::table('sec_user_role as ur')
-            ->join('sec_role as r', 'r.id', '=', 'ur.id_role')
-            ->whereIn('ur.id_user', $idsUsuario)
+            ->join('sec_role as r', 'r.id', '=', 'ur.rol_id')
+            ->whereIn('ur.usuario_id', $idsUsuario)
             ->whereNull('ur.deleted_at')
             ->whereNull('r.deleted_at')
             ->orderBy('r.name')
-            ->get(['ur.id_user', 'r.id', 'r.name'])
-            ->groupBy(fn (object $fila): int => (int) $fila->id_user)
+            ->get(['ur.usuario_id', 'r.id', 'r.name'])
+            ->groupBy(fn (object $fila): int => (int) $fila->usuario_id)
             ->map(fn (Collection $filas) => $filas
                 ->map(fn (object $fila): array => ['id' => (int) $fila->id, 'slug' => (string) $fila->name])
                 ->values()
@@ -80,14 +80,14 @@ final class ConsultarRolesDeUsuarios
         }
 
         return DB::table('sec_user_role as ur')
-            ->join('sec_role as r', 'r.id', '=', 'ur.id_role')
-            ->whereIn('ur.id_user', $idsUsuario)
+            ->join('sec_role as r', 'r.id', '=', 'ur.rol_id')
+            ->whereIn('ur.usuario_id', $idsUsuario)
             ->whereNull('ur.deleted_at')
             ->whereNull('r.deleted_at')
             ->where('r.state', true)
             ->orderBy('r.name')
-            ->get(['ur.id_user', 'r.id', 'r.name'])
-            ->groupBy(fn (object $fila): int => (int) $fila->id_user)
+            ->get(['ur.usuario_id', 'r.id', 'r.name'])
+            ->groupBy(fn (object $fila): int => (int) $fila->usuario_id)
             ->map(fn (Collection $filas) => $filas
                 ->mapWithKeys(fn (object $fila): array => [(int) $fila->id => (string) $fila->name])
                 ->all())
@@ -101,12 +101,12 @@ final class ConsultarRolesDeUsuarios
     public function idsDeRolesConPermiso(string $codigoPermiso): array
     {
         return DB::table('sec_role_permission')
-            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.id_permission')
+            ->join('sec_permission', 'sec_permission.id', '=', 'sec_role_permission.permiso_id')
             ->whereNull('sec_role_permission.deleted_at')
             ->whereNull('sec_permission.deleted_at')
             ->where('sec_permission.code', $codigoPermiso)
             ->where('sec_permission.state', true)
-            ->pluck('sec_role_permission.id_role')
+            ->pluck('sec_role_permission.rol_id')
             ->map(fn ($id) => (int) $id)
             ->all();
     }

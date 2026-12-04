@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * para el porqué (sin soft delete, sin autoría propia, sin `updated_at`).
  *
  * @property int $id
- * @property int|null $user_id
+ * @property int|null $usuario_id
  * @property string $tabla
  * @property int $registro_id
  * @property AccionBitacora $accion
@@ -33,7 +33,7 @@ class Bitacora extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'user_id',
+        'usuario_id',
         'tabla',
         'registro_id',
         'accion',
@@ -46,7 +46,7 @@ class Bitacora extends Model
     protected function casts(): array
     {
         return [
-            'user_id' => 'integer',
+            'usuario_id' => 'integer',
             'registro_id' => 'integer',
             'accion' => AccionBitacora::class,
             'antes' => 'array',

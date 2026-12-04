@@ -240,7 +240,7 @@ final class SeguridadServiceProvider extends ServiceProvider
                 // Nunca la unión de roles: el token vale por el rol con el
                 // que se emitió, y solo mientras ese rol siga vivo
                 // (invariante 10 de CLAUDE.md).
-                return in_array($token->role_id, $usuario->idsDeRolesActivos(), true);
+                return in_array($token->rol_id, $usuario->idsDeRolesActivos(), true);
             },
         );
 

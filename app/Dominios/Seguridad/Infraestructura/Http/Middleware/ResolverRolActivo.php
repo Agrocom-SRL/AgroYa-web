@@ -35,7 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
  *    a la pantalla de selección de rol.
  *
  * Se revalida contra la base en cada request (un `exists()`/`first()`
- * indexado por `(id_user, id_role)`) en vez de confiar en el valor de sesión
+ * indexado por `(usuario_id, rol_id)`) en vez de confiar en el valor de sesión
  * sin chequeo — una revocación de rol a mitad de sesión tiene efecto en el
  * siguiente request, no recién cuando el usuario intente cambiar de rol a
  * mano. Cachear esta revalidación queda explícitamente diferido (ADR 0004,
@@ -96,7 +96,7 @@ final class ResolverRolActivo
         // ignora (nunca fallback silencioso a otro rol) y se cae a la
         // selección explícita de siempre.
         $idRolPreferido = SecUserPreferencia::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->value('rol_preferido_id');
 
         if ($idRolPreferido !== null && in_array((int) $idRolPreferido, $idsRolesVivos, true)) {

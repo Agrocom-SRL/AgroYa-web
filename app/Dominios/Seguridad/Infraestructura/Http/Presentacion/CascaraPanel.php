@@ -54,7 +54,7 @@ final class CascaraPanel
         $roles = $this->listarRolesDisponibles->ejecutar($usuario);
         $rolActivo = $roles->firstWhere('id', $idRolActivo);
 
-        $preferencia = SecUserPreferencia::query()->where('user_id', $usuario->id)->first();
+        $preferencia = SecUserPreferencia::query()->where('usuario_id', $usuario->id)->first();
         $tema = ($preferencia->tema ?? TemaPreferencia::Claro)->atributoBootstrap();
 
         return [

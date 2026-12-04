@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  * teléfono revoca el token anterior y emite uno nuevo, en una transacción.
  * No se puede "devolver el mismo": el valor en claro solo existió en la
  * respuesta de emisión. Es la contracara del índice parcial único
- * `(user_id, uuid_dispositivo) WHERE deleted_at IS NULL` — un login repetido
+ * `(usuario_id, uuid_dispositivo) WHERE deleted_at IS NULL` — un login repetido
  * no acumula credenciales vivas que después haya que revocar de a una.
  */
 final class EmitirTokenDispositivo
@@ -75,8 +75,8 @@ final class EmitirTokenDispositivo
             $this->revocarTokenVivoDelDispositivo($usuario, $uuidDispositivo);
 
             $token = new SecTokenDispositivo([
-                'user_id' => $usuario->id,
-                'role_id' => $idRol,
+                'usuario_id' => $usuario->id,
+                'rol_id' => $idRol,
                 'uuid_dispositivo' => $uuidDispositivo,
                 'nombre_dispositivo' => $nombreDispositivo,
                 'token' => hash('sha256', $secreto),
@@ -126,7 +126,7 @@ final class EmitirTokenDispositivo
     private function revocarTokenVivoDelDispositivo(SecUser $usuario, string $uuidDispositivo): void
     {
         $anterior = SecTokenDispositivo::query()
-            ->where('user_id', $usuario->id)
+            ->where('usuario_id', $usuario->id)
             ->where('uuid_dispositivo', $uuidDispositivo)
             ->first();
 

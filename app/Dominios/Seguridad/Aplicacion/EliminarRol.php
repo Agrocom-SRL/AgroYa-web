@@ -83,7 +83,7 @@ final class EliminarRol
 
         DB::transaction(function () use ($rol, $actor): void {
             SecRolePermission::query()
-                ->where('id_role', $rol->id)
+                ->where('rol_id', $rol->id)
                 ->get()
                 ->each(function (SecRolePermission $pivote) use ($actor): void {
                     // save() antes de delete(): `updated_by` no es fillable y
@@ -108,8 +108,8 @@ final class EliminarRol
     private function cuentasVivasCon(int $idRol): int
     {
         return SecUserRole::query()
-            ->where('id_role', $idRol)
-            ->whereIn('id_user', SecUser::query()->select('id'))
+            ->where('rol_id', $idRol)
+            ->whereIn('usuario_id', SecUser::query()->select('id'))
             ->count();
     }
 
