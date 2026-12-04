@@ -36,7 +36,8 @@ const TOMAS = [
     { pos: [-8.5, 1.6, 8.5], mira: [-2.6, 0.9, 0], seguir: 1 },
     { pos: [0, 50, 36], mira: [0, 0, 1], seguir: 0 },
     { pos: [-24, 58, 66], mira: [0, 0, 2], seguir: 0 },
-    { pos: [44, 15, 18], mira: [14, 1, -6], seguir: 0 },
+    // `entre`: encuadra el marcador elegido y el dron juntos (el enlace del acuerdo los une).
+    { pos: [44, 15, 18], mira: [14, 1, -6], seguir: 0, entre: 1 },
     { pos: [7.5, 4.2, 8.5], mira: [0, -0.8, 0], seguir: 1 },
 ];
 
@@ -173,6 +174,41 @@ function crearCielo(colores, direccionSol) {
         `,
     });
     return new THREE.Mesh(new THREE.SphereGeometry(420, 32, 16), material);
+}
+
+/** Fuerte al salir de reposo y suave al llegar (ease-out de 4.º grado). */
+const salidaSuave = (x) => 1 - (1 - x) ** 4;
+
+/**
+ * Transición por tiempo hacia 0 o 1: el avance es lineal y lo que se ve lleva
+ * ease-out, así que dura lo mismo siempre y, si el objetivo cambia a mitad,
+ * vuelve desde donde va (sin saltos).
+ *
+ * @param {number} segundosEntrando lo que tarda en ir de 0 a 1
+ */
+function crearTransicion(segundosEntrando) {
+    let avance = 0;
+    let objetivo = 0;
+    let espera = 0;
+    return {
+        /** Fija el objetivo; el retardo (s) solo se aplica al cambiar de objetivo. */
+        ir(nuevo, retardo) {
+            if (nuevo !== objetivo) {
+                objetivo = nuevo;
+                espera = retardo;
+            }
+        },
+        /** @returns {number} valor suavizado de 0 a 1 */
+        avanzar(dt, segundosSaliendo) {
+            if (espera > 0) {
+                espera -= dt;
+            } else if (avance !== objetivo) {
+                const paso = dt / (objetivo > avance ? segundosEntrando : segundosSaliendo);
+                avance = objetivo > avance ? Math.min(objetivo, avance + paso) : Math.max(objetivo, avance - paso);
+            }
+            return salidaSuave(avance);
+        },
+    };
 }
 
 /**
@@ -371,17 +407,37 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         return { grupo, material, haz, cabeza, aro };
     });
 
-    // Enlace del operador elegido con el lote (capítulo 3).
-    const curva = new THREE.QuadraticBezierCurve3(
-        MARCADORES[ELEGIDO].clone().setY(6),
-        MARCADORES[ELEGIDO].clone().multiplyScalar(0.5).setY(14),
-        new THREE.Vector3(0, 2, 0),
-    );
-    const geoEnlace = new THREE.TubeGeometry(curva, 64, 0.16, 6, false);
-    const enlace = new THREE.Mesh(geoEnlace, new THREE.MeshBasicMaterial({ color: colores.verde, transparent: true, opacity: 0.95, fog: false, toneMapped: false }));
-    const indicesEnlace = geoEnlace.index.count;
+    // Enlace del operador elegido con el dron (capítulo 3): la curva sale del marcador y
+    // termina en el dron, donde esté en ese instante, así que se rehace cada cuadro mientras se ve.
+    const SEGMENTOS_ENLACE = 48;
+    const salidaEnlace = MARCADORES[ELEGIDO].clone().setY(6);
+    const controlEnlace = new THREE.Vector3();
+    const curva = new THREE.QuadraticBezierCurve3(salidaEnlace, controlEnlace, new THREE.Vector3());
+    const geoInicial = new THREE.TubeGeometry(curva, SEGMENTOS_ENLACE, 0.16, 6, false);
+    const enlace = new THREE.Mesh(geoInicial, new THREE.MeshBasicMaterial({ color: colores.verde, transparent: true, opacity: 0.95, fog: false, toneMapped: false }));
+    // Mismo número de índices en toda reconstrucción: el trazo recorta por fracción de ese total.
+    const indicesEnlace = geoInicial.index.count;
     enlace.visible = false;
     escena.add(enlace);
+
+    function trazarEnlace(destino) {
+        // El arco sube en proporción a lo que recorre, para que se lea como un salto y no como una recta.
+        const largo = salidaEnlace.distanceTo(destino);
+        controlEnlace.copy(salidaEnlace).add(destino).multiplyScalar(0.5);
+        controlEnlace.y = Math.max(salidaEnlace.y, destino.y) + 4 + largo * 0.3;
+        curva.v2.copy(destino);
+        const anterior = enlace.geometry;
+        enlace.geometry = new THREE.TubeGeometry(curva, SEGMENTOS_ENLACE, 0.16, 6, false);
+        anterior.dispose();
+    }
+
+    // Halo de llegada: rodea al dron cuando el enlace termina de trazarse.
+    const llegada = new THREE.Mesh(
+        new THREE.RingGeometry(2.3, 2.7, 40).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: colores.verde, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false }),
+    );
+    llegada.visible = false;
+    escena.add(llegada);
 
     // Dron: el de Blender si existe; si no, el procedimental.
     const dron = (modeloUrl && (await cargarDronGlb(modeloUrl, { sombras }))) || crearDronProcedimental(colores, { sombras });
@@ -491,6 +547,18 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
             destinoPos.applyAxisAngle(THREE.Object3D.DEFAULT_UP, rumbo * 0.35).add(posDron);
             destinoMira.add(posDron);
         }
+        if (k.entre) {
+            // El dron vuela por todo el lote: la toma sigue el punto medio con el marcador, desplazado
+            // para que ambos queden en la parte libre de la pantalla (a la derecha de la tarjeta).
+            destinoPos.sub(destinoMira).multiplyScalar(1.2);
+            destinoMira.copy(MARCADORES[ELEGIDO]).add(posDron).multiplyScalar(0.5);
+            destinoMira.y = 1;
+            if (!movil) {
+                destinoMira.x -= 5.5;
+                destinoMira.z += 7;
+            }
+            destinoPos.add(destinoMira);
+        }
         if (movil && k.seguir) {
             // Pantalla vertical: el dron arriba del texto de la portada.
             destinoMira.y -= 2.4;
@@ -522,24 +590,57 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
         camara.lookAt(miraCamara);
     }
 
-    function relato() {
+    /*
+     * El scroll solo elige a qué estado va cada elemento; el movimiento lo pone el
+     * tiempo. Así, si la persona se detiene a leer un capítulo, la línea del
+     * acuerdo, el lote y los marcadores terminan de dibujarse solos en lugar de
+     * quedar a medias, y si cambia de dirección a mitad, vuelven desde donde van.
+     * Entrar es más lento que salir (se explica al entrar, se despeja al salir).
+     */
+    const salidaRapida = 0.3;
+    const transiciones = {
+        lote: crearTransicion(0.8),
+        loteAtenuado: crearTransicion(0.8),
+        eleccion: crearTransicion(0.6),
+        enlace: crearTransicion(1.2),
+        salida: crearTransicion(0.6),
+        rocioInicio: crearTransicion(0.7),
+        rocioFinal: crearTransicion(0.7),
+        marcadores: marcadores.map(() => crearTransicion(0.55)),
+    };
+
+    function relato(dt) {
         if (modo !== 'relato') {
             return { rocio: 1, tratar: false };
         }
         const p = avance;
+        const t = transiciones;
 
-        const dibujo = suave(0.35, 1.05, p);
+        // Objetivos según el capítulo; el retardo escalona los marcadores.
+        t.lote.ir(p > 0.5 ? 1 : 0, 0);
+        t.loteAtenuado.ir(p > 3.7 ? 1 : 0, 0);
+        marcadores.forEach((_, i) => t.marcadores[i].ir(p > 1.4 ? 1 : 0, p > 1.4 ? i * 0.12 : 0));
+        t.eleccion.ir(p > 2.6 ? 1 : 0, 0);
+        t.enlace.ir(p > 2.7 && p < 3.5 ? 1 : 0, 0);
+        // En el último capítulo solo queda el dron fumigando: fuera línea, halo y marcadores.
+        t.salida.ir(p > 3.5 ? 1 : 0, 0);
+        t.rocioInicio.ir(p > 0.45 ? 1 : 0, 0);
+        t.rocioFinal.ir(p > 3.4 ? 1 : 0, 0);
+
+        const dibujo = t.lote.avanzar(dt, salidaRapida);
         borde.visible = dibujo > 0.001;
         borde.scale.setScalar(0.6 + dibujo * 0.4);
+        const atenuado = t.loteAtenuado.avanzar(dt, salidaRapida);
         borde.children.forEach((tramo) => {
-            tramo.material.opacity = dibujo * (1 - suave(3.4, 4, p) * 0.6);
+            tramo.material.opacity = dibujo * (1 - atenuado * 0.6);
         });
 
-        const eleccion = suave(2.35, 2.95, p);
+        const eleccion = t.eleccion.avanzar(dt, salidaRapida);
+        const salida = t.salida.avanzar(dt, salidaRapida);
         marcadores.forEach((m, i) => {
-            const aparicion = suave(1.25 + i * 0.18, 1.75 + i * 0.18, p);
+            const aparicion = t.marcadores[i].avanzar(dt, salidaRapida);
             const elegido = i === ELEGIDO;
-            const opacidad = aparicion * (elegido ? 1 : 1 - eleccion * 0.85) * (1 - suave(3.5, 4, p) * (elegido ? 0.7 : 1));
+            const opacidad = aparicion * (elegido ? 1 : 1 - eleccion * 0.85) * (1 - salida);
             m.grupo.visible = opacidad > 0.01;
             m.grupo.scale.setScalar(0.4 + aparicion * 0.6);
             m.material.opacity = opacidad;
@@ -554,12 +655,23 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
             m.aro.scale.set(pulso, 1, pulso);
         });
 
-        const trazo = suave(2.5, 3.15, p) * (1 - suave(3.6, 4, p));
+        // La línea del acuerdo se traza completa hasta el lote, con o sin scroll.
+        const trazo = t.enlace.avanzar(dt, salidaRapida);
         enlace.visible = trazo > 0.01;
-        geoEnlace.setDrawRange(0, Math.floor((indicesEnlace * trazo) / 3) * 3);
+        if (enlace.visible) {
+            trazarEnlace(auxA.copy(posDron).setY(posDron.y + 0.3));
+            enlace.geometry.setDrawRange(0, Math.floor((indicesEnlace * trazo) / 3) * 3);
+        }
+        const llegando = suave(0.85, 1, trazo);
+        llegada.visible = llegando > 0.01;
+        llegada.material.opacity = llegando * (1 - salida);
+        llegada.scale.setScalar(1 + ((tiempo * 0.8) % 1) * 0.6);
+        llegada.position.copy(posDron);
 
+        const rocioInicio = t.rocioInicio.avanzar(dt, salidaRapida);
+        const rocioFinal = t.rocioFinal.avanzar(dt, salidaRapida);
         return {
-            rocio: Math.max(1 - suave(0.25, 0.7, p), suave(3.2, 3.6, p)),
+            rocio: Math.max(1 - rocioInicio, rocioFinal),
             tratar: p > 3.25,
         };
     }
@@ -691,7 +803,7 @@ export async function crearEscena(contenedor, { modo = 'relato', movil = false, 
             sol.position.copy(direccionSol).multiplyScalar(60).add(posDron);
         }
 
-        const estado = relato();
+        const estado = relato(delta);
         tratarHileras(estado.tratar);
         rociar(delta, estado.rocio);
         ubicarCamara(delta);
