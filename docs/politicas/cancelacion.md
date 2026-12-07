@@ -18,7 +18,7 @@
 ## Cancelación del proveedor
 
 - Antes de adjudicar, el proveedor retira su oferta.
-- Después de adjudicar, la única salida es rescindir: `POST /cancelar-proveedor` responde 409 `usar_rescindir` y la app muestra «Rescindir contrato».
+- Después de adjudicar, la única salida es rescindir: `POST /cancelar-proveedor` responde 409 `usar_rescindir` y la app muestra «Rescindir trabajo».
 
 ## Rescisión (ADR 0052)
 
@@ -27,7 +27,7 @@
 - Quien rescinde recibe una **penalización**: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a sus `rescisiones`. Es un registro propio: no escribe en las calificaciones de la otra parte.
 - No hay cobro ni restricción automática; los umbrales de calificación siguen generando alertas y decide un administrador.
 - La contraparte puede calificar a quien rescindió durante 7 días desde la rescisión.
-- Antes de adjudicar el cliente cancela con motivo y sin penalización; después de adjudicar ni el cliente ni el proveedor pueden cancelar: solo rescindir. El mensaje de la API dice que se usa «Rescindir contrato».
+- Antes de adjudicar el cliente cancela con motivo y sin penalización; después de adjudicar ni el cliente ni el proveedor pueden cancelar: solo rescindir. El mensaje de la API dice que se usa «Rescindir trabajo».
 
 ## Sin registro para nadie
 
