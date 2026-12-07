@@ -12,11 +12,13 @@ esto es lo que hay que tener presente al trabajar.
 
 - **`master`**: estable. Solo recibe merges de `develop` cuando un conjunto de
   features está listo para desplegarse — nunca commits directos.
-- **`develop`**: integración. Toda `feature/*` entra acá por PR.
+- **`develop`**: integración. Todo cambio (`feature/*`, `fix/*`, `bugfix/*`)
+  entra acá por PR.
 - **`feature/<nombre-corto>`**: una por HU o TE del plan de sprints. Nace de
   `develop`, muere mergeada a `develop`.
-- **`fix/<nombre-corto>`**: corrección puntual. Nace de `master`, vuelve a
-  `master` y se reincorpora a `develop`.
+- **`fix/<nombre-corto>`** (o `bugfix/<nombre-corto>`): corrección puntual.
+  Nace de `develop` y entra a `develop` por PR, igual que una `feature/*`; llega
+  a `master` con el siguiente release.
 
 **Nombres de rama de 2–3 palabras, de la función del proyecto**:
 `feature/usuarios-multirol`, `feature/sync-idempotente`, `feature/ordenes-offline`.
