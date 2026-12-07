@@ -305,7 +305,7 @@ test('después de adjudicar el cliente no cancela: la única salida es rescindir
         $this->fail('debió rechazarse');
     } catch (EstadoNoPermiteAccion $excepcion) {
         expect($excepcion->codigo)->toBe('usar_rescindir')
-            ->and($excepcion->getMessage())->toContain('Rescindir contrato');
+            ->and($excepcion->getMessage())->toContain('Rescindir trabajo');
     }
 
     expect(SolicitudServicio::query()->find($id)->estado->value)->toBe($estado);

@@ -12,7 +12,7 @@
     "respuesta": {
         "estado": 409,
         "cuerpo": {
-            "message": "Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».",
+            "message": "Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».",
             "codigo": "usar_rescindir"
         }
     }
