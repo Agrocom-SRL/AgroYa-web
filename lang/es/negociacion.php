@@ -49,7 +49,7 @@ return [
         'motivo_requerido' => 'Indica el motivo.',
         'filtro_desconocido' => 'Ese filtro de avisos no existe.',
         'filtro_invalido' => 'El valor de ese filtro de avisos no es válido.',
-        'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».',
+        'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».',
         'estado_invalido' => 'La solicitud no está en un estado que permita esta acción.',
         'limite_fotos_del_chat' => 'El chat de un servicio admite hasta :maximo fotos. Ya se envió el máximo.',
         'evidencia_muy_grande' => 'La foto debe pesar menos de :maximo KB: comprímela antes de subirla.',

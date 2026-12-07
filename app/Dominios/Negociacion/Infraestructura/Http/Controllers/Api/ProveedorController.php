@@ -29,7 +29,7 @@ final class ProveedorController
     #[OA\Post(
         path: '/api/solicitudes/{id}/cancelar-proveedor',
         operationId: 'cancelarComoProveedor',
-        description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.',
+        description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir trabajo»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.',
         summary: 'Cancelar un servicio adjudicado (proveedor)',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['motivo'], properties: [new OA\Property(property: 'motivo', type: 'string', example: 'El dron quedó en mantenimiento.')], type: 'object')),

@@ -293,7 +293,7 @@ final class SolicitudesController
         path: '/api/solicitudes/{id}/cancelar',
         operationId: 'cancelarSolicitud',
         description: 'Cancela una solicitud propia con motivo, solo antes de adjudicar (`borrador`, `abierta` o `con_ofertas`). Es gratuita y sin penalidad. '
-            .'Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.',
+            .'Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir trabajo»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.',
         summary: 'Cancelar una solicitud',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
