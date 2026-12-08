@@ -1,7 +1,7 @@
 # Configuración de gitleaks (job `secretos` de .github/workflows/seguridad.yml).
 # Parte de las reglas por defecto y solo exceptúa valores ficticios de las pruebas,
 # uno por uno: una clave real con otro valor en esos mismos archivos se sigue detectando.
-# Agregar una excepción es un cambio en una ruta crítica (fusión manual, ADR 0056).
+# Agregar una excepción se revisa en el diff del PR: gitleaks y el check requerido siguen vigentes (ADR 0056).
 
 [extend]
 useDefault = true

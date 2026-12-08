@@ -8,20 +8,20 @@ El repositorio vive en la organización `Agrocom-SRL`. Tras la transferencia, en
 
 1. **Settings** > **Rules** > **Rulesets** > **New ruleset** > **New branch ruleset**.
 2. **Ruleset name**: `ramas-integracion`. **Enforcement status**: `Active`.
-3. **Bypass list**: `Repository admin`, con **For pull requests only**. Sirve para que el dueño fusione un PR propio que toca rutas críticas (nadie aprueba su propio PR); el auto-merge usa `GITHUB_TOKEN`, que no es admin y respeta todas las reglas.
+3. **Bypass list**: `Repository admin`, con **For pull requests only**. Sirve para que el dueño fusione a mano si hace falta; el auto-merge usa `GITHUB_TOKEN`, que no es admin y respeta todas las reglas.
 4. **Target branches** > **Add target** > **Include by pattern**: `develop`, y de nuevo `master`.
 5. En **Branch rules** marca:
    - **Restrict deletions**.
    - **Block force pushes**.
-   - **Require a pull request before merging**, con **Required approvals** en `0` y **Require review from Code Owners** marcado. Un PR que no toca rutas de `.github/CODEOWNERS` se integra solo (migraciones, Docker, `bin/` y autenticación incluidos); uno que toca alguna (pipeline, hooks de los agentes y despliegue: exactamente las de `.github/rutas-criticas.txt`, ADR 0056) necesita la aprobación del dueño, que luego lo fusiona.
+   - **Require a pull request before merging**, con **Required approvals** en `0` y **Require review from Code Owners** marcado. `.github/CODEOWNERS` no tiene entradas (la lista de `.github/rutas-criticas.txt` está vacía por decisión del dueño, ADR 0056), así que ningún PR necesita aprobación y todos se integran solos con `laravel-tests` en verde. Si se vuelven a declarar rutas, esta regla las hace cumplir en el servidor.
    - **Require status checks to pass**: **Add checks** > escribe `laravel-tests` y selecciónalo. Deja **Require branches to be up to date before merging** desactivado (cada PR se integra por squash y el auto-merge ya espera el check del SHA de cabecera).
 6. **Create**.
 
-Efecto: nadie, ni el dueño por descuido, puede borrar `develop`/`master`, reescribir su historia ni integrar un PR con `laravel-tests` en rojo. Los controles de seguridad (`seguridad / secretos`, `dependencias`, `pipeline`, `coherencia-adr`) no se marcan aparte: entran al agregador `laravel-tests`. CodeQL es informativo y no se marca. Un PR que toca rutas críticas no se integra sin el dueño aunque alguien modifique `auto-merge.yml` en ese mismo PR.
+Efecto: nadie, ni el dueño por descuido, puede borrar `develop`/`master`, reescribir su historia ni integrar un PR con `laravel-tests` en rojo. Los controles de seguridad (`seguridad / secretos`, `dependencias`, `pipeline`, `coherencia-adr`) no se marcan aparte: entran al agregador `laravel-tests`. CodeQL es informativo y no se marca. Con la lista de rutas críticas vacía, un PR que modifica el pipeline se integra sin revisión humana; lo acotan `laravel-tests`, gitleaks y la revisión del release (ADR 0056, enmienda).
 
-## 2. Code owners y fusión manual
+## 2. Code owners y fusión manual (hoy sin rutas)
 
-`.github/CODEOWNERS` lista solo las rutas críticas, y la CI comprueba que coincide con `.github/rutas-criticas.txt` en los dos sentidos. Cuando un PR las toca:
+`.github/CODEOWNERS` lista solo las rutas críticas, y la CI comprueba que coincide con `.github/rutas-criticas.txt` en los dos sentidos. Ambas están vacías hoy. Si se agregan rutas, cuando un PR las toca:
 
 1. `auto-merge.yml` no lo fusiona: le pone la etiqueta `requiere-fusion-manual` y un comentario con los archivos.
 2. El dueño lee el diff, espera `laravel-tests` en verde, aprueba (si el autor es otra cuenta) y fusiona con **Squash and merge** hacia `develop` o **Create a merge commit** hacia `master`. Si el autor es él mismo, fusiona usando el bypass de admin del punto 1.
@@ -69,4 +69,4 @@ El primer `release.yml` crea el paquete `ghcr.io/agrocom-srl/agroya-web`. Despu�
 - Un push de tag `vX.Y.Z` corre `release.yml` y deja el release **en borrador**; el servidor no despliega hasta que se publica.
 - Crear un tag `v*` con una cuenta que no es admin es rechazado.
 - Editar los archivos de un release publicado es rechazado.
-- Un PR que toca `.github/` queda con la etiqueta `requiere-fusion-manual` y sin fusionar aunque `laravel-tests` esté en verde.
+- Un PR que toca `.github/` se fusiona solo con `laravel-tests` en verde (lista de rutas críticas vacía).

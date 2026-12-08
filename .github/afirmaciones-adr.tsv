@@ -50,7 +50,7 @@
 0056	vigente	contiene	deploy/servidor/desplegar	historial\.log	el digest desplegado queda registrado
 0056	vigente	contiene	deploy/servidor/desplegar	^exec 9>.*\.candado	un solo despliegue a la vez (flock)
 0056	vigente	contiene	deploy/servidor/desplegar	releases/latest	el servidor consulta el último release publicado (pull)
-0056	vigente	contiene	.github/workflows/auto-merge.yml	rutas-criticas.txt	las rutas críticas no se fusionan solas
+0056	vigente	contiene	.github/workflows/auto-merge.yml	rutas-criticas.txt	auto-merge lee la lista de rutas críticas (vacía por decisión del dueño)
 0056	vigente	existe	deploy/servidor/respaldar-base	-	respaldo programado cifrado
 0056	vigente	contiene	deploy/servidor/agroya-respaldo.timer	00/6:00:00	respaldo cada 6 horas
 0056	vigente	existe	deploy/servidor/probar-restauracion	-	prueba de restauración medida
