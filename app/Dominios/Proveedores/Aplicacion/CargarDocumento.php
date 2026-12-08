@@ -13,7 +13,9 @@ use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Carga un documento de un sujeto y lo deja `en_revision` (ADR 0032, punto 3).
@@ -34,6 +36,7 @@ final class CargarDocumento implements CargaDocumentos
         'proveedor' => 'proveedores',
         'operador' => 'operadores',
         'dron' => 'drones',
+        'cliente' => 'clientes',
     ];
 
     public function __construct(
@@ -51,6 +54,37 @@ final class CargarDocumento implements CargaDocumentos
         }
     }
 
+    public function cargarVerificacion(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?CarbonInterface $capturadaEn, int $usuarioId): int
+    {
+        $sujeto = TipoSujeto::from($sujetoTipo);
+        $tipoDocumento = TipoDocumento::from($tipo);
+
+        if (Documento::query()->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipoDocumento->value)->where('estado', EstadoDocumento::Aprobado->value)->exists()) {
+            throw new DocumentoInvalido(__('proveedores.errores.verificacion_ya_aprobada'), 'archivo');
+        }
+
+        try {
+            $documento = $this->ejecutar($sujeto, $sujetoId, $tipoDocumento, $archivo, null, $usuarioId, $capturadaEn);
+        } catch (RegistroInvalido $excepcion) {
+            throw new DocumentoInvalido($excepcion->getMessage(), 'archivo');
+        }
+
+        // La foto nueva reemplaza a la que nadie revisó todavía: un solo documento por tipo espera revisión.
+        $anteriores = Documento::query()
+            ->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipoDocumento->value)
+            ->where('estado', EstadoDocumento::EnRevision->value)->where('id', '!=', $documento->id)
+            ->get(['id', 'archivo_ref']);
+        $disco = (string) config('proveedores.disco_documentos', 'local');
+
+        DB::transaction(static fn () => Documento::query()->whereIn('id', $anteriores->pluck('id'))->delete());
+
+        foreach ($anteriores as $anterior) {
+            $this->almacen->borrar($anterior->archivo_ref, $disco);
+        }
+
+        return $documento->id;
+    }
+
     /**
      * @throws RegistroInvalido si el documento ya vence en el pasado o el sujeto ya tiene el máximo en revisión.
      */
@@ -61,6 +95,7 @@ final class CargarDocumento implements CargaDocumentos
         UploadedFile $archivo,
         ?string $venceEn,
         int $usuarioId,
+        ?CarbonInterface $capturadaEn = null,
     ): Documento {
         if ($venceEn !== null && $venceEn < now()->toDateString()) {
             throw RegistroInvalido::documentoVencido();
@@ -92,6 +127,7 @@ final class CargarDocumento implements CargaDocumentos
             'nombre_original' => mb_substr($archivo->getClientOriginalName(), 0, 150),
             'mime' => (string) ($archivo->getMimeType() ?? $archivo->getClientMimeType()),
             'bytes' => (int) $archivo->getSize(),
+            ...($capturadaEn === null ? [] : ['capturada_en' => $capturadaEn]),
             'vence_en' => $venceEn,
             'subido_por' => $usuarioId,
             'created_by' => $usuarioId,

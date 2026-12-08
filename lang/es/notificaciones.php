@@ -11,6 +11,7 @@ return [
         'sujeto_reenviado' => 'El :sujeto «:nombre» se reenvió a revisión.',
         'documento_por_vencer' => 'El documento «:documento» del :sujeto vence el :fecha (en :dias días). Sube uno vigente a tiempo.',
         'documento_vencido' => 'Venció el documento «:documento» del :sujeto el :fecha: queda suspendido hasta que subas uno vigente.',
+        'verificacion_rechazada' => 'Rechazaron tu :documento. Motivo: :motivo. Súbela de nuevo desde la app para seguir con tu verificación.',
         'proveedor_registrado' => 'Un proveedor :tipo espera tu revisión: «:nombre».',
         'oferta_vencida' => 'Venció sin respuesta la oferta de la solicitud #:solicitud.',
         'nueva_solicitud_abierta' => 'Nueva solicitud #:solicitud de :hectareas ha, a :precio por hectárea. Revísala en el mapa y ofrece tu precio.',

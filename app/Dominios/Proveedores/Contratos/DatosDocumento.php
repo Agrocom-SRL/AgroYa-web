@@ -15,6 +15,8 @@ final readonly class DatosDocumento
         public ?string $nombreOriginal,
         public int $bytes,
         public string $subidoEn,
+        /** Cuándo se subió, en ISO 8601, para las apps. */
+        public string $subidoEnIso = '',
     ) {}
 
     /** El documento está aprobado y vence en 30 días o menos (o ya venció). */

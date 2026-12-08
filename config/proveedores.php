@@ -36,6 +36,7 @@ return [
     'documentos_requeridos' => [
         'proveedor' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_PROVEEDOR', implode(',', RequisitosDocumentales::POR_DEFECTO['proveedor']))))),
         'operador' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_OPERADOR', implode(',', RequisitosDocumentales::POR_DEFECTO['operador']))))),
+        'cliente' => array_values(array_filter(explode(',', (string) env('PROVEEDORES_DOCS_CLIENTE', implode(',', RequisitosDocumentales::POR_DEFECTO['cliente']))))),
     ],
 
     /*

@@ -55,6 +55,10 @@ final class ResolverAprobacion
         ?string $motivo = null,
         OrigenCambio $origen = OrigenCambio::Administrador,
     ): void {
+        if ($tipo === TipoSujeto::Cliente) {
+            throw new InvalidArgumentException('El cliente se resuelve en Solicitudes (CambiarEstadoDeCliente).');
+        }
+
         if ($tipo === TipoSujeto::Dron) {
             throw new InvalidArgumentException('El dron se resuelve en Flota (ResolverAprobacionDron).');
         }
@@ -98,7 +102,7 @@ final class ResolverAprobacion
         $consulta = match ($tipo) {
             TipoSujeto::Proveedor => Proveedor::query(),
             TipoSujeto::Operador => Operador::query(),
-            TipoSujeto::Dron => throw new InvalidArgumentException('El dron se resuelve en Flota.'),
+            TipoSujeto::Dron, TipoSujeto::Cliente => throw new InvalidArgumentException('El dron se resuelve en Flota y el cliente en Solicitudes.'),
         };
 
         return $consulta->lockForUpdate()->findOrFail($id);

@@ -33,6 +33,7 @@ final class ListarDocumentosDeSujeto implements LecturaDocumentos
                     $documento->nombre_original,
                     $documento->bytes,
                     $documento->created_at->format('d/m/Y'),
+                    $documento->created_at->toIso8601String(),
                 );
             })
             ->all();

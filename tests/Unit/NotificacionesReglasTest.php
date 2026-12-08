@@ -150,6 +150,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'sujeto_reenviado' => ['sujeto', 'nombre', 'motivo'],
         'documento_por_vencer' => ['documento', 'sujeto', 'fecha', 'dias'],
         'documento_vencido' => ['documento', 'sujeto', 'fecha'],
+        'verificacion_rechazada' => ['documento', 'motivo'],
         'proveedor_registrado' => ['tipo', 'nombre'],
         // Avisos del modelo anterior (se conservan para leer los ya entregados).
         'oferta_creada' => ['solicitud', 'hectareas', 'hora'],

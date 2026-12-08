@@ -7,6 +7,7 @@ use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Solicitudes\Contratos\LecturaDeFichaDeCliente;
 
 /**
  * Resuelve «de qué sujeto es este documento»: nombre, proveedor y a quién
@@ -19,6 +20,7 @@ final class ResolverSujeto
     public function __construct(
         private readonly LecturaCuentas $cuentas,
         private readonly LecturaDrones $drones,
+        private readonly LecturaDeFichaDeCliente $clientes,
     ) {}
 
     public function ejecutar(TipoSujeto $tipo, int $id): ?SujetoResuelto
@@ -27,6 +29,7 @@ final class ResolverSujeto
             TipoSujeto::Proveedor => $this->deProveedor($id),
             TipoSujeto::Operador => $this->deOperador($id),
             TipoSujeto::Dron => $this->deDron($id),
+            TipoSujeto::Cliente => $this->deCliente($id),
         };
     }
 
@@ -49,6 +52,14 @@ final class ResolverSujeto
             $this->nombreDeCuenta($operador->usuario_id), $this->cuentasUnicas([$operador->usuario_id, $operador->proveedor->usuario_titular_id]),
             $operador->estado->value,
         );
+    }
+
+    /** El cliente no pertenece a un proveedor: se avisa a su propia cuenta. */
+    private function deCliente(int $id): ?SujetoResuelto
+    {
+        $ficha = $this->clientes->de($id);
+
+        return $ficha === null ? null : new SujetoResuelto(TipoSujeto::Cliente, $id, null, $ficha['nombre'], [$ficha['usuario_id']], $ficha['estado']);
     }
 
     private function deDron(int $id): ?SujetoResuelto

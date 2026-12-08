@@ -15,6 +15,8 @@ enum TipoDocumento: string
     case CedulaAnverso = 'cedula_anverso';
     /** Cédula de identidad, reverso. */
     case CedulaReverso = 'cedula_reverso';
+    /** Documento de identidad del cliente: carnet, licencia de conducir o pasaporte, en una sola foto tomada con la cámara. */
+    case DocumentoIdentidad = 'documento_identidad';
 
     /** @return list<string> */
     public static function valores(): array
