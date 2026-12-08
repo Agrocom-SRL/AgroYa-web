@@ -98,8 +98,7 @@
  * blanqueara: eso contradice la instrucción explícita del prompt de la tarea
  * ("no construyas una máquina de estados para esto") y diluye lo que esa
  * carpeta significa para quien la lea después (hoy es sinónimo de "máquina
- * real, con guardas, de las que CLAUDE.md marca como no delegable sin
- * revisión línea por línea"). En su lugar, la excepción es una lista de
+ * real, con guardas"). En su lugar, la excepción es una lista de
  * RUTAS EXACTAS de archivo (`RUTAS_ESTADO_DESCRIPTIVO_SIN_MAQUINA`, abajo),
  * angosta a propósito: cada entrada nueva es, igual que mover código a
  * `MaquinaEstados/`, una línea visible en el diff — no una vía silenciosa. No

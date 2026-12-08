@@ -88,7 +88,7 @@ autenticado**, nunca desde la tabla global con un `where` agregado después
 (invariante 5). Cada endpoint nuevo lleva su test: cliente A pidiendo un recurso
 de cliente B → **404**, no 403.
 
-Esto está en la lista de "no delegar sin revisión línea por línea" de CLAUDE.md.
+Es una regla delicada: cada endpoint nuevo lleva su prueba de aislamiento.
 
 ## Ver como otro usuario (tarea 140)
 

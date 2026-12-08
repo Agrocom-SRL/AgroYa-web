@@ -10,10 +10,8 @@ para que deje de depender del todo. No es una decisión de arquitectura (esas va
 **Una tarea puede avanzar sin supervisión solo si su criterio de aceptación es un
 comando que devuelve 0 o 1.** Si no se puede expresar así, la revisa una persona.
 
-Esto ya está escrito, sin nombrarlo, en `CLAUDE.md`: la sección "qué no delegar sin
-revisión línea por línea" (motor de sync, servicio de estados, listeners que generan
-dinero, scoping del portal del cliente) es exactamente la lista de lo que **no**
-califica, por mucho que la suite esté en verde.
+Lo que no se puede expresar así (por ejemplo, un criterio que solo una persona
+puede juzgar) no entra al ciclo, por mucho que la suite esté en verde.
 
 ## Lo que ya está automatizado
 
@@ -201,8 +199,8 @@ Tres cosas que hacen que el bucle no sea un lazo suelto:
   `AGROCOM_TURNO_NOCHE=1`, así que no puede "arreglar" el test que la evalúa.
   Si rechaza, hay hasta dos vueltas de corrección antes de rendirse.
 - **Las tareas críticas se integran como cualquier otra, y se revisan después.**
-  Lo que está en la lista de "qué no delegar sin revisión línea por línea" de
-  `CLAUDE.md` se marca `critica=si` en el prompt. Eso hace dos cosas: le pone
+  Una tarea delicada (motor de sync, estados, dinero) puede marcarse
+  `critica=si` en el prompt. Eso hace dos cosas: le pone
   la sesión de verificación independiente (las no críticas ya no la pagan) y
   anota el PR en `runs/revision-pendiente.txt`, que es la lista que una persona
   revisa **sobre `develop`**, con el cambio ya adentro.

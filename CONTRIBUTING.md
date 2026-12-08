@@ -35,7 +35,7 @@ completa es `./bin/verify --todo` y corre sola en CI en el release a `master` y 
 noche. Detalle en `docs/gestion/ci-por-impacto.md` y
 `docs/gestion/automatizacion_desarrollo.md`.
 
-El PR es el punto de revisión — propio y del agente de IA — antes de integrar, aunque el desarrollo sea en solitario. Se mergea cuando: la suite está en verde, el criterio de aceptación de la HU/TE tiene test, y (si toca sync, estados o dinero) se revisó línea por línea.
+El PR es el punto de revisión — propio y del agente de IA — antes de integrar, aunque el desarrollo sea en solitario. Se mergea cuando: la suite está en verde, el criterio de aceptación de la HU/TE tiene test, y el PR se revisó (diff propio y del agente).
 
 El merge no es manual: `.github/workflows/auto-merge.yml` integra el PR con
 squash en cuanto el check `laravel-tests` queda verde. Un PR en **draft** queda
@@ -43,8 +43,7 @@ excluido a propósito (el job se saltea los borradores) — es la forma de decir
 "esto espera revisión". Al marcarlo *Ready for review* el auto-merge corre.
 
 Excepción: un PR que toca una ruta crítica (`.github/rutas-criticas.txt`: pipeline,
-guardarraíles de los agentes, migraciones, contenedores y despliegue, compuertas de
-la CI y autenticación) no se integra solo. Queda con la etiqueta
+hooks de los agentes y despliegue) no se integra solo. Queda con la etiqueta
 `requiere-fusion-manual` y el dueño lee el diff y lo fusiona (ADR 0056).
 
 `develop` se mergea a `master` cuando un conjunto de features está listo para desplegarse — no automáticamente en cada PR a develop.
