@@ -32,6 +32,7 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosContr
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
+use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -378,6 +379,29 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/reclamos/{id}/apelar', [ReclamosController::class, 'apelar'])
         ->whereNumber('id')
         ->name('api.reclamos.apelar');
+
+    // Soporte (ADR 0057): el cliente o el proveedor le escriben a soporte desde su app, siguen el hilo y responden.
+    // Ambas apps comparten la superficie; el alcance (solo lo suyo, un ticket ajeno es 404) lo hacen los casos de uso.
+    Route::post('/soporte/tickets', [TicketsDeSoporteController::class, 'store'])
+        ->middleware('throttle:soporte-tickets')
+        ->name('api.soporte.tickets.store');
+    Route::get('/soporte/tickets', [TicketsDeSoporteController::class, 'index'])->name('api.soporte.tickets.index');
+    Route::get('/soporte/tickets/{id}', [TicketsDeSoporteController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.show');
+    Route::post('/soporte/tickets/{id}/mensajes', [TicketsDeSoporteController::class, 'mensaje'])
+        ->middleware('throttle:30,1')
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.mensajes');
+    Route::post('/soporte/tickets/{id}/cerrar', [TicketsDeSoporteController::class, 'cerrar'])
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.cerrar');
+    Route::post('/soporte/tickets/{id}/reabrir', [TicketsDeSoporteController::class, 'reabrir'])
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.reabrir');
+    Route::get('/soporte/adjuntos/{id}/archivo', [TicketsDeSoporteController::class, 'archivo'])
+        ->whereNumber('id')
+        ->name('api.soporte.adjuntos.archivo');
 
     // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
     Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');

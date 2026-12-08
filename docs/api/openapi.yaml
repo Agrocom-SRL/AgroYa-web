@@ -477,7 +477,7 @@ paths:
       tags:
         - Medios
       summary: 'Límites de archivos multimedia'
-      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
+      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
       operationId: verLimitesDeMedios
       responses:
         200:
@@ -501,6 +501,7 @@ paths:
                       terreno_fotos: 10
                       documentos: 10
                       servicio_chat: 10
+                      soporte_ticket: 5
                     additionalProperties:
                       type: integer
                   peso_maximo_kb:
@@ -5832,6 +5833,390 @@ paths:
           description: 'Firma inválida o vencida.'
         404:
           description: 'La foto ya no existe.'
+  /api/soporte/tickets:
+    get:
+      tags:
+        - Soporte
+      summary: 'Mis tickets de soporte'
+      description: 'Tus tickets de soporte, del más nuevo al más viejo, sin el hilo. `estado` filtra por un estado exacto.'
+      operationId: listarTicketsDeSoporte
+      parameters:
+        -
+          name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierto
+              - en_atencion
+              - respondido
+              - cerrado
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        200:
+          description: 'Página de tickets.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - tickets
+                  - pagina
+                  - paginas
+                  - total
+                properties:
+                  tickets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TicketDeSoporte'
+                  pagina:
+                    type: integer
+                    example: 1
+                  paginas:
+                    type: integer
+                    example: 1
+                  total:
+                    type: integer
+                    example: 2
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no ve tickets de soporte.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Soporte
+      summary: 'Abrir un ticket de soporte'
+      description: 'Abre un ticket de soporte. JSON, o multipart si lleva `capturas[]` (imágenes jpg, png o webp; límites en `GET /api/medios/limites`, categoría `soporte_ticket`). `app` es opcional y, si viene, debe ser la de la cuenta (`cliente` u `operador`). `solicitud_id` solo puede ser un servicio tuyo. Máximo 5 tickets sin cerrar por cuenta (429) y 10 envíos por hora.'
+      operationId: abrirTicketDeSoporte
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - categoria
+                - asunto
+                - detalle
+              properties:
+                categoria:
+                  type: string
+                asunto:
+                  type: string
+                detalle:
+                  type: string
+                app:
+                  type: string
+                version_app:
+                  type: string
+                solicitud_id:
+                  type: integer
+                capturas:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              type: object
+          application/json:
+            schema:
+              required:
+                - categoria
+                - asunto
+                - detalle
+              properties:
+                categoria:
+                  type: string
+                  example: problema_tecnico
+                  enum:
+                    - reclamo
+                    - queja
+                    - sugerencia
+                    - consulta
+                    - problema_tecnico
+                asunto:
+                  type: string
+                  example: 'No me carga el mapa'
+                detalle:
+                  type: string
+                  example: 'Desde ayer el mapa se queda en blanco al abrir la pantalla de solicitudes.'
+                app:
+                  type: string
+                  nullable: true
+                  enum:
+                    - cliente
+                    - operador
+                version_app:
+                  type: string
+                  example: 1.4.2
+                  nullable: true
+                solicitud_id:
+                  type: integer
+                  example: 31
+                  nullable: true
+              type: object
+      responses:
+        201:
+          description: 'Ticket abierto.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no escribe a soporte.'
+        404:
+          description: 'El servicio indicado no es tuyo.'
+        422:
+          description: 'Datos inválidos, capturas de más o muy pesadas, o `app` que no es la de la cuenta.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Demasiados tickets sin cerrar o demasiados envíos seguidos.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}':
+    get:
+      tags:
+        - Soporte
+      summary: 'Detalle de un ticket de soporte'
+      description: 'Un ticket tuyo con su hilo y sus capturas. Uno de otra cuenta responde 404.'
+      operationId: verTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El ticket.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no ve tickets de soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}/mensajes':
+    post:
+      tags:
+        - Soporte
+      summary: 'Responder en un ticket de soporte'
+      description: 'Escribe en el hilo de un ticket que no está cerrado: tu respuesta a soporte, con capturas opcionales (multipart con `capturas[]`). Si soporte había respondido, el ticket vuelve a `en_atencion`. Uno cerrado se reabre (`/reabrir`), no admite mensajes.'
+      operationId: responderTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                capturas:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              type: object
+          application/json:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  example: 'Ya actualicé la app y sigue igual'
+              type: object
+      responses:
+        201:
+          description: 'Mensaje guardado; devuelve el ticket con su hilo.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no escribe a soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+        409:
+          description: 'El ticket está cerrado.'
+        422:
+          description: 'Falta el texto o las capturas no son válidas.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}/cerrar':
+    post:
+      tags:
+        - Soporte
+      summary: 'Cerrar un ticket de soporte'
+      description: 'Cierras tu ticket porque ya quedó resuelto. Cerrar dos veces devuelve el mismo ticket. Puedes reabrirlo durante 14 días (`reabrible_hasta`); un ticket respondido que no contestas en 7 días se cierra solo.'
+      operationId: cerrarTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Ticket cerrado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no gestiona tickets de soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}/reabrir':
+    post:
+      tags:
+        - Soporte
+      summary: 'Reabrir un ticket de soporte'
+      description: 'Reabres un ticket cerrado, durante 14 días desde que se cerró y si tienes menos de 5 tickets sin cerrar. Vuelve a `abierto` para que soporte lo retome.'
+      operationId: reabrirTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Ticket reabierto.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no gestiona tickets de soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+        409:
+          description: 'El ticket no está cerrado.'
+        422:
+          description: 'Pasó el plazo para reabrirlo: abre un ticket nuevo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Ya tienes el máximo de tickets sin cerrar.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/adjuntos/{id}/archivo':
+    get:
+      tags:
+        - Soporte
+      summary: 'Descargar una captura de un ticket'
+      description: 'La captura de un ticket tuyo. Se sirve del disco privado, nunca por una URL pública.'
+      operationId: descargarCapturaDeTicket
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          description: 'Tamaño: `miniatura` o `media` (derivados reducidos) u `original` (por omisión). Si el derivado aún no se generó, se entrega el original.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+              - original
+      responses:
+        200:
+          description: 'La imagen.'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no ve tickets de soporte.'
+        404:
+          description: 'No existe, no es tuya o el archivo ya no está.'
+      security:
+        -
+          tokenDispositivo: []
 components:
   schemas:
     ResenaDelCliente:
@@ -8124,6 +8509,149 @@ components:
           type: string
           example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'
       type: object
+    TicketDeSoporte:
+      title: 'Ticket de soporte'
+      description: 'Un ticket que la persona le escribe a soporte (ADR 0057): reclamo, queja, sugerencia, consulta o problema técnico. Distinto del reclamo de un servicio entre partes. `mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.'
+      required:
+        - id
+        - categoria
+        - asunto
+        - detalle
+        - app
+        - estado
+        - creado_en
+        - actualizado_en
+      properties:
+        id:
+          type: integer
+          example: 14
+        categoria:
+          type: string
+          enum:
+            - reclamo
+            - queja
+            - sugerencia
+            - consulta
+            - problema_tecnico
+        asunto:
+          type: string
+          example: 'No me carga el mapa'
+        detalle:
+          type: string
+          example: 'Desde ayer el mapa se queda en blanco al abrir la pantalla de solicitudes.'
+        app:
+          type: string
+          enum:
+            - cliente
+            - operador
+        version_app:
+          type: string
+          example: 1.4.2
+          nullable: true
+        solicitud_id:
+          description: 'El servicio propio del que habla el ticket, si lo indicó.'
+          type: integer
+          example: 31
+          nullable: true
+        estado:
+          description: '`abierto` (sin atender), `en_atencion`, `respondido` (soporte respondió y espera tu respuesta) o `cerrado`.'
+          type: string
+          enum:
+            - abierto
+            - en_atencion
+            - respondido
+            - cerrado
+        creado_en:
+          type: string
+          format: date-time
+        actualizado_en:
+          description: 'Última actividad en el hilo.'
+          type: string
+          format: date-time
+        cerrado_en:
+          type: string
+          format: date-time
+          nullable: true
+        cerrado_por:
+          description: 'Quién lo cerró: `cliente`, `proveedor`, `soporte` o `sistema` (cierre automático).'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+            - soporte
+            - sistema
+        reabrible_hasta:
+          description: 'Hasta cuándo puedes reabrirlo tú; nulo si no está cerrado.'
+          type: string
+          format: date-time
+          nullable: true
+        capturas:
+          description: 'Capturas del ticket original.'
+          type: array
+          items:
+            $ref: '#/components/schemas/CapturaDeTicket'
+        mensajes:
+          description: 'El hilo, del más viejo al más nuevo, sin contar el detalle original.'
+          type: array
+          items:
+            required:
+              - id
+              - autor
+              - texto
+              - creado_en
+            properties:
+              id:
+                type: integer
+              autor:
+                description: '`soporte` o tu lado (`cliente` o `proveedor`).'
+                type: string
+                enum:
+                  - cliente
+                  - proveedor
+                  - soporte
+              texto:
+                type: string
+              capturas:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CapturaDeTicket'
+              creado_en:
+                type: string
+                format: date-time
+            type: object
+      type: object
+    CapturaDeTicket:
+      title: 'Captura de un ticket'
+      required:
+        - id
+        - mime
+        - peso
+        - url
+        - url_miniatura
+        - url_media
+      properties:
+        id:
+          type: integer
+          example: 3
+        mime:
+          type: string
+          example: image/jpeg
+        peso:
+          description: Bytes.
+          type: integer
+          example: 120400
+        url:
+          description: 'El original; pídelo con tu token (disco privado).'
+          type: string
+          example: /api/soporte/adjuntos/3/archivo
+        url_miniatura:
+          type: string
+          example: '/api/soporte/adjuntos/3/archivo?variante=miniatura'
+        url_media:
+          type: string
+          example: '/api/soporte/adjuntos/3/archivo?variante=media'
+      type: object
   securitySchemes:
     tokenDispositivo:
       type: http
@@ -8178,6 +8706,9 @@ tags:
   -
     name: Terrenos
     description: 'Terrenos que el cliente registra una vez y reutiliza en cada solicitud de servicio (ADR 0027).'
+  -
+    name: Soporte
+    description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'
   -
     name: Flota
     description: Flota
