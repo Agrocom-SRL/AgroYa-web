@@ -30,7 +30,6 @@ final class CrearTerrenoRequest extends FormRequest
             'geometria.coordinates' => ['required_with:geometria', 'array', 'min:1'],
             ...$this->reglasDelPunto(),
             'limpieza' => ['nullable', Rule::enum(LimpiezaTerreno::class)],
-            'distancia_hacienda_km' => ['nullable', 'numeric', 'min:0', 'max:999999', 'decimal:0,2'],
             'referencias_acceso' => ['nullable', 'string', 'max:1000'],
             'colindantes_sensibles' => ['nullable', 'string', 'max:1000'],
             'acceso_dificil' => ['nullable', 'boolean'],

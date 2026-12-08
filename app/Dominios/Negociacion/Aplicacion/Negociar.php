@@ -180,7 +180,6 @@ final class Negociar
                 ...$this->justificacion($justificacionPrecio),
                 'oferta_anterior_id' => $actual->id,
                 'vence_en' => $this->venceEn(),
-                'distancia_km' => $actual->distancia_km,
             ]);
 
             $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$nueva->id}", [

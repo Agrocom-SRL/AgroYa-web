@@ -4,7 +4,6 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
-use App\Dominios\Negociacion\Dominio\Distancia;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
@@ -33,7 +32,7 @@ final class MercadoDeSolicitudes
     private array $cumplimientoDeClientes = [];
 
     /**
-     * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, tipo_aplicacion, bbox, lat, lon, orden, cursor, limite
+     * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, tipo_aplicacion, bbox, orden, cursor, limite
      * @return array{items: list<array<string, mixed>>, siguiente_cursor: string|null}
      *
      * @throws NegociacionInvalida
@@ -41,16 +40,13 @@ final class MercadoDeSolicitudes
     public function listar(int $usuarioId, array $filtros): array
     {
         $proveedor = $this->habilitado($usuarioId);
-        $lat = isset($filtros['lat']) ? (float) $filtros['lat'] : null;
-        $lon = isset($filtros['lon']) ? (float) $filtros['lon'] : null;
 
         $filas = $this->filtrar($proveedor, $filtros);
 
-        $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes'], $lat, $lon), $filas);
+        $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes']), $filas);
 
         $orden = (string) ($filtros['orden'] ?? 'reciente');
         usort($items, match ($orden) {
-            'distancia' => fn (array $a, array $b): int => ((float) ($a['distancia_km'] ?? PHP_INT_MAX)) <=> ((float) ($b['distancia_km'] ?? PHP_INT_MAX)),
             'precio_ha' => fn (array $a, array $b): int => (float) $b['precio_ha_propuesto'] <=> (float) $a['precio_ha_propuesto'],
             'hectareas' => fn (array $a, array $b): int => (float) $b['hectareas_solicitadas'] <=> (float) $a['hectareas_solicitadas'],
             default => fn (array $a, array $b): int => $b['id'] <=> $a['id'],
@@ -80,7 +76,7 @@ final class MercadoDeSolicitudes
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
 
         return [
-            ...$this->item($solicitud, $negociacion, $vigentes, null, null),
+            ...$this->item($solicitud, $negociacion, $vigentes),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
             'urgente' => $solicitud->urgente,
@@ -90,7 +86,6 @@ final class MercadoDeSolicitudes
             'productos' => $solicitud->productos,
             'numero_aplicaciones' => $solicitud->numeroAplicaciones,
             'limpieza' => $solicitud->limpieza,
-            'distancia_hacienda_km' => $solicitud->distanciaHaciendaKm,
             'observaciones' => $solicitud->observaciones,
             'justificacion_precio' => $solicitud->justificacionPrecio,
             'terreno' => $solicitud->terreno,
@@ -214,7 +209,7 @@ final class MercadoDeSolicitudes
     }
 
     /** @return array<string, mixed> */
-    private function item(DatosSolicitudAbierta $s, ?string $negociacion, int $vigentes, ?float $lat, ?float $lon): array
+    private function item(DatosSolicitudAbierta $s, ?string $negociacion, int $vigentes): array
     {
         return [
             'id' => $s->id,
@@ -230,7 +225,6 @@ final class MercadoDeSolicitudes
             'ventana_hasta' => $s->ventanaHasta,
             'ofertas_vigentes' => $vigentes,
             'mi_negociacion' => $negociacion,
-            'distancia_km' => $lat !== null && $lon !== null && $s->centro !== null ? Distancia::km($lat, $lon, $s->centro['latitud'], $s->centro['longitud']) : null,
             'publicada_en' => $s->publicadaEn,
             // El cumplimiento del cliente, antes de ofertar (ADR 0058, punto 6): porcentaje desde 5 trabajos y `nivel` (`nuevo`, `normal` o `bajo`).
             'cumplimiento_cliente' => $this->cumplimientoDeClientes[$s->clienteId] ??= $this->cumplimiento->deCliente($s->clienteId, $s->clienteUsuarioId),

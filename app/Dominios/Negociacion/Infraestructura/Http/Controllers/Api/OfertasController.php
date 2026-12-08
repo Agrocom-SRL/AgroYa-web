@@ -44,7 +44,6 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'nota', type: 'string', nullable: true),
         new OA\Property(property: 'justificacion_precio', description: 'Texto opcional (hasta 500 caracteres, sin HTML) con que el autor de esta oferta explica su precio; lo ve la contraparte. Lo escribe solo el autor y no se edita: una contraoferta es otra fila.', type: 'string', nullable: true, example: 'Incluye el traslado del dron y dos pasadas.'),
         new OA\Property(property: 'oferta_anterior_id', type: 'integer', nullable: true),
-        new OA\Property(property: 'distancia_km', type: 'string', nullable: true, example: '42.50'),
         new OA\Property(property: 'vence_en', type: 'string', format: 'date-time'),
         new OA\Property(property: 'respondida_en', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'creada_en', type: 'string', format: 'date-time', nullable: true),

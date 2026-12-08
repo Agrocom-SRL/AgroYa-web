@@ -27,7 +27,6 @@ final class Presentacion
             'nota' => $oferta->nota,
             'justificacion_precio' => $oferta->justificacion_precio,
             'oferta_anterior_id' => $oferta->oferta_anterior_id,
-            'distancia_km' => $oferta->distancia_km,
             'vence_en' => $oferta->vence_en->toIso8601String(),
             'respondida_en' => $oferta->respondida_en?->toIso8601String(),
             'creada_en' => $oferta->created_at?->toIso8601String(),
