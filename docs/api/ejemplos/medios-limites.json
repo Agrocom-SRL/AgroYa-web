@@ -14,7 +14,8 @@
                 "dron_fotos": 10,
                 "terreno_fotos": 10,
                 "documentos": 10,
-                "servicio_chat": 10
+                "servicio_chat": 10,
+                "soporte_ticket": 5
             },
             "peso_maximo_kb": 300,
             "formatos_imagen": [
