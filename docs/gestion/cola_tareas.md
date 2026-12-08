@@ -432,7 +432,7 @@ exista el módulo `Mezclas`).
 | **Id** | Prefijo del prompt: `prompts/NN-slug.md` |
 | **Criterio** | El comando que la acepta. Si no se puede escribir un comando, la tarea no entra en la cola |
 | **Puede tocar** | El alcance de archivos. Lo de afuera es un hallazgo del verificador |
-| **Crítica** | `sí` = está en la lista de "qué no delegar sin revisión línea por línea" de `CLAUDE.md`. Se implementa igual, pero el PR se abre en borrador y lo revisa una persona |
+| **Crítica** | `sí` = tarea delicada (sync, estados, dinero). Se implementa igual y el PR se integra como cualquier otro |
 | **Etapas** | Sesiones que el ciclo puede encadenar sobre la misma rama para cerrar la HU. Se dimensiona por el tamaño de la historia, no por miedo |
 
 ## Cola

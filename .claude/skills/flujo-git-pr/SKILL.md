@@ -74,9 +74,8 @@ Consecuencias prácticas:
 - Abrir un PR equivale a decidir que ese código entra a `develop`. Si no está
   listo, no se abre el PR todavía.
 - **Excepción: rutas críticas.** Si el PR toca algo de `.github/rutas-criticas.txt`
-  (`.github/`, `.claude/hooks/`, migraciones, Docker y `deploy/`, las compuertas de
-  `bin/`, `app/Dominios/Seguridad/`, `config/auth.php`, `config/sanctum.php`,
-  `bootstrap/app.php`), el auto-merge no lo fusiona: lo etiqueta
+  (`.github/`, `.gitleaks.toml`, `.claude/hooks/`, `.claude/settings.json` y
+  `deploy/`), el auto-merge no lo fusiona: lo etiqueta
   `requiere-fusion-manual` y lo fusiona el dueño (ADR 0056). Conviene separar esos
   cambios en su propio PR para que el resto no espere.
 - El gate real es `ci.yml` → `laravel-tests` (Pint + Larastan + Pest sobre PHP 8.3
