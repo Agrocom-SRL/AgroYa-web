@@ -17,7 +17,7 @@
                 "telefono": "+59176543210",
                 "estado": "aprobado",
                 "calificacion_promedio": "5.00",
-                "calificaciones_conteo": 1,
+                "calificaciones_conteo": 5,
                 "publicacion_limitada": false,
                 "aviso_calificacion": false,
                 "contactos": [

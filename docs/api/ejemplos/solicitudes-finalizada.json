@@ -3,24 +3,24 @@
     "descripcion": "Finalizada por el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/20",
+        "ruta": "/api/solicitudes/65",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 20,
+                "id": 65,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e11",
-                "terreno_id": 11,
+                "terreno_id": 17,
                 "contacto_id": 2,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "60.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-21",
-                "ventana_hasta": "2026-12-27",
+                "ventana_desde": "2026-12-28",
+                "ventana_hasta": "2027-01-03",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -40,14 +40,22 @@
                 "porcentaje_avance": "100.00",
                 "monto_final": "7260.00",
                 "estado": "finalizada",
-                "oferta_adjudicada_id": 20,
+                "oferta_adjudicada_id": 107,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-01T17:30:57+00:00",
+                "publicada_en": "2026-12-08T21:07:51+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
                 "motivo_rescision": null,
                 "rescindida_en": null,
+                "inicio_desde": "2026-12-28",
+                "inicio_hasta": "2027-01-03",
+                "iniciada_en": null,
+                "iniciada_por": null,
+                "rescision_causa": null,
+                "rescision_tramo": null,
+                "reprogramacion_pendiente": null,
+                "rescision_mutua_pendiente": null,
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
@@ -60,7 +68,7 @@
                     "es_principal": false
                 },
                 "terreno": {
-                    "id": 11,
+                    "id": 17,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -78,9 +86,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796147157&signature=fe6c451d6a2a5f403d52aff4d24c5779d241e8a1b33720f63c9c72fcae9f7602",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796147157&variante=miniatura&signature=3846f43affc8aacdfaee91f4b0541e1f073596641ea22435a1227ac70dc6e2ad",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796147157&variante=media&signature=7de0841400e398193146fdfd2beb7019a7050297d72621d3147608e75a587379"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1796764972&signature=6bf1aeeacec5afa94179696eb93e95177d21c7e020f55073a29c883c65a1247a",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796764972&variante=miniatura&signature=a045366dced6953aabb6b80896c2999cd968dce5a8f89eb1e54942d95f61d97b",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796764972&variante=media&signature=0337ab8c30cf851f65beb44ca7a7aacc6ccc2d070558462df3553b2149393622"
                         }
                     ]
                 },
@@ -90,35 +98,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:50+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:51+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:51+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:51+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "finalizada",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:51+00:00"
                     }
                 ]
             }

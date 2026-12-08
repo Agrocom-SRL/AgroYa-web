@@ -2547,6 +2547,16 @@ paths:
                         creada_en:
                           type: string
                           format: date-time
+                        estado_solicitud:
+                          description: 'Estado ACTUAL de la solicitud cuando el aviso es de una solicitud; nulo en los demás recursos.'
+                          type: string
+                          example: adjudicada
+                          nullable: true
+                        rescindida:
+                          description: 'Verdadero si la solicitud terminó por rescisión; nulo si el aviso no es de una solicitud.'
+                          type: boolean
+                          example: false
+                          nullable: true
                       type: object
                   no_leidas:
                     type: integer
@@ -5095,6 +5105,43 @@ paths:
           description: 'Token ausente o revocado.'
         403:
           description: 'El rol del token no es de proveedor ni de operador.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/proveedores/mi/servicios/{id}':
+    get:
+      tags:
+        - Solicitudes
+      summary: 'Ver un servicio mío (proveedor y operador)'
+      description: 'Un servicio de la cuenta por id de solicitud, con la misma forma de cada elemento de `GET /api/proveedores/mi/servicios`. Responde mientras el servicio sea visible para la cuenta: tras adjudicar, finalizar, calificar y rescindir (`adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión). El alcance sale del token: el servicio de otro proveedor o equipo, una solicitud que no es un servicio visible y un id inexistente responden igual, 404.'
+      operationId: verMiServicio
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id de la solicitud.'
+          required: true
+          schema:
+            type: integer
+            example: 31
+      responses:
+        200:
+          description: 'El servicio.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - servicio
+                properties:
+                  servicio:
+                    $ref: '#/components/schemas/ServicioDelProveedor'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de proveedor ni de operador.'
+        404:
+          description: 'No existe o no es un servicio de esta cuenta.'
       security:
         -
           tokenDispositivo: []

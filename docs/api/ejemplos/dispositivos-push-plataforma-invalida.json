@@ -13,8 +13,11 @@
     "respuesta": {
         "estado": 422,
         "cuerpo": {
-            "message": "La opción elegida no es válida.",
+            "message": "Escribe al menos 16 caracteres. (y 1 error más)",
             "errors": {
+                "token": [
+                    "Escribe al menos 16 caracteres."
+                ],
                 "plataforma": [
                     "La opción elegida no es válida."
                 ]

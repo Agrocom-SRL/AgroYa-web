@@ -3,14 +3,14 @@
     "descripcion": "El terreno trae sus fotos con URL firmada de corta vida.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/terrenos/11",
+        "ruta": "/api/terrenos/17",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "terreno": {
-                "id": 11,
+                "id": 17,
                 "uuid_cliente": null,
                 "nombre": "Lote Los Álamos",
                 "hectareas": "118.2500",
@@ -28,9 +28,9 @@
                     {
                         "id": 1,
                         "descripcion": "Borde norte con maleza alta",
-                        "url": "/api/terrenos/fotos/1/archivo?expires=1796147153&signature=41956a5e6f0168883983ea12c2dba1ac67073032465840a387813f9d5e411349",
-                        "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796147153&variante=miniatura&signature=db9605023072b62bbf389bee2b13cd3cf78820dae61daf04751d2c35a31511cc",
-                        "url_media": "/api/terrenos/fotos/1/archivo?expires=1796147153&variante=media&signature=d0eb3bfbd3d3f067db171800e3dd27a1828bfe35f027711a9212006ae4688c65"
+                        "url": "/api/terrenos/fotos/1/archivo?expires=1796764962&signature=5cc52445550a7534278756450d98b09679e5c390013bca9bdccb44a904b9f8f2",
+                        "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796764962&variante=miniatura&signature=cceb9c612209faa7c906b22fee5d32ccd2fe91c50c656c2fffa39bac27316268",
+                        "url_media": "/api/terrenos/fotos/1/archivo?expires=1796764962&variante=media&signature=41b7e13bb764534f306bb0aa36da361370fae61f51cb3e90614c18bab7bd1d1b"
                     }
                 ]
             }

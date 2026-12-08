@@ -1,0 +1,61 @@
+{
+    "operationId": "verMiServicio",
+    "descripcion": "El proveedor lee un servicio suyo por el id de la solicitud (acá, el rescindido): el mismo objeto de la lista, con el contacto del cliente.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/proveedores/mi/servicios/66",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "servicio": {
+                "id": 66,
+                "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12",
+                "estado": "cancelada",
+                "equipo_id": 3,
+                "tipo_aplicacion": "herbicida",
+                "hectareas_solicitadas": "60.0000",
+                "cultivo": "Soya",
+                "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                "aporta_producto": "cliente",
+                "ventana_desde": "2026-12-28",
+                "ventana_hasta": "2027-01-03",
+                "urgente": false,
+                "observaciones": "Entrar por el portón sur.",
+                "terreno": {
+                    "nombre": "Lote Los Álamos",
+                    "hectareas": "118.2500",
+                    "geometria": null,
+                    "referencias_acceso": "Camino vecinal, portón azul a 2 km de la ruta.",
+                    "colindantes_sensibles": null,
+                    "acceso_dificil": false
+                },
+                "precio_ha_propuesto": "125.0000",
+                "precio_ha_acordado": "121.0000",
+                "hectareas_ejecutadas": null,
+                "porcentaje_avance": "0.00",
+                "contacto": {
+                    "nombre": "Mario Suárez Rojas",
+                    "telefono": "+591 71234567",
+                    "cargo": "Encargado de campo",
+                    "empresa": "Agropecuaria San Rafael SRL"
+                },
+                "rescindida_por": "proveedor",
+                "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
+                "rescindida_en": "2026-12-08T21:07:53+00:00",
+                "monto_final": null,
+                "puede_calificar_cliente": true,
+                "inicio_desde": "2026-12-28",
+                "inicio_hasta": "2027-01-03",
+                "iniciada_en": null,
+                "iniciada_por": null,
+                "rescision_causa": "propia",
+                "rescision_tramo": "gracia",
+                "reprogramacion_pendiente": null,
+                "rescision_mutua_pendiente": null,
+                "updated_at": "2026-12-08T21:07:53+00:00"
+            }
+        }
+    }
+}

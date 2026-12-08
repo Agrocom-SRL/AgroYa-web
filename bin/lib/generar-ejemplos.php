@@ -289,7 +289,6 @@ try {
         'cultivo' => 'Maíz',
         'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.3312]],
         'limpieza' => 'algunos_obstaculos',
-        'distancia_hacienda_km' => '12.5',
         'departamento_codigo' => '07',
         'provincia_codigo' => '0702',
     ];
@@ -348,7 +347,6 @@ try {
         'productos' => ['herbicida', 'coadyuvante'],
         'numero_aplicaciones' => 2,
         'limpieza' => 'limpio',
-        'distancia_hacienda_km' => '8.5',
         'precio_ha_propuesto' => '125.0000',
         'observaciones' => 'Entrar por el portón sur.',
     ];
@@ -559,6 +557,8 @@ try {
             registrar('ofertas-reputacion-rescision', 'verReputacion', 'La reputación del proveedor tras rescindir: `rescisiones` en 1 y la calificación ya incluye la penalización.', 'GET', '/api/reputacion', null, $tokenProveedor, 200);
             registrar('calificaciones-servicio-rescindido', 'verCalificacionesDelServicio', 'Un servicio rescindido se califica durante el mismo plazo, contado desde la rescisión.', 'GET', "/api/solicitudes/{$paraRescindir}/calificaciones", null, $tokenCliente, 200);
             registrar('proveedores-mi-servicios', 'listarMisServicios', 'El proveedor ve sus servicios: los activos primero (con el contacto del cliente, porque ya están adjudicados), luego los finalizados y los rescindidos.', 'GET', '/api/proveedores/mi/servicios', null, $tokenProveedor, 200);
+            registrar('proveedores-mi-servicio', 'verMiServicio', 'El proveedor lee un servicio suyo por el id de la solicitud (acá, el rescindido): el mismo objeto de la lista, con el contacto del cliente.', 'GET', "/api/proveedores/mi/servicios/{$paraRescindir}", null, $tokenProveedor, 200);
+            registrar('proveedores-mi-servicio-inexistente', 'verMiServicio', 'Una solicitud que no es un servicio del proveedor (no existe o es de otro) responde 404, sin distinguir el motivo.', 'GET', '/api/proveedores/mi/servicios/999999', null, $tokenProveedor, 404);
         }
     }
 

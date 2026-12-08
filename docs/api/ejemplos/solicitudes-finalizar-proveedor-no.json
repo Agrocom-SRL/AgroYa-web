@@ -3,7 +3,7 @@
     "descripcion": "Solo el cliente finaliza: el rol de proveedor no puede.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/20/finalizar",
+        "ruta": "/api/solicitudes/65/finalizar",
         "autenticada": true
     },
     "respuesta": {

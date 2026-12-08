@@ -3,7 +3,7 @@
     "descripcion": "Adjudicada, el cliente ya no cancela: responde 409 con `usar_rescindir` y se usa «Rescindir trabajo».",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/21/cancelar",
+        "ruta": "/api/solicitudes/66/cancelar",
         "autenticada": true,
         "cuerpo": {
             "motivo": "Quiero cancelar sin penalización."

@@ -3,7 +3,7 @@
     "descripcion": "Mensajes más viejos con `antes` (`0` = los últimos): mismo orden y forma, más `cursor_antes` para la página anterior (nulo si ya no hay).",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/18/mensajes?antes=0&limite=1",
+        "ruta": "/api/solicitudes/63/mensajes?antes=0&limite=1",
         "autenticada": true
     },
     "respuesta": {
@@ -11,25 +11,25 @@
         "cuerpo": {
             "mensajes": [
                 {
-                    "id": 30,
+                    "id": 120,
                     "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e23",
-                    "solicitud_id": 18,
+                    "solicitud_id": 63,
                     "autor_rol": "proveedor",
                     "propio": false,
                     "tipo": "foto",
                     "evento": null,
                     "texto": "Así queda el punto de carga.",
-                    "url": "/api/mensajes/30/archivo",
-                    "url_miniatura": "/api/mensajes/30/archivo?variante=miniatura",
-                    "url_media": "/api/mensajes/30/archivo?variante=media",
+                    "url": "/api/mensajes/120/archivo",
+                    "url_miniatura": "/api/mensajes/120/archivo?variante=miniatura",
+                    "url_media": "/api/mensajes/120/archivo?variante=media",
                     "bytes": 1888,
                     "leido_en": null,
-                    "creado_en": "2026-12-01T17:30:57+00:00"
+                    "creado_en": "2026-12-08T21:07:50+00:00"
                 }
             ],
-            "cursor": 30,
+            "cursor": 120,
             "solo_lectura": false,
-            "cursor_antes": 30
+            "cursor_antes": 120
         }
     }
 }
