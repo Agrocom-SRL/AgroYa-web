@@ -316,7 +316,7 @@ No hay resumen por zona ni cálculo de distancia: el mapa no recibe la posición
 - `GET /solicitudes`, `GET /solicitudes/{id}`: estados nuevos, `precio_ha_acordado`, `monto_estimado`, `hectareas_ejecutadas`, `porcentaje_avance`, `monto_final`, `oferta_adjudicada`, `proveedor` (con contacto solo adjudicado).
 - `GET /ofertas`, `GET /ofertas/{id}`, `POST /ofertas/{id}/aceptar`, `POST /ofertas/{id}/rechazar`: pasan a ser de la negociación y sirven a ambos lados; el lado lo decide el tipo de la cuenta (ADR 0046).
 - `POST /solicitudes/{id}/cancelar`: sin penalidad; registra en `neg_cancelaciones` si la solicitud estaba adjudicada. `POST /solicitudes/{id}/cancelar-proveedor` solo responde 409 `usar_rescindir` o `estado_invalido` (§1, ADR 0052).
-- `GET /reputacion`: calificación, tasa de cancelación y alertas; sin sanciones ni tasa de aceptación.
+- `GET /reputacion`: calificación, tasa de cancelación y alertas; sin sanciones ni tasa de aceptación. La tasa cuenta las cancelaciones y las rescisiones del proveedor tras adjudicar (`canceladas` es su numerador, una solicitud cuenta una vez); `rescisiones` informa aparte el total de rescisiones.
 - `GET /sync/catalogo`: retirado (ADR 0052); lo reemplaza `GET /proveedores/mi/servicios`.
 - Reclamos: motivos §8.3 de `marketplace.md`; el resultado ajusta `monto_ajustado`, sin comisión.
 - `POST /proveedores/registro`, `/proveedores/drones`: datos de persona y dron (§9); `zona_base_id` y `radio_operacion_km` ya no existen.

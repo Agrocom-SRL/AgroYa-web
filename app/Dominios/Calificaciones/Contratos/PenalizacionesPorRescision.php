@@ -25,6 +25,13 @@ interface PenalizacionesPorRescision
     /** Cuántas rescisiones suman al proveedor. */
     public function rescisionesDelProveedor(int $proveedorId): int;
 
+    /**
+     * Ids de las solicitudes que el proveedor rescindió desde `$desde` (para su tasa de cancelación).
+     *
+     * @return list<int>
+     */
+    public function solicitudesRescindidasPorProveedor(int $proveedorId, \DateTimeInterface $desde): array;
+
     /** Cuántas rescisiones suman al cliente. */
     public function rescisionesDelCliente(int $clienteId): int;
 }

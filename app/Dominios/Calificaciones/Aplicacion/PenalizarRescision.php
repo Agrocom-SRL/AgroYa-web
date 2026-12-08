@@ -53,6 +53,12 @@ final class PenalizarRescision implements PenalizacionesPorRescision
         return Penalizacion::query()->where('proveedor_id', $proveedorId)->where('parte', self::PROVEEDOR)->count();
     }
 
+    public function solicitudesRescindidasPorProveedor(int $proveedorId, \DateTimeInterface $desde): array
+    {
+        return Penalizacion::query()->where('proveedor_id', $proveedorId)->where('parte', self::PROVEEDOR)->where('created_at', '>=', $desde)
+            ->pluck('solicitud_id')->map(fn ($id): int => (int) $id)->all();
+    }
+
     public function rescisionesDelCliente(int $clienteId): int
     {
         return Penalizacion::query()->where('cliente_id', $clienteId)->where('parte', self::CLIENTE)->count();

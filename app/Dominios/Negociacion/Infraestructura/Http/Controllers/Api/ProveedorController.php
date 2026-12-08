@@ -59,7 +59,7 @@ final class ProveedorController
     #[OA\Get(
         path: '/api/reputacion',
         operationId: 'verReputacion',
-        description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.',
+        description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones y rescisiones tras adjudicar sobre servicios adjudicados, últimos 90 días; una solicitud cuenta una vez). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.',
         summary: 'Mi reputación',
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedor'],
@@ -72,7 +72,7 @@ final class ProveedorController
                     new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 12),
                     new OA\Property(property: 'tasa_cancelacion', type: 'string', example: '0.0500'),
                     new OA\Property(property: 'adjudicadas', type: 'integer', example: 20),
-                    new OA\Property(property: 'canceladas', type: 'integer', example: 1),
+                    new OA\Property(property: 'canceladas', description: 'Servicios de los que saliste tras adjudicar en la ventana (cancelaciones y rescisiones, sin duplicar); es el numerador de `tasa_cancelacion`.', type: 'integer', example: 1),
                     new OA\Property(property: 'alerta_cancelacion', type: 'boolean', example: false),
                     new OA\Property(property: 'rescisiones', description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052).', type: 'integer', example: 0),
                 ],
