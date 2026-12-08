@@ -61,7 +61,7 @@ Lo que cuesta: hasta 5 minutos entre publicar y desplegar; el log del despliegue
 
 ### Rutas críticas
 
-`.github/rutas-criticas.txt` es la lista: workflows y configuración del pipeline (`.github/`, `.gitleaks.toml`), guardarraíles de los agentes (`.claude/hooks/`, `.claude/settings.json`), migraciones, contenedores y despliegue (`docker-compose*.yml`, `Dockerfile*`, `.dockerignore`, `docker/`, `deploy/`), las compuertas de la CI en `bin/` (`verify`, `tests-afectados`, `correr-pruebas`, `probar-esquema-mariadb`) y autenticación y cuentas (`app/Dominios/Seguridad/`, `config/auth.php`, `config/sanctum.php`, `bootstrap/app.php`). `auto-merge.yml` la lee de la rama **base**, así que un PR no puede sacarse a sí mismo de la lista. Como el propio `auto-merge.yml` del PR es el que corre, un PR que lo modifique podría saltarse esa revisión; por eso la garantía real es del servidor: CODEOWNERS contiene exactamente esas rutas (lo comprueba la CI en los dos sentidos) y el ruleset de `develop` y `master` exige la aprobación de code owners. Los PR de Dependabot ya no se fusionan solos (su token es de solo lectura) y los fusiona el dueño.
+`.github/rutas-criticas.txt` es la lista: workflows y configuración del pipeline (`.github/`, `.gitleaks.toml`), guardarraíles de los agentes (`.claude/hooks/`, `.claude/settings.json`) y despliegue (`deploy/`). `auto-merge.yml` la lee de la rama **base**, así que un PR no puede sacarse a sí mismo de la lista. Como el propio `auto-merge.yml` del PR es el que corre, un PR que lo modifique podría saltarse esa revisión; por eso la garantía real es del servidor: CODEOWNERS contiene exactamente esas rutas (lo comprueba la CI en los dos sentidos) y el ruleset de `develop` y `master` exige la aprobación de code owners. Los PR de Dependabot ya no se fusionan solos (su token es de solo lectura) y los fusiona el dueño.
 
 ### Costo en tiempo (estimado, a medir)
 
@@ -92,7 +92,11 @@ Los jobs nuevos del check requerido corren en paralelo con `laravel-calidad` y l
 
 - Producción corre un digest firmado y verificado, con SBOM, y volver a una versión exacta es `desplegar --version` con su tag.
 - GitHub no tiene ningún acceso a producción; publicar el release es el gesto de aprobación y nadie despliega sin él.
-- Los PR que tocan rutas críticas (también los de agentes sobre `app/Dominios/Seguridad/`) esperan al dueño; el resto se integra solo como antes.
+- Los PR que tocan rutas críticas (pipeline, hooks de los agentes y despliegue) esperan al dueño; el resto se integra solo.
 - Un aviso alto o crítico nuevo en una dependencia de producción detiene todas las integraciones hasta actualizar o declarar la excepción.
 - El dueño mantiene fuera del repo la clave privada de `age` (perderla deja los respaldos ilegibles) y el destino externo; ningún secreto vive en GitHub ni el servidor guarda credenciales de GitHub: la firma usa OIDC, `release.yml` publica en GHCR con el `GITHUB_TOKEN` y el servidor lee el release y el paquete públicos.
 - Configuración que hace el dueño en la web y en el servidor (retirar el runner, ruleset de tags, releases inmutables, paquete público, instalar el timer): `docs/seguridad/rulesets.md`, `docs/seguridad/despliegue.md` y `docs/seguridad/respaldos.md`.
+
+## Enmienda 2026-12-08: la lista queda en el pipeline y el despliegue (decisión revisable)
+
+La lista de rutas críticas incluía migraciones, contenedores, las compuertas de `bin/` y la autenticación (`app/Dominios/Seguridad/`, `config/auth.php`, `config/sanctum.php`, `bootstrap/app.php`). El dueño decidió que la fusión manual solo se justifica donde un cambio puede debilitar el propio control (el pipeline y los hooks) o llegar a producción sin pasar por el release firmado (`deploy/`). Lo demás lo cubren `laravel-tests`, las pruebas de seguridad y el diff del PR, y la fusión manual retrasaba cambios ordinarios sin añadir una defensa que la CI no dé. Es revisable: si un incidente muestra que una ruta necesita de nuevo el gesto del dueño, se agrega a `.github/rutas-criticas.txt` y a `.github/CODEOWNERS` en el mismo PR.

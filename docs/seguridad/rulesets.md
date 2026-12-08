@@ -13,7 +13,7 @@ El repositorio vive en la organización `Agrocom-SRL`. Tras la transferencia, en
 5. En **Branch rules** marca:
    - **Restrict deletions**.
    - **Block force pushes**.
-   - **Require a pull request before merging**, con **Required approvals** en `0` y **Require review from Code Owners** marcado. Un PR que no toca rutas de `.github/CODEOWNERS` se integra solo; uno que toca alguna (son exactamente las de `.github/rutas-criticas.txt`, ADR 0056) necesita la aprobación del dueño, que luego lo fusiona.
+   - **Require a pull request before merging**, con **Required approvals** en `0` y **Require review from Code Owners** marcado. Un PR que no toca rutas de `.github/CODEOWNERS` se integra solo (migraciones, Docker, `bin/` y autenticación incluidos); uno que toca alguna (pipeline, hooks de los agentes y despliegue: exactamente las de `.github/rutas-criticas.txt`, ADR 0056) necesita la aprobación del dueño, que luego lo fusiona.
    - **Require status checks to pass**: **Add checks** > escribe `laravel-tests` y selecciónalo. Deja **Require branches to be up to date before merging** desactivado (cada PR se integra por squash y el auto-merge ya espera el check del SHA de cabecera).
 6. **Create**.
 

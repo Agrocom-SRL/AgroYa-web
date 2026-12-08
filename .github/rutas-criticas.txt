@@ -16,24 +16,5 @@
 .claude/hooks/
 .claude/settings.json
 
-# Esquema de la base
-database/migrations/
-
-# Contenedores, despliegue y respaldo
-docker-compose*.yml
-Dockerfile*
-.dockerignore
-docker/
+# Despliegue
 deploy/
-
-# Compuertas de la CI que viven en bin/
-bin/verify
-bin/tests-afectados
-bin/correr-pruebas
-bin/probar-esquema-mariadb
-
-# Autenticación, sesiones, tokens y cuentas
-app/Dominios/Seguridad/
-config/auth.php
-config/sanctum.php
-bootstrap/app.php

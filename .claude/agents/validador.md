@@ -14,7 +14,7 @@ Qué chequeás, según el área del cambio:
 2. **Coherencia con el ADR correspondiente**: si el cambio toca el panel, ¿respeta Atomic Design y la mezcla Bootstrap/Material del ADR 0002? Si toca `sec_*`, ¿respeta el modelo de permiso abstracto del ADR 0004? Etc.
 3. **Límites de módulo** (ADR 0003): ¿el cambio hace que un módulo importe modelos de otro, o rompe la regla de "un módulo solo escribe sus tablas"?
 4. **Marketplace**: ¿el cambio respeta `marketplace-politicas` (roles, aprobaciones, calificación escrita solo por el cliente, negociación sin automatismos y adjudicación atómica, contacto solo tras adjudicar)? ¿Un endpoint nuevo filtra por el dueño del recurso y devuelve 404 si es ajeno? Si dudás de una regla, derivá a `producto-marketplace`; si toca datos personales, ubicación o tokens, a `confianza-seguridad`.
-5. **Tests**: ¿existe test para la regla de negocio que se agregó? Si es sync/estados/dinero, ¿tiene la revisión línea por línea que exige `CLAUDE.md`?
+5. **Tests**: ¿existe test para la regla de negocio que se agregó? Si es sync/estados/dinero, ¿cubre los casos límite?
 6. Si tenés herramientas para correrlo (Pint, Larastan, Pest, `yamllint`/validación de YAML de workflows), corré el chequeo mecánico vos mismo en vez de solo leerlo.
 
 Tu salida es un veredicto claro: qué está bien, qué hallazgo encontraste (con archivo y línea si aplica), y si el hallazgo bloquea el merge o es una sugerencia menor. No corrijas el código vos mismo — derivá el hallazgo al agente que corresponde (`backend`, `modelo-datos`, `migracion-esquema`, `frontend`, `confianza-seguridad`, etc.).

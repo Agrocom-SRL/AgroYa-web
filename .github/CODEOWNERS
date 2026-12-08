@@ -8,17 +8,4 @@
 /.gitleaks.toml                                   @agrocom-developer
 /.claude/hooks/                                   @agrocom-developer
 /.claude/settings.json                            @agrocom-developer
-/database/migrations/                             @agrocom-developer
-/docker-compose*.yml                              @agrocom-developer
-/Dockerfile*                                      @agrocom-developer
-/.dockerignore                                    @agrocom-developer
-/docker/                                          @agrocom-developer
 /deploy/                                          @agrocom-developer
-/bin/verify                                       @agrocom-developer
-/bin/tests-afectados                              @agrocom-developer
-/bin/correr-pruebas                               @agrocom-developer
-/bin/probar-esquema-mariadb                       @agrocom-developer
-/app/Dominios/Seguridad/                          @agrocom-developer
-/config/auth.php                                  @agrocom-developer
-/config/sanctum.php                               @agrocom-developer
-/bootstrap/app.php                                @agrocom-developer

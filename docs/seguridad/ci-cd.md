@@ -45,7 +45,7 @@ El hash se obtiene con `gh api repos/<dueño>/<repo>/git/ref/tags/<tag>`; si el 
 
 ## Rutas críticas
 
-`.github/rutas-criticas.txt` lista las rutas que no se fusionan solas: pipeline, guardarraíles de los agentes, migraciones, contenedores y despliegue, compuertas de la CI en `bin/` y autenticación. `auto-merge.yml` la lee de la rama base; si el PR toca alguna, lo etiqueta `requiere-fusion-manual` y no lo fusiona. `.github/CODEOWNERS` tiene las mismas rutas para que el ruleset lo haga cumplir ([`rulesets.md`](rulesets.md)).
+`.github/rutas-criticas.txt` lista las rutas que no se fusionan solas: pipeline, hooks de los agentes y despliegue. `auto-merge.yml` la lee de la rama base; si el PR toca alguna, lo etiqueta `requiere-fusion-manual` y no lo fusiona. `.github/CODEOWNERS` tiene las mismas rutas para que el ruleset lo haga cumplir ([`rulesets.md`](rulesets.md)).
 
 ## Sin runner propio
 
