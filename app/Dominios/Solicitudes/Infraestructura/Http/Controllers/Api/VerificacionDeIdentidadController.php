@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
+
+use App\Dominios\Compartido\Dominio\TipoDocumento;
+use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
+use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
+use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
+use App\Dominios\Solicitudes\Aplicacion\VerificacionDeCliente;
+use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CargarVerificacionDeClienteRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use OpenApi\Attributes as OA;
+
+/**
+ * Verificación de identidad del cliente (ADR 0046, puntos 13 a 16): ver su estado y subir la selfie y el documento. Adaptador
+ * delgado (ADR 0008): la regla vive en {@see VerificacionDeCliente}. El alcance sale del token; las fotos nunca se descargan
+ * por la API (solo las ve quien tiene el permiso en el panel) y su contenido no entra a logs ni a la bitácora.
+ */
+#[OA\Schema(
+    schema: 'DocumentoDeVerificacion',
+    title: 'Foto de la verificación de identidad',
+    description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión. El archivo no se descarga por la API.',
+    required: ['id', 'tipo', 'estado', 'motivo_rechazo', 'subido_en'],
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 41),
+        new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'documento_identidad'], example: 'selfie'),
+        new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobado', 'rechazado', 'vencido'], example: 'en_revision'),
+        new OA\Property(property: 'motivo_rechazo', description: 'Por qué se rechazó la foto; `null` si no fue rechazada.', type: 'string', nullable: true),
+        new OA\Property(property: 'subido_en', type: 'string', format: 'date-time'),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
+    schema: 'VerificacionDeIdentidad',
+    title: 'Verificación de identidad del cliente',
+    description: 'Estado de la verificación de la cuenta de cliente: lo que falta, lo que sigue y las fotos subidas. Usa los mismos valores de `siguiente_paso` y `documentos_faltantes` que `GET /api/proveedores/mi`.',
+    required: ['estado', 'motivo_rechazo', 'siguiente_paso', 'documentos_faltantes', 'verificada_por_oficina', 'documentos'],
+    properties: [
+        new OA\Property(property: 'estado', description: 'Estado de aprobación de la cuenta (ADR 0046): solo `aprobado` publica y negocia.', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'], example: 'pendiente'),
+        new OA\Property(property: 'motivo_rechazo', description: 'Motivo con que un administrador rechazó la cuenta; solo con `estado` `rechazado`.', type: 'string', nullable: true),
+        new OA\Property(property: 'siguiente_paso', description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada).', type: 'string', enum: ['listo', 'subir_documentos', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
+        new OA\Property(property: 'documentos_faltantes', description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.', type: 'array', items: new OA\Items(type: 'string', enum: ['selfie', 'documento_identidad']), example: ['selfie', 'documento_identidad']),
+        new OA\Property(property: 'verificada_por_oficina', description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.', type: 'boolean', example: false),
+        new OA\Property(property: 'documentos', description: 'Fotos subidas, la más reciente primero. Una foto nueva reemplaza a la que nadie revisó todavía.', type: 'array', items: new OA\Items(ref: '#/components/schemas/DocumentoDeVerificacion')),
+    ],
+    type: 'object',
+)]
+final class VerificacionDeIdentidadController
+{
+    private const PERMISO = 'solicitudes.cliente.gestionar';
+
+    public function __construct(
+        private readonly VerificacionDeCliente $verificacion,
+        private readonly IdentidadOperarioToken $identidad,
+    ) {}
+
+    #[OA\Get(
+        path: '/api/verificacion',
+        operationId: 'verMiVerificacion',
+        description: 'Estado de la verificación de identidad de la cuenta de cliente: el estado de la cuenta, lo que falta subir, qué sigue y las fotos con su revisión. '
+            .'Es la misma forma que usa el proveedor (`siguiente_paso`, `documentos_faltantes`). Solo cuentas de cliente; una de proveedor recibe 403. Responde aunque la cuenta no esté aprobada.',
+        summary: 'Mi verificación de identidad',
+        security: [['tokenDispositivo' => []]],
+        tags: ['Clientes'],
+        responses: [
+            new OA\Response(response: 200, description: 'Estado de la verificación.', content: new OA\JsonContent(required: ['verificacion'], properties: [new OA\Property(property: 'verificacion', ref: '#/components/schemas/VerificacionDeIdentidad')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'La cuenta no es de cliente.'),
+            new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
+        ],
+    )]
+    public function show(Request $request): JsonResponse
+    {
+        $this->exigirCliente($request);
+
+        try {
+            return response()->json(['verificacion' => $this->verificacion->estado($this->usuarioId())]);
+        } catch (SolicitudInvalida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+    }
+
+    #[OA\Put(
+        path: '/api/verificacion/selfie',
+        operationId: 'subirSelfieDeVerificacion',
+        description: 'Sube la selfie de la verificación (JPG, PNG o WebP, hasta 8 MB), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. '
+            .'`capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. '
+            .'Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. '
+            .'Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.',
+        summary: 'Subir la selfie de mi verificación',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo', 'capturada_en'], properties: [
+            new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
+            new OA\Property(property: 'capturada_en', description: 'Cuándo se tomó la selfie con la cámara, en ISO 8601 con zona.', type: 'string', format: 'date-time', example: '2026-12-08T10:15:00-04:00'),
+        ], type: 'object'))),
+        tags: ['Clientes'],
+        responses: [
+            new OA\Response(response: 200, description: 'Selfie recibida, en revisión. Devuelve el estado de la verificación.', content: new OA\JsonContent(required: ['verificacion'], properties: [new OA\Property(property: 'verificacion', ref: '#/components/schemas/VerificacionDeIdentidad')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'La cuenta no es de cliente.'),
+            new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
+            new OA\Response(response: 422, description: 'Archivo inválido, selfie no reciente, selfie ya aprobada, cuenta ya verificada o cuenta suspendida o dada de baja.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function selfie(CargarVerificacionDeClienteRequest $request): JsonResponse
+    {
+        return $this->cargar($request, TipoDocumento::Selfie);
+    }
+
+    #[OA\Put(
+        path: '/api/verificacion/documento',
+        operationId: 'subirDocumentoDeVerificacion',
+        description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; JPG, PNG o WebP, hasta 8 MB), tomada con la cámara. '
+            .'Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. '
+            .'Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.',
+        summary: 'Subir el documento de mi verificación',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
+            new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
+        ], type: 'object'))),
+        tags: ['Clientes'],
+        responses: [
+            new OA\Response(response: 200, description: 'Documento recibido, en revisión. Devuelve el estado de la verificación.', content: new OA\JsonContent(required: ['verificacion'], properties: [new OA\Property(property: 'verificacion', ref: '#/components/schemas/VerificacionDeIdentidad')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'La cuenta no es de cliente.'),
+            new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
+            new OA\Response(response: 422, description: 'Archivo inválido, documento ya aprobado, cuenta ya verificada o cuenta suspendida o dada de baja.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function documento(CargarVerificacionDeClienteRequest $request): JsonResponse
+    {
+        return $this->cargar($request, TipoDocumento::DocumentoIdentidad);
+    }
+
+    private function cargar(CargarVerificacionDeClienteRequest $request, TipoDocumento $tipo): JsonResponse
+    {
+        $this->exigirCliente($request);
+
+        $capturadaEn = $request->filled('capturada_en') ? Carbon::parse((string) $request->input('capturada_en')) : null;
+
+        try {
+            $estado = $this->verificacion->cargar($this->usuarioId(), $tipo->value, $request->file('archivo'), $capturadaEn);
+        } catch (SolicitudInvalida|DocumentoInvalido $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion, $excepcion instanceof DocumentoInvalido ? 'archivo' : null);
+        }
+
+        return response()->json(['verificacion' => $estado]);
+    }
+
+    private function exigirCliente(Request $request): void
+    {
+        abort_unless($this->identidad->tienePermiso($request, self::PERMISO), 403, __('aprobacion.errores.sin_permiso'));
+    }
+
+    private function usuarioId(): int
+    {
+        return (int) Auth::guard('sanctum')->id();
+    }
+}

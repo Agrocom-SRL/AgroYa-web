@@ -48,6 +48,7 @@ final class DocumentosController
         'proveedor' => 'panel.proveedores.show',
         'operador' => 'panel.operadores.show',
         'dron' => 'panel.drones-flota.show',
+        'cliente' => 'panel.clientes.show',
     ];
 
     public function __construct(

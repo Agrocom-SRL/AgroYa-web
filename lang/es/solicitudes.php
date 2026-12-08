@@ -79,6 +79,8 @@ return [
         'uuid_en_uso' => 'Ese identificador de solicitud ya se usó. Genera uno nuevo.',
         'uuid_de_terreno_en_uso' => 'Ese identificador de terreno ya se usó. Genera uno nuevo.',
         'hectareas_exceden_terreno' => 'Pides :solicitadas ha y el terreno tiene :disponibles ha.',
+        'verificacion_ya_resuelta' => 'Tu identidad ya está verificada: no hace falta subir nada más.',
+        'selfie_no_reciente' => 'La selfie debe tomarse con la cámara en este momento (hace menos de :minutos minutos). Tómala de nuevo.',
         'terreno_sin_departamento' => 'El terreno no tiene departamento. Edítalo y elige el departamento y la provincia antes de abrir la solicitud.',
         'terreno_sin_provincia' => 'El terreno no tiene provincia. Edítalo y elige la provincia antes de abrir la solicitud.',
         'provincia_no_es_del_departamento' => 'La provincia del terreno no es del departamento elegido. Edita el terreno y vuelve a elegirlas.',
@@ -268,6 +270,11 @@ return [
         'historial_cambio' => 'De «:de» a «:a»',
     ],
 
+    // Verificación de identidad del cliente desde la app (ADR 0046, puntos 13 a 16).
+    'verificacion' => [
+        'campo_capturada_en' => 'fecha de captura de la selfie',
+    ],
+
     // Clientes en el panel: consulta, reputación y suspensión con motivo.
     'clientes' => [
         'titulo' => 'Clientes',
@@ -292,6 +299,11 @@ return [
         'estado' => ['pendiente' => 'Pendiente', 'aprobado' => 'Aprobado', 'suspendido' => 'Suspendido', 'rechazado' => 'Rechazado', 'baja' => 'Eliminado'],
         'detalle_subtitulo' => 'Cliente de tipo :tipo.',
         'aprobar' => 'Aprobar',
+        'aprobar_oficina' => 'Aprobar sin su documento',
+        'aprobar_oficina_titulo' => 'Aprobar a «:cliente» sin su selfie y su documento',
+        'aprobar_oficina_mensaje' => 'Aún no tiene aprobadas su selfie y su documento de identidad. Si comprobaste su identidad en persona, apruébalo con el motivo: la cuenta queda «verificada por la oficina» y la app le pide completar su verificación cuando entre.',
+        'aprobar_oficina_motivo' => 'Cómo comprobaste su identidad',
+        'verificada_por_oficina' => 'Verificada por la oficina el :fecha. Motivo: :motivo',
         'rechazar' => 'Rechazar',
         'aprobado' => 'El cliente quedó aprobado: ya puede publicar solicitudes y negociar.',
         'rechazado' => 'El cliente fue rechazado. Verá el motivo en su app y podrá corregir y reenviar.',

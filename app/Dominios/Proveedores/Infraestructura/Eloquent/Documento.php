@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $nombre_original
  * @property string $mime
  * @property int $bytes
+ * @property Carbon|null $capturada_en Cuándo se tomó la selfie con la cámara (la informa la app; solo la selfie).
  * @property Carbon|null $vence_en
  * @property EstadoDocumento $estado
  * @property int $subido_por
@@ -47,6 +48,7 @@ class Documento extends ModeloDominio
         'nombre_original',
         'mime',
         'bytes',
+        'capturada_en',
         'vence_en',
         'estado',
         'subido_por',
@@ -66,6 +68,7 @@ class Documento extends ModeloDominio
             'estado' => EstadoDocumento::class,
             'sujeto_id' => 'integer',
             'bytes' => 'integer',
+            'capturada_en' => 'datetime',
             'vence_en' => 'date',
             'revisado_en' => 'datetime',
             'aviso_30_en' => 'date',

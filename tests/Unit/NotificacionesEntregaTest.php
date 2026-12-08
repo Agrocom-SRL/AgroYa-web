@@ -25,6 +25,7 @@ use App\Dominios\Notificaciones\Infraestructura\EntregarNotificacionDelEvento;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\NotificacionesController;
 use App\Dominios\Operaciones\Contratos\Eventos\TrabajoCerrado;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoPorVencer;
+use App\Dominios\Proveedores\Contratos\Eventos\DocumentoRechazado;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoVencido;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoAbierto;
@@ -487,6 +488,7 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         EstadoDeAprobacionCambiado::class,
         AvisoDeCuenta::class,
         DocumentoPorVencer::class,
+        DocumentoRechazado::class,
         DocumentoVencido::class,
         ProveedorRegistrado::class,
         // Negociación (ADR 0030, 0038 y 0041).

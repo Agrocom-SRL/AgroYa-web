@@ -21,6 +21,7 @@ test('cada sujeto exige sus documentos obligatorios', function () {
 
     expect($requisitos->paraSujeto(TipoSujeto::Operador))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso])
         ->and($requisitos->paraSujeto(TipoSujeto::Dron))->toBe([])
+        ->and($requisitos->paraSujeto(TipoSujeto::Cliente))->toBe([TipoDocumento::Selfie, TipoDocumento::DocumentoIdentidad])
         ->and($requisitos->paraSujeto(TipoSujeto::Proveedor))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso]);
 });
 
@@ -45,8 +46,8 @@ test('solo un documento aprobado y no vencido cuenta como vigente', function () 
         ->and(RequisitosDocumentales::estaVigente('vencido', null, $hoy))->toBeFalse();
 });
 
-test('el catálogo son exactamente la selfie y la cédula anverso y reverso, sin licencia', function () {
-    expect(TipoDocumento::valores())->toBe(['selfie', 'cedula_anverso', 'cedula_reverso'])
+test('el catálogo son la selfie, la cédula anverso y reverso y el documento de identidad del cliente, sin licencia', function () {
+    expect(TipoDocumento::valores())->toBe(['selfie', 'cedula_anverso', 'cedula_reverso', 'documento_identidad'])
         ->and(TipoDocumento::tryFrom('licencia_conducir'))->toBeNull()
         ->and(TipoDocumento::tryFrom('cedula_identidad'))->toBeNull();
 });

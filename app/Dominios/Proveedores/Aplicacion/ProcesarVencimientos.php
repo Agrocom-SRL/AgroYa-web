@@ -157,7 +157,7 @@ final class ProcesarVencimientos
         return match ($tipo) {
             TipoSujeto::Proveedor => Proveedor::query()->find($id)?->estado,
             TipoSujeto::Operador => Operador::query()->find($id)?->estado,
-            TipoSujeto::Dron => null,
+            TipoSujeto::Dron, TipoSujeto::Cliente => null,
         };
     }
 }

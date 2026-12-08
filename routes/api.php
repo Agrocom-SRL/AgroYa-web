@@ -34,6 +34,7 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelPr
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\VerificacionDeIdentidadController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
 use Illuminate\Support\Facades\Route;
 
@@ -280,6 +281,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     // Cliente: su propio perfil (el alta es pública, arriba).
     Route::get('/clientes/mi', [ClientesController::class, 'show'])->name('api.clientes.mi');
+    // Su verificación de identidad (ADR 0046, puntos 13 a 16): estado, selfie con la cámara y documento. Las ve solo quien revisa, en el panel.
+    Route::get('/verificacion', [VerificacionDeIdentidadController::class, 'show'])->name('api.verificacion.show');
+    Route::put('/verificacion/selfie', [VerificacionDeIdentidadController::class, 'selfie'])->middleware('throttle:20,1')->name('api.verificacion.selfie');
+    Route::put('/verificacion/documento', [VerificacionDeIdentidadController::class, 'documento'])->middleware('throttle:20,1')->name('api.verificacion.documento');
+
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
 

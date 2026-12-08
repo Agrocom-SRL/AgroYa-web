@@ -18,6 +18,7 @@ final class RequisitosDocumentales
         'proveedor' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
         'operador' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
         'dron' => [],
+        'cliente' => ['selfie', 'documento_identidad'],
     ];
 
     /** @param  array<string, list<string>>  $porSujeto */

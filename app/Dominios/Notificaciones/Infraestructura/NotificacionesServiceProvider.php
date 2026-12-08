@@ -9,6 +9,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteConAviso;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoPorVencer;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoVencido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEstadoDeAprobacionCambiado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
@@ -49,6 +50,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaEstadoDeAprobacionCambiado::class,
         ReglaDocumentoPorVencer::class,
         ReglaDocumentoVencido::class,
+        ReglaDocumentoRechazado::class,
         ReglaProveedorRegistrado::class,
         ReglaCalificacionRegistrada::class,
         ReglaCalificacionReportada::class,

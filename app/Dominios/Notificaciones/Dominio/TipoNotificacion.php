@@ -70,6 +70,7 @@ enum TipoNotificacion: string
     case RestriccionPropuesta = 'restriccion_propuesta';
     case RestriccionAplicada = 'restriccion_aplicada';
     case RestriccionLevantada = 'restriccion_levantada';
+    case VerificacionRechazada = 'verificacion_rechazada';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -121,6 +122,7 @@ enum TipoNotificacion: string
             self::RestriccionPropuesta => 'gavel',
             self::RestriccionAplicada => 'block',
             self::RestriccionLevantada => 'lock_open',
+            self::VerificacionRechazada => 'no_photography',
         };
     }
 

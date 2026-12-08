@@ -34,7 +34,8 @@ final class AlcanceDelSolicitante
         return match ($tipo) {
             TipoSujeto::Proveedor => Proveedor::query()->whereKey($sujetoId)->where('usuario_titular_id', $usuarioId)->exists(),
             TipoSujeto::Operador => $this->puedeGestionarOperador($usuarioId, $sujetoId),
-            TipoSujeto::Dron => false,
+            // El cliente sube su verificación por su propia API (`Solicitudes`), nunca por los documentos del proveedor.
+            TipoSujeto::Dron, TipoSujeto::Cliente => false,
         };
     }
 

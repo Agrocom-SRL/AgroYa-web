@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Contratos;
 
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -20,4 +21,17 @@ interface CargaDocumentos
      * @throws DocumentoInvalido si el documento no se puede aceptar (por ejemplo, ya venció).
      */
     public function cargar(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?string $venceEn, int $usuarioId): int;
+
+    /**
+     * Carga la selfie o el documento de identidad de la verificación de un sujeto (el cliente, de `Solicitudes`). Lo que ese
+     * tipo tenía todavía `en_revision` se reemplaza (su archivo se borra); lo ya aprobado o rechazado no se reescribe.
+     *
+     * @param  string  $sujetoTipo  `cliente`.
+     * @param  string  $tipo  `selfie` o `documento_identidad`.
+     * @param  CarbonInterface|null  $capturadaEn  Cuándo se tomó la foto con la cámara; solo la selfie.
+     * @return int Id del documento, que queda `en_revision`.
+     *
+     * @throws DocumentoInvalido si ese tipo ya está aprobado o no se pudo guardar el archivo.
+     */
+    public function cargarVerificacion(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?CarbonInterface $capturadaEn, int $usuarioId): int;
 }
