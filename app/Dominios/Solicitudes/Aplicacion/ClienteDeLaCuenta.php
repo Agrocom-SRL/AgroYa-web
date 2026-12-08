@@ -2,9 +2,11 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Aplicacion\ExigirCuentaAprobada;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 
@@ -15,7 +17,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
  */
 final class ClienteDeLaCuenta
 {
-    public function __construct(private readonly ExigirCuentaAprobada $compuerta) {}
+    public function __construct(private readonly ExigirCuentaAprobada $compuerta, private readonly RestriccionesDeCuenta $restricciones) {}
 
     /** @throws SolicitudInvalida si la cuenta no tiene ficha de cliente. */
     public function resolver(int $usuarioId): Cliente
@@ -53,12 +55,15 @@ final class ClienteDeLaCuenta
      *
      * @throws SolicitudInvalida si la cuenta no tiene ficha.
      * @throws CuentaNoAprobada si no está aprobada: `403 cuenta_no_aprobada` con su estado.
+     * @throws CuentaRestringida `403 cuenta_restringida` si tiene una suspensión confirmada.
      */
     public function aprobado(int $usuarioId): Cliente
     {
         $cliente = $this->resolver($usuarioId);
 
         $this->compuerta->exigir($cliente->estado);
+        // Una suspensión que un administrador confirmó por rescisiones repetidas (ADR 0057): `403 cuenta_restringida`.
+        $this->restricciones->exigirSinRestriccion($usuarioId);
 
         return $cliente;
     }

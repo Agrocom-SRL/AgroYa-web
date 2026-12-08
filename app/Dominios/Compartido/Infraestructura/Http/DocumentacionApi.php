@@ -105,6 +105,20 @@ use OpenApi\Attributes as OA;
     type: 'object',
 )]
 #[OA\Schema(
+    schema: 'CuentaRestringida',
+    title: 'Cuenta restringida',
+    description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0057): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).',
+    required: ['message', 'codigo', 'nivel', 'hasta', 'motivo'],
+    properties: [
+        new OA\Property(property: 'message', type: 'string', example: 'Tu cuenta está suspendida por rescisiones repetidas: no puedes ofertar, publicar ni aceptar hasta que termine. Tus trabajos ya adjudicados siguen y puedes terminarlos.'),
+        new OA\Property(property: 'codigo', type: 'string', enum: ['cuenta_restringida'], example: 'cuenta_restringida'),
+        new OA\Property(property: 'nivel', type: 'string', enum: ['suspension', 'revision'], example: 'suspension'),
+        new OA\Property(property: 'hasta', description: 'Nulo en una revisión, que rige hasta que un administrador la levante.', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'motivo', type: 'string'),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
     schema: 'CuentaYaRegistrada',
     title: 'Cuenta ya registrada',
     description: 'Respuesta 409 de un registro (ADR 0046): el teléfono o la persona (documento) ya tiene una cuenta de ESE tipo. No dice cuál de los dos datos chocó, ni datos de nadie, ni si la cuenta está completa: la persona inicia sesión o recupera su acceso. Cada 409 cuenta contra un tope por hora por IP, teléfono y documento (después, 429).',

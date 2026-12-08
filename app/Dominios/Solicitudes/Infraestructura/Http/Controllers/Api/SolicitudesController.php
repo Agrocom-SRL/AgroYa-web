@@ -362,13 +362,17 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/rescindir',
         operationId: 'rescindirSolicitud',
-        description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
-            .'Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.',
+        description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0057). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. '
+            .'Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.',
         summary: 'Rescindir un servicio adjudicado o en ejecución',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(required: ['motivo'], properties: [new OA\Property(property: 'motivo', description: 'Obligatorio, de 10 a 500 caracteres una vez recortado.', type: 'string', minLength: 10, maxLength: 500, example: 'El dron quedó en reparación y no llegamos a la fecha acordada.')], type: 'object'),
+            content: new OA\JsonContent(required: ['motivo'], properties: [
+                new OA\Property(property: 'motivo', description: 'Obligatorio, de 10 a 500 caracteres una vez recortado.', type: 'string', minLength: 10, maxLength: 500, example: 'El dron quedó en reparación y no llegamos a la fecha acordada.'),
+                new OA\Property(property: 'causa', description: 'Por defecto `propia` (firme). `fuerza_mayor` e `incumplimiento_contraparte` quedan provisionales hasta que un administrador decida.', type: 'string', enum: ['propia', 'fuerza_mayor', 'incumplimiento_contraparte'], default: 'propia'),
+                new OA\Property(property: 'version_consecuencia', description: 'La `version_consecuencia` de la vista previa de esa misma causa. Opcional.', type: 'string', nullable: true, example: 'a1b2c3d4e5f60718'),
+            ], type: 'object'),
         ),
         tags: ['Solicitudes'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -377,8 +381,8 @@ final class SolicitudesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no es de cliente ni de proveedor.'),
             new OA\Response(response: 404, description: 'No existe o la cuenta no es parte del servicio: no se confirma que existe (invariante 5).'),
-            new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-            new OA\Response(response: 422, description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 409, description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`), o cambió la consecuencia entre la vista previa y la confirmación (`codigo`: `consecuencia_cambio`, con la `consecuencia` vigente).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 422, description: 'Falta el motivo, no tiene entre 10 y 500 caracteres o la causa no es válida.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function rescindir(RescindirSolicitudRequest $request, int $id): JsonResponse
@@ -386,7 +390,7 @@ final class SolicitudesController
         abort_unless($this->identidad->tienePermiso($request, self::PERMISO) || $this->identidad->tienePermiso($request, self::PERMISO_PROVEEDOR), 403, __('aprobacion.errores.sin_permiso'));
 
         try {
-            $solicitud = $this->rescindir->ejecutar($this->usuarioId(), $id, (string) $request->validated('motivo'));
+            $solicitud = $this->rescindir->ejecutar($this->usuarioId(), $id, (string) $request->validated('motivo'), (string) ($request->validated('causa') ?? 'propia'), $request->validated('version_consecuencia'));
         } catch (EstadoNoPermiteAccion $excepcion) {
             return $this->conflicto($excepcion);
         } catch (SolicitudInvalida $excepcion) {
@@ -429,7 +433,11 @@ final class SolicitudesController
 
     private function conflicto(EstadoNoPermiteAccion $excepcion): JsonResponse
     {
-        return response()->json(['message' => $excepcion->getMessage(), 'codigo' => $excepcion->codigo], 409);
+        return response()->json([
+            'message' => $excepcion->getMessage(),
+            'codigo' => $excepcion->codigo,
+            ...($excepcion->detalle === null ? [] : ['consecuencia' => $excepcion->detalle]),
+        ], 409);
     }
 
     private function usuarioId(): int

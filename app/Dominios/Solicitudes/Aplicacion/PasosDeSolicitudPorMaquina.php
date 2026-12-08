@@ -86,6 +86,9 @@ final class PasosDeSolicitudPorMaquina implements PasosDeSolicitud
             'precio_ha_acordado' => $precioHaAcordado,
             'monto_estimado' => MontoDelServicio::monto($solicitud->hectareas_solicitadas, $precioHaAcordado),
             'adjudicada_en' => Carbon::now(),
+            // El rango de inicio se congela al adjudicar, como el precio (ADR 0057): sale de la fecha deseada del cliente.
+            'inicio_desde' => $solicitud->ventana_desde,
+            'inicio_hasta' => $solicitud->ventana_hasta,
         ]);
     }
 

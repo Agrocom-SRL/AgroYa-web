@@ -81,6 +81,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             numeroAplicaciones: $solicitud->numero_aplicaciones,
             limpieza: $solicitud->limpieza?->value,
             distanciaHaciendaKm: $solicitud->distancia_hacienda_km,
+            clienteId: $solicitud->cliente_id,
             terreno: $conTerreno ? [
                 'nombre' => $terreno->nombre,
                 'hectareas' => $terreno->hectareas,

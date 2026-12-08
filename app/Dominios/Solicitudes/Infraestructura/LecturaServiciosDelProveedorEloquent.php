@@ -33,7 +33,7 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 ->orWhere(fn (Builder $rescindida) => $rescindida
                     ->where('estado', EstadoSolicitud::Cancelada->value)
                     ->whereNotNull('rescindida_por')))
-            ->with(['terreno', 'cliente', 'contacto'])
+            ->with(['terreno', 'cliente', 'contacto', 'reprogramacionPendiente', 'rescisionMutuaPendiente'])
             ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $activos)
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
@@ -79,6 +79,14 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
                 montoFinal: $solicitud->monto_final,
                 puedeCalificarCliente: $puedenCalificar[$solicitud->id] ?? false,
+                inicioDesde: $solicitud->inicio_desde?->toDateString(),
+                inicioHasta: $solicitud->inicio_hasta?->toDateString(),
+                iniciadaEn: $solicitud->iniciada_en?->toIso8601String(),
+                iniciadaPor: $solicitud->iniciada_por,
+                rescisionCausa: $solicitud->rescision_causa,
+                rescisionTramo: $solicitud->rescision_tramo,
+                reprogramacionPendiente: PropuestasPendientes::reprogramacion($solicitud),
+                rescisionMutuaPendiente: PropuestasPendientes::rescisionMutua($solicitud),
             ))
             ->all();
     }
@@ -87,7 +95,7 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
     {
         return match (true) {
             in_array($solicitud->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $solicitud->finalizada_en?->toIso8601String(),
-            $solicitud->estado === EstadoSolicitud::Cancelada && $solicitud->rescindida_por !== null => $solicitud->rescindida_en?->toIso8601String(),
+            $solicitud->estado === EstadoSolicitud::Cancelada && $solicitud->rescindida_por !== null && $solicitud->rescision_causa !== 'mutuo_acuerdo' => $solicitud->rescindida_en?->toIso8601String(),
             default => null,
         };
     }

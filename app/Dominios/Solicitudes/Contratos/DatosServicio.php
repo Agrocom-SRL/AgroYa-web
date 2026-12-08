@@ -26,6 +26,7 @@ final readonly class DatosServicio
         public ?string $finalizadaEn,
         public ?string $rescindidaPor = null,
         public ?string $rescindidaEn = null,
+        public ?string $rescisionCausa = null,
     ) {}
 
     /**
@@ -39,7 +40,8 @@ final readonly class DatosServicio
             return $this->finalizadaEn;
         }
 
-        return $this->estado === 'cancelada' && $this->rescindidaPor !== null ? $this->rescindidaEn : null;
+        // El mutuo acuerdo (ADR 0057) cierra sin penalización y sin plazo de calificación.
+        return $this->estado === 'cancelada' && $this->rescindidaPor !== null && $this->rescisionCausa !== 'mutuo_acuerdo' ? $this->rescindidaEn : null;
     }
 
     /** Importe sobre el que se calculan reembolsos: el monto final si ya existe y, si no, el estimado congelado. */

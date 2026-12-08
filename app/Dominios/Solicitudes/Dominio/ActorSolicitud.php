@@ -14,4 +14,6 @@ enum ActorSolicitud: string
     case Proveedor = 'proveedor';
     case Administrador = 'administrador';
     case Sistema = 'sistema';
+    /** Solo en `rescindida_por`: el trabajo terminó de común acuerdo, sin penalización (ADR 0057). */
+    case Mutuo = 'mutuo';
 }
