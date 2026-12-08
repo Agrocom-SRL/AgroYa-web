@@ -29,7 +29,9 @@ enum CanalPush: string
         return match ($tipo) {
             TipoNotificacion::NuevaSolicitudAbierta, TipoNotificacion::SolicitudAdjudicada => self::SolicitudesNuevas,
             TipoNotificacion::OfertaRecibida, TipoNotificacion::PrecioCambiado,
-            TipoNotificacion::OfertaRetirada, TipoNotificacion::OfertaVencida => self::Negociacion,
+            TipoNotificacion::OfertaRetirada, TipoNotificacion::OfertaVencida,
+            TipoNotificacion::OfertaRechazada, TipoNotificacion::OfertaRetiradaPorAutor,
+            TipoNotificacion::SolicitudCancelada, TipoNotificacion::OfertaNoAdjudicada => self::Negociacion,
             TipoNotificacion::MensajeNuevo => self::Mensajes,
             TipoNotificacion::SolicitudFinalizada, TipoNotificacion::SolicitudRescindida,
             TipoNotificacion::TrabajoIniciado, TipoNotificacion::ReprogramacionPropuesta,

@@ -228,13 +228,13 @@ final class Negociar
 
             $this->estados->transicionar($actual, EstadoOferta::Aceptada);
 
-            Oferta::query()
+            $perdedoras = Oferta::query()
                 ->where('solicitud_id', $solicitud->id)
                 ->where('estado', EstadoOferta::Vigente->value)
                 ->whereKeyNot($actual->id)
                 ->lockForUpdate()
-                ->get()
-                ->each(fn (Oferta $otra) => $this->estados->transicionar($otra, EstadoOferta::Cerrada));
+                ->get();
+            $perdedoras->each(fn (Oferta $otra) => $this->estados->transicionar($otra, EstadoOferta::Cerrada));
 
             try {
                 $this->solicitudes->adjudicar($solicitud->id, $actual->proveedor_id, $equipo->equipoId, $actual->id, (string) $actual->precio_ha, $lado, $usuarioId);
@@ -247,6 +247,11 @@ final class Negociar
                 'proveedor' => $proveedor->razonSocial,
                 'precio' => (string) $actual->precio_ha,
             ], $solicitud->id, [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+
+            // Quienes tenían una oferta vigente y no ganaron: su negociación se cerró (obligatorio).
+            foreach ($perdedoras as $otra) {
+                $this->avisos->avisar('oferta_no_adjudicada', "oferta_no_adjudicada:{$otra->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDe($otra->proveedor_id));
+            }
 
             return $actual;
         });
@@ -270,6 +275,8 @@ final class Negociar
             $this->exigirRespondible($lado, $solicitud, $actual);
             $this->estados->transicionar($actual, EstadoOferta::Rechazada);
             $this->reabrirSiNoQuedan($solicitud->id);
+
+            $this->avisos->avisar('oferta_rechazada', "oferta_rechazada:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($actual->autor, $solicitud, $actual), 'ofertas');
 
             return $actual;
         });
@@ -295,6 +302,9 @@ final class Negociar
 
             $this->estados->transicionar($actual, EstadoOferta::Retirada);
             $this->reabrirSiNoQuedan($solicitud->id);
+
+            $contraparte = $actual->autor === self::LADO_CLIENTE ? self::LADO_PROVEEDOR : self::LADO_CLIENTE;
+            $this->avisos->avisar('oferta_retirada_por_autor', "oferta_retirada_por_autor:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($contraparte, $solicitud, $actual), 'ofertas');
 
             return $actual;
         });
@@ -528,6 +538,16 @@ final class Negociar
     private function nombreDeProveedor(int $proveedorId): string
     {
         return $this->proveedores->proveedor($proveedorId)->razonSocial ?? '';
+    }
+
+    /**
+     * Las cuentas de un lado de la negociación: el cliente de la solicitud o los usuarios del proveedor de la oferta.
+     *
+     * @return list<int>
+     */
+    private function usuariosDelLado(string $lado, DatosSolicitudNegociable $solicitud, Oferta $oferta): array
+    {
+        return $lado === self::LADO_CLIENTE ? [$solicitud->clienteUsuarioId] : $this->usuariosDe($oferta->proveedor_id);
     }
 
     /** @return list<int> */
