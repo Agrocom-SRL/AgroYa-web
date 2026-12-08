@@ -249,6 +249,18 @@ test('cancelar avisa a los proveedores con oferta vigente y al cliente solo si n
         ->and($avisos[0][1])->toContain(AVS_TITULAR_7)->toContain(AVS_CLIENTE);
 });
 
+test('cancelar por reclamo avisa al proveedor adjudicado y al cliente aunque no haya ofertas vigentes ni terreno', function () {
+    avsMundo();
+    $solicitud = avsAbierta();
+
+    app(CerrarNegociacionPorCancelacion::class)->handle(new SolicitudCancelada($solicitud, 1, 7, 'en_reclamo', 'administrador', 'Reembolso total'));
+
+    $avisos = collect(avsAvisos('solicitud_cancelada'));
+    expect($avisos)->toHaveCount(1)
+        ->and($avisos[0][0])->toBe("solicitud_cancelada:{$solicitud}")
+        ->and($avisos[0][1])->toContain(AVS_TITULAR_7)->toContain(AVS_CLIENTE);
+});
+
 test('si cancela el cliente no se le avisa a él', function () {
     avsMundo();
     $solicitud = avsAbierta();

@@ -53,7 +53,7 @@ final class PasosDeSolicitudPorMaquina implements PasosDeSolicitud
             ventanaHasta: $solicitud->ventana_hasta?->toDateString(),
             departamentoCodigo: $solicitud->departamento_codigo,
             finalizadaEn: $solicitud->finalizada_en?->toIso8601String(),
-            terrenoNombre: $solicitud->terreno->nombre,
+            terrenoNombre: $solicitud->terreno?->nombre,
         );
     }
 
