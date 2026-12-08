@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\CalificacionesController;
+use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\SancionesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController as DronesFlotaController;
 use App\Dominios\Metricas\Infraestructura\Http\Controllers\Web\MetricasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\IntervencionController;
@@ -371,6 +372,18 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/calificaciones/{calificacion}/restablecer', [CalificacionesController::class, 'restablecer'])
             ->whereNumber('calificacion')
             ->name('panel.calificaciones.restablecer');
+
+        // Penalizaciones por rescisión y restricciones de cuenta (ADR 0057).
+        Route::get('/panel/sanciones', [SancionesController::class, 'index'])
+            ->name('panel.sanciones.index');
+
+        Route::post('/panel/sanciones/penalizaciones/{penalizacion}', [SancionesController::class, 'resolverPenalizacion'])
+            ->whereNumber('penalizacion')
+            ->name('panel.sanciones.penalizaciones.resolver');
+
+        Route::post('/panel/sanciones/restricciones/{restriccion}', [SancionesController::class, 'resolverRestriccion'])
+            ->whereNumber('restriccion')
+            ->name('panel.sanciones.restricciones.resolver');
 
         // Reclamos (ADR 0033 y 0039): la cola, la ficha con la conversación, la
         // mediación de soporte y la resolución con resultado, reembolso y motivo.

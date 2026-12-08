@@ -31,6 +31,7 @@ return [
             'metricas' => 'Métricas del mercado',
             'solicitudes' => 'Solicitudes',
             'calificaciones' => 'Calificaciones',
+            'sanciones' => 'Penalizaciones',
             'cultivos' => 'Cultivos',
         ],
     ],

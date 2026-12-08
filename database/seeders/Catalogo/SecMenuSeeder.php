@@ -133,6 +133,7 @@ class SecMenuSeeder extends Seeder
         $this->item($mercado, 'solicitudes', 'metricas', 'insights', 1, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
         $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 2, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
         $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 3, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
+        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 5, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
         // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
         $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 4, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
