@@ -624,7 +624,7 @@ test('los hechos de la solicitud dejan una línea de sistema en el chat, una sol
     // `ejecucion_iniciada` ya no deja línea en el chat: la ejecución salió de la API (ADR 0052).
     expect($pagina['mensajes'])->toHaveCount(2)
         ->and($fin->tipo)->toBe('sistema')->and($fin->evento)->toBe('servicio_finalizado')->and($fin->autor_rol)->toBe('sistema')
-        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El cliente finalizó el servicio. Precio final: 9263.00.')
+        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El cliente finalizó el servicio. Precio final: Bs 9.263,00.')
         ->and(Presentacion::mensaje($fin, NEG_CLIENTE))->toMatchArray(['tipo' => 'sistema', 'evento' => 'servicio_finalizado', 'propio' => false, 'url' => null])
         ->and($texto->tipo)->toBe('texto')
         ->and($chat->marcarLeidos(NEG_TITULAR_7, $solicitud, $texto->id))->toBe(1)

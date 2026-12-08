@@ -4,6 +4,7 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
+use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
@@ -196,6 +197,10 @@ final class Mensajeria
 
         if (Mensaje::query()->where('uuid_cliente', $uuid)->exists()) {
             return null;
+        }
+
+        if (isset($parametros['monto'])) {
+            $parametros['monto'] = MontoDelServicio::conFormato((string) $parametros['monto']);
         }
 
         try {
