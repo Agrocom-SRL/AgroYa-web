@@ -1551,24 +1551,9 @@ paths:
           schema:
             type: string
             enum:
-              - distancia
               - precio_ha
               - hectareas
               - reciente
-        -
-          name: lat
-          in: query
-          description: 'Latitud del operador para `orden=distancia`; no se guarda.'
-          required: false
-          schema:
-            type: number
-        -
-          name: lon
-          in: query
-          description: 'Longitud del operador para `orden=distancia`; no se guarda.'
-          required: false
-          schema:
-            type: number
         -
           name: cursor
           in: query
@@ -5300,11 +5285,6 @@ paths:
                     - limpio
                     - algunos_obstaculos
                     - muchos_obstaculos
-                distancia_hacienda_km:
-                  description: 'Distancia desde la hacienda en km, número o cadena decimal con hasta dos decimales. Si no viene, se copia la del terreno.'
-                  type: string
-                  example: '12.5'
-                  nullable: true
                 observaciones:
                   type: string
                   nullable: true
@@ -7576,10 +7556,6 @@ components:
           description: 'Estado de la última oferta de mi proveedor, o null si no oferté.'
           type: string
           nullable: true
-        distancia_km:
-          description: 'Solo si se envían `lat` y `lon`; esas coordenadas no se guardan.'
-          type: string
-          nullable: true
         publicada_en:
           type: string
           format: date-time
@@ -7642,10 +7618,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Solo en el detalle: distancia desde la hacienda en km, decimal en string.'
-          type: string
-          nullable: true
         observaciones:
           description: 'Solo en el detalle.'
           type: string
@@ -7735,10 +7707,6 @@ components:
           nullable: true
         oferta_anterior_id:
           type: integer
-          nullable: true
-        distancia_km:
-          type: string
-          example: '42.50'
           nullable: true
         vence_en:
           type: string
@@ -8703,11 +8671,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Distancia desde la hacienda en km: número o cadena decimal con hasta dos decimales.'
-          type: string
-          example: '12.5'
-          nullable: true
         departamento_codigo:
           description: 'Código INE del departamento del catálogo (`GET /api/catalogos/ubicaciones`). Si se envía `provincia_codigo`, es obligatorio.'
           type: string
@@ -9080,11 +9043,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Distancia desde la hacienda en km, decimal exacto en string, congelada en la solicitud como la limpieza.'
-          type: string
-          example: '12.50'
-          nullable: true
         observaciones:
           type: string
           nullable: true
@@ -9397,11 +9355,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Distancia desde la hacienda en km, decimal exacto en string.'
-          type: string
-          example: '12.50'
-          nullable: true
         departamento_codigo:
           description: 'Código INE del departamento (`GET /api/catalogos/ubicaciones`). Obligatorio para publicar una solicitud sobre el terreno.'
           type: string

@@ -427,7 +427,6 @@ class NegociacionDemoSeeder extends Seeder
                 'comunidad' => $terreno->comunidad ?? "Comunidad {$nombre}",
                 'geometria' => $this->poligono((float) $latitud, (float) $longitud, $indice),
                 'limpieza' => $terreno->limpieza ?? LimpiezaTerreno::cases()[$indice % 3],
-                'distancia_hacienda_km' => $terreno->distancia_hacienda_km ?? (string) (2 + $indice * 3).'.50',
             ]);
             $terreno->save();
 

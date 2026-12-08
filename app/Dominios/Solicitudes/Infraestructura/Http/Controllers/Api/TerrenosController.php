@@ -42,7 +42,6 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
         new OA\Property(property: 'colindantes_sensibles', type: 'string', nullable: true),
         new OA\Property(property: 'acceso_dificil', type: 'boolean', nullable: true),
         new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). No es lo mismo que `acceso_dificil`.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
-        new OA\Property(property: 'distancia_hacienda_km', description: 'Distancia desde la hacienda en km: número o cadena decimal con hasta dos decimales.', type: 'string', nullable: true, example: '12.5'),
         new OA\Property(property: 'departamento_codigo', description: 'Código INE del departamento del catálogo (`GET /api/catalogos/ubicaciones`). Si se envía `provincia_codigo`, es obligatorio.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia; debe ser del departamento enviado.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto libre de referencia.', type: 'string', nullable: true),

@@ -32,7 +32,6 @@ use Illuminate\Support\Carbon;
  * @property int|null $oferta_anterior_id
  * @property Carbon $vence_en
  * @property Carbon|null $respondida_en
- * @property string|null $distancia_km
  * @property string|null $motivo
  */
 class Oferta extends ModeloDominio
@@ -57,7 +56,6 @@ class Oferta extends ModeloDominio
         'justificacion_precio',
         'oferta_anterior_id',
         'vence_en',
-        'distancia_km',
     ];
 
     /** @return array<string, string> */
@@ -74,7 +72,6 @@ class Oferta extends ModeloDominio
             'es_definitiva' => 'boolean',
             'vence_en' => 'datetime',
             'respondida_en' => 'datetime',
-            'distancia_km' => 'decimal:2',
         ];
     }
 }

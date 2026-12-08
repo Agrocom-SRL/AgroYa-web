@@ -19,8 +19,8 @@ use Tests\TestCase;
 /*
  * Lo que el cliente pide al publicar, como campos propios de la solicitud (`POST /api/solicitudes`):
  * tipo de insumo y productos del catálogo (HU-79), número de aplicaciones, la urgencia que declara
- * el cliente con su fecha límite y motivo (`negociacion-contrato.md` §3.10) y la limpieza y la
- * distancia del terreno congeladas en la solicitud. También lo que ve el operador antes de ofertar
+ * el cliente con su fecha límite y motivo (`negociacion-contrato.md` §3.10) y la limpieza del
+ * terreno congelada en la solicitud. También lo que ve el operador antes de ofertar
  * y el catálogo público. Contra el ESQUEMA REAL (las migraciones, en SQLite en memoria).
  */
 
@@ -106,7 +106,7 @@ beforeEach(function () {
 
 afterEach(fn () => Carbon::setTestNow());
 
-test('la petición acepta insumo, productos de su catálogo, aplicaciones, urgencia, limpieza y distancia', function () {
+test('la petición acepta insumo, productos de su catálogo, aplicaciones, urgencia y limpieza, y no exige la distancia que mandan las apps viejas', function () {
     $terreno = insumoEsquemaConTerreno();
 
     expect(erroresDelPedido(pedidoConInsumo($terreno, [
@@ -142,7 +142,7 @@ test('la petición rechaza lo que está fuera de catálogo o de rango', function
         ->and($pedido(['motivo_urgencia' => 'capricho']))->toHaveKey('motivo_urgencia')
         ->and($pedido(['fecha_limite' => '08/12/2026']))->toHaveKey('fecha_limite')
         ->and($pedido(['limpieza' => 'pocos_obstaculos']))->toHaveKey('limpieza')
-        ->and($pedido(['distancia_hacienda_km' => '-3']))->toHaveKey('distancia_hacienda_km')
+        ->and($pedido(['distancia_hacienda_km' => '-3']))->toBe([])
         ->and($pedido(['producto_indicado' => null]))->toHaveKey('producto_indicado');
 });
 
@@ -170,9 +170,8 @@ test('crear guarda los campos nuevos y el recurso los devuelve tal como viajan e
         'fecha_limite' => '2026-12-08',
         'motivo_urgencia' => 'plaga',
         'limpieza' => 'algunos_obstaculos',
-        'distancia_hacienda_km' => '12.50',
         'producto_indicado' => 'Glifosato 480 SL, 2 L/ha',
-    ]);
+    ])->and($json)->not->toHaveKey('distancia_hacienda_km');
 });
 
 test('regresión: sin los campos nuevos la solicitud se crea como antes y los devuelve vacíos', function () {
@@ -190,7 +189,6 @@ test('regresión: sin los campos nuevos la solicitud se crea como antes y los de
             'fecha_limite' => null,
             'motivo_urgencia' => null,
             'limpieza' => null,
-            'distancia_hacienda_km' => null,
         ]);
 });
 
@@ -206,16 +204,14 @@ test('solo con productos marcados, el producto indicado se arma con sus nombres'
     expect($solicitud->producto_indicado)->toBe('Fertilizante, Semilla de pasto');
 });
 
-test('la limpieza y la distancia que no envía el cliente se copian del terreno', function () {
-    $terreno = insumoEsquemaConTerreno(['limpieza' => 'muchos_obstaculos', 'distancia_hacienda_km' => '7.25']);
+test('la limpieza que no envía el cliente se copia del terreno', function () {
+    $terreno = insumoEsquemaConTerreno(['limpieza' => 'muchos_obstaculos']);
 
     [$copiada] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno));
-    [$propia] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, ['limpieza' => 'limpio', 'distancia_hacienda_km' => '1']));
+    [$propia] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, ['limpieza' => 'limpio']));
 
     expect($copiada->limpieza?->value)->toBe('muchos_obstaculos')
-        ->and($copiada->distancia_hacienda_km)->toBe('7.25')
-        ->and($propia->limpieza?->value)->toBe('limpio')
-        ->and($propia->distancia_hacienda_km)->toBe('1.00');
+        ->and($propia->limpieza?->value)->toBe('limpio');
 });
 
 test('la urgencia la declara el cliente: sin urgente, la fecha límite y el motivo se ignoran', function () {
@@ -263,7 +259,7 @@ test('una urgente con fecha límite hoy o en el tope exacto es válida', functio
         ->and($tope->motivo_urgencia)->toBeNull();
 });
 
-test('al publicar, la limpieza y la distancia que faltaban se congelan desde el terreno y el operador las ve antes de ofertar', function () {
+test('al publicar, la limpieza que faltaba se congela desde el terreno y el operador las ve antes de ofertar', function () {
     $terreno = insumoEsquemaConTerreno();
     [$solicitud] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
         'tipo_insumo' => 'liquido',
@@ -273,17 +269,16 @@ test('al publicar, la limpieza y la distancia que faltaban se congelan desde el 
         'fecha_limite' => '2026-12-06',
         'motivo_urgencia' => 'clima',
     ]));
-    DB::table('sol_terrenos')->where('id', $terreno)->update(['limpieza' => 'algunos_obstaculos', 'distancia_hacienda_km' => '4.50']);
+    DB::table('sol_terrenos')->where('id', $terreno)->update(['limpieza' => 'algunos_obstaculos']);
 
     app(PublicarSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, $solicitud->id);
     // Corregir el terreno después no cambia lo que ve el operador.
-    DB::table('sol_terrenos')->where('id', $terreno)->update(['limpieza' => 'limpio', 'distancia_hacienda_km' => '99']);
+    DB::table('sol_terrenos')->where('id', $terreno)->update(['limpieza' => 'limpio']);
 
     $abierta = app(LecturaMercado::class)->abierta($solicitud->id);
 
     expect($abierta)->not->toBeNull()
         ->and($abierta->limpieza)->toBe('algunos_obstaculos')
-        ->and($abierta->distanciaHaciendaKm)->toBe('4.50')
         ->and($abierta->tipoInsumo)->toBe('liquido')
         ->and($abierta->productos)->toBe(['fungicida'])
         ->and($abierta->numeroAplicaciones)->toBe(3)
