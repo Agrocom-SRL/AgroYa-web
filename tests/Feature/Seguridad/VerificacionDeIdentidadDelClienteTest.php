@@ -1,0 +1,332 @@
+<?php
+
+use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
+use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
+use App\Dominios\Proveedores\Contratos\Eventos\DocumentoRechazado;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
+use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use Database\Seeders\Catalogo\SeguridadSeeder;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
+use Tests\Soporte\Autorregistro;
+use Tests\Soporte\Esquema;
+
+/*
+ * Verificación de identidad del cliente desde la app (ADR 0046, puntos 13 a 16): estado, selfie con la cámara y documento,
+ * contra las rutas y el esquema reales. El administrador (el caso de uso que usa el panel) aprueba o rechaza cada foto; la
+ * cuenta de otro cliente no se ve, una foto aprobada no se pisa y el archivo vive en el disco privado, nunca en la respuesta.
+ */
+
+const UUID_VERIFICACION = '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31';
+const ADMIN_VERIFICACION = 9001;
+
+beforeEach(function () {
+    RateLimiter::for('registro-publico', fn () => Limit::none());
+    Cache::flush();
+    Storage::fake('local');
+    Event::fake([EstadoDeAprobacionCambiado::class, DocumentoRechazado::class]);
+
+    Esquema::migrar([
+        'create_plt_bitacoras_table',
+        'create_sec_usuarios_table',
+        'create_sec_personas_table',
+        'create_sec_roles_table',
+        'create_sec_menus_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
+        'create_sec_usuario_preferencias_table',
+        'create_sec_codigos_verificacion_table',
+        'create_sec_eliminaciones_table',
+        'create_sol_clientes_table',
+        'create_sol_cliente_cambios_estado_table',
+        'create_sol_cliente_contactos_table',
+        'create_sol_terrenos_table',
+        'create_sol_terreno_fotos_table',
+        'create_sol_solicitudes_servicio_table',
+        'create_prv_documentos_table',
+        'agrega_verificacion_de_cliente',
+        ...Autorregistro::MIGRACIONES,
+    ]);
+
+    foreach (['sec_rol_permisos', 'sec_permisos', 'sec_menus', 'sec_eliminaciones', 'sec_codigos_verificacion', 'prv_documentos', 'sol_cliente_cambios_estado', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+        DB::table($tabla)->delete();
+    }
+
+    (new SeguridadSeeder)->run();
+});
+
+/** Registra un cliente por la API y devuelve su token de dispositivo. */
+function clienteConToken(string $usuario, string $telefono): string
+{
+    test()->postJson('/api/clientes/registro', [...Autorregistro::campos("{$usuario}@correo.test"), 'tipo' => 'persona', 'nombre' => ucfirst($usuario), 'username' => $usuario, 'password' => 'abcd', 'telefono' => $telefono])->assertCreated();
+
+    $respuesta = test()->postJson('/api/auth/token', ['username' => $usuario, 'password' => 'abcd', 'uuid_dispositivo' => UUID_VERIFICACION, 'app' => 'cliente']);
+    $respuesta->assertCreated();
+
+    return (string) $respuesta->json('token');
+}
+
+function fotoDeVerificacion(): UploadedFile
+{
+    return UploadedFile::fake()->image('foto.jpg', 640, 480);
+}
+
+/** @param  array<string, mixed>  $extra */
+function subirVerificacion(string $token, string $que, array $extra = [])
+{
+    app('auth')->forgetGuards();
+
+    return test()->call('PUT', "/api/verificacion/{$que}", $extra, [], ['archivo' => fotoDeVerificacion()], ['HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => "Bearer {$token}"]);
+}
+
+function selfieReciente(): array
+{
+    return ['capturada_en' => now()->subMinute()->toIso8601String()];
+}
+
+function clienteDe(string $usuario): Cliente
+{
+    return Cliente::query()->where('usuario_id', DB::table('sec_usuarios')->where('username', $usuario)->value('id'))->firstOrFail();
+}
+
+it('un cliente nuevo ve su verificación pendiente, con la selfie y el documento por subir', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+
+    comoDispositivo($token)->getJson('/api/verificacion')
+        ->assertOk()
+        ->assertJsonPath('verificacion.estado', 'pendiente')
+        ->assertJsonPath('verificacion.siguiente_paso', 'subir_documentos')
+        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad'])
+        ->assertJsonPath('verificacion.verificada_por_oficina', false)
+        ->assertJsonPath('verificacion.documentos', []);
+});
+
+it('sin token no hay verificación', function () {
+    $this->getJson('/api/verificacion')->assertUnauthorized();
+});
+
+it('la selfie exige la hora en que se tomó con la cámara y no acepta una captura vieja ni del futuro', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+
+    subirVerificacion($token, 'selfie')->assertStatus(422)->assertJsonValidationErrors('capturada_en');
+    subirVerificacion($token, 'selfie', ['capturada_en' => now()->subMinutes(30)->toIso8601String()])->assertStatus(422)->assertJsonValidationErrors('capturada_en');
+    subirVerificacion($token, 'selfie', ['capturada_en' => now()->addHour()->toIso8601String()])->assertStatus(422)->assertJsonValidationErrors('capturada_en');
+
+    expect(Documento::query()->count())->toBe(0);
+});
+
+it('sube la selfie y el documento al disco privado, quedan en revisión y la respuesta no trae el archivo', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+
+    subirVerificacion($token, 'selfie', selfieReciente())
+        ->assertOk()
+        ->assertJsonPath('verificacion.siguiente_paso', 'subir_documentos')
+        ->assertJsonPath('verificacion.documentos.0.tipo', 'selfie')
+        ->assertJsonPath('verificacion.documentos.0.estado', 'en_revision');
+
+    $respuesta = subirVerificacion($token, 'documento')
+        ->assertOk()
+        ->assertJsonPath('verificacion.siguiente_paso', 'en_revision');
+
+    expect($respuesta->getContent())->not->toContain('archivo_ref')->not->toContain('clientes/');
+
+    $documentos = Documento::query()->where('sujeto_tipo', 'cliente')->where('sujeto_id', $cliente->id)->orderBy('id')->get();
+    expect($documentos)->toHaveCount(2)
+        ->and($documentos[0]->tipo->value)->toBe('selfie')
+        ->and($documentos[0]->capturada_en)->not->toBeNull()
+        ->and($documentos[1]->tipo->value)->toBe('documento_identidad')
+        ->and($documentos[1]->capturada_en)->toBeNull()
+        ->and($documentos[0]->archivo_ref)->toStartWith("clientes/{$cliente->id}/documentos/");
+
+    Storage::disk('local')->assertExists($documentos[0]->archivo_ref);
+    Storage::disk('local')->assertExists($documentos[1]->archivo_ref);
+});
+
+it('una foto nueva reemplaza a la que nadie revisó y borra su archivo', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $primera = Documento::query()->firstOrFail();
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonCount(1, 'verificacion.documentos');
+
+    expect(Documento::query()->count())->toBe(1)
+        ->and(Documento::query()->firstOrFail()->id)->not->toBe($primera->id);
+    Storage::disk('local')->assertMissing($primera->archivo_ref);
+});
+
+it('una foto ya aprobada no se pisa', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    app(RevisarDocumento::class)->aprobar(Documento::query()->firstOrFail()->id, ADMIN_VERIFICACION);
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertStatus(422)->assertJsonValidationErrors('archivo');
+
+    expect(Documento::query()->count())->toBe(1);
+});
+
+it('el rechazo de una foto avisa a la cuenta con el motivo y la foto se sube de nuevo', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    subirVerificacion($token, 'documento')->assertOk();
+    $selfie = Documento::query()->where('tipo', 'selfie')->firstOrFail();
+
+    app(RevisarDocumento::class)->rechazar($selfie->id, ADMIN_VERIFICACION, 'La selfie sale borrosa');
+
+    Event::assertDispatched(DocumentoRechazado::class, fn (DocumentoRechazado $evento): bool => $evento->documentoId === $selfie->id
+        && $evento->motivo === 'La selfie sale borrosa'
+        && $evento->usuariosDestinatarios === [clienteDe('luis.antelo')->usuario_id]);
+
+    comoDispositivo($token)->getJson('/api/verificacion')
+        ->assertOk()
+        ->assertJsonPath('verificacion.siguiente_paso', 'subir_documentos')
+        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad'])
+        ->assertJsonFragment(['tipo' => 'selfie', 'estado' => 'rechazado', 'motivo_rechazo' => 'La selfie sale borrosa']);
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'en_revision');
+});
+
+it('una cuenta rechazada que completa lo observado vuelve sola a la cola de revisión', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    subirVerificacion($token, 'documento')->assertOk();
+    app(RevisarDocumento::class)->rechazar(Documento::query()->where('tipo', 'selfie')->firstOrFail()->id, ADMIN_VERIFICACION, 'Borrosa');
+    app(CambiarEstadoDeCliente::class)->ejecutar($cliente->id, AccionAprobacion::Rechazar, 'Selfie borrosa', ADMIN_VERIFICACION);
+
+    comoDispositivo($token)->getJson('/api/verificacion')
+        ->assertOk()
+        ->assertJsonPath('verificacion.estado', 'rechazado')
+        ->assertJsonPath('verificacion.siguiente_paso', 'corregir')
+        ->assertJsonPath('verificacion.motivo_rechazo', 'Selfie borrosa');
+
+    subirVerificacion($token, 'selfie', selfieReciente())
+        ->assertOk()
+        ->assertJsonPath('verificacion.estado', 'pendiente')
+        ->assertJsonPath('verificacion.siguiente_paso', 'en_revision');
+
+    expect($cliente->refresh()->estado)->toBe(EstadoAprobacion::Pendiente);
+    Event::assertDispatched(EstadoDeAprobacionCambiado::class, fn (EstadoDeAprobacionCambiado $evento): bool => $evento->accion === AccionAprobacion::Reenviar);
+});
+
+it('el cliente ve y sube solo lo suyo: la verificación de otro no aparece', function () {
+    $luis = clienteConToken('luis.antelo', '70012345');
+    $rosa = clienteConToken('rosa.condori', '70054321');
+    subirVerificacion($luis, 'selfie', selfieReciente())->assertOk();
+
+    comoDispositivo($rosa)->getJson('/api/verificacion')->assertOk()->assertJsonPath('verificacion.documentos', []);
+
+    subirVerificacion($rosa, 'documento')->assertOk();
+    expect(Documento::query()->where('sujeto_id', clienteDe('rosa.condori')->id)->count())->toBe(1)
+        ->and(Documento::query()->where('sujeto_id', clienteDe('luis.antelo')->id)->count())->toBe(1);
+});
+
+it('el administrador no aprueba al cliente sin su verificación salvo con el motivo de la comprobación en persona', function () {
+    clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    $cambiar = app(CambiarEstadoDeCliente::class);
+
+    expect(fn () => $cambiar->aprobar($cliente->id, ADMIN_VERIFICACION))->toThrow(DocumentosIncompletos::class)
+        ->and($cliente->refresh()->estado)->toBe(EstadoAprobacion::Pendiente);
+
+    $aprobado = $cambiar->aprobar($cliente->id, ADMIN_VERIFICACION, 'Vino a la oficina con su carnet');
+
+    expect($aprobado->estado)->toBe(EstadoAprobacion::Aprobado)
+        ->and($aprobado->verificada_por_oficina_en)->not->toBeNull()
+        ->and($aprobado->verificada_por_oficina_por)->toBe(ADMIN_VERIFICACION)
+        ->and($aprobado->verificada_por_oficina_motivo)->toBe('Vino a la oficina con su carnet');
+});
+
+it('la cuenta verificada por la oficina completa su selfie y su documento sin perder la aprobación', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    app(CambiarEstadoDeCliente::class)->aprobar(clienteDe('luis.antelo')->id, ADMIN_VERIFICACION, 'Verificado en la oficina');
+
+    comoDispositivo($token)->getJson('/api/verificacion')
+        ->assertOk()
+        ->assertJsonPath('verificacion.estado', 'aprobado')
+        ->assertJsonPath('verificacion.siguiente_paso', 'listo')
+        ->assertJsonPath('verificacion.verificada_por_oficina', true)
+        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad']);
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonPath('verificacion.estado', 'aprobado');
+    subirVerificacion($token, 'documento')->assertOk();
+
+    foreach (Documento::query()->get() as $documento) {
+        app(RevisarDocumento::class)->aprobar($documento->id, ADMIN_VERIFICACION);
+    }
+
+    comoDispositivo($token)->getJson('/api/verificacion')
+        ->assertOk()
+        ->assertJsonPath('verificacion.verificada_por_oficina', false)
+        ->assertJsonPath('verificacion.documentos_faltantes', []);
+});
+
+it('con la verificación aprobada se aprueba al cliente sin marca de la oficina y ya no hay nada que subir', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    subirVerificacion($token, 'documento')->assertOk();
+    foreach (Documento::query()->get() as $documento) {
+        app(RevisarDocumento::class)->aprobar($documento->id, ADMIN_VERIFICACION);
+    }
+
+    $aprobado = app(CambiarEstadoDeCliente::class)->aprobar(clienteDe('luis.antelo')->id, ADMIN_VERIFICACION);
+
+    expect($aprobado->estado)->toBe(EstadoAprobacion::Aprobado)->and($aprobado->verificada_por_oficina_en)->toBeNull();
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertStatus(422);
+    comoDispositivo($token)->getJson('/api/verificacion')->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'listo');
+});
+
+it('una cuenta suspendida no sube fotos', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    $cambiar = app(CambiarEstadoDeCliente::class);
+    $cambiar->aprobar($cliente->id, ADMIN_VERIFICACION, 'Verificado en la oficina');
+    $cambiar->suspender($cliente->id, 'Fraude', ADMIN_VERIFICACION);
+
+    subirVerificacion($token, 'documento')->assertStatus(422);
+
+    expect(Documento::query()->count())->toBe(0);
+});
+
+it('al eliminar la cuenta se borran la selfie y el documento, con sus archivos', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    subirVerificacion($token, 'documento')->assertOk();
+    $archivos = Documento::query()->pluck('archivo_ref')->all();
+
+    expect(app(EliminacionDeCliente::class))->toBeInstanceOf(ParticipanteDeEliminacion::class);
+    app(EliminacionDeCliente::class)->anonimizar($cliente->usuario_id);
+
+    expect(DB::table('prv_documentos')->count())->toBe(0);
+    foreach ($archivos as $archivo) {
+        Storage::disk('local')->assertMissing($archivo);
+    }
+});
+
+it('el aviso de una foto rechazada lleva el documento y el motivo, y va a la cuenta del cliente', function () {
+    $evento = new DocumentoRechazado(41, 'cliente', 7, 'documento_identidad', 'No se lee el número', [12]);
+    $armada = (new ReglaDocumentoRechazado)->armar($evento);
+
+    expect($armada->tipo)->toBe(TipoNotificacion::VerificacionRechazada)
+        ->and($armada->claveEvento)->toBe('verificacion_rechazada:41')
+        ->and($armada->parametros['motivo'])->toBe('No se lee el número')
+        ->and($armada->parametros['documento'])->toContain('documento de identidad')
+        ->and($armada->recursoId)->toBe(41);
+});

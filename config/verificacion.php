@@ -32,6 +32,14 @@ return [
     ],
 
     /*
+     * Selfie de la verificación de identidad (ADR 0046, punto 14): la app informa cuándo la tomó con la cámara y el servidor no
+     * acepta una captura más vieja que esto. No prueba el origen de la imagen: el control real es la revisión humana.
+     */
+    'selfie' => [
+        'maxima_antiguedad_minutos' => (int) env('VERIFICACION_SELFIE_MINUTOS', 10),
+    ],
+
+    /*
      * Bloqueo temporal del login (ADR 0046, punto 31): la contraseña es corta, así que los fallos cuentan
      * por identificador (exista o no la cuenta) y por IP.
      */
