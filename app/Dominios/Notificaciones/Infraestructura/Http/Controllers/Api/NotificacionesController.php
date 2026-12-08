@@ -3,12 +3,15 @@
 namespace App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
+use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
+use App\Dominios\Notificaciones\Dominio\CanalPush;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 /**
@@ -152,5 +155,53 @@ final class NotificacionesController
         }
 
         return response()->json(status: 204);
+    }
+
+    #[OA\Post(
+        path: '/api/notificaciones/leidas',
+        operationId: 'marcarNotificacionesLeidas',
+        description: 'Marca como leídos, en una sola operación, todos los avisos sin leer de la cuenta con sesión (nunca los de otra). '
+            .'`canal` (opcional: `nuevas_solicitudes`, `ofertas`, `mensajes` o `cuenta`) limita a los avisos de ese canal. '
+            .'Es idempotente: una segunda llamada responde `marcadas: 0`. `sin_leer` es el contador que queda, el mismo de `no_leidas` en la lista.',
+        summary: 'Marca todos los avisos como leídos',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [new OA\Property(property: 'canal', type: 'string', enum: ['nuevas_solicitudes', 'ofertas', 'mensajes', 'cuenta'], nullable: true)],
+                type: 'object',
+            ),
+        ),
+        tags: ['Notificaciones'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Avisos marcados.',
+                content: new OA\JsonContent(
+                    required: ['marcadas', 'sin_leer'],
+                    properties: [
+                        new OA\Property(property: 'marcadas', type: 'integer', example: 3),
+                        new OA\Property(property: 'sin_leer', type: 'integer', example: 0),
+                    ],
+                    type: 'object',
+                ),
+            ),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 422, description: 'Canal inválido.'),
+        ],
+    )]
+    public function leerTodas(Request $request, MarcarTodasLeidas $marcar): JsonResponse
+    {
+        $datos = $request->validate([
+            'canal' => ['nullable', 'string', Rule::enum(CanalPush::class)],
+        ]);
+        $usuarioId = (int) Auth::guard('sanctum')->id();
+
+        $marcadas = $marcar->ejecutar($usuarioId, isset($datos['canal']) ? CanalPush::from($datos['canal']) : null);
+
+        return response()->json([
+            'marcadas' => $marcadas,
+            'sin_leer' => Notificacion::query()->deUsuario($usuarioId)->sinLeer()->count(),
+        ]);
     }
 }
