@@ -38,7 +38,11 @@ final class PartesDelServicio
         throw SolicitudInvalida::solicitudAjena();
     }
 
-    /** Las cuentas que reciben los avisos de la parte contraria a `$parte`. @return list<int> */
+    /**
+     * Las cuentas que reciben los avisos de la parte contraria a `$parte`.
+     *
+     * @return list<int>
+     */
     public function usuariosDeLaContraparte(SolicitudServicio $solicitud, string $parte): array
     {
         return $parte === PenalizacionesPorRescision::CLIENTE
@@ -46,7 +50,11 @@ final class PartesDelServicio
             : [$solicitud->cliente->usuario_id];
     }
 
-    /** Las cuentas de las dos partes. @return list<int> */
+    /**
+     * Las cuentas de las dos partes.
+     *
+     * @return list<int>
+     */
     public function usuariosDeAmbas(SolicitudServicio $solicitud): array
     {
         return array_values(array_unique([...$this->usuariosDeLaContraparte($solicitud, 'cliente'), $solicitud->cliente->usuario_id]));

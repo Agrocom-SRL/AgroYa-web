@@ -14,6 +14,8 @@ final readonly class ServicioDelProveedor
     /**
      * @param  array{nombre: string, hectareas: string, geometria: ?array<string, mixed>, referencias_acceso: ?string, colindantes_sensibles: ?string, acceso_dificil: bool}  $terreno
      * @param  array{nombre: string, telefono: string|null, cargo?: string|null, empresa?: string|null}|null  $contacto  la persona de contacto; solo viaja con el servicio adjudicado.
+     * @param  array<string, mixed>|null  $reprogramacionPendiente  la propuesta de nuevo inicio por responder.
+     * @param  array<string, mixed>|null  $rescisionMutuaPendiente  la propuesta de terminar de común acuerdo por responder.
      */
     public function __construct(
         public int $id,

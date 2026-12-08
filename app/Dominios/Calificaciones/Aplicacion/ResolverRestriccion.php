@@ -42,7 +42,7 @@ final class ResolverRestriccion
                 throw CalificacionInvalida::restriccionInexistente();
             }
 
-            $ultima = $restriccion->resoluciones()->get()->last();
+            $ultima = $restriccion->resoluciones()->reorder('id', 'desc')->first();
             $pendiente = $ultima === null;
             $vigente = $ultima !== null && $ultima->decision === 'confirmada';
 
@@ -82,7 +82,7 @@ final class ResolverRestriccion
         $restriccion = Restriccion::query()->where('id', $restriccionId)->where('cuenta_usuario_id', $usuarioId)->first()
             ?? throw CalificacionInvalida::restriccionInexistente();
 
-        $confirmada = $restriccion->resoluciones()->get()->last();
+        $confirmada = $restriccion->resoluciones()->reorder('id', 'desc')->first();
 
         if ($confirmada === null || $confirmada->decision !== 'confirmada'
             || $confirmada->created_at->addDays($this->parametros->apelacionDias())->lessThan(Carbon::now())

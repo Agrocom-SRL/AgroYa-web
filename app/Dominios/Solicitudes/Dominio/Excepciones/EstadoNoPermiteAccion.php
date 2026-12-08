@@ -28,7 +28,11 @@ final class EstadoNoPermiteAccion extends RuntimeException
         return new self($codigo);
     }
 
-    /** Entre la vista previa y la confirmación cambió la consecuencia de rescindir (por ejemplo, pasó el tramo). */
+    /**
+     * Entre la vista previa y la confirmación cambió la consecuencia de rescindir (por ejemplo, pasó el tramo).
+     *
+     * @param  array<string, mixed>  $consecuencia
+     */
     public static function consecuenciaCambio(array $consecuencia): self
     {
         return new self('consecuencia_cambio', $consecuencia);
