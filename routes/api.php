@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMedios
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\OfertasController;
@@ -275,6 +276,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/mensajes/leidos', [MensajesController::class, 'leidos'])
         ->whereNumber('id')
         ->name('api.solicitudes.mensajes.leidos');
+
+    // Firma de los canales privados del socket (Reverb); la regla vive en `AutorizarCanalEnVivo`.
+    Route::post('/broadcasting/auth', [CanalesEnVivoController::class, 'autorizar'])
+        ->middleware('throttle:60,1')
+        ->name('api.broadcasting.auth');
 
     // Preferencias de aviso: el operador activa o desactiva las nuevas solicitudes.
     Route::get('/notificaciones/preferencias', [PreferenciasController::class, 'show'])->name('api.notificaciones.preferencias.show');
