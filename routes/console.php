@@ -60,3 +60,12 @@ Schedule::command('queue:work --queue=medios --stop-when-empty --max-time=50 --t
     ->everyMinute()
     ->withoutOverlapping()
     ->onOneServer();
+
+/*
+ * Soporte (ADR 0057): una vez al día cierra los tickets respondidos a los que la persona no contestó en
+ * `soporte.autocierre_dias`. Idempotente.
+ */
+Schedule::command('soporte:cerrar-sin-respuesta')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->onOneServer();

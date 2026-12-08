@@ -14,6 +14,7 @@ use App\Dominios\Proveedores\Infraestructura\ProveedoresServiceProvider;
 use App\Dominios\Reclamos\Infraestructura\ReclamosServiceProvider;
 use App\Dominios\Seguridad\Infraestructura\SeguridadServiceProvider;
 use App\Dominios\Solicitudes\Infraestructura\SolicitudesServiceProvider;
+use App\Dominios\Soporte\Infraestructura\SoporteServiceProvider;
 use App\Providers\AppServiceProvider;
 
 return [
@@ -31,5 +32,6 @@ return [
     NegociacionServiceProvider::class,
     CalificacionesServiceProvider::class,
     ReclamosServiceProvider::class,
+    SoporteServiceProvider::class,
     MetricasServiceProvider::class,
 ];

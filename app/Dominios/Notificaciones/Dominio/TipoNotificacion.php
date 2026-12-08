@@ -55,6 +55,9 @@ enum TipoNotificacion: string
     case MensajeNuevo = 'mensaje_nuevo';
     case PrecioFinalConfirmado = 'precio_final_confirmado';
     case SolicitudRescindida = 'solicitud_rescindida';
+    case TicketCreado = 'ticket_creado';
+    case TicketRespondido = 'ticket_respondido';
+    case TicketConRespuesta = 'ticket_con_respuesta';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -92,6 +95,8 @@ enum TipoNotificacion: string
             self::MensajeNuevo => 'chat',
             self::PrecioFinalConfirmado => 'price_check',
             self::SolicitudRescindida => 'event_busy',
+            self::TicketCreado, self::TicketConRespuesta => 'support_agent',
+            self::TicketRespondido => 'mark_chat_read',
         };
     }
 

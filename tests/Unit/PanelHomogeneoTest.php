@@ -198,6 +198,7 @@ function panelHomogeneoMaquinasSinFicha(): array
         'TransicionesOferta' => 'las generan el cliente y el proveedor al negociar; el panel las consulta y cierra la negociación de un proveedor con motivo en un modal',
         'TransicionesCalificacion' => 'las escriben los clientes y los proveedores desde la app; el panel las modera (ocultar o dejar visible) con causa y motivo en un modal',
         'TransicionesReclamo' => 'los abren las partes desde la app; el panel los toma, media y resuelve con resultado, reembolso y motivo en un modal',
+        'TransicionesTicket' => 'los escriben las personas desde la app; el panel los toma, responde, cierra y reabre con botones de la ficha, sin formulario de edición',
     ];
 }
 

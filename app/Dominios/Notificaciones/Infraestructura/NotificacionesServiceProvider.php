@@ -15,6 +15,9 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaPublicacionLimitada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoApelado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTrabajoCerrado;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
@@ -52,6 +55,9 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaReclamoApelado::class,
         ReglaClienteConAviso::class,
         ReglaPublicacionLimitada::class,
+        ReglaTicketCreado::class,
+        ReglaTicketRespondido::class,
+        ReglaTicketConRespuesta::class,
     ];
 
     public function register(): void

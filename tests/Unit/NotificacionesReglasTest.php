@@ -182,6 +182,10 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'mensaje_nuevo' => ['solicitud'],
         'precio_final_confirmado' => ['solicitud', 'monto'],
         'solicitud_rescindida' => ['solicitud', 'motivo'],
+        // Soporte (ADR 0057).
+        'ticket_creado' => ['categoria', 'app'],
+        'ticket_respondido' => ['ticket'],
+        'ticket_con_respuesta' => ['ticket'],
     ];
 
     foreach (TipoNotificacion::cases() as $tipo) {

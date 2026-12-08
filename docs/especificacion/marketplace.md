@@ -47,7 +47,7 @@ Hay tres tipos de cuenta (ADR 0046). La **cuenta de panel** es del personal de A
 
 ## 4. Modelo de datos
 
-Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borrado lógico (ADR 0007), importes y hectáreas en `DECIMAL`. Cada módulo escribe solo sus tablas y se comunica con los demás por contratos y eventos (ADR 0003). Prefijos: `sol_` (clientes, propiedades y solicitudes), `prv_` (proveedores), `flo_` (flota), `neg_` (negociación), `seg_` (seguimiento: avance, mensajes y ubicación), `cal_` (calificaciones), `rcl_` (reclamos).
+Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borrado lógico (ADR 0007), importes y hectáreas en `DECIMAL`. Cada módulo escribe solo sus tablas y se comunica con los demás por contratos y eventos (ADR 0003). Prefijos: `sol_` (clientes, propiedades y solicitudes), `prv_` (proveedores), `flo_` (flota), `neg_` (negociación), `seg_` (seguimiento: avance, mensajes y ubicación), `cal_` (calificaciones), `rcl_` (reclamos), `sop_` (tickets de soporte).
 
 ### 4.1 Clientes y propiedades
 
@@ -260,6 +260,10 @@ Gratuita y sin registro antes de adjudicar. Tras adjudicar ya no se cancela: se 
 
 El precio por hectárea se negocia y queda congelado al adjudicar. Al finalizar el cliente, el monto final es hectáreas solicitadas por precio acordado. La app no procesa cobros, no registra el pago ni calcula comisión; el pago se hace fuera de ella. Ver `precio_y_pago.md`.
 
+### 4.11 Tickets de soporte
+
+ADR 0057, política en `soporte.md`. Tablas `sop_tickets` (`usuario_id`, `tipo_cuenta`, `app`, `version_app`, `categoria`, `asunto`, `detalle`, `solicitud_id`, `estado`, `atendido_por`, `ultima_actividad_en`, `cerrado_en`, `cerrado_por_rol`), `sop_mensajes` (`autor_rol`: `cliente` | `proveedor` | `soporte`), `sop_adjuntos` (capturas, jpg/png/webp) y `sop_ticket_cambios_estado`. Categorías `reclamo`, `queja`, `sugerencia`, `consulta`, `problema_tecnico`; estados `abierto`, `en_atencion`, `respondido`, `cerrado`. Endpoints: `POST` y `GET /soporte/tickets`, `GET /soporte/tickets/{id}`, `POST /soporte/tickets/{id}/mensajes`, `/cerrar`, `/reabrir` y `GET /soporte/adjuntos/{id}/archivo`.
+
 ### 8.3 Calificación y reclamos
 
 El cliente califica al proveedor y al operador de 1 a 5 estrellas con etiquetas; el proveedor califica al cliente, que ve esas reseñas con el nombre visible del autor (ADR 0051), y el administrador modera. Motivos de reclamo: cobertura incompleta, mala aplicación, daño a cultivos o terceros, producto distinto al pactado, no se presentó el equipo, hectáreas ejecutadas discutidas, precio final discutido, cobro pendiente, acceso negado. Sin fotos de avance en la app, las partes sustentan el reclamo con el chat y lo que aporten a soporte. Ver `calificacion.md` y `reclamos.md`.
@@ -387,7 +391,7 @@ El menú son 15 ítems, en este orden (el seeder `SecMenuSeeder` es su única fu
 | Inicio | acceso directo al tablero, sin ítems |
 | Mercado | Métricas del mercado, Solicitudes, Calificaciones (las que reciben operadores y clientes) |
 | Proveedores | Cuentas (`panel/proveedores`: personas y empresas que ofrecen el servicio), Operadores, Drones, Documentos |
-| Atención | Clientes, Reclamos |
+| Atención | Clientes, Reclamos, Soporte |
 | Seguridad | Usuarios, Permisos, Bitácora |
 | Sistema | Organización, Avisos del sistema, Configuración |
 

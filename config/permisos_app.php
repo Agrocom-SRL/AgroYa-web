@@ -28,6 +28,7 @@ return [
         'negociacion.preferencias.gestionar',
         'calificaciones.calificacion.calificar_proveedor',
         'reclamos.reclamo.gestionar_cliente',
+        'soporte.ticket.gestionar',
     ],
 
     'proveedor' => [
@@ -42,6 +43,7 @@ return [
         'calificaciones.calificacion.ver_recibidas',
         'calificaciones.calificacion.reportar',
         'reclamos.reclamo.gestionar_proveedor',
+        'soporte.ticket.gestionar',
     ],
 
     // Operador con cuenta propia de un tercero: lo que hace desde `agroya`.
@@ -57,5 +59,6 @@ return [
         'calificaciones.calificacion.ver_recibidas',
         'calificaciones.calificacion.reportar',
         'reclamos.reclamo.gestionar_proveedor',
+        'soporte.ticket.gestionar',
     ],
 ];

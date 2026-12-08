@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 final class RegenerarDerivadosDeMediosCommand extends Command
 {
     protected $signature = 'medios:regenerar
-        {--dominio= : Solo uno: documentos, dron_fotos, terreno_fotos o chat}
+        {--dominio= : Solo uno: documentos, dron_fotos, terreno_fotos, chat o soporte}
         {--forzar : Vuelve a generar aunque ya existan}
         {--en-cola : Encola la generación en vez de hacerla aquí}
         {--limite=0 : Máximo de archivos a revisar (0 = todos)}';
@@ -28,6 +28,7 @@ final class RegenerarDerivadosDeMediosCommand extends Command
         'dron_fotos' => ['tabla' => 'flo_dron_fotos', 'columna' => 'archivo'],
         'terreno_fotos' => ['tabla' => 'sol_terreno_fotos', 'columna' => 'archivo'],
         'chat' => ['tabla' => 'neg_mensajes', 'columna' => 'archivo', 'filtro' => ['tipo' => 'foto']],
+        'soporte' => ['tabla' => 'sop_adjuntos', 'columna' => 'archivo'],
     ];
 
     public function handle(GeneradorDeDerivados $generador, AlmacenDeMedios $almacen): int

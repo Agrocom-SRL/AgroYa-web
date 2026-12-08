@@ -27,7 +27,7 @@ return [
      * - `por_entidad`: cuántos archivos activos puede tener a la vez cada entidad
      *   dueña, por categoría: fotos de un dron, fotos de un terreno, documentos
      *   EN REVISIÓN de un proveedor, operador o dron (el historial aprobado no
-     *   cuenta), y fotos del chat de un servicio.
+     *   cuenta), fotos del chat de un servicio y capturas de un ticket de soporte.
      *   Pasarse responde 422 con el mensaje de la categoría.
      */
     'limites' => [
@@ -37,6 +37,7 @@ return [
             'terreno_fotos' => (int) env('MEDIOS_LIMITE_TERRENO_FOTOS', 10),
             'documentos' => (int) env('MEDIOS_LIMITE_DOCUMENTOS', 10),
             'servicio_chat' => (int) env('MEDIOS_LIMITE_SERVICIO_CHAT', 10),
+            'soporte_ticket' => (int) env('MEDIOS_LIMITE_SOPORTE_TICKET', 5),
         ],
     ],
 

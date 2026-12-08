@@ -36,6 +36,7 @@ final class DestinoDeNotificacion
             RecursoNotificable::Solicitud => ['panel.solicitudes.show', 'solicitudes.solicitud.ver', true],
             RecursoNotificable::Reclamo => ['panel.reclamos.show', 'reclamos.reclamo.ver', true],
             RecursoNotificable::Cliente => ['panel.clientes.show', 'solicitudes.cliente.ver', true],
+            RecursoNotificable::Ticket => ['panel.soporte.show', 'soporte.ticket.ver', true],
         };
 
         if ($ruta !== null && $this->autorizacion->tienePermiso($request, $permiso)) {
