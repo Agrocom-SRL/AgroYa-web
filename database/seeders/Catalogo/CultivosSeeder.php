@@ -15,7 +15,7 @@ class CultivosSeeder extends Seeder
     /** @var list<string> */
     private const CULTIVOS = [
         'Soya', 'Maíz', 'Trigo', 'Girasol', 'Sorgo', 'Arroz',
-        'Caña de azúcar', 'Algodón', 'Chía', 'Frijol', 'Papa', 'Quinua',
+        'Caña de azúcar', 'Algodón', 'Chía', 'Frijol', 'Papa', 'Quinua', 'Pasto', 'Potrero',
     ];
 
     public function run(): void

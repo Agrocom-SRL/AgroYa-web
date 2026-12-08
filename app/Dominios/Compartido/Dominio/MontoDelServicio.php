@@ -20,6 +20,16 @@ final class MontoDelServicio
             ->toScale(2, RoundingMode::HalfUp);
     }
 
+    /** Un monto para leerlo en un texto: «Bs 9.187,50» (2 decimales, miles con punto, decimales con coma). Sin `float`. */
+    public static function conFormato(string $monto): string
+    {
+        $valor = BigDecimal::of($monto)->toScale(2, RoundingMode::HalfUp);
+        [$entero, $decimales] = explode('.', (string) $valor->abs()) + [1 => '00'];
+        $miles = strrev(implode('.', str_split(strrev($entero), 3)));
+
+        return 'Bs '.($valor->isNegative() ? '-' : '').$miles.','.$decimales;
+    }
+
     /** Máximo de hectáreas ejecutables: las solicitadas más la tolerancia. */
     public static function tope(string $solicitadas, string $toleranciaPct): string
     {

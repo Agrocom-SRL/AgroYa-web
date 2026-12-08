@@ -68,6 +68,9 @@ Route::post('/auth/token', [SesionCampoController::class, 'store'])
 
 // Recuperar el acceso desde la app (ADR 0046, punto 27): sin token, con un código por WhatsApp, SMS o correo. El limitador
 // `codigos-publicos` cuenta por IP y por identificador, exista o no la cuenta, y la respuesta es siempre igual.
+Route::get('/auth/recuperar/metodos', [RecuperarAccesoController::class, 'metodos'])
+    ->middleware('throttle:60,1')
+    ->name('api.auth.recuperar.metodos');
 Route::post('/auth/recuperar', [RecuperarAccesoController::class, 'solicitar'])
     ->middleware('throttle:codigos-publicos')
     ->name('api.auth.recuperar');
