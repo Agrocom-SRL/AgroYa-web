@@ -25,6 +25,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoContr
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
@@ -147,6 +148,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::put('/cuenta/contrasena', [ContrasenaDeCuentaController::class, 'update'])->name('api.cuenta.contrasena.update');
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
+
+    // «Mis datos»: lectura de los datos propios de la cuenta (solo lectura, vale sin aprobar).
+    Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');
 
     // Eliminar mi cuenta (ADR 0047): estado e impedimentos, código por el canal elegido, solicitud con contraseña o código y cancelación en la gracia.
     Route::get('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'estado'])->name('api.cuenta.eliminacion.estado');

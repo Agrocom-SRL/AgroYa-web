@@ -9,6 +9,7 @@ use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\ResolucionDeServicioPorMaquina;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
+use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaDeFichaDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
@@ -49,6 +50,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(ResolucionDeServicio::class, ResolucionDeServicioPorMaquina::class);
         $this->app->bind(ReputacionDeClientes::class, ReputacionDeClientePorSolicitudes::class);
         $this->app->bind(LecturaEstadoDeCliente::class, LecturaEstadoDeClienteEloquent::class);
+        $this->app->bind(LecturaDeDatosPropiosDelCliente::class, LecturaDeDatosPropiosDelClienteEloquent::class);
         $this->app->bind(LecturaDeFichaDeCliente::class, LecturaDeFichaDeClienteEloquent::class);
 
         // Buscador global (`busqueda.proveedores`): el agregador de Seguridad

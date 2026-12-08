@@ -13,6 +13,7 @@ use App\Dominios\Proveedores\Aplicacion\RetirarDocumentosDeSujeto;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\CargaDocumentos;
 use App\Dominios\Proveedores\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
+use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Contratos\ReputacionDeProveedores;
@@ -37,6 +38,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeProveedor::class, 'eliminacion.participantes');
 
         $this->app->bind(LecturaProveedores::class, LecturaProveedoresEloquent::class);
+        $this->app->bind(LecturaDeDatosPropiosDelProveedor::class, LecturaDeDatosPropiosDelProveedorEloquent::class);
         $this->app->bind(CargaDocumentos::class, CargarDocumento::class);
         $this->app->bind(VerificacionDocumental::class, EstadoDocumentalDeSujeto::class);
         $this->app->bind(LecturaDocumentos::class, ListarDocumentosDeSujeto::class);
