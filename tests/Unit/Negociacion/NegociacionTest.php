@@ -96,6 +96,7 @@ function negMundo(): void
         'create_sol_cliente_contactos_table',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',
+        'create_cal_penalizaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
