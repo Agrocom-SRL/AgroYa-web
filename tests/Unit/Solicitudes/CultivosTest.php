@@ -111,11 +111,17 @@ it('la siembra trae los cultivos de Bolivia, es idempotente y respeta lo que el 
     (new CultivosSeeder)->run();
     (new CultivosSeeder)->run();
 
-    expect(Cultivo::query()->count())->toBe(12);
+    expect(Cultivo::query()->count())->toBe(14);
 
     cultivos()->eliminar(Cultivo::query()->where('nombre', 'Chía')->firstOrFail());
     (new CultivosSeeder)->run();
 
-    expect(Cultivo::query()->count())->toBe(11)
-        ->and(Cultivo::withTrashed()->count())->toBe(12);
+    expect(Cultivo::query()->count())->toBe(13)
+        ->and(Cultivo::withTrashed()->count())->toBe(14);
+});
+
+it('la siembra incluye pasto y potrero y la lectura del catálogo los entrega', function () {
+    (new CultivosSeeder)->run();
+
+    expect(array_column(app(LecturaCultivos::class)->activos(), 'nombre'))->toContain('Pasto')->toContain('Potrero');
 });
