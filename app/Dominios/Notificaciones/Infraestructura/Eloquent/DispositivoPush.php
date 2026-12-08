@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property int $usuario_id
  * @property string $token
  * @property string $plataforma `android` o `ios`
+ * @property string|null $app `cliente` o `proveedor`, según el tipo de la cuenta
+ * @property int|null $token_dispositivo_id sesión (`sec_tokens_dispositivo`) con la que se registró
  * @property Carbon|null $ultimo_uso_en
  */
 class DispositivoPush extends ModeloDominio
@@ -21,7 +23,7 @@ class DispositivoPush extends ModeloDominio
     protected $table = 'ntf_dispositivos';
 
     /** @var list<string> */
-    protected $fillable = ['usuario_id', 'token', 'plataforma', 'ultimo_uso_en'];
+    protected $fillable = ['usuario_id', 'token', 'plataforma', 'app', 'token_dispositivo_id', 'ultimo_uso_en'];
 
     /** @var list<string> */
     protected $hidden = ['token'];
@@ -29,6 +31,6 @@ class DispositivoPush extends ModeloDominio
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['usuario_id' => 'integer', 'ultimo_uso_en' => 'datetime'];
+        return ['usuario_id' => 'integer', 'token_dispositivo_id' => 'integer', 'ultimo_uso_en' => 'datetime'];
     }
 }

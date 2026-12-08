@@ -33,7 +33,9 @@ final class DispositivosPushController
         operationId: 'registrarDispositivoPush',
         description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. '
             .'Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. '
-            .'El envío al sistema operativo requiere un proveedor de push configurado; mientras no lo esté, los avisos se consultan en `GET /api/notificaciones`. '
+            .'El token queda ligado a la sesión del aparato (un aparato = una sesión): al cerrar sesión o revocar el dispositivo se borra. '
+            .'Los avisos salen por FCM (ADR 0059) con el `data` `tipo`, `recurso_tipo`, `recurso_id`, `carga` (`<recurso_tipo>:<recurso_id>`), `canal` y `aviso_id`, todos cadenas; '
+            .'sin credencial configurada no se envía y los avisos se consultan en `GET /api/notificaciones`. '
             .'El token no se devuelve ni se registra en logs.',
         summary: 'Registrar el token de push del aparato',
         security: [['tokenDispositivo' => []]],
@@ -42,7 +44,7 @@ final class DispositivosPushController
             content: new OA\JsonContent(
                 required: ['token', 'plataforma'],
                 properties: [
-                    new OA\Property(property: 'token', type: 'string', maxLength: 512, example: 'fcm:cJ3x...'),
+                    new OA\Property(property: 'token', type: 'string', minLength: 16, maxLength: 512, example: 'cJ3x...'),
                     new OA\Property(property: 'plataforma', type: 'string', enum: ['android', 'ios']),
                 ],
                 type: 'object',
@@ -60,7 +62,11 @@ final class DispositivosPushController
     {
         $datos = $request->validated();
 
-        [$dispositivo, $nuevo] = $this->dispositivos->registrar($this->usuarioId(), $datos['token'], $datos['plataforma']);
+        $usuario = Auth::guard('sanctum')->user();
+        // La app sale del tipo de la cuenta (cada app admite uno solo, ADR 0046): no se confía en el cuerpo.
+        $app = ($usuario?->tipo_cuenta->value ?? null) === 'cliente' ? 'cliente' : 'proveedor';
+
+        [$dispositivo, $nuevo] = $this->dispositivos->registrar($this->usuarioId(), $datos['token'], $datos['plataforma'], $app, $usuario?->currentAccessToken()?->id);
 
         return response()->json([
             'id' => $dispositivo->id,

@@ -5,6 +5,7 @@ namespace App\Dominios\Seguridad\Infraestructura\Eloquent;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokenDispositivo;
+use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Contracts\HasAbilities;
@@ -64,6 +65,14 @@ class SecTokenDispositivo extends ModeloDominio implements HasAbilities
     protected $hidden = [
         'token',
     ];
+
+    /** Una sesión revocada (borrado lógico) lo anuncia: lo que estaba ligado a ella (el token de push) se retira. */
+    protected static function booted(): void
+    {
+        static::deleted(static function (self $token): void {
+            event(new SesionDeDispositivoRevocada((int) $token->id, (int) $token->usuario_id));
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

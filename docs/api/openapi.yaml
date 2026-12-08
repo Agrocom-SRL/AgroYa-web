@@ -2408,7 +2408,7 @@ paths:
       tags:
         - Notificaciones
       summary: 'Registrar el token de push del aparato'
-      description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. El envío al sistema operativo requiere un proveedor de push configurado; mientras no lo esté, los avisos se consultan en `GET /api/notificaciones`. El token no se devuelve ni se registra en logs.'
+      description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. El token queda ligado a la sesión del aparato (un aparato = una sesión): al cerrar sesión o revocar el dispositivo se borra. Los avisos salen por FCM (ADR 0059) con el `data` `tipo`, `recurso_tipo`, `recurso_id`, `carga` (`<recurso_tipo>:<recurso_id>`), `canal` y `aviso_id`, todos cadenas; sin credencial configurada no se envía y los avisos se consultan en `GET /api/notificaciones`. El token no se devuelve ni se registra en logs.'
       operationId: registrarDispositivoPush
       requestBody:
         required: true
@@ -2421,8 +2421,9 @@ paths:
               properties:
                 token:
                   type: string
-                  example: 'fcm:cJ3x...'
+                  example: cJ3x...
                   maxLength: 512
+                  minLength: 16
                 plataforma:
                   type: string
                   enum:

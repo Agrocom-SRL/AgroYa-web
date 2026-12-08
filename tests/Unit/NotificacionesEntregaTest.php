@@ -9,6 +9,8 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModoSoloLectura;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Notificaciones\Aplicacion\AbrirNotificacion;
+use App\Dominios\Notificaciones\Aplicacion\ArmarPush;
+use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
@@ -451,6 +453,8 @@ test('un error al repartir se reporta pero nunca llega a quien anunció el hecho
     $listener = new EntregarNotificacionDelEvento(new EntregarNotificacion(
         new ReglasDeNotificacion([$regla]),
         app(ResolverDestinatarios::class),
+        app(DispositivosPush::class),
+        app(ArmarPush::class),
     ));
 
     $listener->handle(new TrabajoCerrado(1, 1, '1'));

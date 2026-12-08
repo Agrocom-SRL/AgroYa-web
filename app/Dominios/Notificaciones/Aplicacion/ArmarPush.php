@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Dominios\Notificaciones\Aplicacion;
+
+use App\Dominios\Notificaciones\Dominio\CanalPush;
+use App\Dominios\Notificaciones\Dominio\MensajePush;
+use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
+
+/**
+ * Arma el push de un aviso (ADR 0059): decide si ese tipo sale por push, a qué canal y con qué texto, y fija la
+ * forma exacta del `data` que las apps usan para enrutar el toque. Nunca copia los parámetros del aviso: el texto es
+ * genérico y el `data` solo lleva identificadores.
+ */
+final class ArmarPush
+{
+    public function para(NotificacionArmada $armada, int $avisoId): ?MensajePush
+    {
+        $canal = CanalPush::deTipo($armada->tipo);
+
+        if ($canal === null) {
+            return null;
+        }
+
+        $tipo = $armada->tipo->value;
+        $recurso = $armada->recurso->value;
+
+        return new MensajePush(
+            titulo: __("push.titulo.{$tipo}"),
+            cuerpo: __("push.cuerpo.{$tipo}", ['recurso' => $armada->recursoId]),
+            canal: $canal,
+            datos: [
+                'tipo' => $tipo,
+                'recurso_tipo' => $recurso,
+                'recurso_id' => (string) $armada->recursoId,
+                'carga' => "{$recurso}:{$armada->recursoId}",
+                'canal' => $canal->value,
+                'aviso_id' => (string) $avisoId,
+            ],
+        );
+    }
+}

@@ -1,0 +1,339 @@
+<?php
+
+use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
+use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
+use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
+use App\Dominios\Notificaciones\Dominio\CanalPush;
+use App\Dominios\Notificaciones\Dominio\MensajePush;
+use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use App\Dominios\Notificaciones\Infraestructura\EnviadorDePushNulo;
+use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
+use App\Dominios\Notificaciones\Infraestructura\Fcm\EnviadorDePushFcm;
+use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Tests\Soporte\Esquema;
+use Tests\TestCase;
+
+/*
+ * Notificaciones push con FCM (ADR 0059): el cliente HTTP v1 contra respuestas falsas de Google, la credencial,
+ * qué avisos salen por push y con qué carga, y el reparto real (`AvisoDeNegociacion` → aviso → push) sobre las
+ * tablas reales. Ninguna prueba sale a la red ni usa una llave real: la llave RSA se genera aquí.
+ */
+
+uses(TestCase::class);
+
+beforeEach(fn () => app()->setLocale('es'));
+
+/** @return array{0: string, 1: string} JSON de una cuenta de servicio falsa y su llave privada */
+function fcmCuentaFalsa(): array
+{
+    $llave = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+    openssl_pkey_export($llave, $privada);
+
+    return [json_encode(['client_email' => 'push@agroya-prueba.iam.gserviceaccount.com', 'private_key' => $privada, 'project_id' => 'agroya-prueba']), $privada];
+}
+
+function fcmEnviador(): EnviadorDePushFcm
+{
+    Cache::flush();
+    config(['fcm.espera_ms' => 1, 'fcm.reintentos' => 2]);
+
+    return new EnviadorDePushFcm(CredencialFcm::desdeConfiguracion(fcmCuentaFalsa()[0]));
+}
+
+function fcmMensaje(): MensajePush
+{
+    return new MensajePush('Titulo', 'Cuerpo', CanalPush::Negociacion, ['tipo' => 'oferta_recibida', 'recurso_id' => '5']);
+}
+
+// ── Cliente FCM ─────────────────────────────────────────────────────────────
+
+test('envía por FCM v1 con prioridad alta, canal y data en cadenas, firmando el token OAuth con la cuenta de servicio', function () {
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.falso', 'expires_in' => 3600]),
+        'fcm.googleapis.com/*' => Http::response(['name' => 'projects/agroya-prueba/messages/1']),
+    ]);
+
+    $invalidos = fcmEnviador()->enviar(['tok-1'], fcmMensaje());
+
+    expect($invalidos)->toBe([]);
+
+    Http::assertSent(function ($peticion) {
+        if (! str_contains($peticion->url(), 'oauth2.googleapis.com')) {
+            return false;
+        }
+
+        [$cabecera, $carga] = explode('.', $peticion['assertion']);
+        $datos = json_decode(base64_decode(strtr($carga, '-_', '+/')), true);
+
+        return $peticion['grant_type'] === 'urn:ietf:params:oauth:grant-type:jwt-bearer'
+            && $datos['iss'] === 'push@agroya-prueba.iam.gserviceaccount.com'
+            && $datos['scope'] === 'https://www.googleapis.com/auth/firebase.messaging'
+            && json_decode(base64_decode(strtr($cabecera, '-_', '+/')), true)['alg'] === 'RS256';
+    });
+
+    Http::assertSent(function ($peticion) {
+        if (! str_contains($peticion->url(), 'fcm.googleapis.com')) {
+            return false;
+        }
+
+        $mensaje = $peticion['message'];
+
+        return $peticion->url() === 'https://fcm.googleapis.com/v1/projects/agroya-prueba/messages:send'
+            && $peticion->hasHeader('Authorization', 'Bearer ya29.falso')
+            && $mensaje['token'] === 'tok-1'
+            && $mensaje['android']['priority'] === 'HIGH'
+            && $mensaje['android']['notification']['channel_id'] === 'negociacion'
+            && $mensaje['notification'] === ['title' => 'Titulo', 'body' => 'Cuerpo']
+            && $mensaje['data'] === ['tipo' => 'oferta_recibida', 'recurso_id' => '5'];
+    });
+});
+
+test('el token de acceso se reutiliza entre envíos', function () {
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.falso']),
+        'fcm.googleapis.com/*' => Http::response(['name' => 'm']),
+    ]);
+
+    $enviador = fcmEnviador();
+    $enviador->enviar(['a', 'b'], fcmMensaje());
+    $enviador->enviar(['c'], fcmMensaje());
+
+    Http::assertSentCount(4); // 1 OAuth + 3 mensajes
+});
+
+test('un token UNREGISTERED se devuelve como inválido y un fallo de otro aparato no frena a los demás', function () {
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.falso']),
+        'fcm.googleapis.com/*' => Http::sequence()
+            ->push(['error' => ['status' => 'NOT_FOUND', 'details' => [['errorCode' => 'UNREGISTERED']]]], 404)
+            ->push(['error' => ['status' => 'INVALID_ARGUMENT']], 400)
+            ->push(['name' => 'm']),
+    ]);
+
+    $invalidos = fcmEnviador()->enviar(['muerto', 'mal-formado', 'vivo'], fcmMensaje());
+
+    expect($invalidos)->toBe(['muerto']);
+});
+
+test('reintenta ante 503 y entrega al segundo intento', function () {
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.falso']),
+        'fcm.googleapis.com/*' => Http::sequence()->push([], 503)->push(['name' => 'm']),
+    ]);
+
+    expect(fcmEnviador()->enviar(['tok'], fcmMensaje()))->toBe([]);
+
+    Http::assertSentCount(3);
+});
+
+test('si Google no responde el envío se reporta sin tokens ni texto y no lanza', function () {
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response([], 500),
+    ]);
+    Log::spy();
+
+    expect(fcmEnviador()->enviar(['tok-secreto'], fcmMensaje()))->toBe([]);
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $mensaje, array $contexto): bool => ! str_contains(json_encode($contexto), 'tok-secreto')
+        && ! str_contains(json_encode($contexto), 'Cuerpo'));
+});
+
+// ── Credencial ──────────────────────────────────────────────────────────────
+
+test('la credencial acepta el JSON en la variable o la ruta de un archivo, y sin ella no hay nada', function () {
+    [$json] = fcmCuentaFalsa();
+    $ruta = tempnam(sys_get_temp_dir(), 'fcm');
+    file_put_contents($ruta, $json);
+
+    expect(CredencialFcm::desdeConfiguracion(null))->toBeNull()
+        ->and(CredencialFcm::desdeConfiguracion('  '))->toBeNull()
+        ->and(CredencialFcm::desdeConfiguracion($json)->proyecto)->toBe('agroya-prueba')
+        ->and(CredencialFcm::desdeConfiguracion($ruta)->correo)->toBe('push@agroya-prueba.iam.gserviceaccount.com')
+        ->and(CredencialFcm::desdeConfiguracion($json, 'otro-proyecto')->proyecto)->toBe('otro-proyecto');
+
+    unlink($ruta);
+
+    // Relativa a base_path(), como el valor por defecto de .env.example.
+    $relativa = 'storage/framework/testing/fcm-prueba.json';
+    @mkdir(base_path(dirname($relativa)), 0775, true);
+    file_put_contents(base_path($relativa), $json);
+
+    expect(CredencialFcm::desdeConfiguracion($relativa)->proyecto)->toBe('agroya-prueba')
+        ->and(CredencialFcm::desdeConfiguracion('storage/app/firebase/no-existe.json'))->toBeNull();
+
+    unlink(base_path($relativa));
+});
+
+test('una credencial inválida falla sin copiar su contenido en el mensaje', function () {
+    try {
+        CredencialFcm::desdeConfiguracion('{"private_key": "SECRETO-123"}');
+        $this->fail('Debió lanzar.');
+    } catch (InvalidArgumentException $excepcion) {
+        expect($excepcion->getMessage())->not->toContain('SECRETO-123');
+    }
+});
+
+test('sin credencial el envío es un no-op registrado sin datos sensibles y sin llamar a la red', function () {
+    Http::fake();
+    Log::spy();
+    config(['fcm.credenciales' => null]);
+    app()->forgetInstance(EnviadorDePush::class);
+
+    $enviador = app(EnviadorDePush::class);
+
+    expect($enviador)->toBeInstanceOf(EnviadorDePushNulo::class)
+        ->and($enviador->enviar(['tok-secreto'], fcmMensaje()))->toBe([]);
+
+    Http::assertNothingSent();
+    Log::shouldHaveReceived('debug')->once()->withArgs(fn (string $m, array $c): bool => ! str_contains(json_encode($c), 'tok-secreto'));
+});
+
+test('con credencial válida el contrato se resuelve al cliente FCM y con una rota queda apagado', function () {
+    config(['fcm.credenciales' => fcmCuentaFalsa()[0]]);
+    app()->forgetInstance(EnviadorDePush::class);
+    expect(app(EnviadorDePush::class))->toBeInstanceOf(EnviadorDePushFcm::class);
+
+    config(['fcm.credenciales' => '/ruta/que/no/existe.json']);
+    app()->forgetInstance(EnviadorDePush::class);
+    Exceptions::fake();
+    expect(app(EnviadorDePush::class))->toBeInstanceOf(EnviadorDePushNulo::class);
+});
+
+// ── Qué avisos salen y con qué carga ────────────────────────────────────────
+
+test('cada tipo de aviso que sale por push tiene canal, título y cuerpo', function () {
+    $canales = [];
+
+    foreach (TipoNotificacion::cases() as $tipo) {
+        $canal = CanalPush::deTipo($tipo);
+
+        if ($canal === null) {
+            continue;
+        }
+
+        $canales[$tipo->value] = $canal->value;
+        expect(Lang::has("push.titulo.{$tipo->value}"))->toBeTrue("falta push.titulo.{$tipo->value}")
+            ->and(Lang::has("push.cuerpo.{$tipo->value}"))->toBeTrue("falta push.cuerpo.{$tipo->value}");
+    }
+
+    expect($canales['nueva_solicitud_abierta'])->toBe('solicitudes_nuevas')
+        ->and($canales['solicitud_adjudicada'])->toBe('solicitudes_nuevas')
+        ->and($canales['oferta_recibida'])->toBe('negociacion')
+        ->and($canales['precio_cambiado'])->toBe('negociacion')
+        ->and($canales['mensaje_nuevo'])->toBe('mensajes')
+        ->and($canales['ticket_respondido'])->toBe('cuenta')
+        ->and($canales['solicitud_finalizada'])->toBe('cuenta')
+        ->and($canales['solicitud_rescindida'])->toBe('cuenta')
+        // Avisos del panel y del modelo anterior no salen por push.
+        ->and(CanalPush::deTipo(TipoNotificacion::TicketCreado))->toBeNull()
+        ->and(CanalPush::deTipo(TipoNotificacion::ProveedorRegistrado))->toBeNull()
+        ->and(CanalPush::deTipo(TipoNotificacion::ReclamoAbierto))->toBeNull();
+});
+
+// ── Reparto real: aviso → push ──────────────────────────────────────────────
+
+function pushRepartoMundo(): object
+{
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_ntf_notificaciones_table', 'create_ntf_dispositivos_table', 'agrega_app_y_sesion_a_ntf_dispositivos']);
+    DB::table('ntf_notificaciones')->delete();
+    DB::table('ntf_dispositivos')->delete();
+    Exceptions::fake();
+
+    $enviador = new class implements EnviadorDePush
+    {
+        /** @var list<array{tokens: list<string>, mensaje: MensajePush}> */
+        public array $enviados = [];
+
+        public function enviar(array $tokens, MensajePush $mensaje): array
+        {
+            $this->enviados[] = ['tokens' => $tokens, 'mensaje' => $mensaje];
+
+            return [];
+        }
+    };
+    app()->instance(EnviadorDePush::class, $enviador);
+    app()->forgetInstance(DispositivosPush::class);
+    app()->forgetInstance(EntregarNotificacion::class);
+
+    return $enviador;
+}
+
+test('un aviso de la negociación sale por push solo al destinatario con la forma exacta del data y sin datos sensibles', function () {
+    $enviador = pushRepartoMundo();
+    $push = app(DispositivosPush::class);
+    $push->registrar(10, 'tok-destinatario', 'android', 'proveedor', 1);
+    $push->registrar(11, 'tok-otro', 'android', 'proveedor', 2);
+
+    event(new AvisoDeNegociacion('nueva_solicitud_abierta', 'nueva_solicitud_abierta:55', [
+        'solicitud' => 55, 'hectareas' => '120.00', 'precio' => '85.00', 'telefono' => '70000000', 'cliente' => 'Juan Perez',
+    ], 55, [10]));
+
+    expect($enviador->enviados)->toHaveCount(1)
+        ->and($enviador->enviados[0]['tokens'])->toBe(['tok-destinatario']);
+
+    $mensaje = $enviador->enviados[0]['mensaje'];
+    $avisoId = (string) DB::table('ntf_notificaciones')->where('usuario_id', 10)->value('id');
+
+    expect($mensaje->canal)->toBe(CanalPush::SolicitudesNuevas)
+        ->and($mensaje->datos)->toBe([
+            'tipo' => 'nueva_solicitud_abierta',
+            'recurso_tipo' => 'solicitud',
+            'recurso_id' => '55',
+            'carga' => 'solicitud:55',
+            'canal' => 'solicitudes_nuevas',
+            'aviso_id' => $avisoId,
+        ]);
+
+    $todo = json_encode([$mensaje->titulo, $mensaje->cuerpo, $mensaje->datos]);
+    expect($todo)->not->toContain('70000000')->not->toContain('Juan')->not->toContain('120')->not->toContain('85.00');
+});
+
+test('repetir el mismo hecho no vuelve a enviar el push', function () {
+    $enviador = pushRepartoMundo();
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+    $evento = new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:9', ['solicitud' => 5], 5, [10]);
+
+    event($evento);
+    event($evento);
+
+    expect($enviador->enviados)->toHaveCount(1)
+        ->and($enviador->enviados[0]['mensaje']->canal)->toBe(CanalPush::Mensajes)
+        ->and($enviador->enviados[0]['mensaje']->datos['carga'])->toBe('solicitud:5');
+});
+
+test('un aviso que no sale por push se guarda en la campana pero no se envía', function () {
+    $enviador = pushRepartoMundo();
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+
+    event(new AvisoDeNegociacion('oferta_creada', 'oferta_creada:3', ['solicitud' => 3, 'hectareas' => '1', 'hora' => '10:00'], 3, [10]));
+
+    expect(DB::table('ntf_notificaciones')->count())->toBe(1)->and($enviador->enviados)->toBe([]);
+});
+
+test('el envío puede salir tras la respuesta HTTP en lugar de en el acto', function () {
+    $enviador = pushRepartoMundo();
+    config(['fcm.despues_de_respuesta' => true]);
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:77', ['solicitud' => 5], 5, [10]));
+    expect($enviador->enviados)->toBe([]);
+
+    app()->terminate();
+    expect($enviador->enviados)->toHaveCount(1);
+});
+
+test('revocar la sesión borra el token y el aviso siguiente ya no llega a ese aparato', function () {
+    $enviador = pushRepartoMundo();
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android', 'proveedor', 4);
+
+    event(new SesionDeDispositivoRevocada(4, 10));
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:10', ['solicitud' => 5], 5, [10]));
+
+    expect($enviador->enviados)->toBe([]);
+});
