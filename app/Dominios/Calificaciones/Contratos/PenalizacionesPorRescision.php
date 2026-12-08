@@ -3,10 +3,9 @@
 namespace App\Dominios\Calificaciones\Contratos;
 
 /**
- * La penalización de quien rescinde un servicio adjudicado o en ejecución (ADR 0052),
- * para los módulos que deciden la rescisión. Es un registro propio de la parte penalizada,
- * aparte de las calificaciones: cuenta como una calificación de 1 estrella en su promedio y
- * nunca escribe sobre lo que la contraparte califique.
+ * La penalización de quien rescinde un servicio adjudicado o en ejecución (ADR 0052 y 0057), para los módulos que
+ * deciden la rescisión. Es un registro propio de la parte penalizada, aparte de las calificaciones: suma estrellas de 1
+ * a su promedio según el tramo y puntos de reincidencia, y nunca escribe sobre lo que la contraparte califique.
  */
 interface PenalizacionesPorRescision
 {
@@ -14,24 +13,27 @@ interface PenalizacionesPorRescision
 
     public const string PROVEEDOR = 'proveedor';
 
-    /**
-     * Registra la penalización de `$parte` (`cliente` o `proveedor`) por rescindir la solicitud y
-     * recalcula su promedio. Idempotente por solicitud y parte: repetirla no suma otra.
-     *
-     * @return bool `true` si se registró ahora; `false` si ya existía.
-     */
-    public function penalizar(int $solicitudId, string $parte, int $clienteId, ?int $proveedorId, int $autorUsuarioId, string $motivo): bool;
+    /** La consecuencia de rescindir ahora con esa causa (`propia`, `fuerza_mayor` o `incumplimiento_contraparte`). Solo lee. */
+    public function consecuencia(DatosDeRescision $datos, string $causa): ConsecuenciaDeRescision;
 
-    /** Cuántas rescisiones suman al proveedor. */
+    /**
+     * Registra la penalización de `$datos->parte`, recalcula su promedio y evalúa la reincidencia. Idempotente por solicitud
+     * y parte. Se llama dentro de la transacción de la rescisión.
+     *
+     * @return ConsecuenciaDeRescision|null la consecuencia aplicada, o `null` si ya existía.
+     */
+    public function penalizar(DatosDeRescision $datos, string $causa, int $autorUsuarioId, string $motivo): ?ConsecuenciaDeRescision;
+
+    /** Cuántas rescisiones (no exoneradas) suman al proveedor. */
     public function rescisionesDelProveedor(int $proveedorId): int;
 
     /**
-     * Ids de las solicitudes que el proveedor rescindió desde `$desde` (para su tasa de cancelación).
+     * Ids de las solicitudes que el proveedor rescindió desde `$desde` (no exoneradas), para su tasa de cancelación.
      *
      * @return list<int>
      */
     public function solicitudesRescindidasPorProveedor(int $proveedorId, \DateTimeInterface $desde): array;
 
-    /** Cuántas rescisiones suman al cliente. */
+    /** Cuántas rescisiones (no exoneradas) suman al cliente. */
     public function rescisionesDelCliente(int $clienteId): int;
 }

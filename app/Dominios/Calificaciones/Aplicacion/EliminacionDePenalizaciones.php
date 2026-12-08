@@ -24,5 +24,9 @@ final class EliminacionDePenalizaciones implements ParticipanteDeEliminacion
         DB::table('cal_penalizaciones')
             ->where('autor_usuario_id', $usuarioId)
             ->update(['motivo' => __('seguridad.eliminacion.motivo_borrado')]);
+
+        // La evidencia y la apelación son texto libre de la persona (ADR 0057): se reemplazan como el motivo.
+        DB::table('cal_penalizacion_evidencias')->where('autor_usuario_id', $usuarioId)->update(['texto' => __('seguridad.eliminacion.motivo_borrado')]);
+        DB::table('cal_restriccion_apelaciones')->where('autor_usuario_id', $usuarioId)->update(['texto' => __('seguridad.eliminacion.motivo_borrado')]);
     }
 }

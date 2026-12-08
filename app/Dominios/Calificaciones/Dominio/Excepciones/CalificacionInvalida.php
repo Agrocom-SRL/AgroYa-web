@@ -72,6 +72,41 @@ final class CalificacionInvalida extends RuntimeException
         return new self(Texto::de('calificaciones.errores.uuid_en_uso'), false, false, 'uuid_cliente');
     }
 
+    public static function decisionInvalida(): self
+    {
+        return new self(Texto::de('calificaciones.errores.decision_invalida'), false, false, 'decision');
+    }
+
+    public static function penalizacionInexistente(): self
+    {
+        return new self(Texto::de('calificaciones.errores.penalizacion_ajena'), true);
+    }
+
+    public static function penalizacionYaResuelta(): self
+    {
+        return new self(Texto::de('calificaciones.errores.penalizacion_ya_resuelta'), false, true);
+    }
+
+    public static function plazoDeEvidenciaVencido(): self
+    {
+        return new self(Texto::de('calificaciones.errores.plazo_de_evidencia_vencido'), false, true);
+    }
+
+    public static function restriccionInexistente(): self
+    {
+        return new self(Texto::de('calificaciones.errores.restriccion_ajena'), true);
+    }
+
+    public static function restriccionYaResuelta(): self
+    {
+        return new self(Texto::de('calificaciones.errores.restriccion_ya_resuelta'), false, true);
+    }
+
+    public static function apelacionNoProcede(): self
+    {
+        return new self(Texto::de('calificaciones.errores.apelacion_no_procede'), false, true);
+    }
+
     public static function motivoRequerido(): self
     {
         return new self(Texto::de('calificaciones.errores.motivo_requerido'), false, false, 'motivo');
