@@ -1175,6 +1175,50 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/broadcasting/auth:
+    post:
+      tags:
+        - 'Tiempo real'
+      summary: 'Autorizar un canal del socket'
+      description: 'Autoriza la suscripción de la cuenta a un canal privado del socket (`private-usuario.{id}`, `private-solicitud.{id}`, `private-conversacion.{solicitudId}.{proveedorId}`) y devuelve la firma. Un canal ajeno, inexistente o sin permiso responde el mismo 403, sin revelar si existe.'
+      operationId: autorizarCanalEnVivo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - socket_id
+                - channel_name
+              properties:
+                socket_id:
+                  type: string
+                  example: '1234.5678'
+                channel_name:
+                  type: string
+                  example: private-solicitud.42
+              type: object
+      responses:
+        200:
+          description: 'Firma del canal.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - auth
+                properties:
+                  auth:
+                    type: string
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no puede entrar a ese canal (ajeno, inexistente o con restricción).'
+        429:
+          description: 'Demasiados intentos.'
+      security:
+        -
+          tokenDispositivo: []
   '/api/solicitudes/{id}/mensajes':
     get:
       tags:
@@ -9879,3 +9923,6 @@ tags:
   -
     name: Flota
     description: Flota
+  -
+    name: 'Tiempo real'
+    description: 'Tiempo real'
