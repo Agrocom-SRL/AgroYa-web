@@ -4193,6 +4193,35 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/auth/recuperar/metodos:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Métodos de recuperación de acceso disponibles'
+      description: 'Los canales por los que el servidor puede enviar hoy un código de recuperación, en el orden en que la app los ofrece. Sale de la configuración del sistema (correo configurado; WhatsApp y SMS solo con proveedor), nunca de una cuenta: no revela si un usuario existe. La lista puede quedar vacía; entonces la app dirige a soporte. Cada valor es el `canal` que acepta `POST /api/auth/recuperar`.'
+      operationId: metodosDeRecuperacionDeAcceso
+      responses:
+        200:
+          description: 'Canales habilitados hoy.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - metodos
+                properties:
+                  metodos:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - correo
+                        - whatsapp
+                        - sms
+                    example:
+                      - correo
+                type: object
+        429:
+          description: 'Demasiadas solicitudes; reintentar tras `Retry-After` segundos.'
   /api/auth/recuperar:
     post:
       tags:
