@@ -147,10 +147,11 @@ class SecMenuSeeder extends Seeder
         $this->item($proveedores, 'proveedores', 'documentos', 'folder_open', 4, ruta: 'panel.documentos.index', codigoPermiso: 'proveedores.documento.ver');
 
         // Atención: la relación con quienes usan la plataforma. Los clientes y lo
-        // que reclaman (reclamos). Reclamos va último: es lo que se atiende
-        // cuando llega.
+        // que reclaman (reclamos) y lo que le escriben a soporte (tickets). Tickets va
+        // último: es lo que se atiende cuando llega.
         $this->item($atencion, 'atencion', 'clientes', 'agriculture', 1, ruta: 'panel.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
         $this->item($atencion, 'atencion', 'reclamos', 'report', 2, ruta: 'panel.reclamos.index', codigoPermiso: 'reclamos.reclamo.ver');
+        $this->item($atencion, 'atencion', 'soporte', 'support_agent', 3, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
 
         // Seguridad: quién es (usuarios), qué puede (permisos) y qué hizo (bitácora).
         $this->item($seguridad, 'seguridad', 'usuarios', 'group', 1, ruta: 'panel.usuarios.index', codigoPermiso: 'seguridad.usuario.ver');

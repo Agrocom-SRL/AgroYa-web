@@ -50,10 +50,11 @@ return [
     // La relación con quienes usan la plataforma: quiénes son y qué reclaman.
     'atencion' => [
         'label' => 'Atención',
-        'descripcion' => 'Clientes y reclamos de quienes usan la plataforma.',
+        'descripcion' => 'Clientes, reclamos y tickets de soporte de quienes usan la plataforma.',
         'items' => [
             'clientes' => 'Clientes',
             'reclamos' => 'Reclamos',
+            'soporte' => 'Soporte',
         ],
     ],
 

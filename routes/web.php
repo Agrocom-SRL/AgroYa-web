@@ -28,6 +28,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosControll
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController as SolicitudesPanelController;
+use App\Dominios\Soporte\Infraestructura\Http\Controllers\Web\TicketsController as TicketsDeSoporteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -391,6 +392,35 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/reclamos/{reclamo}/resolver', [ReclamosController::class, 'resolver'])
             ->whereNumber('reclamo')
             ->name('panel.reclamos.resolver');
+
+        // Tickets de soporte (ADR 0057): la bandeja, la ficha con el hilo y las capturas, atender,
+        // responder, cerrar y reabrir. Las capturas se sirven del disco privado, nunca por una URL pública.
+        Route::get('/panel/soporte', [TicketsDeSoporteController::class, 'index'])
+            ->name('panel.soporte.index');
+
+        Route::get('/panel/soporte/adjuntos/{adjunto}/archivo', [TicketsDeSoporteController::class, 'archivo'])
+            ->whereNumber('adjunto')
+            ->name('panel.soporte.archivo');
+
+        Route::get('/panel/soporte/{ticket}', [TicketsDeSoporteController::class, 'show'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.show');
+
+        Route::post('/panel/soporte/{ticket}/tomar', [TicketsDeSoporteController::class, 'tomar'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.tomar');
+
+        Route::post('/panel/soporte/{ticket}/mensajes', [TicketsDeSoporteController::class, 'mensaje'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.mensaje');
+
+        Route::post('/panel/soporte/{ticket}/cerrar', [TicketsDeSoporteController::class, 'cerrar'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.cerrar');
+
+        Route::post('/panel/soporte/{ticket}/reabrir', [TicketsDeSoporteController::class, 'reabrir'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.reabrir');
 
         // Métricas del mercado (especificación §14): solicitudes, asignación, aceptación,
         // calificación, reclamos, tiempos e ingreso. Solo lectura.
