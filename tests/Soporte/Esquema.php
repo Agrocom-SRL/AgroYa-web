@@ -28,7 +28,16 @@ final class Esquema
         'create_cal_restricciones_table',
         'create_cal_restriccion_resoluciones_table',
         'create_cal_restriccion_apelaciones_table',
-        // El rango de inicio, la marca «Trabajo iniciado» y las propuestas pendientes de la solicitud (necesitan sol_solicitudes_servicio).
+        ...self::PROPUESTAS,
+    ];
+
+    /**
+     * Lo que lee el serializador de la solicitud y del servicio: el rango de inicio y las propuestas pendientes de reprogramación y de
+     * rescisión mutua (ADR 0058). Va tras `create_sol_solicitudes_servicio_table`; `PENALIZACIONES` ya lo incluye.
+     *
+     * @var list<string>
+     */
+    public const array PROPUESTAS = [
         'agrega_inicio_y_rescision_a_sol_solicitudes_servicio',
         'create_sol_reprogramaciones_table',
         'create_sol_rescisiones_mutuas_table',
