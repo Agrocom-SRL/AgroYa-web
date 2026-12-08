@@ -45,7 +45,7 @@ RUN apt-get update && apt-get install -y \
         supervisor \
     && apt-get upgrade -y openssl libssl3t64 libzstd1 openssl-provider-legacy \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install pdo pdo_mysql zip gd exif \
+    && docker-php-ext-install pdo pdo_mysql zip gd exif pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 /usr/bin/composer /usr/bin/composer
