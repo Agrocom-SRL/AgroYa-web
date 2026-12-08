@@ -1,6 +1,6 @@
 {
     "operationId": "crearTerreno",
-    "descripcion": "Alta de una propiedad marcada con un punto GeoJSON, con su limpieza y la distancia desde la hacienda, y uuid_cliente generado en el dispositivo.",
+    "descripcion": "Alta de una propiedad marcada con un punto GeoJSON, con su limpieza y uuid_cliente generado en el dispositivo.",
     "peticion": {
         "metodo": "POST",
         "ruta": "/api/terrenos",
@@ -18,7 +18,6 @@
                 ]
             },
             "limpieza": "algunos_obstaculos",
-            "distancia_hacienda_km": "12.5",
             "departamento_codigo": "07",
             "provincia_codigo": "0702"
         }
@@ -43,7 +42,6 @@
                 "colindantes_sensibles": null,
                 "acceso_dificil": false,
                 "limpieza": "algunos_obstaculos",
-                "distancia_hacienda_km": "12.50",
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": null,

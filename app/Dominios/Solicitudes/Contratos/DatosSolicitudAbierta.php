@@ -41,7 +41,6 @@ final readonly class DatosSolicitudAbierta
         public array $productos = [],
         public ?int $numeroAplicaciones = null,
         public ?string $limpieza = null,
-        public ?string $distanciaHaciendaKm = null,
         /** Solo para calcular el cumplimiento del cliente que ve el operador; nunca se serializa tal cual. */
         public int $clienteId = 0,
     ) {}

@@ -102,7 +102,6 @@ final class SolicitudesController
                     new OA\Property(property: 'fecha_limite', description: 'Obligatoria si `urgente`: desde hoy hasta `negociacion.urgencia.dias_maximos` (14) días, y no anterior a la fecha deseada. Sin `urgente` se ignora y queda nula.', type: 'string', format: 'date', nullable: true, example: '2026-12-08'),
                     new OA\Property(property: 'motivo_urgencia', description: 'Opcional, del catálogo `GET /api/catalogos/urgencia`. Sin `urgente` se ignora y queda nulo.', type: 'string', enum: ['plaga', 'siembra', 'cosecha', 'clima', 'otro'], nullable: true),
                     new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
-                    new OA\Property(property: 'distancia_hacienda_km', description: 'Distancia desde la hacienda en km, número o cadena decimal con hasta dos decimales. Si no viene, se copia la del terreno.', type: 'string', nullable: true, example: '12.5'),
                     new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                     new OA\Property(property: 'precio_ha_propuesto', type: 'string', nullable: true, example: '125'),
                     new OA\Property(property: 'justificacion_precio', description: 'Opcional, hasta 500 caracteres: por qué propones ese precio. Lo ve el proveedor.', type: 'string', nullable: true),

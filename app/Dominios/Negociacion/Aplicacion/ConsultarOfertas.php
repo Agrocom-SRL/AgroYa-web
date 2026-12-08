@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Lo que cada parte ve de las ofertas (`negociacion-contrato.md` §3.4). El cliente ve,
  * por proveedor, la oferta vigente más reciente con el proveedor (nombre, calificación,
- * tasa de cancelación, distancia, dron y fotos aprobadas) para comparar; el proveedor
+ * tasa de cancelación, dron y fotos aprobadas) para comparar; el proveedor
  * ve solo las ofertas de su propio proveedor. El alcance parte de la cuenta: una
  * solicitud u oferta ajena responde 404 (invariante 5 de CLAUDE.md). Los precios de las
  * ofertas de otros proveedores no llegan jamás a un proveedor.
