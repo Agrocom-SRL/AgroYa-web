@@ -2,6 +2,7 @@
 
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelClienteController;
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelProveedorController;
+use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\PenalizacionesController;
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
@@ -33,6 +34,7 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelPr
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -334,6 +336,38 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/rescindir', [SolicitudesController::class, 'rescindir'])
         ->whereNumber('id')
         ->name('api.solicitudes.rescindir');
+
+    // ADR 0057: la consecuencia exacta de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo.
+    Route::get('/solicitudes/{id}/rescision/consecuencia', [TrabajoController::class, 'consecuencia'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision.consecuencia');
+    Route::post('/solicitudes/{id}/iniciado', [TrabajoController::class, 'iniciado'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.iniciado');
+    Route::post('/solicitudes/{id}/reprogramar', [TrabajoController::class, 'reprogramar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reprogramar');
+    Route::post('/solicitudes/{id}/reprogramacion/aceptar', [TrabajoController::class, 'aceptarReprogramacion'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reprogramacion.aceptar');
+    Route::post('/solicitudes/{id}/reprogramacion/rechazar', [TrabajoController::class, 'rechazarReprogramacion'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reprogramacion.rechazar');
+    Route::post('/solicitudes/{id}/rescision/evidencias', [PenalizacionesController::class, 'evidencia'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision.evidencias');
+    Route::post('/restricciones/{id}/apelar', [PenalizacionesController::class, 'apelar'])
+        ->whereNumber('id')
+        ->name('api.restricciones.apelar');
+    Route::post('/solicitudes/{id}/rescision-mutua', [TrabajoController::class, 'proponerMutua'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision-mutua');
+    Route::post('/solicitudes/{id}/rescision-mutua/aceptar', [TrabajoController::class, 'aceptarMutua'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision-mutua.aceptar');
+    Route::post('/solicitudes/{id}/rescision-mutua/rechazar', [TrabajoController::class, 'rechazarMutua'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision-mutua.rechazar');
 
     // Calificaciones (ADR 0031 y 0039): el cliente califica al proveedor y al operador
     // de un servicio completado; el proveedor califica al cliente en

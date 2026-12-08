@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Infraestructura\Oyentes;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Negociacion\Aplicacion\Avisador;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
@@ -21,6 +22,7 @@ final class AvisarNuevaSolicitud
         private readonly LecturaProveedores $proveedores,
         private readonly PreferenciasDeAviso $preferencias,
         private readonly Avisador $avisos,
+        private readonly RestriccionesDeCuenta $restricciones,
     ) {}
 
     public function handle(SolicitudAbierta $evento): void
@@ -34,7 +36,12 @@ final class AvisarNuevaSolicitud
         foreach ($aprobados as $proveedor) {
             // Solo cuentas disponibles (ADR 0045, punto 8): ocupado o en trabajo no recibe aviso, y al volver no hay avisos atrasados.
             foreach ($this->proveedores->usuariosParaAvisoDeNuevasSolicitudes($proveedor->id) as $usuarioId) {
-                if ($usuarioId !== $evento->clienteUsuarioId && $this->preferencias->coincide($usuarioId, $solicitud)) {
+                // Un operador con 3 o más puntos de reincidencia queda fuera de la primera oleada (ADR 0057, punto 7) y uno suspendido
+                // no recibe avisos de lo que no puede ofertar; ambos siguen viendo la solicitud en el mapa.
+                if ($usuarioId !== $evento->clienteUsuarioId
+                    && ! $this->restricciones->tienePrioridadBaja($usuarioId)
+                    && $this->restricciones->restriccionVigente($usuarioId) === null
+                    && $this->preferencias->coincide($usuarioId, $solicitud)) {
                     $usuarios[] = $usuarioId;
                 }
             }

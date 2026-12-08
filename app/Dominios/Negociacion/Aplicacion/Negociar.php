@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Aplicacion\ExigirCuentaAprobada;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
@@ -53,6 +54,7 @@ final class Negociar
         private readonly SinAutocontratacion $autocontratacion,
         private readonly ExigirCuentaAprobada $compuerta,
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
+        private readonly RestriccionesDeCuenta $restricciones,
     ) {}
 
     /**
@@ -337,7 +339,7 @@ final class Negociar
     }
 
     /**
-     * La compuerta de la cuenta (ADR 0046, punto 12): el cliente y el proveedor no aprobados entran y miran, pero
+     * La compuerta de la cuenta (ADR 0046, punto 12 y ADR 0057): el cliente y el proveedor no aprobados, o con una suspensión confirmada, entran y miran, pero
      * no ofertan, contraofertan ni aceptan. Rechazar y retirar no se frenan: salir de una negociación siempre se puede.
      *
      * @throws CuentaNoAprobada `403 cuenta_no_aprobada` con el estado de la cuenta.
@@ -351,6 +353,9 @@ final class Negociar
                 $this->compuerta->exigir(EstadoAprobacion::from($proveedor->estado));
             }
 
+            // Suspensión confirmada por un administrador (ADR 0057): ofertar, contraofertar y aceptar responden `403 cuenta_restringida`.
+            $this->restricciones->exigirSinRestriccion($usuarioId);
+
             return;
         }
 
@@ -359,6 +364,8 @@ final class Negociar
         if ($estado !== null) {
             $this->compuerta->exigir($estado);
         }
+
+        $this->restricciones->exigirSinRestriccion($usuarioId);
     }
 
     /** @throws NegociacionInvalida 404 si la oferta no es de la cuenta. */

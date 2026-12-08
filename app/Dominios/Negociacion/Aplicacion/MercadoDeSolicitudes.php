@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Dominio\Distancia;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
@@ -25,7 +26,11 @@ final class MercadoDeSolicitudes
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaEquipos $equipos,
         private readonly SinAutocontratacion $autocontratacion,
+        private readonly CumplimientoDeLasPartes $cumplimiento,
     ) {}
+
+    /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
+    private array $cumplimientoDeClientes = [];
 
     /**
      * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, tipo_aplicacion, bbox, lat, lon, orden, cursor, limite
@@ -227,6 +232,8 @@ final class MercadoDeSolicitudes
             'mi_negociacion' => $negociacion,
             'distancia_km' => $lat !== null && $lon !== null && $s->centro !== null ? Distancia::km($lat, $lon, $s->centro['latitud'], $s->centro['longitud']) : null,
             'publicada_en' => $s->publicadaEn,
+            // El cumplimiento del cliente, antes de ofertar (ADR 0057, punto 6): porcentaje desde 5 trabajos y `nivel` (`nuevo`, `normal` o `bajo`).
+            'cumplimiento_cliente' => $this->cumplimientoDeClientes[$s->clienteId] ??= $this->cumplimiento->deCliente($s->clienteId, $s->clienteUsuarioId),
         ];
     }
 }

@@ -227,11 +227,15 @@ final class CalificacionesDelClienteController
                         new OA\Property(property: 'total', description: 'Cuántas reseñas visibles tienes en total.', type: 'integer', example: 6),
                         new OA\Property(
                             property: 'resumen',
-                            required: ['calificacion_promedio', 'calificaciones_conteo', 'por_estrellas'],
+                            required: ['calificacion_promedio', 'calificaciones_conteo', 'por_estrellas', 'cumplimiento', 'puntos_90d', 'nivel_reincidencia', 'restriccion'],
                             properties: [
                                 new OA\Property(property: 'calificacion_promedio', type: 'string', example: '4.50'),
                                 new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 6),
-                                new OA\Property(property: 'rescisiones', description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052). Cada una cuenta como una calificación de 1 estrella en el promedio, el conteo y el reparto.', type: 'integer', example: 0),
+                                new OA\Property(property: 'rescisiones', description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0057) al promedio, el conteo y el reparto.', type: 'integer', example: 0),
+                                new OA\Property(property: 'cumplimiento', ref: '#/components/schemas/Cumplimiento'),
+                                new OA\Property(property: 'puntos_90d', description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0057).', type: 'integer', example: 0),
+                                new OA\Property(property: 'nivel_reincidencia', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'ninguno'),
+                                new OA\Property(property: 'restriccion', ref: '#/components/schemas/RestriccionDeCuenta', nullable: true),
                                 new OA\Property(
                                     property: 'por_estrellas',
                                     description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.',
@@ -282,6 +286,10 @@ final class CalificacionesDelClienteController
                 'calificacion_promedio' => $datos['calificacion_promedio'],
                 'calificaciones_conteo' => $datos['calificaciones_conteo'],
                 'rescisiones' => $datos['rescisiones'],
+                'cumplimiento' => $datos['cumplimiento'],
+                'puntos_90d' => $datos['puntos_90d'],
+                'nivel_reincidencia' => $datos['nivel_reincidencia'],
+                'restriccion' => $datos['restriccion'],
                 'por_estrellas' => $porEstrellas,
             ],
         ]);

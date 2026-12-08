@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
@@ -32,6 +33,7 @@ final class ConsultarOfertas
         private readonly Negociar $negociar,
         private readonly FotosDePerfil $fotosDePerfil,
         private readonly ParametrosDeNegociacion $parametros,
+        private readonly CumplimientoDeLasPartes $cumplimiento,
     ) {}
 
     /**
@@ -120,15 +122,18 @@ final class ConsultarOfertas
         $cuenta = fn (array $f): bool => (int) ($f['proveedor']['calificaciones_conteo'] ?? 0) >= $minimas;
         $precio = fn (array $f): BigDecimal => BigDecimal::of((string) $f['precio_ha']);
         $vigente = fn (array $f): int => $f['estado'] === 'vigente' ? 0 : 1;
+        $bajo = fn (array $f): int => ($f['proveedor']['cumplimiento']['nivel'] ?? 'normal') === 'bajo' ? 1 : 0;
 
-        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente): int {
+        return function (array $a, array $b) use ($orden, $calificacion, $cuenta, $precio, $vigente, $bajo): int {
             $porCalificacion = fn (): int => ($cuenta($b) <=> $cuenta($a)) ?: $calificacion($b)->compareTo($calificacion($a));
 
             $clave = match ($orden) {
                 'precio' => $precio($a)->compareTo($precio($b)),
                 'calificacion' => $porCalificacion() ?: $precio($a)->compareTo($precio($b)),
                 'reciente' => $b['id'] <=> $a['id'],
+                // Los propios primero y, dentro de cada grupo, quien tiene el cumplimiento bajo (3 o más puntos en 90 días) al final (ADR 0057).
                 default => ((($b['proveedor']['tipo'] ?? null) === 'propio') <=> (($a['proveedor']['tipo'] ?? null) === 'propio'))
+                    ?: ($bajo($a) <=> $bajo($b))
                     ?: $porCalificacion()
                     ?: $precio($a)->compareTo($precio($b)),
             };
@@ -247,7 +252,9 @@ final class ConsultarOfertas
             'foto_url' => $fotoUrl,
             'calificacion_promedio' => $proveedor?->calificacionPromedio,
             'calificaciones_conteo' => $proveedor?->calificacionesConteo,
+            // Obsoleto desde el ADR 0057: la app muestra `cumplimiento`. Se conserva mientras haya apps instaladas que lo lean.
             'tasa_cancelacion' => $this->reputacion->tasa($proveedorId)['tasa_cancelacion'],
+            'cumplimiento' => $this->cumplimiento->deProveedor($proveedorId, $titularId),
             'dron' => $dron === null ? null : [
                 'marca' => $dron->marca,
                 'modelo' => $dron->modelo,
