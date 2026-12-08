@@ -191,6 +191,10 @@ paths:
                       - calificacion_promedio
                       - calificaciones_conteo
                       - por_estrellas
+                      - cumplimiento
+                      - puntos_90d
+                      - nivel_reincidencia
+                      - restriccion
                     properties:
                       calificacion_promedio:
                         type: string
@@ -199,9 +203,29 @@ paths:
                         type: integer
                         example: 6
                       rescisiones:
-                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052). Cada una cuenta como una calificación de 1 estrella en el promedio, el conteo y el reparto.'
+                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0057) al promedio, el conteo y el reparto.'
                         type: integer
                         example: 0
+                      cumplimiento:
+                        $ref: '#/components/schemas/Cumplimiento'
+                      puntos_90d:
+                        description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0057).'
+                        type: integer
+                        example: 0
+                      nivel_reincidencia:
+                        type: string
+                        example: ninguno
+                        enum:
+                          - ninguno
+                          - aviso
+                          - prioridad_baja
+                          - suspension_propuesta
+                          - revision
+                      restriccion:
+                        oneOf:
+                          -
+                            $ref: '#/components/schemas/RestriccionDeCuenta'
+                        nullable: true
                       por_estrellas:
                         description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.'
                         type: array
@@ -465,6 +489,130 @@ paths:
           description: 'No existe o no es de tu proveedor.'
         422:
           description: 'Falta el motivo o la calificación ya está oculta.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision/evidencias':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Subir evidencia de una rescisión'
+      description: '`id` es el de la solicitud rescindida. Quien rescindió por `fuerza_mayor` o `incumplimiento_contraparte` sube evidencia (texto de 10 a 2000 caracteres) dentro de las 72 h desde la rescisión (ADR 0057, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver. La evidencia la ve solo el administrador, que exonera o confirma la penalización; si prueba el incumplimiento de la contraparte, la penalización pasa a ella.'
+      operationId: subirEvidenciaDeRescision
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  example: 'Llovió tres días seguidos y el lote quedó anegado; adjunto lo que vimos.'
+                  maxLength: 2000
+                  minLength: 10
+              type: object
+      responses:
+        201:
+          description: 'Evidencia registrada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - evidencia
+                properties:
+                  evidencia:
+                    required:
+                      - id
+                    properties:
+                      id:
+                        type: integer
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe, o la cuenta no fue quien rescindió.'
+        409:
+          description: 'La penalización ya no está pendiente o pasó el plazo de 72 h.'
+        422:
+          description: 'El texto no tiene entre 10 y 2000 caracteres.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/restricciones/{id}/apelar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Apelar una restricción'
+      description: 'La cuenta restringida apela su restricción (ADR 0057, punto 7), una vez y dentro de los 7 días desde que se confirmó, con un texto de 10 a 2000 caracteres. Un administrador la revisa y puede levantarla.'
+      operationId: apelarRestriccion
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'El `restriccion_id` de `restriccion`.'
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  maxLength: 2000
+                  minLength: 10
+              type: object
+      responses:
+        201:
+          description: 'Apelación registrada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - apelacion
+                properties:
+                  apelacion:
+                    required:
+                      - id
+                    properties:
+                      id:
+                        type: integer
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o no es de tu cuenta.'
+        409:
+          description: 'Ya apelaste, pasó el plazo o la restricción no está confirmada.'
+        422:
+          description: 'El texto no tiene entre 10 y 2000 caracteres.'
           content:
             application/json:
               schema:
@@ -1513,7 +1661,7 @@ paths:
       tags:
         - Ofertas
       summary: 'Comparar las ofertas recibidas'
-      description: 'El comparador del cliente: una fila por proveedor con su oferta más reciente, el historial de esa negociación y los datos del proveedor para decidir (tipo, calificación, tasa de cancelación, modelo del dron y fotos aprobadas), con el total estimado y la justificación del precio de cada oferta. Las vigentes van primero. `orden` (por defecto `recomendado`: proveedores propios de Agrocom primero, luego mayor calificación, luego menor precio, luego la más antigua) y los filtros opcionales solo ordenan o reducen la lista, nunca agregan datos de contacto (que llegan tras adjudicar). La disponibilidad del proveedor no es un filtro del cliente. Solo el cliente de la solicitud; la de otro cliente responde 404.'
+      description: 'El comparador del cliente: una fila por proveedor con su oferta más reciente, el historial de esa negociación y los datos del proveedor para decidir (tipo, calificación, cumplimiento, modelo del dron y fotos aprobadas), con el total estimado y la justificación del precio de cada oferta. Las vigentes van primero. `orden` (por defecto `recomendado`: proveedores propios de Agrocom primero, luego mayor calificación, luego menor precio, luego la más antigua; dentro de cada grupo, los de cumplimiento bajo van al final, ADR 0057) y los filtros opcionales solo ordenan o reducen la lista, nunca agregan datos de contacto (que llegan tras adjudicar). La disponibilidad del proveedor no es un filtro del cliente. Solo el cliente de la solicitud; la de otro cliente responde 404.'
       operationId: compararOfertas
       parameters:
         -
@@ -1900,7 +2048,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0057).'
           content:
             application/json:
               schema:
@@ -1951,7 +2099,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0057).'
           content:
             application/json:
               schema:
@@ -2165,7 +2313,7 @@ paths:
       tags:
         - Proveedor
       summary: 'Mi reputación'
-      description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones y rescisiones tras adjudicar sobre servicios adjudicados, últimos 90 días; una solicitud cuenta una vez). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
+      description: 'La reputación del proveedor de la cuenta: calificación, tasa de cancelación (obsoleta desde el ADR 0057: usa `cumplimiento`), cumplimiento, puntos de reincidencia de tu cuenta y la restricción que un administrador confirmó, si la hay. Sin tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
       operationId: verReputacion
       responses:
         200:
@@ -2185,6 +2333,10 @@ paths:
                       - canceladas
                       - alerta_cancelacion
                       - rescisiones
+                      - cumplimiento
+                      - puntos_90d
+                      - nivel_reincidencia
+                      - restriccion
                     properties:
                       calificacion_promedio:
                         description: 'Promedio ponderado; cada rescisión suma una calificación de 1 estrella.'
@@ -2207,9 +2359,29 @@ paths:
                         type: boolean
                         example: false
                       rescisiones:
-                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052).'
+                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0057).'
                         type: integer
                         example: 0
+                      cumplimiento:
+                        $ref: '#/components/schemas/Cumplimiento'
+                      puntos_90d:
+                        description: 'Los puntos de reincidencia firmes de tu cuenta en los últimos 90 días (ADR 0057).'
+                        type: integer
+                        example: 0
+                      nivel_reincidencia:
+                        type: string
+                        example: ninguno
+                        enum:
+                          - ninguno
+                          - aviso
+                          - prioridad_baja
+                          - suspension_propuesta
+                          - revision
+                      restriccion:
+                        oneOf:
+                          -
+                            $ref: '#/components/schemas/RestriccionDeCuenta'
+                        nullable: true
                     type: object
                 type: object
         401:
@@ -5418,7 +5590,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Rescindir un servicio adjudicado o en ejecución'
-      description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.'
+      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0057). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
       operationId: rescindirSolicitud
       parameters:
         -
@@ -5441,6 +5613,19 @@ paths:
                   example: 'El dron quedó en reparación y no llegamos a la fecha acordada.'
                   maxLength: 500
                   minLength: 10
+                causa:
+                  description: 'Por defecto `propia` (firme). `fuerza_mayor` e `incumplimiento_contraparte` quedan provisionales hasta que un administrador decida.'
+                  type: string
+                  default: propia
+                  enum:
+                    - propia
+                    - fuerza_mayor
+                    - incumplimiento_contraparte
+                version_consecuencia:
+                  description: 'La `version_consecuencia` de la vista previa de esa misma causa. Opcional.'
+                  type: string
+                  example: a1b2c3d4e5f60718
+                  nullable: true
               type: object
       responses:
         200:
@@ -5461,13 +5646,13 @@ paths:
         404:
           description: 'No existe o la cuenta no es parte del servicio: no se confirma que existe (invariante 5).'
         409:
-          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`).'
+          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`), o cambió la consecuencia entre la vista previa y la confirmación (`codigo`: `consecuencia_cambio`, con la `consecuencia` vigente).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         422:
-          description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.'
+          description: 'Falta el motivo, no tiene entre 10 y 500 caracteres o la causa no es válida.'
           content:
             application/json:
               schema:
@@ -5834,6 +6019,412 @@ paths:
           description: 'Firma inválida o vencida.'
         404:
           description: 'La foto ya no existe.'
+  '/api/solicitudes/{id}/rescision/consecuencia':
+    get:
+      tags:
+        - Trabajo
+      summary: 'Ver la consecuencia de rescindir'
+      description: 'La consecuencia exacta de rescindir el trabajo ahora, por cada causa, antes de confirmar (ADR 0057, punto 8): tramo, peso en el promedio, puntos de reincidencia, promedio resultante y nivel resultante. Solo lee; no registra nada. La app muestra el texto de esta respuesta y envía la `version_consecuencia` de la causa elegida en `POST /rescindir`.'
+      operationId: consecuenciaDeRescindir
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'La consecuencia por causa.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - parte
+                  - inicio_desde
+                  - inicio_hasta
+                  - trabajo_iniciado
+                  - consecuencias
+                properties:
+                  parte:
+                    description: 'De qué lado del trabajo es la cuenta.'
+                    type: string
+                    enum:
+                      - cliente
+                      - proveedor
+                  inicio_desde:
+                    type: string
+                    format: date
+                    nullable: true
+                  inicio_hasta:
+                    type: string
+                    format: date
+                    nullable: true
+                  trabajo_iniciado:
+                    type: boolean
+                  consecuencias:
+                    description: 'Una consecuencia por causa: `propia`, `fuerza_mayor` e `incumplimiento_contraparte`.'
+                    properties:
+                      propia:
+                        $ref: '#/components/schemas/ConsecuenciaDeRescision'
+                      fuerza_mayor:
+                        $ref: '#/components/schemas/ConsecuenciaDeRescision'
+                      incumplimiento_contraparte:
+                        $ref: '#/components/schemas/ConsecuenciaDeRescision'
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/iniciado':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Marcar «Trabajo iniciado»'
+      description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0057): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.'
+      operationId: marcarTrabajoIniciado
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo, `en_ejecucion`.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`ya_iniciada` o `estado_no_permite_iniciar`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/reprogramar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Proponer otra fecha de inicio'
+      description: 'Cualquiera de las partes propone un rango de inicio nuevo (mover o alargar) con el trabajo adjudicado y sin iniciar (ADR 0057, punto 2). La otra acepta o rechaza en 48 h con `POST /reprogramacion/aceptar` o `/rechazar`. Aceptado, `inicio_desde` e `inicio_hasta` cambian sin penalización; rechazado o vencido sigue el rango vigente. Una propuesta a la vez; se ve en `reprogramacion_pendiente` del trabajo. También fija el rango de un trabajo que no lo tenía.'
+      operationId: proponerReprogramacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - inicio_desde
+                - inicio_hasta
+              properties:
+                inicio_desde:
+                  type: string
+                  format: date
+                  example: '2026-12-15'
+                inicio_hasta:
+                  description: 'No antes de `inicio_desde` ni en el pasado.'
+                  type: string
+                  format: date
+                  example: '2026-12-31'
+                motivo:
+                  description: 'Opcional, hasta 500 caracteres.'
+                  type: string
+                  example: 'Todavía no llovió lo suficiente para la siembra.'
+                  nullable: true
+              type: object
+      responses:
+        201:
+          description: 'La propuesta quedó pendiente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`estado_no_permite_reprogramar` o `reprogramacion_pendiente`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Rango inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/reprogramacion/aceptar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Aceptar el nuevo inicio'
+      description: 'La parte que NO propuso acepta el nuevo rango de inicio (dentro de las 48 h): el rango del trabajo cambia, sin penalización. Sin cuerpo.'
+      operationId: aceptarReprogramacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo con el rango nuevo.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_reprogramacion_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/reprogramacion/rechazar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Rechazar el nuevo inicio'
+      description: 'La parte que NO propuso rechaza el nuevo rango: sigue el rango vigente. Sin cuerpo.'
+      operationId: rechazarReprogramacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo, con el rango vigente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_reprogramacion_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision-mutua':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Proponer terminar de común acuerdo'
+      description: 'Una parte propone terminar el trabajo de común acuerdo (ADR 0057, punto 5), con motivo de 10 a 500 caracteres. La otra confirma o rechaza en 48 h con `POST /rescision-mutua/aceptar` o `/rechazar`. Confirmado, la solicitud queda `cancelada` con `rescindida_por: mutuo`, sin penalización para nadie y sin plazo de calificación. Si no confirma, quien propuso puede rescindir por la vía normal.'
+      operationId: proponerRescisionMutua
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+              properties:
+                motivo:
+                  type: string
+                  example: 'Acordamos no hacer este trabajo por el cambio de cultivo.'
+                  maxLength: 500
+                  minLength: 10
+              type: object
+      responses:
+        201:
+          description: 'La propuesta quedó pendiente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`estado_no_permite_rescindir` o `rescision_mutua_pendiente`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision-mutua/aceptar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Confirmar terminar de común acuerdo'
+      description: 'La parte que NO propuso confirma terminar de común acuerdo: el trabajo queda `cancelada` con `rescindida_por: mutuo`, sin penalización. Sin cuerpo.'
+      operationId: aceptarRescisionMutua
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo rescindido de mutuo acuerdo.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_rescision_mutua_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision-mutua/rechazar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Rechazar terminar de común acuerdo'
+      description: 'La parte que NO propuso rechaza terminar de común acuerdo: el trabajo sigue. Sin cuerpo.'
+      operationId: rechazarRescisionMutua
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo sigue vigente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_rescision_mutua_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
   /api/soporte/tickets:
     get:
       tags:
@@ -6316,6 +6907,62 @@ components:
           items:
             type: string
       type: object
+    Cumplimiento:
+      title: Cumplimiento
+      description: 'Trabajos terminados sobre los últimos 20 trabajos cerrados (ADR 0057). Se muestra desde 5 trabajos; antes `porcentaje` es nulo y `nivel` es `nuevo`. `bajo` es la insignia de cumplimiento bajo (3 o más puntos de reincidencia en 90 días).'
+      required:
+        - porcentaje
+        - trabajos
+        - nivel
+      properties:
+        porcentaje:
+          description: "Lo que la persona penalizada hace sobre su propio registro (ADR 0057): subir evidencia de una rescisión por fuerza mayor o\npor incumplimiento de la contraparte, y apelar una restricción confirmada. Sirve al cliente y al proveedor. Un id ajeno es 404\n(invariante 5). Las decisiones (exonerar, confirmar, suspender) son del administrador en el panel."
+          type: string
+          example: '92.50'
+          nullable: true
+        trabajos:
+          description: 'Cuántos trabajos cerrados entran en el cálculo (hasta 20).'
+          type: integer
+          example: 12
+        nivel:
+          type: string
+          example: normal
+          enum:
+            - nuevo
+            - normal
+            - bajo
+      type: object
+    RestriccionDeCuenta:
+      title: 'Restricción de la cuenta'
+      description: 'Una restricción que un administrador confirmó tras rescisiones repetidas (ADR 0057). Con una `suspension` el cliente no publica ni acepta y el proveedor no oferta ni acepta (403 `cuenta_restringida`); los trabajos ya adjudicados siguen.'
+      required:
+        - restriccion_id
+        - nivel
+        - desde
+        - hasta
+        - motivo
+      properties:
+        restriccion_id:
+          type: integer
+          example: 3
+        nivel:
+          type: string
+          example: suspension
+          enum:
+            - suspension
+            - revision
+        desde:
+          type: string
+          format: date-time
+          nullable: true
+        hasta:
+          description: 'Nulo en una revisión, que rige hasta que un administrador la levante.'
+          type: string
+          format: date-time
+          nullable: true
+        motivo:
+          type: string
+      type: object
     Calificacion:
       title: Calificación
       description: 'Una calificación de un servicio completado (especificación §4.7, ADR 0031). Se escribe una vez y nunca se edita: moderar cambia el `estado`, no el contenido. Ni el proveedor ni el cliente ven las `oculta`; el cliente ve la que el proveedor escribe sobre él como reseña (ADR 0051).'
@@ -6520,6 +7167,38 @@ components:
           items:
             type: string
           example: []
+      type: object
+    CuentaRestringida:
+      title: 'Cuenta restringida'
+      description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0057): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
+      required:
+        - message
+        - codigo
+        - nivel
+        - hasta
+        - motivo
+      properties:
+        message:
+          type: string
+          example: 'Tu cuenta está suspendida por rescisiones repetidas: no puedes ofertar, publicar ni aceptar hasta que termine. Tus trabajos ya adjudicados siguen y puedes terminarlos.'
+        codigo:
+          type: string
+          example: cuenta_restringida
+          enum:
+            - cuenta_restringida
+        nivel:
+          type: string
+          example: suspension
+          enum:
+            - suspension
+            - revision
+        hasta:
+          description: 'Nulo en una revisión, que rige hasta que un administrador la levante.'
+          type: string
+          format: date-time
+          nullable: true
+        motivo:
+          type: string
       type: object
     CuentaYaRegistrada:
       title: 'Cuenta ya registrada'
@@ -6904,6 +7583,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        cumplimiento_cliente:
+          $ref: '#/components/schemas/Cumplimiento'
         producto_indicado:
           description: 'Solo en el detalle.'
           type: string
@@ -7080,7 +7761,7 @@ components:
           example: 'Lote Norte'
           nullable: true
         proveedor:
-          description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del operador del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, tasa de cancelación y dron con fotos aprobadas.'
+          description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del operador del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, `cumplimiento` (trabajos terminados sobre los últimos 20, desde 5 trabajos; reemplaza la tasa de cancelación, que sigue llegando como `tasa_cancelacion` pero está obsoleta) y dron con fotos aprobadas.'
           type: object
           nullable: true
         historial:
@@ -7164,6 +7845,12 @@ components:
         codigo:
           type: string
           example: oferta_no_vigente
+        consecuencia:
+          oneOf:
+            -
+              $ref: '#/components/schemas/ConsecuenciaDeRescision'
+          nullable: true
+          description: 'Solo en `consecuencia_cambio` (ADR 0057): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.'
       type: object
     DispositivoPush:
       title: 'Token de push registrado'
@@ -7870,6 +8557,7 @@ components:
           enum:
             - cliente
             - proveedor
+            - mutuo
         motivo_rescision:
           type: string
           nullable: true
@@ -7890,6 +8578,59 @@ components:
           type: string
           format: date-time
           example: '2026-12-01T12:00:00+00:00'
+        inicio_desde:
+          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0057): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
+          type: string
+          format: date
+          example: '2026-12-01'
+          nullable: true
+        inicio_hasta:
+          description: 'Último día del rango de inicio acordado.'
+          type: string
+          format: date
+          example: '2026-12-10'
+          nullable: true
+        iniciada_en:
+          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          type: string
+          format: date-time
+          nullable: true
+        iniciada_por:
+          description: 'Quién marcó «Trabajo iniciado».'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+        rescision_causa:
+          description: 'Causa con que se rescindió (ADR 0057). Nula si no se rescindió.'
+          type: string
+          nullable: true
+          enum:
+            - propia
+            - fuerza_mayor
+            - incumplimiento_contraparte
+            - mutuo_acuerdo
+        rescision_tramo:
+          description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.'
+          type: string
+          nullable: true
+          enum:
+            - gracia
+            - anticipada
+            - cercana
+            - iniciada
+            - sin_tramo
+        reprogramacion_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/ReprogramacionPendiente'
+          nullable: true
+        rescision_mutua_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/RescisionMutuaPendiente'
+          nullable: true
       type: object
     EstimacionSolicitud:
       title: 'Estimación de una solicitud'
@@ -7984,6 +8725,152 @@ components:
           description: 'Texto libre de referencia.'
           type: string
           nullable: true
+      type: object
+    ConsecuenciaDeRescision:
+      title: 'Consecuencia de rescindir'
+      description: 'Lo que pasa si se rescinde ahora con una causa, calculado por el servidor. La app lo muestra tal cual, sin replicar la regla.'
+      required:
+        - tramo
+        - peso
+        - puntos
+        - causa
+        - estado
+        - promedio_actual
+        - promedio_resultante
+        - puntos_90d_actual
+        - puntos_90d_resultante
+        - nivel_actual
+        - nivel_resultante
+        - propone_suspension
+        - horas_para_evidencia
+        - version_consecuencia
+      properties:
+        tramo:
+          description: "El trabajo adjudicado, de las dos partes (ADR 0057): la consecuencia exacta de rescindir antes de confirmar, «Trabajo\niniciado», reprogramar el inicio y terminar de común acuerdo. Adaptador delgado: las reglas viven en los casos de uso y un\nid ajeno es 404 (invariante 5 de CLAUDE.md). Sirve al cliente y al proveedor: el lado lo decide la cuenta, no el cuerpo."
+          type: string
+          example: cercana
+          enum:
+            - gracia
+            - anticipada
+            - cercana
+            - iniciada
+            - sin_tramo
+        peso:
+          description: 'Calificaciones de 1 estrella que suma al promedio de quien rescinde.'
+          type: integer
+          example: 2
+        puntos:
+          description: 'Puntos de reincidencia que suma si la penalización queda firme.'
+          type: integer
+          example: 2
+        causa:
+          type: string
+          example: propia
+          enum:
+            - propia
+            - fuerza_mayor
+            - incumplimiento_contraparte
+        estado:
+          description: '`firme` suma sus puntos ya; `provisional` cuenta en el promedio pero no en los puntos hasta que un administrador decida.'
+          type: string
+          example: firme
+          enum:
+            - firme
+            - provisional
+        promedio_actual:
+          type: string
+          example: '4.60'
+        promedio_resultante:
+          type: string
+          example: '4.30'
+        puntos_90d_actual:
+          type: integer
+          example: 4
+        puntos_90d_resultante:
+          type: integer
+          example: 6
+        nivel_actual:
+          type: string
+          example: prioridad_baja
+          enum:
+            - ninguno
+            - aviso
+            - prioridad_baja
+            - suspension_propuesta
+            - revision
+        nivel_resultante:
+          type: string
+          example: suspension_propuesta
+          enum:
+            - ninguno
+            - aviso
+            - prioridad_baja
+            - suspension_propuesta
+            - revision
+        propone_suspension:
+          description: 'Con esos puntos el sistema propondría una suspensión de 14 días (o la revisión de un administrador). La confirma un administrador: no es automática.'
+          type: boolean
+          example: true
+        horas_para_evidencia:
+          description: 'Horas para subir evidencia si la penalización es provisional; 0 si es firme.'
+          type: integer
+          example: 0
+        version_consecuencia:
+          description: 'Se envía en `POST /rescindir` para que el servidor confirme que no cambió.'
+          type: string
+          example: a1b2c3d4e5f60718
+      type: object
+    ReprogramacionPendiente:
+      title: 'Propuesta de nuevo inicio'
+      description: 'Una parte propuso un rango de inicio nuevo y la otra tiene hasta `vence_en` (48 h) para aceptar o rechazar.'
+      required:
+        - id
+        - propuesta_por
+        - inicio_desde
+        - inicio_hasta
+        - vence_en
+      properties:
+        id:
+          type: integer
+        propuesta_por:
+          type: string
+          enum:
+            - cliente
+            - proveedor
+        inicio_desde:
+          type: string
+          format: date
+        inicio_hasta:
+          type: string
+          format: date
+        motivo:
+          type: string
+          nullable: true
+        vence_en:
+          type: string
+          format: date-time
+      type: object
+    RescisionMutuaPendiente:
+      title: 'Propuesta de terminar de común acuerdo'
+      description: 'Una parte propuso terminar el trabajo sin penalización y la otra tiene hasta `vence_en` (48 h) para confirmar o rechazar.'
+      required:
+        - id
+        - propuesta_por
+        - motivo
+        - vence_en
+      properties:
+        id:
+          type: integer
+        propuesta_por:
+          type: string
+          enum:
+            - cliente
+            - proveedor
+        motivo:
+          type: string
+        vence_en:
+          type: string
+          format: date-time
       type: object
     ClienteContacto:
       title: 'Contacto de referencia del cliente'
@@ -8265,12 +9152,66 @@ components:
             - administrador
             - sistema
         rescindida_por:
-          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización.'
+          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización; `mutuo` es el trabajo terminado de común acuerdo (ADR 0057), sin penalización.'
           type: string
           nullable: true
           enum:
             - cliente
             - proveedor
+            - mutuo
+        inicio_desde:
+          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0057): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
+          type: string
+          format: date
+          example: '2026-12-01'
+          nullable: true
+        inicio_hasta:
+          description: 'Último día del rango de inicio acordado.'
+          type: string
+          format: date
+          example: '2026-12-10'
+          nullable: true
+        iniciada_en:
+          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          type: string
+          format: date-time
+          nullable: true
+        iniciada_por:
+          description: 'Quién marcó «Trabajo iniciado».'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+        rescision_causa:
+          description: 'Causa con que se rescindió (ADR 0057). Nula si no se rescindió.'
+          type: string
+          nullable: true
+          enum:
+            - propia
+            - fuerza_mayor
+            - incumplimiento_contraparte
+            - mutuo_acuerdo
+        rescision_tramo:
+          description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.'
+          type: string
+          nullable: true
+          enum:
+            - gracia
+            - anticipada
+            - cercana
+            - iniciada
+            - sin_tramo
+        reprogramacion_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/ReprogramacionPendiente'
+          nullable: true
+        rescision_mutua_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/RescisionMutuaPendiente'
+          nullable: true
         motivo_rescision:
           description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.'
           type: string
@@ -8298,6 +9239,8 @@ components:
           description: 'Texto de referencia copiado del terreno al publicar.'
           type: string
           nullable: true
+        consecuencia_aplicada:
+          $ref: '#/components/schemas/ConsecuenciaDeRescision'
         oferta_adjudicada:
           description: 'Solo en el listado (`GET /api/solicitudes`): el proveedor de la oferta adjudicada, con su nombre y teléfono (el cliente ya los recibe al adjudicar); nulo mientras no hay oferta adjudicada.'
           properties:
@@ -8707,6 +9650,9 @@ tags:
   -
     name: Terrenos
     description: 'Terrenos que el cliente registra una vez y reutiliza en cada solicitud de servicio (ADR 0027).'
+  -
+    name: Trabajo
+    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0057). Las dos partes.'
   -
     name: Soporte
     description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'

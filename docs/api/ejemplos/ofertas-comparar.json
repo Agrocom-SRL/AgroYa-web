@@ -60,6 +60,11 @@
                                     "url": "/api/drones/fotos/12/archivo"
                                 }
                             ]
+                        },
+                        "cumplimiento": {
+                            "porcentaje": null,
+                            "trabajos": 0,
+                            "nivel": "nuevo"
                         }
                     },
                     "historial": [
