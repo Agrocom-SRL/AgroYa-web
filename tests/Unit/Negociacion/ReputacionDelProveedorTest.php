@@ -1,7 +1,6 @@
 <?php
 
 use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
-use App\Dominios\Calificaciones\Aplicacion\RecalcularReputacion;
 use App\Dominios\Negociacion\Aplicacion\ParametrosDeNegociacion;
 use App\Dominios\Negociacion\Aplicacion\ReputacionDelProveedor;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,7 @@ uses(TestCase::class);
 
 function repTasa(): void
 {
-    Esquema::migrar(['create_neg_cancelaciones_table', 'create_neg_ofertas_table', 'create_cal_penalizaciones_table']);
+    Esquema::migrar(['create_sol_solicitudes_servicio_table', 'create_neg_cancelaciones_table', 'create_neg_ofertas_table', ...Esquema::PENALIZACIONES]);
     foreach (['neg_cancelaciones', 'neg_ofertas', 'cal_penalizaciones'] as $tabla) {
         DB::table($tabla)->delete();
     }
@@ -55,7 +54,7 @@ function repServicio(): ReputacionDelProveedor
     return new ReputacionDelProveedor(
         new ProveedoresFalsos([]),
         new ParametrosDeNegociacion,
-        new PenalizarRescision(app(RecalcularReputacion::class)),
+        app(PenalizarRescision::class),
     );
 }
 
