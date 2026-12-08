@@ -37,6 +37,8 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'mi_negociacion', description: 'Estado de la última oferta de mi proveedor, o null si no oferté.', type: 'string', nullable: true),
         new OA\Property(property: 'publicada_en', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'cumplimiento_cliente', description: 'Cuánto cumple el cliente con sus trabajos (ADR 0058): porcentaje desde 5 trabajos y `nivel` `nuevo`, `normal` o `bajo`. El operador lo ve antes de ofertar; no revela nada más del cliente.', ref: '#/components/schemas/Cumplimiento'),
+        new OA\Property(property: 'dias_restantes', description: 'Días que faltan para la fecha límite de una solicitud urgente (0: hoy es el último día), contados por el servidor; nulo si no es urgente, no tiene fecha límite o ya pasó. La app no calcula días.', type: 'integer', nullable: true, example: 3),
+        new OA\Property(property: 'foto_portada_url', description: 'URL firmada de corta vida (relativa, se une a la base de la app) de la primera foto del estado del terreno; nula si no tiene fotos. Solo una: el resto va en el detalle (`terreno.fotos`).', type: 'string', nullable: true),
         new OA\Property(property: 'producto_indicado', description: 'Solo en el detalle.', type: 'string'),
         new OA\Property(property: 'aporta_producto', description: 'Solo en el detalle.', type: 'string'),
         new OA\Property(property: 'urgente', description: 'Solo en el detalle.', type: 'boolean'),

@@ -1184,3 +1184,51 @@ test('las ofertas del cliente traen el cumplimiento del proveedor y el mapa, el 
     expect($tarjeta['cumplimiento'])->toBe(['porcentaje' => null, 'trabajos' => 0, 'nivel' => 'nuevo'])
         ->and($item['cumplimiento_cliente'])->toBe(['porcentaje' => null, 'trabajos' => 0, 'nivel' => 'nuevo']);
 });
+
+test('el mapa entrega los días de urgencia que cuenta el servidor y nulo si no es urgente', function () {
+    negMundo();
+    $urgente = negAbierta();
+    $normal = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['urgente' => true, 'fecha_limite' => '2026-12-13']);
+
+    $items = collect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'])->keyBy('id');
+
+    expect($items[$urgente]['dias_restantes'])->toBe(3)
+        ->and($items[$normal]['dias_restantes'])->toBeNull();
+
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['fecha_limite' => '2026-12-10']);
+    expect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'][1]['dias_restantes'])->toBe(0);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['fecha_limite' => null]);
+    expect(app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $urgente)['dias_restantes'])->toBeNull();
+});
+
+test('el mapa trae solo la primera foto del terreno como portada, sin datos del cliente y sin consultas por solicitud', function () {
+    negMundo();
+    $primera = negAbierta();
+    negAbierta();
+    negAbierta();
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'][0]['foto_portada_url'])->toBeNull();
+
+    $fotos = app(GestionarFotosDeTerreno::class);
+    $uno = $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('a.jpg')->size(80), null);
+    $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('b.jpg')->size(80), null);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $lista = $mercado->listar(NEG_TITULAR_7, []);
+    $consultas = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    foreach ($lista['items'] as $item) {
+        expect($item['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo")->toContain('signature=')
+            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'razon_social']);
+    }
+
+    // Una sola ronda de consultas para cualquier cantidad de solicitudes: no crece con ellas.
+    expect($consultas)->toBeLessThan(12)
+        ->and(json_encode($lista, JSON_THROW_ON_ERROR))->not->toContain('Cliente Ana')->not->toContain('70011122')
+        ->and($mercado->detalle(NEG_TITULAR_7, $primera)['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo");
+});

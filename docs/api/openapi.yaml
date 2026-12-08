@@ -7851,6 +7851,15 @@ components:
           nullable: true
         cumplimiento_cliente:
           $ref: '#/components/schemas/Cumplimiento'
+        dias_restantes:
+          description: 'Días que faltan para la fecha límite de una solicitud urgente (0: hoy es el último día), contados por el servidor; nulo si no es urgente, no tiene fecha límite o ya pasó. La app no calcula días.'
+          type: integer
+          example: 3
+          nullable: true
+        foto_portada_url:
+          description: 'URL firmada de corta vida (relativa, se une a la base de la app) de la primera foto del estado del terreno; nula si no tiene fotos. Solo una: el resto va en el detalle (`terreno.fotos`).'
+          type: string
+          nullable: true
         producto_indicado:
           description: 'Solo en el detalle.'
           type: string
