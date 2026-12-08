@@ -4,7 +4,8 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\TextoLibre;
-use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosReprogramacion;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosRescisionMutua;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
@@ -21,9 +22,9 @@ use Illuminate\Support\Facades\DB;
  * /solicitudes/{id}/rescindir`, ADR 0052): el cliente dueño de la solicitud o la cuenta del
  * proveedor adjudicado (titular o operador de su equipo, el mismo alcance que cancelar como proveedor).
  * En una sola transacción con la fila bloqueada, la solicitud pasa a `cancelada` con
- * `rescindida_por`, `motivo_rescision` y `rescindida_en`, y se registra la penalización de quien
- * rescinde en su registro propio (única por solicitud y parte); nunca se escribe en las
- * calificaciones de la contraparte. La negociación, al oír {@see SolicitudRescindida}, cierra la
+ * `rescindida_por`, `motivo_rescision`, `rescindida_en`, la `rescision_causa` y el `rescision_tramo`, y se registra la
+ * penalización de quien rescinde en su registro propio (única por solicitud y parte), con el peso y los puntos de su tramo
+ * (ADR 0058); nunca se escribe en las calificaciones de la contraparte. La negociación, al oír {@see SolicitudRescindida}, cierra la
  * oferta adjudicada y avisa a la contraparte. Quien no es parte ve la solicitud como inexistente
  * (404, invariante 5 de CLAUDE.md).
  */
@@ -35,15 +36,20 @@ final class RescindirSolicitud
 
     public function __construct(
         private readonly MaquinaEstadosSolicitud $estados,
-        private readonly LecturaProveedores $proveedores,
+        private readonly PartesDelServicio $partes,
         private readonly PenalizacionesPorRescision $penalizaciones,
+        private readonly MaquinaEstadosReprogramacion $reprogramaciones,
+        private readonly MaquinaEstadosRescisionMutua $rescisionesMutuas,
     ) {}
 
     /**
-     * @throws SolicitudInvalida `solicitudAjena` (404) si la cuenta no es parte; `motivoRequerido` (422)
-     * @throws EstadoNoPermiteAccion 409 si ya no está `adjudicada` ni `en_ejecucion`
+     * @param  string  $causa  `propia`, `fuerza_mayor` o `incumplimiento_contraparte` (ADR 0058).
+     * @param  string|null  $versionConsecuencia  la de la vista previa; si ya no coincide, 409 `consecuencia_cambio`.
+     *
+     * @throws SolicitudInvalida `solicitudAjena` (404) si la cuenta no es parte; `motivoRequerido` y `causaInvalida` (422)
+     * @throws EstadoNoPermiteAccion 409 si ya no está `adjudicada` ni `en_ejecucion`, o si cambió la consecuencia
      */
-    public function ejecutar(int $usuarioId, int $solicitudId, string $motivo): SolicitudServicio
+    public function ejecutar(int $usuarioId, int $solicitudId, string $motivo, string $causa = 'propia', ?string $versionConsecuencia = null): SolicitudServicio
     {
         $motivo = TextoLibre::sanear($motivo);
 
@@ -51,7 +57,11 @@ final class RescindirSolicitud
             throw SolicitudInvalida::motivoRequerido();
         }
 
-        $resultado = DB::transaction(function () use ($usuarioId, $solicitudId, $motivo): array {
+        if (! in_array($causa, ConsultarConsecuenciaDeRescision::CAUSAS, true)) {
+            throw SolicitudInvalida::causaInvalida();
+        }
+
+        $resultado = DB::transaction(function () use ($usuarioId, $solicitudId, $motivo, $causa, $versionConsecuencia): array {
             /** @var SolicitudServicio|null $actual */
             $actual = SolicitudServicio::query()->with('cliente')->lockForUpdate()->find($solicitudId);
 
@@ -59,11 +69,19 @@ final class RescindirSolicitud
                 throw SolicitudInvalida::solicitudAjena();
             }
 
-            $parte = $this->parteDe($actual, $usuarioId);
+            $parte = $this->partes->de($actual, $usuarioId);
             $previo = $actual->estado;
 
             if (! $previo->admiteRescision()) {
                 throw EstadoNoPermiteAccion::rescindir();
+            }
+
+            $datos = $this->partes->datosDeRescision($actual, $parte, $usuarioId);
+            $consecuencia = $this->penalizaciones->consecuencia($datos, $causa);
+
+            // La transparencia (ADR 0058, punto 8): lo que la persona vio es lo que se aplica.
+            if ($versionConsecuencia !== null && ! hash_equals($consecuencia->version(), $versionConsecuencia)) {
+                throw EstadoNoPermiteAccion::consecuenciaCambio($consecuencia->aArreglo());
             }
 
             $origen = ActorSolicitud::from($parte);
@@ -75,40 +93,29 @@ final class RescindirSolicitud
                     'rescindida_por' => $origen,
                     'motivo_rescision' => $motivo,
                     'rescindida_en' => Carbon::now(),
+                    'rescision_causa' => $causa,
+                    'rescision_tramo' => $consecuencia->tramo,
                 ]);
             } catch (TransicionSolicitudNoPermitida) {
                 throw EstadoNoPermiteAccion::rescindir();
             }
 
-            $this->penalizaciones->penalizar($rescindida->id, $parte, $rescindida->cliente_id, $rescindida->proveedor_id, $usuarioId, $motivo);
+            $aplicada = $this->penalizaciones->penalizar($datos, $causa, $usuarioId, $motivo) ?? $consecuencia;
 
-            return [$rescindida, $previo, $parte, $actual->cliente->usuario_id];
+            // Las propuestas que esperaban respuesta ya no tienen objeto.
+            $this->reprogramaciones->vencerPendientes($rescindida->id);
+            $this->rescisionesMutuas->vencerPendientes($rescindida->id);
+
+            return [$rescindida, $previo, $parte, $actual->cliente->usuario_id, $aplicada->aArreglo()];
         });
 
-        [$rescindida, $previo, $parte, $clienteUsuarioId] = $resultado;
+        [$rescindida, $previo, $parte, $clienteUsuarioId, $aplicada] = $resultado;
 
         event(new SolicitudRescindida($rescindida->id, $rescindida->cliente_id, $clienteUsuarioId, $rescindida->proveedor_id, $previo->value, $parte, $motivo));
 
+        // Solo para la respuesta de esta llamada: la consecuencia que se aplicó a quien rescindió (no se guarda en la solicitud).
+        $rescindida->setAttribute('consecuencia_aplicada', $aplicada);
+
         return $rescindida->load(['terreno', 'historial']);
-    }
-
-    /**
-     * `cliente` o `proveedor`, según de qué lado del servicio es la cuenta.
-     *
-     * @throws SolicitudInvalida `solicitudAjena` si no es de ninguno.
-     */
-    private function parteDe(SolicitudServicio $solicitud, int $usuarioId): string
-    {
-        if ($solicitud->cliente->usuario_id === $usuarioId) {
-            return PenalizacionesPorRescision::CLIENTE;
-        }
-
-        $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
-
-        if ($proveedor !== null && $solicitud->proveedor_id !== null && $solicitud->proveedor_id === $proveedor->id) {
-            return PenalizacionesPorRescision::PROVEEDOR;
-        }
-
-        throw SolicitudInvalida::solicitudAjena();
     }
 }

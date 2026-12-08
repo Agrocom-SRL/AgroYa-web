@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Calificaciones\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Calificaciones\Dominio\AutorCalificacion;
 use App\Dominios\Calificaciones\Dominio\EstadoCalificacion;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
@@ -24,16 +26,20 @@ final class ResumirCalificacionesDelCliente
     public function __construct(
         private readonly ReputacionDeClientes $clientes,
         private readonly ParametrosDeCalificacion $parametros,
+        private readonly CumplimientoDeLasPartes $cumplimiento,
+        private readonly RestriccionesDeCuenta $restricciones,
     ) {}
 
     /**
-     * @return array{calificacion_promedio: string, calificaciones_conteo: int, por_estrellas: array<int, int>, rescisiones: int}
+     * @return array{calificacion_promedio: string, calificaciones_conteo: int, por_estrellas: array<int, int>, rescisiones: int, cumplimiento: array<string, mixed>, puntos_90d: int, nivel_reincidencia: string, restriccion: array<string, mixed>|null}
      *
      * @throws CalificacionInvalida `sinCliente` (404) si la cuenta no tiene ficha de cliente.
      */
     public function ejecutar(int $usuarioId): array
     {
         $clienteId = $this->clientes->clienteDeLaCuenta($usuarioId) ?? throw CalificacionInvalida::sinCliente();
+
+        $propia = $this->restricciones->resumenDeLaCuenta($usuarioId);
 
         $contables = array_map(fn (EstadoCalificacion $estado): string => $estado->value, array_filter(EstadoCalificacion::cases(), fn (EstadoCalificacion $estado): bool => $estado->cuentaParaPromedio()));
 
@@ -48,14 +54,17 @@ final class ResumirCalificacionesDelCliente
             ->map(fn ($valor): int => (int) $valor)
             ->all();
 
-        $rescisiones = Penalizacion::query()
+        $pesos = Penalizacion::query()->vigentes()
             ->where('cliente_id', $clienteId)
             ->where('parte', AutorCalificacion::Cliente->value)
             ->orderByDesc('id')
             ->limit($this->parametros->ventana())
-            ->count();
+            ->pluck('peso')
+            ->map(fn ($valor): int => (int) $valor)
+            ->all();
 
-        $estrellas = [...$estrellas, ...array_fill(0, $rescisiones, 1)];
+        $rescisiones = count($pesos);
+        $estrellas = [...$estrellas, ...array_fill(0, array_sum($pesos), 1)];
 
         $porEstrellas = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
         foreach ($estrellas as $valor) {
@@ -67,6 +76,10 @@ final class ResumirCalificacionesDelCliente
             'calificaciones_conteo' => count($estrellas),
             'por_estrellas' => $porEstrellas,
             'rescisiones' => $rescisiones,
+            'cumplimiento' => $this->cumplimiento->deCliente($clienteId, $usuarioId),
+            'puntos_90d' => $propia['puntos_90d'],
+            'nivel_reincidencia' => $propia['nivel'],
+            'restriccion' => $propia['restriccion'],
         ];
     }
 }

@@ -16,7 +16,15 @@
                 "adjudicadas": 4,
                 "canceladas": 2,
                 "alerta_cancelacion": false,
-                "rescisiones": 2
+                "rescisiones": 2,
+                "cumplimiento": {
+                    "porcentaje": null,
+                    "trabajos": 0,
+                    "nivel": "nuevo"
+                },
+                "puntos_90d": 0,
+                "nivel_reincidencia": "ninguno",
+                "restriccion": null
             }
         }
     }

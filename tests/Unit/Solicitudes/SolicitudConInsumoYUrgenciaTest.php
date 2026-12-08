@@ -46,6 +46,7 @@ function insumoEsquemaConTerreno(array $terreno = []): int
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
+        ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
 

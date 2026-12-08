@@ -1,6 +1,6 @@
 # ADR 0052 — Alcance reducido: la app conecta, acuerda y reserva; rescisión con penalización; cierre por el cliente
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-12-01 · **Decide:** el dueño · **Modifica:** ADR 0033 (cancelación sin penalidad automática) en lo que toca a la rescisión, y ADR 0040 (seguimiento) en su alcance.
+**Estado:** aceptada, revisable · **Fecha:** 2026-12-01 · **Decide:** el dueño · **Modificada por:** [ADR 0058](0058-penalizaciones-escalonadas-por-rescision.md) en los puntos 3 y 5 (la penalización pasa a ser escalonada, con causas, cumplimiento y reincidencia) y en la ausencia de restricción de cuenta · **Modifica:** ADR 0033 (cancelación sin penalidad automática) en lo que toca a la rescisión, y ADR 0040 (seguimiento) en su alcance.
 
 ## Contexto
 

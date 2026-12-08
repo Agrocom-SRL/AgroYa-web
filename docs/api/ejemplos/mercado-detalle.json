@@ -57,6 +57,11 @@
                             "url_media": "/api/terrenos/fotos/1/archivo?expires=1796147156&variante=media&signature=f3752feb94a100eb96da55696337867466626b3dd1897c4003bbc14ab2c19447"
                         }
                     ]
+                },
+                "cumplimiento_cliente": {
+                    "porcentaje": null,
+                    "trabajos": 0,
+                    "nivel": "nuevo"
                 }
             }
         }

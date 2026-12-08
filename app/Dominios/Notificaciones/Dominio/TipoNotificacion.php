@@ -58,6 +58,18 @@ enum TipoNotificacion: string
     case TicketCreado = 'ticket_creado';
     case TicketRespondido = 'ticket_respondido';
     case TicketConRespuesta = 'ticket_con_respuesta';
+    case TrabajoIniciado = 'trabajo_iniciado';
+    case ReprogramacionPropuesta = 'reprogramacion_propuesta';
+    case ReprogramacionResuelta = 'reprogramacion_resuelta';
+    case RescisionMutuaPropuesta = 'rescision_mutua_propuesta';
+    case RescisionMutuaResuelta = 'rescision_mutua_resuelta';
+    case InicioVencido = 'inicio_vencido';
+    case PenalizacionResuelta = 'penalizacion_resuelta';
+    case EvidenciaRecibida = 'evidencia_recibida';
+    case ReincidenciaAviso = 'reincidencia_aviso';
+    case RestriccionPropuesta = 'restriccion_propuesta';
+    case RestriccionAplicada = 'restriccion_aplicada';
+    case RestriccionLevantada = 'restriccion_levantada';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -97,6 +109,18 @@ enum TipoNotificacion: string
             self::SolicitudRescindida => 'event_busy',
             self::TicketCreado, self::TicketConRespuesta => 'support_agent',
             self::TicketRespondido => 'mark_chat_read',
+            self::TrabajoIniciado => 'flight_takeoff',
+            self::ReprogramacionPropuesta => 'event_repeat',
+            self::ReprogramacionResuelta => 'event_available',
+            self::RescisionMutuaPropuesta => 'handshake',
+            self::RescisionMutuaResuelta => 'handshake',
+            self::InicioVencido => 'event_busy',
+            self::PenalizacionResuelta => 'balance',
+            self::EvidenciaRecibida => 'fact_check',
+            self::ReincidenciaAviso => 'warning',
+            self::RestriccionPropuesta => 'gavel',
+            self::RestriccionAplicada => 'block',
+            self::RestriccionLevantada => 'lock_open',
         };
     }
 

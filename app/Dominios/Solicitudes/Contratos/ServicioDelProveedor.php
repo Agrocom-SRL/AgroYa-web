@@ -14,6 +14,8 @@ final readonly class ServicioDelProveedor
     /**
      * @param  array{nombre: string, hectareas: string, geometria: ?array<string, mixed>, referencias_acceso: ?string, colindantes_sensibles: ?string, acceso_dificil: bool}  $terreno
      * @param  array{nombre: string, telefono: string|null, cargo?: string|null, empresa?: string|null}|null  $contacto  la persona de contacto; solo viaja con el servicio adjudicado.
+     * @param  array<string, mixed>|null  $reprogramacionPendiente  la propuesta de nuevo inicio por responder.
+     * @param  array<string, mixed>|null  $rescisionMutuaPendiente  la propuesta de terminar de común acuerdo por responder.
      */
     public function __construct(
         public int $id,
@@ -41,6 +43,14 @@ final readonly class ServicioDelProveedor
         public ?string $rescindidaEn = null,
         public ?string $montoFinal = null,
         public bool $puedeCalificarCliente = false,
+        public ?string $inicioDesde = null,
+        public ?string $inicioHasta = null,
+        public ?string $iniciadaEn = null,
+        public ?string $iniciadaPor = null,
+        public ?string $rescisionCausa = null,
+        public ?string $rescisionTramo = null,
+        public ?array $reprogramacionPendiente = null,
+        public ?array $rescisionMutuaPendiente = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -71,6 +81,14 @@ final readonly class ServicioDelProveedor
             'rescindida_en' => $this->rescindidaEn,
             'monto_final' => $this->montoFinal,
             'puede_calificar_cliente' => $this->puedeCalificarCliente,
+            'inicio_desde' => $this->inicioDesde,
+            'inicio_hasta' => $this->inicioHasta,
+            'iniciada_en' => $this->iniciadaEn,
+            'iniciada_por' => $this->iniciadaPor,
+            'rescision_causa' => $this->rescisionCausa,
+            'rescision_tramo' => $this->rescisionTramo,
+            'reprogramacion_pendiente' => $this->reprogramacionPendiente,
+            'rescision_mutua_pendiente' => $this->rescisionMutuaPendiente,
             'updated_at' => $this->updatedAt,
         ];
     }

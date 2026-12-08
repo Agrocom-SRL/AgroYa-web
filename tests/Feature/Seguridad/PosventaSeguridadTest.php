@@ -23,6 +23,16 @@ dataset('rutas del posventa', [
     ['POST', '/api/reclamos/1/mensajes'],
     ['POST', '/api/reclamos/1/retirar'],
     ['POST', '/api/reclamos/1/apelar'],
+    ['GET', '/api/solicitudes/1/rescision/consecuencia'],
+    ['POST', '/api/solicitudes/1/iniciado'],
+    ['POST', '/api/solicitudes/1/reprogramar'],
+    ['POST', '/api/solicitudes/1/reprogramacion/aceptar'],
+    ['POST', '/api/solicitudes/1/reprogramacion/rechazar'],
+    ['POST', '/api/solicitudes/1/rescision-mutua'],
+    ['POST', '/api/solicitudes/1/rescision-mutua/aceptar'],
+    ['POST', '/api/solicitudes/1/rescision-mutua/rechazar'],
+    ['POST', '/api/solicitudes/1/rescision/evidencias'],
+    ['POST', '/api/restricciones/1/apelar'],
 ]);
 
 it('rechaza sin token las rutas del posventa', function (string $metodo, string $ruta) {
@@ -33,6 +43,9 @@ dataset('rutas del panel del posventa', [
     ['GET', '/panel/calificaciones'],
     ['POST', '/panel/calificaciones/1/ocultar'],
     ['POST', '/panel/calificaciones/1/restablecer'],
+    ['GET', '/panel/sanciones'],
+    ['POST', '/panel/sanciones/penalizaciones/1'],
+    ['POST', '/panel/sanciones/restricciones/1'],
     ['GET', '/panel/reclamos'],
     ['GET', '/panel/reclamos/1'],
     ['POST', '/panel/reclamos/1/tomar'],

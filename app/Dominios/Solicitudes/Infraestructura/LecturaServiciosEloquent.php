@@ -33,6 +33,7 @@ final class LecturaServiciosEloquent implements LecturaServicios
             finalizadaEn: $solicitud->finalizada_en?->toIso8601String(),
             rescindidaPor: $solicitud->rescindida_por?->value,
             rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
+            rescisionCausa: $solicitud->rescision_causa,
         );
     }
 

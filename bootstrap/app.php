@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Http\ErroresHttpEnEspanol;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaSinEliminacion;
@@ -51,6 +52,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // La compuerta de la cuenta de app (ADR 0046, punto 12): `403 cuenta_no_aprobada` con el estado y lo que falta.
         $exceptions->render(
             fn (CuentaNoAprobada $excepcion, Request $request) => response()->json($excepcion->cuerpo(), 403),
+        );
+
+        // Restricción confirmada por un administrador tras rescisiones repetidas (ADR 0058): `403 cuenta_restringida`.
+        $exceptions->render(
+            fn (CuentaRestringida $excepcion, Request $request) => response()->json($excepcion->cuerpo(), 403),
         );
 
         // Los errores que arma el propio framework al responder JSON (401,

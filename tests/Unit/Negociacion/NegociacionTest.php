@@ -5,6 +5,7 @@ use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
@@ -101,6 +102,7 @@ function negMundo(): void
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
         'create_sol_terreno_fotos_table',
+        ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
 
@@ -1131,4 +1133,54 @@ test('el chat trae los mensajes más viejos con «antes» en el mismo orden y fo
         ->and($adelante['mensajes'][0])->toBeInstanceOf(get_class($ultimos['mensajes'][0]))
         ->and(negCodigo(fn () => $chat->listar(NEG_TITULAR_8, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404')
         ->and(negCodigo(fn () => $chat->listar(NEG_OTRO_CLIENTE, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404');
+});
+
+// ── Restricciones y cumplimiento a la vista (ADR 0058) ────────────────────────────────────────────
+
+/** Confirma una suspensión de 14 días para la cuenta (la decide un administrador; aquí se siembra su resolución). */
+function negSuspender(int $usuario): void
+{
+    $id = DB::table('cal_restricciones')->insertGetId([
+        'sujeto_tipo' => 'proveedor', 'cuenta_usuario_id' => $usuario, 'solicitud_id' => 1, 'nivel' => 'suspension', 'puntos' => 6,
+        'motivo' => 'Suma 6 puntos en 90 días.', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('cal_restriccion_resoluciones')->insert([
+        'restriccion_id' => $id, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14),
+        'motivo' => 'Confirmada en el panel.', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+test('una cuenta con suspensión confirmada no ofrece ni publica: 403 cuenta_restringida, y sin ella sigue igual', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negSuspender(NEG_TITULAR_7);
+    negSuspender(NEG_CLIENTE);
+
+    $rechazo = function (callable $accion): ?string {
+        try {
+            $accion();
+        } catch (CuentaRestringida $excepcion) {
+            return $excepcion->cuerpo()['codigo'];
+        }
+
+        return null;
+    };
+
+    expect($rechazo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('cuenta_restringida')
+        ->and($rechazo(fn () => negAbierta(usuario: NEG_CLIENTE)))->toBe('cuenta_restringida')
+        ->and(Oferta::query()->count())->toBe(0)
+        // La otra cuenta del mismo proveedor y la del otro cliente no se ven afectadas: la suspensión es de la cuenta que rescindió.
+        ->and($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
+});
+
+test('las ofertas del cliente traen el cumplimiento del proveedor y el mapa, el del cliente', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+
+    $tarjeta = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud)[0]['proveedor'];
+    $item = app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'][0];
+
+    expect($tarjeta['cumplimiento'])->toBe(['porcentaje' => null, 'trabajos' => 0, 'nivel' => 'nuevo'])
+        ->and($item['cumplimiento_cliente'])->toBe(['porcentaje' => null, 'trabajos' => 0, 'nivel' => 'nuevo']);
 });

@@ -28,7 +28,7 @@ beforeEach(function () {
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_cal_calificaciones_table',
-        'create_cal_penalizaciones_table',
+        ...Esquema::PENALIZACIONES,
     ]);
 
     foreach (['cal_calificaciones', 'sol_clientes'] as $tabla) {
@@ -79,7 +79,7 @@ test('reparte por estrellas, de 5 a 1, las calificaciones que cuentan para el pr
     expect($resumen['por_estrellas'])->toBe([5 => 2, 4 => 1, 3 => 1, 2 => 1, 1 => 0])
         ->and($resumen['calificaciones_conteo'])->toBe(5)
         ->and($resumen['calificacion_promedio'])->toBe('3.80')
-        ->and(array_keys($resumen))->toBe(['calificacion_promedio', 'calificaciones_conteo', 'por_estrellas', 'rescisiones']);
+        ->and(array_keys($resumen))->toBe(['calificacion_promedio', 'calificaciones_conteo', 'por_estrellas', 'rescisiones', 'cumplimiento', 'puntos_90d', 'nivel_reincidencia', 'restriccion']);
 });
 
 test('solo cuenta lo de su propia ficha y lo que los proveedores le dan a él', function () {

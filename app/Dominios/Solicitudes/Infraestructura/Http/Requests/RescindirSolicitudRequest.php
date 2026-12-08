@@ -25,6 +25,8 @@ final class RescindirSolicitudRequest extends FormRequest
     {
         return [
             'motivo' => ['required', 'string', 'min:'.RescindirSolicitud::MOTIVO_MIN, 'max:'.RescindirSolicitud::MOTIVO_MAX],
+            'causa' => ['sometimes', 'string', 'in:propia,fuerza_mayor,incumplimiento_contraparte'],
+            'version_consecuencia' => ['sometimes', 'nullable', 'string', 'max:64'],
         ];
     }
 

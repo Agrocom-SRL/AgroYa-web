@@ -2,12 +2,16 @@
 
 namespace App\Dominios\Calificaciones\Infraestructura;
 
+use App\Dominios\Calificaciones\Aplicacion\CalcularCumplimiento;
 use App\Dominios\Calificaciones\Aplicacion\ConsultarPlazoParaCalificarAlCliente;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
 use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
+use App\Dominios\Calificaciones\Aplicacion\ReincidenciaDeLaCuenta;
+use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Calificaciones\Contratos\PlazoParaCalificarAlCliente;
 use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +30,8 @@ final class CalificacionesServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDePenalizaciones::class, 'eliminacion.participantes');
 
         $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
+        $this->app->bind(RestriccionesDeCuenta::class, ReincidenciaDeLaCuenta::class);
+        $this->app->bind(CumplimientoDeLasPartes::class, CalcularCumplimiento::class);
         $this->app->bind(PlazoParaCalificarAlCliente::class, ConsultarPlazoParaCalificarAlCliente::class);
         $this->app->bind(PuntajesDelClienteEnSolicitudes::class, PuntajesDelClienteEnSolicitudesEloquent::class);
     }

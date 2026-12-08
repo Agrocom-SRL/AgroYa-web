@@ -34,6 +34,7 @@ function contactosEsquema(): void
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
+        ...Esquema::PROPUESTAS,
         'create_sol_solicitud_cambios_estado_table',
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table',

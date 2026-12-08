@@ -3,6 +3,7 @@
 namespace App\Dominios\Notificaciones\Infraestructura;
 
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeCuenta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
@@ -44,6 +45,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
     private const array REGLAS = [
         ReglaTrabajoCerrado::class,
         ReglaAvisoDeNegociacion::class,
+        ReglaAvisoDeCuenta::class,
         ReglaEstadoDeAprobacionCambiado::class,
         ReglaDocumentoPorVencer::class,
         ReglaDocumentoVencido::class,
