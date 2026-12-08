@@ -11,6 +11,7 @@ use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
+use Illuminate\Support\Carbon;
 
 /**
  * El mapa de solicitudes abiertas del operador (`negociacion-contrato.md` §8): todas las
@@ -228,6 +229,21 @@ final class MercadoDeSolicitudes
             'publicada_en' => $s->publicadaEn,
             // El cumplimiento del cliente, antes de ofertar (ADR 0058, punto 6): porcentaje desde 5 trabajos y `nivel` (`nuevo`, `normal` o `bajo`).
             'cumplimiento_cliente' => $this->cumplimientoDeClientes[$s->clienteId] ??= $this->cumplimiento->deCliente($s->clienteId, $s->clienteUsuarioId),
+            // Lo que necesita la alerta de «Nueva solicitud»: los días los cuenta el servidor y la portada es una sola foto.
+            'dias_restantes' => $this->diasRestantes($s),
+            'foto_portada_url' => $s->fotoPortadaUrl,
         ];
+    }
+
+    /** Días que faltan para la fecha límite de una solicitud urgente (0 el último día); nulo si no es urgente, no hay fecha límite o ya pasó. */
+    private function diasRestantes(DatosSolicitudAbierta $s): ?int
+    {
+        if (! $s->urgente || $s->fechaLimite === null) {
+            return null;
+        }
+
+        $dias = (int) Carbon::today()->diffInDays(Carbon::parse($s->fechaLimite)->startOfDay(), false);
+
+        return $dias < 0 ? null : $dias;
     }
 }

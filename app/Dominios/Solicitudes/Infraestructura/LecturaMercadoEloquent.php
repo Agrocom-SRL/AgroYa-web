@@ -36,7 +36,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
 
     public function abierta(int $solicitudId): ?DatosSolicitudAbierta
     {
-        $solicitud = $this->consulta()->with('terreno.fotos')->find($solicitudId);
+        $solicitud = $this->consulta()->find($solicitudId);
 
         return $solicitud === null ? null : $this->datos($solicitud, true);
     }
@@ -45,7 +45,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
     private function consulta(): Builder
     {
         return SolicitudServicio::query()
-            ->with(['cliente', 'terreno'])
+            ->with(['cliente', 'terreno.fotos'])
             ->whereIn('estado', [EstadoSolicitud::Abierta->value, EstadoSolicitud::ConOfertas->value])
             ->whereNotNull('precio_ha_propuesto');
     }
@@ -81,6 +81,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             numeroAplicaciones: $solicitud->numero_aplicaciones,
             limpieza: $solicitud->limpieza?->value,
             clienteId: $solicitud->cliente_id,
+            fotoPortadaUrl: ($portada = $terreno->fotos->first()) === null ? null : GestionarFotosDeTerreno::urls($portada->id)['url_media'],
             terreno: $conTerreno ? [
                 'nombre' => $terreno->nombre,
                 'hectareas' => $terreno->hectareas,

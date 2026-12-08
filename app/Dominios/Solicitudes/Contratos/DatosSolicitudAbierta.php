@@ -43,5 +43,7 @@ final readonly class DatosSolicitudAbierta
         public ?string $limpieza = null,
         /** Solo para calcular el cumplimiento del cliente que ve el operador; nunca se serializa tal cual. */
         public int $clienteId = 0,
+        /** URL firmada de corta vida (variante media) de la primera foto del terreno; nula si no tiene. */
+        public ?string $fotoPortadaUrl = null,
     ) {}
 }
