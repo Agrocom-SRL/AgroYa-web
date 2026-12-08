@@ -9,6 +9,7 @@ use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /** Implementación Eloquent de {@see LecturaServiciosDelProveedor}. */
@@ -22,9 +23,43 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
             return [];
         }
 
-        $activos = array_map(fn (EstadoSolicitud $estado): string => $estado->value, EstadoSolicitud::conEquipo());
+        $solicitudes = $this->consultaBase($proveedorId, $equipoIds)
+            ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $this->estadosActivos())
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
 
-        $solicitudes = SolicitudServicio::query()
+        return $this->armar($solicitudes);
+    }
+
+    public function porId(int $solicitudId, ?int $proveedorId, array $equipoIds): ?ServicioDelProveedor
+    {
+        if ($proveedorId === null && $equipoIds === []) {
+            return null;
+        }
+
+        $solicitud = $this->consultaBase($proveedorId, $equipoIds)->whereKey($solicitudId)->first();
+
+        return $solicitud === null ? null : $this->armar(new Collection([$solicitud]))[0];
+    }
+
+    /** @return list<string> */
+    private function estadosActivos(): array
+    {
+        return array_map(fn (EstadoSolicitud $estado): string => $estado->value, EstadoSolicitud::conEquipo());
+    }
+
+    /**
+     * La consulta que comparten la lista y la lectura por id: el alcance de la cuenta y los estados visibles.
+     *
+     * @param  list<int>  $equipoIds
+     * @return Builder<SolicitudServicio>
+     */
+    private function consultaBase(?int $proveedorId, array $equipoIds): Builder
+    {
+        $activos = $this->estadosActivos();
+
+        return SolicitudServicio::query()
             ->where(fn (Builder $alcance) => $alcance
                 ->when($proveedorId !== null, fn (Builder $consulta) => $consulta->where('proveedor_id', $proveedorId))
                 ->when($equipoIds !== [], fn (Builder $consulta) => $consulta->orWhereIn('equipo_id', $equipoIds)))
@@ -33,12 +68,15 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 ->orWhere(fn (Builder $rescindida) => $rescindida
                     ->where('estado', EstadoSolicitud::Cancelada->value)
                     ->whereNotNull('rescindida_por')))
-            ->with(['terreno', 'cliente', 'contacto', 'reprogramacionPendiente', 'rescisionMutuaPendiente'])
-            ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $activos)
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
-            ->get();
+            ->with(['terreno', 'cliente', 'contacto', 'reprogramacionPendiente', 'rescisionMutuaPendiente']);
+    }
 
+    /**
+     * @param  Collection<int, SolicitudServicio>  $solicitudes
+     * @return list<ServicioDelProveedor>
+     */
+    private function armar(Collection $solicitudes): array
+    {
         // La misma regla que `EmitirCalificacion::exigirCalificable()`: el plazo corre desde `finalizada_en` (finalizada o
         // calificada) o `rescindida_en` (rescisión); un servicio en reclamo no se califica.
         $puedenCalificar = $this->plazo->puedenCalificar($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $this->calificableDesde($solicitud)])->all());

@@ -10,20 +10,20 @@
         "estado": 200,
         "cuerpo": {
             "reputacion": {
-                "calificacion_promedio": "1.00",
-                "calificaciones_conteo": 1,
-                "tasa_cancelacion": "0.0000",
-                "adjudicadas": 2,
-                "canceladas": 0,
+                "calificacion_promedio": "3.47",
+                "calificaciones_conteo": 13,
+                "tasa_cancelacion": "0.2000",
+                "adjudicadas": 5,
+                "canceladas": 1,
                 "alerta_cancelacion": false,
-                "rescisiones": 1,
+                "rescisiones": 3,
                 "cumplimiento": {
-                    "porcentaje": null,
-                    "trabajos": 0,
-                    "nivel": "nuevo"
+                    "porcentaje": "78.57",
+                    "trabajos": 14,
+                    "nivel": "normal"
                 },
-                "puntos_90d": 0,
-                "nivel_reincidencia": "ninguno",
+                "puntos_90d": 1,
+                "nivel_reincidencia": "aviso",
                 "restriccion": null
             }
         }

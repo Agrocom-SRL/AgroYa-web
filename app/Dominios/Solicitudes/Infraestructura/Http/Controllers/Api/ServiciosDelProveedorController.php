@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\ListarServiciosDelProveedor;
+use App\Dominios\Solicitudes\Aplicacion\VerServicioDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -80,6 +81,7 @@ final class ServiciosDelProveedorController
 
     public function __construct(
         private readonly ListarServiciosDelProveedor $listar,
+        private readonly VerServicioDelProveedor $ver,
         private readonly IdentidadOperarioToken $identidad,
     ) {}
 
@@ -108,5 +110,32 @@ final class ServiciosDelProveedorController
                 $this->listar->ejecutar((int) Auth::guard('sanctum')->id()),
             ),
         ]);
+    }
+
+    #[OA\Get(
+        path: '/api/proveedores/mi/servicios/{id}',
+        operationId: 'verMiServicio',
+        description: 'Un servicio de la cuenta por id de solicitud, con la misma forma de cada elemento de `GET /api/proveedores/mi/servicios`. Responde mientras el servicio sea visible para la cuenta: tras adjudicar, finalizar, calificar y rescindir (`adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión). '
+            .'El alcance sale del token: el servicio de otro proveedor o equipo, una solicitud que no es un servicio visible y un id inexistente responden igual, 404.',
+        summary: 'Ver un servicio mío (proveedor y operador)',
+        security: [['tokenDispositivo' => []]],
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', description: 'Id de la solicitud.', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 31))],
+        responses: [
+            new OA\Response(response: 200, description: 'El servicio.', content: new OA\JsonContent(required: ['servicio'], properties: [new OA\Property(property: 'servicio', ref: '#/components/schemas/ServicioDelProveedor')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de proveedor ni de operador.'),
+            new OA\Response(response: 404, description: 'No existe o no es un servicio de esta cuenta.'),
+        ],
+    )]
+    public function show(Request $request, int $id): JsonResponse
+    {
+        abort_unless($this->identidad->tienePermiso($request, self::PERMISO), 403, __('aprobacion.errores.sin_permiso'));
+
+        $servicio = $this->ver->ejecutar((int) Auth::guard('sanctum')->id(), $id);
+
+        abort_if($servicio === null, 404);
+
+        return response()->json(['servicio' => $servicio->toArray()]);
     }
 }

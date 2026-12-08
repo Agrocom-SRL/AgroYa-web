@@ -22,20 +22,80 @@
                         "claridad_pedido"
                     ],
                     "comentario": "Acceso sin problemas y pedido claro.",
-                    "creada_en": "2026-12-01T17:30:40+00:00"
+                    "creada_en": "2026-12-08T21:06:35+00:00"
+                },
+                {
+                    "id": 65,
+                    "solicitud_id": 57,
+                    "autor": {
+                        "nombre": "Marcelo Terrazas Aguilera"
+                    },
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "claridad_pedido"
+                    ],
+                    "comentario": null,
+                    "creada_en": "2026-10-01T00:06:42+00:00"
+                },
+                {
+                    "id": 53,
+                    "solicitud_id": 49,
+                    "autor": {
+                        "nombre": "Vaca Drones Agrícolas"
+                    },
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "claridad_pedido"
+                    ],
+                    "comentario": null,
+                    "creada_en": "2026-06-24T00:06:42+00:00"
+                },
+                {
+                    "id": 41,
+                    "solicitud_id": 41,
+                    "autor": {
+                        "nombre": "Rodrigo Suárez Peña"
+                    },
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "claridad_pedido"
+                    ],
+                    "comentario": null,
+                    "creada_en": "2026-05-13T00:06:42+00:00"
+                },
+                {
+                    "id": 29,
+                    "solicitud_id": 33,
+                    "autor": {
+                        "nombre": "Mamani Agroservicios"
+                    },
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "claridad_pedido"
+                    ],
+                    "comentario": null,
+                    "creada_en": "2026-02-03T00:06:42+00:00"
                 }
             ],
             "pagina": 1,
             "paginas": 1,
-            "total": 1,
+            "total": 5,
             "resumen": {
                 "calificacion_promedio": "5.00",
-                "calificaciones_conteo": 1,
+                "calificaciones_conteo": 5,
                 "rescisiones": 0,
+                "cumplimiento": {
+                    "porcentaje": "100.00",
+                    "trabajos": 5,
+                    "nivel": "normal"
+                },
+                "puntos_90d": 0,
+                "nivel_reincidencia": "ninguno",
+                "restriccion": null,
                 "por_estrellas": [
                     {
                         "estrellas": 5,
-                        "conteo": 1
+                        "conteo": 5
                     },
                     {
                         "estrellas": 4,
@@ -53,15 +113,7 @@
                         "estrellas": 1,
                         "conteo": 0
                     }
-                ],
-                "cumplimiento": {
-                    "porcentaje": null,
-                    "trabajos": 0,
-                    "nivel": "nuevo"
-                },
-                "puntos_90d": 0,
-                "nivel_reincidencia": "ninguno",
-                "restriccion": null
+                ]
             }
         }
     }

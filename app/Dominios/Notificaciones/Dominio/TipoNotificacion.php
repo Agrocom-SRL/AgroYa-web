@@ -71,6 +71,10 @@ enum TipoNotificacion: string
     case RestriccionAplicada = 'restriccion_aplicada';
     case RestriccionLevantada = 'restriccion_levantada';
     case VerificacionRechazada = 'verificacion_rechazada';
+    case OfertaRechazada = 'oferta_rechazada';
+    case OfertaRetiradaPorAutor = 'oferta_retirada_por_autor';
+    case SolicitudCancelada = 'solicitud_cancelada';
+    case OfertaNoAdjudicada = 'oferta_no_adjudicada';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -123,6 +127,8 @@ enum TipoNotificacion: string
             self::RestriccionAplicada => 'block',
             self::RestriccionLevantada => 'lock_open',
             self::VerificacionRechazada => 'no_photography',
+            self::OfertaRechazada, self::OfertaRetiradaPorAutor, self::OfertaNoAdjudicada => 'timer_off',
+            self::SolicitudCancelada => 'event_busy',
         };
     }
 

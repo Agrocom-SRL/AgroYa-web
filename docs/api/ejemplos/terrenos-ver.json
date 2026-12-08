@@ -3,14 +3,14 @@
     "descripcion": "Detalle de un terreno propio.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/terrenos/11",
+        "ruta": "/api/terrenos/17",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "terreno": {
-                "id": 11,
+                "id": 17,
                 "uuid_cliente": null,
                 "nombre": "Lote Los Álamos",
                 "hectareas": "120.5000",

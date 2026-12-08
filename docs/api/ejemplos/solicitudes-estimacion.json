@@ -3,7 +3,7 @@
     "descripcion": "Monto estimado con el precio propuesto, antes de abrirla.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/18/estimacion",
+        "ruta": "/api/solicitudes/63/estimacion",
         "autenticada": true
     },
     "respuesta": {

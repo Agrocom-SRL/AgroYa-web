@@ -3,7 +3,7 @@
     "descripcion": "El proveedor adjudicado rescinde: la solicitud queda cancelada con los campos de rescisión y él recibe la penalización (1 estrella en su promedio).",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/21/rescindir",
+        "ruta": "/api/solicitudes/66/rescindir",
         "autenticada": true,
         "cuerpo": {
             "motivo": "El dron quedó en reparación y no llegamos a la fecha acordada."
@@ -13,17 +13,17 @@
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 21,
+                "id": 66,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12",
-                "terreno_id": 11,
+                "terreno_id": 17,
                 "contacto_id": 2,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "60.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-21",
-                "ventana_hasta": "2026-12-27",
+                "ventana_desde": "2026-12-28",
+                "ventana_hasta": "2027-01-03",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -43,20 +43,44 @@
                 "porcentaje_avance": "0.00",
                 "monto_final": null,
                 "estado": "cancelada",
-                "oferta_adjudicada_id": 22,
+                "oferta_adjudicada_id": 109,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-01T17:30:57+00:00",
+                "publicada_en": "2026-12-08T21:07:52+00:00",
                 "motivo_cancelacion": "El dron quedó en reparación y no llegamos a la fecha acordada.",
                 "cancelada_por": "proveedor",
                 "rescindida_por": "proveedor",
                 "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                "rescindida_en": "2026-12-01T17:30:58+00:00",
+                "rescindida_en": "2026-12-08T21:07:53+00:00",
+                "inicio_desde": "2026-12-28",
+                "inicio_hasta": "2027-01-03",
+                "iniciada_en": null,
+                "iniciada_por": null,
+                "rescision_causa": "propia",
+                "rescision_tramo": "gracia",
+                "reprogramacion_pendiente": null,
+                "rescision_mutua_pendiente": null,
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
                 "comunidad": "Los Álamos",
+                "consecuencia_aplicada": {
+                    "tramo": "gracia",
+                    "peso": 0,
+                    "puntos": 0,
+                    "causa": "propia",
+                    "estado": "firme",
+                    "promedio_actual": "3.47",
+                    "promedio_resultante": "3.47",
+                    "puntos_90d_actual": 1,
+                    "puntos_90d_resultante": 1,
+                    "nivel_actual": "aviso",
+                    "nivel_resultante": "aviso",
+                    "propone_suspension": false,
+                    "horas_para_evidencia": 0,
+                    "version_consecuencia": "3bc69f999ff31d08"
+                },
                 "terreno": {
-                    "id": 11,
+                    "id": 17,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -77,35 +101,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:52+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:52+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:57+00:00"
+                        "creado_en": "2026-12-08T21:07:52+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:58+00:00"
+                        "creado_en": "2026-12-08T21:07:53+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "cancelada",
                         "origen": "proveedor",
                         "motivo": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                        "creado_en": "2026-12-01T17:30:58+00:00"
+                        "creado_en": "2026-12-08T21:07:53+00:00"
                     }
                 ]
             }

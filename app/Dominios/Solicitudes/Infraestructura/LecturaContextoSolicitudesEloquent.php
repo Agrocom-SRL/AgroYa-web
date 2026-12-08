@@ -35,6 +35,7 @@ final class LecturaContextoSolicitudesEloquent implements LecturaContextoSolicit
                     clienteId: $solicitud->cliente_id,
                     clienteNombre: $solicitud->cliente->razon_social,
                     proveedorId: $solicitud->proveedor_id,
+                    rescindida: $solicitud->rescindida_en !== null,
                 );
             });
 

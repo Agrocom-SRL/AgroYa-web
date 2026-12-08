@@ -1,9 +1,9 @@
 {
     "operationId": "compararOfertas",
-    "descripcion": "El cliente compara las ofertas de una solicitud: precio, calificación y dron de cada proveedor.",
+    "descripcion": "El cliente compara las ofertas de una solicitud: precio, calificación, dron y distancia de cada proveedor.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/18/ofertas",
+        "ruta": "/api/solicitudes/63/ofertas",
         "autenticada": true
     },
     "respuesta": {
@@ -11,9 +11,9 @@
         "cuerpo": {
             "ofertas": [
                 {
-                    "id": 17,
+                    "id": 104,
                     "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e11",
-                    "solicitud_id": 18,
+                    "solicitud_id": 63,
                     "proveedor_id": 2,
                     "equipo_id": 3,
                     "numero": 1,
@@ -26,17 +26,22 @@
                     "nota": "Podemos ir la semana próxima.",
                     "justificacion_precio": null,
                     "oferta_anterior_id": null,
-                    "vence_en": "2026-12-02T17:30:56+00:00",
+                    "vence_en": "2026-12-09T21:07:48+00:00",
                     "respondida_en": null,
-                    "creada_en": "2026-12-01T17:30:56+00:00",
+                    "creada_en": "2026-12-08T21:07:48+00:00",
                     "proveedor": {
                         "id": 2,
                         "nombre": "Mamani Agroservicios",
                         "tipo": "independiente",
                         "foto_url": null,
-                        "calificacion_promedio": "1.00",
-                        "calificaciones_conteo": 1,
-                        "tasa_cancelacion": "0.0000",
+                        "calificacion_promedio": "3.47",
+                        "calificaciones_conteo": 13,
+                        "tasa_cancelacion": "0.2000",
+                        "cumplimiento": {
+                            "porcentaje": "78.57",
+                            "trabajos": 14,
+                            "nivel": "normal"
+                        },
                         "dron": {
                             "marca": "DJI",
                             "modelo": "Agras T40",
@@ -59,18 +64,13 @@
                                     "url": "/api/drones/fotos/12/archivo"
                                 }
                             ]
-                        },
-                        "cumplimiento": {
-                            "porcentaje": null,
-                            "trabajos": 0,
-                            "nivel": "nuevo"
                         }
                     },
                     "historial": [
                         {
-                            "id": 17,
+                            "id": 104,
                             "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e11",
-                            "solicitud_id": 18,
+                            "solicitud_id": 63,
                             "proveedor_id": 2,
                             "equipo_id": 3,
                             "numero": 1,
@@ -83,9 +83,9 @@
                             "nota": "Podemos ir la semana próxima.",
                             "justificacion_precio": null,
                             "oferta_anterior_id": null,
-                            "vence_en": "2026-12-02T17:30:56+00:00",
+                            "vence_en": "2026-12-09T21:07:48+00:00",
                             "respondida_en": null,
-                            "creada_en": "2026-12-01T17:30:56+00:00"
+                            "creada_en": "2026-12-08T21:07:48+00:00"
                         }
                     ]
                 }

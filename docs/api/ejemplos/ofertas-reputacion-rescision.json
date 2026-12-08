@@ -1,6 +1,6 @@
 {
     "operationId": "verReputacion",
-    "descripcion": "La reputación del proveedor tras rescindir: `rescisiones` y `canceladas` en 2 (la tasa las cuenta) y la calificación ya incluye la penalización.",
+    "descripcion": "La reputación del proveedor tras rescindir: `rescisiones` en 1 y la calificación ya incluye la penalización.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/reputacion",
@@ -10,20 +10,20 @@
         "estado": 200,
         "cuerpo": {
             "reputacion": {
-                "calificacion_promedio": "1.00",
-                "calificaciones_conteo": 2,
-                "tasa_cancelacion": "0.5000",
-                "adjudicadas": 4,
+                "calificacion_promedio": "3.47",
+                "calificaciones_conteo": 13,
+                "tasa_cancelacion": "0.2500",
+                "adjudicadas": 8,
                 "canceladas": 2,
                 "alerta_cancelacion": false,
-                "rescisiones": 2,
+                "rescisiones": 4,
                 "cumplimiento": {
-                    "porcentaje": null,
-                    "trabajos": 0,
-                    "nivel": "nuevo"
+                    "porcentaje": "76.47",
+                    "trabajos": 17,
+                    "nivel": "normal"
                 },
-                "puntos_90d": 0,
-                "nivel_reincidencia": "ninguno",
+                "puntos_90d": 1,
+                "nivel_reincidencia": "aviso",
                 "restriccion": null
             }
         }

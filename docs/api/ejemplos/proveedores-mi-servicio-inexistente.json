@@ -1,0 +1,15 @@
+{
+    "operationId": "verMiServicio",
+    "descripcion": "Una solicitud que no es un servicio del proveedor (no existe o es de otro) responde 404, sin distinguir el motivo.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/proveedores/mi/servicios/999999",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 404,
+        "cuerpo": {
+            "message": "No encontramos lo que buscas."
+        }
+    }
+}

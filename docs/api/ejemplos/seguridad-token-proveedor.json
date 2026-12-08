@@ -10,7 +10,7 @@
             "password": "0000",
             "uuid_dispositivo": "7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a42",
             "nombre_dispositivo": "Celular del proveedor",
-            "role_id": 5
+            "role_id": 4
         }
     },
     "respuesta": {
@@ -27,7 +27,7 @@
                 "foto_url": null
             },
             "rol": {
-                "id": 5,
+                "id": 4,
                 "name": "proveedor",
                 "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
             },
@@ -36,13 +36,13 @@
                 "uuid_dispositivo": "7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a42",
                 "nombre_dispositivo": "Celular del proveedor",
                 "rol": {
-                    "id": 5,
+                    "id": 4,
                     "name": "proveedor",
                     "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
                 },
                 "last_used_at": null,
-                "created_at": "2026-12-01T17:30:56+00:00",
-                "expira_en": "2026-12-31T17:30:56+00:00"
+                "created_at": "2026-12-08T21:07:47+00:00",
+                "expira_en": "2027-01-07T21:07:47+00:00"
             },
             "eliminacion": null
         }

@@ -5,6 +5,7 @@ namespace App\Dominios\Negociacion\Aplicacion;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosOferta;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
+use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,8 @@ final class ProcesarNegociacion
         private readonly PasosDeSolicitud $solicitudes,
         private readonly MaquinaEstadosOferta $estados,
         private readonly Negociar $negociar,
+        private readonly Avisador $avisos,
+        private readonly LecturaProveedores $proveedores,
     ) {}
 
     /** @return array{ofertas_vencidas: int} */
@@ -57,13 +60,17 @@ final class ProcesarNegociacion
         Oferta::query()->where('estado', EstadoOferta::Vigente->value)->where('vence_en', '<=', $ahora)->orderBy('id')->each(function (Oferta $oferta) use (&$vencidas, &$solicitudesAfectadas): void {
             try {
                 DB::transaction(function () use ($oferta, &$vencidas, &$solicitudesAfectadas): void {
-                    $this->solicitudes->datos($oferta->solicitud_id, true);
+                    $solicitud = $this->solicitudes->datos($oferta->solicitud_id, true);
                     $actual = Oferta::query()->lockForUpdate()->find($oferta->id);
 
                     if ($actual !== null && $actual->estado === EstadoOferta::Vigente) {
                         $this->estados->transicionar($actual, EstadoOferta::Vencida);
                         $vencidas++;
                         $solicitudesAfectadas[$oferta->solicitud_id] = true;
+
+                        if ($solicitud !== null) {
+                            $this->avisos->avisar('oferta_vencida', "oferta_vencida:{$actual->id}", ['solicitud' => $actual->solicitud_id], $actual->solicitud_id, [$solicitud->clienteUsuarioId, ...$this->proveedores->usuariosDeAviso($actual->proveedor_id)], 'ofertas');
+                        }
                     }
                 });
             } catch (Throwable $error) {

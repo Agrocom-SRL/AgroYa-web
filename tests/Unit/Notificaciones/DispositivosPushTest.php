@@ -94,7 +94,7 @@ test('el aviso llega solo a los tokens activos de la cuenta y un fallo del prove
     $push->registrar(10, 'fcm:dos', 'ios');
     $push->registrar(11, 'fcm:ajeno', 'android');
     $push->retirar(10, 'fcm:dos');
-    $mensaje = new MensajePush('Titulo', 'Cuerpo', CanalPush::Negociacion, ['tipo' => 'oferta_recibida']);
+    $mensaje = new MensajePush('Titulo', 'Cuerpo', CanalPush::Ofertas, ['tipo' => 'oferta_recibida']);
 
     $push->avisar(10, $mensaje);
     $push->avisar(12, $mensaje);

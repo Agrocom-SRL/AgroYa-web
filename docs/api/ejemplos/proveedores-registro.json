@@ -29,7 +29,7 @@
         "estado": 201,
         "cuerpo": {
             "proveedor": {
-                "id": 6,
+                "id": 8,
                 "tipo": "independiente",
                 "razon_social": "Mario Vaca Suárez",
                 "documento_fiscal": "9954321019",

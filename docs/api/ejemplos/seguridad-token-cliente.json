@@ -26,7 +26,7 @@
                 "foto_url": null
             },
             "rol": {
-                "id": 4,
+                "id": 3,
                 "name": "cliente",
                 "description": "Cliente del marketplace: solicita servicios de fumigación y califica al proveedor."
             },
@@ -35,13 +35,13 @@
                 "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31",
                 "nombre_dispositivo": "Celular del cliente",
                 "rol": {
-                    "id": 4,
+                    "id": 3,
                     "name": "cliente",
                     "description": "Cliente del marketplace: solicita servicios de fumigación y califica al proveedor."
                 },
                 "last_used_at": null,
-                "created_at": "2026-12-01T17:30:51+00:00",
-                "expira_en": "2026-12-31T17:30:51+00:00"
+                "created_at": "2026-12-08T21:07:40+00:00",
+                "expira_en": "2027-01-07T21:07:40+00:00"
             },
             "eliminacion": null
         }

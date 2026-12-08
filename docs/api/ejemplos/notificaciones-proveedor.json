@@ -11,13 +11,15 @@
         "cuerpo": {
             "data": [
                 {
-                    "id": 139,
+                    "id": 708,
                     "tipo": "nueva_solicitud_abierta",
-                    "titulo": "Nueva solicitud #18 de 100.0000 ha, a 125.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "titulo": "Nueva solicitud #63 de 100.0000 ha, a 125.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
-                    "recurso_id": 18,
+                    "recurso_id": 63,
                     "leida": false,
-                    "creada_en": "2026-12-01T17:30:54+00:00"
+                    "creada_en": "2026-12-08T21:07:43+00:00",
+                    "estado_solicitud": "abierta",
+                    "rescindida": false
                 },
                 {
                     "id": 5,
@@ -26,7 +28,9 @@
                     "recurso_tipo": "dron",
                     "recurso_id": 4,
                     "leida": false,
-                    "creada_en": "2026-12-01T17:30:35+00:00"
+                    "creada_en": "2026-12-08T21:06:31+00:00",
+                    "estado_solicitud": null,
+                    "rescindida": null
                 },
                 {
                     "id": 4,
@@ -35,7 +39,9 @@
                     "recurso_tipo": "operador",
                     "recurso_id": 3,
                     "leida": false,
-                    "creada_en": "2026-12-01T17:30:34+00:00"
+                    "creada_en": "2026-12-08T21:06:31+00:00",
+                    "estado_solicitud": null,
+                    "rescindida": null
                 },
                 {
                     "id": 3,
@@ -44,7 +50,9 @@
                     "recurso_tipo": "proveedor",
                     "recurso_id": 2,
                     "leida": false,
-                    "creada_en": "2026-12-01T17:30:34+00:00"
+                    "creada_en": "2026-12-08T21:06:31+00:00",
+                    "estado_solicitud": null,
+                    "rescindida": null
                 },
                 {
                     "id": 25,
@@ -53,7 +61,9 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 5,
                     "leida": false,
-                    "creada_en": "2026-12-01T16:30:40+00:00"
+                    "creada_en": "2026-12-08T20:06:35+00:00",
+                    "estado_solicitud": "abierta",
+                    "rescindida": false
                 },
                 {
                     "id": 22,
@@ -62,7 +72,9 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 4,
                     "leida": false,
-                    "creada_en": "2026-12-01T15:30:40+00:00"
+                    "creada_en": "2026-12-08T19:06:35+00:00",
+                    "estado_solicitud": "abierta",
+                    "rescindida": false
                 },
                 {
                     "id": 16,
@@ -71,7 +83,20 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 2,
                     "leida": false,
-                    "creada_en": "2026-12-01T12:30:40+00:00"
+                    "creada_en": "2026-12-08T16:06:35+00:00",
+                    "estado_solicitud": "abierta",
+                    "rescindida": false
+                },
+                {
+                    "id": 698,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #62 de 60.0000 ha, a 118.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 62,
+                    "leida": false,
+                    "creada_en": "2026-12-08T13:06:42+00:00",
+                    "estado_solicitud": "con_ofertas",
+                    "rescindida": false
                 },
                 {
                     "id": 36,
@@ -80,7 +105,9 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-12-01T09:30:40+00:00"
+                    "creada_en": "2026-12-08T13:06:35+00:00",
+                    "estado_solicitud": "con_ofertas",
+                    "rescindida": false
                 },
                 {
                     "id": 19,
@@ -89,16 +116,31 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 3,
                     "leida": false,
-                    "creada_en": "2026-12-01T08:30:40+00:00"
+                    "creada_en": "2026-12-08T12:06:35+00:00",
+                    "estado_solicitud": "abierta",
+                    "rescindida": false
                 },
                 {
-                    "id": 62,
+                    "id": 134,
+                    "tipo": "reincidencia_aviso",
+                    "titulo": "Rescindir afecta tu reputación: sumas 1 puntos en los últimos 90 días. Nivel actual: aviso.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 16,
+                    "leida": false,
+                    "creada_en": "2026-12-08T09:06:35+00:00",
+                    "estado_solicitud": "cancelada",
+                    "rescindida": true
+                },
+                {
+                    "id": 64,
                     "tipo": "mensaje_nuevo",
                     "titulo": "Tienes un mensaje nuevo en la solicitud #9.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 9,
                     "leida": false,
-                    "creada_en": "2026-12-01T01:30:40+00:00"
+                    "creada_en": "2026-12-08T05:06:35+00:00",
+                    "estado_solicitud": "adjudicada",
+                    "rescindida": false
                 },
                 {
                     "id": 38,
@@ -107,52 +149,64 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 7,
                     "leida": false,
-                    "creada_en": "2026-11-30T21:30:41+00:00"
+                    "creada_en": "2026-12-08T01:06:36+00:00",
+                    "estado_solicitud": "con_ofertas",
+                    "rescindida": false
                 },
                 {
-                    "id": 59,
+                    "id": 61,
                     "tipo": "solicitud_adjudicada",
                     "titulo": "La solicitud #9 quedó adjudicada a «Mamani Agroservicios» a 120.0000 por hectárea. Ya pueden coordinar por el chat.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 9,
                     "leida": false,
-                    "creada_en": "2026-11-30T21:30:40+00:00"
+                    "creada_en": "2026-12-08T01:06:35+00:00",
+                    "estado_solicitud": "adjudicada",
+                    "rescindida": false
                 },
                 {
-                    "id": 56,
+                    "id": 58,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #9 de 65.0000 ha, a 120.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 9,
                     "leida": false,
-                    "creada_en": "2026-11-30T15:30:42+00:00"
+                    "creada_en": "2026-12-07T19:06:37+00:00",
+                    "estado_solicitud": "adjudicada",
+                    "rescindida": false
                 },
                 {
-                    "id": 87,
+                    "id": 89,
                     "tipo": "solicitud_finalizada",
                     "titulo": "El servicio #12 quedó finalizado. Monto a pagar al proveedor: 12320.00. Puedes calificarlo durante 7 días o abrir un reclamo.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 12,
                     "leida": false,
-                    "creada_en": "2026-11-30T12:30:40+00:00"
+                    "creada_en": "2026-12-07T16:06:35+00:00",
+                    "estado_solicitud": "finalizada",
+                    "rescindida": false
                 },
                 {
-                    "id": 75,
+                    "id": 77,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #11 de 150.0000 ha, a 110.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 11,
                     "leida": false,
-                    "creada_en": "2026-11-30T11:30:44+00:00"
+                    "creada_en": "2026-12-07T15:06:38+00:00",
+                    "estado_solicitud": "adjudicada",
+                    "rescindida": false
                 },
                 {
-                    "id": 130,
+                    "id": 132,
                     "tipo": "solicitud_adjudicada",
                     "titulo": "La solicitud #16 quedó adjudicada a «Mamani Agroservicios» a 121.0000 por hectárea. Ya pueden coordinar por el chat.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-30T11:30:40+00:00"
+                    "creada_en": "2026-12-07T15:06:35+00:00",
+                    "estado_solicitud": "cancelada",
+                    "rescindida": true
                 },
                 {
                     "id": 28,
@@ -161,100 +215,353 @@
                     "recurso_tipo": "solicitud",
                     "recurso_id": 6,
                     "leida": false,
-                    "creada_en": "2026-11-30T11:30:40+00:00"
+                    "creada_en": "2026-12-07T15:06:35+00:00",
+                    "estado_solicitud": "con_ofertas",
+                    "rescindida": false
                 },
                 {
-                    "id": 127,
+                    "id": 129,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #16 de 40.0000 ha, a 121.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 16,
                     "leida": false,
-                    "creada_en": "2026-11-30T05:30:48+00:00"
+                    "creada_en": "2026-12-07T09:06:42+00:00",
+                    "estado_solicitud": "cancelada",
+                    "rescindida": true
                 },
                 {
-                    "id": 43,
+                    "id": 45,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #8 de 90.0000 ha, a 122.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 8,
                     "leida": false,
-                    "creada_en": "2026-11-30T01:30:42+00:00"
+                    "creada_en": "2026-12-07T05:06:37+00:00",
+                    "estado_solicitud": "adjudicada",
+                    "rescindida": false
                 },
                 {
-                    "id": 64,
+                    "id": 66,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #10 de 80.0000 ha, a 115.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 10,
                     "leida": false,
-                    "creada_en": "2026-11-29T05:30:43+00:00"
+                    "creada_en": "2026-12-06T09:06:38+00:00",
+                    "estado_solicitud": "adjudicada",
+                    "rescindida": false
                 },
                 {
-                    "id": 89,
+                    "id": 91,
                     "tipo": "mensaje_nuevo",
                     "titulo": "Tienes un mensaje nuevo en la solicitud #12.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 12,
                     "leida": false,
-                    "creada_en": "2026-11-28T22:30:40+00:00"
+                    "creada_en": "2026-12-06T02:06:35+00:00",
+                    "estado_solicitud": "finalizada",
+                    "rescindida": false
                 },
                 {
-                    "id": 124,
+                    "id": 126,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #15 de 50.0000 ha, a 119.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 15,
                     "leida": false,
-                    "creada_en": "2026-11-28T19:30:47+00:00"
+                    "creada_en": "2026-12-05T23:06:42+00:00",
+                    "estado_solicitud": "cancelada",
+                    "rescindida": false
                 },
                 {
-                    "id": 85,
+                    "id": 87,
                     "tipo": "solicitud_adjudicada",
                     "titulo": "La solicitud #12 quedó adjudicada a «Mamani Agroservicios» a 112.0000 por hectárea. Ya pueden coordinar por el chat.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 12,
                     "leida": false,
-                    "creada_en": "2026-11-28T03:30:40+00:00"
+                    "creada_en": "2026-12-05T07:06:35+00:00",
+                    "estado_solicitud": "finalizada",
+                    "rescindida": false
                 },
                 {
-                    "id": 82,
+                    "id": 84,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #12 de 110.0000 ha, a 112.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 12,
                     "leida": false,
-                    "creada_en": "2026-11-27T17:30:44+00:00"
+                    "creada_en": "2026-12-04T21:06:39+00:00",
+                    "estado_solicitud": "finalizada",
+                    "rescindida": false
                 },
                 {
-                    "id": 109,
+                    "id": 111,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #14 de 140.0000 ha, a 108.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 14,
                     "leida": false,
-                    "creada_en": "2026-11-26T17:30:46+00:00"
+                    "creada_en": "2026-12-03T21:06:41+00:00",
+                    "estado_solicitud": "en_reclamo",
+                    "rescindida": false
                 },
                 {
-                    "id": 92,
+                    "id": 94,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #13 de 120.0000 ha, a 118.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 13,
                     "leida": false,
-                    "creada_en": "2026-11-23T09:30:45+00:00"
+                    "creada_en": "2026-11-30T13:06:40+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
                 },
                 {
-                    "id": 134,
+                    "id": 137,
                     "tipo": "nueva_solicitud_abierta",
                     "titulo": "Nueva solicitud #17 de 55.0000 ha, a 100.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
                     "recurso_tipo": "solicitud",
                     "recurso_id": 17,
                     "leida": false,
-                    "creada_en": "2026-11-22T17:30:49+00:00"
+                    "creada_en": "2026-11-29T21:06:42+00:00",
+                    "estado_solicitud": "abierta",
+                    "rescindida": false
+                },
+                {
+                    "id": 286,
+                    "tipo": "calificacion_registrada",
+                    "titulo": "Recibiste una calificación de 5 estrellas en el servicio #28.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 28,
+                    "leida": false,
+                    "creada_en": "2026-11-20T00:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 284,
+                    "tipo": "solicitud_finalizada",
+                    "titulo": "El servicio #28 quedó finalizado. Monto a pagar al proveedor: 17400.00. Puedes calificarlo durante 7 días o abrir un reclamo.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 28,
+                    "leida": false,
+                    "creada_en": "2026-11-19T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 282,
+                    "tipo": "solicitud_adjudicada",
+                    "titulo": "La solicitud #28 quedó adjudicada a «Mamani Agroservicios» a 116.0000 por hectárea. Ya pueden coordinar por el chat.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 28,
+                    "leida": false,
+                    "creada_en": "2026-11-17T00:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 277,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #28 de 150.0000 ha, a 116.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 28,
+                    "leida": false,
+                    "creada_en": "2026-11-16T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 658,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #59 de 45.0000 ha, a 106.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 59,
+                    "leida": false,
+                    "creada_en": "2026-11-05T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 671,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #60 de 80.0000 ha, a 116.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 60,
+                    "leida": false,
+                    "creada_en": "2026-10-27T21:06:42+00:00",
+                    "estado_solicitud": "cancelada",
+                    "rescindida": true
+                },
+                {
+                    "id": 264,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #27 de 65.0000 ha, a 120.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 27,
+                    "leida": false,
+                    "creada_en": "2026-10-24T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 690,
+                    "tipo": "oferta_no_adjudicada",
+                    "titulo": "La solicitud #61 se adjudicó a otro proveedor. Tu oferta quedó cerrada.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 61,
+                    "leida": false,
+                    "creada_en": "2026-10-19T00:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 681,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #61 de 120.0000 ha, a 138.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 61,
+                    "leida": false,
+                    "creada_en": "2026-10-18T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 628,
+                    "tipo": "calificacion_registrada",
+                    "titulo": "Recibiste una calificación de 3 estrellas en el servicio #56.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 56,
+                    "leida": false,
+                    "creada_en": "2026-10-11T05:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 626,
+                    "tipo": "solicitud_finalizada",
+                    "titulo": "El servicio #56 quedó finalizado. Monto a pagar al proveedor: 8800.00. Puedes calificarlo durante 7 días o abrir un reclamo.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 56,
+                    "leida": false,
+                    "creada_en": "2026-10-11T01:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 624,
+                    "tipo": "solicitud_adjudicada",
+                    "titulo": "La solicitud #56 quedó adjudicada a «Mamani Agroservicios» a 110.0000 por hectárea. Ya pueden coordinar por el chat.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 56,
+                    "leida": false,
+                    "creada_en": "2026-10-07T20:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 616,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #56 de 80.0000 ha, a 110.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 56,
+                    "leida": false,
+                    "creada_en": "2026-10-06T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 257,
+                    "tipo": "oferta_no_adjudicada",
+                    "titulo": "La solicitud #26 se adjudicó a otro proveedor. Tu oferta quedó cerrada.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 26,
+                    "leida": false,
+                    "creada_en": "2026-09-25T03:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 248,
+                    "tipo": "nueva_solicitud_abierta",
+                    "titulo": "Nueva solicitud #26 de 120.0000 ha, a 118.0000 por hectárea. Revísala en el mapa y ofrece tu precio.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 26,
+                    "leida": false,
+                    "creada_en": "2026-09-24T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 598,
+                    "tipo": "calificacion_registrada",
+                    "titulo": "Recibiste una calificación de 5 estrellas en el servicio #53.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 53,
+                    "leida": false,
+                    "creada_en": "2026-09-10T00:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 596,
+                    "tipo": "solicitud_finalizada",
+                    "titulo": "El servicio #53 quedó finalizado. Monto a pagar al proveedor: 6210.00. Puedes calificarlo durante 7 días o abrir un reclamo.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 53,
+                    "leida": false,
+                    "creada_en": "2026-09-09T21:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 592,
+                    "tipo": "solicitud_adjudicada",
+                    "titulo": "La solicitud #53 quedó adjudicada a «Mamani Agroservicios» a 138.0000 por hectárea. Ya pueden coordinar por el chat.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 53,
+                    "leida": false,
+                    "creada_en": "2026-09-07T00:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 246,
+                    "tipo": "calificacion_registrada",
+                    "titulo": "Recibiste una calificación de 5 estrellas en el servicio #25.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 25,
+                    "leida": false,
+                    "creada_en": "2026-08-26T11:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 244,
+                    "tipo": "solicitud_finalizada",
+                    "titulo": "El servicio #25 quedó finalizado. Monto a pagar al proveedor: 23800.00. Puedes calificarlo durante 7 días o abrir un reclamo.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 25,
+                    "leida": false,
+                    "creada_en": "2026-08-26T07:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
+                },
+                {
+                    "id": 241,
+                    "tipo": "solicitud_adjudicada",
+                    "titulo": "La solicitud #25 quedó adjudicada a «Mamani Agroservicios» a 119.0000 por hectárea. Ya pueden coordinar por el chat.",
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 25,
+                    "leida": false,
+                    "creada_en": "2026-08-21T16:06:42+00:00",
+                    "estado_solicitud": "calificada",
+                    "rescindida": false
                 }
             ],
-            "no_leidas": 27
+            "no_leidas": 87
         }
     }
 }

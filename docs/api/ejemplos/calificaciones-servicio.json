@@ -3,54 +3,40 @@
     "descripcion": "Calificaciones de un servicio calificado.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/13/calificaciones",
+        "ruta": "/api/solicitudes/57/calificaciones",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "puede_calificar": false,
-            "vence_en": "2026-12-06T05:30:40+00:00",
+            "vence_en": "2026-10-07T21:06:42+00:00",
             "plazo_dias": 7,
             "sujetos": [
                 {
                     "tipo": "proveedor",
-                    "id": 1,
-                    "nombre": "Agrocom SRL",
+                    "id": 3,
+                    "nombre": "Fumigaciones del Oriente SRL",
                     "calificacion": {
-                        "id": 1,
-                        "uuid_cliente": "55a5a9db-6445-59f9-8e2e-d0c9df621834",
-                        "solicitud_id": 13,
+                        "id": 64,
+                        "uuid_cliente": "f8ca5a0c-636e-542f-9515-d32254950c83",
+                        "solicitud_id": 57,
                         "sujeto_tipo": "proveedor",
-                        "sujeto_id": 1,
+                        "sujeto_id": 3,
                         "estrellas": 5,
                         "etiquetas": [
-                            "puntualidad",
-                            "cobertura_pareja"
+                            "puntualidad"
                         ],
-                        "comentario": "Cumplieron el precio y la cobertura quedó pareja.",
+                        "comentario": "Rápido y prolijo.",
                         "estado": "visible",
-                        "creada_en": "2026-12-01T17:30:40+00:00"
+                        "creada_en": "2026-10-01T00:06:42+00:00"
                     }
                 },
                 {
                     "tipo": "operador",
-                    "id": 2,
-                    "nombre": "Valeria Montaño Roca",
-                    "calificacion": {
-                        "id": 2,
-                        "uuid_cliente": "0564c03e-c614-5960-ae9f-3a34880a79ab",
-                        "solicitud_id": 13,
-                        "sujeto_tipo": "operador",
-                        "sujeto_id": 2,
-                        "estrellas": 4,
-                        "etiquetas": [
-                            "comunicacion"
-                        ],
-                        "comentario": null,
-                        "estado": "visible",
-                        "creada_en": "2026-12-01T17:30:40+00:00"
-                    }
+                    "id": 4,
+                    "nombre": "Marcelo Terrazas Aguilera",
+                    "calificacion": null
                 }
             ],
             "etiquetas": [
