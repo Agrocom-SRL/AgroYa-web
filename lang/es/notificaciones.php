@@ -31,6 +31,10 @@ return [
         'reclamo_abierto' => 'Se abrió un reclamo por :motivo en el servicio #:solicitud. Responde antes del plazo.',
         'reclamo_resuelto' => 'El reclamo del servicio #:solicitud se cerró: :resultado. Reembolso: :monto.',
         'reclamo_apelado' => 'Se apeló la resolución del reclamo del servicio #:solicitud: vuelve a revisión.',
+        // Soporte (ADR 0057).
+        'ticket_creado' => 'Nuevo ticket de soporte (:categoria) desde la :app. Atiéndelo en el panel.',
+        'ticket_respondido' => 'Soporte respondió tu ticket #:ticket. Léelo y contesta si hace falta.',
+        'ticket_con_respuesta' => 'Hay una respuesta nueva en el ticket #:ticket.',
         'cliente_con_aviso' => 'El promedio de las calificaciones que recibes de los proveedores es :promedio. Si no mejora, se limitará tu publicación de solicitudes.',
         'publicacion_limitada' => 'La publicación de solicitudes de «:cliente» quedó limitada por su calificación promedio (:promedio) hasta una revisión.',
         // Avisos del modelo anterior de asignación: se conservan para leer los ya entregados.
