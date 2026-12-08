@@ -90,11 +90,11 @@ ejecuta siempre que el selector cambia.
 | `laravel-calidad` | Larastan, Pint (solo lo tocado en modo afectados) y assets si el diff los toca |
 | `laravel-tests-afectados` | Solo en modo `afectados`: `bin/correr-pruebas --pruebas "<lista>"` |
 | `laravel-tests-completo` | Solo en modo `completo`: matriz de 3 fragmentos, `bin/correr-pruebas --shard i/3` |
-
-`bin/correr-pruebas` pasa `--do-not-fail-on-empty-test-suite` a Pest y comprueba por su cuenta, contra el JUnit, que la corrida ejecutó al menos una prueba. Motivo: con `--shard` PHPUnit 12.5 activa `failOnEmptyTestSuite` y el corredor paralelo de Pest suma mal el conteo del proceso principal, así que según cómo se repartan los archivos entre procesos una corrida con todo en verde salía con código 1 (issue #451). Una corrida realmente vacía sigue fallando.
 | `laravel-tests` | **Agregador, el check requerido por `auto-merge.yml`.** Falla si cualquier parte falla, o si una parte que debía correr quedó `skipped`/`cancelled` |
 | `issue-nocturno` | Solo en la corrida nocturna: abre o actualiza el issue `ci-nocturno` si algo falló |
 | `seguridad` | Auditoría de dependencias (no es check requerido) |
+
+`bin/correr-pruebas` pasa `--do-not-fail-on-empty-test-suite` a Pest y comprueba por su cuenta, contra el JUnit, que la corrida ejecutó al menos una prueba. Motivo: con `--shard` PHPUnit 12.5 activa `failOnEmptyTestSuite` y el corredor paralelo de Pest suma mal el conteo del proceso principal, así que según cómo se repartan los archivos entre procesos una corrida con todo en verde salía con código 1 (issue #451). Una corrida realmente vacía sigue fallando.
 
 El nombre `laravel-tests` no cambia: `auto-merge.yml` espera ese check sobre el SHA de cabecera del PR.
 
