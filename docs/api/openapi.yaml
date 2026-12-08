@@ -2639,6 +2639,52 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/notificaciones/leidas:
+    post:
+      tags:
+        - Notificaciones
+      summary: 'Marca todos los avisos como leídos'
+      description: 'Marca como leídos, en una sola operación, todos los avisos sin leer de la cuenta con sesión (nunca los de otra). `canal` (opcional: `nuevas_solicitudes`, `ofertas`, `mensajes` o `cuenta`) limita a los avisos de ese canal. Es idempotente: una segunda llamada responde `marcadas: 0`. `sin_leer` es el contador que queda, el mismo de `no_leidas` en la lista.'
+      operationId: marcarNotificacionesLeidas
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              properties:
+                canal:
+                  type: string
+                  nullable: true
+                  enum:
+                    - nuevas_solicitudes
+                    - ofertas
+                    - mensajes
+                    - cuenta
+              type: object
+      responses:
+        200:
+          description: 'Avisos marcados.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - marcadas
+                  - sin_leer
+                properties:
+                  marcadas:
+                    type: integer
+                    example: 3
+                  sin_leer:
+                    type: integer
+                    example: 0
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        422:
+          description: 'Canal inválido.'
+      security:
+        -
+          tokenDispositivo: []
   /api/proveedores/documentos:
     get:
       tags:

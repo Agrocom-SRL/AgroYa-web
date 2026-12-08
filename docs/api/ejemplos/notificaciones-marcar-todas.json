@@ -1,0 +1,16 @@
+{
+    "operationId": "marcarNotificacionesLeidas",
+    "descripcion": "Marca como leídos todos los avisos sin leer de la cuenta; devuelve cuántos marcó y cuántos quedan sin leer.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/notificaciones/leidas",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "marcadas": 36,
+            "sin_leer": 0
+        }
+    }
+}

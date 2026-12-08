@@ -405,6 +405,7 @@ try {
     registrar('reclamos-lista', 'listarReclamos', 'Reclamos del cliente.', 'GET', '/api/reclamos', null, $tokenCliente, 200);
     registrar('notificaciones-lista', 'listarNotificaciones', 'Bandeja de notificaciones.', 'GET', '/api/notificaciones', null, $tokenCliente, 200);
     registrar('notificaciones-pagina', 'listarNotificaciones', 'Primera página de la bandeja por cursor (`limite`), de la más nueva a la más vieja; `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/notificaciones?limite=1', null, $tokenCliente, 200);
+    registrar('notificaciones-marcar-todas', 'marcarNotificacionesLeidas', 'Marca como leídos todos los avisos sin leer de la cuenta; devuelve cuántos marcó y cuántos quedan sin leer.', 'POST', '/api/notificaciones/leidas', null, $tokenCliente, 200);
 
     // ------------------------------------------------------------------ operador
     [$tokenOperador] = ingresar('rodrigo.suarez', $clave);

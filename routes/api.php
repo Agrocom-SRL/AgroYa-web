@@ -456,6 +456,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
     Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');
+    Route::post('/notificaciones/leidas', [NotificacionesController::class, 'leerTodas'])->name('api.notificaciones.leidas');
     Route::post('/notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])
         ->whereNumber('id')
         ->name('api.notificaciones.leida');
