@@ -329,6 +329,42 @@ $C exec app php artisan agroya:demo --clave=<CLAVE>
   revoca sus tokens de dispositivo; nunca toca una cuenta real que ya use uno de esos cuatro nombres
   de usuario. Todo corre en una transacción: si algo falla, no queda ninguna cuenta ni archivo.
 
+## Tiempo real (Reverb)
+
+El socket de sincronización ([ADR 0061](../decisiones/0061-sincronizacion-en-vivo-con-reverb.md), contrato en [`docs/api/sincronizacion-en-vivo.md`](../api/sincronizacion-en-vivo.md)) corre en el mismo contenedor que la API.
+
+**Variables en `.env`** (plantilla en `.env.example`):
+
+| Variable | Valor en producción |
+|---|---|
+| `BROADCAST_CONNECTION` | `reverb` (`null` lo apaga) |
+| `REVERB_APP_ID`, `REVERB_APP_KEY` | identificadores; la clave es pública |
+| `REVERB_APP_SECRET` | secreto, sin valor por defecto |
+| `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | dónde publica PHP (`127.0.0.1`, `8080`, `http` si es dentro del contenedor) |
+| `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` | dónde escucha `reverb:start` (`0.0.0.0`, `8080`) |
+| `REVERB_ALLOWED_ORIGINS` | hosts permitidos sin esquema, separados por comas (el dominio de la API; admite `*.dominio`) |
+| `REVERB_MAX_CONNECTIONS` | `500` al inicio |
+| `QUEUE_CONNECTION` | `database` |
+
+El secreto se genera una vez y no se sube al repo: `openssl rand -hex 24`.
+
+**Proxy externo.** La ruta `/app` (y `/apps`) del dominio se reenvía al puerto de Reverb con `Upgrade` y `Connection` propagados (`proxy_http_version 1.1`, `proxy_set_header Upgrade $http_upgrade`, `proxy_set_header Connection "upgrade"`), `Host` original y `proxy_read_timeout` de **120 s o más** (Reverb envía ping cada 60 s). Los clientes entran por `wss` en el 443; el puerto 8080 no se expone.
+
+**Supervisor.** Dos programas permanentes: `reverb` (`php artisan reverb:start`) y el worker `envivo` (`php artisan queue:work --queue=envivo,default --tries=3`). Tras un despliegue se reinician ambos (`reverb:restart`, `queue:restart`).
+
+**Verificar.** Con `websocat` o `wscat`, enviando un `Origin` permitido:
+
+```bash
+websocat -H "Origin: https://<dominio>" "wss://<dominio>/app/<REVERB_APP_KEY>"
+# responde: {"event":"pusher:connection_established", ...}
+```
+
+Sin `Origin` (o con uno no listado) la conexión se rechaza: es lo esperado. La autorización se prueba con `POST /api/broadcasting/auth` y un token de dispositivo.
+
+**Si cae.** Revisar `supervisorctl status`, los logs de `reverb` y del worker, que el puerto 8080 escuche y que el proxy tenga `Upgrade` y el timeout. Mientras no esté, la API funciona igual y las apps vuelven a su consulta de 30 s. Si la tabla `jobs` crece, el worker `envivo` está detenido.
+
+**Desactivar.** `BROADCAST_CONNECTION=null` en el `.env` y reiniciar los programas: la API deja de publicar y las apps usan solo la consulta periódica.
+
 ## Vaciar la base de datos de prueba
 
 `agroya:limpiar-base` deja solo lo que el panel necesita para seguir funcionando (el o los
