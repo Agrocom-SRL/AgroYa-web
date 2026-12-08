@@ -11,6 +11,7 @@ use App\Dominios\Notificaciones\Infraestructura\EnviadorDePushNulo;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\EnviadorDePushFcm;
 use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
@@ -27,7 +28,22 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-beforeEach(fn () => app()->setLocale('es'));
+beforeEach(function () {
+    app()->setLocale('es');
+    // Estas pruebas no montan las tablas de Solicitudes: el contrato no trae nada y el push sale sin estado.
+    app()->instance(LecturaContextoSolicitudes::class, new class implements LecturaContextoSolicitudes
+    {
+        public function porIds(array $ids): array
+        {
+            return [];
+        }
+
+        public function conteoPorEstado(): array
+        {
+            return [];
+        }
+    });
+});
 
 /** @return array{0: string, 1: string} JSON de una cuenta de servicio falsa y su llave privada */
 function fcmCuentaFalsa(): array
@@ -48,7 +64,7 @@ function fcmEnviador(): EnviadorDePushFcm
 
 function fcmMensaje(): MensajePush
 {
-    return new MensajePush('Titulo', 'Cuerpo', CanalPush::Negociacion, ['tipo' => 'oferta_recibida', 'recurso_id' => '5']);
+    return new MensajePush('Titulo', 'Cuerpo', CanalPush::Ofertas, ['tipo' => 'oferta_recibida', 'recurso_id' => '5']);
 }
 
 // ── Cliente FCM ─────────────────────────────────────────────────────────────
@@ -88,7 +104,7 @@ test('envía por FCM v1 con prioridad alta, canal y data en cadenas, firmando el
             && $peticion->hasHeader('Authorization', 'Bearer ya29.falso')
             && $mensaje['token'] === 'tok-1'
             && $mensaje['android']['priority'] === 'HIGH'
-            && $mensaje['android']['notification']['channel_id'] === 'negociacion'
+            && $mensaje['android']['notification']['channel_id'] === 'ofertas'
             && $mensaje['notification'] === ['title' => 'Titulo', 'body' => 'Cuerpo']
             && $mensaje['data'] === ['tipo' => 'oferta_recibida', 'recurso_id' => '5'];
     });
@@ -222,14 +238,16 @@ test('cada tipo de aviso que sale por push tiene canal, título y cuerpo', funct
             ->and(Lang::has("push.cuerpo.{$tipo->value}"))->toBeTrue("falta push.cuerpo.{$tipo->value}");
     }
 
-    expect($canales['nueva_solicitud_abierta'])->toBe('solicitudes_nuevas')
-        ->and($canales['solicitud_adjudicada'])->toBe('solicitudes_nuevas')
-        ->and($canales['oferta_recibida'])->toBe('negociacion')
-        ->and($canales['precio_cambiado'])->toBe('negociacion')
+    expect($canales['nueva_solicitud_abierta'])->toBe('nuevas_solicitudes')
+        ->and($canales['solicitud_adjudicada'])->toBe('ofertas')
+        ->and($canales['oferta_recibida'])->toBe('ofertas')
+        ->and($canales['precio_cambiado'])->toBe('ofertas')
+        ->and($canales['oferta_creada'])->toBe('ofertas')
+        ->and($canales['solicitud_reabierta'])->toBe('ofertas')
         ->and($canales['mensaje_nuevo'])->toBe('mensajes')
         ->and($canales['ticket_respondido'])->toBe('cuenta')
-        ->and($canales['solicitud_finalizada'])->toBe('cuenta')
-        ->and($canales['solicitud_rescindida'])->toBe('cuenta')
+        ->and($canales['solicitud_finalizada'])->toBe('ofertas')
+        ->and($canales['solicitud_rescindida'])->toBe('ofertas')
         // Avisos del panel y del modelo anterior no salen por push.
         ->and(CanalPush::deTipo(TipoNotificacion::TicketCreado))->toBeNull()
         ->and(CanalPush::deTipo(TipoNotificacion::ProveedorRegistrado))->toBeNull()
@@ -280,13 +298,13 @@ test('un aviso de la negociación sale por push solo al destinatario con la form
     $mensaje = $enviador->enviados[0]['mensaje'];
     $avisoId = (string) DB::table('ntf_notificaciones')->where('usuario_id', 10)->value('id');
 
-    expect($mensaje->canal)->toBe(CanalPush::SolicitudesNuevas)
+    expect($mensaje->canal)->toBe(CanalPush::NuevasSolicitudes)
         ->and($mensaje->datos)->toBe([
             'tipo' => 'nueva_solicitud_abierta',
             'recurso_tipo' => 'solicitud',
             'recurso_id' => '55',
             'carga' => 'solicitud:55',
-            'canal' => 'solicitudes_nuevas',
+            'canal' => 'nuevas_solicitudes',
             'aviso_id' => $avisoId,
         ]);
 
@@ -311,7 +329,7 @@ test('un aviso que no sale por push se guarda en la campana pero no se envía', 
     $enviador = pushRepartoMundo();
     app(DispositivosPush::class)->registrar(10, 'tok', 'android');
 
-    event(new AvisoDeNegociacion('oferta_creada', 'oferta_creada:3', ['solicitud' => 3, 'hectareas' => '1', 'hora' => '10:00'], 3, [10]));
+    event(new AvisoDeNegociacion('equipo_en_camino', 'equipo_en_camino:3', ['solicitud' => 3], 3, [10]));
 
     expect(DB::table('ntf_notificaciones')->count())->toBe(1)->and($enviador->enviados)->toBe([]);
 });

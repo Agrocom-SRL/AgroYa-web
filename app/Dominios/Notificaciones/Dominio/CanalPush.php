@@ -8,11 +8,11 @@ namespace App\Dominios\Notificaciones\Dominio;
  */
 enum CanalPush: string
 {
-    /** Oleadas de solicitudes nuevas y adjudicación. */
-    case SolicitudesNuevas = 'solicitudes_nuevas';
+    /** Oleadas de solicitudes nuevas. */
+    case NuevasSolicitudes = 'nuevas_solicitudes';
 
-    /** Ofertas, contraofertas, aceptación y rechazo. */
-    case Negociacion = 'negociacion';
+    /** Ofertas, negociación y el estado de la solicitud: adjudicación, cancelación, cierre y rescisión. */
+    case Ofertas = 'ofertas';
 
     /** Chat con la otra parte. */
     case Mensajes = 'mensajes';
@@ -27,13 +27,16 @@ enum CanalPush: string
     public static function deTipo(TipoNotificacion $tipo): ?self
     {
         return match ($tipo) {
-            TipoNotificacion::NuevaSolicitudAbierta, TipoNotificacion::SolicitudAdjudicada => self::SolicitudesNuevas,
+            TipoNotificacion::NuevaSolicitudAbierta => self::NuevasSolicitudes,
             TipoNotificacion::OfertaRecibida, TipoNotificacion::PrecioCambiado,
             TipoNotificacion::OfertaRetirada, TipoNotificacion::OfertaVencida,
             TipoNotificacion::OfertaRechazada, TipoNotificacion::OfertaRetiradaPorAutor,
-            TipoNotificacion::SolicitudCancelada, TipoNotificacion::OfertaNoAdjudicada => self::Negociacion,
-            TipoNotificacion::MensajeNuevo => self::Mensajes,
+            TipoNotificacion::OfertaNoAdjudicada, TipoNotificacion::OfertaCreada,
+            TipoNotificacion::SolicitudCancelada, TipoNotificacion::SolicitudAdjudicada,
             TipoNotificacion::SolicitudFinalizada, TipoNotificacion::SolicitudRescindida,
+            TipoNotificacion::SolicitudSinProveedor, TipoNotificacion::SolicitudAsignada,
+            TipoNotificacion::SolicitudReasignada, TipoNotificacion::SolicitudReabierta => self::Ofertas,
+            TipoNotificacion::MensajeNuevo => self::Mensajes,
             TipoNotificacion::TrabajoIniciado, TipoNotificacion::ReprogramacionPropuesta,
             TipoNotificacion::ReprogramacionResuelta, TipoNotificacion::RescisionMutuaPropuesta,
             TipoNotificacion::RescisionMutuaResuelta, TipoNotificacion::InicioVencido,
