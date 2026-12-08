@@ -101,6 +101,12 @@ function rcMundo(): PromediosDelProveedor
         ]);
     }
 
+    DB::table('sol_terrenos')->delete();
+    DB::table('sol_terrenos')->insert([
+        'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [
             7 => new DatosProveedor(7, RC_TITULAR, 'tercero', 'Proveedor Siete', 'aprobado'),

@@ -6,6 +6,7 @@ use App\Dominios\Calificaciones\Dominio\AutorCalificacion;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
 use App\Dominios\Calificaciones\Dominio\SujetoCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
+use App\Dominios\Negociacion\Contratos\AnunciarCambioDeSolicitud;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\DatosServicio;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
@@ -25,6 +26,7 @@ final class CalificarComoProveedor
         private readonly LecturaProveedores $proveedores,
         private readonly EmitirCalificacion $emitir,
         private readonly RecalcularReputacion $reputacion,
+        private readonly AnunciarCambioDeSolicitud $anunciar,
     ) {}
 
     /**
@@ -42,6 +44,7 @@ final class CalificarComoProveedor
 
         if ($creada) {
             $this->reputacion->deCliente($servicio->clienteId);
+            $this->anunciar->anunciarALasPartes('servicio_calificado', $servicio->id);
         }
 
         return ['calificacion' => $calificacion, 'creada' => $creada];

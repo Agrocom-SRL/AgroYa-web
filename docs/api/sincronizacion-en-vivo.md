@@ -41,7 +41,7 @@ Canales: `solicitud.{id}` y el `usuario.{id}` de cada cuenta afectada. Cuando `t
 }
 ```
 
-`estado` es el de la solicitud (`borrador`, `abierta`, `con_ofertas`, `en_acuerdo`, `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `cancelada`, `disputada`). `tipo` es el hecho que lo causó: `nueva_solicitud_abierta`, `oferta_recibida`, `precio_cambiado`, `oferta_rechazada`, `oferta_retirada_por_autor`, `oferta_vencida`, `oferta_no_adjudicada`, `solicitud_adjudicada`, `solicitud_cancelada`, `solicitud_rescindida`, `solicitud_finalizada`, `mensaje_nuevo`. La app trata un `tipo` desconocido como «relee». `ocurrido_en` es UTC en ISO 8601.
+`estado` es el de la solicitud (`borrador`, `abierta`, `con_ofertas`, `en_acuerdo`, `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `cancelada`, `disputada`). `tipo` es el hecho que lo causó: `nueva_solicitud_abierta`, `oferta_recibida`, `precio_cambiado`, `oferta_rechazada`, `oferta_retirada_por_autor`, `oferta_vencida`, `oferta_no_adjudicada`, `solicitud_adjudicada`, `solicitud_cancelada`, `solicitud_rescindida`, `solicitud_finalizada`, `servicio_calificado`, `mensaje_nuevo`. La app trata un `tipo` desconocido como «relee». `servicio_calificado` sale al calificar (cliente o proveedor) a las dos partes del servicio, sin estrellas ni comentarios; un reintento idempotente no lo repite. `ocurrido_en` es UTC en ISO 8601.
 
 Se emite **aunque la persona haya apagado esa categoría de avisos**: es sincronización de pantalla, no un aviso.
 
@@ -76,5 +76,4 @@ Precios, hectáreas, nombres, teléfonos, documentos, direcciones, ubicación, m
 
 - Un suscriptor ya conectado **no se expulsa** cuando pierde el permiso (rescisión, bloqueo, restricción, oferta retirada): la regla se revalida solo al suscribirse. Por eso la carga es mínima: aunque siguiera escuchando, solo recibiría «algo cambió», y la relectura por la API le devuelve 403/404.
 - El chat existe solo tras adjudicar: antes de eso `conversacion.*` responde `403`.
-- Calificar aún no emite `solicitud.cambio`.
 - Las colas del socket (`envivo`) corren con un worker permanente; sin él los eventos se acumulan y la app cae al respaldo de 30 s.

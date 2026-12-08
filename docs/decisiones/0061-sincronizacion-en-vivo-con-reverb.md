@@ -28,4 +28,4 @@ Las apps solo se enteran de un cambio al consultar (cada 30 s) o al abrir la cam
 
 ## Decisiones revisables
 
-El tope de 500 conexiones; escalar a varios procesos con Redis si la carga lo pide; emitir `solicitud.cambio` también al calificar; retirar el sondeo de 30 s cuando el socket se muestre estable; expulsar suscriptores al perder el permiso.
+El tope de 500 conexiones; escalar a varios procesos con Redis si la carga lo pide; retirar el sondeo de 30 s cuando el socket se muestre estable; expulsar suscriptores al perder el permiso.

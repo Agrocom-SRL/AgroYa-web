@@ -41,7 +41,7 @@ final class Avisador
      *
      * @param  list<int>  $usuarios
      */
-    private function sincronizar(string $tipo, int $solicitudId, array $usuarios): void
+    public function sincronizar(string $tipo, int $solicitudId, array $usuarios): void
     {
         $solicitud = $this->contexto->porIds([$solicitudId])[$solicitudId] ?? null;
 

@@ -2,7 +2,9 @@
 
 namespace App\Dominios\Negociacion\Infraestructura;
 
+use App\Dominios\Negociacion\Aplicacion\AnunciadorDeCambios;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
+use App\Dominios\Negociacion\Contratos\AnunciarCambioDeSolicitud;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
@@ -38,6 +40,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeNegociaciones::class, 'eliminacion.participantes');
 
+        $this->app->bind(AnunciarCambioDeSolicitud::class, AnunciadorDeCambios::class);
         $this->app->bind(LecturaNegociacionParaPanel::class, LecturaNegociacionParaPanelEloquent::class);
         $this->app->bind(OfertasVigentesPorSolicitud::class, OfertasVigentesPorSolicitudEloquent::class);
     }
