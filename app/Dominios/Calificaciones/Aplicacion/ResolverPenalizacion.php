@@ -2,8 +2,10 @@
 
 namespace App\Dominios\Calificaciones\Aplicacion;
 
+use App\Dominios\Calificaciones\Aplicacion\MaquinaEstados\MaquinaEstadosPenalizacion;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
+use App\Dominios\Calificaciones\Dominio\TransicionesPenalizacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\PenalizacionResolucion;
 use App\Dominios\Compartido\Dominio\TextoLibre;
@@ -30,6 +32,7 @@ final class ResolverPenalizacion
         private readonly EvaluarReincidencia $evaluar,
         private readonly LecturaServicios $servicios,
         private readonly LecturaProveedores $proveedores,
+        private readonly MaquinaEstadosPenalizacion $estados,
     ) {}
 
     /** @throws CalificacionInvalida */
@@ -41,7 +44,7 @@ final class ResolverPenalizacion
             throw CalificacionInvalida::motivoRequerido();
         }
 
-        if (! in_array($decision, [self::EXONERADA, self::CONFIRMADA, self::TRASLADADA], true)) {
+        if (! TransicionesPenalizacion::decisionValida($decision)) {
             throw CalificacionInvalida::decisionInvalida();
         }
 
@@ -53,7 +56,7 @@ final class ResolverPenalizacion
                 throw CalificacionInvalida::penalizacionInexistente();
             }
 
-            if ($penalizacion->estado !== 'provisional' || $penalizacion->resolucion()->exists()) {
+            if (! $this->estados->admiteResolucion($penalizacion) || $penalizacion->resolucion()->exists()) {
                 throw CalificacionInvalida::penalizacionYaResuelta();
             }
 
@@ -94,7 +97,7 @@ final class ResolverPenalizacion
             ? $this->servicios->datos($original->solicitud_id)?->clienteUsuarioId
             : ($original->proveedor_id === null ? null : $this->proveedores->proveedor($original->proveedor_id)?->usuarioTitularId);
 
-        $nueva = Penalizacion::query()->create([
+        $nueva = $this->estados->crear([
             'solicitud_id' => $original->solicitud_id,
             'parte' => $parteContraria,
             'cliente_id' => $original->cliente_id,
@@ -107,9 +110,8 @@ final class ResolverPenalizacion
             'peso' => $original->peso,
             'puntos' => $original->puntos,
             'causa' => 'propia',
-            'estado' => 'firme',
             'origen' => 'resolucion_admin',
-        ]);
+        ], TransicionesPenalizacion::FIRME);
 
         $this->recalcularParte($parteContraria, $nueva);
         $this->evaluar->tras($nueva);

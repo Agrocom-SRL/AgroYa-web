@@ -3,12 +3,12 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosReprogramacion;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
-use App\Dominios\Solicitudes\Infraestructura\Eloquent\Reprogramacion;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +23,7 @@ final class MarcarTrabajoIniciado
     public function __construct(
         private readonly MaquinaEstadosSolicitud $estados,
         private readonly PartesDelServicio $partes,
+        private readonly MaquinaEstadosReprogramacion $reprogramaciones,
     ) {}
 
     /**
@@ -56,7 +57,7 @@ final class MarcarTrabajoIniciado
             ]);
 
             // Una propuesta de nuevo inicio ya no tiene objeto.
-            Reprogramacion::query()->where('solicitud_id', $iniciada->id)->where('estado', 'pendiente')->update(['estado' => 'vencida']);
+            $this->reprogramaciones->vencerPendientes($iniciada->id);
 
             event(new AvisoDeCuenta('trabajo_iniciado', "trabajo_iniciado:{$iniciada->id}", ['solicitud' => $iniciada->id], $iniciada->id, $this->partes->usuariosDeLaContraparte($actual, $parte)));
 

@@ -4,9 +4,11 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
 use App\Dominios\Compartido\Dominio\TextoLibre;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosReprogramacion;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
+use App\Dominios\Solicitudes\Dominio\TransicionesPropuesta;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Reprogramacion;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Carbon;
@@ -22,7 +24,10 @@ final class ReprogramarInicio
 {
     public const int MOTIVO_MAX = 500;
 
-    public function __construct(private readonly PartesDelServicio $partes) {}
+    public function __construct(
+        private readonly PartesDelServicio $partes,
+        private readonly MaquinaEstadosReprogramacion $estados,
+    ) {}
 
     /**
      * @throws SolicitudInvalida `solicitudAjena` (404); `rangoDeInicioInvalido` (422)
@@ -64,14 +69,13 @@ final class ReprogramarInicio
                 throw EstadoNoPermiteAccion::con('reprogramacion_pendiente');
             }
 
-            $propuesta = Reprogramacion::query()->create([
+            $propuesta = $this->estados->crear([
                 'solicitud_id' => $solicitud->id,
                 'propuesta_por' => $parte,
                 'proponente_usuario_id' => $usuarioId,
                 'inicio_desde' => $desde->toDateString(),
                 'inicio_hasta' => $hasta->toDateString(),
                 'motivo' => $motivo,
-                'estado' => 'pendiente',
                 'vence_en' => Carbon::now()->addHours((int) config('penalizaciones.reprogramacion_horas', 48)),
             ]);
 
@@ -121,17 +125,16 @@ final class ReprogramarInicio
             }
 
             if ($propuesta->vence_en->lessThanOrEqualTo(Carbon::now())) {
-                $propuesta->forceFill(['estado' => 'vencida'])->save();
+                $this->estados->transicionar($propuesta, TransicionesPropuesta::VENCIDA);
                 $codigo = 'propuesta_vencida';
 
                 return null;
             }
 
-            $propuesta->forceFill([
-                'estado' => $aceptar ? 'aceptada' : 'rechazada',
+            $this->estados->transicionar($propuesta, $aceptar ? TransicionesPropuesta::ACEPTADA : TransicionesPropuesta::RECHAZADA, [
                 'respondida_por_usuario_id' => $usuarioId,
                 'respondida_en' => Carbon::now(),
-            ])->save();
+            ]);
 
             if ($aceptar) {
                 $solicitud->forceFill(['inicio_desde' => $propuesta->inicio_desde, 'inicio_hasta' => $propuesta->inicio_hasta, 'inicio_vencido_avisado_en' => null])->save();
@@ -162,6 +165,6 @@ final class ReprogramarInicio
     /** Las propuestas cuyo plazo pasó dejan de esperar: así una nueva puede hacerse sin esperar al reloj. */
     private function vencerLasVencidas(int $solicitudId): void
     {
-        Reprogramacion::query()->where('solicitud_id', $solicitudId)->where('estado', 'pendiente')->where('vence_en', '<=', Carbon::now())->update(['estado' => 'vencida']);
+        $this->estados->vencerPendientes($solicitudId, soloConPlazoCumplido: true);
     }
 }

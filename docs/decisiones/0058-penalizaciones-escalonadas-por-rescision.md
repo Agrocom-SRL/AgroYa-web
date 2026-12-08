@@ -21,6 +21,10 @@ El ADR 0052 penaliza igual toda rescisión, sin importar cuándo ocurre ni por q
 
 La penalización la escribe una vez el caso de uso de la rescisión (o, al trasladarla, la resolución de un administrador, con `origen: resolucion_admin`) y no se edita. Lo que decide un administrador vive en tablas aparte: `cal_penalizacion_resoluciones`; la evidencia de quien rescindió en `cal_penalizacion_evidencias`; la propuesta del sistema en `cal_restricciones`, la decisión del administrador en `cal_restriccion_resoluciones` y la apelación en `cal_restriccion_apelaciones`. Las propuestas pendientes de reprogramación y de mutuo acuerdo tienen sus propias tablas (`sol_reprogramaciones`, `sol_rescisiones_mutuas`). El servidor decide todo; las apps muestran lo que reciben y envían la respuesta.
 
+## Máquinas de estado
+
+Invariante 7: cada estado lo escribe solo su máquina, con la tabla de transiciones en `Dominio/` y el servicio en `Aplicacion/MaquinaEstados/` (las tablas son código, no filas de base de datos). `MaquinaEstadosReprogramacion` y `MaquinaEstadosRescisionMutua` (módulo `Solicitudes`, sobre `TransicionesPropuesta`): `pendiente` → `aceptada`, `rechazada` o `vencida`, todos finales; `vencerPendientes()` vence una por una (al iniciar el trabajo, al vencer el plazo o antes de crear otra propuesta) y no con un `update` masivo. `MaquinaEstadosPenalizacion` (módulo `Calificaciones`, sobre `TransicionesPenalizacion`): la fila solo nace `firme` o `provisional` y no cambia; `exonerada`, `confirmada` y `trasladada` son decisiones de la resolución del administrador (registro propio), y solo una `provisional` admite resolución.
+
 ## Lo que se cuida
 
 - **Nada automático contra una cuenta.** El sistema propone suspensiones y revisiones; las confirma una persona en el panel. Los avisos de reincidencia, de inicio vencido y de propuestas llegan a la campana.

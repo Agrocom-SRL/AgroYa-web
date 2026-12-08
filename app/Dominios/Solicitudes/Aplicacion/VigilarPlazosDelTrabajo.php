@@ -3,7 +3,10 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosReprogramacion;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosRescisionMutua;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\TransicionesPropuesta;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Reprogramacion;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\RescisionMutua;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -21,7 +24,11 @@ use Throwable;
  */
 final class VigilarPlazosDelTrabajo
 {
-    public function __construct(private readonly PartesDelServicio $partes) {}
+    public function __construct(
+        private readonly PartesDelServicio $partes,
+        private readonly MaquinaEstadosReprogramacion $reprogramaciones,
+        private readonly MaquinaEstadosRescisionMutua $rescisionesMutuas,
+    ) {}
 
     /** @return array{propuestas_vencidas: int, inicios_vencidos: int} */
     public function ejecutar(?Carbon $ahora = null): array
@@ -31,11 +38,11 @@ final class VigilarPlazosDelTrabajo
         $inicios = 0;
 
         Reprogramacion::query()->where('estado', 'pendiente')->where('vence_en', '<=', $ahora)->each(function (Reprogramacion $propuesta) use (&$propuestas): void {
-            $propuestas += $this->vencer($propuesta, 'reprogramacion_resuelta');
+            $propuestas += $this->vencer($this->reprogramaciones, $propuesta, 'reprogramacion_resuelta');
         });
 
         RescisionMutua::query()->where('estado', 'pendiente')->where('vence_en', '<=', $ahora)->each(function (RescisionMutua $propuesta) use (&$propuestas): void {
-            $propuestas += $this->vencer($propuesta, 'rescision_mutua_resuelta');
+            $propuestas += $this->vencer($this->rescisionesMutuas, $propuesta, 'rescision_mutua_resuelta');
         });
 
         SolicitudServicio::query()->with('cliente')
@@ -69,17 +76,17 @@ final class VigilarPlazosDelTrabajo
         return ['propuestas_vencidas' => $propuestas, 'inicios_vencidos' => $inicios];
     }
 
-    private function vencer(Reprogramacion|RescisionMutua $propuesta, string $tipoDeAviso): int
+    private function vencer(MaquinaEstadosReprogramacion|MaquinaEstadosRescisionMutua $estados, Reprogramacion|RescisionMutua $propuesta, string $tipoDeAviso): int
     {
         try {
-            return (int) DB::transaction(function () use ($propuesta, $tipoDeAviso): int {
+            return (int) DB::transaction(function () use ($estados, $propuesta, $tipoDeAviso): int {
                 $actual = $propuesta::query()->lockForUpdate()->find($propuesta->id);
 
                 if ($actual === null || $actual->estado !== 'pendiente') {
                     return 0;
                 }
 
-                $actual->forceFill(['estado' => 'vencida'])->save();
+                $estados->transicionar($actual, TransicionesPropuesta::VENCIDA);
                 event(new AvisoDeCuenta($tipoDeAviso, "{$tipoDeAviso}:{$actual->id}", ['solicitud' => $actual->solicitud_id, 'resultado' => 'vencida', 'desde' => '—', 'hasta' => '—'], $actual->solicitud_id, [$actual->proponente_usuario_id]));
 
                 return 1;

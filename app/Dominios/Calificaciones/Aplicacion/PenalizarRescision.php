@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Calificaciones\Aplicacion;
 
+use App\Dominios\Calificaciones\Aplicacion\MaquinaEstados\MaquinaEstadosPenalizacion;
 use App\Dominios\Calificaciones\Contratos\ConsecuenciaDeRescision;
 use App\Dominios\Calificaciones\Contratos\DatosDeRescision;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
@@ -25,6 +26,7 @@ final class PenalizarRescision implements PenalizacionesPorRescision
         private readonly ParametrosDePenalizacion $parametros,
         private readonly ReincidenciaDeLaCuenta $reincidencia,
         private readonly EvaluarReincidencia $evaluar,
+        private readonly MaquinaEstadosPenalizacion $estados,
     ) {}
 
     public function consecuencia(DatosDeRescision $datos, string $causa): ConsecuenciaDeRescision
@@ -70,7 +72,7 @@ final class PenalizarRescision implements PenalizacionesPorRescision
         $consecuencia = $this->consecuencia($datos, $causa);
 
         try {
-            $penalizacion = DB::transaction(fn () => Penalizacion::query()->create([
+            $penalizacion = DB::transaction(fn () => $this->estados->crear([
                 'solicitud_id' => $datos->solicitudId,
                 'parte' => $datos->parte,
                 'cliente_id' => $datos->clienteId,
@@ -83,10 +85,9 @@ final class PenalizarRescision implements PenalizacionesPorRescision
                 'peso' => $consecuencia->peso,
                 'puntos' => $consecuencia->puntos,
                 'causa' => $consecuencia->causa,
-                'estado' => $consecuencia->estado,
                 'origen' => 'rescision',
                 'evidencia_hasta' => $consecuencia->estado === 'provisional' ? Carbon::now()->addHours($this->parametros->evidenciaHoras()) : null,
-            ]));
+            ], $consecuencia->estado));
         } catch (UniqueConstraintViolationException) {
             return null;
         }

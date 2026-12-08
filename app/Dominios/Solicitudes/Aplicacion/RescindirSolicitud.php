@@ -4,6 +4,8 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\TextoLibre;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosReprogramacion;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosRescisionMutua;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
@@ -11,8 +13,6 @@ use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
-use App\Dominios\Solicitudes\Infraestructura\Eloquent\Reprogramacion;
-use App\Dominios\Solicitudes\Infraestructura\Eloquent\RescisionMutua;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +38,8 @@ final class RescindirSolicitud
         private readonly MaquinaEstadosSolicitud $estados,
         private readonly PartesDelServicio $partes,
         private readonly PenalizacionesPorRescision $penalizaciones,
+        private readonly MaquinaEstadosReprogramacion $reprogramaciones,
+        private readonly MaquinaEstadosRescisionMutua $rescisionesMutuas,
     ) {}
 
     /**
@@ -101,8 +103,8 @@ final class RescindirSolicitud
             $aplicada = $this->penalizaciones->penalizar($datos, $causa, $usuarioId, $motivo) ?? $consecuencia;
 
             // Las propuestas que esperaban respuesta ya no tienen objeto.
-            Reprogramacion::query()->where('solicitud_id', $rescindida->id)->where('estado', 'pendiente')->update(['estado' => 'vencida']);
-            RescisionMutua::query()->where('solicitud_id', $rescindida->id)->where('estado', 'pendiente')->update(['estado' => 'vencida']);
+            $this->reprogramaciones->vencerPendientes($rescindida->id);
+            $this->rescisionesMutuas->vencerPendientes($rescindida->id);
 
             return [$rescindida, $previo, $parte, $actual->cliente->usuario_id, $aplicada->aArreglo()];
         });

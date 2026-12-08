@@ -4,12 +4,14 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
 use App\Dominios\Compartido\Dominio\TextoLibre;
+use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosRescisionMutua;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
+use App\Dominios\Solicitudes\Dominio\TransicionesPropuesta;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\RescisionMutua;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Carbon;
@@ -26,6 +28,7 @@ final class RescindirDeComunAcuerdo
     public function __construct(
         private readonly MaquinaEstadosSolicitud $estados,
         private readonly PartesDelServicio $partes,
+        private readonly MaquinaEstadosRescisionMutua $propuestas,
     ) {}
 
     /**
@@ -54,18 +57,17 @@ final class RescindirDeComunAcuerdo
                 throw EstadoNoPermiteAccion::rescindir();
             }
 
-            RescisionMutua::query()->where('solicitud_id', $solicitud->id)->where('estado', 'pendiente')->where('vence_en', '<=', Carbon::now())->update(['estado' => 'vencida']);
+            $this->propuestas->vencerPendientes($solicitud->id, soloConPlazoCumplido: true);
 
             if (RescisionMutua::query()->where('solicitud_id', $solicitud->id)->where('estado', 'pendiente')->exists()) {
                 throw EstadoNoPermiteAccion::con('rescision_mutua_pendiente');
             }
 
-            $propuesta = RescisionMutua::query()->create([
+            $propuesta = $this->propuestas->crear([
                 'solicitud_id' => $solicitud->id,
                 'propuesta_por' => $parte,
                 'proponente_usuario_id' => $usuarioId,
                 'motivo' => $motivo,
-                'estado' => 'pendiente',
                 'vence_en' => Carbon::now()->addHours((int) config('penalizaciones.rescision_mutua_horas', 48)),
             ]);
 
@@ -111,13 +113,13 @@ final class RescindirDeComunAcuerdo
             }
 
             if ($propuesta->vence_en->lessThanOrEqualTo(Carbon::now())) {
-                $propuesta->forceFill(['estado' => 'vencida'])->save();
+                $this->propuestas->transicionar($propuesta, TransicionesPropuesta::VENCIDA);
                 $codigo = 'propuesta_vencida';
 
                 return null;
             }
 
-            $propuesta->forceFill(['estado' => $aceptar ? 'aceptada' : 'rechazada', 'respondida_por_usuario_id' => $usuarioId, 'respondida_en' => Carbon::now()])->save();
+            $this->propuestas->transicionar($propuesta, $aceptar ? TransicionesPropuesta::ACEPTADA : TransicionesPropuesta::RECHAZADA, ['respondida_por_usuario_id' => $usuarioId, 'respondida_en' => Carbon::now()]);
 
             $previo = $solicitud->estado;
             $actual = $solicitud;
