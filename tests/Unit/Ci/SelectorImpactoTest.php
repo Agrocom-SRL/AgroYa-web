@@ -29,6 +29,18 @@ function proyectoDeJuguete(): string
         // Módulo Gamma, sin relación con los demás.
         'app/Dominios/Gamma/Dominio/Regla.php' => "<?php\nnamespace App\\Dominios\\Gamma\\Dominio;\nfinal class Regla {}\n",
         'routes/web.php' => "<?php\n",
+        'routes/api.php' => "<?php\n",
+        'database/migrations/2026_01_01_000001_create_sol_cosas_table.php' => "<?php\nSchema::create('sol_cosas', fn () => 1);\nSchema::table('x', fn () => \$t->foreignId('gam_id')->constrained('gam_otras'));\n",
+        'database/migrations/2026_01_01_000002_amplia_el_check.php' => "<?php\nDB::statement(\"ALTER TABLE `{\$p}sol_cosas` ADD CONSTRAINT x\");\n",
+        'database/migrations/2026_01_01_000003_toca_algo_raro.php' => "<?php\nSchema::create('zzz_raras', fn () => 1);\n",
+        'lang/es/idiomaajeno.php' => "<?php\nreturn [];\n",
+        'tests/Unit/Solicitudes/CosasTest.php' => "<?php\nuse App\\Dominios\\Solicitudes\\Dominio\\Cosa;\ntest('x', fn () => Cosa::class);\n",
+        'app/Dominios/Solicitudes/Dominio/Cosa.php' => "<?php\nnamespace App\\Dominios\\Solicitudes\\Dominio;\nfinal class Cosa {}\n",
+        'tests/Unit/EsquemaTest.php' => "<?php\ntest('x', fn () => glob(database_path('migrations').'/*.php'));\n",
+        'tests/Unit/RedaccionTest.php' => "<?php\ntest('x', fn () => glob(lang_path('es').'/*.php'));\n",
+        'tests/Unit/ClavesAjenasTest.php' => "<?php\nuses(\\Tests\\TestCase::class);\ntest('x', fn () => __('idiomaajeno.hola'));\n",
+        'tests/Feature/Contrato/ElContratoTest.php' => "<?php\ntest('x', fn () => 1);\n",
+        'tests/Feature/Gamma/GammaHttpTest.php' => "<?php\nuse App\\Dominios\\Gamma\\Dominio\\Regla;\ntest('x', fn () => \$this->getJson('/x'));\n",
         'lang/es/alfa.php' => "<?php\nreturn [];\n",
         'lang/es/gamma.php' => "<?php\nreturn [];\n",
         'resources/views/panel.blade.php' => "panel\n",
@@ -127,10 +139,10 @@ test('las clases del mismo namespace se detectan sin use', function () {
     expect($elegidas)->toContain('InternoTest.php');
 });
 
-test('un archivo de idioma elige las pruebas que lo leen y las que levantan la app', function () {
-    $elegidas = elegidas($this->raiz, ['lang/es/alfa.php']);
+test('un archivo de idioma transversal elige las pruebas que lo leen y las que levantan la app', function () {
+    $elegidas = elegidas($this->raiz, ['lang/es/validation.php']);
 
-    expect($elegidas)->toContain('IdiomaAlfaTest.php', 'LevantaAppTest.php')
+    expect($elegidas)->toContain('LevantaAppTest.php', 'RedaccionTest.php')
         ->not->toContain('ReglaTest.php', 'EscanerDeAppTest.php');
 });
 
@@ -207,7 +219,7 @@ test('en el repo real, un cambio de dependencias, migraciones o CI corre todo', 
 
     expect($r['todo'])->toBeTrue()
         ->and($r['pruebas'])->toContain('tests/Unit/ArquitecturaModulosTest.php', 'tests/Unit/Ci/SelectorImpactoTest.php');
-})->with(['composer.lock', 'config/app.php', 'database/migrations/2026_09_23_000101_create_sec_vistas_como_table.php', '.github/workflows/ci.yml', 'bin/verify', 'tests/Pest.php']);
+})->with(['composer.lock', 'config/app.php', '.github/workflows/ci.yml', 'bin/verify', 'tests/Pest.php']);
 
 test('en el repo real, el humo mínimo existe y todo archivo mapeado a pruebas apunta a pruebas que existen', function () {
     $selector = new SelectorImpacto(dirname(__DIR__, 3));
@@ -219,4 +231,82 @@ test('en el repo real, el humo mínimo existe y todo archivo mapeado a pruebas a
     foreach ($r['pruebas'] as $prueba) {
         expect($todas)->toContain($prueba);
     }
+});
+
+// --- Migraciones, idioma y rutas se acotan al módulo y al contrato. ---
+
+test('una migración elige las pruebas del módulo dueño de la tabla y las de esquema, no las de otros módulos', function () {
+    $pruebas = elegidas($this->raiz, ['database/migrations/2026_01_01_000001_create_sol_cosas_table.php']);
+
+    expect($pruebas)->toContain('CosasTest.php', 'EsquemaTest.php')
+        ->and($pruebas)->not->toContain('GammaHttpTest.php', 'ReglaTest.php');
+});
+
+test('una migración que altera la tabla por SQL crudo también se asigna a su módulo', function () {
+    $pruebas = elegidas($this->raiz, ['database/migrations/2026_01_01_000002_amplia_el_check.php']);
+
+    expect($pruebas)->toContain('CosasTest.php')->and($pruebas)->not->toContain('GammaHttpTest.php');
+});
+
+test('una migración de un módulo desconocido corre todo', function () {
+    $r = (new SelectorImpacto($this->raiz))->seleccionar(['database/migrations/2026_01_01_000003_toca_algo_raro.php']);
+
+    expect($r['todo'])->toBeTrue()->and($r['motivo'])->toContain('migraciones');
+});
+
+test('un archivo de idioma de un módulo elige sus pruebas y las de redacción, no las que levantan toda la app', function () {
+    $pruebas = elegidas($this->raiz, ['lang/es/solicitudes.php']);
+
+    expect($pruebas)->toContain('CosasTest.php', 'RedaccionTest.php')
+        ->and($pruebas)->not->toContain('GammaHttpTest.php', 'LevantaAppTest.php');
+});
+
+test('un archivo de idioma sin módulo elige las pruebas de redacción y las que usan sus claves', function () {
+    $pruebas = elegidas($this->raiz, ['lang/es/idiomaajeno.php']);
+
+    expect($pruebas)->toContain('RedaccionTest.php', 'ClavesAjenasTest.php')
+        ->and($pruebas)->not->toContain('GammaHttpTest.php', 'CosasTest.php');
+});
+
+test('routes/api.php y docs/api eligen las pruebas de contrato y no todas las que levantan la app', function (string $archivo) {
+    $pruebas = elegidas($this->raiz, [$archivo]);
+
+    expect($pruebas)->toContain('ElContratoTest.php', 'RutasDelContratoTest.php')
+        ->and($pruebas)->not->toContain('GammaHttpTest.php', 'LevantaAppTest.php');
+})->with(['routes/api.php', 'docs/api/openapi.yaml', 'bin/lib/generar-ejemplos.php']);
+
+test('un cambio en un módulo no corre las pruebas HTTP de otro módulo', function () {
+    $pruebas = elegidas($this->raiz, ['app/Dominios/Alfa/Dominio/Estado.php']);
+
+    expect($pruebas)->toContain('EstadoTest.php')->not->toContain('GammaHttpTest.php');
+});
+
+test('el diff real del PR 463 no cae a TODO ni corre pruebas ajenas', function () {
+    $diff = [
+        'app/Dominios/Negociacion/Aplicacion/Negociar.php',
+        'app/Dominios/Negociacion/Aplicacion/ProcesarNegociacion.php',
+        'app/Dominios/Notificaciones/Aplicacion/ArmarPush.php',
+        'app/Dominios/Notificaciones/Dominio/TipoNotificacion.php',
+        'app/Dominios/Notificaciones/Infraestructura/Http/Controllers/Api/NotificacionesController.php',
+        'app/Dominios/Solicitudes/Aplicacion/VerServicioDelProveedor.php',
+        'app/Dominios/Solicitudes/Infraestructura/Http/Controllers/Api/ServiciosDelProveedorController.php',
+        'bin/lib/generar-ejemplos.php',
+        'database/migrations/2026_12_31_100000_agrega_app_y_sesion_a_ntf_dispositivos.php',
+        'lang/es/notificaciones.php',
+        'lang/es/push.php',
+        'routes/api.php',
+        'docs/api/openapi.yaml',
+        'docs/api/ejemplos/calificaciones-recibidas.json',
+    ];
+    $r = (new SelectorImpacto(dirname(__DIR__, 3)))->seleccionar($diff);
+
+    expect($r['todo'])->toBeFalse()
+        ->and($r['pruebas'])->toContain('tests/Unit/ConvencionEsquemaTest.php', 'tests/Unit/RedaccionNeutraTest.php', 'tests/Unit/ClavesDeIdiomaTest.php', 'tests/Feature/Contrato/RutasDelContratoTest.php')
+        ->and($r['pruebas'])->not->toContain(
+            'tests/Feature/Seguridad/LoginCampoSeguridadTest.php',
+            'tests/Feature/Seguridad/CorreoConfiguradoTest.php',
+            'tests/Feature/Seguridad/PersonaUnicaTest.php',
+            'tests/Feature/Consola/CrearAdminCommandTest.php',
+        );
+    expect(count($r['pruebas']))->toBeLessThan(count((new SelectorImpacto(dirname(__DIR__, 3)))->todasLasPruebas()) * 0.6);
 });
