@@ -37,6 +37,8 @@ beforeEach(function () {
         ...Esquema::PROPUESTAS,
         'create_flo_drones_table',
         'create_prv_proveedores_table',
+        'create_prv_operadores_table',
+        'create_flo_equipos_table',
         'create_sol_cliente_contactos_table',
         'create_cal_calificaciones_table',
     ]);
@@ -49,6 +51,13 @@ beforeEach(function () {
 
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
         DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    }
+
+    // La puerta del endpoint: el permiso lo traen los roles de proveedor y de operador, no el de cliente.
+    $permisoId = DB::table('sec_permisos')->insertGetId(['code' => 'negociacion.oferta.proveedor', 'description' => 'Ofertar como proveedor', 'state' => true, 'ambito' => 'app', 'created_at' => $ahora, 'updated_at' => $ahora]);
+
+    foreach (['proveedor', 'operador'] as $rol) {
+        DB::table('sec_rol_permisos')->insert(['rol_id' => DB::table('sec_roles')->where('name', $rol)->value('id'), 'permiso_id' => $permisoId, 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 });
 
