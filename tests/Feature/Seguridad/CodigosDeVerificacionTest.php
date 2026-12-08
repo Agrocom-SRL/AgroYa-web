@@ -146,6 +146,16 @@ it('el código se guarda con hash y el destino enmascarado, nunca en claro', fun
         ->and($fila->canal)->toBe('whatsapp');
 });
 
+it('los métodos de recuperación salen de la configuración y no dependen de ninguna cuenta', function () {
+    registrarCliente();
+
+    $this->getJson('/api/auth/recuperar/metodos')->assertOk()->assertExactJson(['metodos' => ['correo']]);
+
+    usarWhatsapp();
+
+    $this->getJson('/api/auth/recuperar/metodos')->assertOk()->assertExactJson(['metodos' => ['correo', 'whatsapp']]);
+});
+
 it('un canal sin adaptador responde 503 canal_no_disponible sin importar si la cuenta existe', function () {
     registrarCliente();
 
