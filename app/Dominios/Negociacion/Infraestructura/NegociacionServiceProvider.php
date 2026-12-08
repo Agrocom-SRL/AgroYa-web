@@ -4,6 +4,8 @@ namespace App\Dominios\Negociacion\Infraestructura;
 
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
+use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
@@ -12,6 +14,7 @@ use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorClient
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\DifundirEnVivo;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\RegistrarEventoEnElChat;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
@@ -47,6 +50,8 @@ final class NegociacionServiceProvider extends ServiceProvider
         Event::listen(SolicitudFinalizadaPorCliente::class, AvisarFinalizacionPorCliente::class);
         Event::listen(PrecioPropuestoCambiado::class, AvisarCambioDePrecio::class);
         Event::listen(AvisoDeNegociacion::class, RegistrarEventoEnElChat::class);
+        Event::listen(EstadoDeSolicitudCambio::class, [DifundirEnVivo::class, 'alCambiarLaSolicitud']);
+        Event::listen(MensajeDelChatCreado::class, [DifundirEnVivo::class, 'alCrearseUnMensaje']);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ProcesarNegociacionCommand::class]);

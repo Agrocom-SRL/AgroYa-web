@@ -3,6 +3,9 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
+use Illuminate\Support\Carbon;
 
 /**
  * Emite un {@see AvisoDeNegociacion} a las cuentas que lo quieren: filtra por la
@@ -11,7 +14,7 @@ use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
  */
 final class Avisador
 {
-    public function __construct(private readonly PreferenciasDeAviso $preferencias) {}
+    public function __construct(private readonly PreferenciasDeAviso $preferencias, private readonly LecturaContextoSolicitudes $contexto) {}
 
     /**
      * @param  array<string, string|int>  $parametros
@@ -19,6 +22,8 @@ final class Avisador
      */
     public function avisar(string $tipo, string $claveEvento, array $parametros, int $solicitudId, array $usuarios, ?string $categoria = null): void
     {
+        $this->sincronizar($tipo, $solicitudId, array_values(array_unique($usuarios)));
+
         $destinatarios = array_values(array_filter(
             array_unique($usuarios),
             fn (int $usuarioId): bool => $categoria === null || $this->preferencias->permite($usuarioId, $categoria),
@@ -29,5 +34,21 @@ final class Avisador
         }
 
         event(new AvisoDeNegociacion($tipo, $claveEvento, $parametros, $solicitudId, $destinatarios));
+    }
+
+    /**
+     * Estado de pantalla para el tiempo real: sale antes del filtro de preferencias y aunque nadie reciba el aviso.
+     *
+     * @param  list<int>  $usuarios
+     */
+    private function sincronizar(string $tipo, int $solicitudId, array $usuarios): void
+    {
+        $solicitud = $this->contexto->porIds([$solicitudId])[$solicitudId] ?? null;
+
+        if ($solicitud === null) {
+            return;
+        }
+
+        event(new EstadoDeSolicitudCambio($solicitudId, $tipo, $solicitud->estado, $solicitud->rescindida, $usuarios, Carbon::now('UTC')->toIso8601String()));
     }
 }
