@@ -249,7 +249,7 @@ test('cancelar avisa a los proveedores con oferta vigente y al cliente solo si n
         ->and($avisos[0][1])->toContain(AVS_TITULAR_7)->toContain(AVS_CLIENTE);
 });
 
-test('cancelar por reclamo avisa al proveedor adjudicado y al cliente aunque no haya ofertas vigentes ni terreno', function () {
+test('cancelar por reclamo avisa al proveedor adjudicado y al cliente aunque no haya ofertas vigentes', function () {
     avsMundo();
     $solicitud = avsAbierta();
 
