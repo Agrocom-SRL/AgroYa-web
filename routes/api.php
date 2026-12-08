@@ -177,6 +177,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/proveedores/mi', [MiProveedorController::class, 'show'])->name('api.proveedores.mi');
     // Los servicios adjudicados a la cuenta (titular o operador del equipo), con su terreno y el contacto del cliente (ADR 0052).
     Route::get('/proveedores/mi/servicios', [ServiciosDelProveedorController::class, 'index'])->name('api.proveedores.mi.servicios');
+    Route::get('/proveedores/mi/servicios/{id}', [ServiciosDelProveedorController::class, 'show'])->whereNumber('id')->name('api.proveedores.mi.servicios.show');
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
