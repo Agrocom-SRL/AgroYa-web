@@ -12,7 +12,7 @@
 #   5. `id-token: write` aparece solo en release.yml (firma keyless).
 #   6. Todo workflow que descarga un binario de una release lo verifica con `sha256sum --check`.
 #   7. Las imágenes base de Dockerfile.prod y las de docker-compose.prod.yml van por digest.
-#   8. Cada ruta de .github/rutas-criticas.txt está en .github/CODEOWNERS.
+#   8. Cada ruta de .github/rutas-criticas.txt está en .github/CODEOWNERS y viceversa (la lista puede estar vacía).
 #
 # Compatible con el bash 3.2 de macOS: sin mapfile ni arreglos asociativos.
 set -uo pipefail
@@ -117,4 +117,4 @@ if [ "$fallos" -gt 0 ]; then
     echo "verificar-pipeline: $fallos incumplimiento(s)."
     exit 1
 fi
-echo "verificar-pipeline: cadena fijada, permisos declarados y rutas críticas cubiertas."
+echo "verificar-pipeline: cadena fijada, permisos declarados y rutas críticas coherentes con CODEOWNERS."

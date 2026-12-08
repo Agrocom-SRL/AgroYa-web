@@ -1,20 +1,10 @@
-# Rutas críticas (ADR 0056, brecha 6). Un PR que toca alguna NO se fusiona solo:
-# auto-merge.yml lo etiqueta `requiere-fusion-manual` y el dueño lee el diff y fusiona.
-# .github/CODEOWNERS declara las mismas rutas (lo comprueba .github/scripts/verificar-pipeline),
-# para que la regla «Require review from Code Owners» del ruleset lo haga cumplir en el servidor.
+# Rutas críticas (ADR 0056, brecha 6): la lista está VACÍA por decisión del dueño (2026-12-08).
+# Todo PR de feature/*, fix/* o bugfix/* contra develop con `laravel-tests` en verde se fusiona solo.
 #
-# Formato: una ruta por línea, relativa a la raíz, sin «/» inicial.
+# Para volver a retener PR por ruta: agrega aquí una ruta por línea (relativa a la raíz, sin «/» inicial)
+# y la misma ruta, con «/» inicial y dueño, en .github/CODEOWNERS (lo comprueba .github/scripts/verificar-pipeline):
 #   - termina en «/»: todo lo que está debajo de esa carpeta;
 #   - con «*»: comodín de shell sobre la ruta completa;
 #   - otra cosa: ese archivo exacto.
-
-# Pipeline: workflows, acciones, esta lista, CODEOWNERS y las afirmaciones de los ADR
-.github/
-.gitleaks.toml
-
-# Guardarraíles de los agentes
-.claude/hooks/
-.claude/settings.json
-
-# Despliegue
-deploy/
+# Con rutas en la lista, auto-merge.yml etiqueta el PR `requiere-fusion-manual` y no lo fusiona.
+# Ejemplo de la lista anterior: .github/ .gitleaks.toml .claude/hooks/ .claude/settings.json deploy/

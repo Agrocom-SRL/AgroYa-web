@@ -42,9 +42,9 @@ squash en cuanto el check `laravel-tests` queda verde. Un PR en **draft** queda
 excluido a propósito (el job se saltea los borradores) — es la forma de decir
 "esto espera revisión". Al marcarlo *Ready for review* el auto-merge corre.
 
-Excepción: un PR que toca una ruta crítica (`.github/rutas-criticas.txt`: pipeline,
-hooks de los agentes y despliegue) no se integra solo. Queda con la etiqueta
-`requiere-fusion-manual` y el dueño lee el diff y lo fusiona (ADR 0056).
+Sin excepciones por ruta: un PR que toca el pipeline, los hooks o `deploy/` también
+se integra solo con `laravel-tests` en verde (`.github/rutas-criticas.txt` está vacía
+por decisión del dueño, ADR 0056). El release a `master` sí lo decide el dueño.
 
 `develop` se mergea a `master` cuando un conjunto de features está listo para desplegarse — no automáticamente en cada PR a develop.
 

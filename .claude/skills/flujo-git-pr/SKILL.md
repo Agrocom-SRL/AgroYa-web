@@ -73,11 +73,9 @@ Consecuencias prácticas:
 
 - Abrir un PR equivale a decidir que ese código entra a `develop`. Si no está
   listo, no se abre el PR todavía.
-- **Excepción: rutas críticas.** Si el PR toca algo de `.github/rutas-criticas.txt`
-  (`.github/`, `.gitleaks.toml`, `.claude/hooks/`, `.claude/settings.json` y
-  `deploy/`), el auto-merge no lo fusiona: lo etiqueta
-  `requiere-fusion-manual` y lo fusiona el dueño (ADR 0056). Conviene separar esos
-  cambios en su propio PR para que el resto no espere.
+- **Sin excepciones por ruta.** `.github/rutas-criticas.txt` está vacía por decisión
+  del dueño (ADR 0056): un PR que toca `.github/`, hooks o `deploy/` también se
+  fusiona solo con `laravel-tests` en verde, sin etiqueta ni espera.
 - El gate real es `ci.yml` → `laravel-tests` (Pint + Larastan + Pest sobre PHP 8.3
   en SQLite, más el esquema contra MariaDB 10.11 en `esquema-mariadb`). Lo mismo que corre `bin/verify` localmente — por eso conviene
   que la cascada esté en verde **antes** de pushear, no después.
