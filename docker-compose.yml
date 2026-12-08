@@ -3,6 +3,21 @@
 # Mailpit en http://localhost:8025. La suite completa como en CI:
 # docker compose run --rm app sh -c "vendor/bin/pint --test && composer larastan && vendor/bin/pest"
 
+# Variables del socket en vivo comunes a app, reverb y worker. El PHP publica al servicio
+# `reverb` por la red de compose; los clientes (simuladores) entran por localhost:8080.
+# En local, REVERB_ALLOWED_ORIGINS lista los hosts de la cabecera Origin; en producción va
+# el dominio de la API (Reverb rechaza a un cliente sin Origin salvo que la lista tenga «*»).
+x-reverb-env: &reverb-env
+  BROADCAST_CONNECTION: reverb
+  QUEUE_CONNECTION: database
+  REVERB_APP_ID: ${REVERB_APP_ID:-agroya}
+  REVERB_APP_KEY: ${REVERB_APP_KEY:-agroya-local}
+  REVERB_APP_SECRET: ${REVERB_APP_SECRET:-agroya-local-secreto}
+  REVERB_HOST: reverb
+  REVERB_PORT: 8080
+  REVERB_SCHEME: http
+  REVERB_ALLOWED_ORIGINS: ${REVERB_ALLOWED_ORIGINS:-localhost,127.0.0.1}
+
 services:
   app:
     build:
@@ -23,7 +38,54 @@ services:
       DB_DATABASE: agrocom
       DB_USERNAME: agrocom
       DB_PASSWORD: agrocom
+      <<: *reverb-env
     command: sh -c "if [ ! -d vendor ]; then composer install --no-interaction; fi && php artisan serve --host=0.0.0.0 --port=8000"
+
+  # Servidor WebSocket (Laravel Reverb). Misma imagen y código que `app`.
+  reverb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/var/www/html
+    ports:
+      - "8080:8080"
+    working_dir: /var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: agrocom
+      DB_USERNAME: agrocom
+      DB_PASSWORD: agrocom
+      <<: *reverb-env
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    restart: unless-stopped
+
+  # Worker de cola permanente: la cola `envivo` (difusión) va antes que `default`.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/var/www/html
+    working_dir: /var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: agrocom
+      DB_USERNAME: agrocom
+      DB_PASSWORD: agrocom
+      <<: *reverb-env
+    command: php artisan queue:work --queue=envivo,default --sleep=1 --tries=2 --max-time=3600
+    restart: unless-stopped
 
   # MariaDB con la misma versión y configuración de servidor que producción
   # (docker/mariadb/Dockerfile: único lugar con la versión; ADR 0055).
