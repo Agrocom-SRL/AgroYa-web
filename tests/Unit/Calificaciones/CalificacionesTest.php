@@ -21,6 +21,7 @@ use App\Dominios\Calificaciones\Dominio\TransicionesCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
 use App\Dominios\Flota\Contratos\DatosIntegrantesEquipo;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
+use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
@@ -86,6 +87,12 @@ function calMundo(): CalificacionesGuardadas
 
     DB::table('sol_clientes')->insert([
         'id' => 1, 'usuario_id' => CAL_CLIENTE_USUARIO, 'tipo' => 'persona', 'razon_social' => 'Cliente Ana', 'estado' => 'aprobado',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    DB::table('sol_terrenos')->delete();
+    DB::table('sol_terrenos')->insert([
+        'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false,
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -465,4 +472,50 @@ test('recalcular la reputación dos veces deja el mismo resultado', function () 
     $segunda = app(RecalcularReputacion::class)->deProveedor(7);
 
     expect($segunda)->toBe($primera)->and($guardadas->porProveedor[7])->toBe($primera);
+});
+
+// --- Sincronización en vivo ----------------------------------------------
+
+test('calificar como cliente emite servicio_calificado a las dos partes sin datos de la calificación', function () {
+    Event::fake([CalificacionRegistrada::class, EstadoDeSolicitudCambio::class]);
+    calMundo();
+    $id = calCompletada();
+
+    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [calItem('proveedor', 5, [], null)]);
+
+    Event::assertDispatched(EstadoDeSolicitudCambio::class, function (EstadoDeSolicitudCambio $e) use ($id): bool {
+        expect($e->solicitudId)->toBe($id)
+            ->and($e->tipo)->toBe('servicio_calificado')
+            ->and($e->estado)->toBe('calificada')
+            ->and($e->rescindida)->toBeFalse()
+            ->and($e->usuarios)->toContain(CAL_CLIENTE_USUARIO, CAL_TITULAR)
+            ->and(array_keys(get_object_vars($e)))->toBe(['solicitudId', 'tipo', 'estado', 'rescindida', 'usuarios', 'ocurridoEn']);
+
+        return true;
+    });
+});
+
+test('calificar como proveedor emite servicio_calificado a las dos partes', function () {
+    Event::fake([CalificacionRegistrada::class, EstadoDeSolicitudCambio::class]);
+    calMundo();
+    $id = calCompletada();
+
+    app(CalificarComoProveedor::class)->ejecutar(CAL_OPERADOR_USUARIO, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 2]);
+
+    Event::assertDispatched(EstadoDeSolicitudCambio::class, fn (EstadoDeSolicitudCambio $e): bool => $e->solicitudId === $id
+        && $e->tipo === 'servicio_calificado'
+        && in_array(CAL_CLIENTE_USUARIO, $e->usuarios, true)
+        && in_array(CAL_TITULAR, $e->usuarios, true));
+});
+
+test('un reintento idempotente de la calificación no repite servicio_calificado', function () {
+    Event::fake([CalificacionRegistrada::class, EstadoDeSolicitudCambio::class]);
+    calMundo();
+    $id = calCompletada();
+    $item = calItem('proveedor', 5);
+
+    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [$item]);
+    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [$item]);
+
+    Event::assertDispatchedTimes(EstadoDeSolicitudCambio::class, 1);
 });
