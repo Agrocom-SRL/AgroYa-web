@@ -60,6 +60,7 @@ beforeEach(function () {
         'create_sec_tokens_dispositivo_table',
         'create_ntf_notificaciones_table',
         'create_ntf_dispositivos_table',
+        'agrega_app_y_sesion_a_ntf_dispositivos',
         'create_sop_tickets_table',
         'create_sop_mensajes_table',
         'create_sop_adjuntos_table',

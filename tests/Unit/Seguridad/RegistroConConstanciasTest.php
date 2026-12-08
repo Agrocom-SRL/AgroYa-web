@@ -46,6 +46,8 @@ beforeEach(function () {
         'create_sec_roles_table',
         'create_sec_usuario_roles_table',
         'create_sec_tokens_dispositivo_table',
+        'create_ntf_dispositivos_table',
+        'agrega_app_y_sesion_a_ntf_dispositivos',
         'create_sec_usuario_preferencias_table',
         'create_sec_codigos_verificacion_table',
         'create_sol_clientes_table',
