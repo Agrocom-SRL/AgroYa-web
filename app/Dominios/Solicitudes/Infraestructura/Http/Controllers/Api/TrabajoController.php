@@ -18,11 +18,11 @@ use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
 /**
- * El trabajo adjudicado, de las dos partes (ADR 0057): la consecuencia exacta de rescindir antes de confirmar, «Trabajo
+ * El trabajo adjudicado, de las dos partes (ADR 0058): la consecuencia exacta de rescindir antes de confirmar, «Trabajo
  * iniciado», reprogramar el inicio y terminar de común acuerdo. Adaptador delgado: las reglas viven en los casos de uso y un
  * id ajeno es 404 (invariante 5 de CLAUDE.md). Sirve al cliente y al proveedor: el lado lo decide la cuenta, no el cuerpo.
  */
-#[OA\Tag(name: 'Trabajo', description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0057). Las dos partes.')]
+#[OA\Tag(name: 'Trabajo', description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.')]
 #[OA\Schema(
     schema: 'ConsecuenciaDeRescision',
     title: 'Consecuencia de rescindir',
@@ -91,7 +91,7 @@ final class TrabajoController
     #[OA\Get(
         path: '/api/solicitudes/{id}/rescision/consecuencia',
         operationId: 'consecuenciaDeRescindir',
-        description: 'La consecuencia exacta de rescindir el trabajo ahora, por cada causa, antes de confirmar (ADR 0057, punto 8): tramo, peso en el promedio, puntos de reincidencia, promedio resultante y nivel resultante. Solo lee; no registra nada. La app muestra el texto de esta respuesta y envía la `version_consecuencia` de la causa elegida en `POST /rescindir`.',
+        description: 'La consecuencia exacta de rescindir el trabajo ahora, por cada causa, antes de confirmar (ADR 0058, punto 8): tramo, peso en el promedio, puntos de reincidencia, promedio resultante y nivel resultante. Solo lee; no registra nada. La app muestra el texto de esta respuesta y envía la `version_consecuencia` de la causa elegida en `POST /rescindir`.',
         summary: 'Ver la consecuencia de rescindir',
         security: [['tokenDispositivo' => []]],
         tags: ['Trabajo'],
@@ -124,7 +124,7 @@ final class TrabajoController
     #[OA\Post(
         path: '/api/solicitudes/{id}/iniciado',
         operationId: 'marcarTrabajoIniciado',
-        description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0057): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.',
+        description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0058): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.',
         summary: 'Marcar «Trabajo iniciado»',
         security: [['tokenDispositivo' => []]],
         tags: ['Trabajo'],
@@ -147,7 +147,7 @@ final class TrabajoController
     #[OA\Post(
         path: '/api/solicitudes/{id}/reprogramar',
         operationId: 'proponerReprogramacion',
-        description: 'Cualquiera de las partes propone un rango de inicio nuevo (mover o alargar) con el trabajo adjudicado y sin iniciar (ADR 0057, punto 2). La otra acepta o rechaza en 48 h con `POST /reprogramacion/aceptar` o `/rechazar`. Aceptado, `inicio_desde` e `inicio_hasta` cambian sin penalización; rechazado o vencido sigue el rango vigente. Una propuesta a la vez; se ve en `reprogramacion_pendiente` del trabajo. También fija el rango de un trabajo que no lo tenía.',
+        description: 'Cualquiera de las partes propone un rango de inicio nuevo (mover o alargar) con el trabajo adjudicado y sin iniciar (ADR 0058, punto 2). La otra acepta o rechaza en 48 h con `POST /reprogramacion/aceptar` o `/rechazar`. Aceptado, `inicio_desde` e `inicio_hasta` cambian sin penalización; rechazado o vencido sigue el rango vigente. Una propuesta a la vez; se ve en `reprogramacion_pendiente` del trabajo. También fija el rango de un trabajo que no lo tenía.',
         summary: 'Proponer otra fecha de inicio',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['inicio_desde', 'inicio_hasta'], properties: [
@@ -227,7 +227,7 @@ final class TrabajoController
     #[OA\Post(
         path: '/api/solicitudes/{id}/rescision-mutua',
         operationId: 'proponerRescisionMutua',
-        description: 'Una parte propone terminar el trabajo de común acuerdo (ADR 0057, punto 5), con motivo de 10 a 500 caracteres. La otra confirma o rechaza en 48 h con `POST /rescision-mutua/aceptar` o `/rechazar`. Confirmado, la solicitud queda `cancelada` con `rescindida_por: mutuo`, sin penalización para nadie y sin plazo de calificación. Si no confirma, quien propuso puede rescindir por la vía normal.',
+        description: 'Una parte propone terminar el trabajo de común acuerdo (ADR 0058, punto 5), con motivo de 10 a 500 caracteres. La otra confirma o rechaza en 48 h con `POST /rescision-mutua/aceptar` o `/rechazar`. Confirmado, la solicitud queda `cancelada` con `rescindida_por: mutuo`, sin penalización para nadie y sin plazo de calificación. Si no confirma, quien propuso puede rescindir por la vía normal.',
         summary: 'Proponer terminar de común acuerdo',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['motivo'], properties: [new OA\Property(property: 'motivo', type: 'string', minLength: 10, maxLength: 500, example: 'Acordamos no hacer este trabajo por el cambio de cultivo.')], type: 'object')),

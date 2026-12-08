@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Calcula y registra la penalización de quien rescinde (ADR 0052 y 0057). El tramo lo decide el servidor con el momento de la
+ * Calcula y registra la penalización de quien rescinde (ADR 0052 y 0058). El tramo lo decide el servidor con el momento de la
  * rescisión; la causa decide si es firme (`propia`) o provisional (fuerza mayor o incumplimiento de la contraparte: cuenta en
  * el promedio, no en los puntos, hasta que un administrador decida). Es única por solicitud y parte, así que repetirla (un
  * reintento, dos pedidos a la vez) deja el mismo resultado. Se llama dentro de la transacción de la rescisión.

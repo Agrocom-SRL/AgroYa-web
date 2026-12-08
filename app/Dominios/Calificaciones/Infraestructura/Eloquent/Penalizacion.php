@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
- * Penalización de quien rescinde un servicio (`cal_penalizaciones`, ADR 0052 y 0057). La escribe una sola vez el caso de
+ * Penalización de quien rescinde un servicio (`cal_penalizaciones`, ADR 0052 y 0058). La escribe una sola vez el caso de
  * uso de la rescisión (o, al trasladarla a la contraparte, la resolución de un administrador) y no se edita: lo que decide
  * un administrador vive en {@see PenalizacionResolucion}. `parte` es quien rescindió y quien la recibe; `cliente_id` y
  * `proveedor_id` son las dos partes del servicio; `cuenta_usuario_id` es la cuenta penalizada (sobre ella corre la reincidencia).

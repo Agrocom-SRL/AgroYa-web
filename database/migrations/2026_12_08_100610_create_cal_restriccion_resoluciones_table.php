@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** `cal_restriccion_resoluciones` — módulo CAL. La decisión de un administrador sobre una restricción propuesta (confirma, rechaza o levanta); un registro suyo por decisión (ADR 0057). */
+/** `cal_restriccion_resoluciones` — módulo CAL. La decisión de un administrador sobre una restricción propuesta (confirma, rechaza o levanta); un registro suyo por decisión (ADR 0058). */
 return new class extends Migration
 {
     public function up(): void

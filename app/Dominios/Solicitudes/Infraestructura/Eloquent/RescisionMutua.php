@@ -7,7 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use Illuminate\Support\Carbon;
 
 /**
- * Propuesta de terminar el trabajo de común acuerdo (`sol_rescisiones_mutuas`, ADR 0057): la hace una parte y la otra la
+ * Propuesta de terminar el trabajo de común acuerdo (`sol_rescisiones_mutuas`, ADR 0058): la hace una parte y la otra la
  * confirma o la rechaza en 48 h. Confirmada, el trabajo se rescinde sin penalización.
  *
  * @property int $id

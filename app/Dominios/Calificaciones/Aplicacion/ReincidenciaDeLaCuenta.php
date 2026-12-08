@@ -10,7 +10,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use Illuminate\Support\Carbon;
 
 /**
- * La reincidencia de una cuenta (ADR 0057, punto 7): los puntos de sus penalizaciones firmes en los últimos 90 días, el nivel
+ * La reincidencia de una cuenta (ADR 0058, punto 7): los puntos de sus penalizaciones firmes en los últimos 90 días, el nivel
  * que eso implica y la restricción que un administrador confirmó. La reincidencia es de la cuenta que rescindió, no de toda
  * su empresa. Las penalizaciones provisionales no suman hasta que un administrador las confirma; las exoneradas, nunca.
  */

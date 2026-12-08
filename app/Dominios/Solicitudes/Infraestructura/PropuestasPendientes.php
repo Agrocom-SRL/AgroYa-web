@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Infraestructura;
 
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 
-/** Cómo viajan las propuestas que esperan respuesta de la otra parte (ADR 0057). Nunca llevan datos de contacto. */
+/** Cómo viajan las propuestas que esperan respuesta de la otra parte (ADR 0058). Nunca llevan datos de contacto. */
 final class PropuestasPendientes
 {
     /** @return array{id: int, propuesta_por: string, inicio_desde: string, inicio_hasta: string, motivo: ?string, vence_en: string}|null */

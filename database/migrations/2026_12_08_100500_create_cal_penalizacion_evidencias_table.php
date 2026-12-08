@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `cal_penalizacion_evidencias` — módulo CAL (ADR 0057). El texto que quien rescindió por fuerza mayor o por
+ * `cal_penalizacion_evidencias` — módulo CAL (ADR 0058). El texto que quien rescindió por fuerza mayor o por
  * incumplimiento de la contraparte sube en las 72 h siguientes. Solo lo ve el administrador. Cada evidencia es un
  * registro nuevo de quien la sube; no se edita.
  */

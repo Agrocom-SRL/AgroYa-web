@@ -1,4 +1,4 @@
-# ADR 0057 — Penalizaciones escalonadas por rescisión, cumplimiento y reincidencia
+# ADR 0058 — Penalizaciones escalonadas por rescisión, cumplimiento y reincidencia
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-12-08 · **Decide:** el dueño · **Modifica:** ADR 0052 (una sola penalización de 1 estrella por rescisión, sin restricción de cuenta) y la excepción del ADR 0033 a «sin penalidades automáticas» · **Conserva:** el cierre por el cliente, la calificación tras rescindir y la anonimización del ADR 0052.
 

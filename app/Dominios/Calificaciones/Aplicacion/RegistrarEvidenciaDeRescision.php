@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Quien rescindió por fuerza mayor o por incumplimiento de la contraparte sube evidencia (texto) por la solicitud rescindida dentro de las 72 h
- * siguientes (ADR 0057, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver; la evidencia
+ * siguientes (ADR 0058, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver; la evidencia
  * la ve solo el administrador y es un registro nuevo de quien la sube (no se edita). Avisa al panel.
  */
 final class RegistrarEvidenciaDeRescision

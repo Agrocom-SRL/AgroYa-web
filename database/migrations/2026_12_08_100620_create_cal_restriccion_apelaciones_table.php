@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** `cal_restriccion_apelaciones` — módulo CAL. La apelación que escribe la cuenta restringida, una por restricción (ADR 0057). */
+/** `cal_restriccion_apelaciones` — módulo CAL. La apelación que escribe la cuenta restringida, una por restricción (ADR 0058). */
 return new class extends Migration
 {
     public function up(): void

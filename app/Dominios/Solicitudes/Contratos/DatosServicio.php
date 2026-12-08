@@ -40,7 +40,7 @@ final readonly class DatosServicio
             return $this->finalizadaEn;
         }
 
-        // El mutuo acuerdo (ADR 0057) cierra sin penalización y sin plazo de calificación.
+        // El mutuo acuerdo (ADR 0058) cierra sin penalización y sin plazo de calificación.
         return $this->estado === 'cancelada' && $this->rescindidaPor !== null && $this->rescisionCausa !== 'mutuo_acuerdo' ? $this->rescindidaEn : null;
     }
 

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Lo que el reloj hace por un trabajo adjudicado (`solicitudes:vigilar-plazos`, ADR 0057): vence las propuestas de
+ * Lo que el reloj hace por un trabajo adjudicado (`solicitudes:vigilar-plazos`, ADR 0058): vence las propuestas de
  * reprogramación y de rescisión de común acuerdo que la otra parte no respondió en 48 h (y avisa a quien las hizo), y avisa a
  * ambas partes cuando el rango de inicio pasó sin «Trabajo iniciado». NUNCA da por iniciado un trabajo ni penaliza a nadie por
  * eso: las partes reprograman o rescinden. Idempotente.

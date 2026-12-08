@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `sol_rescisiones_mutuas` — módulo SOL (ADR 0057). Una parte propone terminar el trabajo de común acuerdo y la otra lo
+ * `sol_rescisiones_mutuas` — módulo SOL (ADR 0058). Una parte propone terminar el trabajo de común acuerdo y la otra lo
  * confirma en 48 h; confirmado, el trabajo se rescinde sin penalización. Si no, quien propuso rescinde por la vía normal.
  */
 return new class extends Migration

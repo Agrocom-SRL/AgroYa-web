@@ -33,8 +33,8 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosContr
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
-use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoController;
+use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -337,7 +337,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.rescindir');
 
-    // ADR 0057: la consecuencia exacta de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo.
+    // ADR 0058: la consecuencia exacta de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo.
     Route::get('/solicitudes/{id}/rescision/consecuencia', [TrabajoController::class, 'consecuencia'])
         ->whereNumber('id')
         ->name('api.solicitudes.rescision.consecuencia');

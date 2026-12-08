@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Terminar el trabajo de común acuerdo (ADR 0057, punto 5): una parte lo propone y la otra lo confirma en 48 h. Confirmado,
+ * Terminar el trabajo de común acuerdo (ADR 0058, punto 5): una parte lo propone y la otra lo confirma en 48 h. Confirmado,
  * el trabajo queda `cancelada` con `rescindida_por = mutuo`, SIN penalización para nadie y sin plazo de calificación. Si la
  * otra parte rechaza o no responde, quien propuso puede rescindir por la vía normal. Solo con el trabajo adjudicado o en
  * ejecución; una propuesta a la vez.

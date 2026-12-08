@@ -339,7 +339,7 @@ final class Negociar
     }
 
     /**
-     * La compuerta de la cuenta (ADR 0046, punto 12 y ADR 0057): el cliente y el proveedor no aprobados, o con una suspensión confirmada, entran y miran, pero
+     * La compuerta de la cuenta (ADR 0046, punto 12 y ADR 0058): el cliente y el proveedor no aprobados, o con una suspensión confirmada, entran y miran, pero
      * no ofertan, contraofertan ni aceptan. Rechazar y retirar no se frenan: salir de una negociación siempre se puede.
      *
      * @throws CuentaNoAprobada `403 cuenta_no_aprobada` con el estado de la cuenta.
@@ -353,7 +353,7 @@ final class Negociar
                 $this->compuerta->exigir(EstadoAprobacion::from($proveedor->estado));
             }
 
-            // Suspensión confirmada por un administrador (ADR 0057): ofertar, contraofertar y aceptar responden `403 cuenta_restringida`.
+            // Suspensión confirmada por un administrador (ADR 0058): ofertar, contraofertar y aceptar responden `403 cuenta_restringida`.
             $this->restricciones->exigirSinRestriccion($usuarioId);
 
             return;

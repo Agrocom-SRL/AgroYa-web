@@ -231,9 +231,9 @@ final class CalificacionesDelClienteController
                             properties: [
                                 new OA\Property(property: 'calificacion_promedio', type: 'string', example: '4.50'),
                                 new OA\Property(property: 'calificaciones_conteo', type: 'integer', example: 6),
-                                new OA\Property(property: 'rescisiones', description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0057) al promedio, el conteo y el reparto.', type: 'integer', example: 0),
+                                new OA\Property(property: 'rescisiones', description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0058) al promedio, el conteo y el reparto.', type: 'integer', example: 0),
                                 new OA\Property(property: 'cumplimiento', ref: '#/components/schemas/Cumplimiento'),
-                                new OA\Property(property: 'puntos_90d', description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0057).', type: 'integer', example: 0),
+                                new OA\Property(property: 'puntos_90d', description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0058).', type: 'integer', example: 0),
                                 new OA\Property(property: 'nivel_reincidencia', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'ninguno'),
                                 new OA\Property(property: 'restriccion', ref: '#/components/schemas/RestriccionDeCuenta', nullable: true),
                                 new OA\Property(

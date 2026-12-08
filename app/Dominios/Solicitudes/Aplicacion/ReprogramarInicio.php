@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reprogramar el inicio (ADR 0057, punto 2): cualquiera de las partes propone un rango nuevo (mover o alargar) y la otra lo
+ * Reprogramar el inicio (ADR 0058, punto 2): cualquiera de las partes propone un rango nuevo (mover o alargar) y la otra lo
  * acepta o lo rechaza en 48 h. Aceptado, el rango de la solicitud cambia SIN penalización; rechazado o vencido sigue el
  * vigente. Es la salida del clima: el inicio en el campo depende de las lluvias, no de una fecha. Solo con el trabajo
  * adjudicado y sin iniciar; una propuesta a la vez. Un trabajo sin rango (solicitud sin fecha deseada) se fija así.

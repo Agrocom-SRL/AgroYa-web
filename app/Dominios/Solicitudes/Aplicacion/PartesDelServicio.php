@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * De qué lado de un trabajo adjudicado está una cuenta (el cliente de la solicitud, o el titular u operador del proveedor
- * adjudicado), a quién se avisa del otro lado y los datos del trabajo que pide `Calificaciones` (ADR 0052 y 0057).
+ * adjudicado), a quién se avisa del otro lado y los datos del trabajo que pide `Calificaciones` (ADR 0052 y 0058).
  * Quien no es parte ve la solicitud como inexistente (404, invariante 5 de CLAUDE.md).
  */
 final class PartesDelServicio

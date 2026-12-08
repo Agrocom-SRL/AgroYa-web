@@ -10,7 +10,7 @@ use Brick\Math\RoundingMode;
 use Illuminate\Support\Carbon;
 
 /**
- * Cumplimiento = terminados / (terminados + rescindidos por la parte) sobre los últimos 20 trabajos cerrados (ADR 0057,
+ * Cumplimiento = terminados / (terminados + rescindidos por la parte) sobre los últimos 20 trabajos cerrados (ADR 0058,
  * punto 6). Una rescisión exonerada o trasladada a la contraparte no cuenta; la del mutuo acuerdo no deja penalización, así
  * que tampoco; la rescindida por la otra parte no es del que la sufre. Decimal exacto, nunca `float`.
  */

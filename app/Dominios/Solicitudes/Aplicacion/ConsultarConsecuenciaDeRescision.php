@@ -8,7 +8,7 @@ use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 
 /**
- * `GET /solicitudes/{id}/rescision/consecuencia` (ADR 0057, punto 8): la consecuencia exacta de rescindir ahora, por cada
+ * `GET /solicitudes/{id}/rescision/consecuencia` (ADR 0058, punto 8): la consecuencia exacta de rescindir ahora, por cada
  * causa, antes de confirmar. Solo lee: no registra nada. La calcula el servidor y la app la muestra tal cual.
  */
 final class ConsultarConsecuenciaDeRescision

@@ -3,7 +3,7 @@
 namespace App\Dominios\Calificaciones\Contratos;
 
 /**
- * El cumplimiento de un cliente o de un proveedor (ADR 0057, punto 6): trabajos terminados sobre los últimos trabajos
+ * El cumplimiento de un cliente o de un proveedor (ADR 0058, punto 6): trabajos terminados sobre los últimos trabajos
  * cerrados (terminados o rescindidos por esa parte, sin contar las rescisiones exoneradas, trasladadas ni de mutuo acuerdo),
  * visible desde 5 trabajos. Lo ven las dos partes: el cliente del proveedor en las ofertas y el operador del cliente antes de ofertar.
  */

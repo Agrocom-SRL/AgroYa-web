@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * ADR 0057: la penalización lleva el tramo con que se rescindió, su peso en el promedio, sus puntos de reincidencia, la
+ * ADR 0058: la penalización lleva el tramo con que se rescindió, su peso en el promedio, sus puntos de reincidencia, la
  * causa y si es firme o provisional. La fila no se edita después: las resoluciones del administrador y las evidencias
  * viven en tablas aparte. Las penalizaciones que ya existían quedan con peso 1, 0 puntos y firmes: el promedio no cambia.
  */

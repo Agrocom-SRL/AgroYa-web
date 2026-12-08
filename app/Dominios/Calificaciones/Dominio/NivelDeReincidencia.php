@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Calificaciones\Dominio;
 
-/** Lo que suman los puntos firmes de una cuenta en la ventana (ADR 0057, punto 7). */
+/** Lo que suman los puntos firmes de una cuenta en la ventana (ADR 0058, punto 7). */
 enum NivelDeReincidencia: string
 {
     case Ninguno = 'ninguno';

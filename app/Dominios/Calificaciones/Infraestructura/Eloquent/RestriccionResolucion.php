@@ -7,7 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use Illuminate\Support\Carbon;
 
 /**
- * Decisión del administrador sobre una restricción propuesta (`cal_restriccion_resoluciones`, ADR 0057): `confirmada` (con `desde` y `hasta`), `rechazada` o `levantada`. La última manda.
+ * Decisión del administrador sobre una restricción propuesta (`cal_restriccion_resoluciones`, ADR 0058): `confirmada` (con `desde` y `hasta`), `rechazada` o `levantada`. La última manda.
  *
  * @property int $id
  * @property int $restriccion_id

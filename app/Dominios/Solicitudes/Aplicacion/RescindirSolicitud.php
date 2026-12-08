@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * En una sola transacción con la fila bloqueada, la solicitud pasa a `cancelada` con
  * `rescindida_por`, `motivo_rescision`, `rescindida_en`, la `rescision_causa` y el `rescision_tramo`, y se registra la
  * penalización de quien rescinde en su registro propio (única por solicitud y parte), con el peso y los puntos de su tramo
- * (ADR 0057); nunca se escribe en las calificaciones de la contraparte. La negociación, al oír {@see SolicitudRescindida}, cierra la
+ * (ADR 0058); nunca se escribe en las calificaciones de la contraparte. La negociación, al oír {@see SolicitudRescindida}, cierra la
  * oferta adjudicada y avisa a la contraparte. Quien no es parte ve la solicitud como inexistente
  * (404, invariante 5 de CLAUDE.md).
  */
@@ -41,7 +41,7 @@ final class RescindirSolicitud
     ) {}
 
     /**
-     * @param  string  $causa  `propia`, `fuerza_mayor` o `incumplimiento_contraparte` (ADR 0057).
+     * @param  string  $causa  `propia`, `fuerza_mayor` o `incumplimiento_contraparte` (ADR 0058).
      * @param  string|null  $versionConsecuencia  la de la vista previa; si ya no coincide, 409 `consecuencia_cambio`.
      *
      * @throws SolicitudInvalida `solicitudAjena` (404) si la cuenta no es parte; `motivoRequerido` y `causaInvalida` (422)
@@ -77,7 +77,7 @@ final class RescindirSolicitud
             $datos = $this->partes->datosDeRescision($actual, $parte, $usuarioId);
             $consecuencia = $this->penalizaciones->consecuencia($datos, $causa);
 
-            // La transparencia (ADR 0057, punto 8): lo que la persona vio es lo que se aplica.
+            // La transparencia (ADR 0058, punto 8): lo que la persona vio es lo que se aplica.
             if ($versionConsecuencia !== null && ! hash_equals($consecuencia->version(), $versionConsecuencia)) {
                 throw EstadoNoPermiteAccion::consecuenciaCambio($consecuencia->aArreglo());
             }

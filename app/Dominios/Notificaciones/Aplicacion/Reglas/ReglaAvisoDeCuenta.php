@@ -12,7 +12,7 @@ use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use InvalidArgumentException;
 
 /**
- * Los avisos de la rescisión escalonada, la reprogramación, «Trabajo iniciado» y las restricciones (ADR 0057). El evento ya
+ * Los avisos de la rescisión escalonada, la reprogramación, «Trabajo iniciado» y las restricciones (ADR 0058). El evento ya
  * trae el tipo, la clave idempotente y las cuentas; si `paraAdministradores`, el aviso también va al rol administrador.
  */
 final class ReglaAvisoDeCuenta implements ReglaNotificacion

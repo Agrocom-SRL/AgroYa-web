@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `cal_restricciones` — módulo CAL (ADR 0057). Lo que el sistema PROPONE cuando una cuenta suma puntos de reincidencia:
+ * `cal_restricciones` — módulo CAL (ADR 0058). Lo que el sistema PROPONE cuando una cuenta suma puntos de reincidencia:
  * suspensión de 14 días (6 a 8 puntos) o revisión del administrador (9 o más, o segunda suspensión). Es una propuesta: no
  * rige hasta que un administrador la confirma en `cal_restriccion_resoluciones`. La fila no se edita.
  */

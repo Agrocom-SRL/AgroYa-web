@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Calificaciones\Dominio;
 
-/** La causa que quien rescinde declara (ADR 0057). El mutuo acuerdo no es una causa: es otro camino, sin penalización. */
+/** La causa que quien rescinde declara (ADR 0058). El mutuo acuerdo no es una causa: es otro camino, sin penalización. */
 enum CausaDeRescision: string
 {
     case Propia = 'propia';

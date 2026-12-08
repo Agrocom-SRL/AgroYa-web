@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Cualquiera de las dos partes marca «Trabajo iniciado» a mano (`POST /solicitudes/{id}/iniciado`, ADR 0057, punto 3): la
+ * Cualquiera de las dos partes marca «Trabajo iniciado» a mano (`POST /solicitudes/{id}/iniciado`, ADR 0058, punto 3): la
  * solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en`, quién la marcó y su cuenta; la otra parte lo ve y se le
  * avisa. El sistema NUNCA da por iniciado un trabajo porque llegó la fecha. Desde ahí, rescindir es del tramo `iniciada`.
  */

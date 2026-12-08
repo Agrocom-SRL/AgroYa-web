@@ -5,7 +5,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Console;
 use App\Dominios\Solicitudes\Aplicacion\VigilarPlazosDelTrabajo;
 use Illuminate\Console\Command;
 
-/** `php artisan solicitudes:vigilar-plazos`: vence las propuestas sin respuesta y avisa de los inicios vencidos (ADR 0057). Cada 10 minutos; idempotente. */
+/** `php artisan solicitudes:vigilar-plazos`: vence las propuestas sin respuesta y avisa de los inicios vencidos (ADR 0058). Cada 10 minutos; idempotente. */
 final class VigilarPlazosDelTrabajoCommand extends Command
 {
     protected $signature = 'solicitudes:vigilar-plazos';

@@ -36,7 +36,7 @@ final class AvisarNuevaSolicitud
         foreach ($aprobados as $proveedor) {
             // Solo cuentas disponibles (ADR 0045, punto 8): ocupado o en trabajo no recibe aviso, y al volver no hay avisos atrasados.
             foreach ($this->proveedores->usuariosParaAvisoDeNuevasSolicitudes($proveedor->id) as $usuarioId) {
-                // Un operador con 3 o más puntos de reincidencia queda fuera de la primera oleada (ADR 0057, punto 7) y uno suspendido
+                // Un operador con 3 o más puntos de reincidencia queda fuera de la primera oleada (ADR 0058, punto 7) y uno suspendido
                 // no recibe avisos de lo que no puede ofertar; ambos siguen viendo la solicitud en el mapa.
                 if ($usuarioId !== $evento->clienteUsuarioId
                     && ! $this->restricciones->tienePrioridadBaja($usuarioId)

@@ -33,7 +33,7 @@ use Tests\Soporte\ProveedoresFalsos;
 use Tests\TestCase;
 
 /*
- * Rescisión escalonada (ADR 0057) contra el esquema real: los tramos, las causas, la reprogramación, la marca «Trabajo
+ * Rescisión escalonada (ADR 0058) contra el esquema real: los tramos, las causas, la reprogramación, la marca «Trabajo
  * iniciado», el mutuo acuerdo, el cumplimiento y la propuesta de suspensión por reincidencia. Mundo: cliente 1 (cuenta
  * 900), proveedor 7 (titular 700, operador 71 con cuenta 710) y administrador 1 (cuenta 50).
  */

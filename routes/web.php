@@ -373,7 +373,7 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('calificacion')
             ->name('panel.calificaciones.restablecer');
 
-        // Penalizaciones por rescisión y restricciones de cuenta (ADR 0057).
+        // Penalizaciones por rescisión y restricciones de cuenta (ADR 0058).
         Route::get('/panel/sanciones', [SancionesController::class, 'index'])
             ->name('panel.sanciones.index');
 

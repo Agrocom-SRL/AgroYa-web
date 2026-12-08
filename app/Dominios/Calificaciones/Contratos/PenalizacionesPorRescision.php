@@ -3,7 +3,7 @@
 namespace App\Dominios\Calificaciones\Contratos;
 
 /**
- * La penalización de quien rescinde un servicio adjudicado o en ejecución (ADR 0052 y 0057), para los módulos que
+ * La penalización de quien rescinde un servicio adjudicado o en ejecución (ADR 0052 y 0058), para los módulos que
  * deciden la rescisión. Es un registro propio de la parte penalizada, aparte de las calificaciones: suma estrellas de 1
  * a su promedio según el tramo y puntos de reincidencia, y nunca escribe sobre lo que la contraparte califique.
  */

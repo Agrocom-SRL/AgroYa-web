@@ -2,7 +2,7 @@
 
 /*
 |--------------------------------------------------------------------------
-| Rescisión escalonada, cumplimiento y reincidencia (ADR 0057)
+| Rescisión escalonada, cumplimiento y reincidencia (ADR 0058)
 |--------------------------------------------------------------------------
 |
 | Los umbrales que decide el dueño. El servidor calcula todo con estos valores:

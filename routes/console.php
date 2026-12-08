@@ -29,7 +29,7 @@ Schedule::command('negociacion:procesar')
     ->onOneServer();
 
 /*
- * Plazos del trabajo adjudicado (ADR 0057): vence las propuestas de reprogramación y de rescisión de común acuerdo sin
+ * Plazos del trabajo adjudicado (ADR 0058): vence las propuestas de reprogramación y de rescisión de común acuerdo sin
  * respuesta en 48 h y avisa a las dos partes cuando el rango de inicio pasó sin «Trabajo iniciado». Idempotente.
  */
 Schedule::command('solicitudes:vigilar-plazos')

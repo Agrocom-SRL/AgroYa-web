@@ -39,7 +39,7 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.terreno_ajeno'), true);
     }
 
-    /** El rango de inicio propuesto no es válido (ADR 0057): `inicio_hasta` antes de `inicio_desde`, o ya pasado. */
+    /** El rango de inicio propuesto no es válido (ADR 0058): `inicio_hasta` antes de `inicio_desde`, o ya pasado. */
     public static function rangoDeInicioInvalido(): self
     {
         return new self(Texto::de('solicitudes.errores.rango_de_inicio_invalido'), false, 'inicio_hasta');

@@ -7,7 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use Illuminate\Support\Carbon;
 
 /**
- * Propuesta de un rango de inicio nuevo (`sol_reprogramaciones`, ADR 0057): la hace una parte y la otra la acepta o la rechaza
+ * Propuesta de un rango de inicio nuevo (`sol_reprogramaciones`, ADR 0058): la hace una parte y la otra la acepta o la rechaza
  * en 48 h. Aceptada, el rango de la solicitud cambia sin penalización; rechazada o vencida, sigue el vigente.
  *
  * @property int $id

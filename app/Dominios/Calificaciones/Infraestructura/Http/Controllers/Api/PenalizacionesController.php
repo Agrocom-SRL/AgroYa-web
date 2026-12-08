@@ -13,14 +13,14 @@ use Illuminate\Support\Facades\Auth;
 use OpenApi\Attributes as OA;
 
 /**
- * Lo que la persona penalizada hace sobre su propio registro (ADR 0057): subir evidencia de una rescisión por fuerza mayor o
+ * Lo que la persona penalizada hace sobre su propio registro (ADR 0058): subir evidencia de una rescisión por fuerza mayor o
  * por incumplimiento de la contraparte, y apelar una restricción confirmada. Sirve al cliente y al proveedor. Un id ajeno es 404
  * (invariante 5). Las decisiones (exonerar, confirmar, suspender) son del administrador en el panel.
  */
 #[OA\Schema(
     schema: 'Cumplimiento',
     title: 'Cumplimiento',
-    description: 'Trabajos terminados sobre los últimos 20 trabajos cerrados (ADR 0057). Se muestra desde 5 trabajos; antes `porcentaje` es nulo y `nivel` es `nuevo`. `bajo` es la insignia de cumplimiento bajo (3 o más puntos de reincidencia en 90 días).',
+    description: 'Trabajos terminados sobre los últimos 20 trabajos cerrados (ADR 0058). Se muestra desde 5 trabajos; antes `porcentaje` es nulo y `nivel` es `nuevo`. `bajo` es la insignia de cumplimiento bajo (3 o más puntos de reincidencia en 90 días).',
     required: ['porcentaje', 'trabajos', 'nivel'],
     properties: [
         new OA\Property(property: 'porcentaje', type: 'string', nullable: true, example: '92.50'),
@@ -32,7 +32,7 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'RestriccionDeCuenta',
     title: 'Restricción de la cuenta',
-    description: 'Una restricción que un administrador confirmó tras rescisiones repetidas (ADR 0057). Con una `suspension` el cliente no publica ni acepta y el proveedor no oferta ni acepta (403 `cuenta_restringida`); los trabajos ya adjudicados siguen.',
+    description: 'Una restricción que un administrador confirmó tras rescisiones repetidas (ADR 0058). Con una `suspension` el cliente no publica ni acepta y el proveedor no oferta ni acepta (403 `cuenta_restringida`); los trabajos ya adjudicados siguen.',
     required: ['restriccion_id', 'nivel', 'desde', 'hasta', 'motivo'],
     properties: [
         new OA\Property(property: 'restriccion_id', type: 'integer', example: 3),
@@ -58,7 +58,7 @@ final class PenalizacionesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/rescision/evidencias',
         operationId: 'subirEvidenciaDeRescision',
-        description: '`id` es el de la solicitud rescindida. Quien rescindió por `fuerza_mayor` o `incumplimiento_contraparte` sube evidencia (texto de 10 a 2000 caracteres) dentro de las 72 h desde la rescisión (ADR 0057, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver. La evidencia la ve solo el administrador, que exonera o confirma la penalización; si prueba el incumplimiento de la contraparte, la penalización pasa a ella.',
+        description: '`id` es el de la solicitud rescindida. Quien rescindió por `fuerza_mayor` o `incumplimiento_contraparte` sube evidencia (texto de 10 a 2000 caracteres) dentro de las 72 h desde la rescisión (ADR 0058, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver. La evidencia la ve solo el administrador, que exonera o confirma la penalización; si prueba el incumplimiento de la contraparte, la penalización pasa a ella.',
         summary: 'Subir evidencia de una rescisión',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['texto'], properties: [new OA\Property(property: 'texto', type: 'string', minLength: 10, maxLength: 2000, example: 'Llovió tres días seguidos y el lote quedó anegado; adjunto lo que vimos.')], type: 'object')),
@@ -90,7 +90,7 @@ final class PenalizacionesController
     #[OA\Post(
         path: '/api/restricciones/{id}/apelar',
         operationId: 'apelarRestriccion',
-        description: 'La cuenta restringida apela su restricción (ADR 0057, punto 7), una vez y dentro de los 7 días desde que se confirmó, con un texto de 10 a 2000 caracteres. Un administrador la revisa y puede levantarla.',
+        description: 'La cuenta restringida apela su restricción (ADR 0058, punto 7), una vez y dentro de los 7 días desde que se confirmó, con un texto de 10 a 2000 caracteres. Un administrador la revisa y puede levantarla.',
         summary: 'Apelar una restricción',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(required: ['texto'], properties: [new OA\Property(property: 'texto', type: 'string', minLength: 10, maxLength: 2000)], type: 'object')),

@@ -9,7 +9,7 @@ use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
 
 /**
  * Tras cada penalización firme (nueva o confirmada por un administrador) mira los puntos de la cuenta en la ventana y actúa
- * según el nivel (ADR 0057, punto 7): 1 a 2 puntos avisan; 3 a 5 bajan la prioridad (se calcula al leer, aquí solo se avisa);
+ * según el nivel (ADR 0058, punto 7): 1 a 2 puntos avisan; 3 a 5 bajan la prioridad (se calcula al leer, aquí solo se avisa);
  * 6 a 8 PROPONEN una suspensión de 14 días y 9 o más (o una segunda suspensión en 180 días) proponen la revisión del
  * administrador. El sistema nunca suspende: la propuesta espera a que un administrador la confirme en el panel.
  */

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `sol_reprogramaciones` — módulo SOL (ADR 0057). Una parte propone un rango de inicio nuevo y la otra lo acepta o rechaza
+ * `sol_reprogramaciones` — módulo SOL (ADR 0058). Una parte propone un rango de inicio nuevo y la otra lo acepta o rechaza
  * en 48 h. Aceptada, el rango de la solicitud cambia sin penalización; rechazada o vencida, sigue el vigente.
  */
 return new class extends Migration

@@ -1135,7 +1135,7 @@ test('el chat trae los mensajes más viejos con «antes» en el mismo orden y fo
         ->and(negCodigo(fn () => $chat->listar(NEG_OTRO_CLIENTE, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404');
 });
 
-// ── Restricciones y cumplimiento a la vista (ADR 0057) ────────────────────────────────────────────
+// ── Restricciones y cumplimiento a la vista (ADR 0058) ────────────────────────────────────────────
 
 /** Confirma una suspensión de 14 días para la cuenta (la decide un administrador; aquí se siembra su resolución). */
 function negSuspender(int $usuario): void

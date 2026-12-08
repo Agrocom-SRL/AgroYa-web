@@ -33,7 +33,7 @@ final class CerrarNegociacionPorRescision
                 ->each(fn (Oferta $oferta) => $this->estados->transicionar($oferta, EstadoOferta::Cerrada));
         });
 
-        // El mutuo acuerdo (ADR 0057) ya avisó a quien lo propuso; aquí solo se cierra la negociación.
+        // El mutuo acuerdo (ADR 0058) ya avisó a quien lo propuso; aquí solo se cierra la negociación.
         if ($evento->rescindidaPor === 'mutuo') {
             return;
         }

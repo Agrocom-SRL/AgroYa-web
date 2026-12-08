@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 
 /**
- * Evidencia que sube quien rescindió por fuerza mayor o incumplimiento (`cal_penalizacion_evidencias`, ADR 0057). Solo la ve el administrador.
+ * Evidencia que sube quien rescindió por fuerza mayor o incumplimiento (`cal_penalizacion_evidencias`, ADR 0058). Solo la ve el administrador.
  */
 class PenalizacionEvidencia extends ModeloDominio
 {

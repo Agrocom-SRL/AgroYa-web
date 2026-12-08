@@ -62,7 +62,7 @@ final class ClienteDeLaCuenta
         $cliente = $this->resolver($usuarioId);
 
         $this->compuerta->exigir($cliente->estado);
-        // Una suspensión que un administrador confirmó por rescisiones repetidas (ADR 0057): `403 cuenta_restringida`.
+        // Una suspensión que un administrador confirmó por rescisiones repetidas (ADR 0058): `403 cuenta_restringida`.
         $this->restricciones->exigirSinRestriccion($usuarioId);
 
         return $cliente;

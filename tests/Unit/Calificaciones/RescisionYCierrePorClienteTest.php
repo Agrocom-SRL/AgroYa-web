@@ -135,7 +135,7 @@ function rcSolicitud(string $estado = 'adjudicada', string $hectareas = '100.000
         'ventana_desde' => '2026-12-01', 'ventana_hasta' => '2026-12-10', 'urgente' => false,
         'monto_estimado' => '12000.00', 'precio_ha_acordado' => $precio, 'estado' => $estado, 'proveedor_id' => 7, 'equipo_id' => 70,
         'rescindida_por' => $rescindidaPor, 'rescindida_en' => $rescindidaEn, 'finalizada_en' => $finalizadaEn,
-        // Adjudicada ayer y con el inicio a 30 días: el tramo `anticipada` (peso 1), fuera de la gracia (ADR 0057).
+        // Adjudicada ayer y con el inicio a 30 días: el tramo `anticipada` (peso 1), fuera de la gracia (ADR 0058).
         'adjudicada_en' => now()->subDay(), 'inicio_desde' => now()->addDays(30)->toDateString(), 'inicio_hasta' => now()->addDays(35)->toDateString(),
         'created_at' => now(), 'updated_at' => now(),
     ]);

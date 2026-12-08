@@ -124,6 +124,7 @@ return [
     'sanciones' => [
         'titulo' => 'Penalizaciones y restricciones',
         'subtitulo' => 'Decide las penalizaciones provisionales por rescisión (fuerza mayor o incumplimiento de la contraparte) y las restricciones que el sistema propone por reincidencia. Cada decisión queda guardada con tu nombre y el motivo.',
+        'busqueda_placeholder' => 'Buscar por número de servicio o motivo',
         'penalizaciones_titulo' => 'Penalizaciones provisionales',
         'penalizaciones_vacio_titulo' => 'No hay penalizaciones por decidir',
         'penalizaciones_vacio_detalle' => 'Aparecen cuando alguien rescinde alegando fuerza mayor o incumplimiento de la contraparte.',

@@ -3,7 +3,7 @@
 namespace App\Dominios\Calificaciones\Contratos;
 
 /**
- * La consecuencia exacta de rescindir con una causa, calculada por el servidor (ADR 0057, punto 8). Es lo que
+ * La consecuencia exacta de rescindir con una causa, calculada por el servidor (ADR 0058, punto 8). Es lo que
  * `GET /solicitudes/{id}/rescision/consecuencia` muestra antes de confirmar; `version` cambia si cambia cualquier cifra.
  */
 final readonly class ConsecuenciaDeRescision

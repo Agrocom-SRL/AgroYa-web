@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use RuntimeException;
 
 /**
- * La cuenta está aprobada pero un administrador confirmó una restricción por rescisiones repetidas (ADR 0057): no puede
+ * La cuenta está aprobada pero un administrador confirmó una restricción por rescisiones repetidas (ADR 0058): no puede
  * ofertar ni aceptar (proveedor) ni publicar ni aceptar (cliente) hasta que termine. Los trabajos ya adjudicados siguen.
  * La API responde `403` con `codigo: cuenta_restringida`, distinto de `cuenta_no_aprobada`. La decide el servidor.
  */

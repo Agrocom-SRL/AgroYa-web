@@ -19,7 +19,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'message', type: 'string', example: 'La oferta ya no está vigente.'),
         new OA\Property(property: 'codigo', type: 'string', example: 'oferta_no_vigente'),
-        new OA\Property(property: 'consecuencia', description: 'Solo en `consecuencia_cambio` (ADR 0057): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.', ref: '#/components/schemas/ConsecuenciaDeRescision', nullable: true),
+        new OA\Property(property: 'consecuencia', description: 'Solo en `consecuencia_cambio` (ADR 0058): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.', ref: '#/components/schemas/ConsecuenciaDeRescision', nullable: true),
     ],
     type: 'object',
 )]

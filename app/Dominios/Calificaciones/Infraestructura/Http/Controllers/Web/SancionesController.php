@@ -8,13 +8,15 @@ use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Penalizacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Restriccion;
 use App\Dominios\Calificaciones\Infraestructura\Http\Requests\ResolverSancionRequest;
+use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Penalizaciones por rescisión y restricciones de cuenta (ADR 0057): `GET /panel/sanciones` lista las penalizaciones
+ * Penalizaciones por rescisión y restricciones de cuenta (ADR 0058): `GET /panel/sanciones` lista las penalizaciones
  * provisionales (fuerza mayor o incumplimiento de la contraparte) con su evidencia, para exonerarlas, confirmarlas o
  * trasladarlas a la contraparte, y las restricciones que el sistema propuso por reincidencia (o ya confirmadas, con su
  * apelación), para confirmarlas, rechazarlas o levantarlas. Cada decisión es un registro del administrador.
@@ -34,7 +36,23 @@ final class SancionesController
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
+        $busqueda = TextoDeFiltro::de($request, 'q');
+        $buscar = static function (Builder $consulta) use ($busqueda): void {
+            if ($busqueda === '') {
+                return;
+            }
+
+            $consulta->where(static function (Builder $donde) use ($busqueda): void {
+                $donde->where('motivo', 'like', '%'.addcslashes($busqueda, '%_\\').'%');
+
+                if (ctype_digit(ltrim($busqueda, '#'))) {
+                    $donde->orWhere('solicitud_id', (int) ltrim($busqueda, '#'));
+                }
+            });
+        };
+
         $penalizaciones = Penalizacion::query()
+            ->tap($buscar)
             ->where('estado', 'provisional')
             ->whereDoesntHave('resolucion')
             ->with('evidencias')
@@ -43,6 +61,7 @@ final class SancionesController
             ->get();
 
         $restricciones = Restriccion::query()
+            ->tap($buscar)
             ->with(['resoluciones', 'apelacion'])
             ->orderByDesc('id')
             ->limit(100)
@@ -63,6 +82,7 @@ final class SancionesController
             ...$this->autorizacion->cascara($request),
             'penalizaciones' => $penalizaciones,
             'restricciones' => $restricciones,
+            'filtros' => ['q' => $busqueda],
             'puedeResolver' => $this->autorizacion->tienePermiso($request, self::PERMISO_RESOLVER),
         ]);
     }

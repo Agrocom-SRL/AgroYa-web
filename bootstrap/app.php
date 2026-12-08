@@ -54,7 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (CuentaNoAprobada $excepcion, Request $request) => response()->json($excepcion->cuerpo(), 403),
         );
 
-        // Restricción confirmada por un administrador tras rescisiones repetidas (ADR 0057): `403 cuenta_restringida`.
+        // Restricción confirmada por un administrador tras rescisiones repetidas (ADR 0058): `403 cuenta_restringida`.
         $exceptions->render(
             fn (CuentaRestringida $excepcion, Request $request) => response()->json($excepcion->cuerpo(), 403),
         );

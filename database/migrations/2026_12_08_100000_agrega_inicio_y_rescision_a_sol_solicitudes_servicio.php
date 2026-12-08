@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * ADR 0057: rango de inicio acordado (congelado al adjudicar), «Trabajo iniciado» marcado a mano por una de las
+ * ADR 0058: rango de inicio acordado (congelado al adjudicar), «Trabajo iniciado» marcado a mano por una de las
  * partes, y la causa y el tramo con que se rescindió. Los servicios ya adjudicados toman su rango de la fecha deseada.
  */
 return new class extends Migration
@@ -33,7 +33,7 @@ return new class extends Migration
         }
 
         $p = DB::getTablePrefix();
-        // El mutuo acuerdo (ADR 0057) es un valor más de `rescindida_por`.
+        // El mutuo acuerdo (ADR 0058) es un valor más de `rescindida_por`.
         DB::statement("ALTER TABLE `{$p}sol_solicitudes_servicio` DROP CONSTRAINT `{$p}sol_solicitudes_servicio_rescindida_por_check`");
         DB::statement("ALTER TABLE `{$p}sol_solicitudes_servicio` ADD CONSTRAINT `{$p}sol_solicitudes_servicio_rescindida_por_check` CHECK (((rescindida_por IS NULL) OR `rescindida_por` IN ('cliente', 'proveedor', 'mutuo')))");
         DB::statement(<<<SQL

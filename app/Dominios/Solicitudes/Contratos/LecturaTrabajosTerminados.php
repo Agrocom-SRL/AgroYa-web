@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Contratos;
 
-/** Los trabajos que una parte terminó, para su cumplimiento (ADR 0057). */
+/** Los trabajos que una parte terminó, para su cumplimiento (ADR 0058). */
 interface LecturaTrabajosTerminados
 {
     /**

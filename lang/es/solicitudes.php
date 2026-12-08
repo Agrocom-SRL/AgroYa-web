@@ -180,6 +180,7 @@ return [
         'proveedor' => 'Proveedor',
         'administrador' => 'Administrador',
         'sistema' => 'Sistema',
+        'mutuo' => 'Acuerdo mutuo',
     ],
 
     // Panel del administrador (ADR 0027): cola, ficha e historial de solicitudes.

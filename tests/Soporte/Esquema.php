@@ -14,7 +14,7 @@ use RuntimeException;
 final class Esquema
 {
     /**
-     * Las tablas de penalizaciones, evidencias, resoluciones, restricciones y propuestas del trabajo (ADR 0057): las leen la reputación, el
+     * Las tablas de penalizaciones, evidencias, resoluciones, restricciones y propuestas del trabajo (ADR 0058): las leen la reputación, el
      * cumplimiento, la compuerta `cuenta_restringida` y los avisos, así que toda prueba que negocia las necesita.
      *
      * @var list<string>

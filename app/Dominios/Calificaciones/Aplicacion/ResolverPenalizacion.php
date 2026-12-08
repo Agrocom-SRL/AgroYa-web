@@ -12,7 +12,7 @@ use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Un administrador resuelve una penalización provisional (ADR 0057, punto 5): la EXONERA (deja de contar), la CONFIRMA (pasa
+ * Un administrador resuelve una penalización provisional (ADR 0058, punto 5): la EXONERA (deja de contar), la CONFIRMA (pasa
  * a firme y suma sus puntos) o, si la causa fue el incumplimiento de la contraparte y queda probado, la TRASLADA: exonera
  * a quien rescindió y registra una penalización igual a la contraparte, con el administrador como autor. La resolución es
  * un registro propio del administrador; la penalización original no se edita. Una sola resolución por penalización.

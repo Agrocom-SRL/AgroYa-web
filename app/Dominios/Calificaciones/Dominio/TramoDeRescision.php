@@ -6,7 +6,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 
 /**
- * El tramo de una rescisión (ADR 0057): lo calcula el servidor al rescindir y decide el peso en el promedio (estrellas de 1
+ * El tramo de una rescisión (ADR 0058): lo calcula el servidor al rescindir y decide el peso en el promedio (estrellas de 1
  * que suma) y los puntos de reincidencia. Pura, sin base ni framework.
  */
 enum TramoDeRescision: string
@@ -15,7 +15,7 @@ enum TramoDeRescision: string
     case Anticipada = 'anticipada';
     case Cercana = 'cercana';
     case Iniciada = 'iniciada';
-    /** Penalizaciones anteriores al ADR 0057: peso 1, 0 puntos. */
+    /** Penalizaciones anteriores al ADR 0058: peso 1, 0 puntos. */
     case SinTramo = 'sin_tramo';
 
     public function peso(): int

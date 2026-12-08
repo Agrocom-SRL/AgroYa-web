@@ -131,7 +131,7 @@ final class ConsultarOfertas
                 'precio' => $precio($a)->compareTo($precio($b)),
                 'calificacion' => $porCalificacion() ?: $precio($a)->compareTo($precio($b)),
                 'reciente' => $b['id'] <=> $a['id'],
-                // Los propios primero y, dentro de cada grupo, quien tiene el cumplimiento bajo (3 o más puntos en 90 días) al final (ADR 0057).
+                // Los propios primero y, dentro de cada grupo, quien tiene el cumplimiento bajo (3 o más puntos en 90 días) al final (ADR 0058).
                 default => ((($b['proveedor']['tipo'] ?? null) === 'propio') <=> (($a['proveedor']['tipo'] ?? null) === 'propio'))
                     ?: ($bajo($a) <=> $bajo($b))
                     ?: $porCalificacion()
@@ -252,7 +252,7 @@ final class ConsultarOfertas
             'foto_url' => $fotoUrl,
             'calificacion_promedio' => $proveedor?->calificacionPromedio,
             'calificaciones_conteo' => $proveedor?->calificacionesConteo,
-            // Obsoleto desde el ADR 0057: la app muestra `cumplimiento`. Se conserva mientras haya apps instaladas que lo lean.
+            // Obsoleto desde el ADR 0058: la app muestra `cumplimiento`. Se conserva mientras haya apps instaladas que lo lean.
             'tasa_cancelacion' => $this->reputacion->tasa($proveedorId)['tasa_cancelacion'],
             'cumplimiento' => $this->cumplimiento->deProveedor($proveedorId, $titularId),
             'dron' => $dron === null ? null : [

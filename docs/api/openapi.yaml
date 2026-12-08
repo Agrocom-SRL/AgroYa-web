@@ -203,13 +203,13 @@ paths:
                         type: integer
                         example: 6
                       rescisiones:
-                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0057) al promedio, el conteo y el reparto.'
+                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0058) al promedio, el conteo y el reparto.'
                         type: integer
                         example: 0
                       cumplimiento:
                         $ref: '#/components/schemas/Cumplimiento'
                       puntos_90d:
-                        description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0057).'
+                        description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0058).'
                         type: integer
                         example: 0
                       nivel_reincidencia:
@@ -501,7 +501,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Subir evidencia de una rescisión'
-      description: '`id` es el de la solicitud rescindida. Quien rescindió por `fuerza_mayor` o `incumplimiento_contraparte` sube evidencia (texto de 10 a 2000 caracteres) dentro de las 72 h desde la rescisión (ADR 0057, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver. La evidencia la ve solo el administrador, que exonera o confirma la penalización; si prueba el incumplimiento de la contraparte, la penalización pasa a ella.'
+      description: '`id` es el de la solicitud rescindida. Quien rescindió por `fuerza_mayor` o `incumplimiento_contraparte` sube evidencia (texto de 10 a 2000 caracteres) dentro de las 72 h desde la rescisión (ADR 0058, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver. La evidencia la ve solo el administrador, que exonera o confirma la penalización; si prueba el incumplimiento de la contraparte, la penalización pasa a ella.'
       operationId: subirEvidenciaDeRescision
       parameters:
         -
@@ -563,7 +563,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Apelar una restricción'
-      description: 'La cuenta restringida apela su restricción (ADR 0057, punto 7), una vez y dentro de los 7 días desde que se confirmó, con un texto de 10 a 2000 caracteres. Un administrador la revisa y puede levantarla.'
+      description: 'La cuenta restringida apela su restricción (ADR 0058, punto 7), una vez y dentro de los 7 días desde que se confirmó, con un texto de 10 a 2000 caracteres. Un administrador la revisa y puede levantarla.'
       operationId: apelarRestriccion
       parameters:
         -
@@ -1661,7 +1661,7 @@ paths:
       tags:
         - Ofertas
       summary: 'Comparar las ofertas recibidas'
-      description: 'El comparador del cliente: una fila por proveedor con su oferta más reciente, el historial de esa negociación y los datos del proveedor para decidir (tipo, calificación, cumplimiento, modelo del dron y fotos aprobadas), con el total estimado y la justificación del precio de cada oferta. Las vigentes van primero. `orden` (por defecto `recomendado`: proveedores propios de Agrocom primero, luego mayor calificación, luego menor precio, luego la más antigua; dentro de cada grupo, los de cumplimiento bajo van al final, ADR 0057) y los filtros opcionales solo ordenan o reducen la lista, nunca agregan datos de contacto (que llegan tras adjudicar). La disponibilidad del proveedor no es un filtro del cliente. Solo el cliente de la solicitud; la de otro cliente responde 404.'
+      description: 'El comparador del cliente: una fila por proveedor con su oferta más reciente, el historial de esa negociación y los datos del proveedor para decidir (tipo, calificación, cumplimiento, modelo del dron y fotos aprobadas), con el total estimado y la justificación del precio de cada oferta. Las vigentes van primero. `orden` (por defecto `recomendado`: proveedores propios de Agrocom primero, luego mayor calificación, luego menor precio, luego la más antigua; dentro de cada grupo, los de cumplimiento bajo van al final, ADR 0058) y los filtros opcionales solo ordenan o reducen la lista, nunca agregan datos de contacto (que llegan tras adjudicar). La disponibilidad del proveedor no es un filtro del cliente. Solo el cliente de la solicitud; la de otro cliente responde 404.'
       operationId: compararOfertas
       parameters:
         -
@@ -2048,7 +2048,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0057).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
           content:
             application/json:
               schema:
@@ -2099,7 +2099,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0057).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
           content:
             application/json:
               schema:
@@ -2313,7 +2313,7 @@ paths:
       tags:
         - Proveedor
       summary: 'Mi reputación'
-      description: 'La reputación del proveedor de la cuenta: calificación, tasa de cancelación (obsoleta desde el ADR 0057: usa `cumplimiento`), cumplimiento, puntos de reincidencia de tu cuenta y la restricción que un administrador confirmó, si la hay. Sin tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
+      description: 'La reputación del proveedor de la cuenta: calificación, tasa de cancelación (obsoleta desde el ADR 0058: usa `cumplimiento`), cumplimiento, puntos de reincidencia de tu cuenta y la restricción que un administrador confirmó, si la hay. Sin tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
       operationId: verReputacion
       responses:
         200:
@@ -2359,13 +2359,13 @@ paths:
                         type: boolean
                         example: false
                       rescisiones:
-                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0057).'
+                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0058).'
                         type: integer
                         example: 0
                       cumplimiento:
                         $ref: '#/components/schemas/Cumplimiento'
                       puntos_90d:
-                        description: 'Los puntos de reincidencia firmes de tu cuenta en los últimos 90 días (ADR 0057).'
+                        description: 'Los puntos de reincidencia firmes de tu cuenta en los últimos 90 días (ADR 0058).'
                         type: integer
                         example: 0
                       nivel_reincidencia:
@@ -5590,7 +5590,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Rescindir un servicio adjudicado o en ejecución'
-      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0057). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
+      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
       operationId: rescindirSolicitud
       parameters:
         -
@@ -6024,7 +6024,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Ver la consecuencia de rescindir'
-      description: 'La consecuencia exacta de rescindir el trabajo ahora, por cada causa, antes de confirmar (ADR 0057, punto 8): tramo, peso en el promedio, puntos de reincidencia, promedio resultante y nivel resultante. Solo lee; no registra nada. La app muestra el texto de esta respuesta y envía la `version_consecuencia` de la causa elegida en `POST /rescindir`.'
+      description: 'La consecuencia exacta de rescindir el trabajo ahora, por cada causa, antes de confirmar (ADR 0058, punto 8): tramo, peso en el promedio, puntos de reincidencia, promedio resultante y nivel resultante. Solo lee; no registra nada. La app muestra el texto de esta respuesta y envía la `version_consecuencia` de la causa elegida en `POST /rescindir`.'
       operationId: consecuenciaDeRescindir
       parameters:
         -
@@ -6093,7 +6093,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Marcar «Trabajo iniciado»'
-      description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0057): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.'
+      description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0058): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.'
       operationId: marcarTrabajoIniciado
       parameters:
         -
@@ -6134,7 +6134,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Proponer otra fecha de inicio'
-      description: 'Cualquiera de las partes propone un rango de inicio nuevo (mover o alargar) con el trabajo adjudicado y sin iniciar (ADR 0057, punto 2). La otra acepta o rechaza en 48 h con `POST /reprogramacion/aceptar` o `/rechazar`. Aceptado, `inicio_desde` e `inicio_hasta` cambian sin penalización; rechazado o vencido sigue el rango vigente. Una propuesta a la vez; se ve en `reprogramacion_pendiente` del trabajo. También fija el rango de un trabajo que no lo tenía.'
+      description: 'Cualquiera de las partes propone un rango de inicio nuevo (mover o alargar) con el trabajo adjudicado y sin iniciar (ADR 0058, punto 2). La otra acepta o rechaza en 48 h con `POST /reprogramacion/aceptar` o `/rechazar`. Aceptado, `inicio_desde` e `inicio_hasta` cambian sin penalización; rechazado o vencido sigue el rango vigente. Una propuesta a la vez; se ve en `reprogramacion_pendiente` del trabajo. También fija el rango de un trabajo que no lo tenía.'
       operationId: proponerReprogramacion
       parameters:
         -
@@ -6287,7 +6287,7 @@ paths:
       tags:
         - Trabajo
       summary: 'Proponer terminar de común acuerdo'
-      description: 'Una parte propone terminar el trabajo de común acuerdo (ADR 0057, punto 5), con motivo de 10 a 500 caracteres. La otra confirma o rechaza en 48 h con `POST /rescision-mutua/aceptar` o `/rechazar`. Confirmado, la solicitud queda `cancelada` con `rescindida_por: mutuo`, sin penalización para nadie y sin plazo de calificación. Si no confirma, quien propuso puede rescindir por la vía normal.'
+      description: 'Una parte propone terminar el trabajo de común acuerdo (ADR 0058, punto 5), con motivo de 10 a 500 caracteres. La otra confirma o rechaza en 48 h con `POST /rescision-mutua/aceptar` o `/rechazar`. Confirmado, la solicitud queda `cancelada` con `rescindida_por: mutuo`, sin penalización para nadie y sin plazo de calificación. Si no confirma, quien propuso puede rescindir por la vía normal.'
       operationId: proponerRescisionMutua
       parameters:
         -
@@ -6909,14 +6909,14 @@ components:
       type: object
     Cumplimiento:
       title: Cumplimiento
-      description: 'Trabajos terminados sobre los últimos 20 trabajos cerrados (ADR 0057). Se muestra desde 5 trabajos; antes `porcentaje` es nulo y `nivel` es `nuevo`. `bajo` es la insignia de cumplimiento bajo (3 o más puntos de reincidencia en 90 días).'
+      description: 'Trabajos terminados sobre los últimos 20 trabajos cerrados (ADR 0058). Se muestra desde 5 trabajos; antes `porcentaje` es nulo y `nivel` es `nuevo`. `bajo` es la insignia de cumplimiento bajo (3 o más puntos de reincidencia en 90 días).'
       required:
         - porcentaje
         - trabajos
         - nivel
       properties:
         porcentaje:
-          description: "Lo que la persona penalizada hace sobre su propio registro (ADR 0057): subir evidencia de una rescisión por fuerza mayor o\npor incumplimiento de la contraparte, y apelar una restricción confirmada. Sirve al cliente y al proveedor. Un id ajeno es 404\n(invariante 5). Las decisiones (exonerar, confirmar, suspender) son del administrador en el panel."
+          description: "Lo que la persona penalizada hace sobre su propio registro (ADR 0058): subir evidencia de una rescisión por fuerza mayor o\npor incumplimiento de la contraparte, y apelar una restricción confirmada. Sirve al cliente y al proveedor. Un id ajeno es 404\n(invariante 5). Las decisiones (exonerar, confirmar, suspender) son del administrador en el panel."
           type: string
           example: '92.50'
           nullable: true
@@ -6934,7 +6934,7 @@ components:
       type: object
     RestriccionDeCuenta:
       title: 'Restricción de la cuenta'
-      description: 'Una restricción que un administrador confirmó tras rescisiones repetidas (ADR 0057). Con una `suspension` el cliente no publica ni acepta y el proveedor no oferta ni acepta (403 `cuenta_restringida`); los trabajos ya adjudicados siguen.'
+      description: 'Una restricción que un administrador confirmó tras rescisiones repetidas (ADR 0058). Con una `suspension` el cliente no publica ni acepta y el proveedor no oferta ni acepta (403 `cuenta_restringida`); los trabajos ya adjudicados siguen.'
       required:
         - restriccion_id
         - nivel
@@ -7170,7 +7170,7 @@ components:
       type: object
     CuentaRestringida:
       title: 'Cuenta restringida'
-      description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0057): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
+      description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0058): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
       required:
         - message
         - codigo
@@ -7850,7 +7850,7 @@ components:
             -
               $ref: '#/components/schemas/ConsecuenciaDeRescision'
           nullable: true
-          description: 'Solo en `consecuencia_cambio` (ADR 0057): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.'
+          description: 'Solo en `consecuencia_cambio` (ADR 0058): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.'
       type: object
     DispositivoPush:
       title: 'Token de push registrado'
@@ -8579,7 +8579,7 @@ components:
           format: date-time
           example: '2026-12-01T12:00:00+00:00'
         inicio_desde:
-          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0057): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
+          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0058): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
           type: string
           format: date
           example: '2026-12-01'
@@ -8603,7 +8603,7 @@ components:
             - cliente
             - proveedor
         rescision_causa:
-          description: 'Causa con que se rescindió (ADR 0057). Nula si no se rescindió.'
+          description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.'
           type: string
           nullable: true
           enum:
@@ -8746,7 +8746,7 @@ components:
         - version_consecuencia
       properties:
         tramo:
-          description: "El trabajo adjudicado, de las dos partes (ADR 0057): la consecuencia exacta de rescindir antes de confirmar, «Trabajo\niniciado», reprogramar el inicio y terminar de común acuerdo. Adaptador delgado: las reglas viven en los casos de uso y un\nid ajeno es 404 (invariante 5 de CLAUDE.md). Sirve al cliente y al proveedor: el lado lo decide la cuenta, no el cuerpo."
+          description: "El trabajo adjudicado, de las dos partes (ADR 0058): la consecuencia exacta de rescindir antes de confirmar, «Trabajo\niniciado», reprogramar el inicio y terminar de común acuerdo. Adaptador delgado: las reglas viven en los casos de uso y un\nid ajeno es 404 (invariante 5 de CLAUDE.md). Sirve al cliente y al proveedor: el lado lo decide la cuenta, no el cuerpo."
           type: string
           example: cercana
           enum:
@@ -9152,7 +9152,7 @@ components:
             - administrador
             - sistema
         rescindida_por:
-          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización; `mutuo` es el trabajo terminado de común acuerdo (ADR 0057), sin penalización.'
+          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización; `mutuo` es el trabajo terminado de común acuerdo (ADR 0058), sin penalización.'
           type: string
           nullable: true
           enum:
@@ -9160,7 +9160,7 @@ components:
             - proveedor
             - mutuo
         inicio_desde:
-          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0057): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
+          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0058): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
           type: string
           format: date
           example: '2026-12-01'
@@ -9184,7 +9184,7 @@ components:
             - cliente
             - proveedor
         rescision_causa:
-          description: 'Causa con que se rescindió (ADR 0057). Nula si no se rescindió.'
+          description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.'
           type: string
           nullable: true
           enum:
@@ -9652,7 +9652,7 @@ tags:
     description: 'Terrenos que el cliente registra una vez y reutiliza en cada solicitud de servicio (ADR 0027).'
   -
     name: Trabajo
-    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0057). Las dos partes.'
+    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
   -
     name: Soporte
     description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'

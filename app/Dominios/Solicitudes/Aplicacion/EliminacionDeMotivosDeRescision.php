@@ -22,7 +22,7 @@ final class EliminacionDeMotivosDeRescision implements ParticipanteDeEliminacion
 
     public function anonimizar(int $usuarioId): void
     {
-        // Los motivos de las propuestas de reprogramación y de rescisión de común acuerdo (ADR 0057) también son texto libre.
+        // Los motivos de las propuestas de reprogramación y de rescisión de común acuerdo (ADR 0058) también son texto libre.
         DB::table('sol_reprogramaciones')->where('proponente_usuario_id', $usuarioId)->whereNotNull('motivo')->update(['motivo' => __('seguridad.eliminacion.motivo_borrado')]);
         DB::table('sol_rescisiones_mutuas')->where('proponente_usuario_id', $usuarioId)->update(['motivo' => __('seguridad.eliminacion.motivo_borrado')]);
 

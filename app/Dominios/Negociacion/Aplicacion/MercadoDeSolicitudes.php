@@ -232,7 +232,7 @@ final class MercadoDeSolicitudes
             'mi_negociacion' => $negociacion,
             'distancia_km' => $lat !== null && $lon !== null && $s->centro !== null ? Distancia::km($lat, $lon, $s->centro['latitud'], $s->centro['longitud']) : null,
             'publicada_en' => $s->publicadaEn,
-            // El cumplimiento del cliente, antes de ofertar (ADR 0057, punto 6): porcentaje desde 5 trabajos y `nivel` (`nuevo`, `normal` o `bajo`).
+            // El cumplimiento del cliente, antes de ofertar (ADR 0058, punto 6): porcentaje desde 5 trabajos y `nivel` (`nuevo`, `normal` o `bajo`).
             'cumplimiento_cliente' => $this->cumplimientoDeClientes[$s->clienteId] ??= $this->cumplimiento->deCliente($s->clienteId, $s->clienteUsuarioId),
         ];
     }

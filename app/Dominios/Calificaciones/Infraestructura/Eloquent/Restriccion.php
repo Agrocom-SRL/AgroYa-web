@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Propuesta del sistema de suspender o revisar una cuenta por reincidencia (`cal_restricciones`, ADR 0057). No rige hasta que un administrador la confirma en {@see RestriccionResolucion}.
+ * Propuesta del sistema de suspender o revisar una cuenta por reincidencia (`cal_restricciones`, ADR 0058). No rige hasta que un administrador la confirma en {@see RestriccionResolucion}.
  */
 class Restriccion extends ModeloDominio
 {

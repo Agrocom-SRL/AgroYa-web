@@ -4,7 +4,7 @@ namespace App\Dominios\Calificaciones\Aplicacion;
 
 use App\Dominios\Calificaciones\Dominio\NivelDeReincidencia;
 
-/** Los umbrales de la rescisión escalonada (ADR 0057), leídos de `config/penalizaciones.php` en cada uso. */
+/** Los umbrales de la rescisión escalonada (ADR 0058), leídos de `config/penalizaciones.php` en cada uso. */
 final class ParametrosDePenalizacion
 {
     public function graciaHoras(): int

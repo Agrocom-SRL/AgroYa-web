@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 
 /**
- * Apelación de quien fue restringido (`cal_restriccion_apelaciones`, ADR 0057), una por restricción.
+ * Apelación de quien fue restringido (`cal_restriccion_apelaciones`, ADR 0058), una por restricción.
  */
 class RestriccionApelacion extends ModeloDominio
 {

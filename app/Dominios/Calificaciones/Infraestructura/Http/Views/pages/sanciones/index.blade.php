@@ -1,11 +1,12 @@
 {{--
     Page: sanciones/index (GET /panel/sanciones, panel.sanciones.index)
-    Penalizaciones provisionales por rescisión y restricciones de cuenta (ADR 0057): dos listados, cabecera → tabla.
+    Penalizaciones provisionales por rescisión y restricciones de cuenta (ADR 0058): dos listados, cabecera → tabla.
     Cada decisión pide un motivo y queda como registro del administrador.
 
     Datos esperados (ver SancionesController::index()): la cáscara de CascaraPanel, más:
     - $penalizaciones (Collection<Penalizacion>) provisionales sin resolver, con sus evidencias.
     - $restricciones (Collection<Restriccion>) con `situacion` (propuesta, vigente, vencida, rechazada, levantada) y su apelación.
+    - $filtros (array{q: string}) la búsqueda por número de servicio o motivo.
     - $puedeResolver (bool).
 
     Gateada por `calificaciones.sancion.ver`, verificado server-side; resolver exige `calificaciones.sancion.resolver`.
@@ -40,6 +41,13 @@
                     {{ session('estado') }}
                 </x-molecules.alert-strip>
             @endif
+
+            <x-molecules.table-search
+                :action="route('panel.sanciones.index')"
+                :value="$filtros['q']"
+                :placeholder="__('calificaciones.sanciones.busqueda_placeholder')"
+                :clear-label="__('ui.tabla.buscador_limpiar')"
+            />
 
             <h2>{{ __('calificaciones.sanciones.penalizaciones_titulo') }}</h2>
 

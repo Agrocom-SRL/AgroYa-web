@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Un administrador decide sobre la restricción que el sistema propuso (ADR 0057, punto 7): la CONFIRMA (una suspensión de
+ * Un administrador decide sobre la restricción que el sistema propuso (ADR 0058, punto 7): la CONFIRMA (una suspensión de
  * 14 días desde ahora; una revisión rige hasta que la levante), la RECHAZA, o LEVANTA una ya confirmada (por ejemplo, al
  * aceptar una apelación). La suspensión alcanza solo a la cuenta que rescindió. Las resoluciones son registros del administrador.
  * La persona restringida puede apelar durante 7 días desde que se confirma.

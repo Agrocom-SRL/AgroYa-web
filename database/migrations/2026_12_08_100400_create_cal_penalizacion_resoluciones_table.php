@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `cal_penalizacion_resoluciones` — módulo CAL (ADR 0057). Lo que un administrador decide sobre una penalización
+ * `cal_penalizacion_resoluciones` — módulo CAL (ADR 0058). Lo que un administrador decide sobre una penalización
  * provisional: la exonera (deja de contar), la confirma (pasa a firme) o la traslada a la contraparte (prueba de
  * incumplimiento). Una sola resolución por penalización; la penalización original no se edita.
  */

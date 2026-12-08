@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * le dieron los proveedores. Una calificación `oculta` no cuenta; una reportada
  * (`en_moderacion`) sí, hasta que un administrador decide.
  *
- * Una rescisión (ADR 0052 y 0057) suma tantas calificaciones de 1 estrella como el peso de su tramo al promedio de quien
+ * Una rescisión (ADR 0052 y 0058) suma tantas calificaciones de 1 estrella como el peso de su tramo al promedio de quien
  * rescindió (una exonerada no cuenta): al proveedor, con el peso del proveedor y su servicio en el conteo; al
  * cliente, como una estrella más de las que le dieron los proveedores. Las
  * penalizaciones se acotan a la misma ventana de 100 que las calificaciones.
@@ -87,7 +87,7 @@ final class RecalcularReputacion
                 ->map(fn (Calificacion $c): array => ['sujeto' => $c->sujeto_tipo->value, 'estrellas' => $c->estrellas])
                 ->all();
 
-        // Una rescisión suma `peso` estrellas de 1 (ADR 0057); una exonerada no cuenta y una de gracia pesa 0.
+        // Una rescisión suma `peso` estrellas de 1 (ADR 0058); una exonerada no cuenta y una de gracia pesa 0.
         $penalizadas = Penalizacion::query()->vigentes()
             ->where('proveedor_id', $proveedorId)
             ->where('parte', AutorCalificacion::Proveedor->value)

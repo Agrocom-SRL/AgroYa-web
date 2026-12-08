@@ -1,11 +1,11 @@
 # Política de cancelación
 
-**Agrocom SRL · Vigente** · Decisión: ADR 0033, ADR 0052 y ADR 0057 · Especificación: `docs/especificacion/marketplace.md` §5.1, §8.1
+**Agrocom SRL · Vigente** · Decisión: ADR 0033, ADR 0052 y ADR 0058 · Especificación: `docs/especificacion/marketplace.md` §5.1, §8.1
 
 ## Principios
 
 - Cancelar debe ser fácil.
-- La plataforma no cobra, así que no impone penalidades en dinero; registra quién cancela y deja que la reputación y la moderación actúen. La única excepción es la rescisión de un servicio ya adjudicado o en ejecución, que suma de 1 a 3 calificaciones de 1 estrella a quien rescinde, según el tramo (ADR 0052 y 0057).
+- La plataforma no cobra, así que no impone penalidades en dinero; registra quién cancela y deja que la reputación y la moderación actúen. La única excepción es la rescisión de un servicio ya adjudicado o en ejecución, que suma de 1 a 3 calificaciones de 1 estrella a quien rescinde, según el tramo (ADR 0052 y 0058).
 - Nadie queda marcado por causas que no controla.
 
 ## Cancelación del cliente
@@ -20,7 +20,7 @@
 - Antes de adjudicar, el proveedor retira su oferta.
 - Después de adjudicar, la única salida es rescindir: `POST /cancelar-proveedor` responde 409 `usar_rescindir` y la app muestra «Rescindir trabajo».
 
-## Rescisión (ADR 0052 y 0057)
+## Rescisión (ADR 0052 y 0058)
 
 - El cliente de la solicitud o el proveedor adjudicado pueden rescindir un trabajo `adjudicada` o `en_ejecucion`, con motivo obligatorio de 10 a 500 caracteres y una causa. La solicitud pasa a `cancelada` con quién rescindió, el motivo, la causa y la fecha; se avisa a la contraparte.
 - Antes de confirmar, `GET /api/solicitudes/{id}/rescision/consecuencia` muestra la consecuencia exacta por causa; si cambió al confirmar, el servidor responde 409 `consecuencia_cambio`.

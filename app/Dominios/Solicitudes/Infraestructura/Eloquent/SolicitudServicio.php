@@ -71,9 +71,9 @@ use Illuminate\Support\Carbon;
  * @property ActorSolicitud|null $rescindida_por `cliente` o `proveedor`: quién rescindió el servicio (ADR 0052)
  * @property string|null $motivo_rescision
  * @property Carbon|null $rescindida_en
- * @property Carbon|null $inicio_desde Rango de inicio acordado, congelado al adjudicar (ADR 0057); se mueve solo por una reprogramación aceptada.
+ * @property Carbon|null $inicio_desde Rango de inicio acordado, congelado al adjudicar (ADR 0058); se mueve solo por una reprogramación aceptada.
  * @property Carbon|null $inicio_hasta
- * @property string|null $iniciada_por `cliente` o `proveedor`: quién marcó «Trabajo iniciado» (ADR 0057)
+ * @property string|null $iniciada_por `cliente` o `proveedor`: quién marcó «Trabajo iniciado» (ADR 0058)
  * @property int|null $iniciada_por_usuario_id
  * @property string|null $rescision_causa `propia`, `fuerza_mayor`, `incumplimiento_contraparte` o `mutuo_acuerdo`
  * @property string|null $rescision_tramo
@@ -191,13 +191,13 @@ class SolicitudServicio extends ModeloDominio
         return $this->hasMany(HistorialSolicitud::class, 'solicitud_id')->orderBy('id');
     }
 
-    /** @return HasOne<Reprogramacion, $this> La propuesta de nuevo rango que espera respuesta (ADR 0057). */
+    /** @return HasOne<Reprogramacion, $this> La propuesta de nuevo rango que espera respuesta (ADR 0058). */
     public function reprogramacionPendiente(): HasOne
     {
         return $this->hasOne(Reprogramacion::class, 'solicitud_id')->where('estado', 'pendiente')->latestOfMany();
     }
 
-    /** @return HasOne<RescisionMutua, $this> La propuesta de terminar de común acuerdo que espera respuesta (ADR 0057). */
+    /** @return HasOne<RescisionMutua, $this> La propuesta de terminar de común acuerdo que espera respuesta (ADR 0058). */
     public function rescisionMutuaPendiente(): HasOne
     {
         return $this->hasOne(RescisionMutua::class, 'solicitud_id')->where('estado', 'pendiente')->latestOfMany();
