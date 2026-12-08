@@ -42,7 +42,6 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $productos códigos de {@see CatalogoDeProductos}
  * @property int|null $numero_aplicaciones
  * @property LimpiezaTerreno|null $limpieza congelada del terreno al crear o, si faltaba, al publicar
- * @property string|null $distancia_hacienda_km congelada del terreno al crear o, si faltaba, al publicar
  * @property string|null $observaciones
  * @property string|null $tarifa_hectarea
  * @property string|null $monto_estimado
@@ -114,7 +113,6 @@ class SolicitudServicio extends ModeloDominio
         'productos',
         'numero_aplicaciones',
         'limpieza',
-        'distancia_hacienda_km',
         'observaciones',
         'precio_ha_propuesto',
         'justificacion_precio',
@@ -162,7 +160,6 @@ class SolicitudServicio extends ModeloDominio
             'productos' => 'array',
             'numero_aplicaciones' => 'integer',
             'limpieza' => LimpiezaTerreno::class,
-            'distancia_hacienda_km' => 'decimal:2',
             'publicada_en' => 'datetime',
         ];
     }

@@ -94,6 +94,8 @@ ejecuta siempre que el selector cambia.
 | `issue-nocturno` | Solo en la corrida nocturna: abre o actualiza el issue `ci-nocturno` si algo falló |
 | `seguridad` | Auditoría de dependencias (no es check requerido) |
 
+`bin/correr-pruebas` pasa `--do-not-fail-on-empty-test-suite` a Pest y comprueba por su cuenta, contra el JUnit, que la corrida ejecutó al menos una prueba. Motivo: con `--shard` PHPUnit 12.5 activa `failOnEmptyTestSuite` y el corredor paralelo de Pest suma mal el conteo del proceso principal, así que según cómo se repartan los archivos entre procesos una corrida con todo en verde salía con código 1 (issue #451). Una corrida realmente vacía sigue fallando.
+
 El nombre `laravel-tests` no cambia: `auto-merge.yml` espera ese check sobre el SHA de cabecera del PR.
 
 Pasa a modo `completo` también un PR a `develop` cuyo diff el selector no puede acotar.

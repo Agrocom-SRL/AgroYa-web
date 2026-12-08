@@ -58,7 +58,6 @@ return [
         'es_principal' => 'contacto principal',
         'contactos' => 'contactos de referencia',
         'limpieza' => 'limpieza del terreno',
-        'distancia_hacienda_km' => 'distancia desde la hacienda',
         'tipo_insumo' => 'tipo de insumo',
         'productos' => 'productos',
         'productos.*' => 'producto',

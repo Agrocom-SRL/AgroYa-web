@@ -26,7 +26,11 @@ done
 
 CARPETA="$(mktemp -d)"
 JUNIT="$CARPETA/junit.xml"
-ARGS=(--parallel --log-junit "$JUNIT")
+# Con --shard (o cualquier selección explícita) PHPUnit 12.5 activa `failOnEmptyTestSuite`, y el corredor paralelo de
+# Pest suma mal el conteo de pruebas del proceso principal (`numberOfTests`, que cuenta suites de los workers y no las
+# pruebas): según cómo se reparten los archivos entre procesos queda en 0 y la corrida sale con 1 aunque pasen todas
+# (issue #451). El chequeo de «vacío» se hace aquí abajo contra el JUnit, que sí cuenta los casos ejecutados.
+ARGS=(--parallel --log-junit "$JUNIT" --do-not-fail-on-empty-test-suite)
 MODO="suite completa"
 
 if [ -n "$PRUEBAS" ]; then
@@ -48,6 +52,12 @@ vendor/bin/pest "${ARGS[@]}"
 CODIGO=$?
 DURACION=$(( $(date +%s) - INICIO ))
 [ -n "$PRUEBAS" ] && rm -f "$PWD/phpunit.afectadas.xml"
+
+# Una corrida que no ejecutó ninguna prueba es un fallo, no un éxito silencioso.
+if [ "$CODIGO" -eq 0 ] && { [ ! -f "$JUNIT" ] || ! grep -q "<testcase" "$JUNIT"; }; then
+    echo "La corrida no ejecutó ninguna prueba: se trata como fallo." >&2
+    CODIGO=1
+fi
 
 if [ -f "$JUNIT" ]; then
     RESUMEN=$(php bin/resumen-ci "$JUNIT" --titulo="${TITULO:-Pruebas}" --duracion="$DURACION" --modo="$MODO")

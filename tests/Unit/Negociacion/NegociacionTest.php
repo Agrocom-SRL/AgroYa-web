@@ -279,7 +279,7 @@ test('el mapa muestra lotes, precio y estado sin ningún dato privado del client
         ->and($publico)->not->toContain('Cliente Ana')->not->toContain('70011122')->not->toContain('usuario_id');
 });
 
-test('el mapa filtra por hectáreas y precio, y ordena por distancia', function () {
+test('el mapa filtra por hectáreas y precio, e ignora el orden por distancia y las coordenadas que mandan las apps viejas', function () {
     negMundo();
     negAbierta('125', '80');
     negAbierta('90', '20');
@@ -289,7 +289,7 @@ test('el mapa filtra por hectáreas y precio, y ordena por distancia', function 
         ->and($mercado->listar(NEG_TITULAR_7, ['precio_ha_max' => '100'])['items'])->toHaveCount(1)
         ->and($mercado->listar(NEG_TITULAR_7, ['bbox' => '-61,-18.5,-60,-17'])['items'])->toHaveCount(2)
         ->and($mercado->listar(NEG_TITULAR_7, ['bbox' => '-70,-30,-65,-25'])['items'])->toHaveCount(0)
-        ->and($mercado->listar(NEG_TITULAR_7, ['orden' => 'distancia', 'lat' => -17.8, 'lon' => -60.7])['items'][0]['distancia_km'])->not->toBeNull()
+        ->and($mercado->listar(NEG_TITULAR_7, ['orden' => 'distancia', 'lat' => -17.8, 'lon' => -60.7])['items'][0])->not->toHaveKey('distancia_km')
         ->and(fn () => $mercado->listar(NEG_TITULAR_7, ['bbox' => 'x']))->toThrow(NegociacionInvalida::class);
 });
 
