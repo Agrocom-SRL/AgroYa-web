@@ -45,8 +45,3 @@ El **contrato de API** también tiene compuerta: las pruebas de `tests/Unit/Cont
 
 Lo que sí hay que escribir y mantener es una suite de **no funcionales de seguridad**: inyección, y exposición de datos entre usuarios (un usuario logueado viendo o alcanzando por ID un recurso que no le corresponde — el caso del portal del invariante 5 es el ejemplo central). Esa es la categoría de prueba que se valida hoy, no el flujo funcional completo.
 
-## Qué no delegar sin revisión línea por línea
-
-El servicio de estados, la adjudicación atómica de ofertas, el scoping del portal del cliente, la entrega de datos de contacto y ubicación, y la eliminación y anonimización de cuentas con su purga (ADR 0047). El resto (CRUDs, pantallas no críticas, recursos de listado, plantillas PDF) se revisa por diff en el PR y por prueba manual del usuario.
-
-**Esa revisión es posterior a la integración, no previa.** Se hace sobre `develop`, con el cambio ya mergeado, y queda anotada en `runs/revision-pendiente.txt`. Retener el PR en borrador hasta que una persona lo mirara fue peor que el problema que resolvía: el PR #46 (motor de sync) quedó esperando, y como toda rama nueva sale de `develop`, bloqueó doce HU de los sprints 2 a 5 hasta que el ciclo se quedó sin trabajo y se detuvo solo. Un cambio crítico sin revisar es un riesgo acotado y visible; una rama que no entra bloquea todo lo que viene detrás.
