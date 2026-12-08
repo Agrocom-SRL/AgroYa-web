@@ -3,7 +3,9 @@
 namespace App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
+use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -56,6 +58,8 @@ final class NotificacionesController
                                     new OA\Property(property: 'recurso_id', type: 'integer', example: 12),
                                     new OA\Property(property: 'leida', type: 'boolean', example: false),
                                     new OA\Property(property: 'creada_en', type: 'string', format: 'date-time'),
+                                    new OA\Property(property: 'estado_solicitud', description: 'Estado ACTUAL de la solicitud cuando el aviso es de una solicitud; nulo en los demás recursos.', type: 'string', nullable: true, example: 'adjudicada'),
+                                    new OA\Property(property: 'rescindida', description: 'Verdadero si la solicitud terminó por rescisión; nulo si el aviso no es de una solicitud.', type: 'boolean', nullable: true, example: false),
                                 ],
                                 type: 'object',
                             ),
@@ -69,7 +73,7 @@ final class NotificacionesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
         ],
     )]
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, LecturaContextoSolicitudes $solicitudes): JsonResponse
     {
         $usuarioId = (int) Auth::guard('sanctum')->id();
         $paginada = PaginaPorCursor::pedida($request->query());
@@ -90,6 +94,15 @@ final class NotificacionesController
                 ->get();
         }
 
+        // Una sola lectura por página para el estado actual de las solicitudes (sin una consulta por aviso).
+        $idsSolicitud = $filas
+            ->filter(static fn (Notificacion $aviso): bool => $aviso->recurso_tipo === RecursoNotificable::Solicitud)
+            ->map(static fn (Notificacion $aviso): int => (int) $aviso->recurso_id)
+            ->unique()
+            ->values()
+            ->all();
+        $contexto = $idsSolicitud === [] ? [] : $solicitudes->porIds($idsSolicitud);
+
         $avisos = $filas->map(static fn (Notificacion $aviso): array => [
             'id' => $aviso->id,
             'tipo' => $aviso->tipo->value,
@@ -98,6 +111,8 @@ final class NotificacionesController
             'recurso_id' => $aviso->recurso_id,
             'leida' => $aviso->leida_en !== null,
             'creada_en' => $aviso->created_at?->toIso8601String(),
+            'estado_solicitud' => $aviso->recurso_tipo === RecursoNotificable::Solicitud ? ($contexto[$aviso->recurso_id]->estado ?? null) : null,
+            'rescindida' => $aviso->recurso_tipo === RecursoNotificable::Solicitud && isset($contexto[$aviso->recurso_id]) ? $contexto[$aviso->recurso_id]->rescindida : null,
         ]);
 
         return response()->json([

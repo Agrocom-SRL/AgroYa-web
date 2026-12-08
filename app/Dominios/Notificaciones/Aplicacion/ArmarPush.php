@@ -5,6 +5,8 @@ namespace App\Dominios\Notificaciones\Aplicacion;
 use App\Dominios\Notificaciones\Dominio\CanalPush;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
+use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 
 /**
  * Arma el push de un aviso (ADR 0059): decide si ese tipo sale por push, a qué canal y con qué texto, y fija la
@@ -13,6 +15,8 @@ use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
  */
 final class ArmarPush
 {
+    public function __construct(private readonly LecturaContextoSolicitudes $solicitudes) {}
+
     public function para(NotificacionArmada $armada, int $avisoId): ?MensajePush
     {
         $canal = CanalPush::deTipo($armada->tipo);
@@ -23,6 +27,20 @@ final class ArmarPush
 
         $tipo = $armada->tipo->value;
         $recurso = $armada->recurso->value;
+
+        // Con el estado actual de la solicitud, la app sabe qué pantalla abrir sin pedirlo antes (como texto: FCM data es texto).
+        $estado = [];
+
+        if ($armada->recurso === RecursoNotificable::Solicitud) {
+            $contexto = $this->solicitudes->porIds([$armada->recursoId])[$armada->recursoId] ?? null;
+
+            if ($contexto !== null) {
+                $estado = [
+                    'estado_solicitud' => $contexto->estado,
+                    'rescindida' => $contexto->rescindida ? 'true' : 'false',
+                ];
+            }
+        }
 
         return new MensajePush(
             titulo: __("push.titulo.{$tipo}"),
@@ -35,6 +53,7 @@ final class ArmarPush
                 'carga' => "{$recurso}:{$armada->recursoId}",
                 'canal' => $canal->value,
                 'aviso_id' => (string) $avisoId,
+                ...$estado,
             ],
         );
     }
