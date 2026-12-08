@@ -84,25 +84,8 @@
                 </x-molecules.alert-strip>
             @endif
 
-            <div class="ag-detalle__kpis">
-                <x-molecules.stat-card
-                    :label="__('soporte.panel.kpi_estado')"
-                    icon="support_agent"
-                    :value="__('soporte.estado.'.$ticket->estado->value)"
-                    :foot="__('soporte.panel.kpi_estado_pie')"
-                    :state="$ticket->estado->tono() === 'neutral' ? 'info' : $ticket->estado->tono()"
-                />
-                <x-molecules.stat-card
-                    :label="__('soporte.panel.kpi_actividad')"
-                    icon="schedule"
-                    :value="$actividad"
-                    :foot="__('soporte.panel.kpi_actividad_pie')"
-                    state="info"
-                />
-            </div>
-
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('soporte.panel.seccion_ticket')" :count="__('soporte.panel.campos_contador', ['cantidad' => 8])">
+                <x-molecules.form-section accent="primary-2" :title="__('soporte.panel.seccion_ticket')" :count="__('soporte.panel.campos_contador', ['cantidad' => 9])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_categoria') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('soporte.categoria.'.$ticket->categoria->value) }}</p>
@@ -130,6 +113,10 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_enviado') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $enviado }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_actividad') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $actividad }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('soporte.panel.campo_cierre') }}</p>
