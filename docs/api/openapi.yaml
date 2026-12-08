@@ -4121,6 +4121,32 @@ paths:
                 type: object
         429:
           description: 'Demasiadas consultas desde la misma IP.'
+  /api/cuenta/mis-datos:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Mis datos'
+      description: 'Los datos propios de la cuenta con sesión, para la página «Mis datos» (solo lectura): persona, documento de identidad, teléfono, correo de respaldo, fecha de registro y el estado de aprobación y verificación de su ficha. Vale para cuenta de cliente y de proveedor (titular u operador de empresa) y responde aunque la cuenta no esté aprobada. Un operador de empresa ve sus datos personales y el nombre de su empresa, nunca los de otros operadores. No entrega selfie ni imágenes de documentos.'
+      operationId: verMisDatos
+      responses:
+        200:
+          description: 'Los datos de la cuenta.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - datos
+                properties:
+                  datos:
+                    $ref: '#/components/schemas/MisDatos'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente ni de proveedor.'
+      security:
+        -
+          tokenDispositivo: []
   /api/auth/recuperar:
     post:
       tags:
@@ -8458,6 +8484,166 @@ components:
               type: string
         vigentes:
           $ref: '#/components/schemas/VersionesLegales'
+      type: object
+    MisDatos:
+      title: 'Mis datos'
+      description: 'Datos propios de la cuenta con sesión, solo lectura. Un campo que el modelo no tiene o la cuenta no declaró es `null`. Nunca incluye selfie, imágenes de documentos ni sus URLs, token, ni datos de otras personas.'
+      required:
+        - tipo_cuenta
+        - username
+        - nombre_completo
+        - nombres
+        - apellidos
+        - documento_identidad
+        - telefono
+        - telefono_verificado
+        - correo_respaldo
+        - registrado_en
+        - aprobacion
+        - verificacion
+        - cliente
+        - proveedor
+      properties:
+        tipo_cuenta:
+          description: "«Mis datos»: lectura de los datos propios de la cuenta con sesión (adaptador delgado, ADR 0008). El alcance sale del token; la\nregla de qué se entrega vive en {@see ConsultarMisDatos}."
+          type: string
+          example: cliente
+          enum:
+            - cliente
+            - proveedor
+        username:
+          description: 'Usuario con el que entra.'
+          type: string
+          example: camila.rojas
+        nombre_completo:
+          description: 'Nombre para mostrar (`name` de la cuenta); es lo que hay si la persona no tiene nombres y apellidos separados.'
+          type: string
+          example: 'Camila Rojas Pinto'
+        nombres:
+          description: 'Nombres de la persona de la cuenta; `null` si la cuenta no tiene persona enlazada.'
+          type: string
+          example: Camila
+          nullable: true
+        apellidos:
+          description: 'Apellidos de la persona de la cuenta; `null` si la cuenta no tiene persona enlazada.'
+          type: string
+          example: 'Rojas Pinto'
+          nullable: true
+        documento_identidad:
+          description: 'Documento de identidad declarado al registrarse; `null` si la cuenta no tiene persona enlazada.'
+          properties:
+            tipo:
+              type: string
+              example: ci
+              enum:
+                - ci
+                - pasaporte
+                - licencia_conducir
+            numero:
+              type: string
+              example: '7654321'
+          type: object
+          nullable: true
+        telefono:
+          description: 'Teléfono de la cuenta en E.164.'
+          type: string
+          example: '+59170012345'
+          nullable: true
+        telefono_verificado:
+          description: 'Si se probó la posesión del teléfono con un código.'
+          type: boolean
+          example: false
+        correo_respaldo:
+          description: 'Correo de respaldo para recuperar el acceso.'
+          type: string
+          example: camila@example.com
+          nullable: true
+        registrado_en:
+          description: 'Fecha de alta de la cuenta (ISO 8601).'
+          type: string
+          format: date-time
+          nullable: true
+        aprobacion:
+          description: 'Estado de aprobación de la ficha de la cuenta (la del operador de una empresa es la suya, no la de la empresa). `null` si la cuenta no tiene ficha.'
+          properties:
+            estado:
+              type: string
+              example: pendiente
+              enum:
+                - pendiente
+                - aprobado
+                - suspendido
+                - rechazado
+                - baja
+            motivo:
+              description: 'Motivo del rechazo, suspensión o baja; `null` en `pendiente` y `aprobado`.'
+              type: string
+              nullable: true
+            aprobado_en:
+              description: 'Cuándo la aprobó un administrador.'
+              type: string
+              format: date-time
+              nullable: true
+          type: object
+          nullable: true
+        verificacion:
+          description: 'Lo que falta de la verificación de identidad y los documentos obligatorios. No incluye imágenes.'
+          properties:
+            documentos_faltantes:
+              description: 'Tipos obligatorios sin una foto aprobada y vigente.'
+              type: array
+              items:
+                type: string
+              example:
+                - selfie
+                - documento_identidad
+            verificada_por_oficina:
+              description: 'Solo en cuentas de cliente; `null` en proveedor.'
+              type: boolean
+              nullable: true
+          type: object
+          nullable: true
+        cliente:
+          description: 'Ficha de cliente; `null` en una cuenta de proveedor.'
+          properties:
+            tipo:
+              type: string
+              example: persona
+              enum:
+                - persona
+                - empresa
+            razon_social:
+              type: string
+              example: 'Camila Rojas Pinto'
+            documento_fiscal:
+              type: string
+              example: '1029384027'
+              nullable: true
+          type: object
+          nullable: true
+        proveedor:
+          description: 'Registro de proveedor; `null` en una cuenta de cliente. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.'
+          properties:
+            rol:
+              description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).'
+              type: string
+              example: titular
+              enum:
+                - titular
+                - operador
+            tipo:
+              description: 'Tipo de proveedor del titular o de la empresa del operador.'
+              type: string
+              example: independiente
+            razon_social:
+              type: string
+              example: 'Drones del Valle'
+            documento_fiscal:
+              description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.'
+              type: string
+              nullable: true
+          type: object
+          nullable: true
       type: object
     Dispositivo:
       title: 'Dispositivo con sesión'

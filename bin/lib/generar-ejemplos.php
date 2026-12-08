@@ -230,6 +230,7 @@ try {
     $tokenCliente = $emision['token'];
 
     registrar('seguridad-sesion-cliente', 'verSesionCampo', 'Quién es el dispositivo y con qué rol opera.', 'GET', '/api/auth/sesion', null, $tokenCliente, 200);
+    registrar('cuenta-mis-datos-cliente', 'verMisDatos', 'Los datos propios del cliente: persona, documento, teléfono, correo y el estado de su ficha.', 'GET', '/api/cuenta/mis-datos', null, $tokenCliente, 200);
     registrar('clientes-mi', 'verMiCliente', 'Perfil del cliente de la cuenta.', 'GET', '/api/clientes/mi', null, $tokenCliente, 200);
     [, $contactos] = registrar('contactos-lista', 'listarMisContactos', 'Contactos de referencia vigentes del cliente, el principal primero.', 'GET', '/api/clientes/mi/contactos', null, $tokenCliente, 200);
     registrar('contactos-pagina', 'listarMisContactos', 'Primera página de los contactos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/clientes/mi/contactos?limite=1', null, $tokenCliente, 200);
@@ -413,6 +414,7 @@ try {
     [$tokenOperador, $emisionOperador] = ingresar('rodrigo.suarez', $clave, 'Control remoto del dron');
 
     registrar('seguridad-sesion-operador', 'verSesionCampo', 'Sesión vigente del operador.', 'GET', '/api/auth/sesion', null, $tokenOperador, 200);
+    registrar('cuenta-mis-datos-operador', 'verMisDatos', 'Los datos propios del operador: persona, documento, teléfono, correo y su registro de proveedor.', 'GET', '/api/cuenta/mis-datos', null, $tokenOperador, 200);
     registrar('seguridad-dispositivos', 'listarDispositivosPropios', 'Dispositivos con token vivo de la cuenta.', 'GET', '/api/dispositivos', null, $tokenOperador, 200);
     registrar('proveedores-mi-operador', 'verMiProveedor', 'El operador propio de Agrocom ve en solo lectura el proveedor al que pertenece.', 'GET', '/api/proveedores/mi', null, $tokenOperador, 200);
     registrar('proveedores-drones-operador', 'listarDrones', 'El operador ve los drones de su equipo.', 'GET', '/api/proveedores/drones', null, $tokenOperador, 200);

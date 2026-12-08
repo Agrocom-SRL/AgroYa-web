@@ -1,0 +1,44 @@
+{
+    "operationId": "verMisDatos",
+    "descripcion": "Los datos propios del cliente: persona, documento, teléfono, correo y el estado de su ficha.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/cuenta/mis-datos",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "datos": {
+                "tipo_cuenta": "cliente",
+                "username": "agro.sanrafael",
+                "nombre_completo": "Rosario Antelo Vaca",
+                "nombres": null,
+                "apellidos": null,
+                "documento_identidad": null,
+                "telefono": "+59176543210",
+                "telefono_verificado": false,
+                "correo_respaldo": null,
+                "registrado_en": "2026-12-08T22:36:55+00:00",
+                "aprobacion": {
+                    "estado": "aprobado",
+                    "motivo": null,
+                    "aprobado_en": "2026-12-08T22:36:55+00:00"
+                },
+                "verificacion": {
+                    "documentos_faltantes": [
+                        "selfie",
+                        "documento_identidad"
+                    ],
+                    "verificada_por_oficina": false
+                },
+                "cliente": {
+                    "tipo": "empresa",
+                    "razon_social": "Agropecuaria San Rafael SRL",
+                    "documento_fiscal": "1029384027"
+                },
+                "proveedor": null
+            }
+        }
+    }
+}
