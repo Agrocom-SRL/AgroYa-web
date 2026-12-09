@@ -8,6 +8,7 @@ use App\Dominios\Notificaciones\Aplicacion\LimpiarNotificaciones;
 use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
 use App\Dominios\Notificaciones\Infraestructura\DestinoDeNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
+use App\Dominios\Notificaciones\Infraestructura\TextoDeAviso;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ final class NotificacionesController
         $filas = $avisos->getCollection()->map(fn (Notificacion $aviso): array => [
             'id' => $aviso->id,
             'icono' => $aviso->tipo->icono(),
-            'titulo' => __($aviso->tipo->claveDeTitulo(), $aviso->parametros ?? []),
+            'titulo' => TextoDeAviso::de($aviso->tipo, $aviso->parametros),
             'leida' => $aviso->leida_en !== null,
             'creado_en' => Carbon::instance($aviso->created_at)->timezone($zona ?: config('app.timezone'))->format('d/m/Y H:i'),
         ])->all();

@@ -81,7 +81,7 @@ final class EntregarNotificacion
                 'usuario_id' => $usuarioId,
                 'tipo' => $armada->tipo,
                 'clave_evento' => $armada->claveEvento,
-                'parametros' => $armada->parametros,
+                'parametros' => [...$armada->parametros, ...($armada->parametrosPorUsuario[$usuarioId] ?? [])],
                 'recurso_tipo' => $armada->recurso,
                 'recurso_id' => $armada->recursoId,
             ]));

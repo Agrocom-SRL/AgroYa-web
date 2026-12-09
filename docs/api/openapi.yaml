@@ -2606,6 +2606,15 @@ paths:
                         creada_en:
                           type: string
                           format: date-time
+                        datos:
+                          description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible) y cultivo. Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.'
+                          type: object
+                          example:
+                            precio_por_hectarea: '117.0000'
+                            proveedor: 'Mamani Agroservicios'
+                            hectareas: '100.0000'
+                            cultivo: Maíz
+                          nullable: true
                         estado_solicitud:
                           description: 'Estado ACTUAL de la solicitud cuando el aviso es de una solicitud; nulo en los demás recursos.'
                           type: string

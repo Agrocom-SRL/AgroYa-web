@@ -36,6 +36,7 @@ final class ReglaAvisoDeNegociacion implements ReglaNotificacion
             recurso: RecursoNotificable::Solicitud,
             recursoId: $evento->solicitudId,
             destinatarios: array_map(static fn (int $usuarioId): Destinatario => Destinatario::usuario($usuarioId), $evento->usuarios),
+            parametrosPorUsuario: $evento->parametrosPorUsuario,
         );
     }
 }
