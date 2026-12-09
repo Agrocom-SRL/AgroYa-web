@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Notificaciones\Infraestructura;
 
+use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeCuenta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
@@ -101,6 +102,9 @@ final class NotificacionesServiceProvider extends ServiceProvider
 
         // Un aparato = una sesión: al revocarse la sesión se borra su token de push.
         Event::listen(SesionDeDispositivoRevocada::class, RetirarPushDeSesion::class);
+
+        // Una solicitud que deja de ser ofertable se retira de la bandeja de quienes recibieron su aviso (silencioso, sin push).
+        Event::listen(EstadoDeSolicitudCambio::class, RetirarAvisosAlDejarDeSerOfertable::class);
 
         foreach ($this->app->make(ReglasDeNotificacion::class)->eventos() as $evento) {
             Event::listen($evento, EntregarNotificacionDelEvento::class);

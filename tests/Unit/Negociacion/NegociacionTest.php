@@ -102,6 +102,7 @@ function negMundo(): void
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
         'create_sol_terreno_fotos_table',
+        'create_ntf_notificaciones_table',
         ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();

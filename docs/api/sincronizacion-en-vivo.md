@@ -49,6 +49,19 @@ Se emite a **las dos partes** en cada hecho (publicar, ofertar, contraofertar, r
 
 El evento sale **después** de guardar el aviso de la bandeja (cuando la persona lo tiene encendido) y de confirmar la transacción de la acción: cuando el socket avisa, lo que la API responde ya está completo; un rollback no emite nada, el push de FCM sale después, en un job de la cola `default` (tras `envivo`, con reintentos acotados), así un FCM lento nunca retrasa el socket.
 
+### `avisos.retirados`
+
+Canal: `usuario.{id}` de cada cuenta a la que se le retiró un aviso. Silencioso: no genera push ni aviso nuevo.
+
+```json
+{
+  "solicitud_id": 42,
+  "ocurrido_en": "2026-12-08T15:04:05+00:00"
+}
+```
+
+Sale cuando una solicitud deja de poder ofertarse (pasa a `en_acuerdo`, `adjudicada`, `cancelada` o cualquier estado posterior): el servidor retira de la bandeja de **todas** las cuentas el aviso `nueva_solicitud_abierta` de esa solicitud (baja lógica; `GET /api/notificaciones` ya no lo devuelve y `no_leidas` baja) y emite este evento solo a quienes lo tenían. No se tocan los avisos de la negociación (ofertas, adjudicación, cierre, calificación). La app relee `GET /api/notificaciones`. Si la solicitud se relanza, sus avisos nuevos son registros nuevos.
+
 ### `mensaje.nuevo`
 
 Canal: `conversacion.{solicitudId}.{proveedorId}`.

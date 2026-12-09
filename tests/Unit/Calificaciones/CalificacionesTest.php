@@ -80,6 +80,7 @@ function calMundo(): CalificacionesGuardadas
         'create_prv_proveedores_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_cal_calificaciones_table',
+        'create_ntf_notificaciones_table',
         ...Esquema::PENALIZACIONES,
         'create_cal_moderaciones_table',
     ]);
