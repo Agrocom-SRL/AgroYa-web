@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Notificaciones\Infraestructura;
 
+use App\Dominios\Compartido\Dominio\FormatoDeCifras;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use Illuminate\Support\Facades\Lang;
 
@@ -14,7 +15,7 @@ final class TextoDeAviso
     /** @param array<string, mixed>|null $parametros */
     public static function de(TipoNotificacion $tipo, ?array $parametros): string
     {
-        $parametros ??= [];
+        $parametros = self::conCifrasLegibles($parametros ?? []);
 
         if (! array_key_exists('referencia', $parametros) && array_key_exists($tipo->value, (array) Lang::get('notificaciones.anterior'))) {
             return __("notificaciones.anterior.{$tipo->value}", $parametros);
@@ -42,5 +43,23 @@ final class TextoDeAviso
         }
 
         return $datos === [] ? null : $datos;
+    }
+
+    /**
+     * Un precio o monto guardado crudo («100.0000», de avisos anteriores al formato o de reglas que no lo
+     * formatean) se escribe para una persona («Bs 100»). Lo que ya viene formateado no se toca.
+     *
+     * @param  array<string, mixed>  $parametros
+     * @return array<string, mixed>
+     */
+    private static function conCifrasLegibles(array $parametros): array
+    {
+        foreach (['precio' => 'precio', 'monto' => 'monto'] as $clave => $formato) {
+            if (isset($parametros[$clave]) && preg_match('/^-?\d+(\.\d+)?$/', (string) $parametros[$clave]) === 1) {
+                $parametros[$clave] = FormatoDeCifras::$formato((string) $parametros[$clave]);
+            }
+        }
+
+        return $parametros;
     }
 }

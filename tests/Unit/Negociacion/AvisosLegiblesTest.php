@@ -107,7 +107,7 @@ test('ningún texto de aviso de la negociación lleva número interno ni ceros d
     }
 });
 
-test('los datos estructurales salen del aviso y los avisos viejos conservan su texto y devuelven null', function () {
+test('los datos estructurales salen del aviso y los avisos viejos conservan su redacción, con el precio legible, y devuelven null', function () {
     $porUsuario = avisoEmitido('oferta_recibida', ['solicitud' => 80, 'proveedor' => 'Mamani', 'precio' => '117.0000'], [AVISO_CLIENTE]);
     $datos = TextoDeAviso::datos([...['solicitud' => 80], ...$porUsuario[AVISO_CLIENTE]]);
 
@@ -115,7 +115,7 @@ test('los datos estructurales salen del aviso y los avisos viejos conservan su t
 
     $viejo = ['solicitud' => 80, 'proveedor' => 'Mamani', 'precio' => '117.0000'];
     expect(TextoDeAviso::datos($viejo))->toBeNull()
-        ->and(TextoDeAviso::de(TipoNotificacion::OfertaRecibida, $viejo))->toBe('«Mamani» ofrece 117.0000 por hectárea en la solicitud #80. Acéptala, haz una contraoferta o recházala antes de que venza.');
+        ->and(TextoDeAviso::de(TipoNotificacion::OfertaRecibida, $viejo))->toBe('«Mamani» ofrece Bs 117 por hectárea en la solicitud #80. Acéptala, haz una contraoferta o recházala antes de que venza.');
 });
 
 test('el monto final sale como en el chat', function () {
@@ -126,4 +126,14 @@ test('el texto del push no lleva número interno de la solicitud', function () {
     foreach ((array) trans('push.cuerpo') as $clave => $texto) {
         expect($texto)->not->toContain('#', $clave)->not->toContain(':recurso', $clave);
     }
+});
+
+it('escribe con moneda y sin ceros sobrantes los montos guardados crudos al leer el aviso', function () {
+    $oferta = TextoDeAviso::de(TipoNotificacion::OfertaRecibida, ['solicitud' => 80, 'proveedor' => 'Agrocom SRL', 'precio' => '100.0000']);
+    $reclamo = TextoDeAviso::de(TipoNotificacion::ReclamoResuelto, ['solicitud' => 80, 'resultado' => 'a favor del cliente', 'monto' => '1250.5000']);
+    $yaFormateado = TextoDeAviso::de(TipoNotificacion::OfertaRecibida, ['referencia' => 'Las Palmas', 'proveedor' => 'A', 'precio' => 'Bs 117']);
+
+    expect($oferta)->toContain('ofrece Bs 100 por hectárea')->not->toContain('100.0000')
+        ->and($reclamo)->toContain('Reembolso: Bs 1.250,50.')
+        ->and($yaFormateado)->toContain('ofrece Bs 117 por');
 });
