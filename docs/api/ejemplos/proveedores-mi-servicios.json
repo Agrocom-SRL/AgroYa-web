@@ -73,6 +73,11 @@
                     "rescindida_en": null,
                     "monto_final": null,
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-12-24",
                     "inicio_hasta": "2026-12-27",
                     "iniciada_en": null,
@@ -120,6 +125,11 @@
                     "rescindida_en": "2026-12-08T21:07:53+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": true,
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-12-28",
                     "inicio_hasta": "2027-01-03",
                     "iniciada_en": null,
@@ -167,6 +177,11 @@
                     "rescindida_en": null,
                     "monto_final": "7260.00",
                     "puede_calificar_cliente": true,
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-12-28",
                     "inicio_hasta": "2027-01-03",
                     "iniciada_en": null,
@@ -214,6 +229,11 @@
                     "rescindida_en": null,
                     "monto_final": "12100.00",
                     "puede_calificar_cliente": true,
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-12-28",
                     "inicio_hasta": "2027-01-03",
                     "iniciada_en": null,
@@ -287,6 +307,11 @@
                     "rescindida_en": "2026-12-08T09:06:35+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": true,
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-12-20",
                     "inicio_hasta": "2026-12-23",
                     "iniciada_en": null,
@@ -360,6 +385,11 @@
                     "rescindida_en": null,
                     "monto_final": "12320.00",
                     "puede_calificar_cliente": true,
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-12-05",
                     "inicio_hasta": "2026-12-06",
                     "iniciada_en": null,
@@ -433,6 +463,11 @@
                     "rescindida_en": null,
                     "monto_final": "17400.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-11-18",
                     "inicio_hasta": "2026-11-21",
                     "iniciada_en": null,
@@ -506,6 +541,11 @@
                     "rescindida_en": null,
                     "monto_final": "8800.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-10-08",
                     "inicio_hasta": "2026-10-11",
                     "iniciada_en": null,
@@ -579,6 +619,11 @@
                     "rescindida_en": null,
                     "monto_final": "6210.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-09-08",
                     "inicio_hasta": "2026-09-11",
                     "iniciada_en": null,
@@ -652,6 +697,11 @@
                     "rescindida_en": null,
                     "monto_final": "23800.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-08-22",
                     "inicio_hasta": "2026-08-25",
                     "iniciada_en": null,
@@ -725,6 +775,11 @@
                     "rescindida_en": null,
                     "monto_final": "8320.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-07-13",
                     "inicio_hasta": "2026-07-16",
                     "iniciada_en": null,
@@ -798,6 +853,11 @@
                     "rescindida_en": "2026-07-01T03:06:42+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-07-01",
                     "inicio_hasta": "2026-07-04",
                     "iniciada_en": null,
@@ -871,6 +931,11 @@
                     "rescindida_en": null,
                     "monto_final": "5400.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-05-23",
                     "inicio_hasta": "2026-05-26",
                     "iniciada_en": null,
@@ -944,6 +1009,11 @@
                     "rescindida_en": "2026-05-12T13:06:42+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-05-12",
                     "inicio_hasta": "2026-05-15",
                     "iniciada_en": null,
@@ -1017,6 +1087,11 @@
                     "rescindida_en": "2026-04-11T01:06:42+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-04-11",
                     "inicio_hasta": "2026-04-14",
                     "iniciada_en": null,
@@ -1090,6 +1165,11 @@
                     "rescindida_en": null,
                     "monto_final": "21240.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-04-04",
                     "inicio_hasta": "2026-04-07",
                     "iniciada_en": null,
@@ -1163,6 +1243,11 @@
                     "rescindida_en": null,
                     "monto_final": "7200.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-02-23",
                     "inicio_hasta": "2026-02-26",
                     "iniciada_en": null,
@@ -1236,6 +1321,11 @@
                     "rescindida_en": null,
                     "monto_final": "16560.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-02-01",
                     "inicio_hasta": "2026-02-04",
                     "iniciada_en": null,
@@ -1309,6 +1399,11 @@
                     "rescindida_en": null,
                     "monto_final": "12980.00",
                     "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
                     "inicio_desde": "2026-01-14",
                     "inicio_hasta": "2026-01-17",
                     "iniciada_en": null,

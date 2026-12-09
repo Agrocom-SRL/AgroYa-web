@@ -8935,6 +8935,7 @@ components:
         - urgente
         - terreno
         - puede_calificar_cliente
+        - calificacion
         - updated_at
       properties:
         id:
@@ -9051,9 +9052,11 @@ components:
           example: '9440.00'
           nullable: true
         puede_calificar_cliente:
-          description: 'Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.'
+          description: 'Obsoleto, usa `calificacion.puede_calificar`. Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.'
           type: boolean
           example: false
+        calificacion:
+          $ref: '#/components/schemas/CalificacionDeLaSolicitud'
         updated_at:
           type: string
           format: date-time
@@ -9523,6 +9526,27 @@ components:
           type: boolean
           example: false
       type: object
+    CalificacionDeLaSolicitud:
+      title: 'Estado de la calificación de una solicitud'
+      description: 'Si quien consulta aún puede calificar el trabajo y hasta cuándo; el servidor aplica la misma regla que `GET /api/solicitudes/{id}/calificaciones` (plazo de 7 días desde `finalizada_en` o `rescindida_en`, y aún queda a quién calificar) y la app no la replica. En una solicitud que no terminó ni se rescindió: `puede_calificar` falso y `vence_en` nulo. Para el cliente, `ya_califico` es verdadero cuando ya calificó a todos los que puede calificar (el proveedor y, si hay, el operador).'
+      required:
+        - puede_calificar
+        - vence_en
+        - ya_califico
+      properties:
+        puede_calificar:
+          type: boolean
+          example: true
+        vence_en:
+          description: 'Cuándo se cierra el plazo de calificación; nulo si la solicitud no se puede calificar.'
+          type: string
+          format: date-time
+          example: '2026-12-15T12:00:00+00:00'
+          nullable: true
+        ya_califico:
+          type: boolean
+          example: false
+      type: object
     SolicitudServicio:
       title: 'Solicitud de servicio'
       description: 'La unidad de negocio del marketplace (especificación §4.2, ADR 0027). Hectáreas, precios y montos son decimales exactos en string. `precio_ha_propuesto` lo fija el cliente; `precio_ha_acordado` queda fijo al adjudicar; `monto_final` (hectáreas ejecutadas × precio acordado) se congela al finalizar y es lo que el cliente paga fuera de la app. `terreno` e `historial` solo viajan en el detalle.'
@@ -9814,6 +9838,8 @@ components:
           description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.'
           type: integer
           nullable: true
+        calificacion:
+          $ref: '#/components/schemas/CalificacionDeLaSolicitud'
         ofertas_vigentes:
           description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
           type: integer

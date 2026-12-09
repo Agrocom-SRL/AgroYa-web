@@ -16,6 +16,7 @@ final readonly class ServicioDelProveedor
      * @param  array{nombre: string, telefono: string|null, cargo?: string|null, empresa?: string|null}|null  $contacto  la persona de contacto; solo viaja con el servicio adjudicado.
      * @param  array<string, mixed>|null  $reprogramacionPendiente  la propuesta de nuevo inicio por responder.
      * @param  array<string, mixed>|null  $rescisionMutuaPendiente  la propuesta de terminar de común acuerdo por responder.
+     * @param  array{puede_calificar: bool, vence_en: ?string, ya_califico: bool}  $calificacion  si el proveedor aún puede calificar al cliente, hasta cuándo y si ya lo hizo.
      */
     public function __construct(
         public int $id,
@@ -51,6 +52,7 @@ final readonly class ServicioDelProveedor
         public ?string $rescisionTramo = null,
         public ?array $reprogramacionPendiente = null,
         public ?array $rescisionMutuaPendiente = null,
+        public array $calificacion = ['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false],
     ) {}
 
     /** @return array<string, mixed> */
@@ -81,6 +83,7 @@ final readonly class ServicioDelProveedor
             'rescindida_en' => $this->rescindidaEn,
             'monto_final' => $this->montoFinal,
             'puede_calificar_cliente' => $this->puedeCalificarCliente,
+            'calificacion' => $this->calificacion,
             'inicio_desde' => $this->inicioDesde,
             'inicio_hasta' => $this->inicioHasta,
             'iniciada_en' => $this->iniciadaEn,

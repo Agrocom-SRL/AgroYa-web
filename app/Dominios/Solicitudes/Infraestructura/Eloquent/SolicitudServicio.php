@@ -163,6 +163,19 @@ class SolicitudServicio extends ModeloDominio
         ];
     }
 
+    /**
+     * Desde cuándo corre el plazo de calificación (misma regla que `DatosServicio::calificableDesde()`): `finalizada_en`
+     * si terminó, `rescindida_en` si se rescindió (no por mutuo acuerdo); nulo si no se puede calificar.
+     */
+    public function calificableDesde(): ?string
+    {
+        return match (true) {
+            in_array($this->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $this->finalizada_en?->toIso8601String(),
+            $this->estado === EstadoSolicitud::Cancelada && $this->rescindida_por !== null && $this->rescision_causa !== 'mutuo_acuerdo' => $this->rescindida_en?->toIso8601String(),
+            default => null,
+        };
+    }
+
     /** @return BelongsTo<Terreno, $this> */
     public function terreno(): BelongsTo
     {

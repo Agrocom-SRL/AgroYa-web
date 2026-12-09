@@ -11,6 +11,19 @@ use OpenApi\Attributes as OA;
 
 /** @mixin SolicitudServicio */
 #[OA\Schema(
+    schema: 'CalificacionDeLaSolicitud',
+    title: 'Estado de la calificación de una solicitud',
+    description: 'Si quien consulta aún puede calificar el trabajo y hasta cuándo; el servidor aplica la misma regla que `GET /api/solicitudes/{id}/calificaciones` (plazo de 7 días desde `finalizada_en` o `rescindida_en`, y aún queda a quién calificar) y la app no la replica. '
+        .'En una solicitud que no terminó ni se rescindió: `puede_calificar` falso y `vence_en` nulo. Para el cliente, `ya_califico` es verdadero cuando ya calificó a todos los que puede calificar (el proveedor y, si hay, el operador).',
+    required: ['puede_calificar', 'vence_en', 'ya_califico'],
+    properties: [
+        new OA\Property(property: 'puede_calificar', type: 'boolean', example: true),
+        new OA\Property(property: 'vence_en', description: 'Cuándo se cierra el plazo de calificación; nulo si la solicitud no se puede calificar.', type: 'string', format: 'date-time', nullable: true, example: '2026-12-15T12:00:00+00:00'),
+        new OA\Property(property: 'ya_califico', type: 'boolean', example: false),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
     schema: 'SolicitudServicio',
     title: 'Solicitud de servicio',
     description: 'La unidad de negocio del marketplace (especificación §4.2, ADR 0027). Hectáreas, precios y montos son decimales exactos en string. '
@@ -71,6 +84,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'proveedor_telefono', type: 'string', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'puntaje_cliente', description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.', type: 'integer', nullable: true),
+        new OA\Property(property: 'calificacion', description: 'En el listado y el detalle del cliente (`GET /api/solicitudes`, `GET /api/solicitudes/{id}`): si el cliente aún puede calificar este trabajo terminado o rescindido, hasta cuándo y si ya calificó. Las demás respuestas con esta solicitud no lo traen.', ref: '#/components/schemas/CalificacionDeLaSolicitud'),
         new OA\Property(property: 'ofertas_vigentes', description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.', type: 'integer', example: 2),
         new OA\Property(property: 'contacto', allOf: [new OA\Schema(ref: '#/components/schemas/ClienteContacto')], nullable: true),
         new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno'),
@@ -171,6 +185,7 @@ final class SolicitudServicioResource extends JsonResource
             'consecuencia_aplicada' => $this->when(array_key_exists('consecuencia_aplicada', $this->getAttributes()), fn () => $this->getAttributes()['consecuencia_aplicada']),
             'oferta_adjudicada' => $this->when(array_key_exists('oferta_adjudicada', $this->getAttributes()), fn () => $this->getAttributes()['oferta_adjudicada']),
             'puntaje_cliente' => $this->when(array_key_exists('puntaje_cliente', $this->getAttributes()), fn () => $this->getAttributes()['puntaje_cliente']),
+            'calificacion' => $this->when(array_key_exists('calificacion', $this->getAttributes()), fn () => $this->getAttributes()['calificacion']),
             'ofertas_vigentes' => $this->when(array_key_exists('ofertas_vigentes', $this->getAttributes()), fn () => $this->getAttributes()['ofertas_vigentes']),
             'contacto' => $this->whenLoaded('contacto', fn () => $this->contacto === null ? null : new ClienteContactoResource($this->contacto)),
             'terreno' => $this->whenLoaded('terreno', fn () => new TerrenoResource($this->terreno)),
