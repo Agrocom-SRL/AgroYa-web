@@ -21,6 +21,7 @@ use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\DifundirEnVivo;
+use App\Dominios\Notificaciones\Infraestructura\EntregarNotificacionDelEvento;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -455,4 +456,107 @@ test('el mensaje de chat sincroniza tambien a quien lo envia (sus otros disposit
     app(Mensajeria::class)->enviar(EVO_CLIENTE, $solicitud, (string) Str::uuid(), 'Hola');
 
     expect(evoUsuarios('mensaje_nuevo'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+});
+
+/*
+ * Orden: el aviso de la bandeja se guarda antes de que salga el evento en vivo («el socket avisa, la API decide»).
+ */
+
+/**
+ * Envuelve el despachador: entrega el aviso real a la bandeja cuando se emite y, al emitir `solicitud.cambio`
+ * o `mensaje.nuevo`, anota cuántos avisos del destinatario ya existían en la base.
+ *
+ * @return object{avisosAlEmitir: array<string, int>, orden: list<string>}
+ */
+function evoEspiarOrden(int $destinatario): object
+{
+    Esquema::migrar(['create_ntf_notificaciones_table']);
+    DB::table('ntf_notificaciones')->delete();
+    $registro = (object) ['avisosAlEmitir' => [], 'orden' => []];
+
+    Event::swap(new class(app('events'), $registro, $destinatario) extends Dispatcher
+    {
+        public function __construct(private $real, private $registro, private int $destinatario) {}
+
+        public function dispatch($event, $payload = [], $halt = false)
+        {
+            if ($event instanceof AvisoDeNegociacion) {
+                app(EntregarNotificacionDelEvento::class)->handle($event);
+                $this->registro->orden[] = 'aviso';
+            }
+
+            if ($event instanceof EstadoDeSolicitudCambio) {
+                $this->registro->orden[] = 'estado';
+            }
+
+            if ($event instanceof SolicitudCambio || $event instanceof MensajeNuevo) {
+                $clase = $event instanceof SolicitudCambio ? 'cambio' : 'mensaje';
+                $this->registro->orden[] = $clase;
+                $this->registro->avisosAlEmitir[$clase] = DB::table('ntf_notificaciones')->where('usuario_id', $this->destinatario)->count();
+            }
+
+            return $this->real->dispatch($event, $payload, $halt);
+        }
+    });
+
+    return $registro;
+}
+
+test('ofertar guarda el aviso del cliente antes de emitir solicitud.cambio', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    $registro = evoEspiarOrden(EVO_CLIENTE);
+    evoOfertar(EVO_TITULAR_7, $solicitud);
+
+    expect($registro->avisosAlEmitir['cambio'])->toBe(1)
+        ->and($registro->orden)->toBe(['aviso', 'estado', 'cambio']);
+});
+
+test('publicar guarda el aviso de los proveedores antes de emitir solicitud.cambio', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    $registro = evoEspiarOrden(EVO_TITULAR_7);
+    app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta($solicitud, 1, EVO_CLIENTE, '80', '125', 'herbicida', Ubicaciones::DEPARTAMENTO));
+
+    expect($registro->avisosAlEmitir['cambio'])->toBe(1)
+        ->and($registro->orden[0])->toBe('aviso');
+});
+
+test('un mensaje de chat guarda el aviso del destinatario antes de emitir sus eventos en vivo', function () {
+    evoMundo();
+    [$solicitud] = evoAdjudicada();
+    $registro = evoEspiarOrden(EVO_TITULAR_7);
+    app(Mensajeria::class)->enviar(EVO_CLIENTE, $solicitud, (string) Str::uuid(), 'Hola');
+
+    expect($registro->avisosAlEmitir['cambio'])->toBe(1)
+        ->and($registro->avisosAlEmitir['mensaje'])->toBe(1)
+        ->and($registro->orden[0])->toBe('aviso');
+});
+
+test('con el aviso apagado el evento en vivo sale igual y no hay aviso en la bandeja', function () {
+    evoMundo();
+    app(PreferenciasDeAviso::class)->guardar(EVO_CLIENTE, ['ofertas' => false, 'mensajes' => false, 'avance' => false, 'calificaciones' => false]);
+    $solicitud = evoAbierta();
+    $registro = evoEspiarOrden(EVO_CLIENTE);
+    evoOfertar(EVO_TITULAR_7, $solicitud);
+
+    expect($registro->orden)->toBe(['estado', 'cambio'])
+        ->and($registro->avisosAlEmitir['cambio'])->toBe(0);
+});
+
+test('un rollback de la acción no emite el evento en vivo', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    $registro = evoEspiarOrden(EVO_CLIENTE);
+
+    try {
+        DB::transaction(function () use ($solicitud): void {
+            evoOfertar(EVO_TITULAR_7, $solicitud);
+
+            throw new RuntimeException('falla después de ofertar');
+        });
+    } catch (RuntimeException) {
+    }
+
+    expect($registro->orden)->not->toContain('cambio');
 });
