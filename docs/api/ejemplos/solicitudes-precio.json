@@ -62,7 +62,6 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
-                "comunidad": "Los Álamos",
                 "terreno": {
                     "id": 17,
                     "uuid_cliente": null,
@@ -76,8 +75,7 @@
                     "limpieza": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
-                    "municipio": "Warnes",
-                    "comunidad": "Los Álamos"
+                    "municipio": "Warnes"
                 },
                 "historial": [
                     {

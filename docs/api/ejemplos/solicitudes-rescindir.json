@@ -62,7 +62,6 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
-                "comunidad": "Los Álamos",
                 "consecuencia_aplicada": {
                     "tramo": "gracia",
                     "peso": 0,
@@ -92,8 +91,7 @@
                     "limpieza": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
-                    "municipio": "Warnes",
-                    "comunidad": "Los Álamos"
+                    "municipio": "Warnes"
                 },
                 "historial": [
                     {

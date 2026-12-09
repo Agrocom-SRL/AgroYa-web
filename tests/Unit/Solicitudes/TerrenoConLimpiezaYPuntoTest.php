@@ -159,3 +159,15 @@ test('editar un terreno cambia la limpieza pero nunca su uuid_cliente', function
     expect($editado->uuid_cliente)->toBe($uuid)
         ->and($editado->limpieza?->value)->toBe('muchos_obstaculos');
 });
+
+test('la comunidad ya no se pide: una app vieja que la envía no recibe error, no se guarda y la respuesta no la trae', function () {
+    $datos = ['nombre' => 'La Esperanza', 'hectareas' => '40', 'comunidad' => 'Los Álamos'];
+
+    expect(erroresDeLaPropiedad($datos))->toBe([])
+        ->and(CrearTerrenoRequest::create('/api/terrenos', 'POST', $datos)->rules())->not->toHaveKey('comunidad');
+
+    [$terreno] = app(GestionarTerrenos::class)->registrar(TERRENO_USUARIO_ANA, $datos);
+
+    expect($terreno->fresh()->comunidad)->toBeNull()
+        ->and((new TerrenoResource($terreno))->resolve())->not->toHaveKey('comunidad');
+});

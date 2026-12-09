@@ -29,7 +29,6 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'departamento_codigo', description: 'Código INE del departamento (`GET /api/catalogos/ubicaciones`). Obligatorio para publicar una solicitud sobre el terreno.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia, del mismo departamento. Obligatorio para publicar una solicitud sobre el terreno.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto libre de referencia.', type: 'string', nullable: true, example: 'Warnes'),
-        new OA\Property(property: 'comunidad', description: 'Texto libre de referencia.', type: 'string', nullable: true, example: 'Los Álamos'),
         new OA\Property(property: 'fotos', description: 'Fotos del estado del terreno (hasta 10, `medios.limites.por_entidad.terreno_fotos`). Las URLs son firmadas y de corta vida: se piden de nuevo con el terreno.', type: 'array', items: new OA\Items(ref: '#/components/schemas/FotoDeTerreno')),
     ],
     type: 'object',
@@ -66,7 +65,6 @@ final class TerrenoResource extends JsonResource
             'departamento_codigo' => $this->departamento_codigo,
             'provincia_codigo' => $this->provincia_codigo,
             'municipio' => $this->municipio,
-            'comunidad' => $this->comunidad,
             'fotos' => $this->whenLoaded('fotos', fn () => $this->fotos->map(fn (TerrenoFoto $foto): array => [
                 'id' => $foto->id,
                 'descripcion' => $foto->descripcion,

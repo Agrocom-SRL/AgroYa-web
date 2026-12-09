@@ -59,7 +59,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": {
                         "id": 91,
                         "proveedor_id": 3,
@@ -107,8 +106,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -160,7 +158,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": {
                         "id": 76,
                         "proveedor_id": 6,
@@ -208,8 +205,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -261,7 +257,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": {
                         "id": 61,
                         "proveedor_id": 1,
@@ -309,8 +304,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -362,7 +356,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": {
                         "id": 45,
                         "proveedor_id": 2,
@@ -410,8 +403,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -463,7 +455,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
-                    "comunidad": "Comunidad Lote Norte",
                     "oferta_adjudicada": {
                         "id": 16,
                         "proveedor_id": 2,
@@ -511,8 +502,7 @@
                         "limpieza": "limpio",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0702",
-                        "municipio": "Warnes",
-                        "comunidad": "Comunidad Lote Norte"
+                        "municipio": "Warnes"
                     }
                 },
                 {
@@ -564,7 +554,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": {
                         "id": 14,
                         "proveedor_id": 1,
@@ -612,8 +601,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -665,7 +653,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
-                    "comunidad": "Comunidad Lote Norte",
                     "oferta_adjudicada": {
                         "id": 11,
                         "proveedor_id": 1,
@@ -713,8 +700,7 @@
                         "limpieza": "limpio",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0702",
-                        "municipio": "Warnes",
-                        "comunidad": "Comunidad Lote Norte"
+                        "municipio": "Warnes"
                     }
                 },
                 {
@@ -766,7 +752,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": null,
                     "puntaje_cliente": null,
                     "ofertas_vigentes": 3,
@@ -809,8 +794,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -862,7 +846,6 @@
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
-                    "comunidad": "Comunidad Lote Norte",
                     "oferta_adjudicada": null,
                     "puntaje_cliente": null,
                     "ofertas_vigentes": 0,
@@ -905,8 +888,7 @@
                         "limpieza": "limpio",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0702",
-                        "municipio": "Warnes",
-                        "comunidad": "Comunidad Lote Norte"
+                        "municipio": "Warnes"
                     }
                 },
                 {
@@ -958,7 +940,6 @@
                     "departamento_codigo": null,
                     "provincia_codigo": null,
                     "municipio": null,
-                    "comunidad": null,
                     "oferta_adjudicada": null,
                     "puntaje_cliente": null,
                     "ofertas_vigentes": 0,
@@ -1001,8 +982,7 @@
                         "limpieza": "algunos_obstaculos",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 }
             ],

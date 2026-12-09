@@ -13,8 +13,7 @@
             "acceso_dificil": false,
             "departamento_codigo": "07",
             "provincia_codigo": "0702",
-            "municipio": "Warnes",
-            "comunidad": "Los Álamos"
+            "municipio": "Warnes"
         }
     },
     "respuesta": {
@@ -34,7 +33,6 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
-                "comunidad": "Los Álamos",
                 "fotos": []
             }
         }

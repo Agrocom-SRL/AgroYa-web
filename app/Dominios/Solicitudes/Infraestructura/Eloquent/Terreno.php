@@ -26,7 +26,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $departamento_codigo Código INE del departamento (catálogo `sol_departamentos`).
  * @property string|null $provincia_codigo Código INE de la provincia, del mismo departamento.
  * @property string|null $municipio Texto libre de referencia.
- * @property string|null $comunidad Texto libre de referencia.
  * @property LimpiezaTerreno|null $limpieza catálogo de HU-73
  * @property string|null $uuid_cliente nace en el dispositivo; hace idempotente el registro
  */
@@ -49,7 +48,6 @@ class Terreno extends ModeloDominio
         'departamento_codigo',
         'provincia_codigo',
         'municipio',
-        'comunidad',
         'limpieza',
         'uuid_cliente',
     ];

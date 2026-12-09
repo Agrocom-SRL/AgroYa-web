@@ -34,7 +34,7 @@ final class CrearTerrenoRequest extends FormRequest
             'colindantes_sensibles' => ['nullable', 'string', 'max:1000'],
             'acceso_dificil' => ['nullable', 'boolean'],
             // Ubicación (ADR 0045, punto 3): departamento y provincia del catálogo oficial, la provincia
-            // del departamento elegido; municipio y comunidad son texto de referencia. Se exigen al publicar.
+            // del departamento elegido; el municipio es texto de referencia; la comunidad ya no se pide ni se guarda (se ignora si llega). Se exigen al publicar.
             'departamento_codigo' => ['nullable', 'string', 'required_with:provincia_codigo', Rule::exists('sol_departamentos', 'codigo')->whereNull('deleted_at')],
             'provincia_codigo' => [
                 'nullable',
@@ -44,7 +44,6 @@ final class CrearTerrenoRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'municipio' => ['nullable', 'string', 'max:120'],
-            'comunidad' => ['nullable', 'string', 'max:120'],
         ];
     }
 

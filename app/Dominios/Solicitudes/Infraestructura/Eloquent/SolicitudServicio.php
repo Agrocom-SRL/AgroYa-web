@@ -65,7 +65,6 @@ use Illuminate\Support\Carbon;
  * @property string|null $departamento_codigo Ubicación congelada al publicar (ADR 0045, punto 3).
  * @property string|null $provincia_codigo
  * @property string|null $municipio
- * @property string|null $comunidad
  * @property ActorSolicitud|null $cancelada_por
  * @property ActorSolicitud|null $rescindida_por `cliente` o `proveedor`: quién rescindió el servicio (ADR 0052)
  * @property string|null $motivo_rescision
