@@ -155,3 +155,13 @@ it('valida el cuerpo y no firma un canal sin nombre', function () {
 
     test()->withHeaders(['Authorization' => "Bearer {$token}"])->postJson('/api/broadcasting/auth', [])->assertStatus(422);
 });
+
+it('responde 503 tiempo_real_no_disponible, no 200 vacío, si la difusión no es reverb', function () {
+    [$cliente, $token] = cuentaConToken('ana.cliente', 'cliente');
+    config(['broadcasting.default' => 'null']);
+
+    foreach (['log', 'null'] as $driver) {
+        config(['broadcasting.default' => $driver]);
+        pedirFirma($token, "private-usuario.{$cliente}")->assertStatus(503)->assertJson(['codigo' => 'tiempo_real_no_disponible']);
+    }
+});

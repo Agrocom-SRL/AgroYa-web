@@ -28,10 +28,20 @@ final class CanalesEnVivoController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'La cuenta no puede entrar a ese canal (ajeno, inexistente o con restricción).'),
             new OA\Response(response: 429, description: 'Demasiados intentos.'),
+            new OA\Response(response: 503, description: 'El tiempo real no está disponible en este servidor (la difusión no usa Reverb): `codigo: tiempo_real_no_disponible`. La app no se suscribe y sigue con la consulta periódica.', content: new OA\JsonContent(required: ['message', 'codigo'], properties: [
+                new OA\Property(property: 'message', type: 'string'),
+                new OA\Property(property: 'codigo', type: 'string', example: 'tiempo_real_no_disponible'),
+            ], type: 'object')),
         ],
     )]
     public function autorizar(Request $request): JsonResponse
     {
+        // Con otro driver (`null`/`log`) el broadcaster firmaría cualquier canal con `200 {}`: la app creería
+        // que se suscribió. Un error claro la deja con la consulta periódica.
+        if (config('broadcasting.default') !== 'reverb') {
+            return response()->json(['message' => 'El tiempo real no está disponible.', 'codigo' => 'tiempo_real_no_disponible'], 503);
+        }
+
         $request->validate(['socket_id' => ['required', 'string'], 'channel_name' => ['required', 'string']]);
 
         // Un canal sin permiso o inexistente lanza el mismo 403 (`AccessDeniedHttpException`) del broadcaster.
