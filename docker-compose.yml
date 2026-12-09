@@ -53,7 +53,7 @@ services:
       - .:/var/www/html
     ports:
       # REVERB_PUERTO_LOCAL si el 8080 de la máquina ya está ocupado (la app apunta a ese puerto del equipo).
-      - "8080:8080"
+      - "${REVERB_PUERTO_LOCAL:-8080}:8080"
     working_dir: /var/www/html
     depends_on:
       db:

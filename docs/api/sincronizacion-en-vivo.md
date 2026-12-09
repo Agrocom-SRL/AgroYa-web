@@ -4,7 +4,7 @@ El socket **avisa** y la API **decide**: un evento dice «algo cambió, vuelve a
 
 ## Conexión
 
-- URL: `wss://<dominio>/app/{clave}` (protocolo Pusher; `{clave}` es `REVERB_APP_KEY`). En local, `ws://localhost:8080/app/{clave}`.
+- URL: `wss://<dominio>/app/{clave}` (protocolo Pusher; `{clave}` es `REVERB_APP_KEY`). En local, `ws://localhost:8080/app/{clave}`; si el 8080 de la máquina está ocupado, `REVERB_PUERTO_LOCAL=<puerto>` en el entorno de `docker compose` cambia solo el puerto publicado (dentro de la red de compose sigue siendo 8080) y la app usa ese puerto.
 - La app **debe enviar la cabecera `Origin`** con el dominio de la API. Reverb 1.15 rechaza (`InvalidOrigin`) al cliente sin `Origin` salvo que la lista permitida incluya `*`; un cliente nativo no la manda sola. El host del `Origin` tiene que estar en `REVERB_ALLOWED_ORIGINS`.
 - Límite inicial: 500 conexiones simultáneas por aplicación (`REVERB_MAX_CONNECTIONS`) y 20 canales por conexión.
 - Solo canales privados: no hay canales públicos, de presencia ni eventos enviados por el cliente.
@@ -15,6 +15,8 @@ Para cada canal, la app llama `POST /api/broadcasting/auth` con el token del dis
 
 - `403` si la cuenta no puede entrar al canal, si el canal no existe o si la cuenta tiene una restricción vigente. El mismo `403` para todo, sin revelar si existe.
 - `401` sin token o con token revocado; `429` por exceso de intentos.
+- `503` con `codigo: tiempo_real_no_disponible` si el servidor no difunde por Reverb (`BROADCAST_CONNECTION` distinto de `reverb`). La app no se suscribe y sigue con su consulta cada 30 s; nunca recibe una firma vacía.
+- En local, el servicio `app` de `docker-compose.yml` corre con el servidor embebido de PHP y no con `artisan serve`: así `BROADCAST_CONNECTION` y las demás variables del compose mandan sobre el `.env` del repo.
 - La regla se consulta a la base **en cada suscripción**, sin caché.
 
 ## Canales
@@ -43,7 +45,7 @@ Canales: `solicitud.{id}` y el `usuario.{id}` de cada cuenta afectada. Cuando `t
 
 `estado` es el de la solicitud (`borrador`, `abierta`, `con_ofertas`, `en_acuerdo`, `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `cancelada`, `disputada`). `tipo` es el hecho que lo causó: `nueva_solicitud_abierta`, `oferta_recibida`, `precio_cambiado`, `oferta_rechazada`, `oferta_retirada_por_autor`, `oferta_vencida`, `oferta_no_adjudicada`, `solicitud_adjudicada`, `solicitud_cancelada`, `solicitud_rescindida`, `solicitud_finalizada`, `servicio_calificado`, `mensaje_nuevo`. La app trata un `tipo` desconocido como «relee». `servicio_calificado` sale al calificar (cliente o proveedor) a las dos partes del servicio, sin estrellas ni comentarios; un reintento idempotente no lo repite. `ocurrido_en` es UTC en ISO 8601.
 
-Se emite **aunque la persona haya apagado esa categoría de avisos**: es sincronización de pantalla, no un aviso.
+Se emite a **las dos partes** en cada hecho (publicar, ofertar, contraofertar, rechazar, retirar, adjudicar, cancelar, rescindir también por mutuo acuerdo, cambio de precio, «Trabajo terminado», calificar y mensaje de chat), incluida la cuenta que hizo la acción (sus otros dispositivos); al publicar, el cliente y los proveedores que cumplen los filtros. Se emite **aunque la persona haya apagado esa categoría de avisos**: es sincronización de pantalla, no un aviso.
 
 ### `mensaje.nuevo`
 
