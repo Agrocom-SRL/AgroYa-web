@@ -13,10 +13,11 @@ final class LecturaCultivosEloquent implements LecturaCultivos
     {
         return Cultivo::query()
             ->where('activo', true)
+            ->orderByRaw("case when categoria = 'pastura' then 1 else 0 end")
             ->orderByRaw('lower(nombre)')
             ->orderBy('id')
-            ->get(['id', 'nombre'])
-            ->map(static fn (Cultivo $cultivo): array => ['id' => (int) $cultivo->id, 'nombre' => $cultivo->nombre])
+            ->get(['id', 'nombre', 'categoria'])
+            ->map(static fn (Cultivo $cultivo): array => ['id' => (int) $cultivo->id, 'nombre' => $cultivo->nombre, 'categoria' => $cultivo->categoria->value])
             ->values()
             ->all();
     }

@@ -4958,11 +4958,11 @@ paths:
       tags:
         - Clientes
       summary: 'Catálogo de cultivos sugeridos'
-      description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos y ordenados por nombre. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.'
+      description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos, agrupados por categoría (primero `cultivo`, después `pastura`) y por nombre dentro de cada una. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.'
       operationId: listarCatalogoDeCultivos
       responses:
         200:
-          description: 'Cultivos activos, por nombre.'
+          description: 'Cultivos activos: primero los de categoría `cultivo`, luego los de `pastura`; por nombre dentro de cada grupo.'
           content:
             application/json:
               schema:
@@ -4975,6 +4975,7 @@ paths:
                       required:
                         - id
                         - nombre
+                        - categoria
                       properties:
                         id:
                           type: integer
@@ -4982,6 +4983,13 @@ paths:
                         nombre:
                           type: string
                           example: Soya
+                        categoria:
+                          description: 'Uso del terreno: `cultivo` se muestra «Cultivos»; `pastura`, «Pastos y potreros».'
+                          type: string
+                          example: cultivo
+                          enum:
+                            - cultivo
+                            - pastura
                       type: object
                 type: object
   /api/clientes/registro:

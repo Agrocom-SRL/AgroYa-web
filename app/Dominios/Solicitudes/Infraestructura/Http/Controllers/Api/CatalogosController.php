@@ -166,14 +166,14 @@ final class CatalogosController
     #[OA\Get(
         path: '/api/catalogos/cultivos',
         operationId: 'listarCatalogoDeCultivos',
-        description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos y ordenados por nombre. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: '
+        description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos, agrupados por categoría (primero `cultivo`, después `pastura`) y por nombre dentro de cada una. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: '
             .'el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.',
         summary: 'Catálogo de cultivos sugeridos',
         tags: ['Clientes'],
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'Cultivos activos, por nombre.',
+                description: 'Cultivos activos: primero los de categoría `cultivo`, luego los de `pastura`; por nombre dentro de cada grupo.',
                 content: new OA\JsonContent(
                     required: ['cultivos'],
                     properties: [
@@ -181,10 +181,11 @@ final class CatalogosController
                             property: 'cultivos',
                             type: 'array',
                             items: new OA\Items(
-                                required: ['id', 'nombre'],
+                                required: ['id', 'nombre', 'categoria'],
                                 properties: [
                                     new OA\Property(property: 'id', type: 'integer', example: 1),
                                     new OA\Property(property: 'nombre', type: 'string', example: 'Soya'),
+                                    new OA\Property(property: 'categoria', type: 'string', enum: ['cultivo', 'pastura'], example: 'cultivo', description: 'Uso del terreno: `cultivo` se muestra «Cultivos»; `pastura`, «Pastos y potreros».'),
                                 ],
                                 type: 'object',
                             ),

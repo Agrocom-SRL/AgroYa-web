@@ -9,9 +9,9 @@ namespace App\Dominios\Solicitudes\Contratos;
 interface LecturaCultivos
 {
     /**
-     * Los cultivos activos, ordenados por nombre.
+     * Los cultivos activos: primero los de categoría `cultivo` y después los de `pastura`; dentro de cada grupo, por nombre.
      *
-     * @return list<array{id: int, nombre: string}>
+     * @return list<array{id: int, nombre: string, categoria: string}>
      */
     public function activos(): array;
 }
