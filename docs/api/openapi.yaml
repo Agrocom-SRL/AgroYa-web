@@ -4217,6 +4217,83 @@ paths:
       security:
         -
           tokenDispositivo: []
+    patch:
+      tags:
+        - Seguridad
+      summary: 'Editar mis datos'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, fecha de nacimiento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      operationId: editarMisDatos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                nombres:
+                  type: string
+                  example: 'Camila Andrea'
+                  maxLength: 80
+                apellidos:
+                  type: string
+                  example: 'Rojas Pinto'
+                  maxLength: 80
+                correo_respaldo:
+                  type: string
+                  format: email
+                  example: camila.nuevo@example.com
+                password:
+                  description: 'Contraseña actual; obligatoria si se envía `correo_respaldo`.'
+                  type: string
+                  format: password
+              type: object
+      responses:
+        200:
+          description: 'Los datos de la cuenta, ya actualizados.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - datos
+                properties:
+                  datos:
+                    $ref: '#/components/schemas/MisDatos'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
+        422:
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `contrasena_incorrecta` o un campo no editable.'
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    type: string
+                    example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'
+                  codigo:
+                    type: string
+                    example: identidad_verificada
+                    enum:
+                      - identidad_verificada
+                      - contrasena_incorrecta
+                  errors:
+                    description: 'Solo en la validación de forma: mensajes por campo.'
+                    type: object
+                    nullable: true
+                type: object
+        429:
+          description: '`demasiados_intentos`: demasiadas contraseñas incorrectas.'
+          headers:
+            Retry-After:
+              description: 'Segundos para reintentar.'
+              schema:
+                type: integer
+                example: 600
+                minimum: 1
+      security:
+        -
+          tokenDispositivo: []
   /api/auth/recuperar/metodos:
     get:
       tags:
@@ -8595,7 +8672,7 @@ components:
       type: object
     MisDatos:
       title: 'Mis datos'
-      description: 'Datos propios de la cuenta con sesión, solo lectura. Un campo que el modelo no tiene o la cuenta no declaró es `null`. Nunca incluye selfie, imágenes de documentos ni sus URLs, token, ni datos de otras personas.'
+      description: 'Datos propios de la cuenta con sesión. Un campo que el modelo no tiene o la cuenta no declaró es `null`. Nunca incluye selfie, imágenes de documentos ni sus URLs, token, ni datos de otras personas.'
       required:
         - tipo_cuenta
         - username
@@ -8611,6 +8688,7 @@ components:
         - verificacion
         - cliente
         - proveedor
+        - edicion
       properties:
         tipo_cuenta:
           description: "«Mis datos»: lectura de los datos propios de la cuenta con sesión (adaptador delgado, ADR 0008). El alcance sale del token; la\nregla de qué se entrega vive en {@see ConsultarMisDatos}."
@@ -8751,6 +8829,50 @@ components:
               type: string
               nullable: true
           type: object
+          nullable: true
+        edicion:
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) indica que el cambio exige la contraseña actual. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.'
+          properties:
+            nombres:
+              $ref: '#/components/schemas/CampoEditable'
+            apellidos:
+              $ref: '#/components/schemas/CampoEditable'
+            correo_respaldo:
+              description: 'Editable siempre; el cambio exige `password`.'
+              properties:
+                editable:
+                  type: boolean
+                  example: true
+                motivo:
+                  type: string
+                  example: null
+                  nullable: true
+                requiere_password:
+                  type: boolean
+                  example: true
+              type: object
+            documento_identidad:
+              $ref: '#/components/schemas/CampoEditable'
+            username:
+              $ref: '#/components/schemas/CampoEditable'
+            telefono:
+              $ref: '#/components/schemas/CampoEditable'
+          type: object
+      type: object
+    CampoEditable:
+      title: 'Campo editable'
+      description: 'Si un dato propio se puede editar y, si no, por qué.'
+      required:
+        - editable
+        - motivo
+      properties:
+        editable:
+          type: boolean
+          example: false
+        motivo:
+          description: 'Texto en español listo para mostrar; `null` si es editable.'
+          type: string
+          example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'
           nullable: true
       type: object
     Dispositivo:
