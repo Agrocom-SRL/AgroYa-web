@@ -19,11 +19,11 @@
                 "telefono": "+59176543210",
                 "telefono_verificado": false,
                 "correo_respaldo": null,
-                "registrado_en": "2026-12-08T22:36:55+00:00",
+                "registrado_en": "2026-12-09T13:36:11+00:00",
                 "aprobacion": {
                     "estado": "aprobado",
                     "motivo": null,
-                    "aprobado_en": "2026-12-08T22:36:55+00:00"
+                    "aprobado_en": "2026-12-09T13:36:11+00:00"
                 },
                 "verificacion": {
                     "documentos_faltantes": [
@@ -37,7 +37,34 @@
                     "razon_social": "Agropecuaria San Rafael SRL",
                     "documento_fiscal": "1029384027"
                 },
-                "proveedor": null
+                "proveedor": null,
+                "edicion": {
+                    "nombres": {
+                        "editable": false,
+                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                    },
+                    "apellidos": {
+                        "editable": false,
+                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                    },
+                    "correo_respaldo": {
+                        "editable": true,
+                        "motivo": null,
+                        "requiere_password": true
+                    },
+                    "documento_identidad": {
+                        "editable": false,
+                        "motivo": "Tu documento de identidad no se cambia desde la app. Si hay un error, escribe a soporte."
+                    },
+                    "username": {
+                        "editable": false,
+                        "motivo": "Tu usuario no se puede cambiar."
+                    },
+                    "telefono": {
+                        "editable": false,
+                        "motivo": "El teléfono se cambia desde «Cambiar teléfono»."
+                    }
+                }
             }
         }
     }

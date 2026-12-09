@@ -1,0 +1,75 @@
+{
+    "operationId": "editarMisDatos",
+    "descripcion": "Cambia el correo de respaldo con la contraseña actual; responde los datos ya actualizados, con `edicion`.",
+    "peticion": {
+        "metodo": "PATCH",
+        "ruta": "/api/cuenta/mis-datos",
+        "autenticada": true,
+        "cuerpo": {
+            "correo_respaldo": "rosario.antelo@example.com",
+            "password": "0000"
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "datos": {
+                "tipo_cuenta": "cliente",
+                "username": "agro.sanrafael",
+                "nombre_completo": "Rosario Antelo Vaca",
+                "nombres": null,
+                "apellidos": null,
+                "documento_identidad": null,
+                "telefono": "+59176543210",
+                "telefono_verificado": false,
+                "correo_respaldo": "rosario.antelo@example.com",
+                "registrado_en": "2026-12-09T13:36:11+00:00",
+                "aprobacion": {
+                    "estado": "aprobado",
+                    "motivo": null,
+                    "aprobado_en": "2026-12-09T13:36:11+00:00"
+                },
+                "verificacion": {
+                    "documentos_faltantes": [
+                        "selfie",
+                        "documento_identidad"
+                    ],
+                    "verificada_por_oficina": false
+                },
+                "cliente": {
+                    "tipo": "empresa",
+                    "razon_social": "Agropecuaria San Rafael SRL",
+                    "documento_fiscal": "1029384027"
+                },
+                "proveedor": null,
+                "edicion": {
+                    "nombres": {
+                        "editable": false,
+                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                    },
+                    "apellidos": {
+                        "editable": false,
+                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                    },
+                    "correo_respaldo": {
+                        "editable": true,
+                        "motivo": null,
+                        "requiere_password": true
+                    },
+                    "documento_identidad": {
+                        "editable": false,
+                        "motivo": "Tu documento de identidad no se cambia desde la app. Si hay un error, escribe a soporte."
+                    },
+                    "username": {
+                        "editable": false,
+                        "motivo": "Tu usuario no se puede cambiar."
+                    },
+                    "telefono": {
+                        "editable": false,
+                        "motivo": "El teléfono se cambia desde «Cambiar teléfono»."
+                    }
+                }
+            }
+        }
+    }
+}

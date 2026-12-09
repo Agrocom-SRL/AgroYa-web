@@ -49,9 +49,42 @@ final class ConsultarMisDatos
             'registrado_en' => $cuenta->created_at?->toIso8601String(),
         ];
 
-        return $cuenta->tipo_cuenta === TipoCuenta::Cliente
+        $datos = $cuenta->tipo_cuenta === TipoCuenta::Cliente
             ? [...$base, ...$this->delCliente($cuenta->id)]
             : [...$base, ...$this->delProveedor($cuenta->id)];
+
+        return [...$datos, 'edicion' => $this->edicion($datos, $persona !== null)];
+    }
+
+    /**
+     * Qué puede cambiar la cuenta por `PATCH /api/cuenta/mis-datos` y, si no puede, el motivo listo para mostrar. El nombre se
+     * cierra cuando un administrador aprobó la cuenta (o la oficina verificó la identidad): ya se comprobó contra el documento.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array<string, array{editable: bool, motivo: string|null, requiere_password?: bool}>
+     */
+    private function edicion(array $datos, bool $tienePersona): array
+    {
+        $verificada = ($datos['aprobacion']['estado'] ?? null) === 'aprobado'
+            || ($datos['aprobacion']['aprobado_en'] ?? null) !== null
+            || ($datos['verificacion']['verificada_por_oficina'] ?? false) === true;
+
+        $motivoNombre = match (true) {
+            ! $tienePersona => __('seguridad.mis_datos.nombre_sin_persona'),
+            $verificada => __('seguridad.mis_datos.nombre_verificado'),
+            default => null,
+        };
+        $nombre = ['editable' => $motivoNombre === null, 'motivo' => $motivoNombre];
+        $cerrado = static fn (string $clave): array => ['editable' => false, 'motivo' => __("seguridad.mis_datos.{$clave}")];
+
+        return [
+            'nombres' => $nombre,
+            'apellidos' => $nombre,
+            'correo_respaldo' => ['editable' => true, 'motivo' => null, 'requiere_password' => true],
+            'documento_identidad' => $cerrado('documento'),
+            'username' => $cerrado('username'),
+            'telefono' => $cerrado('telefono'),
+        ];
     }
 
     /** @return array<string, mixed> */

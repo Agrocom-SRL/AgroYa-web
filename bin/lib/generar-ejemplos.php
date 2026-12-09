@@ -231,6 +231,9 @@ try {
 
     registrar('seguridad-sesion-cliente', 'verSesionCampo', 'Quién es el dispositivo y con qué rol opera.', 'GET', '/api/auth/sesion', null, $tokenCliente, 200);
     registrar('cuenta-mis-datos-cliente', 'verMisDatos', 'Los datos propios del cliente: persona, documento, teléfono, correo y el estado de su ficha.', 'GET', '/api/cuenta/mis-datos', null, $tokenCliente, 200);
+    registrar('cuenta-mis-datos-editar-correo', 'editarMisDatos', 'Cambia el correo de respaldo con la contraseña actual; responde los datos ya actualizados, con `edicion`.', 'PATCH', '/api/cuenta/mis-datos', ['correo_respaldo' => 'rosario.antelo@example.com', 'password' => $clave], $tokenCliente, 200);
+    registrar('cuenta-mis-datos-editar-sin-password', 'editarMisDatos', 'Validación: cambiar el correo exige la contraseña actual.', 'PATCH', '/api/cuenta/mis-datos', ['correo_respaldo' => 'otro@example.com'], $tokenCliente, 422);
+    registrar('cuenta-mis-datos-editar-no-editable', 'editarMisDatos', 'Un dato que no se edita por este medio (aquí el teléfono) responde 422 con su motivo.', 'PATCH', '/api/cuenta/mis-datos', ['telefono' => '+59170000000'], $tokenCliente, 422);
     registrar('clientes-mi', 'verMiCliente', 'Perfil del cliente de la cuenta.', 'GET', '/api/clientes/mi', null, $tokenCliente, 200);
     [, $contactos] = registrar('contactos-lista', 'listarMisContactos', 'Contactos de referencia vigentes del cliente, el principal primero.', 'GET', '/api/clientes/mi/contactos', null, $tokenCliente, 200);
     registrar('contactos-pagina', 'listarMisContactos', 'Primera página de los contactos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/clientes/mi/contactos?limite=1', null, $tokenCliente, 200);
