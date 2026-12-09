@@ -15,7 +15,9 @@ use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Negociacion\Infraestructura\Broadcast\MensajeNuevo;
 use App\Dominios\Negociacion\Infraestructura\Broadcast\SolicitudCambio;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorCliente;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\DifundirEnVivo;
@@ -281,7 +283,7 @@ test('cancelar, finalizar y rescindir emiten solicitud.cambio', function () {
 
     expect(evoCambios('solicitud_cancelada'))->toHaveCount(1)
         ->and(evoCanales(evoCambios('solicitud_finalizada')[0]))->toContain('private-solicitud.'.$solicitud, 'private-usuario.'.EVO_CLIENTE, 'private-usuario.'.EVO_TITULAR_7)
-        ->and(evoCanales(evoCambios('solicitud_rescindida')[0]))->toContain('private-usuario.'.EVO_TITULAR_7)->not->toContain('private-usuario.'.EVO_CLIENTE);
+        ->and(evoCanales(evoCambios('solicitud_rescindida')[0]))->toContain('private-usuario.'.EVO_TITULAR_7, 'private-usuario.'.EVO_CLIENTE);
     foreach (evoCambios() as $evento) {
         expect(array_keys($evento->broadcastWith()))->toBe(EVO_CLAVES);
     }
@@ -312,7 +314,7 @@ test('el mensaje de chat va solo a su conversación, trae el recurso completo y 
 
     $aviso = collect(evoCambios('mensaje_nuevo'));
     expect($aviso)->toHaveCount(1)
-        ->and(evoCanales($aviso[0]))->toBe(['private-usuario.'.EVO_TITULAR_7, 'private-usuario.'.EVO_OPERADOR_7])
+        ->and(evoCanales($aviso[0]))->toBe(['private-usuario.'.EVO_TITULAR_7, 'private-usuario.'.EVO_OPERADOR_7, 'private-usuario.'.EVO_CLIENTE])
         ->and(json_encode($aviso[0]->broadcastWith()))->not->toContain('cuándo');
 
     foreach (Event::dispatched(MensajeNuevo::class) as [$e]) {
@@ -340,4 +342,117 @@ test('un fallo del broadcaster no rompe el caso de uso', function () {
     $oyente->alCambiarLaSolicitud(new EstadoDeSolicitudCambio(1, 'oferta_recibida', 'abierta', false, [1], '2026-12-10T09:00:00+00:00'));
 
     expect(true)->toBeTrue();
+});
+
+/** Usuarios (ordenados) que reciben el `solicitud.cambio` de un tipo, por sus canales `usuario.{id}`. @return list<int> */
+function evoUsuarios(string $tipo, int $indice = 0): array
+{
+    $usuarios = collect(evoCambios($tipo)[$indice] ?? null ? evoCanales(evoCambios($tipo)[$indice]) : [])
+        ->filter(fn (string $canal): bool => str_starts_with($canal, 'private-usuario.'))
+        ->map(fn (string $canal): int => (int) substr($canal, strlen('private-usuario.')))
+        ->unique()->sort()->values()->all();
+
+    return $usuarios;
+}
+
+test('publicar avisa al cliente (sus otras pantallas) y a los proveedores que cumplen', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta($solicitud, 1, EVO_CLIENTE, '80', '125', 'herbicida', Ubicaciones::DEPARTAMENTO));
+
+    expect(evoUsuarios('nueva_solicitud_abierta'))->toContain(EVO_CLIENTE, EVO_TITULAR_7);
+});
+
+test('publicar sin ningun proveedor elegible igual sincroniza al cliente', function () {
+    evoMundo();
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos([], []));
+    $solicitud = evoAbierta();
+    app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta($solicitud, 1, EVO_CLIENTE, '80', '125', 'herbicida', Ubicaciones::DEPARTAMENTO));
+
+    expect(evoUsuarios('nueva_solicitud_abierta'))->toBe([EVO_CLIENTE]);
+});
+
+test('ofertar avisa al cliente y a todas las cuentas del proveedor que oferta', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    evoOfertar(EVO_TITULAR_7, $solicitud);
+
+    expect(evoUsuarios('oferta_recibida'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+    expect(evoUsuarios('oferta_recibida'))->not->toContain(EVO_TITULAR_8);
+});
+
+test('contraofertar avisa a las dos partes sea quien sea el autor', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    $de7 = evoOfertar(EVO_TITULAR_7, $solicitud, 'contraoferta', '118');
+    app(Negociar::class)->contraofertar(Negociar::LADO_CLIENTE, EVO_CLIENTE, $de7->id, '120', null, (string) Str::uuid());
+
+    expect(evoUsuarios('oferta_recibida', 1))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+});
+
+test('rechazar y retirar avisan a las dos partes', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    $de7 = evoOfertar(EVO_TITULAR_7, $solicitud, 'contraoferta', '118');
+    app(Negociar::class)->rechazar(Negociar::LADO_CLIENTE, EVO_CLIENTE, $de7->id);
+    $de8 = evoOfertar(EVO_TITULAR_8, $solicitud);
+    app(Negociar::class)->retirar(Negociar::LADO_PROVEEDOR, EVO_TITULAR_8, $de8->id);
+
+    expect(evoUsuarios('oferta_rechazada'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE])
+        ->and(evoUsuarios('oferta_retirada_por_autor'))->toBe([EVO_TITULAR_8, EVO_CLIENTE]);
+});
+
+test('cancelar una abierta sin ofertas avisa al propio cliente', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    app(CerrarNegociacionPorCancelacion::class)->handle(new SolicitudCancelada($solicitud, 1, null, 'abierta', 'cliente', 'Ya no la necesito'));
+
+    expect(evoUsuarios('solicitud_cancelada'))->toBe([EVO_CLIENTE]);
+    expect(evoAvisos('solicitud_cancelada'))->toBeEmpty();
+});
+
+test('cancelar con ofertas avisa al cliente y a los proveedores con oferta vigente', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    evoOfertar(EVO_TITULAR_7, $solicitud);
+    app(CerrarNegociacionPorCancelacion::class)->handle(new SolicitudCancelada($solicitud, 1, null, 'con_ofertas', 'cliente', 'Ya no la necesito'));
+
+    expect(evoUsuarios('solicitud_cancelada'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+});
+
+test('rescindir, de cualquiera de las partes y por mutuo acuerdo, avisa a las dos', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'proveedor', 'No cumplió lo acordado con el lote'));
+    app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'mutuo', 'Acuerdo de las dos partes'));
+
+    expect(evoUsuarios('solicitud_rescindida', 0))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE])
+        ->and(evoUsuarios('solicitud_rescindida', 1))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE])
+        ->and(evoAvisos('solicitud_rescindida'))->toHaveCount(1);
+});
+
+test('trabajo terminado avisa a las dos partes aunque el cliente tenga apagados los avisos', function () {
+    evoMundo();
+    app(PreferenciasDeAviso::class)->guardar(EVO_CLIENTE, ['ofertas' => false, 'mensajes' => false, 'avance' => false, 'calificaciones' => false]);
+    $solicitud = evoAbierta();
+    app(AvisarFinalizacionPorCliente::class)->handle(new SolicitudFinalizadaPorCliente($solicitud, EVO_CLIENTE, 7, '10000.00'));
+
+    expect(evoUsuarios('solicitud_finalizada'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+});
+
+test('cambiar el precio propuesto avisa al cliente y a los proveedores con oferta', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    evoOfertar(EVO_TITULAR_7, $solicitud);
+    app(AvisarCambioDePrecio::class)->handle(new PrecioPropuestoCambiado($solicitud, '125', '120'));
+
+    expect(evoUsuarios('precio_cambiado'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
+});
+
+test('el mensaje de chat sincroniza tambien a quien lo envia (sus otros dispositivos)', function () {
+    evoMundo();
+    [$solicitud] = evoAdjudicada();
+    app(Mensajeria::class)->enviar(EVO_CLIENTE, $solicitud, (string) Str::uuid(), 'Hola');
+
+    expect(evoUsuarios('mensaje_nuevo'))->toBe([EVO_TITULAR_7, EVO_OPERADOR_7, EVO_CLIENTE]);
 });

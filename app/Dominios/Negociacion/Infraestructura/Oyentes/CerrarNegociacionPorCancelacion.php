@@ -63,14 +63,17 @@ final class CerrarNegociacionPorCancelacion
             array_push($usuarios, ...$this->proveedores->usuariosDeAviso($proveedorId));
         }
 
-        // Al cliente solo si no canceló él (administrador o reclamo).
-        if ($evento->canceladaPor !== 'cliente') {
-            $cliente = $this->solicitudes->datos($evento->solicitudId);
-            if ($cliente !== null) {
+        // Al cliente solo se le avisa si no canceló él (administrador o reclamo); su pantalla se sincroniza siempre
+        // (sus otros dispositivos), también cuando no había ningún proveedor con oferta.
+        $sincronizar = [];
+        $cliente = $this->solicitudes->datos($evento->solicitudId);
+        if ($cliente !== null) {
+            if ($evento->canceladaPor !== 'cliente') {
                 $usuarios[] = $cliente->clienteUsuarioId;
             }
+            $sincronizar[] = $cliente->clienteUsuarioId;
         }
 
-        $this->avisos->avisar('solicitud_cancelada', "solicitud_cancelada:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId], $evento->solicitudId, $usuarios);
+        $this->avisos->avisar('solicitud_cancelada', "solicitud_cancelada:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId], $evento->solicitudId, $usuarios, null, $sincronizar);
     }
 }

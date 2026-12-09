@@ -18,11 +18,12 @@ final class Avisador
 
     /**
      * @param  array<string, string|int>  $parametros
-     * @param  list<int>  $usuarios
+     * @param  list<int>  $usuarios  Quienes reciben el aviso (según sus preferencias).
+     * @param  list<int>  $sincronizarTambien  Cuentas que solo sincronizan pantalla (p. ej. quien hizo la acción, sus otros dispositivos).
      */
-    public function avisar(string $tipo, string $claveEvento, array $parametros, int $solicitudId, array $usuarios, ?string $categoria = null): void
+    public function avisar(string $tipo, string $claveEvento, array $parametros, int $solicitudId, array $usuarios, ?string $categoria = null, array $sincronizarTambien = []): void
     {
-        $this->sincronizar($tipo, $solicitudId, array_values(array_unique($usuarios)));
+        $this->sincronizar($tipo, $solicitudId, array_values(array_unique([...$usuarios, ...$sincronizarTambien])));
 
         $destinatarios = array_values(array_filter(
             array_unique($usuarios),
