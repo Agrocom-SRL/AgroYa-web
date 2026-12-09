@@ -5,6 +5,7 @@ namespace App\Dominios\Notificaciones\Aplicacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\DispositivoPush;
+use App\Dominios\Notificaciones\Infraestructura\Jobs\EnviarPushDeAviso;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -76,24 +77,17 @@ final class DispositivosPush
     }
 
     /**
-     * Avisa por push a los aparatos de la cuenta, apenas confirmada la transacción en curso y sin demorar la respuesta
-     * a quien disparó el hecho (ADR 0059). Un fallo del envío nunca rompe la entrega del aviso: la lista
-     * `GET /api/notificaciones` es la fuente de verdad.
+     * Encola el push a los aparatos de la cuenta: sale en un job (tras confirmar la transacción en curso), así ni la
+     * respuesta de la API ni el evento en vivo esperan a FCM (ADR 0059). Un fallo del envío nunca rompe la entrega
+     * del aviso: la lista `GET /api/notificaciones` es la fuente de verdad.
      */
     public function avisar(int $usuarioId, MensajePush $mensaje): void
     {
-        DB::afterCommit(function () use ($usuarioId, $mensaje): void {
-            if (config('fcm.despues_de_respuesta')) {
-                app()->terminating(fn () => $this->enviarAhora($usuarioId, $mensaje));
-
-                return;
-            }
-
-            $this->enviarAhora($usuarioId, $mensaje);
-        });
+        EnviarPushDeAviso::dispatch($usuarioId, $mensaje);
     }
 
-    private function enviarAhora(int $usuarioId, MensajePush $mensaje): void
+    /** Lo que hace el job: envía ya a los tokens de la cuenta y retira los que FCM declara inválidos. */
+    public function enviarAhora(int $usuarioId, MensajePush $mensaje): void
     {
         try {
             $tokens = DispositivoPush::query()->where('usuario_id', $usuarioId)->pluck('token')->all();

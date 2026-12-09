@@ -26,8 +26,4 @@ return [
 
     // Vida del mensaje si el aparato está sin red (segundos): pasado el plazo, el aviso solo vive en la campana.
     'ttl' => (int) env('FCM_TTL', 86400),
-
-    // true: el envío corre al terminar la respuesta HTTP (o al final del comando), sin demorar a quien disparó el hecho
-    // y sin depender de la cola. Las pruebas lo apagan para verificar el envío en el acto.
-    'despues_de_respuesta' => (bool) env('FCM_DESPUES_DE_RESPUESTA', true),
 ];

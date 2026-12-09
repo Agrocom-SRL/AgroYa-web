@@ -21,7 +21,9 @@ use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\DifundirEnVivo;
+use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Infraestructura\EntregarNotificacionDelEvento;
+use App\Dominios\Notificaciones\Infraestructura\Jobs\EnviarPushDeAviso;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -39,6 +41,7 @@ use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Soporte\CuentasFalsas;
@@ -559,4 +562,18 @@ test('un rollback de la acción no emite el evento en vivo', function () {
     }
 
     expect($registro->orden)->not->toContain('cambio');
+});
+
+test('el push se encola y no se envía en el camino del evento: aviso guardado, evento emitido, push pendiente en cola', function () {
+    evoMundo();
+    $solicitud = evoAbierta();
+    $registro = evoEspiarOrden(EVO_CLIENTE);
+    Queue::fake();
+    Esquema::migrar(['create_ntf_dispositivos_table', 'agrega_app_y_sesion_a_ntf_dispositivos']);
+    app(DispositivosPush::class)->registrar(EVO_CLIENTE, 'tok-cliente', 'android');
+    evoOfertar(EVO_TITULAR_7, $solicitud);
+
+    expect($registro->orden)->toBe(['aviso', 'estado', 'cambio'])
+        ->and($registro->avisosAlEmitir['cambio'])->toBe(1);
+    Queue::assertPushed(EnviarPushDeAviso::class, 1);
 });

@@ -101,7 +101,7 @@ test('el aviso llega solo a los tokens activos de la cuenta y un fallo del prove
 
     expect($enviador->enviados)->toHaveCount(1)
         ->and($enviador->enviados[0]['tokens'])->toBe(['fcm:uno'])
-        ->and($enviador->enviados[0]['mensaje'])->toBe($mensaje);
+        ->and($enviador->enviados[0]['mensaje'])->toEqual($mensaje);
 
     $enviador->falla = true;
     Exceptions::fake();

@@ -10,6 +10,7 @@ use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\EnviadorDePushNulo;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\EnviadorDePushFcm;
+use App\Dominios\Notificaciones\Infraestructura\Jobs\EnviarPushDeAviso;
 use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
@@ -334,16 +336,47 @@ test('un aviso que no sale por push se guarda en la campana pero no se envía', 
     expect(DB::table('ntf_notificaciones')->count())->toBe(1)->and($enviador->enviados)->toBe([]);
 });
 
-test('el envío puede salir tras la respuesta HTTP en lugar de en el acto', function () {
+test('el push se encola en un job, una vez por destinatario, y el envío corre al procesar la cola', function () {
     $enviador = pushRepartoMundo();
-    config(['fcm.despues_de_respuesta' => true]);
+    Queue::fake();
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+    app(DispositivosPush::class)->registrar(11, 'tok-b', 'android');
+
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:77', ['solicitud' => 5], 5, [10, 11]));
+
+    Queue::assertPushed(EnviarPushDeAviso::class, 2);
+    Queue::assertPushedOn('default', EnviarPushDeAviso::class);
+    expect($enviador->enviados)->toBe([])->and(DB::table('ntf_notificaciones')->count())->toBe(2);
+
+    Queue::pushed(EnviarPushDeAviso::class)->each(fn (EnviarPushDeAviso $job) => $job->handle(app(DispositivosPush::class)));
+    expect($enviador->enviados)->toHaveCount(2);
+});
+
+test('sin destinatarios (preferencia apagada) no se encola ningún push', function () {
+    pushRepartoMundo();
+    Queue::fake();
+
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:78', ['solicitud' => 5], 5, []));
+
+    Queue::assertNothingPushed();
+});
+
+test('si el envío del push falla el aviso queda guardado y el evento no se rompe', function () {
+    pushRepartoMundo();
+    app()->instance(EnviadorDePush::class, new class implements EnviadorDePush
+    {
+        public function enviar(array $tokens, MensajePush $mensaje): array
+        {
+            throw new RuntimeException('FCM caído');
+        }
+    });
+    app()->forgetInstance(DispositivosPush::class);
+    app()->forgetInstance(EntregarNotificacion::class);
     app(DispositivosPush::class)->registrar(10, 'tok', 'android');
 
-    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:77', ['solicitud' => 5], 5, [10]));
-    expect($enviador->enviados)->toBe([]);
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:79', ['solicitud' => 5], 5, [10]));
 
-    app()->terminate();
-    expect($enviador->enviados)->toHaveCount(1);
+    expect(DB::table('ntf_notificaciones')->where('usuario_id', 10)->count())->toBe(1);
 });
 
 test('revocar la sesión borra el token y el aviso siguiente ya no llega a ese aparato', function () {
