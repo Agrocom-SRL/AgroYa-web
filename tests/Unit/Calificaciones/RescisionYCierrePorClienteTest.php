@@ -75,6 +75,7 @@ final class PromediosDelProveedor implements CalificacionDeProveedores
 function rcMundo(): PromediosDelProveedor
 {
     Esquema::migrar([
+        'create_ntf_notificaciones_table',
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
