@@ -47,7 +47,7 @@ Canales: `solicitud.{id}` y el `usuario.{id}` de cada cuenta afectada. Cuando `t
 
 Se emite a **las dos partes** en cada hecho (publicar, ofertar, contraofertar, rechazar, retirar, adjudicar, cancelar, rescindir también por mutuo acuerdo, cambio de precio, «Trabajo terminado», calificar y mensaje de chat), incluida la cuenta que hizo la acción (sus otros dispositivos); al publicar, el cliente y los proveedores que cumplen los filtros. Se emite **aunque la persona haya apagado esa categoría de avisos**: es sincronización de pantalla, no un aviso.
 
-El evento sale **después** de guardar el aviso de la bandeja (cuando la persona lo tiene encendido) y de confirmar la transacción de la acción: cuando el socket avisa, lo que la API responde ya está completo; un rollback no emite nada, y el push puede llegar después.
+El evento sale **después** de guardar el aviso de la bandeja (cuando la persona lo tiene encendido) y de confirmar la transacción de la acción: cuando el socket avisa, lo que la API responde ya está completo; un rollback no emite nada, el push de FCM sale después, en un job de la cola `default` (tras `envivo`, con reintentos acotados), así un FCM lento nunca retrasa el socket.
 
 ### `mensaje.nuevo`
 
