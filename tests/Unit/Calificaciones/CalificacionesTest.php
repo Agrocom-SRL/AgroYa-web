@@ -8,6 +8,7 @@ use App\Dominios\Calificaciones\Aplicacion\ListarParaModeracion;
 use App\Dominios\Calificaciones\Aplicacion\ModerarCalificacion;
 use App\Dominios\Calificaciones\Aplicacion\RecalcularReputacion;
 use App\Dominios\Calificaciones\Aplicacion\ReportarCalificacion;
+use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionModerada;
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionRegistrada;
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionReportada;
@@ -21,11 +22,13 @@ use App\Dominios\Calificaciones\Dominio\TransicionesCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
 use App\Dominios\Flota\Contratos\DatosIntegrantesEquipo;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
+use App\Dominios\Flota\Contratos\LecturaOperadoresDeEquipos;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -518,4 +521,109 @@ test('un reintento idempotente de la calificación no repite servicio_calificado
     app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $id, [$item]);
 
     Event::assertDispatchedTimes(EstadoDeSolicitudCambio::class, 1);
+});
+
+// --- Estado de calificación en las listas (lote) --------------------------
+
+function calOperadoresFalsos(): void
+{
+    app()->instance(LecturaOperadoresDeEquipos::class, new class implements LecturaOperadoresDeEquipos
+    {
+        public function operadoresDe(array $equipoIds): array
+        {
+            return array_fill_keys($equipoIds, 71);
+        }
+    });
+}
+
+function calRescindida(string $causa = 'propia', ?Carbon $en = null): int
+{
+    $id = calCompletada('cancelada');
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update([
+        'rescindida_por' => 'proveedor', 'rescision_causa' => $causa, 'rescindida_en' => $en ?? Carbon::now()->subDay(),
+    ]);
+
+    return $id;
+}
+
+/** @return array<int, array{desde: ?string, proveedor_id: ?int, equipo_id: ?int}> */
+function calLoteDelCliente(int ...$ids): array
+{
+    $lote = [];
+    foreach (SolicitudServicio::query()->whereIn('id', $ids)->get() as $solicitud) {
+        $lote[$solicitud->id] = ['desde' => $solicitud->calificableDesde(), 'proveedor_id' => $solicitud->proveedor_id, 'equipo_id' => $solicitud->equipo_id];
+    }
+
+    return $lote;
+}
+
+test('el bloque de calificación del cliente cubre plazo, ya calificada, rescisión y estados sin calificación', function () {
+    calMundo();
+    calOperadoresFalsos();
+    $dentro = calCompletada('finalizada', Carbon::now()->subDays(2));
+    $vencida = calCompletada('finalizada', Carbon::now()->subDays(9));
+    $calificada = calCompletada();
+    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $calificada, [calItem('proveedor', 5), calItem('operador', 4)]);
+    $rescindida = calRescindida();
+    $mutuo = calRescindida('mutuo_acuerdo');
+    $abierta = calCompletada('abierta');
+    $adjudicada = calCompletada('adjudicada');
+
+    $bloques = app(EstadoDeCalificacionDeLasSolicitudes::class)->delCliente(calLoteDelCliente($dentro, $vencida, $calificada, $rescindida, $mutuo, $abierta, $adjudicada));
+
+    expect($bloques[$dentro]['puede_calificar'])->toBeTrue()
+        ->and($bloques[$dentro]['vence_en'])->not->toBeNull()
+        ->and($bloques[$dentro]['ya_califico'])->toBeFalse()
+        ->and($bloques[$vencida]['puede_calificar'])->toBeFalse()
+        ->and($bloques[$vencida]['vence_en'])->not->toBeNull()
+        ->and($bloques[$calificada])->toMatchArray(['puede_calificar' => false, 'ya_califico' => true])
+        ->and($bloques[$rescindida]['puede_calificar'])->toBeTrue()
+        ->and($bloques[$mutuo])->toBe(['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false])
+        ->and($bloques[$abierta])->toBe(['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false])
+        ->and($bloques[$adjudicada])->toBe(['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false]);
+});
+
+test('el bloque del cliente coincide con GET calificaciones de cada solicitud y el del proveedor también', function () {
+    calMundo();
+    calOperadoresFalsos();
+    $ids = [calCompletada('finalizada', Carbon::now()->subDays(2)), calCompletada('finalizada', Carbon::now()->subDays(9)), calCompletada(), calRescindida(), calCompletada('abierta')];
+    app(CalificarComoCliente::class)->ejecutar(CAL_CLIENTE_USUARIO, $ids[2], [calItem('proveedor', 5)]);
+    app(CalificarComoProveedor::class)->ejecutar(CAL_TITULAR, $ids[3], ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 3]);
+
+    $consulta = app(ConsultarCalificacionesDelServicio::class);
+    $delCliente = app(EstadoDeCalificacionDeLasSolicitudes::class)->delCliente(calLoteDelCliente(...$ids));
+    $delProveedor = app(EstadoDeCalificacionDeLasSolicitudes::class)->delProveedor(array_map(fn (int $id) => calLoteDelCliente($id)[$id]['desde'], array_combine($ids, $ids)));
+
+    foreach ($ids as $id) {
+        $porCliente = $consulta->paraCliente(CAL_CLIENTE_USUARIO, $id);
+        expect($delCliente[$id]['puede_calificar'])->toBe($porCliente['puede_calificar'])
+            ->and($delCliente[$id]['vence_en'])->toBe($porCliente['vence_en']);
+
+        $porProveedor = $consulta->paraProveedor(CAL_TITULAR, $id);
+        expect($delProveedor[$id]['puede_calificar'])->toBe($porProveedor['puede_calificar'])
+            ->and($delProveedor[$id]['vence_en'])->toBe($porProveedor['vence_en'])
+            ->and($delProveedor[$id]['ya_califico'])->toBe($porProveedor['sujetos'][0]['calificacion'] !== null);
+    }
+});
+
+test('el bloque por lote no hace consultas por solicitud', function () {
+    calMundo();
+    calOperadoresFalsos();
+    $uno = [calCompletada()];
+    $varias = [...$uno, calCompletada(), calCompletada(), calRescindida(), calCompletada('abierta')];
+    $contar = function (array $ids): int {
+        $consultas = 0;
+        DB::listen(function () use (&$consultas): void {
+            $consultas++;
+        });
+        app(EstadoDeCalificacionDeLasSolicitudes::class)->delCliente(calLoteDelCliente(...$ids));
+
+        return $consultas;
+    };
+
+    $conUna = $contar($uno);
+    $conVarias = $contar($varias);
+
+    // La carga del lote en sí cuesta una consulta en ambos casos; la regla no añade ninguna por solicitud.
+    expect($conVarias)->toBe($conUna);
 });

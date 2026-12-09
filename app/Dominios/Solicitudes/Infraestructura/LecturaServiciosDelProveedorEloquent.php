@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
-use App\Dominios\Calificaciones\Contratos\PlazoParaCalificarAlCliente;
+use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 /** Implementación Eloquent de {@see LecturaServiciosDelProveedor}. */
 final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelProveedor
 {
-    public function __construct(private readonly PlazoParaCalificarAlCliente $plazo) {}
+    public function __construct(private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones) {}
 
     public function delProveedor(?int $proveedorId, array $equipoIds): array
     {
@@ -79,7 +79,7 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
     {
         // La misma regla que `EmitirCalificacion::exigirCalificable()`: el plazo corre desde `finalizada_en` (finalizada o
         // calificada) o `rescindida_en` (rescisión); un servicio en reclamo no se califica.
-        $puedenCalificar = $this->plazo->puedenCalificar($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $this->calificableDesde($solicitud)])->all());
+        $calificaciones = $this->calificaciones->delProveedor($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $solicitud->calificableDesde()])->all());
 
         return $solicitudes
             ->map(fn (SolicitudServicio $solicitud): ServicioDelProveedor => new ServicioDelProveedor(
@@ -116,7 +116,8 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 motivoRescision: $solicitud->motivo_rescision,
                 rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
                 montoFinal: $solicitud->monto_final,
-                puedeCalificarCliente: $puedenCalificar[$solicitud->id] ?? false,
+                puedeCalificarCliente: $calificaciones[$solicitud->id]['puede_calificar'] ?? false,
+                calificacion: $calificaciones[$solicitud->id] ?? ['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false],
                 inicioDesde: $solicitud->inicio_desde?->toDateString(),
                 inicioHasta: $solicitud->inicio_hasta?->toDateString(),
                 iniciadaEn: $solicitud->iniciada_en?->toIso8601String(),
@@ -127,15 +128,6 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 rescisionMutuaPendiente: PropuestasPendientes::rescisionMutua($solicitud),
             ))
             ->all();
-    }
-
-    private function calificableDesde(SolicitudServicio $solicitud): ?string
-    {
-        return match (true) {
-            in_array($solicitud->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $solicitud->finalizada_en?->toIso8601String(),
-            $solicitud->estado === EstadoSolicitud::Cancelada && $solicitud->rescindida_por !== null && $solicitud->rescision_causa !== 'mutuo_acuerdo' => $solicitud->rescindida_en?->toIso8601String(),
-            default => null,
-        };
     }
 
     /** @return array{nombre: string, telefono: string|null, cargo: string|null, empresa: string|null} */

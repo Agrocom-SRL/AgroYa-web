@@ -59,6 +59,11 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
+                "calificacion": {
+                    "puede_calificar": false,
+                    "vence_en": null,
+                    "ya_califico": false
+                },
                 "contacto": {
                     "id": 2,
                     "nombre": "Mario Suárez Rojas",

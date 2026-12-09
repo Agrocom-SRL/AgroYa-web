@@ -215,6 +215,7 @@ final class SolicitudesController
 
         try {
             $solicitud = $this->obtener->ejecutar($this->usuarioId(), $id);
+            $this->completar->soloCalificacion([$solicitud]);
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }

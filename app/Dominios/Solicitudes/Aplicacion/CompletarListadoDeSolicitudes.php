@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -19,10 +20,11 @@ final class CompletarListadoDeSolicitudes
         private readonly LecturaProveedores $proveedores,
         private readonly OfertasVigentesPorSolicitud $ofertas,
         private readonly PuntajesDelClienteEnSolicitudes $puntajes,
+        private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones,
     ) {}
 
     /**
-     * Deja en cada solicitud los atributos `oferta_adjudicada`, `puntaje_cliente` y `ofertas_vigentes`.
+     * Deja en cada solicitud los atributos `oferta_adjudicada`, `puntaje_cliente`, `ofertas_vigentes` y `calificacion`.
      *
      * @param  iterable<SolicitudServicio>  $solicitudes  todas del mismo cliente
      */
@@ -40,6 +42,8 @@ final class CompletarListadoDeSolicitudes
         $ids = array_map(fn (SolicitudServicio $s): int => $s->id, $lista);
         $vigentes = $this->ofertas->contar($ids);
         $puntajes = $this->puntajes->deLasSolicitudes($lista[0]->cliente_id, $ids);
+
+        $calificaciones = $this->calificaciones->delCliente($this->paraCalificar($lista));
 
         $proveedores = [];
         foreach ($lista as $solicitud) {
@@ -60,6 +64,35 @@ final class CompletarListadoDeSolicitudes
             ]);
             $solicitud->setAttribute('puntaje_cliente', $puntajes[$solicitud->id] ?? null);
             $solicitud->setAttribute('ofertas_vigentes', $vigentes[$solicitud->id] ?? 0);
+            $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
         }
+    }
+
+    /**
+     * Deja solo en la solicitud el bloque `calificacion` (para el detalle, que no trae lo demás del listado).
+     *
+     * @param  list<SolicitudServicio>  $solicitudes
+     */
+    public function soloCalificacion(array $solicitudes): void
+    {
+        $calificaciones = $this->calificaciones->delCliente($this->paraCalificar($solicitudes));
+
+        foreach ($solicitudes as $solicitud) {
+            $solicitud->setAttribute('calificacion', $calificaciones[$solicitud->id]);
+        }
+    }
+
+    /**
+     * @param  list<SolicitudServicio>  $solicitudes
+     * @return array<int, array{desde: ?string, proveedor_id: ?int, equipo_id: ?int}>
+     */
+    private function paraCalificar(array $solicitudes): array
+    {
+        $datos = [];
+        foreach ($solicitudes as $solicitud) {
+            $datos[$solicitud->id] = ['desde' => $solicitud->calificableDesde(), 'proveedor_id' => $solicitud->proveedor_id, 'equipo_id' => $solicitud->equipo_id];
+        }
+
+        return $datos;
     }
 }

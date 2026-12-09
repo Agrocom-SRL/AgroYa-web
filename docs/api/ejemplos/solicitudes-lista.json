@@ -66,6 +66,11 @@
                         "proveedor_telefono": "+59133461122"
                     },
                     "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
                     "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 2,
@@ -165,6 +170,11 @@
                         "proveedor_telefono": "+59171567890"
                     },
                     "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
                     "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 2,
@@ -264,6 +274,11 @@
                         "proveedor_telefono": "+591 3 3512000"
                     },
                     "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
                     "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 2,
@@ -363,6 +378,11 @@
                         "proveedor_telefono": "+59170012345"
                     },
                     "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
                     "ofertas_vigentes": 0,
                     "terreno": {
                         "id": 2,

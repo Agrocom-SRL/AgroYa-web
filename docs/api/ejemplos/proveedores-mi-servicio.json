@@ -46,6 +46,11 @@
                 "rescindida_en": "2026-12-08T21:07:53+00:00",
                 "monto_final": null,
                 "puede_calificar_cliente": true,
+                "calificacion": {
+                    "puede_calificar": true,
+                    "vence_en": "2026-12-15T12:00:00+00:00",
+                    "ya_califico": false
+                },
                 "inicio_desde": "2026-12-28",
                 "inicio_hasta": "2027-01-03",
                 "iniciada_en": null,
