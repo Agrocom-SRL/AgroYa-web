@@ -278,11 +278,10 @@ return [
             'texto' => 'La app te explica el motivo y qué hacer:',
             'items' => [
                 'Tienes un servicio adjudicado: finalízalo (si eres el cliente) o rescíndelo primero.',
-                'Tienes un reclamo abierto: espera a que se resuelva.',
-                'Tienes una incidencia grave o de emergencia abierta.',
+                'Tienes un reclamo abierto o en revisión: espera a que se resuelva.',
                 'Eres el encargado de una empresa con operadores vinculados: libéralos o pide el cambio de encargado.',
             ],
-            'nota' => 'Las cuentas que todavía no fueron aprobadas se eliminan sin condiciones.',
+            'nota' => 'Si después de pedirla se abre un reclamo, la eliminación espera a que se resuelva y se ejecuta luego.',
         ],
 
         'proceso' => [
@@ -290,7 +289,7 @@ return [
             'pasos' => [
                 [
                     'titulo' => 'Al pedirla',
-                    'texto' => 'Se cierran tus sesiones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Esto no se deshace.',
+                    'texto' => 'Se cierran tus sesiones, se borran tus tokens de notificaciones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Esto no se deshace.',
                     'peligro' => true,
                 ],
                 [
@@ -299,7 +298,7 @@ return [
                 ],
                 [
                     'titulo' => 'Eliminación',
-                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo. Como máximo, :plazo días desde tu pedido. Ya no se puede revertir.',
+                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo, normalmente antes de :plazo días desde tu pedido. Ya no se puede revertir.',
                     'peligro' => true,
                 ],
             ],
@@ -310,18 +309,23 @@ return [
             'columna_dato' => 'Dato',
             'columna_destino' => 'Qué pasa',
             'filas' => [
-                ['dato' => 'Nombre, usuario, teléfono, correo, contraseña, foto de perfil y logo', 'destino' => 'Se borran o se anonimizan. El teléfono y el correo quedan libres.'],
-                ['dato' => 'Datos de empresa, contactos, documentos y fotos del dron, integrantes del equipo y terrenos sin servicio vigente', 'destino' => 'Se borran.'],
-                ['dato' => 'Mensajes que escribiste', 'destino' => 'Se borra el texto.'],
-                ['dato' => 'Calificaciones', 'destino' => 'Se conservan el puntaje y las etiquetas, sin tu nombre. El comentario se borra.'],
-                ['dato' => 'Penalización por rescindir', 'destino' => 'Se conserva, porque cuenta en el promedio; tu motivo se reemplaza por un texto neutro.'],
-                ['dato' => 'Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada». Se borran los lotes, las fotos del terreno, los accesos y las observaciones.'],
-                ['dato' => 'Selfie y documento de identidad', 'destino' => 'Se guardan aislados y se destruyen a los :dias días; a los :meses meses si tu cuenta tuvo suspensiones, reclamos o incidencias graves.'],
-                ['dato' => 'Registro mínimo antifraude', 'destino' => 'Un código derivado de tu documento, el motivo y la fecha, sin imágenes ni nombre: 12 meses (36 con antecedentes).'],
-                ['dato' => 'Aceptación de términos y privacidad', 'destino' => 'Se conservan la versión, la fecha y la app de cada aceptación durante 36 meses, como prueba de lo aceptado.'],
-                ['dato' => 'Respaldos', 'destino' => 'Rotan en :respaldos días.'],
+                ['dato' => 'Nombre visible, usuario, teléfono, correo y contraseña', 'destino' => 'Se anonimizan. El teléfono y el correo quedan libres.'],
+                ['dato' => 'Foto de perfil, avisos, preferencias, códigos y sesiones', 'destino' => 'Se borran.'],
+                ['dato' => 'Selfie y foto del documento de la verificación', 'destino' => 'Se borran, con sus archivos.'],
+                ['dato' => 'Datos de empresa, contactos de referencia, documentos de proveedor, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
+                ['dato' => 'Propiedades', 'destino' => 'Las que no tuvieron trabajos se borran con sus fotos. En las que sí, se borran la ubicación, las fotos, los accesos, los colindantes, el municipio y la comunidad.'],
+                ['dato' => 'Mensajes y fotos del chat', 'destino' => 'Se borran el texto que escribiste y las fotos que enviaste. Los mensajes de la otra parte se borran 12 meses después de cerrado el trabajo y vencido el plazo de reclamo, salvo que haya un reclamo abierto.'],
+                ['dato' => 'Reclamos', 'destino' => 'Se borra el texto que escribiste. El resto del texto se borra con el chat, 12 meses después de cerrado el trabajo; el resultado del reclamo se conserva.'],
+                ['dato' => 'Tickets de soporte, motivos de rescisión y reprogramación, pruebas y apelaciones de una penalización', 'destino' => 'Se borra el texto que escribiste y las capturas de soporte.'],
+                ['dato' => 'Nombres y apellidos, número de documento y fecha de nacimiento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de proveedor), se conservan hasta que también la elimines.'],
+                ['dato' => 'Trabajos, ofertas, precio acordado, cierre o rescisión, puntaje y etiquetas de las calificaciones, penalizaciones y resultado de los reclamos', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada».'],
+                ['dato' => 'Comentarios de las calificaciones que diste o recibiste', 'destino' => 'Se borran.'],
+                ['dato' => 'Aceptación de términos y privacidad, y declaración de mayoría de edad', 'destino' => 'Se conservan la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, como prueba de lo aceptado, y se borran 36 meses después de eliminada la cuenta.'],
+                ['dato' => 'Bitácora de auditoría', 'destino' => 'Se conserva quién hizo qué y cuándo; los valores personales se reemplazan por «[eliminado]».'],
+                ['dato' => 'Registros de errores de la aplicación', 'destino' => 'Se borran a los 14 días.'],
+                ['dato' => 'Respaldos de la base de datos', 'destino' => 'Rotan en :respaldos días.'],
             ],
-            'nota' => 'Lo conservado no se usa para otro fin, no se vende ni se comparte, y solo lo ve personal autorizado, con registro de cada acceso.',
+            'nota' => 'Lo conservado no se usa para otro fin, no se vende ni se comparte, y solo lo ve el personal autorizado. Mientras se conserva, el personal lee el chat de un trabajo solo si hay un reclamo abierto o un ticket de soporte sin cerrar sobre él, y cada lectura queda registrada.',
         ],
 
         'volver' => [
