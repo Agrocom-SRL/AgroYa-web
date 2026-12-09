@@ -128,7 +128,13 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertOk()
         ->assertSee('Tienes 7 días para arrepentirte')
         ->assertSee('rotan cada 30 días')
-        ->assertSee('hash irreversible');
+        ->assertSee('hash irreversible')
+        ->assertSee('se borran 12 meses después de que el trabajo se cierra')
+        ->assertSee('se borran 36 meses después de ejecutar la eliminación')
+        ->assertSee('se borran a los 14 días')
+        ->assertSee('ticket de soporte sin cerrar sobre ese trabajo')
+        ->assertDontSee('sin plazo de borrado automático. Si eliminas')
+        ->assertDontSee('fecha de nacimiento se conservan después de eliminar tu cuenta');
 });
 
 it('la política describe la ubicación y los proveedores que usan las apps', function () {

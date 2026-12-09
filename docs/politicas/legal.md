@@ -75,14 +75,14 @@ Los documentos se van actualizando versión a versión.
 | Reclamos: plazos, proceso, resultados, apelación, seguro | `reclamos.md` |
 | Suspensión, baja, apelación, alertas sin restricción automática | `verificacion_proveedores.md`, `calificacion.md`, `cancelacion.md`, ADR 0046 §4 punto 12 |
 | Datos que se recogen | ADR 0042, ADR 0043, ADR 0046, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md` |
-| Quién ve qué y cuándo | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4 |
+| Quién ve qué y cuándo; el personal lee el chat solo con un reclamo abierto o un ticket de soporte sin cerrar sobre el trabajo, y cada lectura queda en la bitácora (acción `leido`) | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4, `LeerChatComoPersonal`, ADR 0047 (enmienda del 2026-12-09, punto 8) |
 | Ubicación (privacidad 2026-4): la del teléfono solo centra el mapa y no sale del dispositivo; el servidor guarda solo el punto de la propiedad que marca el cliente; no hay ubicación del operador ni botón de auxilio | `lib/nucleo/permisos/ubicacion_puntual.dart` de `agroya`, ADR 0052, `docs/tiendas/google-play.md` de `agroya` (§3.9) |
-| Conservación de mensajes y fotos, calificación inmutable, sin reescribir lo confirmado | `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
+| Conservación de mensajes y fotos: chat, fotos y texto de reclamos borrados 12 meses después del cierre del trabajo y del plazo de reclamo, nunca con un reclamo abierto (privacidad 2026-4, enmienda del ADR 0047 del 2026-12-09); calificación inmutable, sin reescribir lo confirmado | `PurgarRetencionDeServicios`, `config/retencion.php`, `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
 | Protección: acceso restringido, URL firmada, borrado de la copia local de la selfie | ADR 0026, ADR 0046 §4 punto 16 |
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |
 | Contenido de usuarios, reportar y bloquear, filtro y moderación | `seguimiento_y_privacidad.md`, ADR 0047 (puntos 15 a 19) |
 | Eliminación de cuenta, gracia, plazos, qué se borra y qué se conserva (privacidad 2026-4: lo que hacen hoy los participantes de la eliminación, `app/Dominios/*/Aplicacion/Eliminacion*.php` y `AnonimizarCuentaDeSeguridad`) | `eliminacion_de_cuenta.md`, ADR 0047 |
-| Retención de la selfie y el documento (90 días o 12 meses), registro antifraude, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0046 §33, ADR 0047 |
+| Tras eliminar la cuenta: selfie y documento borrados y persona anonimizada al ejecutar (sin registro antifraude), comentario de las calificaciones borrado, constancia de aceptación 36 meses, bitácora redactada, logs de 14 días, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0047 (enmienda del 2026-12-09), `AnonimizarCuentaDeSeguridad`, `EliminacionDeCalificaciones`, `PurgarConstanciasDeAceptacion`, `RedactarBitacora`, `config/logging.php` |
 | Ubicación de emergencia (90 días tras cerrar la incidencia) | `seguridad.md`, `seguimiento_y_privacidad.md`, ADR 0047 |
 | Edad mínima de 18 años | `tiendas-y-privacidad.md` (1.8) |
 | Sin costo por ahora; precios con aviso previo | `precio_y_pago.md`, ADR 0048 (exploratorio) |
@@ -91,7 +91,7 @@ Los documentos se van actualizando versión a versión.
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-La privacidad `2026-4` describe lo que hacen hoy las apps y el servidor. Donde difiere de lo que prevén `eliminacion_de_cuenta.md`, `seguimiento_y_privacidad.md` y `seguridad.md` (selfie y documento conservados aislados 90 días o 12 meses, registro mínimo antifraude, borrado de mensajes y fotos a los 12 meses, ubicación de emergencia, constancia por 36 meses, redacción de la bitácora, datos de `sec_personas` anonimizados), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+La privacidad `2026-4` describe lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
