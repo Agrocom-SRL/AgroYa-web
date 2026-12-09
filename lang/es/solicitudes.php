@@ -390,6 +390,13 @@ return [
         'volver' => 'Volver a cultivos',
         'busqueda_placeholder' => 'Busca un cultivo',
         'col_nombre' => 'Cultivo',
+        'col_categoria' => 'Categoría',
+        'filtro_todas' => 'Todas las categorías',
+        'campo_categoria_ayuda' => 'Cultivos para lo que se siembra y cosecha; Pastos y potreros para el forraje y el pastoreo.',
+        'categorias' => [
+            'cultivo' => 'Cultivos',
+            'pastura' => 'Pastos y potreros',
+        ],
         'col_estado' => 'Estado',
         'estado_activo' => 'Activo',
         'estado_inactivo' => 'Inactivo',
@@ -422,6 +429,7 @@ return [
         'confirmar_eliminar' => '«:cultivo» se eliminará del catálogo. Los terrenos que ya lo usan no cambian.',
         'campos' => [
             'nombre' => 'nombre',
+            'categoria' => 'categoría',
         ],
         'errores' => [
             'nombre_repetido' => 'Ya existe un cultivo con ese nombre.',

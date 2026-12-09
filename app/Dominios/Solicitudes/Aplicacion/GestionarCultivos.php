@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo;
 use App\Dominios\Solicitudes\Dominio\Excepciones\CultivoInvalido;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;
 use Closure;
@@ -23,12 +24,13 @@ final class GestionarCultivos
     public const LARGO_MAXIMO = 80;
 
     /** @return LengthAwarePaginator<int, Cultivo> */
-    public function listar(?string $busqueda, int $porPagina = 15): LengthAwarePaginator
+    public function listar(?string $busqueda, int $porPagina = 15, ?CategoriaDeCultivo $categoria = null): LengthAwarePaginator
     {
         $busqueda = $busqueda === null ? '' : mb_strtolower(trim($busqueda));
 
         return Cultivo::query()
             ->when($busqueda !== '', fn ($consulta) => $consulta->whereRaw('lower(nombre) like ?', ['%'.addcslashes($busqueda, '%_\\').'%']))
+            ->when($categoria !== null, fn ($consulta) => $consulta->where('categoria', $categoria->value))
             ->orderByRaw('lower(nombre)')
             ->orderBy('id')
             ->paginate($porPagina)
@@ -36,26 +38,29 @@ final class GestionarCultivos
     }
 
     /** @throws CultivoInvalido */
-    public function crear(string $nombre): Cultivo
+    public function crear(string $nombre, CategoriaDeCultivo $categoria = CategoriaDeCultivo::Cultivo): Cultivo
     {
         $nombre = $this->normalizar($nombre);
 
-        return $this->guardando(function () use ($nombre): Cultivo {
+        return $this->guardando(function () use ($nombre, $categoria): Cultivo {
             $this->exigirNombreLibre($nombre, null);
 
-            return Cultivo::query()->create(['nombre' => $nombre, 'activo' => true]);
+            return Cultivo::query()->create(['nombre' => $nombre, 'categoria' => $categoria, 'activo' => true]);
         });
     }
 
     /** @throws CultivoInvalido */
-    public function renombrar(Cultivo $cultivo, string $nombre): Cultivo
+    public function renombrar(Cultivo $cultivo, string $nombre, ?CategoriaDeCultivo $categoria = null): Cultivo
     {
         $nombre = $this->normalizar($nombre);
 
-        return $this->guardando(function () use ($cultivo, $nombre): Cultivo {
+        return $this->guardando(function () use ($cultivo, $nombre, $categoria): Cultivo {
             $this->exigirNombreLibre($nombre, $cultivo->id);
 
             $cultivo->nombre = $nombre;
+            if ($categoria !== null) {
+                $cultivo->categoria = $categoria;
+            }
             $cultivo->save();
 
             return $cultivo;

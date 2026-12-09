@@ -5,6 +5,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Solicitudes\Aplicacion\GestionarCultivos;
+use App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo;
 use App\Dominios\Solicitudes\Dominio\Excepciones\CultivoInvalido;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\GuardarCultivoRequest;
@@ -33,11 +34,12 @@ final class CultivosController
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $busqueda = TextoDeFiltro::de($request, 'q');
+        $categoria = CategoriaDeCultivo::tryFrom(TextoDeFiltro::de($request, 'categoria'));
 
         return view('solicitudes::pages.cultivos.index', [
             ...$this->autorizacion->cascara($request),
-            'cultivos' => $cultivos->listar($busqueda !== '' ? $busqueda : null),
-            'filtros' => ['q' => $busqueda],
+            'cultivos' => $cultivos->listar($busqueda !== '' ? $busqueda : null, 15, $categoria),
+            'filtros' => ['q' => $busqueda, 'categoria' => $categoria->value ?? ''],
             'puedeGestionar' => $this->autorizacion->tienePermiso($request, self::PERMISO_GESTIONAR),
         ]);
     }
@@ -57,7 +59,7 @@ final class CultivosController
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_GESTIONAR), 403);
 
         try {
-            $cultivos->crear((string) $request->validated('nombre'));
+            $cultivos->crear((string) $request->validated('nombre'), CategoriaDeCultivo::from((string) $request->validated('categoria')));
         } catch (CultivoInvalido $excepcion) {
             return redirect()->back()->withInput()->withErrors([$excepcion->campo ?? 'nombre' => $excepcion->getMessage()]);
         }
@@ -80,7 +82,7 @@ final class CultivosController
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_GESTIONAR), 403);
 
         try {
-            $cultivos->renombrar($cultivo, (string) $request->validated('nombre'));
+            $cultivos->renombrar($cultivo, (string) $request->validated('nombre'), CategoriaDeCultivo::from((string) $request->validated('categoria')));
         } catch (CultivoInvalido $excepcion) {
             return redirect()->back()->withInput()->withErrors([$excepcion->campo ?? 'nombre' => $excepcion->getMessage()]);
         }

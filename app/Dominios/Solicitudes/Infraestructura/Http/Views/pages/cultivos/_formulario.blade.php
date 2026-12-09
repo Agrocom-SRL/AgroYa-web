@@ -9,6 +9,8 @@
     $esEdicion = $cultivo !== null;
     $accion = $esEdicion ? route('panel.cultivos.update', $cultivo) : route('panel.cultivos.store');
     $nombre = old('nombre', $cultivo?->nombre ?? '');
+    $categoria = old('categoria', $cultivo?->categoria->value ?? \App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo::Cultivo->value);
+    $opcionesCategoria = collect(\App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo::cases())->mapWithKeys(fn ($caso) => [$caso->value => $caso->etiqueta()])->all();
 @endphp
 
 <form method="POST" action="{{ $accion }}" class="ag-proveedores" novalidate>
@@ -36,7 +38,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.cultivos.seccion_datos')"
-            :count="__('solicitudes.cultivos.campos_contador', ['cantidad' => 1])"
+            :count="__('solicitudes.cultivos.campos_contador', ['cantidad' => 2])"
         >
             <x-atoms.input
                 class="ag-form-section__field--full"
@@ -49,6 +51,18 @@
                 maxlength="80"
                 required
                 autocomplete="off"
+            />
+
+            <x-atoms.select
+                class="ag-form-section__field--full"
+                name="categoria"
+                :label="__('solicitudes.cultivos.col_categoria')"
+                :options="$opcionesCategoria"
+                :value="$categoria"
+                :help="__('solicitudes.cultivos.campo_categoria_ayuda')"
+                :error="$errors->first('categoria')"
+                :searchable="false"
+                required
             />
         </x-molecules.form-section>
 
