@@ -4,7 +4,7 @@
 # docker compose run --rm app sh -c "vendor/bin/pint --test && composer larastan && vendor/bin/pest"
 
 # Variables del socket en vivo comunes a app, reverb y worker. El PHP publica al servicio
-# `reverb` por la red de compose; los clientes (simuladores) entran por localhost:8080.
+# `reverb` por la red de compose; los clientes (simuladores) entran por localhost:${REVERB_PUERTO_LOCAL:-8080}.
 # En local, REVERB_ALLOWED_ORIGINS lista los hosts de la cabecera Origin; en producción va
 # el dominio de la API (Reverb rechaza a un cliente sin Origin salvo que la lista tenga «*»).
 x-reverb-env: &reverb-env
@@ -39,7 +39,10 @@ services:
       DB_USERNAME: agrocom
       DB_PASSWORD: agrocom
       <<: *reverb-env
-    command: sh -c "if [ ! -d vendor ]; then composer install --no-interaction; fi && php artisan serve --host=0.0.0.0 --port=8000"
+    # Servidor embebido de PHP directo (no `artisan serve`): `artisan serve` lee BROADCAST_CONNECTION y demás del
+    # `.env` del repo y pisa las variables de `environment:`; así mandan las del compose. Mismo router que
+    # `artisan serve` (archivos estáticos y rutas); PHP_CLI_SERVER_WORKERS atiende peticiones en paralelo.
+    command: sh -c "if [ ! -d vendor ]; then composer install --no-interaction; fi && cd public && PHP_CLI_SERVER_WORKERS=4 php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
 
   # Servidor WebSocket (Laravel Reverb). Misma imagen y código que `app`.
   reverb:
@@ -49,7 +52,8 @@ services:
     volumes:
       - .:/var/www/html
     ports:
-      - "8080:8080"
+      # REVERB_PUERTO_LOCAL si el 8080 de la máquina ya está ocupado (la app apunta a ese puerto del equipo).
+      - "${REVERB_PUERTO_LOCAL:-8080}:8080"
     working_dir: /var/www/html
     depends_on:
       db:

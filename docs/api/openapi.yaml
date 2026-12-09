@@ -1216,6 +1216,21 @@ paths:
           description: 'La cuenta no puede entrar a ese canal (ajeno, inexistente o con restricción).'
         429:
           description: 'Demasiados intentos.'
+        503:
+          description: 'El tiempo real no está disponible en este servidor (la difusión no usa Reverb): `codigo: tiempo_real_no_disponible`. La app no se suscribe y sigue con la consulta periódica.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - message
+                  - codigo
+                properties:
+                  message:
+                    type: string
+                  codigo:
+                    type: string
+                    example: tiempo_real_no_disponible
+                type: object
       security:
         -
           tokenDispositivo: []

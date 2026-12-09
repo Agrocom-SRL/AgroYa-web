@@ -51,6 +51,6 @@ final class AvisarNuevaSolicitud
             'solicitud' => $evento->solicitudId,
             'hectareas' => $evento->hectareas,
             'precio' => $evento->precioHa,
-        ], $evento->solicitudId, $usuarios);
+        ], $evento->solicitudId, $usuarios, null, [$evento->clienteUsuarioId]);
     }
 }
