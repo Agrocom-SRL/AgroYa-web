@@ -32,8 +32,8 @@ return [
             'vigente_desde' => '2026-11-30',
         ],
         'privacidad' => [
-            'version' => '2026-3',
-            'vigente_desde' => '2026-11-30',
+            'version' => '2026-4',
+            'vigente_desde' => '2026-12-09',
         ],
     ],
 

@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. La vigente es la `2026-3`, desde el 2026-11-30.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-3`, desde el 2026-11-30; privacidad `2026-4`, desde el 2026-12-09.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -76,20 +76,22 @@ Los documentos se van actualizando versión a versión.
 | Suspensión, baja, apelación, alertas sin restricción automática | `verificacion_proveedores.md`, `calificacion.md`, `cancelacion.md`, ADR 0046 §4 punto 12 |
 | Datos que se recogen | ADR 0042, ADR 0043, ADR 0046, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md` |
 | Quién ve qué y cuándo | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4 |
-| Ubicación: el servidor no recibe la del operador durante el servicio; solo guarda la de un SOS o una incidencia, 90 días tras cerrarla, sin historial ni logs | `seguimiento_y_privacidad.md`, ADR 0052, invariante 13 |
+| Ubicación (privacidad 2026-4): la del teléfono solo centra el mapa y no sale del dispositivo; el servidor guarda solo el punto de la propiedad que marca el cliente; no hay ubicación del operador ni botón de auxilio | `lib/nucleo/permisos/ubicacion_puntual.dart` de `agroya`, ADR 0052, `docs/tiendas/google-play.md` de `agroya` (§3.9) |
 | Conservación de mensajes y fotos, calificación inmutable, sin reescribir lo confirmado | `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
 | Protección: acceso restringido, URL firmada, borrado de la copia local de la selfie | ADR 0026, ADR 0046 §4 punto 16 |
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |
 | Contenido de usuarios, reportar y bloquear, filtro y moderación | `seguimiento_y_privacidad.md`, ADR 0047 (puntos 15 a 19) |
-| Eliminación de cuenta, gracia, plazos, qué se conserva | `eliminacion_de_cuenta.md`, ADR 0047 |
+| Eliminación de cuenta, gracia, plazos, qué se borra y qué se conserva (privacidad 2026-4: lo que hacen hoy los participantes de la eliminación, `app/Dominios/*/Aplicacion/Eliminacion*.php` y `AnonimizarCuentaDeSeguridad`) | `eliminacion_de_cuenta.md`, ADR 0047 |
 | Retención de la selfie y el documento (90 días o 12 meses), registro antifraude, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0046 §33, ADR 0047 |
 | Ubicación de emergencia (90 días tras cerrar la incidencia) | `seguridad.md`, `seguimiento_y_privacidad.md`, ADR 0047 |
 | Edad mínima de 18 años | `tiendas-y-privacidad.md` (1.8) |
 | Sin costo por ahora; precios con aviso previo | `precio_y_pago.md`, ADR 0048 (exploratorio) |
 | Contraseñas y códigos con hash, token revocable de 30 días, límites de intentos, HTTPS | `docs/seguridad/autenticacion.md` |
-| Proveedores de infraestructura (correo SMTP, WhatsApp Business y SMS, almacenamiento S3, mapas) | `docs/seguridad/autenticacion.md`, ADR 0009, `tiendas-y-privacidad.md` (1.3, 1.12) |
+| Proveedores (correo SMTP, WhatsApp Business y SMS, almacenamiento S3/R2, Google Maps, Firebase Cloud Messaging) | `docs/seguridad/autenticacion.md`, ADR 0009, ADR 0059, `config/fcm.php`, `tiendas-y-privacidad.md` (1.3, 1.12), `docs/tiendas/google-play.md` de `agroya` (§3.9) |
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
+
+La privacidad `2026-4` describe lo que hacen hoy las apps y el servidor. Donde difiere de lo que prevén `eliminacion_de_cuenta.md`, `seguimiento_y_privacidad.md` y `seguridad.md` (selfie y documento conservados aislados 90 días o 12 meses, registro mínimo antifraude, borrado de mensajes y fotos a los 12 meses, ubicación de emergencia, constancia por 36 meses, redacción de la bitácora, datos de `sec_personas` anonimizados), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
