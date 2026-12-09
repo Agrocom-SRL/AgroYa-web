@@ -16,6 +16,7 @@ final readonly class NotificacionArmada
     /**
      * @param  array<string, string|int>  $parametros  lo que el texto necesita, ya tomado del payload del evento
      * @param  list<Destinatario>  $destinatarios
+     * @param  array<int, array<string, string|int>>  $parametrosPorUsuario  se suman a `parametros` en el aviso de cada cuenta
      */
     public function __construct(
         public TipoNotificacion $tipo,
@@ -24,6 +25,7 @@ final readonly class NotificacionArmada
         public RecursoNotificable $recurso,
         public int $recursoId,
         public array $destinatarios,
+        public array $parametrosPorUsuario = [],
     ) {}
 
     public static function claveDe(TipoNotificacion $tipo, int $recursoId): string

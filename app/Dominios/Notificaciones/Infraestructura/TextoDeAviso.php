@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Dominios\Notificaciones\Infraestructura;
+
+use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use Illuminate\Support\Facades\Lang;
+
+/**
+ * El texto de un aviso a partir de su tipo y sus parámetros. Un aviso entregado antes de que el texto
+ * nombrara la solicitud (sin `referencia`) conserva su redacción de entonces (`notificaciones.anterior.*`).
+ */
+final class TextoDeAviso
+{
+    /** @param array<string, mixed>|null $parametros */
+    public static function de(TipoNotificacion $tipo, ?array $parametros): string
+    {
+        $parametros ??= [];
+
+        if (! array_key_exists('referencia', $parametros) && array_key_exists($tipo->value, (array) Lang::get('notificaciones.anterior'))) {
+            return __("notificaciones.anterior.{$tipo->value}", $parametros);
+        }
+
+        return __($tipo->claveDeTitulo(), $parametros);
+    }
+
+    /**
+     * Los datos exactos del aviso para las apps (`datos` en `GET /api/notificaciones`): solo lo que la cuenta ya
+     * vio en el texto. `null` cuando el aviso no los trae (los avisos viejos y los que no hablan de una oferta).
+     *
+     * @param  array<string, mixed>|null  $parametros
+     * @return array<string, string>|null
+     */
+    public static function datos(?array $parametros): ?array
+    {
+        $claves = ['dato_precio_por_hectarea' => 'precio_por_hectarea', 'dato_proveedor' => 'proveedor', 'dato_hectareas' => 'hectareas', 'dato_cultivo' => 'cultivo'];
+        $datos = [];
+
+        foreach ($claves as $guardada => $publica) {
+            if (isset($parametros[$guardada])) {
+                $datos[$publica] = (string) $parametros[$guardada];
+            }
+        }
+
+        return $datos === [] ? null : $datos;
+    }
+}

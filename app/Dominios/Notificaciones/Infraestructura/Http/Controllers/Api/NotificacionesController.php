@@ -7,6 +7,7 @@ use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
 use App\Dominios\Notificaciones\Dominio\CanalPush;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
+use App\Dominios\Notificaciones\Infraestructura\TextoDeAviso;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,7 @@ final class NotificacionesController
                                     new OA\Property(property: 'recurso_id', type: 'integer', example: 12),
                                     new OA\Property(property: 'leida', type: 'boolean', example: false),
                                     new OA\Property(property: 'creada_en', type: 'string', format: 'date-time'),
+                                    new OA\Property(property: 'datos', description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible) y cultivo. Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.', type: 'object', nullable: true, example: ['precio_por_hectarea' => '117.0000', 'proveedor' => 'Mamani Agroservicios', 'hectareas' => '100.0000', 'cultivo' => 'Maíz']),
                                     new OA\Property(property: 'estado_solicitud', description: 'Estado ACTUAL de la solicitud cuando el aviso es de una solicitud; nulo en los demás recursos.', type: 'string', nullable: true, example: 'adjudicada'),
                                     new OA\Property(property: 'rescindida', description: 'Verdadero si la solicitud terminó por rescisión; nulo si el aviso no es de una solicitud.', type: 'boolean', nullable: true, example: false),
                                 ],
@@ -109,7 +111,8 @@ final class NotificacionesController
         $avisos = $filas->map(static fn (Notificacion $aviso): array => [
             'id' => $aviso->id,
             'tipo' => $aviso->tipo->value,
-            'titulo' => __($aviso->tipo->claveDeTitulo(), $aviso->parametros ?? []),
+            'titulo' => TextoDeAviso::de($aviso->tipo, $aviso->parametros),
+            'datos' => TextoDeAviso::datos($aviso->parametros),
             'recurso_tipo' => $aviso->recurso_tipo->value,
             'recurso_id' => $aviso->recurso_id,
             'leida' => $aviso->leida_en !== null,

@@ -20,6 +20,9 @@ final readonly class DatosContextoSolicitud
         public string $clienteNombre,
         public ?int $proveedorId,
         public bool $rescindida = false,
+        public int $clienteUsuarioId = 0,
+        public ?string $departamentoCodigo = null,
+        public ?string $provinciaCodigo = null,
     ) {}
 
     /** Etiqueta corta para tablas y listas: «#31 · Lote Norte». */

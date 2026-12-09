@@ -4,6 +4,7 @@ namespace App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
+use App\Dominios\Notificaciones\Infraestructura\TextoDeAviso;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use Illuminate\Http\Request;
@@ -54,7 +55,7 @@ final class AvisosController
 
         $filas = $avisos->getCollection()->map(fn (Notificacion $aviso): array => [
             'icono' => $aviso->tipo->icono(),
-            'titulo' => __($aviso->tipo->claveDeTitulo(), $aviso->parametros ?? []),
+            'titulo' => TextoDeAviso::de($aviso->tipo, $aviso->parametros),
             'destinatario' => $destinatarios[$aviso->usuario_id]->nombre ?? "#{$aviso->usuario_id}",
             'leida' => $aviso->leida_en !== null,
             'creado_en' => Carbon::instance($aviso->created_at)->timezone($zona ?: config('app.timezone'))->format('d/m/Y H:i'),

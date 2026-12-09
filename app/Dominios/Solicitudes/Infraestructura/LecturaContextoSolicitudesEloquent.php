@@ -21,7 +21,7 @@ final class LecturaContextoSolicitudesEloquent implements LecturaContextoSolicit
         $contexto = [];
 
         SolicitudServicio::query()
-            ->with(['terreno:id,nombre', 'cliente:id,razon_social'])
+            ->with(['terreno:id,nombre', 'cliente:id,razon_social,usuario_id'])
             ->whereIn('id', $ids)
             ->get()
             ->each(function (SolicitudServicio $solicitud) use (&$contexto): void {
@@ -36,6 +36,9 @@ final class LecturaContextoSolicitudesEloquent implements LecturaContextoSolicit
                     clienteNombre: $solicitud->cliente->razon_social,
                     proveedorId: $solicitud->proveedor_id,
                     rescindida: $solicitud->rescindida_en !== null,
+                    clienteUsuarioId: (int) $solicitud->cliente->usuario_id,
+                    departamentoCodigo: $solicitud->departamento_codigo,
+                    provinciaCodigo: $solicitud->provincia_codigo,
                 );
             });
 

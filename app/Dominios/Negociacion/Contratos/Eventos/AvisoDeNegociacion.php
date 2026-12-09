@@ -16,6 +16,7 @@ final readonly class AvisoDeNegociacion implements ShouldDispatchAfterCommit
     /**
      * @param  array<string, string|int>  $parametros
      * @param  list<int>  $usuarios
+     * @param  array<int, array<string, string|int>>  $parametrosPorUsuario  lo que cada cuenta ve distinto (el texto de la referencia a la solicitud, cifras con formato)
      */
     public function __construct(
         public string $tipo,
@@ -23,5 +24,6 @@ final readonly class AvisoDeNegociacion implements ShouldDispatchAfterCommit
         public array $parametros,
         public int $solicitudId,
         public array $usuarios,
+        public array $parametrosPorUsuario = [],
     ) {}
 }
