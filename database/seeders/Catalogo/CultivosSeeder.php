@@ -28,6 +28,7 @@ class CultivosSeeder extends Seeder
         'Frijol' => CategoriaDeCultivo::Cultivo,
         'Papa' => CategoriaDeCultivo::Cultivo,
         'Quinua' => CategoriaDeCultivo::Cultivo,
+        'Banana' => CategoriaDeCultivo::Cultivo,
         'Pasto' => CategoriaDeCultivo::Pastura,
         'Potrero' => CategoriaDeCultivo::Pastura,
     ];
