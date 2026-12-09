@@ -60,6 +60,11 @@ final class TextoDeAviso
             }
         }
 
+        // Las hectáreas crudas llevan siempre cuatro decimales («12.0000»); «1.250» ya formateado no cuenta.
+        if (isset($parametros['hectareas']) && preg_match('/^-?\d+\.\d{4}$/', (string) $parametros['hectareas']) === 1) {
+            $parametros['hectareas'] = FormatoDeCifras::hectareasCortas((string) $parametros['hectareas']);
+        }
+
         return $parametros;
     }
 }
