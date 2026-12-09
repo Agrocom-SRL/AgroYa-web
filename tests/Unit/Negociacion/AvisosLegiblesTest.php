@@ -128,6 +128,15 @@ test('el texto del push no lleva número interno de la solicitud', function () {
     }
 });
 
+it('escribe las hectáreas guardadas crudas sin ceros sobrantes y no toca las ya formateadas', function () {
+    $cruda = fn (string $hectareas) => TextoDeAviso::de(TipoNotificacion::NuevaSolicitudAbierta, ['solicitud' => 80, 'hectareas' => $hectareas, 'precio' => '100.0000']);
+
+    expect($cruda('12.0000'))->toContain('de 12 ha, a Bs 100 por hectárea')->not->toContain('12.0000')
+        ->and($cruda('75.5000'))->toContain('de 75,5 ha, a Bs 100')
+        ->and($cruda('12,5'))->toContain('de 12,5 ha, a Bs 100')
+        ->and($cruda('1.250'))->toContain('de 1.250 ha, a Bs 100');
+});
+
 it('escribe con moneda y sin ceros sobrantes los montos guardados crudos al leer el aviso', function () {
     $oferta = TextoDeAviso::de(TipoNotificacion::OfertaRecibida, ['solicitud' => 80, 'proveedor' => 'Agrocom SRL', 'precio' => '100.0000']);
     $reclamo = TextoDeAviso::de(TipoNotificacion::ReclamoResuelto, ['solicitud' => 80, 'resultado' => 'a favor del cliente', 'monto' => '1250.5000']);
