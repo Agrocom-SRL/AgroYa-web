@@ -9,7 +9,7 @@ El porqué de cada control y su estado están en el [ADR 0056](../decisiones/005
 | `ci.yml` | PR a `develop`/`master`, noche, a mano | GitHub | Calidad, esquema MariaDB, pruebas y `seguridad.yml`; el agregador `laravel-tests` es el check requerido |
 | `seguridad.yml` | Desde `ci.yml`, lunes, a mano | GitHub | Secretos, dependencias, cadena del pipeline y coherencia de los ADR |
 | `codeql.yml` | PR, lunes, a mano | GitHub | CodeQL de los workflows y del JavaScript del panel (informativo) |
-| `auto-merge.yml` | PR | GitHub | Fusiona cuando `laravel-tests` está en verde, salvo rutas críticas |
+| `auto-merge.yml` | PR | GitHub | Fusiona cuando `laravel-tests` está en verde, sin excepción por ruta |
 | `release.yml` | Tag `vX.Y.Z` en `master` | GitHub | Construye, escanea, describe (SBOM) y firma la imagen; crea el GitHub Release en borrador con los archivos del servidor y su `SHA256SUMS` firmado |
 
 Ningún workflow despliega. Publicar el borrador es la aprobación: el contenedor 119 consulta el último release publicado, verifica las firmas y despliega por digest (`deploy/servidor/desplegar`, [`despliegue.md`](despliegue.md)).
@@ -45,7 +45,7 @@ El hash se obtiene con `gh api repos/<dueño>/<repo>/git/ref/tags/<tag>`; si el 
 
 ## Rutas críticas
 
-`.github/rutas-criticas.txt` lista las rutas que no se fusionan solas: pipeline, guardarraíles de los agentes, migraciones, contenedores y despliegue, compuertas de la CI en `bin/` y autenticación. `auto-merge.yml` la lee de la rama base; si el PR toca alguna, lo etiqueta `requiere-fusion-manual` y no lo fusiona. `.github/CODEOWNERS` tiene las mismas rutas para que el ruleset lo haga cumplir ([`rulesets.md`](rulesets.md)).
+`.github/rutas-criticas.txt` está vacía por decisión del dueño (2026-12-08): ningún PR se retiene por ruta y todo PR con `laravel-tests` en verde se fusiona solo, incluso si toca el pipeline, los hooks o `deploy/`. El mecanismo sigue: `auto-merge.yml` lee la lista de la rama base y, si tuviera rutas, etiquetaría `requiere-fusion-manual` a los PR que las toquen; `.github/CODEOWNERS` debe coincidir con la lista (lo comprueba `verificar-pipeline`). Riesgo aceptado y mitigaciones en la enmienda del ADR 0056.
 
 ## Sin runner propio
 

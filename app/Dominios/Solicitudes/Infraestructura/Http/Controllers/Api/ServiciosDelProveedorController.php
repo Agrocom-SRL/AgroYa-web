@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\ListarServiciosDelProveedor;
+use App\Dominios\Solicitudes\Aplicacion\VerServicioDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ use OpenApi\Attributes as OA;
     description: 'Una solicitud adjudicada al proveedor o a su equipo (ADR 0052). El contacto del cliente viaja porque el servicio ya está adjudicado a esta cuenta. '
         .'`rescindida_por`, `motivo_rescision` y `rescindida_en` solo vienen en un servicio `cancelada` por rescisión; `monto_final` solo en uno `finalizada`, `calificada` o `en_reclamo`. '
         .'`hectareas_ejecutadas` y `porcentaje_avance` quedan como las dejó el cierre del cliente (hectáreas solicitadas y 100).',
-    required: ['id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'producto_indicado', 'aporta_producto', 'urgente', 'terreno', 'puede_calificar_cliente', 'updated_at'],
+    required: ['id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'producto_indicado', 'aporta_producto', 'urgente', 'terreno', 'puede_calificar_cliente', 'calificacion', 'updated_at'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 31),
         new OA\Property(property: 'uuid_cliente', type: 'string', example: '9a1b7e3e-2f7a-4b3d-8c1e-6f2a1d9c4b0a'),
@@ -56,12 +57,21 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'hectareas_ejecutadas', type: 'string', nullable: true, example: '80.0000'),
         new OA\Property(property: 'porcentaje_avance', type: 'string', example: '100.00'),
         new OA\Property(property: 'contacto', description: 'La persona de contacto de la solicitud (nombre y teléfono) y, si el cliente es una empresa, su razón social. Las solicitudes sin contacto elegido traen el nombre y el teléfono del cliente.', properties: [new OA\Property(property: 'nombre', type: 'string'), new OA\Property(property: 'telefono', type: 'string', nullable: true), new OA\Property(property: 'cargo', type: 'string', nullable: true), new OA\Property(property: 'empresa', type: 'string', nullable: true)], type: 'object', nullable: true),
-        new OA\Property(property: 'rescindida_por', type: 'string', enum: ['cliente', 'proveedor'], nullable: true),
+        new OA\Property(property: 'rescindida_por', type: 'string', enum: ['cliente', 'proveedor', 'mutuo'], nullable: true),
         new OA\Property(property: 'motivo_rescision', type: 'string', nullable: true),
         new OA\Property(property: 'rescindida_en', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'monto_final', description: 'Hectáreas ejecutadas por el precio acordado, congelado al finalizar; es lo que el cliente paga fuera de la app.', type: 'string', nullable: true, example: '9440.00'),
-        new OA\Property(property: 'puede_calificar_cliente', description: 'Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.', type: 'boolean', example: false),
+        new OA\Property(property: 'puede_calificar_cliente', description: 'Obsoleto, usa `calificacion.puede_calificar`. Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.', type: 'boolean', example: false),
+        new OA\Property(property: 'calificacion', description: 'Vigente: si el proveedor aún puede calificar al cliente, hasta cuándo y si ya lo hizo; con los mismos nombres que `calificacion` en las solicitudes del cliente. `puede_calificar_cliente` se conserva por compatibilidad con la app publicada y siempre vale lo mismo que `calificacion.puede_calificar`.', ref: '#/components/schemas/CalificacionDeLaSolicitud'),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time', example: '2026-12-01T12:00:00+00:00'),
+        new OA\Property(property: 'inicio_desde', description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0058): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.', type: 'string', format: 'date', nullable: true, example: '2026-12-01'),
+        new OA\Property(property: 'inicio_hasta', description: 'Último día del rango de inicio acordado.', type: 'string', format: 'date', nullable: true, example: '2026-12-10'),
+        new OA\Property(property: 'iniciada_en', description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'iniciada_por', description: 'Quién marcó «Trabajo iniciado».', type: 'string', enum: ['cliente', 'proveedor'], nullable: true),
+        new OA\Property(property: 'rescision_causa', description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.', type: 'string', enum: ['propia', 'fuerza_mayor', 'incumplimiento_contraparte', 'mutuo_acuerdo'], nullable: true),
+        new OA\Property(property: 'rescision_tramo', description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.', type: 'string', enum: ['gracia', 'anticipada', 'cercana', 'iniciada', 'sin_tramo'], nullable: true),
+        new OA\Property(property: 'reprogramacion_pendiente', ref: '#/components/schemas/ReprogramacionPendiente', nullable: true),
+        new OA\Property(property: 'rescision_mutua_pendiente', ref: '#/components/schemas/RescisionMutuaPendiente', nullable: true),
     ],
     type: 'object',
 )]
@@ -72,6 +82,7 @@ final class ServiciosDelProveedorController
 
     public function __construct(
         private readonly ListarServiciosDelProveedor $listar,
+        private readonly VerServicioDelProveedor $ver,
         private readonly IdentidadOperarioToken $identidad,
     ) {}
 
@@ -100,5 +111,32 @@ final class ServiciosDelProveedorController
                 $this->listar->ejecutar((int) Auth::guard('sanctum')->id()),
             ),
         ]);
+    }
+
+    #[OA\Get(
+        path: '/api/proveedores/mi/servicios/{id}',
+        operationId: 'verMiServicio',
+        description: 'Un servicio de la cuenta por id de solicitud, con la misma forma de cada elemento de `GET /api/proveedores/mi/servicios`. Responde mientras el servicio sea visible para la cuenta: tras adjudicar, finalizar, calificar y rescindir (`adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión). '
+            .'El alcance sale del token: el servicio de otro proveedor o equipo, una solicitud que no es un servicio visible y un id inexistente responden igual, 404.',
+        summary: 'Ver un servicio mío (proveedor y operador)',
+        security: [['tokenDispositivo' => []]],
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', description: 'Id de la solicitud.', in: 'path', required: true, schema: new OA\Schema(type: 'integer', example: 31))],
+        responses: [
+            new OA\Response(response: 200, description: 'El servicio.', content: new OA\JsonContent(required: ['servicio'], properties: [new OA\Property(property: 'servicio', ref: '#/components/schemas/ServicioDelProveedor')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de proveedor ni de operador.'),
+            new OA\Response(response: 404, description: 'No existe o no es un servicio de esta cuenta.'),
+        ],
+    )]
+    public function show(Request $request, int $id): JsonResponse
+    {
+        abort_unless($this->identidad->tienePermiso($request, self::PERMISO), 403, __('aprobacion.errores.sin_permiso'));
+
+        $servicio = $this->ver->ejecutar((int) Auth::guard('sanctum')->id(), $id);
+
+        abort_if($servicio === null, 404);
+
+        return response()->json(['servicio' => $servicio->toArray()]);
     }
 }

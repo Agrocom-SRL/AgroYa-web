@@ -15,8 +15,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Reputación del proveedor (`GET /reputacion`, `negociacion-contrato.md` §3.5): su
- * calificación y su tasa de cancelación (cancelaciones tras adjudicar sobre servicios
- * adjudicados, en los últimos 90 días). Sin sanciones ni tasa de aceptación: si una
+ * calificación y su tasa de cancelación (cancelaciones y rescisiones tras adjudicar sobre
+ * servicios adjudicados, en los últimos 90 días; una solicitud cuenta una vez). Sin sanciones ni tasa de aceptación: si una
  * cifra pasa el umbral, solo se alerta al panel y decide el administrador. Informa también
  * sus rescisiones (ADR 0052): servicios adjudicados o en ejecución que rescindió, que ya
  * cuentan como una calificación de 1 estrella en su promedio.
@@ -43,8 +43,15 @@ final class ReputacionDelProveedor
     {
         $desde = Carbon::now()->subDays($this->parametros->ventanaCancelacionDias());
 
-        $canceladas = Cancelacion::query()->where('proveedor_id', $proveedorId)->where('parte', 'proveedor')->where('created_at', '>=', $desde)->count();
-        $vigentes = Oferta::query()->where('proveedor_id', $proveedorId)->where('estado', EstadoOferta::Aceptada->value)->where('respondida_en', '>=', $desde)->count();
+        // Tras adjudicar cancelar responde `usar_rescindir`: la salida es la rescisión (ADR 0052), que se
+        // registra aparte. Una solicitud cuenta una sola vez aunque figure en las dos tablas.
+        $salidas = array_values(array_unique([
+            ...Cancelacion::query()->where('proveedor_id', $proveedorId)->where('parte', 'proveedor')->where('created_at', '>=', $desde)->pluck('solicitud_id')->map(fn ($id): int => (int) $id)->all(),
+            ...$this->penalizaciones->solicitudesRescindidasPorProveedor($proveedorId, $desde),
+        ]));
+        $canceladas = count($salidas);
+        $vigentes = Oferta::query()->where('proveedor_id', $proveedorId)->where('estado', EstadoOferta::Aceptada->value)->where('respondida_en', '>=', $desde)
+            ->whereNotIn('solicitud_id', $salidas)->count();
         $adjudicadas = $vigentes + $canceladas;
 
         $tasa = $adjudicadas === 0

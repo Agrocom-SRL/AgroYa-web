@@ -6,6 +6,7 @@ use App\Dominios\Calificaciones\Dominio\AutorCalificacion;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
 use App\Dominios\Calificaciones\Dominio\SujetoCalificacion;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
+use App\Dominios\Negociacion\Contratos\AnunciarCambioDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\DatosServicio;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
@@ -27,6 +28,7 @@ final class CalificarComoCliente
         private readonly EmitirCalificacion $emitir,
         private readonly RecalcularReputacion $reputacion,
         private readonly ResolucionDeServicio $solicitudes,
+        private readonly AnunciarCambioDeSolicitud $anunciar,
     ) {}
 
     /**
@@ -66,6 +68,7 @@ final class CalificarComoCliente
 
         if (array_filter($resultado, fn (array $r): bool => $r['creada']) !== []) {
             $this->solicitudes->marcarCalificada($servicio->id, $usuarioId);
+            $this->anunciar->anunciarALasPartes('servicio_calificado', $servicio->id);
         }
 
         return $resultado;

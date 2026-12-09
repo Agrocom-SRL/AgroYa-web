@@ -18,9 +18,9 @@
 2. Etiquetas de un catálogo cerrado: puntualidad, cobertura pareja, comunicación, cuidado del entorno, orden en el lote, acceso al lote, claridad del pedido.
 3. Comentario opcional.
 
-## Penalización por rescindir (ADR 0052)
+## Penalización por rescindir (ADR 0052 y 0058)
 
-Quien rescinde un servicio adjudicado o en ejecución recibe una penalización: un registro propio, aparte de las calificaciones, que cuenta como una calificación de 1 estrella en su promedio (una sola vez por solicitud). No se modera ni se edita, y no la escribe la contraparte. El proveedor y el cliente ven cuántas `rescisiones` suman.
+Quien rescinde un trabajo adjudicado o en ejecución recibe una penalización: un registro propio, aparte de las calificaciones, que suma a su promedio tantas calificaciones de 1 estrella como el peso de su tramo (0 en la gracia de 2 h, 1 si faltan más de 72 h para el inicio, 2 si faltan 72 h o menos y 3 si ya se marcó «Trabajo iniciado»). Las provisionales (fuerza mayor o incumplimiento de la contraparte) cuentan en el promedio hasta que un administrador las exonera, las confirma o las traslada a la contraparte; esa decisión es un registro aparte del administrador. La penalización no se modera ni se edita, y no la escribe la contraparte. El proveedor y el cliente ven cuántas `rescisiones` suman y su `cumplimiento` (trabajos terminados sobre los últimos 20, desde 5 trabajos), que la otra parte ve antes de negociar.
 
 ## Moderación
 

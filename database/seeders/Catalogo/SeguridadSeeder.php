@@ -124,12 +124,18 @@ class SeguridadSeeder extends Seeder
         'calificaciones.calificacion.reportar' => 'Reportar desde la app una calificación recibida que considera abusiva',
         'calificaciones.calificacion.ver' => 'Ver las calificaciones y las que esperan moderación',
         'calificaciones.calificacion.moderar' => 'Ocultar o restablecer una calificación, con causa y motivo',
+        'calificaciones.sancion.ver' => 'Ver las penalizaciones provisionales por rescisión y las restricciones de cuenta',
+        'calificaciones.sancion.resolver' => 'Exonerar, confirmar o trasladar una penalización, y confirmar, rechazar o levantar una restricción de cuenta',
         // Reclamos (ADR 0033 y 0039): lado app, cola y resolución en el panel.
         'reclamos.reclamo.gestionar_cliente' => 'Abrir, argumentar, retirar y apelar un reclamo de su servicio desde la app del cliente',
         'reclamos.reclamo.gestionar_proveedor' => 'Abrir, argumentar, retirar y apelar un reclamo de su proveedor desde la app',
         'reclamos.reclamo.ver' => 'Ver los reclamos, sus mensajes y su resolución',
         'reclamos.reclamo.atender' => 'Atender un reclamo, pedir información a las partes y escribirles como soporte',
         'reclamos.reclamo.resolver' => 'Resolver un reclamo o su apelación, con resultado, reembolso y motivo',
+        // Tickets de soporte (ADR 0057): lado app, bandeja y atención en el panel.
+        'soporte.ticket.gestionar' => 'Escribir a soporte, seguir el hilo, responder, cerrar y reabrir sus propios tickets desde la app',
+        'soporte.ticket.ver' => 'Ver los tickets de soporte, su hilo y sus capturas',
+        'soporte.ticket.atender' => 'Atender un ticket de soporte: tomarlo, responder, cerrarlo y reabrirlo',
         // Métricas del mercado en el panel (especificación §14).
         'metricas.panel.ver' => 'Ver las métricas del mercado: solicitudes, aceptación, calificación, tiempos de adjudicación e ingresos',
     ];

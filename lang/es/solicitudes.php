@@ -31,7 +31,6 @@ return [
         'departamento_codigo' => 'departamento',
         'provincia_codigo' => 'provincia',
         'municipio' => 'municipio',
-        'comunidad' => 'comunidad',
         'uuid_cliente' => 'identificador de la solicitud',
         'terreno_id' => 'terreno',
         'tipo_aplicacion' => 'tipo de aplicación',
@@ -58,7 +57,6 @@ return [
         'es_principal' => 'contacto principal',
         'contactos' => 'contactos de referencia',
         'limpieza' => 'limpieza del terreno',
-        'distancia_hacienda_km' => 'distancia desde la hacienda',
         'tipo_insumo' => 'tipo de insumo',
         'productos' => 'productos',
         'productos.*' => 'producto',
@@ -80,6 +78,8 @@ return [
         'uuid_en_uso' => 'Ese identificador de solicitud ya se usó. Genera uno nuevo.',
         'uuid_de_terreno_en_uso' => 'Ese identificador de terreno ya se usó. Genera uno nuevo.',
         'hectareas_exceden_terreno' => 'Pides :solicitadas ha y el terreno tiene :disponibles ha.',
+        'verificacion_ya_resuelta' => 'Tu identidad ya está verificada: no hace falta subir nada más.',
+        'selfie_no_reciente' => 'La selfie debe tomarse con la cámara en este momento (hace menos de :minutos minutos). Tómala de nuevo.',
         'terreno_sin_departamento' => 'El terreno no tiene departamento. Edítalo y elige el departamento y la provincia antes de abrir la solicitud.',
         'terreno_sin_provincia' => 'El terreno no tiene provincia. Edítalo y elige la provincia antes de abrir la solicitud.',
         'provincia_no_es_del_departamento' => 'La provincia del terreno no es del departamento elegido. Edita el terreno y vuelve a elegirlas.',
@@ -101,9 +101,21 @@ return [
         'contacto_requerido' => 'Una empresa necesita al menos un contacto de referencia. Agrégalo en tus contactos.',
         'ultimo_contacto_de_empresa' => 'Una empresa necesita al menos un contacto de referencia. Agrega otro antes de eliminar a este.',
         'transicion_no_permitida' => 'La solicitud no puede pasar de «:desde» a «:hacia».',
+        'rango_de_inicio_invalido' => 'El rango de inicio no es válido: «hasta» no puede ser antes que «desde» ni estar en el pasado.',
+        'causa_invalida' => 'Elige una causa válida: propia, fuerza mayor o incumplimiento de la otra parte.',
+        'consecuencia_cambio' => 'Cambió lo que pasa si rescindes ahora (por ejemplo, se acercó el inicio). Revisa la consecuencia nueva y confirma de nuevo.',
+        'estado_no_permite_iniciar' => 'Solo puedes marcar «Trabajo iniciado» en un trabajo adjudicado que aún no se inició.',
+        'ya_iniciada' => 'Este trabajo ya está marcado como iniciado.',
+        'estado_no_permite_reprogramar' => 'Solo se puede reprogramar un trabajo adjudicado que aún no se inició.',
+        'reprogramacion_pendiente' => 'Ya hay una propuesta de nuevo inicio esperando respuesta.',
+        'sin_reprogramacion_pendiente' => 'No hay una propuesta de nuevo inicio esperando tu respuesta.',
+        'propuesta_propia' => 'Tú hiciste esta propuesta: la responde la otra parte.',
+        'propuesta_vencida' => 'La propuesta venció sin respuesta.',
+        'rescision_mutua_pendiente' => 'Ya hay una propuesta de terminar de común acuerdo esperando respuesta.',
+        'sin_rescision_mutua_pendiente' => 'No hay una propuesta de terminar de común acuerdo esperando tu respuesta.',
         'estado_no_permite_rescindir' => 'Solo se puede rescindir un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
         'estado_no_permite_finalizar' => 'Solo puedes finalizar un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
-        'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir contrato».',
+        'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».',
         'sin_permiso_para_finalizar' => 'Solo el cliente de la solicitud puede finalizar el servicio.',
     ],
 
@@ -168,6 +180,7 @@ return [
         'proveedor' => 'Proveedor',
         'administrador' => 'Administrador',
         'sistema' => 'Sistema',
+        'mutuo' => 'Acuerdo mutuo',
     ],
 
     // Panel del administrador (ADR 0027): cola, ficha e historial de solicitudes.
@@ -256,6 +269,11 @@ return [
         'historial_cambio' => 'De «:de» a «:a»',
     ],
 
+    // Verificación de identidad del cliente desde la app (ADR 0046, puntos 13 a 16).
+    'verificacion' => [
+        'campo_capturada_en' => 'fecha de captura de la selfie',
+    ],
+
     // Clientes en el panel: consulta, reputación y suspensión con motivo.
     'clientes' => [
         'titulo' => 'Clientes',
@@ -280,6 +298,11 @@ return [
         'estado' => ['pendiente' => 'Pendiente', 'aprobado' => 'Aprobado', 'suspendido' => 'Suspendido', 'rechazado' => 'Rechazado', 'baja' => 'Eliminado'],
         'detalle_subtitulo' => 'Cliente de tipo :tipo.',
         'aprobar' => 'Aprobar',
+        'aprobar_oficina' => 'Aprobar sin su documento',
+        'aprobar_oficina_titulo' => 'Aprobar a «:cliente» sin su selfie y su documento',
+        'aprobar_oficina_mensaje' => 'Aún no tiene aprobadas su selfie y su documento de identidad. Si comprobaste su identidad en persona, apruébalo con el motivo: la cuenta queda «verificada por la oficina» y la app le pide completar su verificación cuando entre.',
+        'aprobar_oficina_motivo' => 'Cómo comprobaste su identidad',
+        'verificada_por_oficina' => 'Verificada por la oficina el :fecha. Motivo: :motivo',
         'rechazar' => 'Rechazar',
         'aprobado' => 'El cliente quedó aprobado: ya puede publicar solicitudes y negociar.',
         'rechazado' => 'El cliente fue rechazado. Verá el motivo en su app y podrá corregir y reenviar.',
@@ -367,6 +390,13 @@ return [
         'volver' => 'Volver a cultivos',
         'busqueda_placeholder' => 'Busca un cultivo',
         'col_nombre' => 'Cultivo',
+        'col_categoria' => 'Categoría',
+        'filtro_todas' => 'Todas las categorías',
+        'campo_categoria_ayuda' => 'Cultivos para lo que se siembra y cosecha; Pastos y potreros para el forraje y el pastoreo.',
+        'categorias' => [
+            'cultivo' => 'Cultivos',
+            'pastura' => 'Pastos y potreros',
+        ],
         'col_estado' => 'Estado',
         'estado_activo' => 'Activo',
         'estado_inactivo' => 'Inactivo',
@@ -399,6 +429,7 @@ return [
         'confirmar_eliminar' => '«:cultivo» se eliminará del catálogo. Los terrenos que ya lo usan no cambian.',
         'campos' => [
             'nombre' => 'nombre',
+            'categoria' => 'categoría',
         ],
         'errores' => [
             'nombre_repetido' => 'Ya existe un cultivo con ese nombre.',

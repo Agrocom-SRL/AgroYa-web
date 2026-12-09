@@ -4,10 +4,15 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
+use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Proveedores\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
+use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
+use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
@@ -111,9 +116,19 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.registrado'));
     }
 
-    public function show(Request $request, Cliente $cliente, LecturaCuentas $cuentas): View
-    {
+    public function show(
+        Request $request,
+        Cliente $cliente,
+        LecturaCuentas $cuentas,
+        LecturaDocumentos $lecturaDocumentos,
+        VerificacionDocumental $verificacion,
+        ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
+    ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+
+        // Su verificación de identidad (selfie y documento) vive con los documentos del proveedor y se revisa con el mismo permiso.
+        $documentos = $lecturaDocumentos->de('cliente', $cliente->id);
+        $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.revisar');
 
         $solicitudes = SolicitudServicio::query()
             ->where('cliente_id', $cliente->id)
@@ -136,6 +151,10 @@ final class ClientesController
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),
             'puedeVerSolicitudes' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
+            'documentos' => $documentos,
+            'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
+            'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
+            'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
         ]);
     }
 
@@ -170,9 +189,12 @@ final class ClientesController
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
 
+        // Sin selfie ni documento aprobados solo se aprueba con el motivo de la comprobación en persona (ADR 0046, punto 19).
+        $motivoDeLaOficina = $request->validate(['motivo_oficina' => ['nullable', 'string', 'max:255']])['motivo_oficina'] ?? null;
+
         try {
-            $cambiar->ejecutar($cliente->id, AccionAprobacion::Aprobar, null, (int) Auth::guard('interno')->id());
-        } catch (TransicionDeAprobacionInvalida $excepcion) {
+            $cambiar->aprobar($cliente->id, (int) Auth::guard('interno')->id(), $motivoDeLaOficina);
+        } catch (TransicionDeAprobacionInvalida|DocumentosIncompletos $excepcion) {
             return $this->volver($request, $cliente)->withErrors(['estado' => $excepcion->getMessage()]);
         }
 

@@ -24,7 +24,7 @@ use Illuminate\Database\QueryException;
  * referencia se elige entre los del cliente; una empresa sin elección usa su
  * contacto principal. El tipo de insumo, los productos del catálogo, el número
  * de aplicaciones y la urgencia (fecha límite y motivo) son del cliente; la
- * limpieza y la distancia desde la hacienda, si no las envía, se copian del
+ * limpieza, si no la envía, se copia del
  * terreno. Los campos nuevos solo se escriben cuando traen valor.
  */
 final class CrearSolicitud
@@ -36,7 +36,7 @@ final class CrearSolicitud
     ) {}
 
     /**
-     * @param  array{uuid_cliente: string, terreno_id: int, contacto_id?: ?int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string, distancia_hacienda_km?: string|int|float|null}  $datos
+     * @param  array{uuid_cliente: string, terreno_id: int, contacto_id?: ?int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string}  $datos
      * @return array{0: SolicitudServicio, 1: bool} la solicitud y si se creó ahora (`false` = reintento).
      *
      * @throws SolicitudInvalida
@@ -104,7 +104,6 @@ final class CrearSolicitud
         ];
 
         $limpieza = isset($datos['limpieza']) ? LimpiezaTerreno::from($datos['limpieza']) : $terreno->limpieza;
-        $distancia = isset($datos['distancia_hacienda_km']) ? (string) $datos['distancia_hacienda_km'] : $terreno->distancia_hacienda_km;
 
         // Solo se escriben si traen valor: así una base sin estas columnas sigue creando solicitudes.
         $atributos += array_filter([
@@ -114,7 +113,6 @@ final class CrearSolicitud
             'fecha_limite' => $urgencia['fecha_limite'],
             'motivo_urgencia' => $urgencia['motivo_urgencia'],
             'limpieza' => $limpieza,
-            'distancia_hacienda_km' => $distancia,
         ], fn (mixed $valor): bool => $valor !== null);
 
         // Solo se escribe si el cliente la dio (ADR 0049).

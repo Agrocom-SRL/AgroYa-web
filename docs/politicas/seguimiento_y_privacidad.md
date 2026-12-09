@@ -14,7 +14,7 @@ Los mensajes con el proveedor adjudicado y, tras adjudicar, el equipo del servic
 
 | Dato | Operador antes de ofertar | Operador adjudicado | Cliente | Otros operadores |
 |---|---|---|---|---|
-| Lotes, departamento, provincia, municipio y comunidad, hectáreas, cultivo, accesos, observaciones, estado y fotos del terreno | Sí | Sí | Sí | Solo si la solicitud les es visible (política de negociación) |
+| Lotes, departamento, provincia y municipio, hectáreas, cultivo, accesos, observaciones, estado y fotos del terreno | Sí | Sí | Sí | Solo si la solicitud les es visible (política de negociación) |
 | Nombre, teléfono, documento y dirección del cliente | No | Sí | Sí | No |
 | Teléfono y documento del operador | — | — | Solo tras adjudicar | — |
 | Equipo del servicio: el operador (marcado como tal) y los demás integrantes con su nombre y celular opcional | — | — | Solo tras adjudicar | — |

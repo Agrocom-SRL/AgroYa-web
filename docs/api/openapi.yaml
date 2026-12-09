@@ -191,6 +191,10 @@ paths:
                       - calificacion_promedio
                       - calificaciones_conteo
                       - por_estrellas
+                      - cumplimiento
+                      - puntos_90d
+                      - nivel_reincidencia
+                      - restriccion
                     properties:
                       calificacion_promedio:
                         type: string
@@ -199,9 +203,29 @@ paths:
                         type: integer
                         example: 6
                       rescisiones:
-                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052). Cada una cuenta como una calificación de 1 estrella en el promedio, el conteo y el reparto.'
+                        description: 'Cuántas veces rescindiste un servicio adjudicado o en ejecución (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0058) al promedio, el conteo y el reparto.'
                         type: integer
                         example: 0
+                      cumplimiento:
+                        $ref: '#/components/schemas/Cumplimiento'
+                      puntos_90d:
+                        description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0058).'
+                        type: integer
+                        example: 0
+                      nivel_reincidencia:
+                        type: string
+                        example: ninguno
+                        enum:
+                          - ninguno
+                          - aviso
+                          - prioridad_baja
+                          - suspension_propuesta
+                          - revision
+                      restriccion:
+                        oneOf:
+                          -
+                            $ref: '#/components/schemas/RestriccionDeCuenta'
+                        nullable: true
                       por_estrellas:
                         description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.'
                         type: array
@@ -472,12 +496,136 @@ paths:
       security:
         -
           tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision/evidencias':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Subir evidencia de una rescisión'
+      description: '`id` es el de la solicitud rescindida. Quien rescindió por `fuerza_mayor` o `incumplimiento_contraparte` sube evidencia (texto de 10 a 2000 caracteres) dentro de las 72 h desde la rescisión (ADR 0058, punto 5). Solo quien rescindió, solo en su penalización provisional y sin resolver. La evidencia la ve solo el administrador, que exonera o confirma la penalización; si prueba el incumplimiento de la contraparte, la penalización pasa a ella.'
+      operationId: subirEvidenciaDeRescision
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  example: 'Llovió tres días seguidos y el lote quedó anegado; adjunto lo que vimos.'
+                  maxLength: 2000
+                  minLength: 10
+              type: object
+      responses:
+        201:
+          description: 'Evidencia registrada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - evidencia
+                properties:
+                  evidencia:
+                    required:
+                      - id
+                    properties:
+                      id:
+                        type: integer
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe, o la cuenta no fue quien rescindió.'
+        409:
+          description: 'La penalización ya no está pendiente o pasó el plazo de 72 h.'
+        422:
+          description: 'El texto no tiene entre 10 y 2000 caracteres.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/restricciones/{id}/apelar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Apelar una restricción'
+      description: 'La cuenta restringida apela su restricción (ADR 0058, punto 7), una vez y dentro de los 7 días desde que se confirmó, con un texto de 10 a 2000 caracteres. Un administrador la revisa y puede levantarla.'
+      operationId: apelarRestriccion
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'El `restriccion_id` de `restriccion`.'
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  maxLength: 2000
+                  minLength: 10
+              type: object
+      responses:
+        201:
+          description: 'Apelación registrada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - apelacion
+                properties:
+                  apelacion:
+                    required:
+                      - id
+                    properties:
+                      id:
+                        type: integer
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o no es de tu cuenta.'
+        409:
+          description: 'Ya apelaste, pasó el plazo o la restricción no está confirmada.'
+        422:
+          description: 'El texto no tiene entre 10 y 2000 caracteres.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
   /api/medios/limites:
     get:
       tags:
         - Medios
       summary: 'Límites de archivos multimedia'
-      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
+      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
       operationId: verLimitesDeMedios
       responses:
         200:
@@ -501,6 +649,7 @@ paths:
                       terreno_fotos: 10
                       documentos: 10
                       servicio_chat: 10
+                      soporte_ticket: 5
                     additionalProperties:
                       type: integer
                   peso_maximo_kb:
@@ -1026,6 +1175,65 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/broadcasting/auth:
+    post:
+      tags:
+        - 'Tiempo real'
+      summary: 'Autorizar un canal del socket'
+      description: 'Autoriza la suscripción de la cuenta a un canal privado del socket (`private-usuario.{id}`, `private-solicitud.{id}`, `private-conversacion.{solicitudId}.{proveedorId}`) y devuelve la firma. Un canal ajeno, inexistente o sin permiso responde el mismo 403, sin revelar si existe.'
+      operationId: autorizarCanalEnVivo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - socket_id
+                - channel_name
+              properties:
+                socket_id:
+                  type: string
+                  example: '1234.5678'
+                channel_name:
+                  type: string
+                  example: private-solicitud.42
+              type: object
+      responses:
+        200:
+          description: 'Firma del canal.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - auth
+                properties:
+                  auth:
+                    type: string
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no puede entrar a ese canal (ajeno, inexistente o con restricción).'
+        429:
+          description: 'Demasiados intentos.'
+        503:
+          description: 'El tiempo real no está disponible en este servidor (la difusión no usa Reverb): `codigo: tiempo_real_no_disponible`. La app no se suscribe y sigue con la consulta periódica.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - message
+                  - codigo
+                properties:
+                  message:
+                    type: string
+                  codigo:
+                    type: string
+                    example: tiempo_real_no_disponible
+                type: object
+      security:
+        -
+          tokenDispositivo: []
   '/api/solicitudes/{id}/mensajes':
     get:
       tags:
@@ -1402,24 +1610,9 @@ paths:
           schema:
             type: string
             enum:
-              - distancia
               - precio_ha
               - hectareas
               - reciente
-        -
-          name: lat
-          in: query
-          description: 'Latitud del operador para `orden=distancia`; no se guarda.'
-          required: false
-          schema:
-            type: number
-        -
-          name: lon
-          in: query
-          description: 'Longitud del operador para `orden=distancia`; no se guarda.'
-          required: false
-          schema:
-            type: number
         -
           name: cursor
           in: query
@@ -1512,7 +1705,7 @@ paths:
       tags:
         - Ofertas
       summary: 'Comparar las ofertas recibidas'
-      description: 'El comparador del cliente: una fila por proveedor con su oferta más reciente, el historial de esa negociación y los datos del proveedor para decidir (tipo, calificación, tasa de cancelación, modelo del dron y fotos aprobadas), con el total estimado y la justificación del precio de cada oferta. Las vigentes van primero. `orden` (por defecto `recomendado`: proveedores propios de Agrocom primero, luego mayor calificación, luego menor precio, luego la más antigua) y los filtros opcionales solo ordenan o reducen la lista, nunca agregan datos de contacto (que llegan tras adjudicar). La disponibilidad del proveedor no es un filtro del cliente. Solo el cliente de la solicitud; la de otro cliente responde 404.'
+      description: 'El comparador del cliente: una fila por proveedor con su oferta más reciente, el historial de esa negociación y los datos del proveedor para decidir (tipo, calificación, cumplimiento, modelo del dron y fotos aprobadas), con el total estimado y la justificación del precio de cada oferta. Las vigentes van primero. `orden` (por defecto `recomendado`: proveedores propios de Agrocom primero, luego mayor calificación, luego menor precio, luego la más antigua; dentro de cada grupo, los de cumplimiento bajo van al final, ADR 0058) y los filtros opcionales solo ordenan o reducen la lista, nunca agregan datos de contacto (que llegan tras adjudicar). La disponibilidad del proveedor no es un filtro del cliente. Solo el cliente de la solicitud; la de otro cliente responde 404.'
       operationId: compararOfertas
       parameters:
         -
@@ -1899,7 +2092,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
           content:
             application/json:
               schema:
@@ -1950,7 +2143,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046).'
+          description: 'El rol del token no negocia, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046) o tiene una suspensión confirmada (`cuenta_restringida`, ADR 0058).'
           content:
             application/json:
               schema:
@@ -2116,7 +2309,7 @@ paths:
       tags:
         - Proveedor
       summary: 'Cancelar un servicio adjudicado (proveedor)'
-      description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.'
+      description: 'Con la solicitud `adjudicada` o `en_ejecucion` ya no devuelve la solicitud al mercado: responde 409 con `codigo: usar_rescindir` y el proveedor usa `POST /api/solicitudes/{id}/rescindir` («Rescindir trabajo»), que penaliza. Antes de adjudicar el proveedor retira su oferta con `POST /api/ofertas/{id}/retirar`.'
       operationId: cancelarComoProveedor
       parameters:
         -
@@ -2164,7 +2357,7 @@ paths:
       tags:
         - Proveedor
       summary: 'Mi reputación'
-      description: 'La reputación del proveedor de la cuenta: calificación y tasa de cancelación (cancelaciones tras adjudicar sobre servicios adjudicados, últimos 90 días). Sin sanciones ni tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
+      description: 'La reputación del proveedor de la cuenta: calificación, tasa de cancelación (obsoleta desde el ADR 0058: usa `cumplimiento`), cumplimiento, puntos de reincidencia de tu cuenta y la restricción que un administrador confirmó, si la hay. Sin tasa de aceptación: si una cifra pasa el umbral se alerta al panel y decide el administrador. `rescisiones` cuenta los servicios adjudicados o en ejecución que rescindiste (ADR 0052); cada una ya suma una calificación de 1 estrella a `calificacion_promedio`.'
       operationId: verReputacion
       responses:
         200:
@@ -2184,6 +2377,10 @@ paths:
                       - canceladas
                       - alerta_cancelacion
                       - rescisiones
+                      - cumplimiento
+                      - puntos_90d
+                      - nivel_reincidencia
+                      - restriccion
                     properties:
                       calificacion_promedio:
                         description: 'Promedio ponderado; cada rescisión suma una calificación de 1 estrella.'
@@ -2199,15 +2396,36 @@ paths:
                         type: integer
                         example: 20
                       canceladas:
+                        description: 'Servicios de los que saliste tras adjudicar en la ventana (cancelaciones y rescisiones, sin duplicar); es el numerador de `tasa_cancelacion`.'
                         type: integer
                         example: 1
                       alerta_cancelacion:
                         type: boolean
                         example: false
                       rescisiones:
-                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052).'
+                        description: 'Servicios adjudicados o en ejecución que rescindiste (ADR 0052), sin contar las exoneradas. Cada una suma tantas calificaciones de 1 estrella como el peso de su tramo (ADR 0058).'
                         type: integer
                         example: 0
+                      cumplimiento:
+                        $ref: '#/components/schemas/Cumplimiento'
+                      puntos_90d:
+                        description: 'Los puntos de reincidencia firmes de tu cuenta en los últimos 90 días (ADR 0058).'
+                        type: integer
+                        example: 0
+                      nivel_reincidencia:
+                        type: string
+                        example: ninguno
+                        enum:
+                          - ninguno
+                          - aviso
+                          - prioridad_baja
+                          - suspension_propuesta
+                          - revision
+                      restriccion:
+                        oneOf:
+                          -
+                            $ref: '#/components/schemas/RestriccionDeCuenta'
+                        nullable: true
                     type: object
                 type: object
         401:
@@ -2249,7 +2467,7 @@ paths:
       tags:
         - Notificaciones
       summary: 'Registrar el token de push del aparato'
-      description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. El envío al sistema operativo requiere un proveedor de push configurado; mientras no lo esté, los avisos se consultan en `GET /api/notificaciones`. El token no se devuelve ni se registra en logs.'
+      description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. El token queda ligado a la sesión del aparato (un aparato = una sesión): al cerrar sesión o revocar el dispositivo se borra. Los avisos salen por FCM (ADR 0059) con el `data` `tipo`, `recurso_tipo`, `recurso_id`, `carga` (`<recurso_tipo>:<recurso_id>`), `canal` y `aviso_id`, todos cadenas; sin credencial configurada no se envía y los avisos se consultan en `GET /api/notificaciones`. El token no se devuelve ni se registra en logs.'
       operationId: registrarDispositivoPush
       requestBody:
         required: true
@@ -2262,8 +2480,9 @@ paths:
               properties:
                 token:
                   type: string
-                  example: 'fcm:cJ3x...'
+                  example: cJ3x...
                   maxLength: 512
+                  minLength: 16
                 plataforma:
                   type: string
                   enum:
@@ -2387,6 +2606,25 @@ paths:
                         creada_en:
                           type: string
                           format: date-time
+                        datos:
+                          description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible) y cultivo. Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.'
+                          type: object
+                          example:
+                            precio_por_hectarea: '117.0000'
+                            proveedor: 'Mamani Agroservicios'
+                            hectareas: '100.0000'
+                            cultivo: Maíz
+                          nullable: true
+                        estado_solicitud:
+                          description: 'Estado ACTUAL de la solicitud cuando el aviso es de una solicitud; nulo en los demás recursos.'
+                          type: string
+                          example: adjudicada
+                          nullable: true
+                        rescindida:
+                          description: 'Verdadero si la solicitud terminó por rescisión; nulo si el aviso no es de una solicitud.'
+                          type: boolean
+                          example: false
+                          nullable: true
                       type: object
                   no_leidas:
                     type: integer
@@ -2422,6 +2660,52 @@ paths:
           description: 'Token ausente o revocado.'
         404:
           description: 'El aviso no existe o no es de esta cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/notificaciones/leidas:
+    post:
+      tags:
+        - Notificaciones
+      summary: 'Marca todos los avisos como leídos'
+      description: 'Marca como leídos, en una sola operación, todos los avisos sin leer de la cuenta con sesión (nunca los de otra). `canal` (opcional: `nuevas_solicitudes`, `ofertas`, `mensajes` o `cuenta`) limita a los avisos de ese canal. Es idempotente: una segunda llamada responde `marcadas: 0`. `sin_leer` es el contador que queda, el mismo de `no_leidas` en la lista.'
+      operationId: marcarNotificacionesLeidas
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              properties:
+                canal:
+                  type: string
+                  nullable: true
+                  enum:
+                    - nuevas_solicitudes
+                    - ofertas
+                    - mensajes
+                    - cuenta
+              type: object
+      responses:
+        200:
+          description: 'Avisos marcados.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - marcadas
+                  - sin_leer
+                properties:
+                  marcadas:
+                    type: integer
+                    example: 3
+                  sin_leer:
+                    type: integer
+                    example: 0
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        422:
+          description: 'Canal inválido.'
       security:
         -
           tokenDispositivo: []
@@ -3907,6 +4191,138 @@ paths:
                 type: object
         429:
           description: 'Demasiadas consultas desde la misma IP.'
+  /api/cuenta/mis-datos:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Mis datos'
+      description: 'Los datos propios de la cuenta con sesión, para la página «Mis datos» (solo lectura): persona, documento de identidad, teléfono, correo de respaldo, fecha de registro y el estado de aprobación y verificación de su ficha. Vale para cuenta de cliente y de proveedor (titular u operador de empresa) y responde aunque la cuenta no esté aprobada. Un operador de empresa ve sus datos personales y el nombre de su empresa, nunca los de otros operadores. No entrega selfie ni imágenes de documentos.'
+      operationId: verMisDatos
+      responses:
+        200:
+          description: 'Los datos de la cuenta.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - datos
+                properties:
+                  datos:
+                    $ref: '#/components/schemas/MisDatos'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente ni de proveedor.'
+      security:
+        -
+          tokenDispositivo: []
+    patch:
+      tags:
+        - Seguridad
+      summary: 'Editar mis datos'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, fecha de nacimiento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      operationId: editarMisDatos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                nombres:
+                  type: string
+                  example: 'Camila Andrea'
+                  maxLength: 80
+                apellidos:
+                  type: string
+                  example: 'Rojas Pinto'
+                  maxLength: 80
+                correo_respaldo:
+                  type: string
+                  format: email
+                  example: camila.nuevo@example.com
+                password:
+                  description: 'Contraseña actual; obligatoria si se envía `correo_respaldo`.'
+                  type: string
+                  format: password
+              type: object
+      responses:
+        200:
+          description: 'Los datos de la cuenta, ya actualizados.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - datos
+                properties:
+                  datos:
+                    $ref: '#/components/schemas/MisDatos'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
+        422:
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `contrasena_incorrecta` o un campo no editable.'
+          content:
+            application/json:
+              schema:
+                properties:
+                  message:
+                    type: string
+                    example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'
+                  codigo:
+                    type: string
+                    example: identidad_verificada
+                    enum:
+                      - identidad_verificada
+                      - contrasena_incorrecta
+                  errors:
+                    description: 'Solo en la validación de forma: mensajes por campo.'
+                    type: object
+                    nullable: true
+                type: object
+        429:
+          description: '`demasiados_intentos`: demasiadas contraseñas incorrectas.'
+          headers:
+            Retry-After:
+              description: 'Segundos para reintentar.'
+              schema:
+                type: integer
+                example: 600
+                minimum: 1
+      security:
+        -
+          tokenDispositivo: []
+  /api/auth/recuperar/metodos:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Métodos de recuperación de acceso disponibles'
+      description: 'Los canales por los que el servidor puede enviar hoy un código de recuperación, en el orden en que la app los ofrece. Sale de la configuración del sistema (correo configurado; WhatsApp y SMS solo con proveedor), nunca de una cuenta: no revela si un usuario existe. La lista puede quedar vacía; entonces la app dirige a soporte. Cada valor es el `canal` que acepta `POST /api/auth/recuperar`.'
+      operationId: metodosDeRecuperacionDeAcceso
+      responses:
+        200:
+          description: 'Canales habilitados hoy.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - metodos
+                properties:
+                  metodos:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - correo
+                        - whatsapp
+                        - sms
+                    example:
+                      - correo
+                type: object
+        429:
+          description: 'Demasiadas solicitudes; reintentar tras `Retry-After` segundos.'
   /api/auth/recuperar:
     post:
       tags:
@@ -4542,11 +4958,11 @@ paths:
       tags:
         - Clientes
       summary: 'Catálogo de cultivos sugeridos'
-      description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos y ordenados por nombre. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.'
+      description: 'Los tipos de cultivo que el administrador mantiene en el panel, solo los activos, agrupados por categoría (primero `cultivo`, después `pastura`) y por nombre dentro de cada una. La app del cliente los ofrece como SUGERENCIAS al describir un terreno: el cultivo del terreno sigue siendo texto libre (máximo 80 caracteres) y puede ser uno que no figure aquí. De solo lectura y sin token.'
       operationId: listarCatalogoDeCultivos
       responses:
         200:
-          description: 'Cultivos activos, por nombre.'
+          description: 'Cultivos activos: primero los de categoría `cultivo`, luego los de `pastura`; por nombre dentro de cada grupo.'
           content:
             application/json:
               schema:
@@ -4559,6 +4975,7 @@ paths:
                       required:
                         - id
                         - nombre
+                        - categoria
                       properties:
                         id:
                           type: integer
@@ -4566,6 +4983,13 @@ paths:
                         nombre:
                           type: string
                           example: Soya
+                        categoria:
+                          description: 'Uso del terreno: `cultivo` se muestra «Cultivos»; `pastura`, «Pastos y potreros».'
+                          type: string
+                          example: cultivo
+                          enum:
+                            - cultivo
+                            - pastura
                       type: object
                 type: object
   /api/clientes/registro:
@@ -4938,6 +5362,43 @@ paths:
       security:
         -
           tokenDispositivo: []
+  '/api/proveedores/mi/servicios/{id}':
+    get:
+      tags:
+        - Solicitudes
+      summary: 'Ver un servicio mío (proveedor y operador)'
+      description: 'Un servicio de la cuenta por id de solicitud, con la misma forma de cada elemento de `GET /api/proveedores/mi/servicios`. Responde mientras el servicio sea visible para la cuenta: tras adjudicar, finalizar, calificar y rescindir (`adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `en_reclamo` o `cancelada` por rescisión). El alcance sale del token: el servicio de otro proveedor o equipo, una solicitud que no es un servicio visible y un id inexistente responden igual, 404.'
+      operationId: verMiServicio
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id de la solicitud.'
+          required: true
+          schema:
+            type: integer
+            example: 31
+      responses:
+        200:
+          description: 'El servicio.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - servicio
+                properties:
+                  servicio:
+                    $ref: '#/components/schemas/ServicioDelProveedor'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de proveedor ni de operador.'
+        404:
+          description: 'No existe o no es un servicio de esta cuenta.'
+      security:
+        -
+          tokenDispositivo: []
   /api/solicitudes:
     get:
       tags:
@@ -5125,11 +5586,6 @@ paths:
                     - limpio
                     - algunos_obstaculos
                     - muchos_obstaculos
-                distancia_hacienda_km:
-                  description: 'Distancia desde la hacienda en km, número o cadena decimal con hasta dos decimales. Si no viene, se copia la del terreno.'
-                  type: string
-                  example: '12.5'
-                  nullable: true
                 observaciones:
                   type: string
                   nullable: true
@@ -5255,7 +5711,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Abrir una solicitud al mercado'
-      description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. Avisa a los operadores cuyas preferencias coinciden con las hectáreas.'
+      description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio) se congela en la solicitud. Avisa a los operadores cuyas preferencias coinciden con las hectáreas.'
       operationId: publicarSolicitud
       parameters:
         -
@@ -5300,7 +5756,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Cancelar una solicitud'
-      description: 'Cancela una solicitud propia con motivo, solo antes de adjudicar (`borrador`, `abierta` o `con_ofertas`). Es gratuita y sin penalidad. Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir contrato»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.'
+      description: 'Cancela una solicitud propia con motivo, solo antes de adjudicar (`borrador`, `abierta` o `con_ofertas`). Es gratuita y sin penalidad. Una solicitud adjudicada o en ejecución no se cancela por este camino: responde 409 con `codigo: usar_rescindir` y se usa `POST /api/solicitudes/{id}/rescindir` («Rescindir trabajo»), que penaliza. Una finalizada tampoco se cancela: si hay desacuerdo, se abre un reclamo.'
       operationId: cancelarSolicitud
       parameters:
         -
@@ -5416,7 +5872,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Rescindir un servicio adjudicado o en ejecución'
-      description: 'Rescinde un servicio ya adjudicado o en ejecución (ADR 0052). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio. En una sola operación la solicitud pasa a `cancelada` con `rescindida_por` (`cliente` o `proveedor`), `motivo_rescision` y `rescindida_en`, y quien rescinde recibe una penalización: cuenta como una calificación de 1 estrella en su promedio, una sola vez por solicitud, y suma a `rescisiones` de su reputación (`GET /api/reputacion` para el proveedor). La penalización es un registro propio de quien rescinde; no escribe en las calificaciones de la otra parte. Se avisa a la contraparte, que puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y, con la solicitud adjudicada, `cancelar-proveedor`, que devuelve la solicitud al mercado sin penalización.'
+      description: 'Rescinde un trabajo ya adjudicado o en ejecución (ADR 0052 y 0058). Lo puede pedir el cliente de la solicitud o el proveedor adjudicado (titular o operador de su equipo), con motivo obligatorio y una `causa` (`propia` por defecto, `fuerza_mayor` o `incumplimiento_contraparte`). En una sola operación la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision`, `rescindida_en`, `rescision_causa` y `rescision_tramo`, y quien rescinde recibe una penalización registrada aparte (nunca escribe en las calificaciones de la otra parte). El servidor calcula el tramo: `gracia` (hasta 2 h desde la adjudicación: sin estrellas ni puntos), `anticipada` (faltan más de 72 h para `inicio_desde`: 1 estrella de 1 y 1 punto), `cercana` (72 h o menos, o rango abierto sin «Trabajo iniciado»: 2 y 2) o `iniciada` (marcado «Trabajo iniciado»: 3 y 3). Con `fuerza_mayor` o `incumplimiento_contraparte` la penalización es provisional: cuenta en el promedio pero no en los puntos hasta que un administrador la exonere o la confirme (72 h para subir evidencia en `POST /api/penalizaciones/{id}/evidencias`). `GET /api/solicitudes/{id}/rescision/consecuencia` muestra antes la consecuencia exacta; si se envía su `version_consecuencia` y ya no coincide, responde 409 `consecuencia_cambio` con la consecuencia nueva. La contraparte puede calificar a quien rescindió durante el mismo plazo que tras finalizar, contado desde `rescindida_en`. Antes de adjudicar se sigue usando `cancelar` (cliente) y `retirar` la oferta (proveedor). Para terminar sin penalización, `POST /api/solicitudes/{id}/rescision-mutua`.'
       operationId: rescindirSolicitud
       parameters:
         -
@@ -5439,6 +5895,19 @@ paths:
                   example: 'El dron quedó en reparación y no llegamos a la fecha acordada.'
                   maxLength: 500
                   minLength: 10
+                causa:
+                  description: 'Por defecto `propia` (firme). `fuerza_mayor` e `incumplimiento_contraparte` quedan provisionales hasta que un administrador decida.'
+                  type: string
+                  default: propia
+                  enum:
+                    - propia
+                    - fuerza_mayor
+                    - incumplimiento_contraparte
+                version_consecuencia:
+                  description: 'La `version_consecuencia` de la vista previa de esa misma causa. Opcional.'
+                  type: string
+                  example: a1b2c3d4e5f60718
+                  nullable: true
               type: object
       responses:
         200:
@@ -5459,13 +5928,13 @@ paths:
         404:
           description: 'No existe o la cuenta no es parte del servicio: no se confirma que existe (invariante 5).'
         409:
-          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`).'
+          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion` (`codigo`: `estado_no_permite_rescindir`), o cambió la consecuencia entre la vista previa y la confirmación (`codigo`: `consecuencia_cambio`, con la `consecuencia` vigente).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         422:
-          description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.'
+          description: 'Falta el motivo, no tiene entre 10 y 500 caracteres o la causa no es válida.'
           content:
             application/json:
               schema:
@@ -5832,6 +6301,922 @@ paths:
           description: 'Firma inválida o vencida.'
         404:
           description: 'La foto ya no existe.'
+  '/api/solicitudes/{id}/rescision/consecuencia':
+    get:
+      tags:
+        - Trabajo
+      summary: 'Ver la consecuencia de rescindir'
+      description: 'La consecuencia exacta de rescindir el trabajo ahora, por cada causa, antes de confirmar (ADR 0058, punto 8): tramo, peso en el promedio, puntos de reincidencia, promedio resultante y nivel resultante. Solo lee; no registra nada. La app muestra el texto de esta respuesta y envía la `version_consecuencia` de la causa elegida en `POST /rescindir`.'
+      operationId: consecuenciaDeRescindir
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'La consecuencia por causa.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - parte
+                  - inicio_desde
+                  - inicio_hasta
+                  - trabajo_iniciado
+                  - consecuencias
+                properties:
+                  parte:
+                    description: 'De qué lado del trabajo es la cuenta.'
+                    type: string
+                    enum:
+                      - cliente
+                      - proveedor
+                  inicio_desde:
+                    type: string
+                    format: date
+                    nullable: true
+                  inicio_hasta:
+                    type: string
+                    format: date
+                    nullable: true
+                  trabajo_iniciado:
+                    type: boolean
+                  consecuencias:
+                    description: 'Una consecuencia por causa: `propia`, `fuerza_mayor` e `incumplimiento_contraparte`.'
+                    properties:
+                      propia:
+                        $ref: '#/components/schemas/ConsecuenciaDeRescision'
+                      fuerza_mayor:
+                        $ref: '#/components/schemas/ConsecuenciaDeRescision'
+                      incumplimiento_contraparte:
+                        $ref: '#/components/schemas/ConsecuenciaDeRescision'
+                    type: object
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: 'La solicitud ya no está `adjudicada` ni `en_ejecucion`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/iniciado':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Marcar «Trabajo iniciado»'
+      description: 'Cualquiera de las dos partes marca «Trabajo iniciado» a mano (ADR 0058): la solicitud pasa de `adjudicada` a `en_ejecucion` con `iniciada_en` e `iniciada_por`, y se avisa a la otra. El sistema nunca lo marca porque llegó la fecha. Desde ahí rescindir cae en el tramo `iniciada`. Sin cuerpo.'
+      operationId: marcarTrabajoIniciado
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo, `en_ejecucion`.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`ya_iniciada` o `estado_no_permite_iniciar`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/reprogramar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Proponer otra fecha de inicio'
+      description: 'Cualquiera de las partes propone un rango de inicio nuevo (mover o alargar) con el trabajo adjudicado y sin iniciar (ADR 0058, punto 2). La otra acepta o rechaza en 48 h con `POST /reprogramacion/aceptar` o `/rechazar`. Aceptado, `inicio_desde` e `inicio_hasta` cambian sin penalización; rechazado o vencido sigue el rango vigente. Una propuesta a la vez; se ve en `reprogramacion_pendiente` del trabajo. También fija el rango de un trabajo que no lo tenía.'
+      operationId: proponerReprogramacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - inicio_desde
+                - inicio_hasta
+              properties:
+                inicio_desde:
+                  type: string
+                  format: date
+                  example: '2026-12-15'
+                inicio_hasta:
+                  description: 'No antes de `inicio_desde` ni en el pasado.'
+                  type: string
+                  format: date
+                  example: '2026-12-31'
+                motivo:
+                  description: 'Opcional, hasta 500 caracteres.'
+                  type: string
+                  example: 'Todavía no llovió lo suficiente para la siembra.'
+                  nullable: true
+              type: object
+      responses:
+        201:
+          description: 'La propuesta quedó pendiente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`estado_no_permite_reprogramar` o `reprogramacion_pendiente`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Rango inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/reprogramacion/aceptar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Aceptar el nuevo inicio'
+      description: 'La parte que NO propuso acepta el nuevo rango de inicio (dentro de las 48 h): el rango del trabajo cambia, sin penalización. Sin cuerpo.'
+      operationId: aceptarReprogramacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo con el rango nuevo.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_reprogramacion_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/reprogramacion/rechazar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Rechazar el nuevo inicio'
+      description: 'La parte que NO propuso rechaza el nuevo rango: sigue el rango vigente. Sin cuerpo.'
+      operationId: rechazarReprogramacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo, con el rango vigente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_reprogramacion_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision-mutua':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Proponer terminar de común acuerdo'
+      description: 'Una parte propone terminar el trabajo de común acuerdo (ADR 0058, punto 5), con motivo de 10 a 500 caracteres. La otra confirma o rechaza en 48 h con `POST /rescision-mutua/aceptar` o `/rechazar`. Confirmado, la solicitud queda `cancelada` con `rescindida_por: mutuo`, sin penalización para nadie y sin plazo de calificación. Si no confirma, quien propuso puede rescindir por la vía normal.'
+      operationId: proponerRescisionMutua
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+              properties:
+                motivo:
+                  type: string
+                  example: 'Acordamos no hacer este trabajo por el cambio de cultivo.'
+                  maxLength: 500
+                  minLength: 10
+              type: object
+      responses:
+        201:
+          description: 'La propuesta quedó pendiente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`estado_no_permite_rescindir` o `rescision_mutua_pendiente`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Falta el motivo o no tiene entre 10 y 500 caracteres.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision-mutua/aceptar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Confirmar terminar de común acuerdo'
+      description: 'La parte que NO propuso confirma terminar de común acuerdo: el trabajo queda `cancelada` con `rescindida_por: mutuo`, sin penalización. Sin cuerpo.'
+      operationId: aceptarRescisionMutua
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo rescindido de mutuo acuerdo.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_rescision_mutua_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/rescision-mutua/rechazar':
+    post:
+      tags:
+        - Trabajo
+      summary: 'Rechazar terminar de común acuerdo'
+      description: 'La parte que NO propuso rechaza terminar de común acuerdo: el trabajo sigue. Sin cuerpo.'
+      operationId: rechazarRescisionMutua
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El trabajo sigue vigente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        404:
+          description: 'No existe o la cuenta no es parte del trabajo.'
+        409:
+          description: '`sin_rescision_mutua_pendiente`, `propuesta_propia` o `propuesta_vencida`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  /api/verificacion:
+    get:
+      tags:
+        - Clientes
+      summary: 'Mi verificación de identidad'
+      description: 'Estado de la verificación de identidad de la cuenta de cliente: el estado de la cuenta, lo que falta subir, qué sigue y las fotos con su revisión. Es la misma forma que usa el proveedor (`siguiente_paso`, `documentos_faltantes`). Solo cuentas de cliente; una de proveedor recibe 403. Responde aunque la cuenta no esté aprobada.'
+      operationId: verMiVerificacion
+      responses:
+        200:
+          description: 'Estado de la verificación.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - verificacion
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente.'
+        404:
+          description: 'La cuenta no tiene ficha de cliente.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/verificacion/selfie:
+    put:
+      tags:
+        - Clientes
+      summary: 'Subir la selfie de mi verificación'
+      description: 'Sube la selfie de la verificación (JPG, PNG o WebP, hasta 8 MB), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
+      operationId: subirSelfieDeVerificacion
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - archivo
+                - capturada_en
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+                capturada_en:
+                  description: 'Cuándo se tomó la selfie con la cámara, en ISO 8601 con zona.'
+                  type: string
+                  format: date-time
+                  example: '2026-12-08T10:15:00-04:00'
+              type: object
+      responses:
+        200:
+          description: 'Selfie recibida, en revisión. Devuelve el estado de la verificación.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - verificacion
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente.'
+        404:
+          description: 'La cuenta no tiene ficha de cliente.'
+        422:
+          description: 'Archivo inválido, selfie no reciente, selfie ya aprobada, cuenta ya verificada o cuenta suspendida o dada de baja.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/verificacion/documento:
+    put:
+      tags:
+        - Clientes
+      summary: 'Subir el documento de mi verificación'
+      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; JPG, PNG o WebP, hasta 8 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
+      operationId: subirDocumentoDeVerificacion
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+              type: object
+      responses:
+        200:
+          description: 'Documento recibido, en revisión. Devuelve el estado de la verificación.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - verificacion
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente.'
+        404:
+          description: 'La cuenta no tiene ficha de cliente.'
+        422:
+          description: 'Archivo inválido, documento ya aprobado, cuenta ya verificada o cuenta suspendida o dada de baja.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/soporte/tickets:
+    get:
+      tags:
+        - Soporte
+      summary: 'Mis tickets de soporte'
+      description: 'Tus tickets de soporte, del más nuevo al más viejo, sin el hilo. `estado` filtra por un estado exacto.'
+      operationId: listarTicketsDeSoporte
+      parameters:
+        -
+          name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - abierto
+              - en_atencion
+              - respondido
+              - cerrado
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        200:
+          description: 'Página de tickets.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - tickets
+                  - pagina
+                  - paginas
+                  - total
+                properties:
+                  tickets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TicketDeSoporte'
+                  pagina:
+                    type: integer
+                    example: 1
+                  paginas:
+                    type: integer
+                    example: 1
+                  total:
+                    type: integer
+                    example: 2
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no ve tickets de soporte.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Soporte
+      summary: 'Abrir un ticket de soporte'
+      description: 'Abre un ticket de soporte. JSON, o multipart si lleva `capturas[]` (imágenes jpg, png o webp; límites en `GET /api/medios/limites`, categoría `soporte_ticket`). `app` es opcional y, si viene, debe ser la de la cuenta (`cliente` u `operador`). `solicitud_id` solo puede ser un servicio tuyo. Máximo 5 tickets sin cerrar por cuenta (429) y 10 envíos por hora.'
+      operationId: abrirTicketDeSoporte
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - categoria
+                - asunto
+                - detalle
+              properties:
+                categoria:
+                  type: string
+                asunto:
+                  type: string
+                detalle:
+                  type: string
+                app:
+                  type: string
+                version_app:
+                  type: string
+                solicitud_id:
+                  type: integer
+                capturas:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              type: object
+          application/json:
+            schema:
+              required:
+                - categoria
+                - asunto
+                - detalle
+              properties:
+                categoria:
+                  type: string
+                  example: problema_tecnico
+                  enum:
+                    - reclamo
+                    - queja
+                    - sugerencia
+                    - consulta
+                    - problema_tecnico
+                asunto:
+                  type: string
+                  example: 'No me carga el mapa'
+                detalle:
+                  type: string
+                  example: 'Desde ayer el mapa se queda en blanco al abrir la pantalla de solicitudes.'
+                app:
+                  type: string
+                  nullable: true
+                  enum:
+                    - cliente
+                    - operador
+                version_app:
+                  type: string
+                  example: 1.4.2
+                  nullable: true
+                solicitud_id:
+                  type: integer
+                  example: 31
+                  nullable: true
+              type: object
+      responses:
+        201:
+          description: 'Ticket abierto.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no escribe a soporte.'
+        404:
+          description: 'El servicio indicado no es tuyo.'
+        422:
+          description: 'Datos inválidos, capturas de más o muy pesadas, o `app` que no es la de la cuenta.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Demasiados tickets sin cerrar o demasiados envíos seguidos.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}':
+    get:
+      tags:
+        - Soporte
+      summary: 'Detalle de un ticket de soporte'
+      description: 'Un ticket tuyo con su hilo y sus capturas. Uno de otra cuenta responde 404.'
+      operationId: verTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'El ticket.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no ve tickets de soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}/mensajes':
+    post:
+      tags:
+        - Soporte
+      summary: 'Responder en un ticket de soporte'
+      description: 'Escribe en el hilo de un ticket que no está cerrado: tu respuesta a soporte, con capturas opcionales (multipart con `capturas[]`). Si soporte había respondido, el ticket vuelve a `en_atencion`. Uno cerrado se reabre (`/reabrir`), no admite mensajes.'
+      operationId: responderTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                capturas:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+              type: object
+          application/json:
+            schema:
+              required:
+                - texto
+              properties:
+                texto:
+                  type: string
+                  example: 'Ya actualicé la app y sigue igual'
+              type: object
+      responses:
+        201:
+          description: 'Mensaje guardado; devuelve el ticket con su hilo.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no escribe a soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+        409:
+          description: 'El ticket está cerrado.'
+        422:
+          description: 'Falta el texto o las capturas no son válidas.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}/cerrar':
+    post:
+      tags:
+        - Soporte
+      summary: 'Cerrar un ticket de soporte'
+      description: 'Cierras tu ticket porque ya quedó resuelto. Cerrar dos veces devuelve el mismo ticket. Puedes reabrirlo durante 14 días (`reabrible_hasta`); un ticket respondido que no contestas en 7 días se cierra solo.'
+      operationId: cerrarTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Ticket cerrado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no gestiona tickets de soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/tickets/{id}/reabrir':
+    post:
+      tags:
+        - Soporte
+      summary: 'Reabrir un ticket de soporte'
+      description: 'Reabres un ticket cerrado, durante 14 días desde que se cerró y si tienes menos de 5 tickets sin cerrar. Vuelve a `abierto` para que soporte lo retome.'
+      operationId: reabrirTicketDeSoporte
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Ticket reabierto.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - ticket
+                properties:
+                  ticket:
+                    $ref: '#/components/schemas/TicketDeSoporte'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no gestiona tickets de soporte.'
+        404:
+          description: 'No existe o no es tuyo.'
+        409:
+          description: 'El ticket no está cerrado.'
+        422:
+          description: 'Pasó el plazo para reabrirlo: abre un ticket nuevo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Ya tienes el máximo de tickets sin cerrar.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/soporte/adjuntos/{id}/archivo':
+    get:
+      tags:
+        - Soporte
+      summary: 'Descargar una captura de un ticket'
+      description: 'La captura de un ticket tuyo. Se sirve del disco privado, nunca por una URL pública.'
+      operationId: descargarCapturaDeTicket
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          description: 'Tamaño: `miniatura` o `media` (derivados reducidos) u `original` (por omisión). Si el derivado aún no se generó, se entrega el original.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+              - original
+      responses:
+        200:
+          description: 'La imagen.'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no ve tickets de soporte.'
+        404:
+          description: 'No existe, no es tuya o el archivo ya no está.'
+      security:
+        -
+          tokenDispositivo: []
 components:
   schemas:
     ResenaDelCliente:
@@ -5929,6 +7314,62 @@ components:
           type: array
           items:
             type: string
+      type: object
+    Cumplimiento:
+      title: Cumplimiento
+      description: 'Trabajos terminados sobre los últimos 20 trabajos cerrados (ADR 0058). Se muestra desde 5 trabajos; antes `porcentaje` es nulo y `nivel` es `nuevo`. `bajo` es la insignia de cumplimiento bajo (3 o más puntos de reincidencia en 90 días).'
+      required:
+        - porcentaje
+        - trabajos
+        - nivel
+      properties:
+        porcentaje:
+          description: "Lo que la persona penalizada hace sobre su propio registro (ADR 0058): subir evidencia de una rescisión por fuerza mayor o\npor incumplimiento de la contraparte, y apelar una restricción confirmada. Sirve al cliente y al proveedor. Un id ajeno es 404\n(invariante 5). Las decisiones (exonerar, confirmar, suspender) son del administrador en el panel."
+          type: string
+          example: '92.50'
+          nullable: true
+        trabajos:
+          description: 'Cuántos trabajos cerrados entran en el cálculo (hasta 20).'
+          type: integer
+          example: 12
+        nivel:
+          type: string
+          example: normal
+          enum:
+            - nuevo
+            - normal
+            - bajo
+      type: object
+    RestriccionDeCuenta:
+      title: 'Restricción de la cuenta'
+      description: 'Una restricción que un administrador confirmó tras rescisiones repetidas (ADR 0058). Con una `suspension` el cliente no publica ni acepta y el proveedor no oferta ni acepta (403 `cuenta_restringida`); los trabajos ya adjudicados siguen.'
+      required:
+        - restriccion_id
+        - nivel
+        - desde
+        - hasta
+        - motivo
+      properties:
+        restriccion_id:
+          type: integer
+          example: 3
+        nivel:
+          type: string
+          example: suspension
+          enum:
+            - suspension
+            - revision
+        desde:
+          type: string
+          format: date-time
+          nullable: true
+        hasta:
+          description: 'Nulo en una revisión, que rige hasta que un administrador la levante.'
+          type: string
+          format: date-time
+          nullable: true
+        motivo:
+          type: string
       type: object
     Calificacion:
       title: Calificación
@@ -6134,6 +7575,38 @@ components:
           items:
             type: string
           example: []
+      type: object
+    CuentaRestringida:
+      title: 'Cuenta restringida'
+      description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0058): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
+      required:
+        - message
+        - codigo
+        - nivel
+        - hasta
+        - motivo
+      properties:
+        message:
+          type: string
+          example: 'Tu cuenta está suspendida por rescisiones repetidas: no puedes ofertar, publicar ni aceptar hasta que termine. Tus trabajos ya adjudicados siguen y puedes terminarlos.'
+        codigo:
+          type: string
+          example: cuenta_restringida
+          enum:
+            - cuenta_restringida
+        nivel:
+          type: string
+          example: suspension
+          enum:
+            - suspension
+            - revision
+        hasta:
+          description: 'Nulo en una revisión, que rige hasta que un administrador la levante.'
+          type: string
+          format: date-time
+          nullable: true
+        motivo:
+          type: string
       type: object
     CuentaYaRegistrada:
       title: 'Cuenta ya registrada'
@@ -6510,13 +7983,20 @@ components:
           description: 'Estado de la última oferta de mi proveedor, o null si no oferté.'
           type: string
           nullable: true
-        distancia_km:
-          description: 'Solo si se envían `lat` y `lon`; esas coordenadas no se guardan.'
-          type: string
-          nullable: true
         publicada_en:
           type: string
           format: date-time
+          nullable: true
+        cumplimiento_cliente:
+          $ref: '#/components/schemas/Cumplimiento'
+        dias_restantes:
+          description: 'Días que faltan para la fecha límite de una solicitud urgente (0: hoy es el último día), contados por el servidor; nulo si no es urgente, no tiene fecha límite o ya pasó. La app no calcula días.'
+          type: integer
+          example: 3
+          nullable: true
+        foto_portada_url:
+          description: 'URL firmada de corta vida (relativa, se une a la base de la app) de la primera foto del estado del terreno; nula si no tiene fotos. Solo una: el resto va en el detalle (`terreno.fotos`).'
+          type: string
           nullable: true
         producto_indicado:
           description: 'Solo en el detalle.'
@@ -6574,10 +8054,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Solo en el detalle: distancia desde la hacienda en km, decimal en string.'
-          type: string
-          nullable: true
         observaciones:
           description: 'Solo en el detalle.'
           type: string
@@ -6668,10 +8144,6 @@ components:
         oferta_anterior_id:
           type: integer
           nullable: true
-        distancia_km:
-          type: string
-          example: '42.50'
-          nullable: true
         vence_en:
           type: string
           format: date-time
@@ -6694,7 +8166,7 @@ components:
           example: 'Lote Norte'
           nullable: true
         proveedor:
-          description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del operador del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, tasa de cancelación y dron con fotos aprobadas.'
+          description: 'Solo para el cliente: `nombre`, `tipo` (`propio`, `independiente` o `tercero`), `foto_url` (foto de perfil del operador del equipo o del titular, URL firmada de corta vida que se pide sin token; `null` si no hay), calificación, `cumplimiento` (trabajos terminados sobre los últimos 20, desde 5 trabajos; reemplaza la tasa de cancelación, que sigue llegando como `tasa_cancelacion` pero está obsoleta) y dron con fotos aprobadas.'
           type: object
           nullable: true
         historial:
@@ -6778,6 +8250,12 @@ components:
         codigo:
           type: string
           example: oferta_no_vigente
+        consecuencia:
+          oneOf:
+            -
+              $ref: '#/components/schemas/ConsecuenciaDeRescision'
+          nullable: true
+          description: 'Solo en `consecuencia_cambio` (ADR 0058): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.'
       type: object
     DispositivoPush:
       title: 'Token de push registrado'
@@ -7200,6 +8678,211 @@ components:
         vigentes:
           $ref: '#/components/schemas/VersionesLegales'
       type: object
+    MisDatos:
+      title: 'Mis datos'
+      description: 'Datos propios de la cuenta con sesión. Un campo que el modelo no tiene o la cuenta no declaró es `null`. Nunca incluye selfie, imágenes de documentos ni sus URLs, token, ni datos de otras personas.'
+      required:
+        - tipo_cuenta
+        - username
+        - nombre_completo
+        - nombres
+        - apellidos
+        - documento_identidad
+        - telefono
+        - telefono_verificado
+        - correo_respaldo
+        - registrado_en
+        - aprobacion
+        - verificacion
+        - cliente
+        - proveedor
+        - edicion
+      properties:
+        tipo_cuenta:
+          description: "«Mis datos»: lectura de los datos propios de la cuenta con sesión (adaptador delgado, ADR 0008). El alcance sale del token; la\nregla de qué se entrega vive en {@see ConsultarMisDatos}."
+          type: string
+          example: cliente
+          enum:
+            - cliente
+            - proveedor
+        username:
+          description: 'Usuario con el que entra.'
+          type: string
+          example: camila.rojas
+        nombre_completo:
+          description: 'Nombre para mostrar (`name` de la cuenta); es lo que hay si la persona no tiene nombres y apellidos separados.'
+          type: string
+          example: 'Camila Rojas Pinto'
+        nombres:
+          description: 'Nombres de la persona de la cuenta; `null` si la cuenta no tiene persona enlazada.'
+          type: string
+          example: Camila
+          nullable: true
+        apellidos:
+          description: 'Apellidos de la persona de la cuenta; `null` si la cuenta no tiene persona enlazada.'
+          type: string
+          example: 'Rojas Pinto'
+          nullable: true
+        documento_identidad:
+          description: 'Documento de identidad declarado al registrarse; `null` si la cuenta no tiene persona enlazada.'
+          properties:
+            tipo:
+              type: string
+              example: ci
+              enum:
+                - ci
+                - pasaporte
+                - licencia_conducir
+            numero:
+              type: string
+              example: '7654321'
+          type: object
+          nullable: true
+        telefono:
+          description: 'Teléfono de la cuenta en E.164.'
+          type: string
+          example: '+59170012345'
+          nullable: true
+        telefono_verificado:
+          description: 'Si se probó la posesión del teléfono con un código.'
+          type: boolean
+          example: false
+        correo_respaldo:
+          description: 'Correo de respaldo para recuperar el acceso.'
+          type: string
+          example: camila@example.com
+          nullable: true
+        registrado_en:
+          description: 'Fecha de alta de la cuenta (ISO 8601).'
+          type: string
+          format: date-time
+          nullable: true
+        aprobacion:
+          description: 'Estado de aprobación de la ficha de la cuenta (la del operador de una empresa es la suya, no la de la empresa). `null` si la cuenta no tiene ficha.'
+          properties:
+            estado:
+              type: string
+              example: pendiente
+              enum:
+                - pendiente
+                - aprobado
+                - suspendido
+                - rechazado
+                - baja
+            motivo:
+              description: 'Motivo del rechazo, suspensión o baja; `null` en `pendiente` y `aprobado`.'
+              type: string
+              nullable: true
+            aprobado_en:
+              description: 'Cuándo la aprobó un administrador.'
+              type: string
+              format: date-time
+              nullable: true
+          type: object
+          nullable: true
+        verificacion:
+          description: 'Lo que falta de la verificación de identidad y los documentos obligatorios. No incluye imágenes.'
+          properties:
+            documentos_faltantes:
+              description: 'Tipos obligatorios sin una foto aprobada y vigente.'
+              type: array
+              items:
+                type: string
+              example:
+                - selfie
+                - documento_identidad
+            verificada_por_oficina:
+              description: 'Solo en cuentas de cliente; `null` en proveedor.'
+              type: boolean
+              nullable: true
+          type: object
+          nullable: true
+        cliente:
+          description: 'Ficha de cliente; `null` en una cuenta de proveedor.'
+          properties:
+            tipo:
+              type: string
+              example: persona
+              enum:
+                - persona
+                - empresa
+            razon_social:
+              type: string
+              example: 'Camila Rojas Pinto'
+            documento_fiscal:
+              type: string
+              example: '1029384027'
+              nullable: true
+          type: object
+          nullable: true
+        proveedor:
+          description: 'Registro de proveedor; `null` en una cuenta de cliente. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.'
+          properties:
+            rol:
+              description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).'
+              type: string
+              example: titular
+              enum:
+                - titular
+                - operador
+            tipo:
+              description: 'Tipo de proveedor del titular o de la empresa del operador.'
+              type: string
+              example: independiente
+            razon_social:
+              type: string
+              example: 'Drones del Valle'
+            documento_fiscal:
+              description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.'
+              type: string
+              nullable: true
+          type: object
+          nullable: true
+        edicion:
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) indica que el cambio exige la contraseña actual. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.'
+          properties:
+            nombres:
+              $ref: '#/components/schemas/CampoEditable'
+            apellidos:
+              $ref: '#/components/schemas/CampoEditable'
+            correo_respaldo:
+              description: 'Editable siempre; el cambio exige `password`.'
+              properties:
+                editable:
+                  type: boolean
+                  example: true
+                motivo:
+                  type: string
+                  example: null
+                  nullable: true
+                requiere_password:
+                  type: boolean
+                  example: true
+              type: object
+            documento_identidad:
+              $ref: '#/components/schemas/CampoEditable'
+            username:
+              $ref: '#/components/schemas/CampoEditable'
+            telefono:
+              $ref: '#/components/schemas/CampoEditable'
+          type: object
+      type: object
+    CampoEditable:
+      title: 'Campo editable'
+      description: 'Si un dato propio se puede editar y, si no, por qué.'
+      required:
+        - editable
+        - motivo
+      properties:
+        editable:
+          type: boolean
+          example: false
+        motivo:
+          description: 'Texto en español listo para mostrar; `null` si es editable.'
+          type: string
+          example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'
+          nullable: true
+      type: object
     Dispositivo:
       title: 'Dispositivo con sesión'
       description: 'Dispositivo de campo con una sesión viva (HU-03). El token en sí nunca se devuelve.'
@@ -7382,6 +9065,7 @@ components:
         - urgente
         - terreno
         - puede_calificar_cliente
+        - calificacion
         - updated_at
       properties:
         id:
@@ -7484,6 +9168,7 @@ components:
           enum:
             - cliente
             - proveedor
+            - mutuo
         motivo_rescision:
           type: string
           nullable: true
@@ -7497,13 +9182,68 @@ components:
           example: '9440.00'
           nullable: true
         puede_calificar_cliente:
-          description: 'Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.'
+          description: 'Obsoleto, usa `calificacion.puede_calificar`. Verdadero si tu proveedor aún no calificó al cliente de este servicio y el plazo de 7 días desde `finalizada_en` o `rescindida_en` sigue abierto. Siempre falso en un servicio activo o en reclamo: la app no replica la regla del plazo.'
           type: boolean
           example: false
+        calificacion:
+          $ref: '#/components/schemas/CalificacionDeLaSolicitud'
         updated_at:
           type: string
           format: date-time
           example: '2026-12-01T12:00:00+00:00'
+        inicio_desde:
+          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0058): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
+          type: string
+          format: date
+          example: '2026-12-01'
+          nullable: true
+        inicio_hasta:
+          description: 'Último día del rango de inicio acordado.'
+          type: string
+          format: date
+          example: '2026-12-10'
+          nullable: true
+        iniciada_en:
+          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          type: string
+          format: date-time
+          nullable: true
+        iniciada_por:
+          description: 'Quién marcó «Trabajo iniciado».'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+        rescision_causa:
+          description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.'
+          type: string
+          nullable: true
+          enum:
+            - propia
+            - fuerza_mayor
+            - incumplimiento_contraparte
+            - mutuo_acuerdo
+        rescision_tramo:
+          description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.'
+          type: string
+          nullable: true
+          enum:
+            - gracia
+            - anticipada
+            - cercana
+            - iniciada
+            - sin_tramo
+        reprogramacion_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/ReprogramacionPendiente'
+          nullable: true
+        rescision_mutua_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/RescisionMutuaPendiente'
+          nullable: true
       type: object
     EstimacionSolicitud:
       title: 'Estimación de una solicitud'
@@ -7575,11 +9315,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Distancia desde la hacienda en km: número o cadena decimal con hasta dos decimales.'
-          type: string
-          example: '12.5'
-          nullable: true
         departamento_codigo:
           description: 'Código INE del departamento del catálogo (`GET /api/catalogos/ubicaciones`). Si se envía `provincia_codigo`, es obligatorio.'
           type: string
@@ -7594,10 +9329,245 @@ components:
           description: 'Texto libre de referencia.'
           type: string
           nullable: true
-        comunidad:
-          description: 'Texto libre de referencia.'
+      type: object
+    ConsecuenciaDeRescision:
+      title: 'Consecuencia de rescindir'
+      description: 'Lo que pasa si se rescinde ahora con una causa, calculado por el servidor. La app lo muestra tal cual, sin replicar la regla.'
+      required:
+        - tramo
+        - peso
+        - puntos
+        - causa
+        - estado
+        - promedio_actual
+        - promedio_resultante
+        - puntos_90d_actual
+        - puntos_90d_resultante
+        - nivel_actual
+        - nivel_resultante
+        - propone_suspension
+        - horas_para_evidencia
+        - version_consecuencia
+      properties:
+        tramo:
+          description: "El trabajo adjudicado, de las dos partes (ADR 0058): la consecuencia exacta de rescindir antes de confirmar, «Trabajo\niniciado», reprogramar el inicio y terminar de común acuerdo. Adaptador delgado: las reglas viven en los casos de uso y un\nid ajeno es 404 (invariante 5 de CLAUDE.md). Sirve al cliente y al proveedor: el lado lo decide la cuenta, no el cuerpo."
+          type: string
+          example: cercana
+          enum:
+            - gracia
+            - anticipada
+            - cercana
+            - iniciada
+            - sin_tramo
+        peso:
+          description: 'Calificaciones de 1 estrella que suma al promedio de quien rescinde.'
+          type: integer
+          example: 2
+        puntos:
+          description: 'Puntos de reincidencia que suma si la penalización queda firme.'
+          type: integer
+          example: 2
+        causa:
+          type: string
+          example: propia
+          enum:
+            - propia
+            - fuerza_mayor
+            - incumplimiento_contraparte
+        estado:
+          description: '`firme` suma sus puntos ya; `provisional` cuenta en el promedio pero no en los puntos hasta que un administrador decida.'
+          type: string
+          example: firme
+          enum:
+            - firme
+            - provisional
+        promedio_actual:
+          type: string
+          example: '4.60'
+        promedio_resultante:
+          type: string
+          example: '4.30'
+        puntos_90d_actual:
+          type: integer
+          example: 4
+        puntos_90d_resultante:
+          type: integer
+          example: 6
+        nivel_actual:
+          type: string
+          example: prioridad_baja
+          enum:
+            - ninguno
+            - aviso
+            - prioridad_baja
+            - suspension_propuesta
+            - revision
+        nivel_resultante:
+          type: string
+          example: suspension_propuesta
+          enum:
+            - ninguno
+            - aviso
+            - prioridad_baja
+            - suspension_propuesta
+            - revision
+        propone_suspension:
+          description: 'Con esos puntos el sistema propondría una suspensión de 14 días (o la revisión de un administrador). La confirma un administrador: no es automática.'
+          type: boolean
+          example: true
+        horas_para_evidencia:
+          description: 'Horas para subir evidencia si la penalización es provisional; 0 si es firme.'
+          type: integer
+          example: 0
+        version_consecuencia:
+          description: 'Se envía en `POST /rescindir` para que el servidor confirme que no cambió.'
+          type: string
+          example: a1b2c3d4e5f60718
+      type: object
+    ReprogramacionPendiente:
+      title: 'Propuesta de nuevo inicio'
+      description: 'Una parte propuso un rango de inicio nuevo y la otra tiene hasta `vence_en` (48 h) para aceptar o rechazar.'
+      required:
+        - id
+        - propuesta_por
+        - inicio_desde
+        - inicio_hasta
+        - vence_en
+      properties:
+        id:
+          type: integer
+        propuesta_por:
+          type: string
+          enum:
+            - cliente
+            - proveedor
+        inicio_desde:
+          type: string
+          format: date
+        inicio_hasta:
+          type: string
+          format: date
+        motivo:
           type: string
           nullable: true
+        vence_en:
+          type: string
+          format: date-time
+      type: object
+    RescisionMutuaPendiente:
+      title: 'Propuesta de terminar de común acuerdo'
+      description: 'Una parte propuso terminar el trabajo sin penalización y la otra tiene hasta `vence_en` (48 h) para confirmar o rechazar.'
+      required:
+        - id
+        - propuesta_por
+        - motivo
+        - vence_en
+      properties:
+        id:
+          type: integer
+        propuesta_por:
+          type: string
+          enum:
+            - cliente
+            - proveedor
+        motivo:
+          type: string
+        vence_en:
+          type: string
+          format: date-time
+      type: object
+    DocumentoDeVerificacion:
+      title: 'Foto de la verificación de identidad'
+      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión. El archivo no se descarga por la API.'
+      required:
+        - id
+        - tipo
+        - estado
+        - motivo_rechazo
+        - subido_en
+      properties:
+        id:
+          description: "Verificación de identidad del cliente (ADR 0046, puntos 13 a 16): ver su estado y subir la selfie y el documento. Adaptador\ndelgado (ADR 0008): la regla vive en {@see VerificacionDeCliente}. El alcance sale del token; las fotos nunca se descargan\npor la API (solo las ve quien tiene el permiso en el panel) y su contenido no entra a logs ni a la bitácora."
+          type: integer
+          example: 41
+        tipo:
+          type: string
+          example: selfie
+          enum:
+            - selfie
+            - documento_identidad
+        estado:
+          type: string
+          example: en_revision
+          enum:
+            - en_revision
+            - aprobado
+            - rechazado
+            - vencido
+        motivo_rechazo:
+          description: 'Por qué se rechazó la foto; `null` si no fue rechazada.'
+          type: string
+          nullable: true
+        subido_en:
+          type: string
+          format: date-time
+      type: object
+    VerificacionDeIdentidad:
+      title: 'Verificación de identidad del cliente'
+      description: 'Estado de la verificación de la cuenta de cliente: lo que falta, lo que sigue y las fotos subidas. Usa los mismos valores de `siguiente_paso` y `documentos_faltantes` que `GET /api/proveedores/mi`.'
+      required:
+        - estado
+        - motivo_rechazo
+        - siguiente_paso
+        - documentos_faltantes
+        - verificada_por_oficina
+        - documentos
+      properties:
+        estado:
+          description: 'Estado de aprobación de la cuenta (ADR 0046): solo `aprobado` publica y negocia.'
+          type: string
+          example: pendiente
+          enum:
+            - pendiente
+            - aprobado
+            - suspendido
+            - rechazado
+            - baja
+        motivo_rechazo:
+          description: 'Motivo con que un administrador rechazó la cuenta; solo con `estado` `rechazado`.'
+          type: string
+          nullable: true
+        siguiente_paso:
+          description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada).'
+          type: string
+          example: subir_documentos
+          enum:
+            - listo
+            - subir_documentos
+            - en_revision
+            - corregir
+            - suspendido
+            - baja
+        documentos_faltantes:
+          description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.'
+          type: array
+          items:
+            type: string
+            enum:
+              - selfie
+              - documento_identidad
+          example:
+            - selfie
+            - documento_identidad
+        verificada_por_oficina:
+          description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.'
+          type: boolean
+          example: false
+        documentos:
+          description: 'Fotos subidas, la más reciente primero. Una foto nueva reemplaza a la que nadie revisó todavía.'
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoDeVerificacion'
       type: object
     ClienteContacto:
       title: 'Contacto de referencia del cliente'
@@ -7683,6 +9653,27 @@ components:
             $ref: '#/components/schemas/ClienteContacto'
         aviso_calificacion:
           description: 'Verdadero si el promedio bajó del umbral y hay un aviso vigente.'
+          type: boolean
+          example: false
+      type: object
+    CalificacionDeLaSolicitud:
+      title: 'Estado de la calificación de una solicitud'
+      description: 'Si quien consulta aún puede calificar el trabajo y hasta cuándo; el servidor aplica la misma regla que `GET /api/solicitudes/{id}/calificaciones` (plazo de 7 días desde `finalizada_en` o `rescindida_en`, y aún queda a quién calificar) y la app no la replica. En una solicitud que no terminó ni se rescindió: `puede_calificar` falso y `vence_en` nulo. Para el cliente, `ya_califico` es verdadero cuando ya calificó a todos los que puede calificar (el proveedor y, si hay, el operador).'
+      required:
+        - puede_calificar
+        - vence_en
+        - ya_califico
+      properties:
+        puede_calificar:
+          type: boolean
+          example: true
+        vence_en:
+          description: 'Cuándo se cierra el plazo de calificación; nulo si la solicitud no se puede calificar.'
+          type: string
+          format: date-time
+          example: '2026-12-15T12:00:00+00:00'
+          nullable: true
+        ya_califico:
           type: boolean
           example: false
       type: object
@@ -7806,11 +9797,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Distancia desde la hacienda en km, decimal exacto en string, congelada en la solicitud como la limpieza.'
-          type: string
-          example: '12.50'
-          nullable: true
         observaciones:
           type: string
           nullable: true
@@ -7879,12 +9865,66 @@ components:
             - administrador
             - sistema
         rescindida_por:
-          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización.'
+          description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización; `mutuo` es el trabajo terminado de común acuerdo (ADR 0058), sin penalización.'
           type: string
           nullable: true
           enum:
             - cliente
             - proveedor
+            - mutuo
+        inicio_desde:
+          description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0058): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.'
+          type: string
+          format: date
+          example: '2026-12-01'
+          nullable: true
+        inicio_hasta:
+          description: 'Último día del rango de inicio acordado.'
+          type: string
+          format: date
+          example: '2026-12-10'
+          nullable: true
+        iniciada_en:
+          description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.'
+          type: string
+          format: date-time
+          nullable: true
+        iniciada_por:
+          description: 'Quién marcó «Trabajo iniciado».'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+        rescision_causa:
+          description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.'
+          type: string
+          nullable: true
+          enum:
+            - propia
+            - fuerza_mayor
+            - incumplimiento_contraparte
+            - mutuo_acuerdo
+        rescision_tramo:
+          description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.'
+          type: string
+          nullable: true
+          enum:
+            - gracia
+            - anticipada
+            - cercana
+            - iniciada
+            - sin_tramo
+        reprogramacion_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/ReprogramacionPendiente'
+          nullable: true
+        rescision_mutua_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/RescisionMutuaPendiente'
+          nullable: true
         motivo_rescision:
           description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.'
           type: string
@@ -7908,10 +9948,8 @@ components:
           description: 'Texto de referencia copiado del terreno al publicar.'
           type: string
           nullable: true
-        comunidad:
-          description: 'Texto de referencia copiado del terreno al publicar.'
-          type: string
-          nullable: true
+        consecuencia_aplicada:
+          $ref: '#/components/schemas/ConsecuenciaDeRescision'
         oferta_adjudicada:
           description: 'Solo en el listado (`GET /api/solicitudes`): el proveedor de la oferta adjudicada, con su nombre y teléfono (el cliente ya los recibe al adjudicar); nulo mientras no hay oferta adjudicada.'
           properties:
@@ -7930,6 +9968,8 @@ components:
           description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.'
           type: integer
           nullable: true
+        calificacion:
+          $ref: '#/components/schemas/CalificacionDeLaSolicitud'
         ofertas_vigentes:
           description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
           type: integer
@@ -8067,11 +10107,6 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
-        distancia_hacienda_km:
-          description: 'Distancia desde la hacienda en km, decimal exacto en string.'
-          type: string
-          example: '12.50'
-          nullable: true
         departamento_codigo:
           description: 'Código INE del departamento (`GET /api/catalogos/ubicaciones`). Obligatorio para publicar una solicitud sobre el terreno.'
           type: string
@@ -8086,11 +10121,6 @@ components:
           description: 'Texto libre de referencia.'
           type: string
           example: Warnes
-          nullable: true
-        comunidad:
-          description: 'Texto libre de referencia.'
-          type: string
-          example: 'Los Álamos'
           nullable: true
         fotos:
           description: 'Fotos del estado del terreno (hasta 10, `medios.limites.por_entidad.terreno_fotos`). Las URLs son firmadas y de corta vida: se piden de nuevo con el terreno.'
@@ -8123,6 +10153,149 @@ components:
           description: 'Derivado medio, también firmado, para la vista previa.'
           type: string
           example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'
+      type: object
+    TicketDeSoporte:
+      title: 'Ticket de soporte'
+      description: 'Un ticket que la persona le escribe a soporte (ADR 0057): reclamo, queja, sugerencia, consulta o problema técnico. Distinto del reclamo de un servicio entre partes. `mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.'
+      required:
+        - id
+        - categoria
+        - asunto
+        - detalle
+        - app
+        - estado
+        - creado_en
+        - actualizado_en
+      properties:
+        id:
+          type: integer
+          example: 14
+        categoria:
+          type: string
+          enum:
+            - reclamo
+            - queja
+            - sugerencia
+            - consulta
+            - problema_tecnico
+        asunto:
+          type: string
+          example: 'No me carga el mapa'
+        detalle:
+          type: string
+          example: 'Desde ayer el mapa se queda en blanco al abrir la pantalla de solicitudes.'
+        app:
+          type: string
+          enum:
+            - cliente
+            - operador
+        version_app:
+          type: string
+          example: 1.4.2
+          nullable: true
+        solicitud_id:
+          description: 'El servicio propio del que habla el ticket, si lo indicó.'
+          type: integer
+          example: 31
+          nullable: true
+        estado:
+          description: '`abierto` (sin atender), `en_atencion`, `respondido` (soporte respondió y espera tu respuesta) o `cerrado`.'
+          type: string
+          enum:
+            - abierto
+            - en_atencion
+            - respondido
+            - cerrado
+        creado_en:
+          type: string
+          format: date-time
+        actualizado_en:
+          description: 'Última actividad en el hilo.'
+          type: string
+          format: date-time
+        cerrado_en:
+          type: string
+          format: date-time
+          nullable: true
+        cerrado_por:
+          description: 'Quién lo cerró: `cliente`, `proveedor`, `soporte` o `sistema` (cierre automático).'
+          type: string
+          nullable: true
+          enum:
+            - cliente
+            - proveedor
+            - soporte
+            - sistema
+        reabrible_hasta:
+          description: 'Hasta cuándo puedes reabrirlo tú; nulo si no está cerrado.'
+          type: string
+          format: date-time
+          nullable: true
+        capturas:
+          description: 'Capturas del ticket original.'
+          type: array
+          items:
+            $ref: '#/components/schemas/CapturaDeTicket'
+        mensajes:
+          description: 'El hilo, del más viejo al más nuevo, sin contar el detalle original.'
+          type: array
+          items:
+            required:
+              - id
+              - autor
+              - texto
+              - creado_en
+            properties:
+              id:
+                type: integer
+              autor:
+                description: '`soporte` o tu lado (`cliente` o `proveedor`).'
+                type: string
+                enum:
+                  - cliente
+                  - proveedor
+                  - soporte
+              texto:
+                type: string
+              capturas:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CapturaDeTicket'
+              creado_en:
+                type: string
+                format: date-time
+            type: object
+      type: object
+    CapturaDeTicket:
+      title: 'Captura de un ticket'
+      required:
+        - id
+        - mime
+        - peso
+        - url
+        - url_miniatura
+        - url_media
+      properties:
+        id:
+          type: integer
+          example: 3
+        mime:
+          type: string
+          example: image/jpeg
+        peso:
+          description: Bytes.
+          type: integer
+          example: 120400
+        url:
+          description: 'El original; pídelo con tu token (disco privado).'
+          type: string
+          example: /api/soporte/adjuntos/3/archivo
+        url_miniatura:
+          type: string
+          example: '/api/soporte/adjuntos/3/archivo?variante=miniatura'
+        url_media:
+          type: string
+          example: '/api/soporte/adjuntos/3/archivo?variante=media'
       type: object
   securitySchemes:
     tokenDispositivo:
@@ -8179,5 +10352,14 @@ tags:
     name: Terrenos
     description: 'Terrenos que el cliente registra una vez y reutiliza en cada solicitud de servicio (ADR 0027).'
   -
+    name: Trabajo
+    description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
+  -
+    name: Soporte
+    description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'
+  -
     name: Flota
     description: Flota
+  -
+    name: 'Tiempo real'
+    description: 'Tiempo real'

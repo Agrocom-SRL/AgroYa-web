@@ -3,7 +3,7 @@
     "descripcion": "Baja lógica de un contacto propio; las solicitudes ya creadas conservan a la persona elegida.",
     "peticion": {
         "metodo": "DELETE",
-        "ruta": "/api/clientes/mi/contactos/4",
+        "ruta": "/api/clientes/mi/contactos/6",
         "autenticada": true
     },
     "respuesta": {

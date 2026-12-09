@@ -52,6 +52,7 @@ return [
     'errores' => [
         'documentos_incompletos' => 'Faltan documentos obligatorios aprobados y vigentes: :documentos.',
         'sin_proveedor' => 'Tu cuenta no es titular de ningún proveedor.',
+        'verificacion_ya_aprobada' => 'Esta foto ya fue aprobada: no hace falta subirla otra vez.',
         'proveedor_no_aprobado' => 'Tu proveedor está rechazado, suspendido o eliminado: ya no puedes hacer nuevos registros.',
         'titular_no_es_operador' => 'El titular de este proveedor no es operador.',
         'independiente_sin_operadores' => 'Un proveedor independiente es su propio operador y no suma otros operadores. Si quieres operar con más operadores, regístrate como proveedor tercero.',
@@ -71,6 +72,7 @@ return [
             'selfie' => 'Selfie',
             'cedula_anverso' => 'Cédula de identidad (anverso)',
             'cedula_reverso' => 'Cédula de identidad (reverso)',
+            'documento_identidad' => 'Documento de identidad (carnet, licencia de conducir o pasaporte)',
         ],
         'estado' => [
             'en_revision' => 'En revisión',

@@ -281,6 +281,12 @@ for v in DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD; do
     grep -Eq "^${v}=.+" "$ENV_ARCHIVO" || fallar 3 "falta $v en $ENV_ARCHIVO"
 done
 grep -Eq '^DB_CONNECTION=mariadb$' "$ENV_ARCHIVO" || fallar 3 "DB_CONNECTION debe ser mariadb"
+# Socket en vivo: con Reverb activo hacen falta sus credenciales (solo se comprueba que existan).
+if grep -Eq '^BROADCAST_CONNECTION=reverb$' "$ENV_ARCHIVO"; then
+    for v in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do
+        grep -Eq "^${v}=.+" "$ENV_ARCHIVO" || fallar 3 "falta $v en $ENV_ARCHIVO (BROADCAST_CONNECTION=reverb)"
+    done
+fi
 
 if [ "$SIMULAR" -eq 1 ]; then
     log "[simulación] desplegaría $OBJETIVO con $REF (proyecto $PROYECTO): descarga por digest, conexión con la base, respaldo en $DIR_RESPALDOS, detener app, migrate --force, levantar app y esperar $URL_SALUD"

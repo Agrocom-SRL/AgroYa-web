@@ -41,6 +41,7 @@ function clienteEsquema(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
+        'create_ntf_notificaciones_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_flo_drones_table',
@@ -51,6 +52,7 @@ function clienteEsquema(): void
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
+        ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
 }
@@ -77,6 +79,7 @@ function clienteConTerreno(int $usuarioId, string $hectareas = '100.0000', bool 
         'departamento_codigo' => Ubicaciones::DEPARTAMENTO,
         'provincia_codigo' => Ubicaciones::PROVINCIA,
         'municipio' => 'Warnes',
+        // Dato antiguo de la columna en desuso: publicar no debe copiarlo.
         'comunidad' => 'Los Álamos',
         'created_at' => now(),
         'updated_at' => now(),
@@ -269,7 +272,7 @@ test('abrir exige precio propuesto y teléfono en la cuenta', function () {
     expect(fn () => app(PublicarSolicitud::class)->ejecutar(USUARIO_ANA, $conPrecio->id))->toThrow(SolicitudInvalida::class);
 });
 
-test('abrir copia a la solicitud el departamento, la provincia, el municipio y la comunidad del terreno, y no cambian si el terreno se corrige después', function () {
+test('abrir copia a la solicitud el departamento, la provincia y el municipio del terreno (la comunidad ya no se copia), y no cambian si el terreno se corrige después', function () {
     [, $terreno] = clienteConTerreno(USUARIO_ANA);
     [$solicitud] = app(CrearSolicitud::class)->ejecutar(USUARIO_ANA, datosSolicitud($terreno));
 
@@ -280,9 +283,9 @@ test('abrir copia a la solicitud el departamento, la provincia, el municipio y l
     expect($abierta->departamento_codigo)->toBe('07')
         ->and($abierta->provincia_codigo)->toBe('0702')
         ->and($abierta->municipio)->toBe('Warnes')
-        ->and($abierta->comunidad)->toBe('Los Álamos');
+        ->and($abierta->comunidad)->toBeNull();
 
-    DB::table('sol_terrenos')->where('id', $terreno)->update(['departamento_codigo' => '03', 'provincia_codigo' => '0301', 'municipio' => 'Otro', 'comunidad' => null]);
+    DB::table('sol_terrenos')->where('id', $terreno)->update(['departamento_codigo' => '03', 'provincia_codigo' => '0301', 'municipio' => 'Otro']);
 
     $releida = app(ObtenerSolicitudDelCliente::class)->ejecutar(USUARIO_ANA, $solicitud->id);
     expect($releida->departamento_codigo)->toBe('07')->and($releida->provincia_codigo)->toBe('0702')->and($releida->municipio)->toBe('Warnes');

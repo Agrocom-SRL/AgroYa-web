@@ -107,7 +107,7 @@ return [
                     'Publica solicitudes con tu precio por hectárea y la fecha que necesitas.',
                     'Recibe ofertas y conversa con hasta tres operadores a la vez.',
                     'Marca una solicitud como urgente cuando el tiempo apremia.',
-                    'Ve el contrato con el operador, el dron, el precio y el monto acordado.',
+                    'Ve el trabajo con el operador, el dron, el precio y el monto acordado.',
                     'Marca el trabajo terminado y califica al operador.',
                 ],
             ],
@@ -120,7 +120,7 @@ return [
                     'Acepta el precio o contraoferta, y explica por qué ese precio.',
                     'Elige qué avisos recibir: hectáreas mínimas, tipos de aplicación y urgentes.',
                     'Indica si estás disponible, ocupado o en trabajo.',
-                    'Sigue tus contratos con el contacto del cliente y el chat.',
+                    'Sigue tus trabajos con el contacto del cliente y el chat.',
                 ],
             ],
         ],
@@ -135,7 +135,7 @@ return [
                 ],
                 [
                     'titulo' => 'Calificaciones reales',
-                    'texto' => 'Tras cada servicio, cliente y operador se califican. Quien rescinde un contrato recibe una penalización que cuenta en su promedio.',
+                    'texto' => 'Tras cada servicio, cliente y operador se califican. Quien rescinde un trabajo recibe una penalización que cuenta en su promedio.',
                 ],
                 [
                     'titulo' => 'Precio negociado, sin comisión',
@@ -226,7 +226,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Cómo se calcula lo que pago?',
-                        'respuesta' => 'El monto acordado es igual a las hectáreas solicitadas por el precio por hectárea que aceptaron las dos partes. La app lo muestra en el contrato y al marcar el trabajo terminado.',
+                        'respuesta' => 'El monto acordado es igual a las hectáreas solicitadas por el precio por hectárea que aceptaron las dos partes. La app lo muestra en el trabajo adjudicado y al marcarlo como terminado.',
                     ],
                 ],
             ],
@@ -237,7 +237,7 @@ return [
                 'preguntas' => [
                     [
                         'pregunta' => '¿Qué pasa si una de las partes no cumple?',
-                        'respuesta' => 'Cualquiera de las dos puede rescindir el contrato con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
+                        'respuesta' => 'Cualquiera de las dos puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
                     ],
                     [
                         'pregunta' => '¿Funciona sin señal?',

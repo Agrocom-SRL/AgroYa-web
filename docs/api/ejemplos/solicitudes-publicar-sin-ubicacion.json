@@ -3,7 +3,7 @@
     "descripcion": "Validación: el terreno no tiene departamento ni provincia, así que la solicitud no se abre al mercado.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/19/publicar",
+        "ruta": "/api/solicitudes/64/publicar",
         "autenticada": true
     },
     "respuesta": {

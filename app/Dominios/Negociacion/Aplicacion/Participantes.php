@@ -75,6 +75,12 @@ final class Participantes
         throw NegociacionInvalida::ajeno('solicitud_ajena');
     }
 
+    /** El proveedor adjudicado de la solicitud (la otra punta del chat), o `null` si aún no hay. */
+    public function proveedorAdjudicado(int $solicitudId): ?int
+    {
+        return $this->solicitudes->datos($solicitudId)?->proveedorId;
+    }
+
     /** @return list<int> cuentas del proveedor adjudicado a avisar. */
     public function cuentasDelProveedor(DatosSolicitudNegociable $solicitud): array
     {

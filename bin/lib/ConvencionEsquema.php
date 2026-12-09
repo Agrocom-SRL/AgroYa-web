@@ -37,6 +37,7 @@ final class ConvencionEsquema
         'rcl' => 'Reclamos',
         'sec' => 'Seguridad',
         'sol' => 'Solicitudes',
+        'sop' => 'Soporte',
         'respaldo' => 'Respaldo de datos retirados (invariante 15)',
     ];
 

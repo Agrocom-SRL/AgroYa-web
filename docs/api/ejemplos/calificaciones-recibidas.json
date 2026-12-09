@@ -9,21 +9,172 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "calificaciones": [],
+            "calificaciones": [
+                {
+                    "id": 62,
+                    "uuid_cliente": "981b475f-db45-5a86-b595-a384e0acc8a6",
+                    "solicitud_id": 56,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 3,
+                    "etiquetas": [
+                        "comunicacion"
+                    ],
+                    "comentario": null,
+                    "estado": "visible",
+                    "creada_en": "2026-10-11T05:06:42+00:00"
+                },
+                {
+                    "id": 58,
+                    "uuid_cliente": "a7d7f54f-dc69-53cf-a073-c91eb4897f1d",
+                    "solicitud_id": 53,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "puntualidad"
+                    ],
+                    "comentario": "Rápido y prolijo.",
+                    "estado": "visible",
+                    "creada_en": "2026-09-10T00:06:42+00:00"
+                },
+                {
+                    "id": 48,
+                    "uuid_cliente": "f0086358-533e-53e4-8f44-609687f32f1d",
+                    "solicitud_id": 46,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "puntualidad"
+                    ],
+                    "comentario": null,
+                    "estado": "visible",
+                    "creada_en": "2026-05-26T01:06:42+00:00"
+                },
+                {
+                    "id": 28,
+                    "uuid_cliente": "9dc857ec-e38e-5df7-a7b2-b35f5f9125cd",
+                    "solicitud_id": 33,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "puntualidad"
+                    ],
+                    "comentario": "Rápido y prolijo.",
+                    "estado": "visible",
+                    "creada_en": "2026-02-03T00:06:42+00:00"
+                },
+                {
+                    "id": 20,
+                    "uuid_cliente": "df2940ae-2d24-5bb0-8e91-1ba52aa9381f",
+                    "solicitud_id": 28,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "puntualidad",
+                        "cobertura_pareja",
+                        "comunicacion"
+                    ],
+                    "comentario": "Ya es nuestro operador de confianza.",
+                    "estado": "visible",
+                    "creada_en": "2026-11-20T00:06:42+00:00"
+                },
+                {
+                    "id": 14,
+                    "uuid_cliente": "aa6b4e07-1a60-5b40-994f-c941bded8647",
+                    "solicitud_id": 25,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "cobertura_pareja",
+                        "comunicacion"
+                    ],
+                    "comentario": "Duro para negociar, pero cumple.",
+                    "estado": "visible",
+                    "creada_en": "2026-08-26T11:06:42+00:00"
+                },
+                {
+                    "id": 12,
+                    "uuid_cliente": "d6aaf5a2-1058-5630-a27c-77f98b061f7b",
+                    "solicitud_id": 24,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "puntualidad",
+                        "orden_lote"
+                    ],
+                    "comentario": null,
+                    "estado": "visible",
+                    "creada_en": "2026-07-14T13:06:42+00:00"
+                },
+                {
+                    "id": 8,
+                    "uuid_cliente": "5becaa13-cd1e-510d-9c24-f58b5f150839",
+                    "solicitud_id": 20,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 4,
+                    "etiquetas": [
+                        "cobertura_pareja"
+                    ],
+                    "comentario": "Buen trabajo, se atrasó por la lluvia.",
+                    "estado": "visible",
+                    "creada_en": "2026-04-08T20:06:42+00:00"
+                },
+                {
+                    "id": 6,
+                    "uuid_cliente": "56ad5554-9e04-532a-96f7-6f9b02649575",
+                    "solicitud_id": 19,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "comunicacion"
+                    ],
+                    "comentario": "Siempre avisa antes de venir.",
+                    "estado": "visible",
+                    "creada_en": "2026-02-26T04:06:42+00:00"
+                },
+                {
+                    "id": 4,
+                    "uuid_cliente": "a3b6a8b8-19c4-509e-b1ca-f487e44832ce",
+                    "solicitud_id": 18,
+                    "sujeto_tipo": "proveedor",
+                    "sujeto_id": 2,
+                    "estrellas": 5,
+                    "etiquetas": [
+                        "puntualidad",
+                        "cobertura_pareja"
+                    ],
+                    "comentario": "Llegó a la hora y dejó todo parejo.",
+                    "estado": "visible",
+                    "creada_en": "2026-01-17T15:06:42+00:00"
+                }
+            ],
             "pagina": 1,
             "paginas": 1,
-            "total": 0,
+            "total": 10,
             "resumen": {
-                "calificacion_promedio": "1.00",
-                "calificaciones_conteo": 1,
+                "calificacion_promedio": "3.47",
+                "calificaciones_conteo": 13,
                 "por_estrellas": {
                     "1": 0,
                     "2": 0,
-                    "3": 0,
-                    "4": 0,
-                    "5": 0
+                    "3": 1,
+                    "4": 1,
+                    "5": 8
                 },
-                "etiquetas": []
+                "etiquetas": {
+                    "puntualidad": 6,
+                    "comunicacion": 4,
+                    "cobertura_pareja": 4,
+                    "orden_lote": 1
+                }
             }
         }
     }

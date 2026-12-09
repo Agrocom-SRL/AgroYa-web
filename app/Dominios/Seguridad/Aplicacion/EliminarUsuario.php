@@ -11,8 +11,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
  *
  * Acá el permiso se verifica DENTRO, con el
  * mismo criterio que {@see AsignarRolesUsuario}: el caso de uso recibe el
- * `$actor` explícito y no asume contexto HTTP — Seguridad es de los módulos
- * que CLAUDE.md marca como "no delegar sin revisión línea por línea".
+ * `$actor` explícito y no asume contexto HTTP.
  */
 final class EliminarUsuario
 {

@@ -1,0 +1,295 @@
+<?php
+
+use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Tests\Soporte\Autorregistro;
+use Tests\Soporte\Esquema;
+
+/*
+ * «Mis datos» (`GET /api/cuenta/mis-datos`): lo que la cuenta con sesión declaró al registrarse y el estado de su ficha, contra el
+ * esquema y las rutas reales. Solo datos propios; nunca selfie, imágenes de documentos, token ni datos de otras personas.
+ */
+
+const UUID_MIS_DATOS = '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31';
+
+beforeEach(function () {
+    RateLimiter::clear('registro-publico');
+    Cache::flush();
+    Event::fake([ProveedorRegistrado::class]);
+
+    Esquema::migrar([
+        'create_plt_bitacoras_table',
+        'create_sec_usuarios_table',
+        'create_sec_usuario_preferencias_table',
+        'create_sec_personas_table',
+        'create_sec_roles_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
+        'create_sec_eliminaciones_table',
+        'create_sol_clientes_table',
+        'create_sol_terrenos_table',
+        'create_sol_solicitudes_servicio_table',
+        'create_sol_cliente_cambios_estado_table',
+        'create_sol_cliente_contactos_table',
+        'create_prv_proveedores_table',
+        'create_prv_operadores_table',
+        'create_prv_documentos_table',
+        'create_flo_drones_table',
+        'agrega_verificacion_de_cliente',
+        ...Autorregistro::MIGRACIONES,
+    ]);
+
+    foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+        DB::table($tabla)->delete();
+    }
+
+    foreach (['cliente', 'proveedor', 'operador'] as $rol) {
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    }
+});
+
+/** @param  array<string, mixed>  $extra */
+function registrarParaMisDatos(string $ruta, string $usuario, string $telefono, string $documento, array $extra = []): void
+{
+    $propios = $ruta === '/api/clientes/registro'
+        ? ['tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento]
+        : ['tipo' => 'independiente', 'razon_social' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
+
+    test()->postJson($ruta, [
+        ...Autorregistro::campos("{$usuario}@correo.test"),
+        ...$propios,
+        'nombre' => 'Rosa Condori Vargas', 'username' => $usuario, 'password' => 'Clave1234', 'telefono' => $telefono,
+        'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'fecha_nacimiento' => '1985-03-02',
+        ...$extra,
+    ])->assertCreated();
+}
+
+function entrarParaMisDatos(string $usuario, string $app): string
+{
+    // El titular independiente lleva dos roles de app (transitorio): se elige el de su app.
+    $rol = (int) DB::table('sec_roles')->where('name', $app)->value('id');
+    $respuesta = test()->postJson('/api/auth/token', ['username' => $usuario, 'password' => 'Clave1234', 'uuid_dispositivo' => UUID_MIS_DATOS, 'app' => $app, 'role_id' => $rol]);
+    $respuesta->assertCreated();
+
+    return (string) $respuesta->json('token');
+}
+
+it('rechaza sin token con 401', function () {
+    $this->getJson('/api/cuenta/mis-datos')->assertStatus(401);
+});
+
+it('el cliente ve sus propios datos aunque su cuenta no esté aprobada', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.cliente', '+59170000001', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.cliente', 'cliente');
+
+    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+
+    expect($datos['tipo_cuenta'])->toBe('cliente')
+        ->and($datos['username'])->toBe('rosa.cliente')
+        ->and($datos['nombres'])->toBe('Rosa')
+        ->and($datos['apellidos'])->toBe('Condori Vargas')
+        ->and($datos['documento_identidad'])->toBe(['tipo' => 'ci', 'numero' => '7845123SC'])
+        ->and($datos['telefono'])->toBe('+59170000001')
+        ->and($datos['correo_respaldo'])->toBe('rosa.cliente@correo.test')
+        ->and($datos['registrado_en'])->not->toBeNull()
+        ->and($datos['aprobacion'])->toBe(['estado' => 'pendiente', 'motivo' => null, 'aprobado_en' => null])
+        ->and($datos['verificacion']['documentos_faltantes'])->toBe(['selfie', 'documento_identidad'])
+        ->and($datos['cliente']['tipo'])->toBe('persona')
+        ->and($datos['proveedor'])->toBeNull();
+});
+
+it('el proveedor ve sus propios datos y no los de otra cuenta', function () {
+    registrarParaMisDatos('/api/proveedores/registro', 'rosa.pro', '+59170000002', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'otro.cliente', '+59170000003', '1234567', ['nombres' => 'Otro', 'apellidos' => 'Distinto', 'nombre' => 'Otro Distinto', 'fecha_nacimiento' => '1990-07-09']);
+    $sesion = entrarParaMisDatos('rosa.pro', 'proveedor');
+
+    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+
+    expect($datos['tipo_cuenta'])->toBe('proveedor')
+        ->and($datos['nombres'])->toBe('Rosa')
+        ->and($datos['documento_identidad']['numero'])->toBe('7845123SC')
+        ->and($datos['telefono'])->toBe('+59170000002')
+        ->and($datos['aprobacion']['estado'])->toBe('pendiente')
+        ->and($datos['proveedor']['rol'])->toBe('titular')
+        ->and($datos['proveedor']['razon_social'])->toBe('Drones rosa.pro')
+        ->and($datos['proveedor']['documento_fiscal'])->not->toBeNull()
+        ->and($datos['cliente'])->toBeNull()
+        ->and(json_encode($datos))->not->toContain('Distinto')->not->toContain('1234567');
+});
+
+it('no entrega selfie, imágenes de documentos ni token', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.cliente', '+59170000001', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.cliente', 'cliente');
+
+    $cuerpo = json_encode($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json());
+
+    foreach (['selfie_url', 'foto_url', 'archivo', 'ruta', 'imagen', 'token', 'password'] as $clave) {
+        expect($cuerpo)->not->toContain("\"{$clave}\"");
+    }
+});
+
+it('un operador de empresa ve sus datos personales y su empresa, no los de otros operadores ni su documento fiscal', function () {
+    registrarParaMisDatos('/api/proveedores/registro', 'empresa.titular', '+59170000010', '1111111', ['tipo' => 'tercero', 'razon_social' => 'Fumigaciones SRL', 'nombres' => 'Titular', 'apellidos' => 'Empresa', 'nombre' => 'Titular Empresa']);
+    registrarParaMisDatos('/api/proveedores/registro', 'operador.uno', '+59170000011', '2222222', ['nombres' => 'Uno', 'apellidos' => 'Piloto', 'nombre' => 'Uno Piloto']);
+    registrarParaMisDatos('/api/proveedores/registro', 'operador.dos', '+59170000012', '3333333', ['nombres' => 'Dos', 'apellidos' => 'Ayudante', 'nombre' => 'Dos Ayudante']);
+
+    $empresa = (int) DB::table('prv_proveedores')->where('razon_social', 'Fumigaciones SRL')->value('id');
+    foreach (['operador.uno', 'operador.dos'] as $usuario) {
+        $id = (int) DB::table('sec_usuarios')->where('username', $usuario)->value('id');
+        DB::table('prv_operadores')->where('usuario_id', $id)->delete();
+        DB::table('prv_proveedores')->where('usuario_titular_id', $id)->delete();
+        DB::table('prv_operadores')->insert(['proveedor_id' => $empresa, 'usuario_id' => $id, 'estado' => 'pendiente', 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $sesion = entrarParaMisDatos('operador.uno', 'proveedor');
+
+    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+
+    expect($datos['nombres'])->toBe('Uno')
+        ->and($datos['apellidos'])->toBe('Piloto')
+        ->and($datos['documento_identidad']['numero'])->toBe('2222222')
+        ->and($datos['proveedor']['rol'])->toBe('operador')
+        ->and($datos['proveedor']['razon_social'])->toBe('Fumigaciones SRL')
+        ->and($datos['proveedor']['documento_fiscal'])->toBeNull()
+        ->and($datos['aprobacion']['estado'])->toBe('pendiente')
+        ->and(json_encode($datos))->not->toContain('Ayudante')->not->toContain('3333333')->not->toContain('Titular')->not->toContain('1111111');
+});
+
+// ------------------------------------------------------------------------------------------------ edición (PATCH)
+
+function aprobarParaMisDatos(string $usuario, string $tipo): void
+{
+    $id = (int) DB::table('sec_usuarios')->where('username', $usuario)->value('id');
+    $cambios = ['estado' => 'aprobado', 'aprobado_en' => now(), 'updated_at' => now()];
+
+    $tipo === 'cliente'
+        ? DB::table('sol_clientes')->where('usuario_id', $id)->update($cambios)
+        : DB::table('prv_proveedores')->where('usuario_titular_id', $id)->update($cambios);
+}
+
+it('edita nombres y apellidos de una cuenta no verificada y la lectura devuelve lo nuevo', function (string $ruta, string $app) {
+    registrarParaMisDatos($ruta, 'rosa.edita', '+59170000021', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.edita', $app);
+
+    $antes = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion');
+    expect($antes['nombres'])->toBe(['editable' => true, 'motivo' => null])
+        ->and($antes['correo_respaldo'])->toBe(['editable' => true, 'motivo' => null, 'requiere_password' => true])
+        ->and($antes['telefono']['editable'])->toBeFalse()
+        ->and($antes['telefono']['motivo'])->toContain('Cambiar teléfono');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Rosa María', 'apellidos' => 'Condori Quispe'])
+        ->assertOk()
+        ->assertJsonPath('datos.nombres', 'Rosa María')
+        ->assertJsonPath('datos.apellidos', 'Condori Quispe')
+        ->assertJsonPath('datos.nombre_completo', 'Rosa María Condori Quispe');
+
+    $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->assertJsonPath('datos.nombres', 'Rosa María');
+    expect(DB::table('plt_bitacoras')->where('tabla', 'sec_personas')->where('accion', 'actualizado')->exists())->toBeTrue();
+})->with([
+    'cliente' => ['/api/clientes/registro', 'cliente'],
+    'proveedor' => ['/api/proveedores/registro', 'proveedor'],
+]);
+
+it('con la cuenta verificada rechaza el nombre con su motivo y la lectura lo marca no editable', function (string $ruta, string $app) {
+    registrarParaMisDatos($ruta, 'rosa.verificada', '+59170000022', '7845123 SC');
+    aprobarParaMisDatos('rosa.verificada', $app);
+    $sesion = entrarParaMisDatos('rosa.verificada', $app);
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Otro'])
+        ->assertStatus(422)
+        ->assertJsonPath('codigo', 'identidad_verificada')
+        ->assertJsonPath('message', 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.');
+
+    $edicion = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion');
+    expect($edicion['nombres']['editable'])->toBeFalse()
+        ->and($edicion['apellidos']['motivo'])->toContain('verificado')
+        ->and($edicion['correo_respaldo']['editable'])->toBeTrue()
+        ->and(DB::table('sec_personas')->value('nombres'))->toBe('Rosa');
+})->with([
+    'cliente' => ['/api/clientes/registro', 'cliente'],
+    'proveedor' => ['/api/proveedores/registro', 'proveedor'],
+]);
+
+it('cambia el correo de respaldo con la contraseña correcta y avisa al correo anterior', function () {
+    Notification::fake();
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.correo', '+59170000023', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.correo', 'cliente');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test', 'password' => 'Clave1234'])
+        ->assertOk()
+        ->assertJsonPath('datos.correo_respaldo', 'nuevo@correo.test');
+
+    Notification::assertSentOnDemand(CorreoDeRespaldoCambiado::class, fn ($n, $canales, $destino) => $destino->routes['mail'] === 'rosa.correo@correo.test');
+    $bitacora = DB::table('plt_bitacoras')->where('tabla', 'sec_usuarios')->where('accion', 'actualizado')->orderByDesc('id')->first();
+    expect(json_encode($bitacora))->not->toContain('nuevo@correo.test')->not->toContain('rosa.correo@correo.test');
+});
+
+it('rechaza el cambio de correo sin contraseña o con una incorrecta, y limita los intentos', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.clave', '+59170000024', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.clave', 'cliente');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test'])
+        ->assertStatus(422)->assertJsonValidationErrors('password');
+
+    foreach (range(1, 5) as $_) {
+        $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test', 'password' => 'mala'])
+            ->assertStatus(422)->assertJsonPath('codigo', 'contrasena_incorrecta');
+    }
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test', 'password' => 'Clave1234'])
+        ->assertStatus(429)->assertJsonPath('codigo', 'demasiados_intentos')->assertHeader('Retry-After');
+
+    expect(DB::table('sec_usuarios')->where('username', 'rosa.clave')->value('email'))->toBe('rosa.clave@correo.test');
+});
+
+it('rechaza un correo inválido o ya usado por otra cuenta del mismo tipo', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.uno', '+59170000025', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.dos', '+59170000026', '1234567', ['nombres' => 'Dos', 'apellidos' => 'Otra', 'nombre' => 'Dos Otra', 'fecha_nacimiento' => '1990-07-09']);
+    $sesion = entrarParaMisDatos('rosa.uno', 'cliente');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'no-es-correo', 'password' => 'Clave1234'])
+        ->assertStatus(422)->assertJsonValidationErrors('correo_respaldo');
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'rosa.dos@correo.test', 'password' => 'Clave1234'])
+        ->assertStatus(422)->assertJsonValidationErrors('correo_respaldo');
+});
+
+it('rechaza con 422 y motivo los campos que no se editan por acá y un cuerpo sin cambios', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.fija', '+59170000027', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.fija', 'cliente');
+
+    $respuesta = $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', [
+        'documento_numero' => '999', 'fecha_nacimiento' => '2000-01-01', 'username' => 'otro', 'telefono' => '+59170999999', 'tipo_cuenta' => 'proveedor', 'estado' => 'aprobado',
+    ])->assertStatus(422);
+
+    $respuesta->assertJsonValidationErrors(['documento_numero', 'fecha_nacimiento', 'username', 'telefono', 'tipo_cuenta', 'estado']);
+    expect($respuesta->json('errors.telefono.0'))->toContain('Cambiar teléfono');
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', [])->assertStatus(422)->assertJsonValidationErrors('cambios');
+    expect(DB::table('sec_usuarios')->where('username', 'rosa.fija')->value('telefono'))->toBe('+59170000027');
+});
+
+it('sin token responde 401 y cada cuenta edita solo lo suyo', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.a', '+59170000028', '7845123 SC');
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.b', '+59170000029', '1234567', ['nombres' => 'Bea', 'apellidos' => 'Otra', 'nombre' => 'Bea Otra', 'fecha_nacimiento' => '1990-07-09']);
+    $this->patchJson('/api/cuenta/mis-datos', ['nombres' => 'X'])->assertStatus(401);
+
+    $this->withToken(entrarParaMisDatos('rosa.a', 'cliente'))->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Ana'])->assertOk();
+
+    expect(DB::table('sec_personas')->where('documento_numero', '1234567')->value('nombres'))->toBe('Bea')
+        ->and(DB::table('sec_personas')->where('documento_numero', '7845123SC')->value('nombres'))->toBe('Ana');
+});
+
+it('con la cuenta en eliminación responde 403 cuenta_en_eliminacion', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.baja', '+59170000030', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.baja', 'cliente');
+    DB::table('sec_eliminaciones')->insert([
+        'usuario_id' => DB::table('sec_usuarios')->where('username', 'rosa.baja')->value('id'), 'tipo_cuenta' => 'cliente',
+        'estado' => 'solicitada', 'solicitada_en' => now(), 'ejecutar_desde' => now()->addDays(7), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'X'])->assertStatus(403)->assertJsonPath('codigo', 'cuenta_en_eliminacion');
+});

@@ -11,10 +11,11 @@ El proyecto lo desarrolla una sola persona con agentes de IA como implementadore
 **GitFlow simplificado**, en ambos repositorios (`agroya-web` y `agroya`):
 
 - **`master`**: rama estable. En `agroya-web`, cada merge a `master` dispara el deploy continuo (staging → producción), tal como ya definía `definicion_tecnica_repos_modulos_stack.md`. En `agroya`, cada merge a `master` puede recibir un tag SemVer + `versionCode` Android (`1.4.0+17`) cuando corresponde publicar una versión candidata.
-- **`develop`**: rama de integración. Todas las `feature/*` se mergean acá primero.
+- **`develop`**: rama de integración. Todo cambio entra acá primero, por PR.
 - **`feature/*`**: una por historia de usuario o tarea técnica, nace de `develop`, muere mergeada a `develop` por PR.
-- **`fix/*`**: para correcciones puntuales; nace de `master`, se mergea a `master` y se reincorpora a `develop` para que no se pierda en la siguiente integración.
-- **Sin `release/*` ni `hotfix/*` formales** — no hay equipo esperando una rama de release; una corrección urgente es directamente una `fix/*` corta.
+- **`fix/*` y `bugfix/*`**: para correcciones puntuales; siguen el mismo camino que `feature/*`: nacen de `develop` y entran a `develop` por PR. El auto-merge no distingue por nombre de rama.
+- **Release**: `master` recibe solo el PR de `develop` cuando lo integrado está listo para publicarse. No hay ningún flujo de `master` hacia `develop`.
+- **Sin `release/*` ni `hotfix/*` formales** — no hay equipo esperando una rama de release; una corrección urgente es una `fix/*` corta que entra a `develop` y sale a `master` con el siguiente release.
 - **Todo por Pull Request**, aunque el desarrollo sea en solitario: el PR es el punto en el que el desarrollador y el agente de IA revisan el diff antes de integrar — no es una formalidad de equipo, es el mecanismo de control de calidad.
 - **Merge automatizado sin el "Enable auto-merge" nativo de GitHub**: esa característica requiere repositorio público en el plan Free (o cualquier visibilidad en planes de pago); `agroya-web` es privado, así que no está disponible sin cambiar de plan. En su lugar, `.github/workflows/auto-merge.yml` espera a que los checks requeridos terminen y mergea directamente por `gh pr merge` — mismo resultado (nadie hace el merge a mano), sin depender del plan de la organización.
 - **Commits en español, imperativo**: `agrega validación de solape en sesiones` (heredado de la convención ya definida en los documentos legacy).

@@ -5,6 +5,7 @@ use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
@@ -96,10 +97,13 @@ function negMundo(): void
         'create_sol_cliente_contactos_table',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',
+        'create_cal_penalizaciones_table',
         'create_neg_mensajes_table',
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
         'create_sol_terreno_fotos_table',
+        'create_ntf_notificaciones_table',
+        ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
 
@@ -276,7 +280,7 @@ test('el mapa muestra lotes, precio y estado sin ningún dato privado del client
         ->and($publico)->not->toContain('Cliente Ana')->not->toContain('70011122')->not->toContain('usuario_id');
 });
 
-test('el mapa filtra por hectáreas y precio, y ordena por distancia', function () {
+test('el mapa filtra por hectáreas y precio, e ignora el orden por distancia y las coordenadas que mandan las apps viejas', function () {
     negMundo();
     negAbierta('125', '80');
     negAbierta('90', '20');
@@ -286,7 +290,7 @@ test('el mapa filtra por hectáreas y precio, y ordena por distancia', function 
         ->and($mercado->listar(NEG_TITULAR_7, ['precio_ha_max' => '100'])['items'])->toHaveCount(1)
         ->and($mercado->listar(NEG_TITULAR_7, ['bbox' => '-61,-18.5,-60,-17'])['items'])->toHaveCount(2)
         ->and($mercado->listar(NEG_TITULAR_7, ['bbox' => '-70,-30,-65,-25'])['items'])->toHaveCount(0)
-        ->and($mercado->listar(NEG_TITULAR_7, ['orden' => 'distancia', 'lat' => -17.8, 'lon' => -60.7])['items'][0]['distancia_km'])->not->toBeNull()
+        ->and($mercado->listar(NEG_TITULAR_7, ['orden' => 'distancia', 'lat' => -17.8, 'lon' => -60.7])['items'][0])->not->toHaveKey('distancia_km')
         ->and(fn () => $mercado->listar(NEG_TITULAR_7, ['bbox' => 'x']))->toThrow(NegociacionInvalida::class);
 });
 
@@ -621,7 +625,7 @@ test('los hechos de la solicitud dejan una línea de sistema en el chat, una sol
     // `ejecucion_iniciada` ya no deja línea en el chat: la ejecución salió de la API (ADR 0052).
     expect($pagina['mensajes'])->toHaveCount(2)
         ->and($fin->tipo)->toBe('sistema')->and($fin->evento)->toBe('servicio_finalizado')->and($fin->autor_rol)->toBe('sistema')
-        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El cliente finalizó el servicio. Precio final: 9263.00.')
+        ->and($fin->autor_usuario_id)->toBeNull()->and($fin->texto)->toBe('El cliente finalizó el servicio. Precio final: Bs 9.263,00.')
         ->and(Presentacion::mensaje($fin, NEG_CLIENTE))->toMatchArray(['tipo' => 'sistema', 'evento' => 'servicio_finalizado', 'propio' => false, 'url' => null])
         ->and($texto->tipo)->toBe('texto')
         ->and($chat->marcarLeidos(NEG_TITULAR_7, $solicitud, $texto->id))->toBe(1)
@@ -1130,4 +1134,102 @@ test('el chat trae los mensajes más viejos con «antes» en el mismo orden y fo
         ->and($adelante['mensajes'][0])->toBeInstanceOf(get_class($ultimos['mensajes'][0]))
         ->and(negCodigo(fn () => $chat->listar(NEG_TITULAR_8, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404')
         ->and(negCodigo(fn () => $chat->listar(NEG_OTRO_CLIENTE, $solicitud, null, 2, 0)))->toBe('solicitud_ajena:404');
+});
+
+// ── Restricciones y cumplimiento a la vista (ADR 0058) ────────────────────────────────────────────
+
+/** Confirma una suspensión de 14 días para la cuenta (la decide un administrador; aquí se siembra su resolución). */
+function negSuspender(int $usuario): void
+{
+    $id = DB::table('cal_restricciones')->insertGetId([
+        'sujeto_tipo' => 'proveedor', 'cuenta_usuario_id' => $usuario, 'solicitud_id' => 1, 'nivel' => 'suspension', 'puntos' => 6,
+        'motivo' => 'Suma 6 puntos en 90 días.', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('cal_restriccion_resoluciones')->insert([
+        'restriccion_id' => $id, 'decision' => 'confirmada', 'desde' => now(), 'hasta' => now()->addDays(14),
+        'motivo' => 'Confirmada en el panel.', 'autor_usuario_id' => 50, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+test('una cuenta con suspensión confirmada no ofrece ni publica: 403 cuenta_restringida, y sin ella sigue igual', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negSuspender(NEG_TITULAR_7);
+    negSuspender(NEG_CLIENTE);
+
+    $rechazo = function (callable $accion): ?string {
+        try {
+            $accion();
+        } catch (CuentaRestringida $excepcion) {
+            return $excepcion->cuerpo()['codigo'];
+        }
+
+        return null;
+    };
+
+    expect($rechazo(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe('cuenta_restringida')
+        ->and($rechazo(fn () => negAbierta(usuario: NEG_CLIENTE)))->toBe('cuenta_restringida')
+        ->and(Oferta::query()->count())->toBe(0)
+        // La otra cuenta del mismo proveedor y la del otro cliente no se ven afectadas: la suspensión es de la cuenta que rescindió.
+        ->and($rechazo(fn () => negOfertar(NEG_TITULAR_8, $solicitud)))->toBeNull();
+});
+
+test('las ofertas del cliente traen el cumplimiento del proveedor y el mapa, el del cliente', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+
+    $tarjeta = app(ConsultarOfertas::class)->delCliente(NEG_CLIENTE, $solicitud)[0]['proveedor'];
+    $item = app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'][0];
+
+    expect($tarjeta['cumplimiento'])->toBe(['porcentaje' => null, 'trabajos' => 0, 'nivel' => 'nuevo'])
+        ->and($item['cumplimiento_cliente'])->toBe(['porcentaje' => null, 'trabajos' => 0, 'nivel' => 'nuevo']);
+});
+
+test('el mapa entrega los días de urgencia que cuenta el servidor y nulo si no es urgente', function () {
+    negMundo();
+    $urgente = negAbierta();
+    $normal = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['urgente' => true, 'fecha_limite' => '2026-12-13']);
+
+    $items = collect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'])->keyBy('id');
+
+    expect($items[$urgente]['dias_restantes'])->toBe(3)
+        ->and($items[$normal]['dias_restantes'])->toBeNull();
+
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['fecha_limite' => '2026-12-10']);
+    expect(app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])['items'][1]['dias_restantes'])->toBe(0);
+
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['fecha_limite' => null]);
+    expect(app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $urgente)['dias_restantes'])->toBeNull();
+});
+
+test('el mapa trae solo la primera foto del terreno como portada, sin datos del cliente y sin consultas por solicitud', function () {
+    negMundo();
+    $primera = negAbierta();
+    negAbierta();
+    negAbierta();
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'][0]['foto_portada_url'])->toBeNull();
+
+    $fotos = app(GestionarFotosDeTerreno::class);
+    $uno = $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('a.jpg')->size(80), null);
+    $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('b.jpg')->size(80), null);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $lista = $mercado->listar(NEG_TITULAR_7, []);
+    $consultas = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    foreach ($lista['items'] as $item) {
+        expect($item['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo")->toContain('signature=')
+            ->and($item)->not->toHaveKeys(['cliente', 'cliente_id', 'usuario_id', 'nombre', 'telefono', 'documento', 'direccion', 'razon_social']);
+    }
+
+    // Una sola ronda de consultas para cualquier cantidad de solicitudes: no crece con ellas.
+    expect($consultas)->toBeLessThan(12)
+        ->and(json_encode($lista, JSON_THROW_ON_ERROR))->not->toContain('Cliente Ana')->not->toContain('70011122')
+        ->and($mercado->detalle(NEG_TITULAR_7, $primera)['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo");
 });

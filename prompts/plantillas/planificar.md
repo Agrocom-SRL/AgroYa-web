@@ -89,14 +89,9 @@ Detener el ciclo (ver más abajo) es la salida cuando ya no hay de dónde sacar
 trabajo: porque ninguna de las pendientes califica, o porque no queda ninguna
 pendiente.
 
-Las tareas de la lista "qué no delegar sin revisión línea por línea" de
-`CLAUDE.md` — motor de sync, servicio de estados, listeners que generan dinero,
-scoping del portal del cliente — **sí se toman**, pero se marcan
-`critica=si`: su PR se abre y mergea como cualquier otro, y queda anotada en
-`runs/revision-pendiente.txt` para que una persona la revise línea por línea
-sobre `develop`, ya integrada. Retener el PR en borrador hasta esa revisión
-está descartado — fue peor que el problema que resolvía (ver CLAUDE.md, caso
-PR #46). No las saltees por críticas ni las degrades para que dejen de serlo.
+Las tareas sobre motor de sync, servicio de estados, listeners que generan
+dinero o scoping del portal del cliente **sí se toman**: su PR se abre y mergea
+como cualquier otro. No las saltees ni las degrades.
 
 ## Si la próxima tarea ya tiene prompt
 
@@ -126,7 +121,6 @@ línea, exactamente este formato:
   terminar la HU. Dimensionalo por el tamaño de la historia, no por miedo: 2
   para algo acotado, 4–5 para una tarea de 2 días o más. Si no
   lo ponés, son 5.
-- `critica=si` para lo de la lista de arriba (PR normal, va a `runs/revision-pendiente.txt`).
 - `turno-noche=1` **siempre**. Lo que cambia por tarea es `descongela=`, con
   las zonas que esa tarea necesita escribir, separadas por coma:
 

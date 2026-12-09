@@ -3,6 +3,7 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Proveedores\Contratos\RetiroDeDocumentos;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeCliente implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly CancelarSolicitud $cancelar, private readonly AlmacenDeMedios $almacen) {}
+    public function __construct(private readonly CancelarSolicitud $cancelar, private readonly AlmacenDeMedios $almacen, private readonly RetiroDeDocumentos $documentos) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -55,6 +56,9 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
             return;
         }
 
+        // La selfie y el documento de identidad son datos personales: se borran con la cuenta (ADR 0047).
+        $this->documentos->retirar('cliente', $clientes);
+
         $contactos = DB::table('sol_cliente_contactos')->whereIn('cliente_id', $clientes)->pluck('id')->all();
         $terrenos = DB::table('sol_terrenos')->whereIn('cliente_id', $clientes)->pluck('id')->all();
 
@@ -83,6 +87,7 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
                 'referencias_acceso' => null,
                 'colindantes_sensibles' => null,
                 'municipio' => null,
+                // Columna en desuso (ya no se pide): se vacía por si guarda datos de antes de retirarla.
                 'comunidad' => null,
             ]);
         }
@@ -91,6 +96,7 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
             'razon_social' => __('seguridad.eliminacion.nombre_anonimo'),
             'documento_fiscal' => null,
             'telefono' => null,
+            'verificada_por_oficina_motivo' => null,
         ]);
     }
 

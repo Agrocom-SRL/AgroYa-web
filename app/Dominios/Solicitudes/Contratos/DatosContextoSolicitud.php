@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Contratos;
 
 /**
  * Lo que otro módulo muestra de una solicitud cuando solo conoce su id: de qué
- * terreno y de qué cliente es, y qué se aplicó. DTO de primitivos, sin modelos
+ * terreno y de qué cliente es, y qué se aplicó; `rescindida` dice si terminó por rescisión. DTO de primitivos, sin modelos
  * Eloquent (ADR 0003). Hectáreas como string (invariante 6 de CLAUDE.md).
  */
 final readonly class DatosContextoSolicitud
@@ -19,6 +19,10 @@ final readonly class DatosContextoSolicitud
         public int $clienteId,
         public string $clienteNombre,
         public ?int $proveedorId,
+        public bool $rescindida = false,
+        public int $clienteUsuarioId = 0,
+        public ?string $departamentoCodigo = null,
+        public ?string $provinciaCodigo = null,
     ) {}
 
     /** Etiqueta corta para tablas y listas: «#31 · Lote Norte». */

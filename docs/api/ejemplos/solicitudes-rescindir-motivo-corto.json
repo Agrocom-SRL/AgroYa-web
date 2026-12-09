@@ -3,7 +3,7 @@
     "descripcion": "Validación: el motivo debe tener entre 10 y 500 caracteres.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/21/rescindir",
+        "ruta": "/api/solicitudes/66/rescindir",
         "autenticada": true,
         "cuerpo": {
             "motivo": "No puedo"

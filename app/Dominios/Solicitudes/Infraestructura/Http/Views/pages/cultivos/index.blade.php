@@ -47,11 +47,28 @@
             @endif
 
             @php
-                $hayBusqueda = ($filtros['q'] ?? '') !== '';
+                $hayBusqueda = ($filtros['q'] ?? '') !== '' || ($filtros['categoria'] ?? '') !== '';
+                $opcionesCategoria = collect(\App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo::cases())->mapWithKeys(fn ($caso) => [$caso->value => $caso->etiqueta()])->all();
             @endphp
 
             @if ($hayBusqueda || $cultivos->isNotEmpty())
                 <div class="ag-table-toolbar">
+                    <x-organisms.filter-panel
+                        :action="route('panel.cultivos.index')"
+                        :active-count="($filtros['categoria'] ?? '') !== '' ? 1 : 0"
+                    >
+                        <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                        <x-atoms.select
+                            name="categoria"
+                            id="filtro-categoria"
+                            :label="__('solicitudes.cultivos.col_categoria')"
+                            :options="$opcionesCategoria"
+                            :value="$filtros['categoria']"
+                            :placeholder="__('solicitudes.cultivos.filtro_todas')"
+                            :searchable="false"
+                        />
+                    </x-organisms.filter-panel>
+
                     <x-molecules.table-search
                         :action="route('panel.cultivos.index')"
                         :value="$filtros['q']"
@@ -76,10 +93,11 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 2.5fr) minmax(0, 1fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 2.5fr) minmax(0, 1.2fr) minmax(0, 1fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('solicitudes.cultivos.col_nombre') }}</span>
+                        <span role="columnheader">{{ __('solicitudes.cultivos.col_categoria') }}</span>
                         <span role="columnheader">{{ __('solicitudes.cultivos.col_estado') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
@@ -99,6 +117,7 @@
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $cultivo->nombre }}</span>
                             </span>
+                            <span role="cell">{{ $cultivo->categoria->etiqueta() }}</span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$cultivo->activo ? 'success' : 'neutral'">
                                     {{ __($cultivo->activo ? 'solicitudes.cultivos.estado_activo' : 'solicitudes.cultivos.estado_inactivo') }}

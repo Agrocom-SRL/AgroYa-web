@@ -13,15 +13,14 @@
             "acceso_dificil": false,
             "departamento_codigo": "07",
             "provincia_codigo": "0702",
-            "municipio": "Warnes",
-            "comunidad": "Los Álamos"
+            "municipio": "Warnes"
         }
     },
     "respuesta": {
         "estado": 201,
         "cuerpo": {
             "terreno": {
-                "id": 11,
+                "id": 17,
                 "uuid_cliente": null,
                 "nombre": "Lote Los Álamos",
                 "hectareas": "120.5000",
@@ -31,11 +30,9 @@
                 "colindantes_sensibles": null,
                 "acceso_dificil": false,
                 "limpieza": null,
-                "distancia_hacienda_km": null,
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
-                "comunidad": "Los Álamos",
                 "fotos": []
             }
         }

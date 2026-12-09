@@ -28,6 +28,15 @@ Schedule::command('negociacion:procesar')
     ->withoutOverlapping()
     ->onOneServer();
 
+/*
+ * Plazos del trabajo adjudicado (ADR 0058): vence las propuestas de reprogramación y de rescisión de común acuerdo sin
+ * respuesta en 48 h y avisa a las dos partes cuando el rango de inicio pasó sin «Trabajo iniciado». Idempotente.
+ */
+Schedule::command('solicitudes:vigilar-plazos')
+    ->everyTenMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('seguimiento:avisar-inactividad')
     ->hourly()
     ->withoutOverlapping()
@@ -58,5 +67,14 @@ Schedule::command('cuentas:ejecutar-eliminaciones')
  */
 Schedule::command('queue:work --queue=medios --stop-when-empty --max-time=50 --tries=2')
     ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
+ * Soporte (ADR 0057): una vez al día cierra los tickets respondidos a los que la persona no contestó en
+ * `soporte.autocierre_dias`. Idempotente.
+ */
+Schedule::command('soporte:cerrar-sin-respuesta')
+    ->dailyAt('03:30')
     ->withoutOverlapping()
     ->onOneServer();

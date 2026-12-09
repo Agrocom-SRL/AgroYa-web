@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $telefono
  * @property EstadoAprobacion $estado Ciclo único de aprobación (ADR 0046): nace `pendiente`; solo `aprobado` publica y negocia.
  * @property string|null $motivo_estado
+ * @property Carbon|null $verificada_por_oficina_en Cuando la oficina comprobó su identidad en persona, sin selfie ni documento (ADR 0046, punto 19).
+ * @property int|null $verificada_por_oficina_por
+ * @property string|null $verificada_por_oficina_motivo
  * @property int|null $aprobado_por
  * @property Carbon|null $aprobado_en
  * @property string $calificacion_promedio
@@ -52,6 +55,7 @@ class Cliente extends ModeloDominio
             'tipo' => TipoCliente::class,
             'estado' => EstadoAprobacion::class,
             'aprobado_en' => 'datetime',
+            'verificada_por_oficina_en' => 'datetime',
             'usuario_id' => 'integer',
             'calificaciones_conteo' => 'integer',
             'aviso_calificacion_en' => 'datetime',

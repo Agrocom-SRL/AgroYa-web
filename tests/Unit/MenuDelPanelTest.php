@@ -43,17 +43,17 @@ function menuSembrado(string $raiz): array
 
 it('siembra los módulos con sus ítems en este orden', function () use ($raiz) {
     expect(menuSembrado($raiz))->toBe([
-        'solicitudes' => ['metricas', 'solicitudes', 'calificaciones', 'cultivos'],
+        'solicitudes' => ['metricas', 'solicitudes', 'calificaciones', 'cultivos', 'sanciones'],
         'proveedores' => ['proveedores', 'operadores', 'drones_flota', 'documentos'],
-        'atencion' => ['clientes', 'reclamos'],
+        'atencion' => ['clientes', 'reclamos', 'soporte'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
         'sistema' => ['organizacion', 'avisos', 'configuracion'],
     ]);
 });
 
-it('el menú tiene 16 ítems y Zonas ya no está', function () use ($raiz) {
+it('el menú tiene 18 ítems y Zonas ya no está', function () use ($raiz) {
     $total = array_sum(array_map('count', menuSembrado($raiz)));
-    expect($total)->toBe(16);
+    expect($total)->toBe(18);
 
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
     expect($codigo)
@@ -119,7 +119,7 @@ it('cada ítem apunta a una ruta que existe', function () use ($raiz) {
     expect($huerfanas)->toBe([]);
 });
 
-it('no siembra Auxiliares, Equipos ni Soporte y da de baja lo que ya no va', function () use ($raiz) {
+it('no siembra Auxiliares ni Equipos y da de baja lo que ya no va', function () use ($raiz) {
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
 
     expect($codigo)
@@ -131,5 +131,6 @@ it('no siembra Auxiliares, Equipos ni Soporte y da de baja lo que ya no va', fun
         ->toContain("'menu.solicitudes.items.tablero'")
         ->toContain("'menu.seguridad.items.dispositivos'")
         ->toContain("'menu.sistema.items.versiones_apk'");
-    expect($codigo)->not->toContain("'soporte'");
+    // Soporte volvió a Atención como la bandeja de tickets (ADR 0057); lo retirado era el módulo viejo del mismo nombre.
+    expect($codigo)->toContain("'atencion', 'soporte', 'support_agent'");
 });

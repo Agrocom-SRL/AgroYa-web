@@ -7,14 +7,14 @@
         "autenticada": true,
         "cuerpo": {
             "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
-            "terreno_id": 11,
+            "terreno_id": 17,
             "contacto_id": 2,
             "tipo_aplicacion": "herbicida",
             "hectareas_solicitadas": "100.0000",
             "producto_indicado": "Glifosato 480 SL, 2 L/ha",
             "aporta_producto": "cliente",
-            "ventana_desde": "2026-12-21",
-            "ventana_hasta": "2026-12-27",
+            "ventana_desde": "2026-12-28",
+            "ventana_hasta": "2027-01-03",
             "urgente": false,
             "tipo_insumo": "liquido",
             "productos": [
@@ -23,7 +23,6 @@
             ],
             "numero_aplicaciones": 2,
             "limpieza": "limpio",
-            "distancia_hacienda_km": "8.5",
             "precio_ha_propuesto": "125.0000",
             "observaciones": "Entrar por el portón sur."
         }
@@ -32,17 +31,17 @@
         "estado": 201,
         "cuerpo": {
             "solicitud": {
-                "id": 18,
+                "id": 63,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
-                "terreno_id": 11,
+                "terreno_id": 17,
                 "contacto_id": 2,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "100.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-21",
-                "ventana_hasta": "2026-12-27",
+                "ventana_desde": "2026-12-28",
+                "ventana_hasta": "2027-01-03",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -53,7 +52,6 @@
                 ],
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
-                "distancia_hacienda_km": "8.50",
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "125.0000",
                 "justificacion_precio": null,
@@ -71,10 +69,17 @@
                 "rescindida_por": null,
                 "motivo_rescision": null,
                 "rescindida_en": null,
+                "inicio_desde": null,
+                "inicio_hasta": null,
+                "iniciada_en": null,
+                "iniciada_por": null,
+                "rescision_causa": null,
+                "rescision_tramo": null,
+                "reprogramacion_pendiente": null,
+                "rescision_mutua_pendiente": null,
                 "departamento_codigo": null,
                 "provincia_codigo": null,
                 "municipio": null,
-                "comunidad": null,
                 "contacto": {
                     "id": 2,
                     "nombre": "Mario Suárez Rojas",
@@ -83,7 +88,7 @@
                     "es_principal": false
                 },
                 "terreno": {
-                    "id": 11,
+                    "id": 17,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -93,11 +98,9 @@
                     "colindantes_sensibles": null,
                     "acceso_dificil": false,
                     "limpieza": null,
-                    "distancia_hacienda_km": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
-                    "municipio": "Warnes",
-                    "comunidad": "Los Álamos"
+                    "municipio": "Warnes"
                 },
                 "historial": [
                     {
@@ -105,7 +108,7 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-01T17:30:53+00:00"
+                        "creado_en": "2026-12-08T21:07:43+00:00"
                     }
                 ]
             }

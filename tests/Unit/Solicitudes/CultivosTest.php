@@ -2,11 +2,14 @@
 
 use App\Dominios\Solicitudes\Aplicacion\GestionarCultivos;
 use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
+use App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo;
 use App\Dominios\Solicitudes\Dominio\Excepciones\CultivoInvalido;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\GuardarCultivoRequest;
 use Database\Seeders\Catalogo\CultivosSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
@@ -21,7 +24,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 beforeEach(function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sol_cultivos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos']);
     DB::table('sol_cultivos')->delete();
 });
 
@@ -41,7 +44,8 @@ it('lee solo los cultivos activos, ordenados por nombre', function () {
     $lectura = app(LecturaCultivos::class)->activos();
 
     expect(array_column($lectura, 'nombre'))->toBe(['arroz', 'Maíz', 'Trigo'])
-        ->and(array_keys($lectura[0]))->toBe(['id', 'nombre'])
+        ->and(array_keys($lectura[0]))->toBe(['id', 'nombre', 'categoria'])
+        ->and($lectura[0]['categoria'])->toBe('cultivo')
         ->and($lectura[0]['id'])->toBeInt();
 });
 
@@ -111,11 +115,86 @@ it('la siembra trae los cultivos de Bolivia, es idempotente y respeta lo que el 
     (new CultivosSeeder)->run();
     (new CultivosSeeder)->run();
 
-    expect(Cultivo::query()->count())->toBe(12);
+    expect(Cultivo::query()->count())->toBe(14);
 
     cultivos()->eliminar(Cultivo::query()->where('nombre', 'Chía')->firstOrFail());
     (new CultivosSeeder)->run();
 
-    expect(Cultivo::query()->count())->toBe(11)
-        ->and(Cultivo::withTrashed()->count())->toBe(12);
+    expect(Cultivo::query()->count())->toBe(13)
+        ->and(Cultivo::withTrashed()->count())->toBe(14);
+});
+
+it('la siembra incluye pasto y potrero y la lectura del catálogo los entrega', function () {
+    (new CultivosSeeder)->run();
+
+    expect(array_column(app(LecturaCultivos::class)->activos(), 'nombre'))->toContain('Pasto')->toContain('Potrero');
+});
+
+it('la lectura entrega primero los cultivos y después las pasturas, por nombre dentro de cada grupo', function () {
+    cultivos()->crear('Potrero', CategoriaDeCultivo::Pastura);
+    cultivos()->crear('Soya');
+    cultivos()->crear('Pasto', CategoriaDeCultivo::Pastura);
+    cultivos()->crear('Arroz');
+
+    $lectura = app(LecturaCultivos::class)->activos();
+
+    expect(array_column($lectura, 'nombre'))->toBe(['Arroz', 'Soya', 'Pasto', 'Potrero'])
+        ->and(array_column($lectura, 'categoria'))->toBe(['cultivo', 'cultivo', 'pastura', 'pastura']);
+});
+
+it('la siembra deja Pasto y Potrero como pastura y el resto como cultivo', function () {
+    (new CultivosSeeder)->run();
+
+    $porNombre = Cultivo::query()->get()->pluck('categoria', 'nombre')->map->value;
+
+    expect($porNombre['Pasto'])->toBe('pastura')
+        ->and($porNombre['Potrero'])->toBe('pastura')
+        ->and($porNombre['Soya'])->toBe('cultivo')
+        ->and($porNombre->filter(fn ($categoria) => $categoria === 'pastura')->count())->toBe(2);
+});
+
+it('la siembra corrige Pasto y Potrero que seguían como cultivo y no toca otras filas', function () {
+    $pasto = Cultivo::query()->create(['nombre' => 'pasto', 'activo' => false]);
+    $potrero = Cultivo::query()->create(['nombre' => 'Potrero', 'activo' => true]);
+    $otro = Cultivo::query()->create(['nombre' => 'Soya', 'categoria' => CategoriaDeCultivo::Pastura, 'activo' => true]);
+
+    (new CultivosSeeder)->run();
+    (new CultivosSeeder)->run();
+
+    expect($pasto->fresh()->categoria)->toBe(CategoriaDeCultivo::Pastura)
+        ->and($pasto->fresh()->activo)->toBeFalse()
+        ->and($potrero->fresh()->categoria)->toBe(CategoriaDeCultivo::Pastura)
+        ->and($otro->fresh()->categoria)->toBe(CategoriaDeCultivo::Pastura)
+        ->and(Cultivo::query()->whereRaw('lower(nombre) = ?', ['pasto'])->count())->toBe(1);
+});
+
+it('un cultivo nuevo nace como cultivo por defecto y la categoría se puede cambiar al editar', function () {
+    $cultivo = cultivos()->crear('Frijol');
+
+    expect($cultivo->fresh()->categoria)->toBe(CategoriaDeCultivo::Cultivo)
+        ->and(cultivos()->renombrar($cultivo, 'Frijol', CategoriaDeCultivo::Pastura)->fresh()->categoria)->toBe(CategoriaDeCultivo::Pastura)
+        ->and(cultivos()->renombrar($cultivo, 'Frijol')->fresh()->categoria)->toBe(CategoriaDeCultivo::Pastura);
+});
+
+it('lista filtrando por categoría', function () {
+    cultivos()->crear('Soya');
+    cultivos()->crear('Pasto', CategoriaDeCultivo::Pastura);
+
+    expect(cultivos()->listar(null, 15, CategoriaDeCultivo::Pastura)->pluck('nombre')->all())->toBe(['Pasto'])
+        ->and(cultivos()->listar(null)->count())->toBe(2);
+});
+
+it('el alta desde el panel exige una categoría válida', function () {
+    $reglas = (new GuardarCultivoRequest)->rules();
+
+    expect(Validator::make(['nombre' => 'Soya'], $reglas)->errors()->has('categoria'))->toBeTrue()
+        ->and(Validator::make(['nombre' => 'Soya', 'categoria' => 'otra'], $reglas)->errors()->has('categoria'))->toBeTrue()
+        ->and(Validator::make(['nombre' => 'Soya', 'categoria' => 'pastura'], $reglas)->passes())->toBeTrue();
+});
+
+it('cada categoría tiene su etiqueta visible en el idioma', function () {
+    $textos = require lang_path('es/solicitudes.php');
+
+    expect($textos['cultivos']['categorias'])->toBe(['cultivo' => 'Cultivos', 'pastura' => 'Pastos y potreros'])
+        ->and(array_keys($textos['cultivos']['categorias']))->toBe(CategoriaDeCultivo::valores());
 });

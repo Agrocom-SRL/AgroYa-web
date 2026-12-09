@@ -556,10 +556,8 @@ class HistorialAnualDemoSeeder extends Seeder
                     'departamento_codigo' => self::DEPARTAMENTO,
                     'provincia_codigo' => $provincia,
                     'municipio' => $municipio,
-                    'comunidad' => "Comunidad {$nombre}",
                     'geometria' => $this->poligono((float) $latitud, (float) $longitud),
                     'limpieza' => LimpiezaTerreno::cases()[$indice % 3],
-                    'distancia_hacienda_km' => (string) (3 + $indice * 2).'.00',
                 ]);
                 $terreno->save();
             }

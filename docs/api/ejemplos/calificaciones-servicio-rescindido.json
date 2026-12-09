@@ -3,14 +3,14 @@
     "descripcion": "Un servicio rescindido se califica durante el mismo plazo, contado desde la rescisión.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/21/calificaciones",
+        "ruta": "/api/solicitudes/66/calificaciones",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "puede_calificar": true,
-            "vence_en": "2026-12-08T17:30:58+00:00",
+            "vence_en": "2026-12-15T21:07:53+00:00",
             "plazo_dias": 7,
             "sujetos": [
                 {

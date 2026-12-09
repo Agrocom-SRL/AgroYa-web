@@ -10,6 +10,7 @@ use App\Dominios\Solicitudes\Aplicacion\GestionarContactos;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ResumirSolicitudesDelCliente;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Auth\GenericUser;
@@ -46,6 +47,7 @@ function pagMundo(): void
         'create_sol_terrenos_table',
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
+        ...Esquema::PROPUESTAS,
         'create_sol_solicitud_cambios_estado_table',
         'create_sol_cliente_cambios_estado_table',
         'create_flo_drones_table',
@@ -188,7 +190,18 @@ test('los avisos pagan de más nuevo a más viejo con el id de desempate y sin p
     }
     Auth::guard('sanctum')->setUser(new GenericUser(['id' => PAG_ANA]));
     $controlador = app(NotificacionesController::class);
-    $pedir = fn (array $consulta): array => $controlador->index(Request::create('/api/notificaciones', 'GET', $consulta))->getData(true);
+    $pedir = fn (array $consulta): array => $controlador->index(Request::create('/api/notificaciones', 'GET', $consulta), new class implements LecturaContextoSolicitudes
+    {
+        public function porIds(array $ids): array
+        {
+            return [];
+        }
+
+        public function conteoPorEstado(): array
+        {
+            return [];
+        }
+    })->getData(true);
 
     $primera = $pedir(['limite' => 2]);
     $segunda = $pedir(['limite' => 2, 'cursor' => $primera['siguiente_cursor']]);

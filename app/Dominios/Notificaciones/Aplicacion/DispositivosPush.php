@@ -3,7 +3,9 @@
 namespace App\Dominios\Notificaciones\Aplicacion;
 
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
+use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\DispositivoPush;
+use App\Dominios\Notificaciones\Infraestructura\Jobs\EnviarPushDeAviso;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -21,16 +23,24 @@ final class DispositivosPush
 {
     public const array PLATAFORMAS = ['android', 'ios'];
 
+    public const array APPS = ['cliente', 'proveedor'];
+
     public function __construct(private readonly EnviadorDePush $enviador) {}
 
     /** @return array{0: DispositivoPush, 1: bool} el registro y si es nuevo. */
-    public function registrar(int $usuarioId, string $token, string $plataforma): array
+    public function registrar(int $usuarioId, string $token, string $plataforma, ?string $app = null, ?int $tokenDispositivoId = null): array
     {
-        return DB::transaction(function () use ($usuarioId, $token, $plataforma): array {
+        return DB::transaction(function () use ($usuarioId, $token, $plataforma, $app, $tokenDispositivoId): array {
             $existente = DispositivoPush::query()->where('token', $token)->lockForUpdate()->first();
 
             if ($existente !== null) {
-                $existente->forceFill(['usuario_id' => $usuarioId, 'plataforma' => $plataforma, 'ultimo_uso_en' => Carbon::now()])->save();
+                $existente->forceFill([
+                    'usuario_id' => $usuarioId,
+                    'plataforma' => $plataforma,
+                    'app' => $app,
+                    'token_dispositivo_id' => $tokenDispositivoId,
+                    'ultimo_uso_en' => Carbon::now(),
+                ])->save();
 
                 return [$existente, false];
             }
@@ -39,6 +49,8 @@ final class DispositivosPush
                 'usuario_id' => $usuarioId,
                 'token' => $token,
                 'plataforma' => $plataforma,
+                'app' => $app,
+                'token_dispositivo_id' => $tokenDispositivoId,
                 'ultimo_uso_en' => Carbon::now(),
             ]), true];
         });
@@ -58,22 +70,37 @@ final class DispositivosPush
         return true;
     }
 
-    /**
-     * Avisa por push a los aparatos de la cuenta. Un fallo del envío nunca rompe la entrega
-     * del aviso: la lista `GET /api/notificaciones` es la fuente de verdad.
-     *
-     * @param  array<string, scalar|null>  $datos
-     */
-    public function avisar(int $usuarioId, string $tipo, array $datos): void
+    /** Un aparato = una sesión: al revocarse la sesión se borra su token de push (el secreto no se conserva). */
+    public function retirarDeSesion(int $tokenDispositivoId): void
     {
-        $tokens = DispositivoPush::query()->where('usuario_id', $usuarioId)->pluck('token')->all();
+        DispositivoPush::withTrashed()->where('token_dispositivo_id', $tokenDispositivoId)->toBase()->delete();
+    }
 
-        if ($tokens === []) {
-            return;
-        }
+    /**
+     * Encola el push a los aparatos de la cuenta: sale en un job (tras confirmar la transacción en curso), así ni la
+     * respuesta de la API ni el evento en vivo esperan a FCM (ADR 0059). Un fallo del envío nunca rompe la entrega
+     * del aviso: la lista `GET /api/notificaciones` es la fuente de verdad.
+     */
+    public function avisar(int $usuarioId, MensajePush $mensaje): void
+    {
+        EnviarPushDeAviso::dispatch($usuarioId, $mensaje);
+    }
 
+    /** Lo que hace el job: envía ya a los tokens de la cuenta y retira los que FCM declara inválidos. */
+    public function enviarAhora(int $usuarioId, MensajePush $mensaje): void
+    {
         try {
-            $this->enviador->enviar($tokens, $tipo, $datos);
+            $tokens = DispositivoPush::query()->where('usuario_id', $usuarioId)->pluck('token')->all();
+
+            if ($tokens === []) {
+                return;
+            }
+
+            $invalidos = $this->enviador->enviar($tokens, $mensaje);
+
+            if ($invalidos !== []) {
+                DispositivoPush::withTrashed()->where('usuario_id', $usuarioId)->whereIn('token', $invalidos)->toBase()->delete();
+            }
         } catch (Throwable $excepcion) {
             report($excepcion);
         }

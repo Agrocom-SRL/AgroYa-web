@@ -1,0 +1,23 @@
+{
+    "operationId": "editarMisDatos",
+    "descripcion": "Un dato que no se edita por este medio (aquí el teléfono) responde 422 con su motivo.",
+    "peticion": {
+        "metodo": "PATCH",
+        "ruta": "/api/cuenta/mis-datos",
+        "autenticada": true,
+        "cuerpo": {
+            "telefono": "+59170000000"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "El teléfono se cambia desde «Cambiar teléfono».",
+            "errors": {
+                "telefono": [
+                    "El teléfono se cambia desde «Cambiar teléfono»."
+                ]
+            }
+        }
+    }
+}

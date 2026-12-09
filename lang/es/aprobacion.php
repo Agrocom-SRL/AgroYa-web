@@ -43,6 +43,8 @@ return [
         // Compuerta de la cuenta de app (ADR 0046, punto 12): lo que se le dice a quien todavía no puede operar en el mercado.
         'cuenta_no_aprobada_pendiente' => 'Tu cuenta está en revisión. Cuando la aprobemos podrás publicar y negociar; mientras tanto puedes revisar tus datos.',
         'cuenta_no_aprobada_rechazado' => 'No aprobamos tu cuenta. Revisa el motivo, corrige lo que falta y envíala de nuevo a revisión.',
+        'cuenta_restringida_suspension' => 'Tu cuenta está suspendida por rescisiones repetidas: no puedes ofertar, publicar ni aceptar hasta que termine. Tus trabajos ya adjudicados siguen y puedes terminarlos.',
+        'cuenta_restringida_revision' => 'Un administrador está revisando tu cuenta por rescisiones repetidas: no puedes ofertar, publicar ni aceptar mientras dure. Tus trabajos ya adjudicados siguen.',
         'cuenta_no_aprobada_suspendido' => 'Tu cuenta está suspendida y no puede operar en el mercado. Escríbenos si crees que es un error.',
         'cuenta_no_aprobada_baja' => 'Tu cuenta fue eliminada y no puede operar en el mercado.',
         'cuenta_no_aprobada_aprobado' => 'Tu cuenta está aprobada.',

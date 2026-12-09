@@ -24,6 +24,18 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.cliente_suspendido'));
     }
 
+    /** La cuenta ya está verificada: no hay nada que subir (ADR 0046, punto 13). */
+    public static function verificacionYaResuelta(): self
+    {
+        return new self(Texto::de('solicitudes.errores.verificacion_ya_resuelta'));
+    }
+
+    /** La selfie se toma con la cámara en el momento: una captura vieja, del futuro o sin fecha no se acepta (ADR 0046, punto 14). */
+    public static function selfieNoReciente(int $minutos): self
+    {
+        return new self(Texto::de('solicitudes.errores.selfie_no_reciente', ['minutos' => $minutos]), false, 'capturada_en');
+    }
+
     public static function clienteYaEnEseEstado(): self
     {
         return new self(Texto::de('solicitudes.errores.cliente_ya_en_ese_estado'));
@@ -37,6 +49,17 @@ final class SolicitudInvalida extends RuntimeException
     public static function terrenoAjeno(): self
     {
         return new self(Texto::de('solicitudes.errores.terreno_ajeno'), true);
+    }
+
+    /** El rango de inicio propuesto no es válido (ADR 0058): `inicio_hasta` antes de `inicio_desde`, o ya pasado. */
+    public static function rangoDeInicioInvalido(): self
+    {
+        return new self(Texto::de('solicitudes.errores.rango_de_inicio_invalido'), false, 'inicio_hasta');
+    }
+
+    public static function causaInvalida(): self
+    {
+        return new self(Texto::de('solicitudes.errores.causa_invalida'), false, 'causa');
     }
 
     public static function solicitudAjena(): self

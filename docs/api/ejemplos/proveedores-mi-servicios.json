@@ -20,8 +20,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-17",
-                    "ventana_hasta": "2026-12-20",
+                    "ventana_desde": "2026-12-24",
+                    "ventana_hasta": "2026-12-27",
                     "urgente": false,
                     "observaciones": null,
                     "terreno": {
@@ -73,10 +73,23 @@
                     "rescindida_en": null,
                     "monto_final": null,
                     "puede_calificar_cliente": false,
-                    "updated_at": "2026-11-30T21:30:40+00:00"
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-12-24",
+                    "inicio_hasta": "2026-12-27",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-12-08T01:06:35+00:00"
                 },
                 {
-                    "id": 21,
+                    "id": 66,
                     "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12",
                     "estado": "cancelada",
                     "equipo_id": 3,
@@ -85,8 +98,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-21",
-                    "ventana_hasta": "2026-12-27",
+                    "ventana_desde": "2026-12-28",
+                    "ventana_hasta": "2027-01-03",
                     "urgente": false,
                     "observaciones": "Entrar por el portón sur.",
                     "terreno": {
@@ -109,13 +122,26 @@
                     },
                     "rescindida_por": "proveedor",
                     "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                    "rescindida_en": "2026-12-01T17:30:58+00:00",
+                    "rescindida_en": "2026-12-08T21:07:53+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": true,
-                    "updated_at": "2026-12-01T17:30:58+00:00"
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-12-28",
+                    "inicio_hasta": "2027-01-03",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": "propia",
+                    "rescision_tramo": "gracia",
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-12-08T21:07:53+00:00"
                 },
                 {
-                    "id": 20,
+                    "id": 65,
                     "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e11",
                     "estado": "finalizada",
                     "equipo_id": 3,
@@ -124,8 +150,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-21",
-                    "ventana_hasta": "2026-12-27",
+                    "ventana_desde": "2026-12-28",
+                    "ventana_hasta": "2027-01-03",
                     "urgente": false,
                     "observaciones": "Entrar por el portón sur.",
                     "terreno": {
@@ -151,10 +177,23 @@
                     "rescindida_en": null,
                     "monto_final": "7260.00",
                     "puede_calificar_cliente": true,
-                    "updated_at": "2026-12-01T17:30:57+00:00"
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-12-28",
+                    "inicio_hasta": "2027-01-03",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-12-08T21:07:51+00:00"
                 },
                 {
-                    "id": 18,
+                    "id": 63,
                     "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
                     "estado": "finalizada",
                     "equipo_id": 3,
@@ -163,8 +202,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-21",
-                    "ventana_hasta": "2026-12-27",
+                    "ventana_desde": "2026-12-28",
+                    "ventana_hasta": "2027-01-03",
                     "urgente": false,
                     "observaciones": "Entrar por el portón sur.",
                     "terreno": {
@@ -190,7 +229,20 @@
                     "rescindida_en": null,
                     "monto_final": "12100.00",
                     "puede_calificar_cliente": true,
-                    "updated_at": "2026-12-01T17:30:57+00:00"
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-12-28",
+                    "inicio_hasta": "2027-01-03",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-12-08T21:07:50+00:00"
                 },
                 {
                     "id": 16,
@@ -202,8 +254,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-13",
-                    "ventana_hasta": "2026-12-16",
+                    "ventana_desde": "2026-12-20",
+                    "ventana_hasta": "2026-12-23",
                     "urgente": false,
                     "observaciones": null,
                     "terreno": {
@@ -252,10 +304,23 @@
                     },
                     "rescindida_por": "proveedor",
                     "motivo_rescision": "El dron entró a mantenimiento y no llego a la fecha.",
-                    "rescindida_en": "2026-12-01T05:30:40+00:00",
+                    "rescindida_en": "2026-12-08T09:06:35+00:00",
                     "monto_final": null,
                     "puede_calificar_cliente": true,
-                    "updated_at": "2026-12-01T05:30:40+00:00"
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-12-20",
+                    "inicio_hasta": "2026-12-23",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": "propia",
+                    "rescision_tramo": "anticipada",
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-12-08T09:06:35+00:00"
                 },
                 {
                     "id": 12,
@@ -267,8 +332,8 @@
                     "cultivo": "Maíz",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-11-28",
-                    "ventana_hasta": "2026-11-29",
+                    "ventana_desde": "2026-12-05",
+                    "ventana_hasta": "2026-12-06",
                     "urgente": false,
                     "observaciones": null,
                     "terreno": {
@@ -320,7 +385,1034 @@
                     "rescindida_en": null,
                     "monto_final": "12320.00",
                     "puede_calificar_cliente": true,
-                    "updated_at": "2026-11-30T12:30:40+00:00"
+                    "calificacion": {
+                        "puede_calificar": true,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-12-05",
+                    "inicio_hasta": "2026-12-06",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-12-07T16:06:35+00:00"
+                },
+                {
+                    "id": 28,
+                    "uuid_cliente": "127e0f58-c079-5d27-be35-508049b59e53",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "insecticida",
+                    "hectareas_solicitadas": "150.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Clorantraniliprol, 0,1 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-11-18",
+                    "ventana_hasta": "2026-11-21",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Estancia El Cerro",
+                        "hectareas": "200.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -60.744,
+                                        -17.85
+                                    ],
+                                    [
+                                        -60.734,
+                                        -17.85
+                                    ],
+                                    [
+                                        -60.734,
+                                        -17.84
+                                    ],
+                                    [
+                                        -60.744,
+                                        -17.84
+                                    ],
+                                    [
+                                        -60.744,
+                                        -17.85
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "116.0000",
+                    "precio_ha_acordado": "116.0000",
+                    "hectareas_ejecutadas": "150.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "17400.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-11-18",
+                    "inicio_hasta": "2026-11-21",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-11-20T00:06:42+00:00"
+                },
+                {
+                    "id": 56,
+                    "uuid_cliente": "09b1d337-998a-5971-bd5d-f7e1dcaa2439",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "insecticida",
+                    "hectareas_solicitadas": "80.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Clorantraniliprol, 0,1 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-10-08",
+                    "ventana_hasta": "2026-10-11",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "El Tajibo",
+                        "hectareas": "80.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -60.986,
+                                        -16.4
+                                    ],
+                                    [
+                                        -60.976,
+                                        -16.4
+                                    ],
+                                    [
+                                        -60.976,
+                                        -16.39
+                                    ],
+                                    [
+                                        -60.986,
+                                        -16.39
+                                    ],
+                                    [
+                                        -60.986,
+                                        -16.4
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Entrada por el camino vecinal, portón verde.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "110.0000",
+                    "precio_ha_acordado": "110.0000",
+                    "hectareas_ejecutadas": "80.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Pedro Justiniano Áñez",
+                        "telefono": "+59175512098",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "8800.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-10-08",
+                    "inicio_hasta": "2026-10-11",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-10-11T05:06:42+00:00"
+                },
+                {
+                    "id": 53,
+                    "uuid_cliente": "e3ca6c20-d5c7-5cdf-8065-a0b48c207060",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "45.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-09-08",
+                    "ventana_hasta": "2026-09-11",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Chané Norte",
+                        "hectareas": "300.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.307,
+                                        -17.256
+                                    ],
+                                    [
+                                        -63.297,
+                                        -17.256
+                                    ],
+                                    [
+                                        -63.297,
+                                        -17.246
+                                    ],
+                                    [
+                                        -63.307,
+                                        -17.246
+                                    ],
+                                    [
+                                        -63.307,
+                                        -17.256
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Entrada por el camino vecinal, portón verde.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "138.0000",
+                    "precio_ha_acordado": "138.0000",
+                    "hectareas_ejecutadas": "45.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Hernán Chávez Moreno",
+                        "telefono": "+591 3 9233140",
+                        "cargo": "Encargado de campo",
+                        "empresa": "Hacienda Chané SA"
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "6210.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-09-08",
+                    "inicio_hasta": "2026-09-11",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-09-10T00:06:42+00:00"
+                },
+                {
+                    "id": 25,
+                    "uuid_cliente": "5ba1d14c-96df-51b5-8cc2-dbdb42fdabce",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "insecticida",
+                    "hectareas_solicitadas": "200.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Clorantraniliprol, 0,1 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-08-22",
+                    "ventana_hasta": "2026-08-25",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Estancia El Cerro",
+                        "hectareas": "200.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -60.744,
+                                        -17.85
+                                    ],
+                                    [
+                                        -60.734,
+                                        -17.85
+                                    ],
+                                    [
+                                        -60.734,
+                                        -17.84
+                                    ],
+                                    [
+                                        -60.744,
+                                        -17.84
+                                    ],
+                                    [
+                                        -60.744,
+                                        -17.85
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "110.0000",
+                    "precio_ha_acordado": "119.0000",
+                    "hectareas_ejecutadas": "200.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "23800.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-08-22",
+                    "inicio_hasta": "2026-08-25",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-08-26T11:06:42+00:00"
+                },
+                {
+                    "id": 24,
+                    "uuid_cliente": "81f49cbb-b29b-57ec-b032-fad2f475ddf9",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "insecticida",
+                    "hectareas_solicitadas": "65.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Clorantraniliprol, 0,1 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-07-13",
+                    "ventana_hasta": "2026-07-16",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "La Esperanza",
+                        "hectareas": "65.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2578,
+                                        -17.3645
+                                    ],
+                                    [
+                                        -63.2478,
+                                        -17.3645
+                                    ],
+                                    [
+                                        -63.2478,
+                                        -17.3545
+                                    ],
+                                    [
+                                        -63.2578,
+                                        -17.3545
+                                    ],
+                                    [
+                                        -63.2578,
+                                        -17.3645
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "128.0000",
+                    "precio_ha_acordado": "128.0000",
+                    "hectareas_ejecutadas": "65.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "8320.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-07-13",
+                    "inicio_hasta": "2026-07-16",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-07-14T13:06:42+00:00"
+                },
+                {
+                    "id": 48,
+                    "uuid_cliente": "e31b0e64-3b29-5897-82ad-be6440090d73",
+                    "estado": "cancelada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "fungicida",
+                    "hectareas_solicitadas": "80.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Triazol + estrobilurina, 0,8 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-07-01",
+                    "ventana_hasta": "2026-07-04",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "El Tajibo",
+                        "hectareas": "80.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -60.986,
+                                        -16.4
+                                    ],
+                                    [
+                                        -60.976,
+                                        -16.4
+                                    ],
+                                    [
+                                        -60.976,
+                                        -16.39
+                                    ],
+                                    [
+                                        -60.986,
+                                        -16.39
+                                    ],
+                                    [
+                                        -60.986,
+                                        -16.4
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Entrada por el camino vecinal, portón verde.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "116.0000",
+                    "precio_ha_acordado": "116.0000",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "contacto": {
+                        "nombre": "Pedro Justiniano Áñez",
+                        "telefono": "+59175512098",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": "proveedor",
+                    "motivo_rescision": "Tuvimos un accidente con el dron y no llegamos a la fecha.",
+                    "rescindida_en": "2026-07-01T03:06:42+00:00",
+                    "monto_final": null,
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-07-01",
+                    "inicio_hasta": "2026-07-04",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": "propia",
+                    "rescision_tramo": "cercana",
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-07-01T03:06:42+00:00"
+                },
+                {
+                    "id": 46,
+                    "uuid_cliente": "68c9b284-f77e-53c6-82f0-d8c8feb8be69",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "fungicida",
+                    "hectareas_solicitadas": "45.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Triazol + estrobilurina, 0,8 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-05-23",
+                    "ventana_hasta": "2026-05-26",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Parcela Roca",
+                        "hectareas": "45.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.15,
+                                        -17.492
+                                    ],
+                                    [
+                                        -63.14,
+                                        -17.492
+                                    ],
+                                    [
+                                        -63.14,
+                                        -17.482
+                                    ],
+                                    [
+                                        -63.15,
+                                        -17.482
+                                    ],
+                                    [
+                                        -63.15,
+                                        -17.492
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Entrada por el camino vecinal, portón verde.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "115.0000",
+                    "precio_ha_acordado": "120.0000",
+                    "hectareas_ejecutadas": "45.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Ana Roca Justiniano",
+                        "telefono": "+59177345612",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "5400.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-05-23",
+                    "inicio_hasta": "2026-05-26",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-05-26T01:06:42+00:00"
+                },
+                {
+                    "id": 21,
+                    "uuid_cliente": "2d0fafe9-63ff-5438-b864-b61f58b20d74",
+                    "estado": "cancelada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "100.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-05-12",
+                    "ventana_hasta": "2026-05-15",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Lote Sur",
+                        "hectareas": "120.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2878,
+                                        -17.3245
+                                    ],
+                                    [
+                                        -63.2778,
+                                        -17.3245
+                                    ],
+                                    [
+                                        -63.2778,
+                                        -17.3145
+                                    ],
+                                    [
+                                        -63.2878,
+                                        -17.3145
+                                    ],
+                                    [
+                                        -63.2878,
+                                        -17.3245
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "112.0000",
+                    "precio_ha_acordado": "112.0000",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": "proveedor",
+                    "motivo_rescision": "Se me quemó un motor del dron y el repuesto tarda dos semanas.",
+                    "rescindida_en": "2026-05-12T13:06:42+00:00",
+                    "monto_final": null,
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-05-12",
+                    "inicio_hasta": "2026-05-15",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": "propia",
+                    "rescision_tramo": "cercana",
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-05-12T13:06:42+00:00"
+                },
+                {
+                    "id": 38,
+                    "uuid_cliente": "fd67eaf4-02ac-53ef-a7b2-a8372a89eff6",
+                    "estado": "cancelada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "45.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-04-11",
+                    "ventana_hasta": "2026-04-14",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Parcela Roca",
+                        "hectareas": "45.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.15,
+                                        -17.492
+                                    ],
+                                    [
+                                        -63.14,
+                                        -17.492
+                                    ],
+                                    [
+                                        -63.14,
+                                        -17.482
+                                    ],
+                                    [
+                                        -63.15,
+                                        -17.482
+                                    ],
+                                    [
+                                        -63.15,
+                                        -17.492
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Entrada por el camino vecinal, portón verde.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "118.0000",
+                    "precio_ha_acordado": "118.0000",
+                    "hectareas_ejecutadas": null,
+                    "porcentaje_avance": "0.00",
+                    "contacto": {
+                        "nombre": "Ana Roca Justiniano",
+                        "telefono": "+59177345612",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": "cliente",
+                    "motivo_rescision": "La lluvia adelantó la cosecha y ya no hace falta fumigar.",
+                    "rescindida_en": "2026-04-11T01:06:42+00:00",
+                    "monto_final": null,
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-04-11",
+                    "inicio_hasta": "2026-04-14",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": "propia",
+                    "rescision_tramo": "cercana",
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-04-11T01:06:42+00:00"
+                },
+                {
+                    "id": 20,
+                    "uuid_cliente": "3f959f57-e73d-5d10-9cc5-824e7d234c97",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "fungicida",
+                    "hectareas_solicitadas": "180.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Triazol + estrobilurina, 0,8 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-04-04",
+                    "ventana_hasta": "2026-04-07",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Estancia El Cerro",
+                        "hectareas": "200.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -60.744,
+                                        -17.85
+                                    ],
+                                    [
+                                        -60.734,
+                                        -17.85
+                                    ],
+                                    [
+                                        -60.734,
+                                        -17.84
+                                    ],
+                                    [
+                                        -60.744,
+                                        -17.84
+                                    ],
+                                    [
+                                        -60.744,
+                                        -17.85
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "105.0000",
+                    "precio_ha_acordado": "118.0000",
+                    "hectareas_ejecutadas": "180.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "21240.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-04-04",
+                    "inicio_hasta": "2026-04-07",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-04-08T20:06:42+00:00"
+                },
+                {
+                    "id": 19,
+                    "uuid_cliente": "0bcdc191-a498-5573-921b-8645a0f1675c",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "insecticida",
+                    "hectareas_solicitadas": "60.0000",
+                    "cultivo": "Soya",
+                    "producto_indicado": "Clorantraniliprol, 0,1 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-02-23",
+                    "ventana_hasta": "2026-02-26",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "La Esperanza",
+                        "hectareas": "65.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2578,
+                                        -17.3645
+                                    ],
+                                    [
+                                        -63.2478,
+                                        -17.3645
+                                    ],
+                                    [
+                                        -63.2478,
+                                        -17.3545
+                                    ],
+                                    [
+                                        -63.2578,
+                                        -17.3545
+                                    ],
+                                    [
+                                        -63.2578,
+                                        -17.3645
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "120.0000",
+                    "precio_ha_acordado": "120.0000",
+                    "hectareas_ejecutadas": "60.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "7200.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-02-23",
+                    "inicio_hasta": "2026-02-26",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-02-26T04:06:42+00:00"
+                },
+                {
+                    "id": 33,
+                    "uuid_cliente": "4caffab6-498e-5201-9867-ce140f0e9009",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "120.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-02-01",
+                    "ventana_hasta": "2026-02-04",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "138.0000",
+                    "precio_ha_acordado": "138.0000",
+                    "hectareas_ejecutadas": "120.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Rosario Antelo Vaca",
+                        "telefono": "+591 76543210",
+                        "cargo": "Gerente",
+                        "empresa": "Agropecuaria San Rafael SRL"
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "16560.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-02-01",
+                    "inicio_hasta": "2026-02-04",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-02-03T00:06:42+00:00"
+                },
+                {
+                    "id": 18,
+                    "uuid_cliente": "1631a24c-7f5d-56e4-9a1d-8b4dd2b7319e",
+                    "estado": "calificada",
+                    "equipo_id": 3,
+                    "tipo_aplicacion": "insecticida",
+                    "hectareas_solicitadas": "110.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Clorantraniliprol, 0,1 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-01-14",
+                    "ventana_hasta": "2026-01-17",
+                    "urgente": false,
+                    "observaciones": null,
+                    "terreno": {
+                        "nombre": "Lote Sur",
+                        "hectareas": "120.0000",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2878,
+                                        -17.3245
+                                    ],
+                                    [
+                                        -63.2778,
+                                        -17.3245
+                                    ],
+                                    [
+                                        -63.2778,
+                                        -17.3145
+                                    ],
+                                    [
+                                        -63.2878,
+                                        -17.3145
+                                    ],
+                                    [
+                                        -63.2878,
+                                        -17.3245
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false
+                    },
+                    "precio_ha_propuesto": "115.0000",
+                    "precio_ha_acordado": "118.0000",
+                    "hectareas_ejecutadas": "110.0000",
+                    "porcentaje_avance": "100.00",
+                    "contacto": {
+                        "nombre": "Luis Antelo Ribera",
+                        "telefono": "+59172288410",
+                        "cargo": null,
+                        "empresa": null
+                    },
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "monto_final": "12980.00",
+                    "puede_calificar_cliente": false,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": null,
+                        "ya_califico": false
+                    },
+                    "inicio_desde": "2026-01-14",
+                    "inicio_hasta": "2026-01-17",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "updated_at": "2026-01-17T15:06:42+00:00"
                 }
             ]
         }

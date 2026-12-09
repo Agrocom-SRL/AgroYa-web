@@ -20,7 +20,7 @@
                     "motivo_rechazo": null,
                     "nombre_original": "cedula_reverso-demo.jpg",
                     "bytes": 7334,
-                    "subido_en": "2026-12-01T20:03:22+00:00"
+                    "subido_en": "2026-12-08T21:06:31+00:00"
                 },
                 {
                     "id": 11,
@@ -32,7 +32,7 @@
                     "motivo_rechazo": null,
                     "nombre_original": "cedula_anverso-demo.jpg",
                     "bytes": 7337,
-                    "subido_en": "2026-12-01T20:03:22+00:00"
+                    "subido_en": "2026-12-08T21:06:31+00:00"
                 },
                 {
                     "id": 10,
@@ -44,7 +44,7 @@
                     "motivo_rechazo": null,
                     "nombre_original": "selfie-demo.jpg",
                     "bytes": 6806,
-                    "subido_en": "2026-12-01T20:03:22+00:00"
+                    "subido_en": "2026-12-08T21:06:31+00:00"
                 }
             ]
         }

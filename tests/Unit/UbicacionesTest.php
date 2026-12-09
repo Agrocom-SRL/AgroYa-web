@@ -102,13 +102,14 @@ test('la lectura resuelve nombres y dice si una provincia es de su departamento'
         ->and($lectura->provinciaEsDelDepartamento('07', '9999'))->toBeFalse();
 });
 
-test('un terreno acepta departamento y provincia del catálogo con municipio y comunidad como texto', function () {
+test('un terreno acepta departamento y provincia del catálogo con municipio como texto y sin pedir la comunidad', function () {
     ubicacionesSembradas();
     $base = ['nombre' => 'Lote Norte', 'hectareas' => '10'];
 
     expect(erroresDeTerreno($base))->toBe([])
         ->and(erroresDeTerreno([...$base, 'departamento_codigo' => '07']))->toBe([])
-        ->and(erroresDeTerreno([...$base, 'departamento_codigo' => '07', 'provincia_codigo' => '0702', 'municipio' => 'Warnes', 'comunidad' => 'Los Álamos']))->toBe([]);
+        ->and(erroresDeTerreno([...$base, 'departamento_codigo' => '07', 'provincia_codigo' => '0702', 'municipio' => 'Warnes']))->toBe([])
+        ->and(erroresDeTerreno([...$base, 'comunidad' => str_repeat('a', 500)]))->toBe([]);
 });
 
 test('un terreno rechaza un departamento inexistente, una provincia de otro departamento y una provincia sin departamento', function () {
@@ -129,7 +130,7 @@ test('cambiar el departamento de un terreno sin elegir provincia suelta la provi
     $terreno = $terrenos->crear(301, ['nombre' => 'Lote', 'hectareas' => '10', 'departamento_codigo' => '07', 'provincia_codigo' => '0702', 'municipio' => 'Warnes']);
 
     $mismo = $terrenos->actualizar(301, $terreno->id, ['departamento_codigo' => '07', 'comunidad' => 'Los Álamos']);
-    expect($mismo->provincia_codigo)->toBe('0702')->and($mismo->comunidad)->toBe('Los Álamos');
+    expect($mismo->provincia_codigo)->toBe('0702')->and($mismo->comunidad)->toBeNull();
 
     $cambiado = $terrenos->actualizar(301, $terreno->id, ['departamento_codigo' => '03']);
     expect($cambiado->departamento_codigo)->toBe('03')->and($cambiado->provincia_codigo)->toBeNull();

@@ -11,6 +11,422 @@
         "cuerpo": {
             "solicitudes": [
                 {
+                    "id": 57,
+                    "uuid_cliente": "3fa8b9aa-dffb-5d3d-9875-d1e65de4bd6e",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "fungicida",
+                    "hectareas_solicitadas": "120.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Triazol + estrobilurina, 0,8 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-09-29",
+                    "ventana_hasta": "2026-10-02",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "fungicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "138.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "138.0000",
+                    "monto_estimado": "16560.00",
+                    "hectareas_ejecutadas": "120.0000",
+                    "porcentaje_avance": "100.00",
+                    "monto_final": "16560.00",
+                    "estado": "calificada",
+                    "oferta_adjudicada_id": 91,
+                    "proveedor_id": 3,
+                    "publicada_en": "2026-09-27T21:06:42+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "inicio_desde": "2026-09-29",
+                    "inicio_hasta": "2026-10-02",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "oferta_adjudicada": {
+                        "id": 91,
+                        "proveedor_id": 3,
+                        "proveedor_nombre": "Fumigaciones del Oriente SRL",
+                        "proveedor_telefono": "+59133461122"
+                    },
+                    "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra"
+                    }
+                },
+                {
+                    "id": 49,
+                    "uuid_cliente": "27dfa91c-8b80-5072-b327-7c5e6eed9026",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "120.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-06-22",
+                    "ventana_hasta": "2026-06-25",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "138.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "138.0000",
+                    "monto_estimado": "16560.00",
+                    "hectareas_ejecutadas": "120.0000",
+                    "porcentaje_avance": "100.00",
+                    "monto_final": "16560.00",
+                    "estado": "calificada",
+                    "oferta_adjudicada_id": 76,
+                    "proveedor_id": 6,
+                    "publicada_en": "2026-06-20T21:06:42+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "inicio_desde": "2026-06-22",
+                    "inicio_hasta": "2026-06-25",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "oferta_adjudicada": {
+                        "id": 76,
+                        "proveedor_id": 6,
+                        "proveedor_nombre": "Vaca Drones Agrícolas",
+                        "proveedor_telefono": "+59171567890"
+                    },
+                    "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra"
+                    }
+                },
+                {
+                    "id": 41,
+                    "uuid_cliente": "1e44b627-dc1f-580b-af9a-df51c9f6dab6",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "fungicida",
+                    "hectareas_solicitadas": "45.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Triazol + estrobilurina, 0,8 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-05-11",
+                    "ventana_hasta": "2026-05-14",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "fungicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "138.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "138.0000",
+                    "monto_estimado": "6210.00",
+                    "hectareas_ejecutadas": "45.0000",
+                    "porcentaje_avance": "100.00",
+                    "monto_final": "6210.00",
+                    "estado": "calificada",
+                    "oferta_adjudicada_id": 61,
+                    "proveedor_id": 1,
+                    "publicada_en": "2026-05-09T21:06:42+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "inicio_desde": "2026-05-11",
+                    "inicio_hasta": "2026-05-14",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "oferta_adjudicada": {
+                        "id": 61,
+                        "proveedor_id": 1,
+                        "proveedor_nombre": "Agrocom SRL",
+                        "proveedor_telefono": "+591 3 3512000"
+                    },
+                    "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra"
+                    }
+                },
+                {
+                    "id": 33,
+                    "uuid_cliente": "4caffab6-498e-5201-9867-ce140f0e9009",
+                    "terreno_id": 2,
+                    "contacto_id": 1,
+                    "tipo_aplicacion": "herbicida",
+                    "hectareas_solicitadas": "120.0000",
+                    "cultivo": "Maíz",
+                    "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                    "aporta_producto": "cliente",
+                    "ventana_desde": "2026-02-01",
+                    "ventana_hasta": "2026-02-04",
+                    "urgente": false,
+                    "fecha_limite": null,
+                    "motivo_urgencia": null,
+                    "tipo_insumo": "liquido",
+                    "productos": [
+                        "herbicida"
+                    ],
+                    "numero_aplicaciones": 1,
+                    "limpieza": "algunos_obstaculos",
+                    "observaciones": null,
+                    "precio_ha_propuesto": "138.0000",
+                    "justificacion_precio": null,
+                    "precio_ha_acordado": "138.0000",
+                    "monto_estimado": "16560.00",
+                    "hectareas_ejecutadas": "120.0000",
+                    "porcentaje_avance": "100.00",
+                    "monto_final": "16560.00",
+                    "estado": "calificada",
+                    "oferta_adjudicada_id": 45,
+                    "proveedor_id": 2,
+                    "publicada_en": "2026-01-30T21:06:42+00:00",
+                    "motivo_cancelacion": null,
+                    "cancelada_por": null,
+                    "rescindida_por": null,
+                    "motivo_rescision": null,
+                    "rescindida_en": null,
+                    "inicio_desde": "2026-02-01",
+                    "inicio_hasta": "2026-02-04",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
+                    "departamento_codigo": "07",
+                    "provincia_codigo": "0701",
+                    "municipio": "Santa Cruz de la Sierra",
+                    "oferta_adjudicada": {
+                        "id": 45,
+                        "proveedor_id": 2,
+                        "proveedor_nombre": "Mamani Agroservicios",
+                        "proveedor_telefono": "+59170012345"
+                    },
+                    "puntaje_cliente": 5,
+                    "calificacion": {
+                        "puede_calificar": false,
+                        "vence_en": "2026-12-15T12:00:00+00:00",
+                        "ya_califico": true
+                    },
+                    "ofertas_vigentes": 0,
+                    "terreno": {
+                        "id": 2,
+                        "uuid_cliente": null,
+                        "nombre": "Las Palmas",
+                        "hectareas": "120.0000",
+                        "cultivo": "Maíz",
+                        "geometria": {
+                            "type": "Polygon",
+                            "coordinates": [
+                                [
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7883
+                                    ],
+                                    [
+                                        -63.2071,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7783
+                                    ],
+                                    [
+                                        -63.2171,
+                                        -17.7883
+                                    ]
+                                ]
+                            ]
+                        },
+                        "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
+                        "colindantes_sensibles": null,
+                        "acceso_dificil": false,
+                        "limpieza": "algunos_obstaculos",
+                        "departamento_codigo": "07",
+                        "provincia_codigo": "0701",
+                        "municipio": "Santa Cruz de la Sierra"
+                    }
+                },
+                {
                     "id": 16,
                     "uuid_cliente": "10f1d792-107e-5521-8e5b-836b4a2a6df2",
                     "terreno_id": 1,
@@ -20,8 +436,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-13",
-                    "ventana_hasta": "2026-12-16",
+                    "ventana_desde": "2026-12-20",
+                    "ventana_hasta": "2026-12-23",
                     "urgente": false,
                     "fecha_limite": null,
                     "motivo_urgencia": null,
@@ -31,7 +447,6 @@
                     ],
                     "numero_aplicaciones": 1,
                     "limpieza": "limpio",
-                    "distancia_hacienda_km": "2.50",
                     "observaciones": null,
                     "precio_ha_propuesto": "121.0000",
                     "justificacion_precio": null,
@@ -43,16 +458,23 @@
                     "estado": "cancelada",
                     "oferta_adjudicada_id": 16,
                     "proveedor_id": 2,
-                    "publicada_en": "2026-11-30T05:30:48+00:00",
+                    "publicada_en": "2026-12-07T09:06:42+00:00",
                     "motivo_cancelacion": "El dron entró a mantenimiento y no llego a la fecha.",
                     "cancelada_por": "proveedor",
                     "rescindida_por": "proveedor",
                     "motivo_rescision": "El dron entró a mantenimiento y no llego a la fecha.",
-                    "rescindida_en": "2026-12-01T05:30:40+00:00",
+                    "rescindida_en": "2026-12-08T09:06:35+00:00",
+                    "inicio_desde": "2026-12-20",
+                    "inicio_hasta": "2026-12-23",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": "propia",
+                    "rescision_tramo": "anticipada",
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
-                    "comunidad": "Comunidad Lote Norte",
                     "oferta_adjudicada": {
                         "id": 16,
                         "proveedor_id": 2,
@@ -98,11 +520,9 @@
                         "colindantes_sensibles": null,
                         "acceso_dificil": false,
                         "limpieza": "limpio",
-                        "distancia_hacienda_km": "2.50",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0702",
-                        "municipio": "Warnes",
-                        "comunidad": "Comunidad Lote Norte"
+                        "municipio": "Warnes"
                     }
                 },
                 {
@@ -115,8 +535,8 @@
                     "cultivo": "Maíz",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-11-23",
-                    "ventana_hasta": "2026-11-24",
+                    "ventana_desde": "2026-11-30",
+                    "ventana_hasta": "2026-12-01",
                     "urgente": false,
                     "fecha_limite": null,
                     "motivo_urgencia": null,
@@ -126,7 +546,6 @@
                     ],
                     "numero_aplicaciones": 1,
                     "limpieza": "algunos_obstaculos",
-                    "distancia_hacienda_km": "5.50",
                     "observaciones": null,
                     "precio_ha_propuesto": "118.0000",
                     "justificacion_precio": null,
@@ -138,16 +557,23 @@
                     "estado": "calificada",
                     "oferta_adjudicada_id": 14,
                     "proveedor_id": 1,
-                    "publicada_en": "2026-11-23T09:30:45+00:00",
+                    "publicada_en": "2026-11-30T13:06:40+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
                     "motivo_rescision": null,
                     "rescindida_en": null,
+                    "inicio_desde": "2026-11-30",
+                    "inicio_hasta": "2026-12-01",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": {
                         "id": 14,
                         "proveedor_id": 1,
@@ -193,11 +619,9 @@
                         "colindantes_sensibles": null,
                         "acceso_dificil": false,
                         "limpieza": "algunos_obstaculos",
-                        "distancia_hacienda_km": "5.50",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -210,8 +634,8 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-11-30",
-                    "ventana_hasta": "2026-12-03",
+                    "ventana_desde": "2026-12-07",
+                    "ventana_hasta": "2026-12-10",
                     "urgente": false,
                     "fecha_limite": null,
                     "motivo_urgencia": null,
@@ -221,7 +645,6 @@
                     ],
                     "numero_aplicaciones": 1,
                     "limpieza": "limpio",
-                    "distancia_hacienda_km": "2.50",
                     "observaciones": null,
                     "precio_ha_propuesto": "115.0000",
                     "justificacion_precio": null,
@@ -233,16 +656,23 @@
                     "estado": "adjudicada",
                     "oferta_adjudicada_id": 11,
                     "proveedor_id": 1,
-                    "publicada_en": "2026-11-29T05:30:43+00:00",
+                    "publicada_en": "2026-12-06T09:06:38+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
                     "motivo_rescision": null,
                     "rescindida_en": null,
+                    "inicio_desde": "2026-12-07",
+                    "inicio_hasta": "2026-12-10",
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
-                    "comunidad": "Comunidad Lote Norte",
                     "oferta_adjudicada": {
                         "id": 11,
                         "proveedor_id": 1,
@@ -288,11 +718,9 @@
                         "colindantes_sensibles": null,
                         "acceso_dificil": false,
                         "limpieza": "limpio",
-                        "distancia_hacienda_km": "2.50",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0702",
-                        "municipio": "Warnes",
-                        "comunidad": "Comunidad Lote Norte"
+                        "municipio": "Warnes"
                     }
                 },
                 {
@@ -305,8 +733,8 @@
                     "cultivo": "Maíz",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-03",
-                    "ventana_hasta": "2026-12-10",
+                    "ventana_desde": "2026-12-10",
+                    "ventana_hasta": "2026-12-17",
                     "urgente": false,
                     "fecha_limite": null,
                     "motivo_urgencia": null,
@@ -316,7 +744,6 @@
                     ],
                     "numero_aplicaciones": 1,
                     "limpieza": "algunos_obstaculos",
-                    "distancia_hacienda_km": "5.50",
                     "observaciones": "Entrar por el portón de la calle lateral. Maíz de 1,8 m de altura.",
                     "precio_ha_propuesto": "125.0000",
                     "justificacion_precio": null,
@@ -328,16 +755,23 @@
                     "estado": "con_ofertas",
                     "oferta_adjudicada_id": null,
                     "proveedor_id": null,
-                    "publicada_en": "2026-11-30T11:30:40+00:00",
+                    "publicada_en": "2026-12-07T15:06:35+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
                     "motivo_rescision": null,
                     "rescindida_en": null,
+                    "inicio_desde": null,
+                    "inicio_hasta": null,
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "oferta_adjudicada": null,
                     "puntaje_cliente": null,
                     "ofertas_vigentes": 3,
@@ -378,11 +812,9 @@
                         "colindantes_sensibles": null,
                         "acceso_dificil": false,
                         "limpieza": "algunos_obstaculos",
-                        "distancia_hacienda_km": "5.50",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 },
                 {
@@ -395,10 +827,10 @@
                     "cultivo": "Soya",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-02",
-                    "ventana_hasta": "2026-12-04",
+                    "ventana_desde": "2026-12-09",
+                    "ventana_hasta": "2026-12-11",
                     "urgente": true,
-                    "fecha_limite": "2026-12-05",
+                    "fecha_limite": "2026-12-12",
                     "motivo_urgencia": "plaga",
                     "tipo_insumo": "liquido",
                     "productos": [
@@ -406,7 +838,6 @@
                     ],
                     "numero_aplicaciones": 1,
                     "limpieza": "limpio",
-                    "distancia_hacienda_km": "2.50",
                     "observaciones": "Hay una línea de alta tensión en el borde este.",
                     "precio_ha_propuesto": "120.0000",
                     "justificacion_precio": null,
@@ -418,16 +849,23 @@
                     "estado": "abierta",
                     "oferta_adjudicada_id": null,
                     "proveedor_id": null,
-                    "publicada_en": "2026-12-01T16:30:40+00:00",
+                    "publicada_en": "2026-12-08T20:06:35+00:00",
                     "motivo_cancelacion": null,
                     "cancelada_por": null,
                     "rescindida_por": null,
                     "motivo_rescision": null,
                     "rescindida_en": null,
+                    "inicio_desde": null,
+                    "inicio_hasta": null,
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
                     "departamento_codigo": "07",
                     "provincia_codigo": "0702",
                     "municipio": "Warnes",
-                    "comunidad": "Comunidad Lote Norte",
                     "oferta_adjudicada": null,
                     "puntaje_cliente": null,
                     "ofertas_vigentes": 0,
@@ -468,11 +906,9 @@
                         "colindantes_sensibles": null,
                         "acceso_dificil": false,
                         "limpieza": "limpio",
-                        "distancia_hacienda_km": "2.50",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0702",
-                        "municipio": "Warnes",
-                        "comunidad": "Comunidad Lote Norte"
+                        "municipio": "Warnes"
                     }
                 },
                 {
@@ -485,8 +921,8 @@
                     "cultivo": "Maíz",
                     "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                     "aporta_producto": "cliente",
-                    "ventana_desde": "2026-12-03",
-                    "ventana_hasta": "2026-12-10",
+                    "ventana_desde": "2026-12-10",
+                    "ventana_hasta": "2026-12-17",
                     "urgente": false,
                     "fecha_limite": null,
                     "motivo_urgencia": null,
@@ -496,7 +932,6 @@
                     ],
                     "numero_aplicaciones": 1,
                     "limpieza": "algunos_obstaculos",
-                    "distancia_hacienda_km": "5.50",
                     "observaciones": null,
                     "precio_ha_propuesto": "125.0000",
                     "justificacion_precio": null,
@@ -514,10 +949,17 @@
                     "rescindida_por": null,
                     "motivo_rescision": null,
                     "rescindida_en": null,
+                    "inicio_desde": null,
+                    "inicio_hasta": null,
+                    "iniciada_en": null,
+                    "iniciada_por": null,
+                    "rescision_causa": null,
+                    "rescision_tramo": null,
+                    "reprogramacion_pendiente": null,
+                    "rescision_mutua_pendiente": null,
                     "departamento_codigo": null,
                     "provincia_codigo": null,
                     "municipio": null,
-                    "comunidad": null,
                     "oferta_adjudicada": null,
                     "puntaje_cliente": null,
                     "ofertas_vigentes": 0,
@@ -558,16 +1000,14 @@
                         "colindantes_sensibles": null,
                         "acceso_dificil": false,
                         "limpieza": "algunos_obstaculos",
-                        "distancia_hacienda_km": "5.50",
                         "departamento_codigo": "07",
                         "provincia_codigo": "0701",
-                        "municipio": "Santa Cruz de la Sierra",
-                        "comunidad": "Comunidad Las Palmas"
+                        "municipio": "Santa Cruz de la Sierra"
                     }
                 }
             ],
             "resumen": {
-                "hectareas_fumigadas": "120.0000",
+                "hectareas_fumigadas": "525.0000",
                 "hectareas_por_mes": [
                     {
                         "mes": "2026-01",
@@ -575,7 +1015,7 @@
                     },
                     {
                         "mes": "2026-02",
-                        "hectareas": "0.0000"
+                        "hectareas": "120.0000"
                     },
                     {
                         "mes": "2026-03",
@@ -587,11 +1027,11 @@
                     },
                     {
                         "mes": "2026-05",
-                        "hectareas": "0.0000"
+                        "hectareas": "45.0000"
                     },
                     {
                         "mes": "2026-06",
-                        "hectareas": "0.0000"
+                        "hectareas": "120.0000"
                     },
                     {
                         "mes": "2026-07",
@@ -603,7 +1043,7 @@
                     },
                     {
                         "mes": "2026-09",
-                        "hectareas": "0.0000"
+                        "hectareas": "120.0000"
                     },
                     {
                         "mes": "2026-10",
@@ -619,14 +1059,14 @@
                     }
                 ],
                 "conteos": {
-                    "todas": 6,
+                    "todas": 10,
                     "activas": 4,
-                    "terminadas": 1
+                    "terminadas": 5
                 }
             },
             "pagina": 1,
             "paginas": 1,
-            "total": 6
+            "total": 10
         }
     }
 }

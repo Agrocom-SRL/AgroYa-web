@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosDocumento;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoAprobado;
+use App\Dominios\Proveedores\Contratos\Eventos\DocumentoRechazado;
 use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
@@ -29,6 +30,7 @@ final class RevisarDocumento
         private readonly EstadoDocumentalDeSujeto $estadoDocumental,
         private readonly ResolverAprobacion $aprobacion,
         private readonly MaquinaEstadosDocumento $estados,
+        private readonly ResolverSujeto $sujetos,
     ) {}
 
     /**
@@ -65,7 +67,21 @@ final class RevisarDocumento
         return DB::transaction(function () use ($documentoId, $actorUsuarioId, $motivo): Documento {
             $documento = $this->bloquear($documentoId);
 
-            return $this->estados->rechazar($documento, $actorUsuarioId, (string) $motivo);
+            $documento = $this->estados->rechazar($documento, $actorUsuarioId, (string) $motivo);
+
+            // La persona que verifica su identidad se entera por la app: su selfie o su documento hay que subirlos de nuevo.
+            if ($documento->sujeto_tipo === TipoSujeto::Cliente) {
+                event(new DocumentoRechazado(
+                    $documento->id,
+                    $documento->sujeto_tipo->value,
+                    $documento->sujeto_id,
+                    $documento->tipo->value,
+                    (string) $documento->motivo_rechazo,
+                    $this->sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id)->usuariosAAvisar ?? [],
+                ));
+            }
+
+            return $documento;
         });
     }
 
@@ -88,7 +104,7 @@ final class RevisarDocumento
     {
         $tipo = $documento->sujeto_tipo;
 
-        if ($tipo === TipoSujeto::Dron) {
+        if ($tipo === TipoSujeto::Dron || $tipo === TipoSujeto::Cliente) {
             return;
         }
 

@@ -30,7 +30,8 @@ final class EntregarNotificacion
     public function __construct(
         private readonly ReglasDeNotificacion $reglas,
         private readonly ResolverDestinatarios $destinatarios,
-        private readonly ?DispositivosPush $push = null,
+        private readonly DispositivosPush $push,
+        private readonly ArmarPush $armarPush,
     ) {}
 
     /**
@@ -76,11 +77,11 @@ final class EntregarNotificacion
             // Transacción propia: dentro de una mayor es un SAVEPOINT, así una
             // violación de unicidad atrapada solo deshace este intento y no la
             // transacción de afuera.
-            DB::transaction(static fn (): Notificacion => Notificacion::create([
+            $creada = DB::transaction(static fn (): Notificacion => Notificacion::create([
                 'usuario_id' => $usuarioId,
                 'tipo' => $armada->tipo,
                 'clave_evento' => $armada->claveEvento,
-                'parametros' => $armada->parametros,
+                'parametros' => [...$armada->parametros, ...($armada->parametrosPorUsuario[$usuarioId] ?? [])],
                 'recurso_tipo' => $armada->recurso,
                 'recurso_id' => $armada->recursoId,
             ]));
@@ -88,11 +89,11 @@ final class EntregarNotificacion
             return false;
         }
 
-        $this->push?->avisar($usuarioId, $armada->tipo->value, [
-            'tipo' => $armada->tipo->value,
-            'recurso_tipo' => $armada->recurso->value,
-            'recurso_id' => $armada->recursoId,
-        ]);
+        $mensaje = $this->armarPush->para($armada, $creada->id);
+
+        if ($mensaje !== null) {
+            $this->push->avisar($usuarioId, $mensaje);
+        }
 
         return true;
     }

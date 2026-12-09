@@ -13,6 +13,36 @@ use RuntimeException;
  */
 final class Esquema
 {
+    /**
+     * Las tablas de penalizaciones, evidencias, resoluciones, restricciones y propuestas del trabajo (ADR 0058): las leen la reputación, el
+     * cumplimiento, la compuerta `cuenta_restringida` y los avisos, así que toda prueba que negocia las necesita.
+     *
+     * @var list<string>
+     */
+    public const array PENALIZACIONES = [
+        'create_sol_solicitudes_servicio_table',
+        'create_cal_penalizaciones_table',
+        'agrega_tramo_causa_y_puntos_a_cal_penalizaciones',
+        'create_cal_penalizacion_resoluciones_table',
+        'create_cal_penalizacion_evidencias_table',
+        'create_cal_restricciones_table',
+        'create_cal_restriccion_resoluciones_table',
+        'create_cal_restriccion_apelaciones_table',
+        ...self::PROPUESTAS,
+    ];
+
+    /**
+     * Lo que lee el serializador de la solicitud y del servicio: el rango de inicio y las propuestas pendientes de reprogramación y de
+     * rescisión mutua (ADR 0058). Va tras `create_sol_solicitudes_servicio_table`; `PENALIZACIONES` ya lo incluye.
+     *
+     * @var list<string>
+     */
+    public const array PROPUESTAS = [
+        'agrega_inicio_y_rescision_a_sol_solicitudes_servicio',
+        'create_sol_reprogramaciones_table',
+        'create_sol_rescisiones_mutuas_table',
+    ];
+
     /** @var array<string, object> */
     private static array $instancias = [];
 

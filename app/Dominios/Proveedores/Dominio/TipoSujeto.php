@@ -12,4 +12,6 @@ enum TipoSujeto: string
     case Proveedor = 'proveedor';
     case Operador = 'operador';
     case Dron = 'dron';
+    /** El cliente: solo su verificación de identidad (selfie y documento) vive en `prv_documentos` (ADR 0046). */
+    case Cliente = 'cliente';
 }

@@ -1,24 +1,5 @@
-# Dueño de las rutas críticas (ADR 0056, brecha 6). Son exactamente las de
-# .github/rutas-criticas.txt: lo comprueba .github/scripts/verificar-pipeline.
-# Con «Require review from Code Owners» activo en el ruleset (docs/seguridad/rulesets.md),
-# un PR que toca alguna necesita la aprobación del dueño; el resto se integra solo.
-# Para agregar o quitar una ruta se edita primero rutas-criticas.txt y luego este archivo.
-
-/.github/                                         @agrocom-developer
-/.gitleaks.toml                                   @agrocom-developer
-/.claude/hooks/                                   @agrocom-developer
-/.claude/settings.json                            @agrocom-developer
-/database/migrations/                             @agrocom-developer
-/docker-compose*.yml                              @agrocom-developer
-/Dockerfile*                                      @agrocom-developer
-/.dockerignore                                    @agrocom-developer
-/docker/                                          @agrocom-developer
-/deploy/                                          @agrocom-developer
-/bin/verify                                       @agrocom-developer
-/bin/tests-afectados                              @agrocom-developer
-/bin/correr-pruebas                               @agrocom-developer
-/bin/probar-esquema-mariadb                       @agrocom-developer
-/app/Dominios/Seguridad/                          @agrocom-developer
-/config/auth.php                                  @agrocom-developer
-/config/sanctum.php                               @agrocom-developer
-/bootstrap/app.php                                @agrocom-developer
+# Sin dueños de ruta por decisión del dueño (2026-12-08, ADR 0056): .github/rutas-criticas.txt está vacía
+# y esta lista también, así «Require review from Code Owners» no exige aprobación de nadie.
+# Lo comprueba .github/scripts/verificar-pipeline: cada ruta de rutas-criticas.txt debe estar aquí y viceversa.
+# Para volver a exigir revisión: agrega la ruta primero a rutas-criticas.txt y luego aquí, por ejemplo
+#   /.github/    @agrocom-developer

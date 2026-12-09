@@ -33,10 +33,19 @@ final class CerrarNegociacionPorRescision
                 ->each(fn (Oferta $oferta) => $this->estados->transicionar($oferta, EstadoOferta::Cerrada));
         });
 
+        $partes = [$evento->clienteUsuarioId, ...($evento->proveedorId === null ? [] : $this->proveedores->usuariosDeAviso($evento->proveedorId))];
+
+        // El mutuo acuerdo (ADR 0058) ya avisó a quien lo propuso; aquí se cierra la negociación y se sincroniza la pantalla de las dos partes.
+        if ($evento->rescindidaPor === 'mutuo') {
+            $this->avisos->sincronizar('solicitud_rescindida', $evento->solicitudId, array_values(array_unique($partes)));
+
+            return;
+        }
+
         $contraparte = $evento->rescindidaPor === 'cliente'
             ? ($evento->proveedorId === null ? [] : $this->proveedores->usuariosDeAviso($evento->proveedorId))
             : [$evento->clienteUsuarioId];
 
-        $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId, 'motivo' => $evento->motivo], $evento->solicitudId, $contraparte);
+        $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId, 'motivo' => $evento->motivo], $evento->solicitudId, $contraparte, null, $partes);
     }
 }

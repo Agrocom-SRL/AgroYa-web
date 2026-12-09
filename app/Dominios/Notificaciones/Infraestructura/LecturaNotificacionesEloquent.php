@@ -48,7 +48,7 @@ final class LecturaNotificacionesEloquent implements LecturaNotificaciones
             ->map(static fn (Notificacion $notificacion): NotificacionPanel => new NotificacionPanel(
                 id: $notificacion->id,
                 icono: $notificacion->tipo->icono(),
-                titulo: __($notificacion->tipo->claveDeTitulo(), $notificacion->parametros ?? []),
+                titulo: TextoDeAviso::de($notificacion->tipo, $notificacion->parametros),
                 creadaEn: $notificacion->created_at?->toIso8601String() ?? '',
                 leida: $notificacion->leida_en !== null,
             ))

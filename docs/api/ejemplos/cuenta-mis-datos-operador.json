@@ -1,0 +1,69 @@
+{
+    "operationId": "verMisDatos",
+    "descripcion": "Los datos propios del operador: persona, documento, teléfono, correo y su registro de proveedor.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/cuenta/mis-datos",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "datos": {
+                "tipo_cuenta": "proveedor",
+                "username": "rodrigo.suarez",
+                "nombre_completo": "Rodrigo Suárez Peña",
+                "nombres": null,
+                "apellidos": null,
+                "documento_identidad": null,
+                "telefono": null,
+                "telefono_verificado": false,
+                "correo_respaldo": "rodrigo.suarez@agrocom.example",
+                "registrado_en": "2026-12-09T13:35:54+00:00",
+                "aprobacion": {
+                    "estado": "aprobado",
+                    "motivo": null,
+                    "aprobado_en": "2026-12-09T13:35:56+00:00"
+                },
+                "verificacion": {
+                    "documentos_faltantes": [],
+                    "verificada_por_oficina": null
+                },
+                "cliente": null,
+                "proveedor": {
+                    "rol": "operador",
+                    "tipo": "propio",
+                    "razon_social": "Agrocom SRL",
+                    "documento_fiscal": null
+                },
+                "edicion": {
+                    "nombres": {
+                        "editable": false,
+                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                    },
+                    "apellidos": {
+                        "editable": false,
+                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                    },
+                    "correo_respaldo": {
+                        "editable": true,
+                        "motivo": null,
+                        "requiere_password": true
+                    },
+                    "documento_identidad": {
+                        "editable": false,
+                        "motivo": "Tu documento de identidad no se cambia desde la app. Si hay un error, escribe a soporte."
+                    },
+                    "username": {
+                        "editable": false,
+                        "motivo": "Tu usuario no se puede cambiar."
+                    },
+                    "telefono": {
+                        "editable": false,
+                        "motivo": "El teléfono se cambia desde «Cambiar teléfono»."
+                    }
+                }
+            }
+        }
+    }
+}

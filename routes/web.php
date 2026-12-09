@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\CalificacionesController;
+use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\SancionesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController as DronesFlotaController;
 use App\Dominios\Metricas\Infraestructura\Http\Controllers\Web\MetricasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\IntervencionController;
@@ -28,6 +29,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosControll
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController as SolicitudesPanelController;
+use App\Dominios\Soporte\Infraestructura\Http\Controllers\Web\TicketsController as TicketsDeSoporteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -371,6 +373,18 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('calificacion')
             ->name('panel.calificaciones.restablecer');
 
+        // Penalizaciones por rescisión y restricciones de cuenta (ADR 0058).
+        Route::get('/panel/sanciones', [SancionesController::class, 'index'])
+            ->name('panel.sanciones.index');
+
+        Route::post('/panel/sanciones/penalizaciones/{penalizacion}', [SancionesController::class, 'resolverPenalizacion'])
+            ->whereNumber('penalizacion')
+            ->name('panel.sanciones.penalizaciones.resolver');
+
+        Route::post('/panel/sanciones/restricciones/{restriccion}', [SancionesController::class, 'resolverRestriccion'])
+            ->whereNumber('restriccion')
+            ->name('panel.sanciones.restricciones.resolver');
+
         // Reclamos (ADR 0033 y 0039): la cola, la ficha con la conversación, la
         // mediación de soporte y la resolución con resultado, reembolso y motivo.
         Route::get('/panel/reclamos', [ReclamosController::class, 'index'])
@@ -391,6 +405,35 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/reclamos/{reclamo}/resolver', [ReclamosController::class, 'resolver'])
             ->whereNumber('reclamo')
             ->name('panel.reclamos.resolver');
+
+        // Tickets de soporte (ADR 0057): la bandeja, la ficha con el hilo y las capturas, atender,
+        // responder, cerrar y reabrir. Las capturas se sirven del disco privado, nunca por una URL pública.
+        Route::get('/panel/soporte', [TicketsDeSoporteController::class, 'index'])
+            ->name('panel.soporte.index');
+
+        Route::get('/panel/soporte/adjuntos/{adjunto}/archivo', [TicketsDeSoporteController::class, 'archivo'])
+            ->whereNumber('adjunto')
+            ->name('panel.soporte.archivo');
+
+        Route::get('/panel/soporte/{ticket}', [TicketsDeSoporteController::class, 'show'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.show');
+
+        Route::post('/panel/soporte/{ticket}/tomar', [TicketsDeSoporteController::class, 'tomar'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.tomar');
+
+        Route::post('/panel/soporte/{ticket}/mensajes', [TicketsDeSoporteController::class, 'mensaje'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.mensaje');
+
+        Route::post('/panel/soporte/{ticket}/cerrar', [TicketsDeSoporteController::class, 'cerrar'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.cerrar');
+
+        Route::post('/panel/soporte/{ticket}/reabrir', [TicketsDeSoporteController::class, 'reabrir'])
+            ->whereNumber('ticket')
+            ->name('panel.soporte.reabrir');
 
         // Métricas del mercado (especificación §14): solicitudes, asignación, aceptación,
         // calificación, reclamos, tiempos e ingreso. Solo lectura.

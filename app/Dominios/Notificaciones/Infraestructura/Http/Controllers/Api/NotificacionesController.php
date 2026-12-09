@@ -3,10 +3,16 @@
 namespace App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
+use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
+use App\Dominios\Notificaciones\Dominio\CanalPush;
+use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
+use App\Dominios\Notificaciones\Infraestructura\TextoDeAviso;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 /**
@@ -56,6 +62,9 @@ final class NotificacionesController
                                     new OA\Property(property: 'recurso_id', type: 'integer', example: 12),
                                     new OA\Property(property: 'leida', type: 'boolean', example: false),
                                     new OA\Property(property: 'creada_en', type: 'string', format: 'date-time'),
+                                    new OA\Property(property: 'datos', description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible) y cultivo. Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.', type: 'object', nullable: true, example: ['precio_por_hectarea' => '117.0000', 'proveedor' => 'Mamani Agroservicios', 'hectareas' => '100.0000', 'cultivo' => 'Maíz']),
+                                    new OA\Property(property: 'estado_solicitud', description: 'Estado ACTUAL de la solicitud cuando el aviso es de una solicitud; nulo en los demás recursos.', type: 'string', nullable: true, example: 'adjudicada'),
+                                    new OA\Property(property: 'rescindida', description: 'Verdadero si la solicitud terminó por rescisión; nulo si el aviso no es de una solicitud.', type: 'boolean', nullable: true, example: false),
                                 ],
                                 type: 'object',
                             ),
@@ -69,7 +78,7 @@ final class NotificacionesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
         ],
     )]
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, LecturaContextoSolicitudes $solicitudes): JsonResponse
     {
         $usuarioId = (int) Auth::guard('sanctum')->id();
         $paginada = PaginaPorCursor::pedida($request->query());
@@ -90,14 +99,26 @@ final class NotificacionesController
                 ->get();
         }
 
+        // Una sola lectura por página para el estado actual de las solicitudes (sin una consulta por aviso).
+        $idsSolicitud = $filas
+            ->filter(static fn (Notificacion $aviso): bool => $aviso->recurso_tipo === RecursoNotificable::Solicitud)
+            ->map(static fn (Notificacion $aviso): int => (int) $aviso->recurso_id)
+            ->unique()
+            ->values()
+            ->all();
+        $contexto = $idsSolicitud === [] ? [] : $solicitudes->porIds($idsSolicitud);
+
         $avisos = $filas->map(static fn (Notificacion $aviso): array => [
             'id' => $aviso->id,
             'tipo' => $aviso->tipo->value,
-            'titulo' => __($aviso->tipo->claveDeTitulo(), $aviso->parametros ?? []),
+            'titulo' => TextoDeAviso::de($aviso->tipo, $aviso->parametros),
+            'datos' => TextoDeAviso::datos($aviso->parametros),
             'recurso_tipo' => $aviso->recurso_tipo->value,
             'recurso_id' => $aviso->recurso_id,
             'leida' => $aviso->leida_en !== null,
             'creada_en' => $aviso->created_at?->toIso8601String(),
+            'estado_solicitud' => $aviso->recurso_tipo === RecursoNotificable::Solicitud ? ($contexto[$aviso->recurso_id]->estado ?? null) : null,
+            'rescindida' => $aviso->recurso_tipo === RecursoNotificable::Solicitud && isset($contexto[$aviso->recurso_id]) ? $contexto[$aviso->recurso_id]->rescindida : null,
         ]);
 
         return response()->json([
@@ -137,5 +158,53 @@ final class NotificacionesController
         }
 
         return response()->json(status: 204);
+    }
+
+    #[OA\Post(
+        path: '/api/notificaciones/leidas',
+        operationId: 'marcarNotificacionesLeidas',
+        description: 'Marca como leídos, en una sola operación, todos los avisos sin leer de la cuenta con sesión (nunca los de otra). '
+            .'`canal` (opcional: `nuevas_solicitudes`, `ofertas`, `mensajes` o `cuenta`) limita a los avisos de ese canal. '
+            .'Es idempotente: una segunda llamada responde `marcadas: 0`. `sin_leer` es el contador que queda, el mismo de `no_leidas` en la lista.',
+        summary: 'Marca todos los avisos como leídos',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [new OA\Property(property: 'canal', type: 'string', enum: ['nuevas_solicitudes', 'ofertas', 'mensajes', 'cuenta'], nullable: true)],
+                type: 'object',
+            ),
+        ),
+        tags: ['Notificaciones'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Avisos marcados.',
+                content: new OA\JsonContent(
+                    required: ['marcadas', 'sin_leer'],
+                    properties: [
+                        new OA\Property(property: 'marcadas', type: 'integer', example: 3),
+                        new OA\Property(property: 'sin_leer', type: 'integer', example: 0),
+                    ],
+                    type: 'object',
+                ),
+            ),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 422, description: 'Canal inválido.'),
+        ],
+    )]
+    public function leerTodas(Request $request, MarcarTodasLeidas $marcar): JsonResponse
+    {
+        $datos = $request->validate([
+            'canal' => ['nullable', 'string', Rule::enum(CanalPush::class)],
+        ]);
+        $usuarioId = (int) Auth::guard('sanctum')->id();
+
+        $marcadas = $marcar->ejecutar($usuarioId, isset($datos['canal']) ? CanalPush::from($datos['canal']) : null);
+
+        return response()->json([
+            'marcadas' => $marcadas,
+            'sin_leer' => Notificacion::query()->deUsuario($usuarioId)->sinLeer()->count(),
+        ]);
     }
 }

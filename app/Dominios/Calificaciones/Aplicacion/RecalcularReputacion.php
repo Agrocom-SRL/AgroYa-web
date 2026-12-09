@@ -26,8 +26,8 @@ use Illuminate\Support\Facades\DB;
  * le dieron los proveedores. Una calificación `oculta` no cuenta; una reportada
  * (`en_moderacion`) sí, hasta que un administrador decide.
  *
- * Una rescisión (ADR 0052) suma una calificación de 1 estrella al promedio de quien
- * rescindió: al proveedor, con el peso del proveedor y su servicio en el conteo; al
+ * Una rescisión (ADR 0052 y 0058) suma tantas calificaciones de 1 estrella como el peso de su tramo al promedio de quien
+ * rescindió (una exonerada no cuenta): al proveedor, con el peso del proveedor y su servicio en el conteo; al
  * cliente, como una estrella más de las que le dieron los proveedores. Las
  * penalizaciones se acotan a la misma ventana de 100 que las calificaciones.
  */
@@ -39,8 +39,30 @@ final class RecalcularReputacion
         private readonly ParametrosDeCalificacion $parametros,
     ) {}
 
-    /** @return array{promedio: string, conteo: int} */
+    /**
+     * Recalcula y guarda el promedio del proveedor.
+     *
+     * @return array{promedio: string, conteo: int}
+     */
     public function deProveedor(int $proveedorId): array
+    {
+        $resultado = $this->promedioDeProveedor($proveedorId);
+
+        DB::transaction(function () use ($proveedorId, $resultado): void {
+            $this->proveedores->actualizar($proveedorId, $resultado['promedio'], $resultado['conteo']);
+
+            event(new ReputacionDeProveedorActualizada($proveedorId, $resultado['promedio'], $resultado['conteo']));
+        });
+
+        return $resultado;
+    }
+
+    /**
+     * El promedio del proveedor sin guardarlo. `$pesoExtra` simula una penalización nueva de ese peso (la vista previa de rescindir).
+     *
+     * @return array{promedio: string, conteo: int}
+     */
+    public function promedioDeProveedor(int $proveedorId, int $pesoExtra = 0): array
     {
         $contables = array_map(fn (EstadoCalificacion $estado): string => $estado->value, array_filter(EstadoCalificacion::cases(), fn (EstadoCalificacion $estado): bool => $estado->cuentaParaPromedio()));
         $sujetos = array_map(fn (SujetoCalificacion $sujeto): string => $sujeto->value, SujetoCalificacion::delLadoProveedor());
@@ -65,33 +87,51 @@ final class RecalcularReputacion
                 ->map(fn (Calificacion $c): array => ['sujeto' => $c->sujeto_tipo->value, 'estrellas' => $c->estrellas])
                 ->all();
 
-        $penalizadas = Penalizacion::query()
+        // Una rescisión suma `peso` estrellas de 1 (ADR 0058); una exonerada no cuenta y una de gracia pesa 0.
+        $penalizadas = Penalizacion::query()->vigentes()
             ->where('proveedor_id', $proveedorId)
             ->where('parte', AutorCalificacion::Proveedor->value)
+            ->where('peso', '>', 0)
             ->orderByDesc('id')
             ->limit($this->parametros->ventana())
-            ->pluck('solicitud_id')
-            ->map(fn ($valor): int => (int) $valor)
-            ->all();
+            ->get(['solicitud_id', 'peso']);
 
-        foreach ($penalizadas as $_) {
+        foreach ($penalizadas as $penalizada) {
+            for ($i = 0; $i < $penalizada->peso; $i++) {
+                $calificaciones[] = ['sujeto' => SujetoCalificacion::Proveedor->value, 'estrellas' => 1];
+            }
+        }
+
+        for ($i = 0; $i < $pesoExtra; $i++) {
             $calificaciones[] = ['sujeto' => SujetoCalificacion::Proveedor->value, 'estrellas' => 1];
         }
 
         $promedio = PromedioDeCalificaciones::ponderado($calificaciones, $this->parametros->pesos());
-        $conteo = count(array_unique([...array_map(fn ($valor): int => (int) $valor, $solicitudes), ...$penalizadas]));
-
-        DB::transaction(function () use ($proveedorId, $promedio, $conteo): void {
-            $this->proveedores->actualizar($proveedorId, $promedio, $conteo);
-
-            event(new ReputacionDeProveedorActualizada($proveedorId, $promedio, $conteo));
-        });
+        $conteo = count(array_unique([...array_map(fn ($valor): int => (int) $valor, $solicitudes), ...$penalizadas->pluck('solicitud_id')->map(fn ($v): int => (int) $v)->all()])) + ($pesoExtra > 0 ? 1 : 0);
 
         return ['promedio' => $promedio, 'conteo' => $conteo];
     }
 
-    /** @return array{promedio: string, conteo: int} */
+    /**
+     * Recalcula y guarda el promedio del cliente.
+     *
+     * @return array{promedio: string, conteo: int}
+     */
     public function deCliente(int $clienteId): array
+    {
+        $resultado = $this->promedioDeCliente($clienteId);
+
+        $this->clientes->actualizar($clienteId, $resultado['promedio'], $resultado['conteo']);
+
+        return $resultado;
+    }
+
+    /**
+     * El promedio del cliente sin guardarlo; `$pesoExtra` simula una penalización nueva.
+     *
+     * @return array{promedio: string, conteo: int}
+     */
+    public function promedioDeCliente(int $clienteId, int $pesoExtra = 0): array
     {
         $contables = array_map(fn (EstadoCalificacion $estado): string => $estado->value, array_filter(EstadoCalificacion::cases(), fn (EstadoCalificacion $estado): bool => $estado->cuentaParaPromedio()));
 
@@ -106,19 +146,17 @@ final class RecalcularReputacion
             ->map(fn ($valor): int => (int) $valor)
             ->all();
 
-        $penalizaciones = Penalizacion::query()
+        $pesos = Penalizacion::query()->vigentes()
             ->where('cliente_id', $clienteId)
             ->where('parte', AutorCalificacion::Cliente->value)
             ->orderByDesc('id')
             ->limit($this->parametros->ventana())
-            ->count();
+            ->pluck('peso')
+            ->map(fn ($valor): int => (int) $valor)
+            ->all();
 
-        $estrellas = [...$estrellas, ...array_fill(0, $penalizaciones, 1)];
+        $estrellas = [...$estrellas, ...array_fill(0, array_sum($pesos) + $pesoExtra, 1)];
 
-        $promedio = PromedioDeCalificaciones::simple($estrellas);
-
-        $this->clientes->actualizar($clienteId, $promedio, count($estrellas));
-
-        return ['promedio' => $promedio, 'conteo' => count($estrellas)];
+        return ['promedio' => PromedioDeCalificaciones::simple($estrellas), 'conteo' => count($estrellas)];
     }
 }

@@ -230,6 +230,10 @@ try {
     $tokenCliente = $emision['token'];
 
     registrar('seguridad-sesion-cliente', 'verSesionCampo', 'Quién es el dispositivo y con qué rol opera.', 'GET', '/api/auth/sesion', null, $tokenCliente, 200);
+    registrar('cuenta-mis-datos-cliente', 'verMisDatos', 'Los datos propios del cliente: persona, documento, teléfono, correo y el estado de su ficha.', 'GET', '/api/cuenta/mis-datos', null, $tokenCliente, 200);
+    registrar('cuenta-mis-datos-editar-correo', 'editarMisDatos', 'Cambia el correo de respaldo con la contraseña actual; responde los datos ya actualizados, con `edicion`.', 'PATCH', '/api/cuenta/mis-datos', ['correo_respaldo' => 'rosario.antelo@example.com', 'password' => $clave], $tokenCliente, 200);
+    registrar('cuenta-mis-datos-editar-sin-password', 'editarMisDatos', 'Validación: cambiar el correo exige la contraseña actual.', 'PATCH', '/api/cuenta/mis-datos', ['correo_respaldo' => 'otro@example.com'], $tokenCliente, 422);
+    registrar('cuenta-mis-datos-editar-no-editable', 'editarMisDatos', 'Un dato que no se edita por este medio (aquí el teléfono) responde 422 con su motivo.', 'PATCH', '/api/cuenta/mis-datos', ['telefono' => '+59170000000'], $tokenCliente, 422);
     registrar('clientes-mi', 'verMiCliente', 'Perfil del cliente de la cuenta.', 'GET', '/api/clientes/mi', null, $tokenCliente, 200);
     [, $contactos] = registrar('contactos-lista', 'listarMisContactos', 'Contactos de referencia vigentes del cliente, el principal primero.', 'GET', '/api/clientes/mi/contactos', null, $tokenCliente, 200);
     registrar('contactos-pagina', 'listarMisContactos', 'Primera página de los contactos por cursor (`limite`); `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/clientes/mi/contactos?limite=1', null, $tokenCliente, 200);
@@ -289,7 +293,6 @@ try {
         'cultivo' => 'Maíz',
         'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.3312]],
         'limpieza' => 'algunos_obstaculos',
-        'distancia_hacienda_km' => '12.5',
         'departamento_codigo' => '07',
         'provincia_codigo' => '0702',
     ];
@@ -348,7 +351,6 @@ try {
         'productos' => ['herbicida', 'coadyuvante'],
         'numero_aplicaciones' => 2,
         'limpieza' => 'limpio',
-        'distancia_hacienda_km' => '8.5',
         'precio_ha_propuesto' => '125.0000',
         'observaciones' => 'Entrar por el portón sur.',
     ];
@@ -406,6 +408,7 @@ try {
     registrar('reclamos-lista', 'listarReclamos', 'Reclamos del cliente.', 'GET', '/api/reclamos', null, $tokenCliente, 200);
     registrar('notificaciones-lista', 'listarNotificaciones', 'Bandeja de notificaciones.', 'GET', '/api/notificaciones', null, $tokenCliente, 200);
     registrar('notificaciones-pagina', 'listarNotificaciones', 'Primera página de la bandeja por cursor (`limite`), de la más nueva a la más vieja; `siguiente_cursor` trae la siguiente y es nulo al final.', 'GET', '/api/notificaciones?limite=1', null, $tokenCliente, 200);
+    registrar('notificaciones-marcar-todas', 'marcarNotificacionesLeidas', 'Marca como leídos todos los avisos sin leer de la cuenta; devuelve cuántos marcó y cuántos quedan sin leer.', 'POST', '/api/notificaciones/leidas', null, $tokenCliente, 200);
 
     // ------------------------------------------------------------------ operador
     [$tokenOperador] = ingresar('rodrigo.suarez', $clave);
@@ -415,6 +418,7 @@ try {
     [$tokenOperador, $emisionOperador] = ingresar('rodrigo.suarez', $clave, 'Control remoto del dron');
 
     registrar('seguridad-sesion-operador', 'verSesionCampo', 'Sesión vigente del operador.', 'GET', '/api/auth/sesion', null, $tokenOperador, 200);
+    registrar('cuenta-mis-datos-operador', 'verMisDatos', 'Los datos propios del operador: persona, documento, teléfono, correo y su registro de proveedor.', 'GET', '/api/cuenta/mis-datos', null, $tokenOperador, 200);
     registrar('seguridad-dispositivos', 'listarDispositivosPropios', 'Dispositivos con token vivo de la cuenta.', 'GET', '/api/dispositivos', null, $tokenOperador, 200);
     registrar('proveedores-mi-operador', 'verMiProveedor', 'El operador propio de Agrocom ve en solo lectura el proveedor al que pertenece.', 'GET', '/api/proveedores/mi', null, $tokenOperador, 200);
     registrar('proveedores-drones-operador', 'listarDrones', 'El operador ve los drones de su equipo.', 'GET', '/api/proveedores/drones', null, $tokenOperador, 200);
@@ -551,7 +555,7 @@ try {
 
         $paraRescindir = $adjudicarNueva('5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e53', '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e54');
         if ($paraRescindir !== null) {
-            registrar('solicitudes-cancelar-adjudicada', 'cancelarSolicitud', 'Adjudicada, el cliente ya no cancela: responde 409 con `usar_rescindir` y se usa «Rescindir contrato».', 'POST', "/api/solicitudes/{$paraRescindir}/cancelar", ['motivo' => 'Quiero cancelar sin penalización.'], $tokenCliente, 409);
+            registrar('solicitudes-cancelar-adjudicada', 'cancelarSolicitud', 'Adjudicada, el cliente ya no cancela: responde 409 con `usar_rescindir` y se usa «Rescindir trabajo».', 'POST', "/api/solicitudes/{$paraRescindir}/cancelar", ['motivo' => 'Quiero cancelar sin penalización.'], $tokenCliente, 409);
             registrar('solicitudes-cancelar-proveedor-adjudicada', 'cancelarComoProveedor', 'Adjudicada, el proveedor ya no devuelve la solicitud: responde 409 con `usar_rescindir`.', 'POST', "/api/solicitudes/{$paraRescindir}/cancelar-proveedor", ['motivo' => 'El dron quedó en mantenimiento.'], $tokenProveedor, 409);
             registrar('solicitudes-rescindir-motivo-corto', 'rescindirSolicitud', 'Validación: el motivo debe tener entre 10 y 500 caracteres.', 'POST', "/api/solicitudes/{$paraRescindir}/rescindir", ['motivo' => 'No puedo'], $tokenProveedor, 422);
             registrar('solicitudes-rescindir', 'rescindirSolicitud', 'El proveedor adjudicado rescinde: la solicitud queda cancelada con los campos de rescisión y él recibe la penalización (1 estrella en su promedio).', 'POST', "/api/solicitudes/{$paraRescindir}/rescindir", ['motivo' => 'El dron quedó en reparación y no llegamos a la fecha acordada.'], $tokenProveedor, 200);
@@ -559,6 +563,8 @@ try {
             registrar('ofertas-reputacion-rescision', 'verReputacion', 'La reputación del proveedor tras rescindir: `rescisiones` en 1 y la calificación ya incluye la penalización.', 'GET', '/api/reputacion', null, $tokenProveedor, 200);
             registrar('calificaciones-servicio-rescindido', 'verCalificacionesDelServicio', 'Un servicio rescindido se califica durante el mismo plazo, contado desde la rescisión.', 'GET', "/api/solicitudes/{$paraRescindir}/calificaciones", null, $tokenCliente, 200);
             registrar('proveedores-mi-servicios', 'listarMisServicios', 'El proveedor ve sus servicios: los activos primero (con el contacto del cliente, porque ya están adjudicados), luego los finalizados y los rescindidos.', 'GET', '/api/proveedores/mi/servicios', null, $tokenProveedor, 200);
+            registrar('proveedores-mi-servicio', 'verMiServicio', 'El proveedor lee un servicio suyo por el id de la solicitud (acá, el rescindido): el mismo objeto de la lista, con el contacto del cliente.', 'GET', "/api/proveedores/mi/servicios/{$paraRescindir}", null, $tokenProveedor, 200);
+            registrar('proveedores-mi-servicio-inexistente', 'verMiServicio', 'Una solicitud que no es un servicio del proveedor (no existe o es de otro) responde 404, sin distinguir el motivo.', 'GET', '/api/proveedores/mi/servicios/999999', null, $tokenProveedor, 404);
         }
     }
 

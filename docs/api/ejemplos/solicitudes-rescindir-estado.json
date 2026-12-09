@@ -3,7 +3,7 @@
     "descripcion": "Rescindir otra vez, ya cancelada, responde 409 y no suma otra penalización.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/21/rescindir",
+        "ruta": "/api/solicitudes/66/rescindir",
         "autenticada": true,
         "cuerpo": {
             "motivo": "El dron quedó en reparación y no llegamos a la fecha acordada."

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
 use App\Dominios\Seguridad\Aplicacion\RecuperarAcceso;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -20,6 +21,30 @@ use OpenApi\Attributes as OA;
 final class RecuperarAccesoController
 {
     public function __construct(private readonly RecuperarAcceso $recuperar) {}
+
+    #[OA\Get(
+        path: '/api/auth/recuperar/metodos',
+        operationId: 'metodosDeRecuperacionDeAcceso',
+        description: 'Los canales por los que el servidor puede enviar hoy un código de recuperación, en el orden en que la app los ofrece. '
+            .'Sale de la configuración del sistema (correo configurado; WhatsApp y SMS solo con proveedor), nunca de una cuenta: no revela si un usuario existe. '
+            .'La lista puede quedar vacía; entonces la app dirige a soporte. Cada valor es el `canal` que acepta `POST /api/auth/recuperar`.',
+        summary: 'Métodos de recuperación de acceso disponibles',
+        tags: ['Seguridad'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Canales habilitados hoy.',
+                content: new OA\JsonContent(required: ['metodos'], properties: [
+                    new OA\Property(property: 'metodos', type: 'array', items: new OA\Items(type: 'string', enum: ['correo', 'whatsapp', 'sms']), example: ['correo']),
+                ], type: 'object'),
+            ),
+            new OA\Response(response: 429, description: 'Demasiadas solicitudes; reintentar tras `Retry-After` segundos.'),
+        ],
+    )]
+    public function metodos(CodigosDeVerificacion $codigos): JsonResponse
+    {
+        return response()->json(['metodos' => array_map(fn (CanalDeCodigo $canal): string => $canal->value, $codigos->canalesDisponibles())]);
+    }
 
     #[OA\Post(
         path: '/api/auth/recuperar',

@@ -26,7 +26,7 @@
         "estado": 201,
         "cuerpo": {
             "cliente": {
-                "id": 4,
+                "id": 8,
                 "tipo": "persona",
                 "razon_social": "Juana Rojas Paz",
                 "documento_fiscal": null,

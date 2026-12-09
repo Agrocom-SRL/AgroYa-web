@@ -41,14 +41,35 @@ cambio de código.
 ### Corre TODO si el diff toca
 
 `composer.json`/`composer.lock`, `package.json`/`package-lock.json`, `config/`, `bootstrap/`,
-`app/Providers/`, `database/migrations/` y el resto de `database/` salvo `factories/` y
-`seeders/`, `.github/`, `bin/`, `phpunit*.xml`, `phpstan*`, cualquier archivo de `tests/` que
+`app/Providers/`, una migración cuyo módulo dueño no se puede determinar, el resto de `database/` salvo
+`migrations/`, `factories/` y `seeders/`, `.github/`, `bin/`, `phpunit*.xml`, `phpstan*`, cualquier archivo de `tests/` que
 no sea una prueba (`Pest.php`, `TestCase.php`, `bootstrap.php`, ayudantes), el entorno de
 ejecución (`artisan`, `Dockerfile*`, `docker/`, `docker-compose*.yml`, `.env*`) y cualquier
 archivo que el selector no reconozca.
 
 No tienen efecto sobre ninguna prueba: los `*.md` de la raíz, `.claude/`, `.gitignore`,
 `.gitattributes`, `.editorconfig`, `LICENSE` y `CODEOWNERS`.
+
+### Reglas acotadas: migraciones, idioma, rutas y contrato
+
+Estos cambios no corren todo ni todas las pruebas que levantan la app; corren lo de su módulo:
+
+- **Migración** (`database/migrations/*.php`): el módulo dueño sale del prefijo de las tablas que la
+  migración escribe (`Schema::*`, `DB::table`, `ALTER TABLE`…; mapa en `SelectorImpacto::MODULO_POR_PREFIJO`,
+  el de `docs/base-de-datos/convencion.md`). Corren las pruebas de ese módulo (carpeta con su nombre o que
+  nombran sus clases), las que leen las migraciones (`ConvencionEsquemaTest` y similares) y las opacas. Si el
+  prefijo no está en el mapa o el módulo no existe, corre todo.
+- **Idioma** (`lang/es/<archivo>.php`): las pruebas del módulo del archivo (`notificaciones`, `negociacion`…;
+  `push` es de Notificaciones), las que leen `lang/` (`RedaccionNeutraTest`, `ClavesDeIdiomaTest`), las que
+  usan claves `'<archivo>.…'` y las opacas. Los archivos transversales (`validation`, `auth`, `passwords`,
+  `pagination`, `http`, `ui`, `menu`, `paginas`, `sitio`, `portal`, `legal`, `busqueda`) mantienen el criterio
+  amplio: también corren las pruebas que levantan la app.
+- **Rutas y contrato** (`routes/api.php`, `docs/api/**`, `bin/lib/generar-ejemplos.php`): las pruebas de
+  `tests/Unit/Contrato`, `tests/Feature/Contrato` y `ContratoOpenApiTest`, más las de los módulos cuyas clases
+  cambian en el mismo diff.
+- **Clases de un módulo** (`app/Dominios/<Módulo>/…`): las pruebas que levantan la app o hacen HTTP corren solo
+  si son de ese módulo (carpeta o clases que nombran) o no pertenecen a la carpeta de otro módulo ni nombran
+  clases de dominio; una prueba de la carpeta de otro módulo que no nombra al cambiado no corre.
 
 ### Cómo mapea el resto
 
@@ -93,6 +114,8 @@ ejecuta siempre que el selector cambia.
 | `laravel-tests` | **Agregador, el check requerido por `auto-merge.yml`.** Falla si cualquier parte falla, o si una parte que debía correr quedó `skipped`/`cancelled` |
 | `issue-nocturno` | Solo en la corrida nocturna: abre o actualiza el issue `ci-nocturno` si algo falló |
 | `seguridad` | Auditoría de dependencias (no es check requerido) |
+
+`bin/correr-pruebas` pasa `--do-not-fail-on-empty-test-suite` a Pest y comprueba por su cuenta, contra el JUnit, que la corrida ejecutó al menos una prueba. Motivo: con `--shard` PHPUnit 12.5 activa `failOnEmptyTestSuite` y el corredor paralelo de Pest suma mal el conteo del proceso principal, así que según cómo se repartan los archivos entre procesos una corrida con todo en verde salía con código 1 (issue #451). Una corrida realmente vacía sigue fallando.
 
 El nombre `laravel-tests` no cambia: `auto-merge.yml` espera ese check sobre el SHA de cabecera del PR.
 

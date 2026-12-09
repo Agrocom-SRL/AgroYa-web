@@ -2,12 +2,15 @@
 
 namespace App\Dominios\Notificaciones\Infraestructura;
 
+use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeCuenta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteConAviso;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoPorVencer;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoVencido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaEstadoDeAprobacionCambiado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
@@ -15,14 +18,21 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaPublicacionLimitada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoApelado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTrabajoCerrado;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
 use App\Dominios\Notificaciones\Dominio\ReglaNotificacion;
+use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
+use App\Dominios\Notificaciones\Infraestructura\Fcm\EnviadorDePushFcm;
+use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 /**
  * Cablea el motor de notificaciones (tarea 141, ADR 0025).
@@ -41,9 +51,11 @@ final class NotificacionesServiceProvider extends ServiceProvider
     private const array REGLAS = [
         ReglaTrabajoCerrado::class,
         ReglaAvisoDeNegociacion::class,
+        ReglaAvisoDeCuenta::class,
         ReglaEstadoDeAprobacionCambiado::class,
         ReglaDocumentoPorVencer::class,
         ReglaDocumentoVencido::class,
+        ReglaDocumentoRechazado::class,
         ReglaProveedorRegistrado::class,
         ReglaCalificacionRegistrada::class,
         ReglaCalificacionReportada::class,
@@ -52,6 +64,9 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaReclamoApelado::class,
         ReglaClienteConAviso::class,
         ReglaPublicacionLimitada::class,
+        ReglaTicketCreado::class,
+        ReglaTicketRespondido::class,
+        ReglaTicketConRespuesta::class,
     ];
 
     public function register(): void
@@ -67,12 +82,29 @@ final class NotificacionesServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(LecturaNotificaciones::class, LecturaNotificacionesEloquent::class);
-        $this->app->bind(EnviadorDePush::class, EnviadorDePushNulo::class);
+        // Con credencial de Firebase en el entorno el envío es real; sin ella (local, CI) es un no-op registrado (ADR 0059).
+        $this->app->singleton(EnviadorDePush::class, static function (): EnviadorDePush {
+            try {
+                $credencial = CredencialFcm::desdeConfiguracion(config('fcm.credenciales'), config('fcm.proyecto'));
+            } catch (InvalidArgumentException $excepcion) {
+                // Credencial mal puesta: se reporta (el mensaje no lleva su contenido) y el push queda apagado, no la API.
+                report($excepcion);
+                $credencial = null;
+            }
+
+            return $credencial === null ? new EnviadorDePushNulo : new EnviadorDePushFcm($credencial);
+        });
     }
 
     public function boot(): void
     {
         View::addNamespace('notificaciones', app_path('Dominios/Notificaciones/Infraestructura/Http/Views'));
+
+        // Un aparato = una sesión: al revocarse la sesión se borra su token de push.
+        Event::listen(SesionDeDispositivoRevocada::class, RetirarPushDeSesion::class);
+
+        // Una solicitud que deja de ser ofertable se retira de la bandeja de quienes recibieron su aviso (silencioso, sin push).
+        Event::listen(EstadoDeSolicitudCambio::class, RetirarAvisosAlDejarDeSerOfertable::class);
 
         foreach ($this->app->make(ReglasDeNotificacion::class)->eventos() as $evento) {
             Event::listen($evento, EntregarNotificacionDelEvento::class);

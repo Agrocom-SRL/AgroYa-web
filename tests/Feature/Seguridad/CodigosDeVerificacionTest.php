@@ -60,6 +60,8 @@ beforeEach(function () {
         'create_sec_rol_permisos_table',
         'create_sec_usuario_roles_table',
         'create_sec_tokens_dispositivo_table',
+        'create_ntf_dispositivos_table',
+        'agrega_app_y_sesion_a_ntf_dispositivos',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
@@ -142,6 +144,16 @@ it('el código se guarda con hash y el destino enmascarado, nunca en claro', fun
         ->and($fila->destino_enmascarado)->not->toContain('70012345')
         ->and($fila->proposito)->toBe('recuperar_acceso')
         ->and($fila->canal)->toBe('whatsapp');
+});
+
+it('los métodos de recuperación salen de la configuración y no dependen de ninguna cuenta', function () {
+    registrarCliente();
+
+    $this->getJson('/api/auth/recuperar/metodos')->assertOk()->assertExactJson(['metodos' => ['correo']]);
+
+    usarWhatsapp();
+
+    $this->getJson('/api/auth/recuperar/metodos')->assertOk()->assertExactJson(['metodos' => ['correo', 'whatsapp']]);
 });
 
 it('un canal sin adaptador responde 503 canal_no_disponible sin importar si la cuenta existe', function () {

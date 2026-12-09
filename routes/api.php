@@ -2,10 +2,12 @@
 
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelClienteController;
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelProveedorController;
+use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\PenalizacionesController;
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\OfertasController;
@@ -23,6 +25,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoContr
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
@@ -32,6 +35,9 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosContr
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\VerificacionDeIdentidadController;
+use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,6 +68,9 @@ Route::post('/auth/token', [SesionCampoController::class, 'store'])
 
 // Recuperar el acceso desde la app (ADR 0046, punto 27): sin token, con un código por WhatsApp, SMS o correo. El limitador
 // `codigos-publicos` cuenta por IP y por identificador, exista o no la cuenta, y la respuesta es siempre igual.
+Route::get('/auth/recuperar/metodos', [RecuperarAccesoController::class, 'metodos'])
+    ->middleware('throttle:60,1')
+    ->name('api.auth.recuperar.metodos');
 Route::post('/auth/recuperar', [RecuperarAccesoController::class, 'solicitar'])
     ->middleware('throttle:codigos-publicos')
     ->name('api.auth.recuperar');
@@ -143,6 +152,10 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
 
+    // «Mis datos»: lectura y edición parcial de los datos propios de la cuenta (valen sin aprobar).
+    Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');
+    Route::patch('/cuenta/mis-datos', [MisDatosController::class, 'update'])->middleware('throttle:10,1')->name('api.cuenta.mis-datos.editar');
+
     // Eliminar mi cuenta (ADR 0047): estado e impedimentos, código por el canal elegido, solicitud con contraseña o código y cancelación en la gracia.
     Route::get('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'estado'])->name('api.cuenta.eliminacion.estado');
     Route::post('/cuenta/eliminacion/codigo', [EliminacionDeCuentaController::class, 'codigo'])->name('api.cuenta.eliminacion.codigo');
@@ -173,6 +186,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/proveedores/mi', [MiProveedorController::class, 'show'])->name('api.proveedores.mi');
     // Los servicios adjudicados a la cuenta (titular o operador del equipo), con su terreno y el contacto del cliente (ADR 0052).
     Route::get('/proveedores/mi/servicios', [ServiciosDelProveedorController::class, 'index'])->name('api.proveedores.mi.servicios');
+    Route::get('/proveedores/mi/servicios/{id}', [ServiciosDelProveedorController::class, 'show'])->whereNumber('id')->name('api.proveedores.mi.servicios.show');
     Route::put('/proveedores/mi/disponibilidad', [MiProveedorController::class, 'cambiarDisponibilidad'])->name('api.proveedores.mi.disponibilidad');
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
@@ -271,12 +285,22 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.mensajes.leidos');
 
+    // Firma de los canales privados del socket (Reverb); la regla vive en `AutorizarCanalEnVivo`.
+    Route::post('/broadcasting/auth', [CanalesEnVivoController::class, 'autorizar'])
+        ->middleware('throttle:60,1')
+        ->name('api.broadcasting.auth');
+
     // Preferencias de aviso: el operador activa o desactiva las nuevas solicitudes.
     Route::get('/notificaciones/preferencias', [PreferenciasController::class, 'show'])->name('api.notificaciones.preferencias.show');
     Route::put('/notificaciones/preferencias', [PreferenciasController::class, 'update'])->name('api.notificaciones.preferencias.update');
 
     // Cliente: su propio perfil (el alta es pública, arriba).
     Route::get('/clientes/mi', [ClientesController::class, 'show'])->name('api.clientes.mi');
+    // Su verificación de identidad (ADR 0046, puntos 13 a 16): estado, selfie con la cámara y documento. Las ve solo quien revisa, en el panel.
+    Route::get('/verificacion', [VerificacionDeIdentidadController::class, 'show'])->name('api.verificacion.show');
+    Route::put('/verificacion/selfie', [VerificacionDeIdentidadController::class, 'selfie'])->middleware('throttle:20,1')->name('api.verificacion.selfie');
+    Route::put('/verificacion/documento', [VerificacionDeIdentidadController::class, 'documento'])->middleware('throttle:20,1')->name('api.verificacion.documento');
+
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
 
@@ -334,6 +358,38 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.rescindir');
 
+    // ADR 0058: la consecuencia exacta de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo.
+    Route::get('/solicitudes/{id}/rescision/consecuencia', [TrabajoController::class, 'consecuencia'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision.consecuencia');
+    Route::post('/solicitudes/{id}/iniciado', [TrabajoController::class, 'iniciado'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.iniciado');
+    Route::post('/solicitudes/{id}/reprogramar', [TrabajoController::class, 'reprogramar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reprogramar');
+    Route::post('/solicitudes/{id}/reprogramacion/aceptar', [TrabajoController::class, 'aceptarReprogramacion'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reprogramacion.aceptar');
+    Route::post('/solicitudes/{id}/reprogramacion/rechazar', [TrabajoController::class, 'rechazarReprogramacion'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.reprogramacion.rechazar');
+    Route::post('/solicitudes/{id}/rescision/evidencias', [PenalizacionesController::class, 'evidencia'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision.evidencias');
+    Route::post('/restricciones/{id}/apelar', [PenalizacionesController::class, 'apelar'])
+        ->whereNumber('id')
+        ->name('api.restricciones.apelar');
+    Route::post('/solicitudes/{id}/rescision-mutua', [TrabajoController::class, 'proponerMutua'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision-mutua');
+    Route::post('/solicitudes/{id}/rescision-mutua/aceptar', [TrabajoController::class, 'aceptarMutua'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision-mutua.aceptar');
+    Route::post('/solicitudes/{id}/rescision-mutua/rechazar', [TrabajoController::class, 'rechazarMutua'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.rescision-mutua.rechazar');
+
     // Calificaciones (ADR 0031 y 0039): el cliente califica al proveedor y al operador
     // de un servicio completado; el proveedor califica al cliente en
     // privado, ve lo que recibe y reporta lo abusivo. Requieren red; el alcance lo
@@ -379,8 +435,32 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.reclamos.apelar');
 
+    // Soporte (ADR 0057): el cliente o el proveedor le escriben a soporte desde su app, siguen el hilo y responden.
+    // Ambas apps comparten la superficie; el alcance (solo lo suyo, un ticket ajeno es 404) lo hacen los casos de uso.
+    Route::post('/soporte/tickets', [TicketsDeSoporteController::class, 'store'])
+        ->middleware('throttle:soporte-tickets')
+        ->name('api.soporte.tickets.store');
+    Route::get('/soporte/tickets', [TicketsDeSoporteController::class, 'index'])->name('api.soporte.tickets.index');
+    Route::get('/soporte/tickets/{id}', [TicketsDeSoporteController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.show');
+    Route::post('/soporte/tickets/{id}/mensajes', [TicketsDeSoporteController::class, 'mensaje'])
+        ->middleware('throttle:30,1')
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.mensajes');
+    Route::post('/soporte/tickets/{id}/cerrar', [TicketsDeSoporteController::class, 'cerrar'])
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.cerrar');
+    Route::post('/soporte/tickets/{id}/reabrir', [TicketsDeSoporteController::class, 'reabrir'])
+        ->whereNumber('id')
+        ->name('api.soporte.tickets.reabrir');
+    Route::get('/soporte/adjuntos/{id}/archivo', [TicketsDeSoporteController::class, 'archivo'])
+        ->whereNumber('id')
+        ->name('api.soporte.adjuntos.archivo');
+
     // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
     Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');
+    Route::post('/notificaciones/leidas', [NotificacionesController::class, 'leerTodas'])->name('api.notificaciones.leidas');
     Route::post('/notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])
         ->whereNumber('id')
         ->name('api.notificaciones.leida');

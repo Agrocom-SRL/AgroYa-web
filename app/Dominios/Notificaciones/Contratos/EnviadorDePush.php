@@ -2,17 +2,17 @@
 
 namespace App\Dominios\Notificaciones\Contratos;
 
+use App\Dominios\Notificaciones\Dominio\MensajePush;
+
 /**
- * El envío de un aviso al sistema operativo (FCM, APNs). El proveedor de push
- * todavía no está configurado: la implementación vigente no envía y el aviso
- * vive en `GET /api/notificaciones`. Conectar un proveedor es reemplazar el
- * enlace de este contrato; nada más cambia.
+ * El envío de un aviso al sistema operativo (FCM para Android e iOS, ADR 0059). Sin credencial configurada, la
+ * implementación vigente no envía y el aviso vive en `GET /api/notificaciones`.
  */
 interface EnviadorDePush
 {
     /**
      * @param  list<string>  $tokens  tokens activos de la cuenta destinataria
-     * @param  array<string, scalar|null>  $datos  `tipo`, `recurso_tipo` y `recurso_id` del aviso; nunca datos personales
+     * @return list<string> los tokens que el proveedor dio por inválidos (la app se desinstaló o se rotó el token): se borran
      */
-    public function enviar(array $tokens, string $tipo, array $datos): void;
+    public function enviar(array $tokens, MensajePush $mensaje): array;
 }

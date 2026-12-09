@@ -4,11 +4,25 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Resources;
 
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\HistorialSolicitud;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use App\Dominios\Solicitudes\Infraestructura\PropuestasPendientes;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use OpenApi\Attributes as OA;
 
 /** @mixin SolicitudServicio */
+#[OA\Schema(
+    schema: 'CalificacionDeLaSolicitud',
+    title: 'Estado de la calificación de una solicitud',
+    description: 'Si quien consulta aún puede calificar el trabajo y hasta cuándo; el servidor aplica la misma regla que `GET /api/solicitudes/{id}/calificaciones` (plazo de 7 días desde `finalizada_en` o `rescindida_en`, y aún queda a quién calificar) y la app no la replica. '
+        .'En una solicitud que no terminó ni se rescindió: `puede_calificar` falso y `vence_en` nulo. Para el cliente, `ya_califico` es verdadero cuando ya calificó a todos los que puede calificar (el proveedor y, si hay, el operador).',
+    required: ['puede_calificar', 'vence_en', 'ya_califico'],
+    properties: [
+        new OA\Property(property: 'puede_calificar', type: 'boolean', example: true),
+        new OA\Property(property: 'vence_en', description: 'Cuándo se cierra el plazo de calificación; nulo si la solicitud no se puede calificar.', type: 'string', format: 'date-time', nullable: true, example: '2026-12-15T12:00:00+00:00'),
+        new OA\Property(property: 'ya_califico', type: 'boolean', example: false),
+    ],
+    type: 'object',
+)]
 #[OA\Schema(
     schema: 'SolicitudServicio',
     title: 'Solicitud de servicio',
@@ -34,7 +48,6 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'productos', description: 'Códigos de los productos marcados, del catálogo de su tipo de insumo (`GET /api/catalogos/productos`). Vacío si el cliente no marcó ninguno; `producto_indicado` sigue siendo el texto libre.', type: 'array', items: new OA\Items(type: 'string', enum: ['insecticida', 'herbicida', 'fungicida', 'fertilizante', 'coadyuvante', 'antiespumante', 'semilla_pasto'])),
         new OA\Property(property: 'numero_aplicaciones', description: 'Cuántas aplicaciones pide el cliente (1 a `negociacion.aplicaciones_maximas`, 3).', type: 'integer', minimum: 1, nullable: true, example: 2),
         new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73), congelada en la solicitud: la que envía el cliente o, si no, la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
-        new OA\Property(property: 'distancia_hacienda_km', description: 'Distancia desde la hacienda en km, decimal exacto en string, congelada en la solicitud como la limpieza.', type: 'string', nullable: true, example: '12.50'),
         new OA\Property(property: 'observaciones', type: 'string', nullable: true),
         new OA\Property(property: 'precio_ha_propuesto', description: 'Precio por hectárea que propone el cliente.', type: 'string', nullable: true, example: '125.0000'),
         new OA\Property(property: 'justificacion_precio', description: 'Texto opcional (hasta 500 caracteres, sin HTML) con que el cliente explica el precio que propone; lo escribe solo el cliente y lo ve el proveedor.', type: 'string', nullable: true, example: 'Es la tarifa de la zona del año pasado.'),
@@ -49,13 +62,21 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'publicada_en', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'motivo_cancelacion', type: 'string', nullable: true),
         new OA\Property(property: 'cancelada_por', type: 'string', enum: ['cliente', 'proveedor', 'administrador', 'sistema'], nullable: true),
-        new OA\Property(property: 'rescindida_por', description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización.', type: 'string', enum: ['cliente', 'proveedor'], nullable: true),
+        new OA\Property(property: 'rescindida_por', description: 'Quién rescindió el servicio adjudicado o en ejecución (ADR 0052). Nulo si no se rescindió. La solicitud queda `cancelada` y la parte que rescinde recibe una penalización; `mutuo` es el trabajo terminado de común acuerdo (ADR 0058), sin penalización.', type: 'string', enum: ['cliente', 'proveedor', 'mutuo'], nullable: true),
+        new OA\Property(property: 'inicio_desde', description: 'Rango de inicio acordado, congelado al adjudicar (ADR 0058): primer día en que puede empezar el trabajo. Nulo si la solicitud no tenía fecha deseada. Solo cambia por una reprogramación aceptada.', type: 'string', format: 'date', nullable: true, example: '2026-12-01'),
+        new OA\Property(property: 'inicio_hasta', description: 'Último día del rango de inicio acordado.', type: 'string', format: 'date', nullable: true, example: '2026-12-10'),
+        new OA\Property(property: 'iniciada_en', description: 'Cuándo una de las partes marcó «Trabajo iniciado» (`POST /api/solicitudes/{id}/iniciado`). El sistema nunca lo marca solo.', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'iniciada_por', description: 'Quién marcó «Trabajo iniciado».', type: 'string', enum: ['cliente', 'proveedor'], nullable: true),
+        new OA\Property(property: 'rescision_causa', description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.', type: 'string', enum: ['propia', 'fuerza_mayor', 'incumplimiento_contraparte', 'mutuo_acuerdo'], nullable: true),
+        new OA\Property(property: 'rescision_tramo', description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.', type: 'string', enum: ['gracia', 'anticipada', 'cercana', 'iniciada', 'sin_tramo'], nullable: true),
+        new OA\Property(property: 'reprogramacion_pendiente', ref: '#/components/schemas/ReprogramacionPendiente', nullable: true),
+        new OA\Property(property: 'rescision_mutua_pendiente', ref: '#/components/schemas/RescisionMutuaPendiente', nullable: true),
         new OA\Property(property: 'motivo_rescision', description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.', type: 'string', nullable: true),
         new OA\Property(property: 'rescindida_en', description: 'Cuándo se rescindió; desde ahí corre el plazo de calificación. Nulo si no se rescindió.', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'departamento_codigo', description: 'Ubicación congelada al publicar: código INE del departamento. Nulo en `borrador`.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Ubicación congelada al publicar: código INE de la provincia.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto de referencia copiado del terreno al publicar.', type: 'string', nullable: true),
-        new OA\Property(property: 'comunidad', description: 'Texto de referencia copiado del terreno al publicar.', type: 'string', nullable: true),
+        new OA\Property(property: 'consecuencia_aplicada', description: 'Solo en la respuesta de `POST /api/solicitudes/{id}/rescindir`: la consecuencia que se aplicó a quien rescindió (tramo, peso, puntos, estado firme o provisional). Nunca se muestra la de la contraparte.', ref: '#/components/schemas/ConsecuenciaDeRescision'),
         new OA\Property(property: 'oferta_adjudicada', description: 'Solo en el listado (`GET /api/solicitudes`): el proveedor de la oferta adjudicada, con su nombre y teléfono (el cliente ya los recibe al adjudicar); nulo mientras no hay oferta adjudicada.', properties: [
             new OA\Property(property: 'id', type: 'integer'),
             new OA\Property(property: 'proveedor_id', type: 'integer'),
@@ -63,6 +84,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'proveedor_telefono', type: 'string', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'puntaje_cliente', description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.', type: 'integer', nullable: true),
+        new OA\Property(property: 'calificacion', description: 'En el listado y el detalle del cliente (`GET /api/solicitudes`, `GET /api/solicitudes/{id}`): si el cliente aún puede calificar este trabajo terminado o rescindido, hasta cuándo y si ya calificó. Las demás respuestas con esta solicitud no lo traen.', ref: '#/components/schemas/CalificacionDeLaSolicitud'),
         new OA\Property(property: 'ofertas_vigentes', description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.', type: 'integer', example: 2),
         new OA\Property(property: 'contacto', allOf: [new OA\Schema(ref: '#/components/schemas/ClienteContacto')], nullable: true),
         new OA\Property(property: 'terreno', ref: '#/components/schemas/Terreno'),
@@ -132,7 +154,6 @@ final class SolicitudServicioResource extends JsonResource
             'productos' => $this->productos ?? [],
             'numero_aplicaciones' => $this->numero_aplicaciones,
             'limpieza' => $this->limpieza?->value,
-            'distancia_hacienda_km' => $this->distancia_hacienda_km,
             'observaciones' => $this->observaciones,
             'precio_ha_propuesto' => $this->precio_ha_propuesto,
             'justificacion_precio' => $this->justificacion_precio,
@@ -150,12 +171,21 @@ final class SolicitudServicioResource extends JsonResource
             'rescindida_por' => $this->rescindida_por?->value,
             'motivo_rescision' => $this->motivo_rescision,
             'rescindida_en' => $this->rescindida_en?->toIso8601String(),
+            'inicio_desde' => $this->inicio_desde?->toDateString(),
+            'inicio_hasta' => $this->inicio_hasta?->toDateString(),
+            'iniciada_en' => $this->iniciada_en?->toIso8601String(),
+            'iniciada_por' => $this->iniciada_por,
+            'rescision_causa' => $this->rescision_causa,
+            'rescision_tramo' => $this->rescision_tramo,
+            'reprogramacion_pendiente' => PropuestasPendientes::reprogramacion($this->resource),
+            'rescision_mutua_pendiente' => PropuestasPendientes::rescisionMutua($this->resource),
             'departamento_codigo' => $this->departamento_codigo,
             'provincia_codigo' => $this->provincia_codigo,
             'municipio' => $this->municipio,
-            'comunidad' => $this->comunidad,
+            'consecuencia_aplicada' => $this->when(array_key_exists('consecuencia_aplicada', $this->getAttributes()), fn () => $this->getAttributes()['consecuencia_aplicada']),
             'oferta_adjudicada' => $this->when(array_key_exists('oferta_adjudicada', $this->getAttributes()), fn () => $this->getAttributes()['oferta_adjudicada']),
             'puntaje_cliente' => $this->when(array_key_exists('puntaje_cliente', $this->getAttributes()), fn () => $this->getAttributes()['puntaje_cliente']),
+            'calificacion' => $this->when(array_key_exists('calificacion', $this->getAttributes()), fn () => $this->getAttributes()['calificacion']),
             'ofertas_vigentes' => $this->when(array_key_exists('ofertas_vigentes', $this->getAttributes()), fn () => $this->getAttributes()['ofertas_vigentes']),
             'contacto' => $this->whenLoaded('contacto', fn () => $this->contacto === null ? null : new ClienteContactoResource($this->contacto)),
             'terreno' => $this->whenLoaded('terreno', fn () => new TerrenoResource($this->terreno)),

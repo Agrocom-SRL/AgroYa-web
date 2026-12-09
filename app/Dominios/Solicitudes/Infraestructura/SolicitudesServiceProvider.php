@@ -9,16 +9,20 @@ use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\ResolucionDeServicioPorMaquina;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
+use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
+use App\Dominios\Solicitudes\Contratos\LecturaDeFichaDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
+use App\Dominios\Solicitudes\Contratos\LecturaTrabajosTerminados;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
+use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -41,10 +45,13 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(LecturaContextoSolicitudes::class, LecturaContextoSolicitudesEloquent::class);
         $this->app->bind(LecturaMercado::class, LecturaMercadoEloquent::class);
         $this->app->bind(PasosDeSolicitud::class, PasosDeSolicitudPorMaquina::class);
+        $this->app->bind(LecturaTrabajosTerminados::class, LecturaTrabajosTerminadosEloquent::class);
         $this->app->bind(LecturaServicios::class, LecturaServiciosEloquent::class);
         $this->app->bind(ResolucionDeServicio::class, ResolucionDeServicioPorMaquina::class);
         $this->app->bind(ReputacionDeClientes::class, ReputacionDeClientePorSolicitudes::class);
         $this->app->bind(LecturaEstadoDeCliente::class, LecturaEstadoDeClienteEloquent::class);
+        $this->app->bind(LecturaDeDatosPropiosDelCliente::class, LecturaDeDatosPropiosDelClienteEloquent::class);
+        $this->app->bind(LecturaDeFichaDeCliente::class, LecturaDeFichaDeClienteEloquent::class);
 
         // Buscador global (`busqueda.proveedores`): el agregador de Seguridad
         // no conoce estas clases, las recibe por tag.
@@ -56,7 +63,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         View::addNamespace('solicitudes', app_path('Dominios/Solicitudes/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EvaluarClientesCommand::class]);
+            $this->commands([EvaluarClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
         }
     }
 }

@@ -74,10 +74,9 @@ final class PublicarSolicitud
             $solicitud->ventana_hasta?->toDateString(),
         );
 
-        // Limpieza y distancia se congelan como la ubicación: lo que la solicitud no trae, sale del terreno de hoy.
+        // La limpieza se congela como la ubicación: lo que la solicitud no trae, sale del terreno de hoy.
         $condicionesDelTerreno = array_filter([
             'limpieza' => $solicitud->limpieza ?? $solicitud->terreno->limpieza,
-            'distancia_hacienda_km' => $solicitud->distancia_hacienda_km ?? $solicitud->terreno->distancia_hacienda_km,
         ], fn (mixed $valor): bool => $valor !== null);
 
         $abierta = $this->estados->transicionar($solicitud, EstadoSolicitud::Abierta, ActorSolicitud::Cliente, $usuarioId, null, [
@@ -87,7 +86,6 @@ final class PublicarSolicitud
             'departamento_codigo' => $solicitud->terreno->departamento_codigo,
             'provincia_codigo' => $solicitud->terreno->provincia_codigo,
             'municipio' => $solicitud->terreno->municipio,
-            'comunidad' => $solicitud->terreno->comunidad,
             'monto_estimado' => MontoDelServicio::monto($solicitud->hectareas_solicitadas, (string) $solicitud->precio_ha_propuesto),
         ]);
 

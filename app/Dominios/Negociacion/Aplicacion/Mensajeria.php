@@ -4,8 +4,10 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
+use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
+use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudNegociable;
@@ -86,7 +88,8 @@ final class Mensajeria
         }
 
         $destinatarios = $lado === Participantes::CLIENTE ? $this->participantes->cuentasDelProveedor($solicitud) : [$solicitud->clienteUsuarioId];
-        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), 'mensajes');
+        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), 'mensajes', [$usuarioId]);
+        $this->difundir($solicitud->proveedorId, $mensaje);
 
         return [$mensaje, true];
     }
@@ -146,9 +149,18 @@ final class Mensajeria
         }
 
         $destinatarios = $lado === Participantes::CLIENTE ? $this->participantes->cuentasDelProveedor($solicitud) : [$solicitud->clienteUsuarioId];
-        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), 'mensajes');
+        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), 'mensajes', [$usuarioId]);
+        $this->difundir($solicitud->proveedorId, $mensaje);
 
         return [$mensaje, true];
+    }
+
+    /** Avisa al socket del mensaje nuevo, solo a su conversación; `propio` va en falso porque el canal lo ven las dos partes. */
+    private function difundir(?int $proveedorId, Mensaje $mensaje): void
+    {
+        if ($proveedorId !== null) {
+            event(new MensajeDelChatCreado($mensaje->solicitud_id, $proveedorId, Presentacion::mensaje($mensaje, 0)));
+        }
     }
 
     /**
@@ -187,8 +199,12 @@ final class Mensajeria
             return null;
         }
 
+        if (isset($parametros['monto'])) {
+            $parametros['monto'] = MontoDelServicio::conFormato((string) $parametros['monto']);
+        }
+
         try {
-            return Mensaje::query()->create([
+            $mensaje = Mensaje::query()->create([
                 'uuid_cliente' => $uuid,
                 'solicitud_id' => $solicitudId,
                 'autor_usuario_id' => null,
@@ -197,6 +213,10 @@ final class Mensajeria
                 'evento' => $evento,
                 'texto' => Texto::de("negociacion.chat_sistema.{$evento}", $parametros),
             ]);
+
+            $this->difundir($this->participantes->proveedorAdjudicado($solicitudId), $mensaje);
+
+            return $mensaje;
         } catch (UniqueConstraintViolationException) {
             return null;
         }

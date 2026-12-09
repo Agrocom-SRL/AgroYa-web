@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
@@ -27,6 +28,11 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 /** Las claves que traía cada servicio asignado del pull de catálogo que reemplaza este endpoint. */
+/** Lo que el servicio del proveedor suma desde el ADR 0058: rango de inicio, «Trabajo iniciado», causa y tramo de la rescisión y propuestas pendientes. */
+const CLAVES_DEL_TRABAJO_ESCALONADO = [
+    'inicio_desde', 'inicio_hasta', 'iniciada_en', 'iniciada_por', 'rescision_causa', 'rescision_tramo', 'reprogramacion_pendiente', 'rescision_mutua_pendiente',
+];
+
 const CLAVES_DEL_SERVICIO_ASIGNADO = [
     'id', 'uuid_cliente', 'estado', 'equipo_id', 'tipo_aplicacion', 'hectareas_solicitadas', 'cultivo', 'producto_indicado',
     'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'observaciones', 'terreno', 'precio_ha_propuesto',
@@ -41,6 +47,7 @@ function serviciosEsquema(): void
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
+        ...Esquema::PROPUESTAS,
         'create_flo_drones_table',
         'create_prv_proveedores_table',
         'create_sol_cliente_contactos_table',
@@ -184,8 +191,8 @@ test('cada servicio trae la forma del servicio asignado del catálogo más la re
 
     $servicio = misServicios()[0];
 
-    expect($servicio)->toHaveKeys([...CLAVES_DEL_SERVICIO_ASIGNADO, 'rescindida_por', 'motivo_rescision', 'rescindida_en', 'monto_final', 'puede_calificar_cliente'])
-        ->and(array_keys($servicio))->toHaveCount(count(CLAVES_DEL_SERVICIO_ASIGNADO) + 5)
+    expect($servicio)->toHaveKeys([...CLAVES_DEL_SERVICIO_ASIGNADO, 'rescindida_por', 'motivo_rescision', 'rescindida_en', 'monto_final', 'puede_calificar_cliente', 'calificacion', ...CLAVES_DEL_TRABAJO_ESCALONADO])
+        ->and(array_keys($servicio))->toHaveCount(count(CLAVES_DEL_SERVICIO_ASIGNADO) + 6 + count(CLAVES_DEL_TRABAJO_ESCALONADO))
         ->and($servicio['estado'])->toBe('cancelada')
         ->and($servicio['equipo_id'])->toBe(7)
         ->and($servicio['hectareas_solicitadas'])->toBe('80.0000')
@@ -259,4 +266,24 @@ test('deja de poder calificar al cliente pasados los 7 días y nunca en un servi
         ->and($porId[$rescindidaVencida]['puede_calificar_cliente'])->toBeFalse()
         ->and($porId[$activa]['puede_calificar_cliente'])->toBeFalse()
         ->and($porId[$enReclamo]['puede_calificar_cliente'])->toBeFalse();
+});
+
+test('el bloque calificacion del servicio repite puede_calificar_cliente y suma vence_en y ya_califico', function () {
+    $dentro = servicioSolicitud('finalizada', 7, extra: ['finalizada_en' => now()->subDays(2)]);
+    $yaCalificada = servicioSolicitud('calificada', 7, extra: ['finalizada_en' => now()->subDay()]);
+    $vencida = servicioSolicitud('finalizada', 7, extra: ['finalizada_en' => now()->subDays(8)]);
+    $activa = servicioSolicitud('adjudicada', 7);
+    servicioCalificaAlCliente($yaCalificada);
+
+    $porId = array_column(misServicios(), null, 'id');
+
+    expect($porId[$dentro]['calificacion'])->toMatchArray(['puede_calificar' => true, 'ya_califico' => false])
+        ->and($porId[$dentro]['calificacion']['vence_en'])->not->toBeNull()
+        ->and($porId[$yaCalificada]['calificacion'])->toMatchArray(['puede_calificar' => false, 'ya_califico' => true])
+        ->and($porId[$vencida]['calificacion'])->toMatchArray(['puede_calificar' => false, 'ya_califico' => false])
+        ->and($porId[$activa]['calificacion'])->toBe(['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false]);
+
+    foreach ($porId as $servicio) {
+        expect($servicio['puede_calificar_cliente'])->toBe($servicio['calificacion']['puede_calificar']);
+    }
 });

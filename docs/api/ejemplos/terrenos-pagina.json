@@ -47,11 +47,9 @@
                     "colindantes_sensibles": null,
                     "acceso_dificil": false,
                     "limpieza": "algunos_obstaculos",
-                    "distancia_hacienda_km": "5.50",
                     "departamento_codigo": "07",
                     "provincia_codigo": "0701",
                     "municipio": "Santa Cruz de la Sierra",
-                    "comunidad": "Comunidad Las Palmas",
                     "fotos": []
                 }
             ],

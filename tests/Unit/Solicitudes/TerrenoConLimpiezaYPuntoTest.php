@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /*
  * La propiedad del cliente con lo que la app pide al registrarla (`POST /api/terrenos`):
- * limpieza del terreno (HU-73), distancia desde la hacienda (decimal exacto), la ubicación
+ * limpieza del terreno (HU-73), la ubicación
  * marcada con un punto GeoJSON y la idempotencia por `uuid_cliente` (invariante 1).
  * Contra el ESQUEMA REAL (las migraciones, en SQLite en memoria) y el caso de uso real.
  */
@@ -56,12 +56,13 @@ function erroresDeLaPropiedad(array $datos): array
 
 beforeEach(fn () => terrenosEsquema());
 
-test('la propiedad acepta un punto, la limpieza del catálogo y la distancia desde la hacienda', function () {
+test('la propiedad acepta un punto, la limpieza del catálogo y no exige la distancia que mandan las apps viejas', function () {
     $base = ['nombre' => 'La Esperanza', 'hectareas' => '40'];
 
-    expect(erroresDeLaPropiedad([...$base, 'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.7833]], 'limpieza' => 'algunos_obstaculos', 'distancia_hacienda_km' => '12.5', 'uuid_cliente' => (string) Str::uuid()]))->toBe([])
+    expect(erroresDeLaPropiedad([...$base, 'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.7833]], 'limpieza' => 'algunos_obstaculos', 'uuid_cliente' => (string) Str::uuid()]))->toBe([])
         ->and(erroresDeLaPropiedad([...$base, 'limpieza' => 'limpio']))->toBe([])
-        ->and(erroresDeLaPropiedad([...$base, 'limpieza' => 'muchos_obstaculos', 'distancia_hacienda_km' => 0]))->toBe([]);
+        ->and(erroresDeLaPropiedad([...$base, 'limpieza' => 'muchos_obstaculos', 'distancia_hacienda_km' => 0]))->toBe([])
+        ->and(erroresDeLaPropiedad([...$base, 'distancia_hacienda_km' => '-1.234']))->toBe([]);
 });
 
 test('lo que ya existía sigue igual: un polígono y un terreno sin los campos nuevos son válidos', function () {
@@ -71,12 +72,10 @@ test('lo que ya existía sigue igual: un polígono y un terreno sin los campos n
         ->and(erroresDeLaPropiedad(['nombre' => 'Lote', 'hectareas' => '10', 'geometria' => $poligono]))->toBe([]);
 });
 
-test('rechaza una limpieza fuera del catálogo, una distancia negativa o con más de dos decimales y una geometría desconocida', function () {
+test('rechaza una limpieza fuera del catálogo y una geometría desconocida', function () {
     $base = ['nombre' => 'Lote', 'hectareas' => '10'];
 
     expect(erroresDeLaPropiedad([...$base, 'limpieza' => 'pocos_obstaculos']))->toHaveKey('limpieza')
-        ->and(erroresDeLaPropiedad([...$base, 'distancia_hacienda_km' => '-1']))->toHaveKey('distancia_hacienda_km')
-        ->and(erroresDeLaPropiedad([...$base, 'distancia_hacienda_km' => '1.234']))->toHaveKey('distancia_hacienda_km')
         ->and(erroresDeLaPropiedad([...$base, 'geometria' => ['type' => 'LineString', 'coordinates' => [[0, 0], [1, 1]]]]))->toHaveKey('geometria.type')
         ->and(erroresDeLaPropiedad([...$base, 'uuid_cliente' => 'no-es-uuid']))->toHaveKey('uuid_cliente');
 });
@@ -90,7 +89,7 @@ test('un punto necesita longitud y latitud dentro de su rango', function () {
         ->and(erroresDeLaPropiedad([...$base, 'geometria' => ['type' => 'Point', 'coordinates' => [-63.18, 95]]]))->toHaveKey('geometria.coordinates.1');
 });
 
-test('registrar guarda limpieza, distancia y punto, y el recurso los devuelve', function () {
+test('registrar guarda limpieza y punto, y el recurso los devuelve', function () {
     $uuid = (string) Str::uuid();
 
     [$terreno, $creado] = app(GestionarTerrenos::class)->registrar(TERRENO_USUARIO_ANA, [
@@ -99,7 +98,6 @@ test('registrar guarda limpieza, distancia y punto, y el recurso los devuelve', 
         'hectareas' => '40',
         'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.7833]],
         'limpieza' => 'algunos_obstaculos',
-        'distancia_hacienda_km' => '12.5',
     ]);
 
     $json = (new TerrenoResource($terreno))->resolve();
@@ -107,7 +105,7 @@ test('registrar guarda limpieza, distancia y punto, y el recurso los devuelve', 
     expect($creado)->toBeTrue()
         ->and($json['uuid_cliente'])->toBe($uuid)
         ->and($json['limpieza'])->toBe('algunos_obstaculos')
-        ->and($json['distancia_hacienda_km'])->toBe('12.50')
+        ->and($json)->not->toHaveKey('distancia_hacienda_km')
         ->and($json['geometria'])->toBe(['type' => 'Point', 'coordinates' => [-63.1821, -17.7833]])
         ->and($json['acceso_dificil'])->toBeFalse();
 });
@@ -120,7 +118,6 @@ test('un terreno sin los campos nuevos se registra como antes y los devuelve nul
     expect($creado)->toBeTrue()
         ->and($json['uuid_cliente'])->toBeNull()
         ->and($json['limpieza'])->toBeNull()
-        ->and($json['distancia_hacienda_km'])->toBeNull()
         ->and(DB::table('sol_terrenos')->count())->toBe(1);
 });
 
@@ -152,7 +149,7 @@ test('el uuid_cliente de otro cliente no se reutiliza ni revela ese terreno', fu
     expect(DB::table('sol_terrenos')->count())->toBe(1);
 });
 
-test('editar un terreno cambia limpieza y distancia pero nunca su uuid_cliente', function () {
+test('editar un terreno cambia la limpieza pero nunca su uuid_cliente', function () {
     $uuid = (string) Str::uuid();
     $terrenos = app(GestionarTerrenos::class);
     [$terreno] = $terrenos->registrar(TERRENO_USUARIO_ANA, ['uuid_cliente' => $uuid, 'nombre' => 'Lote', 'hectareas' => '10', 'limpieza' => 'limpio']);
@@ -160,6 +157,17 @@ test('editar un terreno cambia limpieza y distancia pero nunca su uuid_cliente',
     $editado = $terrenos->actualizar(TERRENO_USUARIO_ANA, $terreno->id, ['uuid_cliente' => (string) Str::uuid(), 'limpieza' => 'muchos_obstaculos', 'distancia_hacienda_km' => '3']);
 
     expect($editado->uuid_cliente)->toBe($uuid)
-        ->and($editado->limpieza?->value)->toBe('muchos_obstaculos')
-        ->and($editado->distancia_hacienda_km)->toBe('3.00');
+        ->and($editado->limpieza?->value)->toBe('muchos_obstaculos');
+});
+
+test('la comunidad ya no se pide: una app vieja que la envía no recibe error, no se guarda y la respuesta no la trae', function () {
+    $datos = ['nombre' => 'La Esperanza', 'hectareas' => '40', 'comunidad' => 'Los Álamos'];
+
+    expect(erroresDeLaPropiedad($datos))->toBe([])
+        ->and(CrearTerrenoRequest::create('/api/terrenos', 'POST', $datos)->rules())->not->toHaveKey('comunidad');
+
+    [$terreno] = app(GestionarTerrenos::class)->registrar(TERRENO_USUARIO_ANA, $datos);
+
+    expect($terreno->fresh()->comunidad)->toBeNull()
+        ->and((new TerrenoResource($terreno))->resolve())->not->toHaveKey('comunidad');
 });

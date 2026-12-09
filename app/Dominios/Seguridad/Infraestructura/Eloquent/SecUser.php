@@ -118,6 +118,15 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
 
     protected $table = 'sec_usuarios';
 
+    /** Mientras es `true`, la bitácora no guarda el correo del antes/después (lo activa el cambio del correo de respaldo desde la app). */
+    public bool $ocultarCorreoEnBitacora = false;
+
+    /** @return list<string> */
+    public function columnasSensiblesBitacora(): array
+    {
+        return $this->ocultarCorreoEnBitacora ? ['email'] : [];
+    }
+
     /** @var list<string> */
     protected $fillable = [
         'name',

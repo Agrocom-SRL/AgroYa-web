@@ -5,9 +5,9 @@ Ver el porqué en `docs/decisiones/0006-gitflow-simplificado.md`. Esta es la ver
 ## Ramas
 
 - **`master`**: rama estable. No despliega por sí sola: un tag `vX.Y.Z` sobre `master` dispara `release.yml`, que publica la imagen firmada y crea el release en borrador; publicarlo es la aprobación, y el contenedor 119 lo despliega solo, tras verificar la firma (ADR 0017 y 0056, `docs/seguridad/despliegue.md`).
-- **`develop`**: rama de integración. Toda `feature/*` se mergea acá primero, por PR.
+- **`develop`**: rama de integración. Todo cambio (`feature/*`, `fix/*`, `bugfix/*`) se mergea acá primero, por PR. `master` recibe solo el PR de release desde `develop`.
 - **`feature/<nombre-corto>`**: una por tarea de la cola (`docs/gestion/cola_tareas.md`). Nace de `develop`, muere mergeada a `develop`. El nombre son 2–3 palabras de **la función del proyecto** que construye (`feature/sync-idempotente`, `feature/ordenes-offline`), nunca de la actividad ni del número de tarea.
-- **`fix/<nombre-corto>`**: corrección puntual. Nace de `master`, se mergea a `master` y se reincorpora a `develop`.
+- **`fix/<nombre-corto>`** (o `bugfix/<nombre-corto>`): corrección puntual. Nace de `develop` y entra a `develop` por PR, igual que una `feature/*`; llega a `master` con el siguiente release.
 
 No hay `release/*` ni `hotfix/*` — un solo desarrollador no necesita esa ceremonia.
 
@@ -35,17 +35,16 @@ completa es `./bin/verify --todo` y corre sola en CI en el release a `master` y 
 noche. Detalle en `docs/gestion/ci-por-impacto.md` y
 `docs/gestion/automatizacion_desarrollo.md`.
 
-El PR es el punto de revisión — propio y del agente de IA — antes de integrar, aunque el desarrollo sea en solitario. Se mergea cuando: la suite está en verde, el criterio de aceptación de la HU/TE tiene test, y (si toca sync, estados o dinero) se revisó línea por línea.
+El PR es el punto de revisión — propio y del agente de IA — antes de integrar, aunque el desarrollo sea en solitario. Se mergea cuando: la suite está en verde, el criterio de aceptación de la HU/TE tiene test, y el PR se revisó (diff propio y del agente).
 
 El merge no es manual: `.github/workflows/auto-merge.yml` integra el PR con
 squash en cuanto el check `laravel-tests` queda verde. Un PR en **draft** queda
 excluido a propósito (el job se saltea los borradores) — es la forma de decir
 "esto espera revisión". Al marcarlo *Ready for review* el auto-merge corre.
 
-Excepción: un PR que toca una ruta crítica (`.github/rutas-criticas.txt`: pipeline,
-guardarraíles de los agentes, migraciones, contenedores y despliegue, compuertas de
-la CI y autenticación) no se integra solo. Queda con la etiqueta
-`requiere-fusion-manual` y el dueño lee el diff y lo fusiona (ADR 0056).
+Sin excepciones por ruta: un PR que toca el pipeline, los hooks o `deploy/` también
+se integra solo con `laravel-tests` en verde (`.github/rutas-criticas.txt` está vacía
+por decisión del dueño, ADR 0056). El release a `master` sí lo decide el dueño.
 
 `develop` se mergea a `master` cuando un conjunto de features está listo para desplegarse — no automáticamente en cada PR a develop.
 

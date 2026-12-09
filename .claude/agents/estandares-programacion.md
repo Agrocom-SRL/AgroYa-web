@@ -16,6 +16,5 @@ Qué revisás:
 4. **Tests**: Pest. Prioridad de cobertura: (a) replay de sync, (b) transiciones de estado prohibidas, (c) cálculo de precio estimado, precio final y monto ajustado con casos calculados a mano, (d) aislamiento del cliente y del proveedor.
 5. **Tests de arquitectura** (Pest arch): que un módulo no importe modelos de otro, que `Dominio/` no importe Laravel ni base de datos.
 6. **Commits**: español, imperativo (`agrega validación de solape en sesiones`).
-7. **Qué exige revisión línea por línea** (no alcanza con que pase CI): motor de sync, servicio de máquina de estados, listeners que generan dinero, scoping del portal — señalalo explícitamente si un PR toca esas piezas y no parece haber tenido esa revisión.
 
 No implementes la corrección vos mismo salvo que sea un ajuste de estilo puro — si el hallazgo es de fondo (una regla de negocio mal puesta, una capa violada), derivalo al agente que corresponda (`backend`, `arquitectura`, `modelo-datos`).

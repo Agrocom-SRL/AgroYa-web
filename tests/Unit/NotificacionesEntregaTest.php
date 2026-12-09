@@ -2,12 +2,15 @@
 
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionRegistrada;
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionReportada;
+use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModoSoloLectura;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Notificaciones\Aplicacion\AbrirNotificacion;
+use App\Dominios\Notificaciones\Aplicacion\ArmarPush;
+use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
@@ -24,6 +27,7 @@ use App\Dominios\Notificaciones\Infraestructura\EntregarNotificacionDelEvento;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\NotificacionesController;
 use App\Dominios\Operaciones\Contratos\Eventos\TrabajoCerrado;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoPorVencer;
+use App\Dominios\Proveedores\Contratos\Eventos\DocumentoRechazado;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoVencido;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoAbierto;
@@ -36,6 +40,9 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Solicitudes\Contratos\Eventos\ClienteAvisadoPorCalificacion;
 use App\Dominios\Solicitudes\Contratos\Eventos\PublicacionDeClienteLimitada;
+use App\Dominios\Soporte\Contratos\Eventos\TicketConRespuesta;
+use App\Dominios\Soporte\Contratos\Eventos\TicketCreado;
+use App\Dominios\Soporte\Contratos\Eventos\TicketRespondido;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -446,6 +453,8 @@ test('un error al repartir se reporta pero nunca llega a quien anunció el hecho
     $listener = new EntregarNotificacionDelEvento(new EntregarNotificacion(
         new ReglasDeNotificacion([$regla]),
         app(ResolverDestinatarios::class),
+        app(DispositivosPush::class),
+        app(ArmarPush::class),
     ));
 
     $listener->handle(new TrabajoCerrado(1, 1, '1'));
@@ -481,7 +490,9 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         TrabajoCerrado::class,
         // Marketplace (ADR 0036).
         EstadoDeAprobacionCambiado::class,
+        AvisoDeCuenta::class,
         DocumentoPorVencer::class,
+        DocumentoRechazado::class,
         DocumentoVencido::class,
         ProveedorRegistrado::class,
         // Negociación (ADR 0030, 0038 y 0041).
@@ -494,6 +505,10 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         ReclamoApelado::class,
         ClienteAvisadoPorCalificacion::class,
         PublicacionDeClienteLimitada::class,
+        // Soporte (ADR 0057).
+        TicketCreado::class,
+        TicketRespondido::class,
+        TicketConRespuesta::class,
     ];
 
     foreach ($eventos as $evento) {
@@ -777,6 +792,8 @@ test('todo acceso al modelo Notificacion sale acotado por cuenta con deUsuario()
         if (in_array($ruta, [
             'app/Dominios/Notificaciones/Infraestructura/Eloquent/Notificacion.php',
             'app/Dominios/Notificaciones/Infraestructura/Http/Controllers/Web/AvisosController.php',
+            // Retira a propósito, de todas las cuentas, el aviso «nueva solicitud abierta» de una solicitud que ya no se puede ofertar.
+            'app/Dominios/Notificaciones/Aplicacion/RetirarAvisosDeSolicitud.php',
         ], true)) {
             continue;
         }

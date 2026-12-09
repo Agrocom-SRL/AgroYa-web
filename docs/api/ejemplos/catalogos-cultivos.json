@@ -1,6 +1,6 @@
 {
     "operationId": "listarCatalogoDeCultivos",
-    "descripcion": "Cultivos activos que el administrador mantiene, por nombre; la app los ofrece como sugerencias (el cultivo del terreno sigue siendo texto libre). Sin token, de solo lectura.",
+    "descripcion": "Cultivos activos que el administrador mantiene: primero los de categoría `cultivo` y luego los de `pastura`, por nombre dentro de cada grupo; la app los ofrece como sugerencias (el cultivo del terreno sigue siendo texto libre). Sin token, de solo lectura.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/catalogos/cultivos",
@@ -12,23 +12,38 @@
             "cultivos": [
                 {
                     "id": 7,
-                    "nombre": "Algodón"
+                    "nombre": "Algodón",
+                    "categoria": "cultivo"
                 },
                 {
                     "id": 6,
-                    "nombre": "Arroz"
+                    "nombre": "Arroz",
+                    "categoria": "cultivo"
                 },
                 {
                     "id": 5,
-                    "nombre": "Caña de azúcar"
+                    "nombre": "Caña de azúcar",
+                    "categoria": "cultivo"
                 },
                 {
                     "id": 2,
-                    "nombre": "Maíz"
+                    "nombre": "Maíz",
+                    "categoria": "cultivo"
                 },
                 {
                     "id": 1,
-                    "nombre": "Soya"
+                    "nombre": "Soya",
+                    "categoria": "cultivo"
+                },
+                {
+                    "id": 13,
+                    "nombre": "Pasto",
+                    "categoria": "pastura"
+                },
+                {
+                    "id": 14,
+                    "nombre": "Potrero",
+                    "categoria": "pastura"
                 }
             ]
         }

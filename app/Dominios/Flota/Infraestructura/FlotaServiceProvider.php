@@ -7,6 +7,7 @@ use App\Dominios\Flota\Aplicacion\IncrementarCiclosBateriaDron;
 use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
+use App\Dominios\Flota\Contratos\LecturaOperadoresDeEquipos;
 use App\Dominios\Flota\Infraestructura\Busqueda\BusquedaDrones;
 use App\Dominios\Operaciones\Contratos\Eventos\RecargaRegistrada;
 use Illuminate\Support\Facades\Event;
@@ -28,6 +29,7 @@ final class FlotaServiceProvider extends ServiceProvider
         $this->app->bind(LecturaDrones::class, LecturaDronesEloquent::class);
         $this->app->bind(LecturaEquipos::class, LecturaEquiposEloquent::class);
         $this->app->bind(LecturaIntegrantesDeEquipo::class, LecturaIntegrantesDeEquipoEloquent::class);
+        $this->app->bind(LecturaOperadoresDeEquipos::class, LecturaOperadoresDeEquiposEloquent::class);
 
         // Eliminación de cuenta (ADR 0047): las fotos de los drones del proveedor se borran con sus derivados.
         $this->app->tag(EliminacionDeFlota::class, 'eliminacion.participantes');

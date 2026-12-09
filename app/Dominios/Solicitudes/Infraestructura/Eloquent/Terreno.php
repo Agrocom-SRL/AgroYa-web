@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Terreno de un cliente (`sol_terrenos`, especificación §4.1): el cliente lo
  * registra una vez y pide servicios sobre él, solicitud por solicitud. La
- * geometría es GeoJSON (`Point`, `Polygon` o `MultiPolygon`); `hectareas` y
- * `distancia_hacienda_km` son decimales exactos (string).
+ * geometría es GeoJSON (`Point`, `Polygon` o `MultiPolygon`); `hectareas` es
+ * un decimal exacto (string).
  *
  * @property int $id
  * @property int $cliente_id
@@ -26,9 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $departamento_codigo Código INE del departamento (catálogo `sol_departamentos`).
  * @property string|null $provincia_codigo Código INE de la provincia, del mismo departamento.
  * @property string|null $municipio Texto libre de referencia.
- * @property string|null $comunidad Texto libre de referencia.
  * @property LimpiezaTerreno|null $limpieza catálogo de HU-73
- * @property string|null $distancia_hacienda_km
  * @property string|null $uuid_cliente nace en el dispositivo; hace idempotente el registro
  */
 class Terreno extends ModeloDominio
@@ -50,9 +48,7 @@ class Terreno extends ModeloDominio
         'departamento_codigo',
         'provincia_codigo',
         'municipio',
-        'comunidad',
         'limpieza',
-        'distancia_hacienda_km',
         'uuid_cliente',
     ];
 
@@ -65,7 +61,6 @@ class Terreno extends ModeloDominio
             'acceso_dificil' => 'boolean',
             'hectareas' => 'decimal:4',
             'limpieza' => LimpiezaTerreno::class,
-            'distancia_hacienda_km' => 'decimal:2',
         ];
     }
 

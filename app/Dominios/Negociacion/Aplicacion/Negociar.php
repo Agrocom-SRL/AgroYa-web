@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Aplicacion\ExigirCuentaAprobada;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
@@ -53,6 +54,7 @@ final class Negociar
         private readonly SinAutocontratacion $autocontratacion,
         private readonly ExigirCuentaAprobada $compuerta,
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
+        private readonly RestriccionesDeCuenta $restricciones,
     ) {}
 
     /**
@@ -110,7 +112,7 @@ final class Negociar
                     'solicitud' => $solicitudId,
                     'proveedor' => $proveedor->razonSocial,
                     'precio' => $precio,
-                ], $solicitudId, [$solicitud->clienteUsuarioId], 'ofertas');
+                ], $solicitudId, [$solicitud->clienteUsuarioId], 'ofertas', $this->usuariosDe($proveedor->id));
 
                 return $oferta;
             }), true];
@@ -178,14 +180,13 @@ final class Negociar
                 ...$this->justificacion($justificacionPrecio),
                 'oferta_anterior_id' => $actual->id,
                 'vence_en' => $this->venceEn(),
-                'distancia_km' => $actual->distancia_km,
             ]);
 
             $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$nueva->id}", [
                 'solicitud' => $solicitud->id,
                 'proveedor' => $this->nombreDeProveedor($actual->proveedor_id),
                 'precio' => $precio,
-            ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], 'ofertas');
+            ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $nueva;
         }), true];
@@ -227,13 +228,13 @@ final class Negociar
 
             $this->estados->transicionar($actual, EstadoOferta::Aceptada);
 
-            Oferta::query()
+            $perdedoras = Oferta::query()
                 ->where('solicitud_id', $solicitud->id)
                 ->where('estado', EstadoOferta::Vigente->value)
                 ->whereKeyNot($actual->id)
                 ->lockForUpdate()
-                ->get()
-                ->each(fn (Oferta $otra) => $this->estados->transicionar($otra, EstadoOferta::Cerrada));
+                ->get();
+            $perdedoras->each(fn (Oferta $otra) => $this->estados->transicionar($otra, EstadoOferta::Cerrada));
 
             try {
                 $this->solicitudes->adjudicar($solicitud->id, $actual->proveedor_id, $equipo->equipoId, $actual->id, (string) $actual->precio_ha, $lado, $usuarioId);
@@ -246,6 +247,11 @@ final class Negociar
                 'proveedor' => $proveedor->razonSocial,
                 'precio' => (string) $actual->precio_ha,
             ], $solicitud->id, [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+
+            // Quienes tenían una oferta vigente y no ganaron: su negociación se cerró (obligatorio).
+            foreach ($perdedoras as $otra) {
+                $this->avisos->avisar('oferta_no_adjudicada', "oferta_no_adjudicada:{$otra->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDe($otra->proveedor_id));
+            }
 
             return $actual;
         });
@@ -269,6 +275,8 @@ final class Negociar
             $this->exigirRespondible($lado, $solicitud, $actual);
             $this->estados->transicionar($actual, EstadoOferta::Rechazada);
             $this->reabrirSiNoQuedan($solicitud->id);
+
+            $this->avisos->avisar('oferta_rechazada', "oferta_rechazada:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($actual->autor, $solicitud, $actual), 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $actual;
         });
@@ -294,6 +302,9 @@ final class Negociar
 
             $this->estados->transicionar($actual, EstadoOferta::Retirada);
             $this->reabrirSiNoQuedan($solicitud->id);
+
+            $contraparte = $actual->autor === self::LADO_CLIENTE ? self::LADO_PROVEEDOR : self::LADO_CLIENTE;
+            $this->avisos->avisar('oferta_retirada_por_autor', "oferta_retirada_por_autor:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($contraparte, $solicitud, $actual), 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $actual;
         });
@@ -337,7 +348,7 @@ final class Negociar
     }
 
     /**
-     * La compuerta de la cuenta (ADR 0046, punto 12): el cliente y el proveedor no aprobados entran y miran, pero
+     * La compuerta de la cuenta (ADR 0046, punto 12 y ADR 0058): el cliente y el proveedor no aprobados, o con una suspensión confirmada, entran y miran, pero
      * no ofertan, contraofertan ni aceptan. Rechazar y retirar no se frenan: salir de una negociación siempre se puede.
      *
      * @throws CuentaNoAprobada `403 cuenta_no_aprobada` con el estado de la cuenta.
@@ -351,6 +362,9 @@ final class Negociar
                 $this->compuerta->exigir(EstadoAprobacion::from($proveedor->estado));
             }
 
+            // Suspensión confirmada por un administrador (ADR 0058): ofertar, contraofertar y aceptar responden `403 cuenta_restringida`.
+            $this->restricciones->exigirSinRestriccion($usuarioId);
+
             return;
         }
 
@@ -359,6 +373,8 @@ final class Negociar
         if ($estado !== null) {
             $this->compuerta->exigir($estado);
         }
+
+        $this->restricciones->exigirSinRestriccion($usuarioId);
     }
 
     /** @throws NegociacionInvalida 404 si la oferta no es de la cuenta. */
@@ -522,6 +538,16 @@ final class Negociar
     private function nombreDeProveedor(int $proveedorId): string
     {
         return $this->proveedores->proveedor($proveedorId)->razonSocial ?? '';
+    }
+
+    /**
+     * Las cuentas de un lado de la negociación: el cliente de la solicitud o los usuarios del proveedor de la oferta.
+     *
+     * @return list<int>
+     */
+    private function usuariosDelLado(string $lado, DatosSolicitudNegociable $solicitud, Oferta $oferta): array
+    {
+        return $lado === self::LADO_CLIENTE ? [$solicitud->clienteUsuarioId] : $this->usuariosDe($oferta->proveedor_id);
     }
 
     /** @return list<int> */

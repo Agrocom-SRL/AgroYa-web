@@ -12,9 +12,30 @@ use RuntimeException;
  */
 final class EstadoNoPermiteAccion extends RuntimeException
 {
-    private function __construct(public readonly string $codigo)
+    /** @param  array<string, mixed>|null  $detalle  datos que viajan junto al código (por ejemplo, la consecuencia vigente). */
+    private function __construct(public readonly string $codigo, public readonly ?array $detalle = null)
     {
         parent::__construct(Texto::de("solicitudes.errores.{$codigo}"));
+    }
+
+    /**
+     * Un conflicto de estado del trabajo con su código estable (ADR 0058): `estado_no_permite_iniciar`,
+     * `estado_no_permite_reprogramar`, `reprogramacion_pendiente`, `sin_reprogramacion_pendiente`, `propuesta_propia`,
+     * `propuesta_vencida`, `rescision_mutua_pendiente`, `sin_rescision_mutua_pendiente`, `ya_iniciada`.
+     */
+    public static function con(string $codigo): self
+    {
+        return new self($codigo);
+    }
+
+    /**
+     * Entre la vista previa y la confirmación cambió la consecuencia de rescindir (por ejemplo, pasó el tramo).
+     *
+     * @param  array<string, mixed>  $consecuencia
+     */
+    public static function consecuenciaCambio(array $consecuencia): self
+    {
+        return new self('consecuencia_cambio', $consecuencia);
     }
 
     public static function rescindir(): self

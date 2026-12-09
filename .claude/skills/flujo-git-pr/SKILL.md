@@ -12,11 +12,13 @@ esto es lo que hay que tener presente al trabajar.
 
 - **`master`**: estable. Solo recibe merges de `develop` cuando un conjunto de
   features está listo para desplegarse — nunca commits directos.
-- **`develop`**: integración. Toda `feature/*` entra acá por PR.
+- **`develop`**: integración. Todo cambio (`feature/*`, `fix/*`, `bugfix/*`)
+  entra acá por PR.
 - **`feature/<nombre-corto>`**: una por HU o TE del plan de sprints. Nace de
   `develop`, muere mergeada a `develop`.
-- **`fix/<nombre-corto>`**: corrección puntual. Nace de `master`, vuelve a
-  `master` y se reincorpora a `develop`.
+- **`fix/<nombre-corto>`** (o `bugfix/<nombre-corto>`): corrección puntual.
+  Nace de `develop` y entra a `develop` por PR, igual que una `feature/*`; llega
+  a `master` con el siguiente release.
 
 **Nombres de rama de 2–3 palabras, de la función del proyecto**:
 `feature/usuarios-multirol`, `feature/sync-idempotente`, `feature/ordenes-offline`.
@@ -71,12 +73,9 @@ Consecuencias prácticas:
 
 - Abrir un PR equivale a decidir que ese código entra a `develop`. Si no está
   listo, no se abre el PR todavía.
-- **Excepción: rutas críticas.** Si el PR toca algo de `.github/rutas-criticas.txt`
-  (`.github/`, `.claude/hooks/`, migraciones, Docker y `deploy/`, las compuertas de
-  `bin/`, `app/Dominios/Seguridad/`, `config/auth.php`, `config/sanctum.php`,
-  `bootstrap/app.php`), el auto-merge no lo fusiona: lo etiqueta
-  `requiere-fusion-manual` y lo fusiona el dueño (ADR 0056). Conviene separar esos
-  cambios en su propio PR para que el resto no espere.
+- **Sin excepciones por ruta.** `.github/rutas-criticas.txt` está vacía por decisión
+  del dueño (ADR 0056): un PR que toca `.github/`, hooks o `deploy/` también se
+  fusiona solo con `laravel-tests` en verde, sin etiqueta ni espera.
 - El gate real es `ci.yml` → `laravel-tests` (Pint + Larastan + Pest sobre PHP 8.3
   en SQLite, más el esquema contra MariaDB 10.11 en `esquema-mariadb`). Lo mismo que corre `bin/verify` localmente — por eso conviene
   que la cascada esté en verde **antes** de pushear, no después.

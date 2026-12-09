@@ -5,7 +5,7 @@ Este directorio describe los controles de seguridad vigentes. La política de re
 | Documento | Contenido |
 |---|---|
 | [`rulesets.md`](rulesets.md) | Reglas de rama, de tags y de releases que el dueño activa en la web de GitHub |
-| [`ci-cd.md`](ci-cd.md) | Workflows, controles de seguridad del CI, permisos, acciones y herramientas fijadas, Dependabot, rutas críticas, sin runner propio |
+| [`ci-cd.md`](ci-cd.md) | Workflows, controles de seguridad del CI, permisos, acciones y herramientas fijadas, Dependabot, lista de rutas críticas (vacía), sin runner propio |
 | [`despliegue.md`](despliegue.md) | Despliegue por consulta de releases firmados, instalación en el contenedor 119, respaldo previo a migrar, base de datos, rollback y respaldos de cuentas eliminadas |
 | [`respaldos.md`](respaldos.md) | Respaldo programado cifrado (RPO 6 h, RTO 2 h), instalación en el servidor y prueba mensual de restauración |
 | [`autenticacion.md`](autenticacion.md) | Tipos de cuenta, verificación de identidad, eliminación de cuenta, límite de intentos del login y vigencia de los tokens |
@@ -14,5 +14,5 @@ Este directorio describe los controles de seguridad vigentes. La política de re
 ## Hechos de contexto
 
 - El repositorio es público en GitHub. Nada que viva en él es secreto: las credenciales viven en `~/agroya-web.env` del usuario del despliegue en el contenedor 119; la firma de las imágenes usa el OIDC de GitHub Actions y la clave privada de los respaldos vive fuera del servidor.
-- El dueño es una cuenta personal, por lo que el auto-merge usa `GITHUB_TOKEN`. La única revisión obligatoria es la del dueño en las rutas críticas (ADR 0056).
+- El dueño es una cuenta personal, por lo que el auto-merge usa `GITHUB_TOKEN`. No hay revisión humana obligatoria en los PR: la lista de rutas críticas está vacía por decisión del dueño (ADR 0056); el release lo publica el dueño.
 - No hay runner propio: GitHub no tiene acceso a producción. El contenedor 119 consulta el último release publicado y despliega solo lo que firmó `release.yml`; publicar el borrador es la aprobación.

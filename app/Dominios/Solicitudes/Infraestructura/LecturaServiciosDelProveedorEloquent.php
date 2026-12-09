@@ -2,19 +2,20 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
-use App\Dominios\Calificaciones\Contratos\PlazoParaCalificarAlCliente;
+use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
 use App\Dominios\Solicitudes\Contratos\ServicioDelProveedor;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /** Implementación Eloquent de {@see LecturaServiciosDelProveedor}. */
 final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelProveedor
 {
-    public function __construct(private readonly PlazoParaCalificarAlCliente $plazo) {}
+    public function __construct(private readonly EstadoDeCalificacionDeLasSolicitudes $calificaciones) {}
 
     public function delProveedor(?int $proveedorId, array $equipoIds): array
     {
@@ -22,9 +23,43 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
             return [];
         }
 
-        $activos = array_map(fn (EstadoSolicitud $estado): string => $estado->value, EstadoSolicitud::conEquipo());
+        $solicitudes = $this->consultaBase($proveedorId, $equipoIds)
+            ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $this->estadosActivos())
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
 
-        $solicitudes = SolicitudServicio::query()
+        return $this->armar($solicitudes);
+    }
+
+    public function porId(int $solicitudId, ?int $proveedorId, array $equipoIds): ?ServicioDelProveedor
+    {
+        if ($proveedorId === null && $equipoIds === []) {
+            return null;
+        }
+
+        $solicitud = $this->consultaBase($proveedorId, $equipoIds)->whereKey($solicitudId)->first();
+
+        return $solicitud === null ? null : $this->armar(new Collection([$solicitud]))[0];
+    }
+
+    /** @return list<string> */
+    private function estadosActivos(): array
+    {
+        return array_map(fn (EstadoSolicitud $estado): string => $estado->value, EstadoSolicitud::conEquipo());
+    }
+
+    /**
+     * La consulta que comparten la lista y la lectura por id: el alcance de la cuenta y los estados visibles.
+     *
+     * @param  list<int>  $equipoIds
+     * @return Builder<SolicitudServicio>
+     */
+    private function consultaBase(?int $proveedorId, array $equipoIds): Builder
+    {
+        $activos = $this->estadosActivos();
+
+        return SolicitudServicio::query()
             ->where(fn (Builder $alcance) => $alcance
                 ->when($proveedorId !== null, fn (Builder $consulta) => $consulta->where('proveedor_id', $proveedorId))
                 ->when($equipoIds !== [], fn (Builder $consulta) => $consulta->orWhereIn('equipo_id', $equipoIds)))
@@ -33,15 +68,18 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 ->orWhere(fn (Builder $rescindida) => $rescindida
                     ->where('estado', EstadoSolicitud::Cancelada->value)
                     ->whereNotNull('rescindida_por')))
-            ->with(['terreno', 'cliente', 'contacto'])
-            ->orderByRaw('case when estado in (?, ?) then 0 else 1 end', $activos)
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
-            ->get();
+            ->with(['terreno', 'cliente', 'contacto', 'reprogramacionPendiente', 'rescisionMutuaPendiente']);
+    }
 
+    /**
+     * @param  Collection<int, SolicitudServicio>  $solicitudes
+     * @return list<ServicioDelProveedor>
+     */
+    private function armar(Collection $solicitudes): array
+    {
         // La misma regla que `EmitirCalificacion::exigirCalificable()`: el plazo corre desde `finalizada_en` (finalizada o
         // calificada) o `rescindida_en` (rescisión); un servicio en reclamo no se califica.
-        $puedenCalificar = $this->plazo->puedenCalificar($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $this->calificableDesde($solicitud)])->all());
+        $calificaciones = $this->calificaciones->delProveedor($solicitudes->mapWithKeys(fn (SolicitudServicio $solicitud): array => [$solicitud->id => $solicitud->calificableDesde()])->all());
 
         return $solicitudes
             ->map(fn (SolicitudServicio $solicitud): ServicioDelProveedor => new ServicioDelProveedor(
@@ -78,18 +116,18 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 motivoRescision: $solicitud->motivo_rescision,
                 rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
                 montoFinal: $solicitud->monto_final,
-                puedeCalificarCliente: $puedenCalificar[$solicitud->id] ?? false,
+                puedeCalificarCliente: $calificaciones[$solicitud->id]['puede_calificar'] ?? false,
+                calificacion: $calificaciones[$solicitud->id] ?? ['puede_calificar' => false, 'vence_en' => null, 'ya_califico' => false],
+                inicioDesde: $solicitud->inicio_desde?->toDateString(),
+                inicioHasta: $solicitud->inicio_hasta?->toDateString(),
+                iniciadaEn: $solicitud->iniciada_en?->toIso8601String(),
+                iniciadaPor: $solicitud->iniciada_por,
+                rescisionCausa: $solicitud->rescision_causa,
+                rescisionTramo: $solicitud->rescision_tramo,
+                reprogramacionPendiente: PropuestasPendientes::reprogramacion($solicitud),
+                rescisionMutuaPendiente: PropuestasPendientes::rescisionMutua($solicitud),
             ))
             ->all();
-    }
-
-    private function calificableDesde(SolicitudServicio $solicitud): ?string
-    {
-        return match (true) {
-            in_array($solicitud->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $solicitud->finalizada_en?->toIso8601String(),
-            $solicitud->estado === EstadoSolicitud::Cancelada && $solicitud->rescindida_por !== null => $solicitud->rescindida_en?->toIso8601String(),
-            default => null,
-        };
     }
 
     /** @return array{nombre: string, telefono: string|null, cargo: string|null, empresa: string|null} */

@@ -3,7 +3,7 @@
     "descripcion": "Corrige un contacto propio; marcarlo principal releva al anterior.",
     "peticion": {
         "metodo": "PUT",
-        "ruta": "/api/clientes/mi/contactos/4",
+        "ruta": "/api/clientes/mi/contactos/6",
         "autenticada": true,
         "cuerpo": {
             "nombre": "Elena Chávez Soliz",
@@ -16,7 +16,7 @@
         "estado": 200,
         "cuerpo": {
             "contacto": {
-                "id": 4,
+                "id": 6,
                 "nombre": "Elena Chávez Soliz",
                 "telefono": "+591 70011224",
                 "cargo": "Administradora general",

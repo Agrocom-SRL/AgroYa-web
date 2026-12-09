@@ -18,4 +18,13 @@ interface LecturaServiciosDelProveedor
      * @return list<ServicioDelProveedor>
      */
     public function delProveedor(?int $proveedorId, array $equipoIds): array;
+
+    /**
+     * Un servicio por id de solicitud, con el mismo alcance y los mismos estados visibles que {@see delProveedor()}:
+     * sirve tras adjudicar, finalizar, calificar y rescindir. `null` si no existe, es de otro proveedor o equipo,
+     * o no es un servicio visible (un id ajeno es indistinguible de uno inexistente, invariante 5).
+     *
+     * @param  list<int>  $equipoIds  equipos en los que la cuenta es operador.
+     */
+    public function porId(int $solicitudId, ?int $proveedorId, array $equipoIds): ?ServicioDelProveedor;
 }

@@ -14,6 +14,7 @@ use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
 use App\Dominios\Solicitudes\Dominio\TipoInsumoSolicitud;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -41,7 +42,6 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $productos códigos de {@see CatalogoDeProductos}
  * @property int|null $numero_aplicaciones
  * @property LimpiezaTerreno|null $limpieza congelada del terreno al crear o, si faltaba, al publicar
- * @property string|null $distancia_hacienda_km congelada del terreno al crear o, si faltaba, al publicar
  * @property string|null $observaciones
  * @property string|null $tarifa_hectarea
  * @property string|null $monto_estimado
@@ -65,11 +65,17 @@ use Illuminate\Support\Carbon;
  * @property string|null $departamento_codigo Ubicación congelada al publicar (ADR 0045, punto 3).
  * @property string|null $provincia_codigo
  * @property string|null $municipio
- * @property string|null $comunidad
  * @property ActorSolicitud|null $cancelada_por
  * @property ActorSolicitud|null $rescindida_por `cliente` o `proveedor`: quién rescindió el servicio (ADR 0052)
  * @property string|null $motivo_rescision
  * @property Carbon|null $rescindida_en
+ * @property Carbon|null $inicio_desde Rango de inicio acordado, congelado al adjudicar (ADR 0058); se mueve solo por una reprogramación aceptada.
+ * @property Carbon|null $inicio_hasta
+ * @property string|null $iniciada_por `cliente` o `proveedor`: quién marcó «Trabajo iniciado» (ADR 0058)
+ * @property int|null $iniciada_por_usuario_id
+ * @property string|null $rescision_causa `propia`, `fuerza_mayor`, `incumplimiento_contraparte` o `mutuo_acuerdo`
+ * @property string|null $rescision_tramo
+ * @property Carbon|null $inicio_vencido_avisado_en
  * @property-read Terreno $terreno
  * @property-read Cliente $cliente
  * @property-read ClienteContacto|null $contacto
@@ -106,7 +112,6 @@ class SolicitudServicio extends ModeloDominio
         'productos',
         'numero_aplicaciones',
         'limpieza',
-        'distancia_hacienda_km',
         'observaciones',
         'precio_ha_propuesto',
         'justificacion_precio',
@@ -127,6 +132,10 @@ class SolicitudServicio extends ModeloDominio
             'cancelada_por' => ActorSolicitud::class,
             'rescindida_por' => ActorSolicitud::class,
             'rescindida_en' => 'datetime',
+            'inicio_desde' => 'date',
+            'inicio_hasta' => 'date',
+            'iniciada_por_usuario_id' => 'integer',
+            'inicio_vencido_avisado_en' => 'datetime',
             'hectareas_solicitadas' => 'decimal:4',
             'tarifa_hectarea' => 'decimal:4',
             'monto_estimado' => 'decimal:2',
@@ -150,9 +159,21 @@ class SolicitudServicio extends ModeloDominio
             'productos' => 'array',
             'numero_aplicaciones' => 'integer',
             'limpieza' => LimpiezaTerreno::class,
-            'distancia_hacienda_km' => 'decimal:2',
             'publicada_en' => 'datetime',
         ];
+    }
+
+    /**
+     * Desde cuándo corre el plazo de calificación (misma regla que `DatosServicio::calificableDesde()`): `finalizada_en`
+     * si terminó, `rescindida_en` si se rescindió (no por mutuo acuerdo); nulo si no se puede calificar.
+     */
+    public function calificableDesde(): ?string
+    {
+        return match (true) {
+            in_array($this->estado, [EstadoSolicitud::Finalizada, EstadoSolicitud::Calificada], true) => $this->finalizada_en?->toIso8601String(),
+            $this->estado === EstadoSolicitud::Cancelada && $this->rescindida_por !== null && $this->rescision_causa !== 'mutuo_acuerdo' => $this->rescindida_en?->toIso8601String(),
+            default => null,
+        };
     }
 
     /** @return BelongsTo<Terreno, $this> */
@@ -177,5 +198,17 @@ class SolicitudServicio extends ModeloDominio
     public function historial(): HasMany
     {
         return $this->hasMany(HistorialSolicitud::class, 'solicitud_id')->orderBy('id');
+    }
+
+    /** @return HasOne<Reprogramacion, $this> La propuesta de nuevo rango que espera respuesta (ADR 0058). */
+    public function reprogramacionPendiente(): HasOne
+    {
+        return $this->hasOne(Reprogramacion::class, 'solicitud_id')->where('estado', 'pendiente')->latestOfMany();
+    }
+
+    /** @return HasOne<RescisionMutua, $this> La propuesta de terminar de común acuerdo que espera respuesta (ADR 0058). */
+    public function rescisionMutuaPendiente(): HasOne
+    {
+        return $this->hasOne(RescisionMutua::class, 'solicitud_id')->where('estado', 'pendiente')->latestOfMany();
     }
 }

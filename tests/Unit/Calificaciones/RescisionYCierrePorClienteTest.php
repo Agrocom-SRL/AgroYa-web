@@ -4,6 +4,7 @@ use App\Dominios\Calificaciones\Aplicacion\CalificarComoCliente;
 use App\Dominios\Calificaciones\Aplicacion\CalificarComoProveedor;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
 use App\Dominios\Calificaciones\Aplicacion\ResumirCalificacionesDelCliente;
+use App\Dominios\Calificaciones\Contratos\DatosDeRescision;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Calificaciones\Dominio\Excepciones\CalificacionInvalida;
 use App\Dominios\Calificaciones\Infraestructura\Eloquent\Calificacion;
@@ -74,6 +75,7 @@ final class PromediosDelProveedor implements CalificacionDeProveedores
 function rcMundo(): PromediosDelProveedor
 {
     Esquema::migrar([
+        'create_ntf_notificaciones_table',
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',
@@ -83,7 +85,7 @@ function rcMundo(): PromediosDelProveedor
         'create_sol_solicitud_cambios_estado_table',
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
-        'create_cal_penalizaciones_table',
+        ...Esquema::PENALIZACIONES,
         'create_sol_terreno_fotos_table',
         'create_sol_cliente_contactos_table',
         'create_sec_usuario_preferencias_table',
@@ -99,6 +101,12 @@ function rcMundo(): PromediosDelProveedor
             'created_at' => now(), 'updated_at' => now(),
         ]);
     }
+
+    DB::table('sol_terrenos')->delete();
+    DB::table('sol_terrenos')->insert([
+        'id' => 1, 'cliente_id' => 1, 'nombre' => 'Lote Norte', 'hectareas' => '100.0000', 'cultivo' => 'Soya', 'acceso_dificil' => false,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
 
     app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
         [
@@ -134,6 +142,8 @@ function rcSolicitud(string $estado = 'adjudicada', string $hectareas = '100.000
         'ventana_desde' => '2026-12-01', 'ventana_hasta' => '2026-12-10', 'urgente' => false,
         'monto_estimado' => '12000.00', 'precio_ha_acordado' => $precio, 'estado' => $estado, 'proveedor_id' => 7, 'equipo_id' => 70,
         'rescindida_por' => $rescindidaPor, 'rescindida_en' => $rescindidaEn, 'finalizada_en' => $finalizadaEn,
+        // Adjudicada ayer y con el inicio a 30 días: el tramo `anticipada` (peso 1), fuera de la gracia (ADR 0058).
+        'adjudicada_en' => now()->subDay(), 'inicio_desde' => now()->addDays(30)->toDateString(), 'inicio_hasta' => now()->addDays(35)->toDateString(),
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
@@ -291,7 +301,8 @@ test('la penalización se crea una sola vez por solicitud y parte', function () 
 
     // ...y el registro de la penalización es idempotente por sí mismo.
     $penalizaciones = app(PenalizacionesPorRescision::class);
-    expect($penalizaciones->penalizar($id, 'proveedor', 1, 7, RC_TITULAR, MOTIVO_VALIDO))->toBeFalse()
+    $datos = new DatosDeRescision($id, 'proveedor', RC_TITULAR, 1, 7, now()->subDay(), now()->addDays(30), false);
+    expect($penalizaciones->penalizar($datos, 'propia', RC_TITULAR, MOTIVO_VALIDO))->toBeNull()
         ->and(Penalizacion::query()->where('solicitud_id', $id)->count())->toBe(1)
         ->and($promedios->porProveedor[7])->toBe(['promedio' => '1.00', 'conteo' => 1]);
 });
@@ -305,7 +316,7 @@ test('después de adjudicar el cliente no cancela: la única salida es rescindir
         $this->fail('debió rechazarse');
     } catch (EstadoNoPermiteAccion $excepcion) {
         expect($excepcion->codigo)->toBe('usar_rescindir')
-            ->and($excepcion->getMessage())->toContain('Rescindir contrato');
+            ->and($excepcion->getMessage())->toContain('Rescindir trabajo');
     }
 
     expect(SolicitudServicio::query()->find($id)->estado->value)->toBe($estado);
