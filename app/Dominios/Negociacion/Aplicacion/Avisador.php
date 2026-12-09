@@ -23,18 +23,17 @@ final class Avisador
      */
     public function avisar(string $tipo, string $claveEvento, array $parametros, int $solicitudId, array $usuarios, ?string $categoria = null, array $sincronizarTambien = []): void
     {
-        $this->sincronizar($tipo, $solicitudId, array_values(array_unique([...$usuarios, ...$sincronizarTambien])));
-
         $destinatarios = array_values(array_filter(
             array_unique($usuarios),
             fn (int $usuarioId): bool => $categoria === null || $this->preferencias->permite($usuarioId, $categoria),
         ));
 
-        if ($destinatarios === []) {
-            return;
+        // Primero el aviso de la bandeja (y su push), después el evento en vivo: cuando el socket avisa, la API ya responde completo.
+        if ($destinatarios !== []) {
+            event(new AvisoDeNegociacion($tipo, $claveEvento, $parametros, $solicitudId, $destinatarios));
         }
 
-        event(new AvisoDeNegociacion($tipo, $claveEvento, $parametros, $solicitudId, $destinatarios));
+        $this->sincronizar($tipo, $solicitudId, array_values(array_unique([...$usuarios, ...$sincronizarTambien])));
     }
 
     /**
