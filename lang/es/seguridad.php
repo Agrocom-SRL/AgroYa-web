@@ -630,6 +630,7 @@ return [
             'actualizado' => 'Actualizado',
             'eliminado' => 'Eliminado',
             'descargado' => 'Archivo abierto o descargado',
+            'leido' => 'Chat leído por el personal',
         ],
 
         'entidades' => [

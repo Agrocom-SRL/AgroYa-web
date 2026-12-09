@@ -10,9 +10,12 @@
     $puedeCancelar (bool, ya cruzado con que el estado admita cancelación),
     $puedeIntervenir (bool: permiso de intervenir y solicitud abierta a
     ofertas), $lineaDeTiempo (list<array{title, meta, tone}>), $contexto
-    (?DatosContextoSolicitud) y $negocia (forma de
+    (?DatosContextoSolicitud), $negocia (forma de
     LecturaNegociacionParaPanel::deLaSolicitud()): negociaciones con sus
-    rondas y chat.
+    rondas, $accesoAlChat (lo que abre el chat: un reclamo o un ticket, o
+    null) y $chat (el chat ya leído y registrado, solo en
+    panel.solicitudes.chat; si no, null). Sin reclamo ni ticket abierto el
+    chat no se lee: se muestra el bloqueo (ADR 0047).
 
     Gateada por `solicitudes.solicitud.ver`, verificado server-side en el
     controlador; cancelar exige además `solicitudes.solicitud.cancelar` y
@@ -194,9 +197,27 @@
                 </x-molecules.form-section>
 
                 @if ($puedeVerSeguimiento)
-                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_chat')" :count="(string) count($negocia['mensajes'])">
+                <x-molecules.form-section id="chat" accent="info" :title="__('solicitudes.panel.seccion_chat')" :count="$chat === null ? null : (string) count($chat['mensajes'])">
                     <div class="ag-form-section__field--full">
-                        @include('solicitudes::pages.solicitudes._chat', ['mensajes' => $negocia['mensajes']])
+                        @if ($chat !== null)
+                            <x-molecules.alert-strip variant="info" icon="visibility">
+                                {{ __('solicitudes.panel.chat_leido_'.$chat['motivo'], ['id' => $chat['id']]) }}
+                            </x-molecules.alert-strip>
+                            @include('solicitudes::pages.solicitudes._chat', ['mensajes' => $chat['mensajes']])
+                        @elseif ($accesoAlChat !== null)
+                            <x-molecules.alert-strip variant="info" icon="lock_open">
+                                {{ __('solicitudes.panel.chat_disponible_'.$accesoAlChat['motivo'], ['id' => $accesoAlChat['id']]) }}
+                                <x-slot:action>
+                                    <x-atoms.button :href="route('panel.solicitudes.chat', $solicitud).'#chat'" variant="info-outline" icon="forum">
+                                        {{ __('solicitudes.panel.chat_leer') }}
+                                    </x-atoms.button>
+                                </x-slot:action>
+                            </x-molecules.alert-strip>
+                        @else
+                            <x-molecules.alert-strip variant="warning" icon="lock">
+                                {{ __('solicitudes.panel.chat_bloqueado') }}
+                            </x-molecules.alert-strip>
+                        @endif
                     </div>
                 </x-molecules.form-section>
                 @endif

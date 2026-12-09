@@ -7,6 +7,7 @@ use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
 use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\ResolucionDeServicioPorMaquina;
+use App\Dominios\Solicitudes\Contratos\CierreDeServicios;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
@@ -47,6 +48,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(PasosDeSolicitud::class, PasosDeSolicitudPorMaquina::class);
         $this->app->bind(LecturaTrabajosTerminados::class, LecturaTrabajosTerminadosEloquent::class);
         $this->app->bind(LecturaServicios::class, LecturaServiciosEloquent::class);
+        $this->app->bind(CierreDeServicios::class, CierreDeServiciosEloquent::class);
         $this->app->bind(ResolucionDeServicio::class, ResolucionDeServicioPorMaquina::class);
         $this->app->bind(ReputacionDeClientes::class, ReputacionDeClientePorSolicitudes::class);
         $this->app->bind(LecturaEstadoDeCliente::class, LecturaEstadoDeClienteEloquent::class);

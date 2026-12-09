@@ -4,6 +4,7 @@ namespace App\Dominios\Soporte\Infraestructura;
 
 use App\Dominios\Soporte\Aplicacion\EliminacionDeSoporte;
 use App\Dominios\Soporte\Aplicacion\ParametrosDeSoporte;
+use App\Dominios\Soporte\Contratos\TicketsDelServicio;
 use App\Dominios\Soporte\Infraestructura\Console\CerrarTicketsSinRespuestaCommand;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -22,6 +23,9 @@ final class SoporteServiceProvider extends ServiceProvider
     {
         // Eliminación de cuenta (ADR 0047): se borran las capturas y el texto de la persona; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeSoporte::class, 'eliminacion.participantes');
+
+        // Un ticket sin cerrar sobre un servicio abre la lectura de su chat por el personal (ADR 0047).
+        $this->app->bind(TicketsDelServicio::class, TicketsDelServicioEloquent::class);
     }
 
     public function boot(): void

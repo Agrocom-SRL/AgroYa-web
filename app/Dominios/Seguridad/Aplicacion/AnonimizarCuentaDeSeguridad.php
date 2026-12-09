@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
+use App\Dominios\Seguridad\Dominio\EstadoDeEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,10 +14,16 @@ use Illuminate\Support\Str;
  * verdad, los tokens, las preferencias y los códigos. La fila de la cuenta se conserva porque servicios, ofertas y
  * calificaciones la referencian: la otra parte ve «Cuenta eliminada». Va por consulta directa, no por el modelo, para que la
  * bitácora no registre valores personales nuevos. Es idempotente.
+ *
+ * La persona (`sec_personas`: documento, nombres, apellidos y fecha de nacimiento) se anonimiza en el mismo momento si no
+ * le queda otra cuenta viva (la persona puede tener una de cliente y una de proveedor, ADR 0046): no hay registro antifraude
+ * ni imágenes que la necesiten, porque la selfie y el documento se borran con la cuenta (enmienda del 2026-12-09 al ADR 0047).
+ * Al final se redactan los valores personales que la bitácora copió de la cuenta, de su persona, de sus constancias y de
+ * lo que la cuenta escribió; quién, cuándo, entidad y acción se conservan.
  */
 final class AnonimizarCuentaDeSeguridad
 {
-    public function __construct(private readonly GestionarFotoDePerfil $fotos) {}
+    public function __construct(private readonly GestionarFotoDePerfil $fotos, private readonly RedactarBitacora $bitacora) {}
 
     public function ejecutar(int $usuarioId): void
     {
@@ -51,5 +59,39 @@ final class AnonimizarCuentaDeSeguridad
             'state' => false,
             'updated_at' => now(),
         ]);
+
+        $personaId = $usuario->persona_id;
+
+        if ($personaId !== null && ! $this->otraCuentaViva($personaId, $usuarioId)) {
+            DB::table('sec_personas')->where('id', $personaId)->update([
+                // El número queda único y sin dato: el mismo documento puede volver a registrarse como persona nueva.
+                'documento_numero' => 'eliminada-'.$personaId,
+                'nombres' => __('seguridad.eliminacion.nombre_anonimo'),
+                'apellidos' => '',
+                'fecha_nacimiento' => null,
+                'updated_at' => now(),
+            ]);
+            $this->bitacora->registros('sec_personas', [$personaId]);
+        }
+
+        $this->bitacora->registros('sec_usuarios', [$usuarioId]);
+        $this->bitacora->registros('sec_aceptaciones', DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->pluck('id')->map(static fn ($id): int => (int) $id)->all());
+        $this->bitacora->delActor($usuarioId);
+    }
+
+    /** Otra cuenta de la misma persona que no se eliminó: mientras exista, la persona es un dato de una cuenta viva. */
+    private function otraCuentaViva(int $personaId, int $usuarioId): bool
+    {
+        return DB::table('sec_usuarios')
+            ->where('persona_id', $personaId)
+            ->where('id', '!=', $usuarioId)
+            ->whereNull('deleted_at')
+            ->whereNotExists(static function ($consulta): void {
+                $consulta->select(DB::raw(1))
+                    ->from('sec_eliminaciones')
+                    ->whereColumn('sec_eliminaciones.usuario_id', 'sec_usuarios.id')
+                    ->where('sec_eliminaciones.estado', EstadoDeEliminacion::Ejecutada->value);
+            })
+            ->exists();
     }
 }

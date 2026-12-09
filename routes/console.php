@@ -61,6 +61,21 @@ Schedule::command('cuentas:ejecutar-eliminaciones')
     ->onOneServer();
 
 /*
+ * Retención (ADR 0047, puntos 6 y 9, enmienda del 2026-12-09): una vez al día borra el chat (mensajes y fotos) y el texto
+ * de los reclamos de los servicios cerrados hace más de `retencion.servicio_meses` (12) y sin reclamo abierto, y la
+ * constancia de aceptación de las cuentas eliminadas hace más de `retencion.aceptaciones_meses` (36). Idempotentes.
+ */
+Schedule::command('servicios:purgar-retencion')
+    ->dailyAt('02:45')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('cuentas:purgar-constancias')
+    ->dailyAt('02:50')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Archivos multimedia: la miniatura y el tamaño medio de cada imagen subida se generan en la cola `medios`
  * para no frenar la subida. No hay un worker permanente en el despliegue, así que cada minuto se vacía esa
  * cola y se sale. Si algo se pierde, `php artisan medios:regenerar` completa lo que falte.

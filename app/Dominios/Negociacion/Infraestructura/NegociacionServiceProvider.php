@@ -11,6 +11,7 @@ use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
+use App\Dominios\Negociacion\Infraestructura\Console\PurgarRetencionDeServiciosCommand;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorCliente;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
@@ -57,7 +58,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         Event::listen(MensajeDelChatCreado::class, [DifundirEnVivo::class, 'alCrearseUnMensaje']);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcesarNegociacionCommand::class]);
+            $this->commands([ProcesarNegociacionCommand::class, PurgarRetencionDeServiciosCommand::class]);
         }
     }
 }

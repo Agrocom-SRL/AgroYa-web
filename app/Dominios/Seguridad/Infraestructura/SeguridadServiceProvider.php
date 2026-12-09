@@ -22,6 +22,7 @@ use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
+use App\Dominios\Seguridad\Infraestructura\Console\PurgarConstanciasDeAceptacionCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
@@ -136,7 +137,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EjecutarEliminacionesDeCuentaCommand::class]);
+            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, PurgarConstanciasDeAceptacionCommand::class]);
         }
 
         $this->configurarTokensDeDispositivo();

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Proveedores\Contratos\RetiroDeDocumentos;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
@@ -21,7 +22,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class EliminacionDeCliente implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly CancelarSolicitud $cancelar, private readonly AlmacenDeMedios $almacen, private readonly RetiroDeDocumentos $documentos) {}
+    public function __construct(
+        private readonly CancelarSolicitud $cancelar,
+        private readonly AlmacenDeMedios $almacen,
+        private readonly RetiroDeDocumentos $documentos,
+        private readonly RedactarBitacora $bitacora,
+    ) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -59,8 +65,8 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
         // La selfie y el documento de identidad son datos personales: se borran con la cuenta (ADR 0047).
         $this->documentos->retirar('cliente', $clientes);
 
-        $contactos = DB::table('sol_cliente_contactos')->whereIn('cliente_id', $clientes)->pluck('id')->all();
-        $terrenos = DB::table('sol_terrenos')->whereIn('cliente_id', $clientes)->pluck('id')->all();
+        $contactos = DB::table('sol_cliente_contactos')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $terrenos = DB::table('sol_terrenos')->whereIn('cliente_id', $clientes)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
         DB::table('sol_solicitudes_servicio')
             ->whereIn('cliente_id', $clientes)
@@ -98,6 +104,11 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
             'telefono' => null,
             'verificada_por_oficina_motivo' => null,
         ]);
+
+        // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
+        $this->bitacora->registros('sol_clientes', $clientes);
+        $this->bitacora->registros('sol_cliente_contactos', $contactos);
+        $this->bitacora->registros('sol_terrenos', $terrenos);
     }
 
     /** @return list<int> los clientes (fichas) de la cuenta; hoy una sola. */
