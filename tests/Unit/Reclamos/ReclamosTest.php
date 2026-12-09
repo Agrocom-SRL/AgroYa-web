@@ -68,6 +68,7 @@ function rclMundo(): void
         'create_neg_preferencias_table',
         'create_flo_dron_fotos_table',
         'create_sol_solicitud_cambios_estado_table',
+        'create_ntf_notificaciones_table',
         'create_rcl_reclamos_table',
         'create_rcl_mensajes_table',
         'create_rcl_resoluciones_table',
