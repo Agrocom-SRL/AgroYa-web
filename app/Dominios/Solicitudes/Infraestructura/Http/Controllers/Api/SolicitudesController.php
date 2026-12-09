@@ -261,7 +261,7 @@ final class SolicitudesController
     #[OA\Post(
         path: '/api/solicitudes/{id}/publicar',
         operationId: 'publicarSolicitud',
-        description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. '
+        description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio) se congela en la solicitud. '
             .'Avisa a los operadores cuyas preferencias coinciden con las hectáreas.',
         summary: 'Abrir una solicitud al mercado',
         security: [['tokenDispositivo' => []]],

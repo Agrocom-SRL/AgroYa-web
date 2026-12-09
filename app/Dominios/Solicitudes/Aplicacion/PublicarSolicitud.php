@@ -86,7 +86,6 @@ final class PublicarSolicitud
             'departamento_codigo' => $solicitud->terreno->departamento_codigo,
             'provincia_codigo' => $solicitud->terreno->provincia_codigo,
             'municipio' => $solicitud->terreno->municipio,
-            'comunidad' => $solicitud->terreno->comunidad,
             'monto_estimado' => MontoDelServicio::monto($solicitud->hectareas_solicitadas, (string) $solicitud->precio_ha_propuesto),
         ]);
 

@@ -63,7 +63,6 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'departamento_codigo', description: 'Ubicación congelada al publicar: código INE del departamento. Nulo en `borrador`.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Ubicación congelada al publicar: código INE de la provincia.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto de referencia copiado del terreno al publicar.', type: 'string', nullable: true),
-        new OA\Property(property: 'comunidad', description: 'Texto de referencia copiado del terreno al publicar.', type: 'string', nullable: true),
         new OA\Property(property: 'consecuencia_aplicada', description: 'Solo en la respuesta de `POST /api/solicitudes/{id}/rescindir`: la consecuencia que se aplicó a quien rescindió (tramo, peso, puntos, estado firme o provisional). Nunca se muestra la de la contraparte.', ref: '#/components/schemas/ConsecuenciaDeRescision'),
         new OA\Property(property: 'oferta_adjudicada', description: 'Solo en el listado (`GET /api/solicitudes`): el proveedor de la oferta adjudicada, con su nombre y teléfono (el cliente ya los recibe al adjudicar); nulo mientras no hay oferta adjudicada.', properties: [
             new OA\Property(property: 'id', type: 'integer'),
@@ -169,7 +168,6 @@ final class SolicitudServicioResource extends JsonResource
             'departamento_codigo' => $this->departamento_codigo,
             'provincia_codigo' => $this->provincia_codigo,
             'municipio' => $this->municipio,
-            'comunidad' => $this->comunidad,
             'consecuencia_aplicada' => $this->when(array_key_exists('consecuencia_aplicada', $this->getAttributes()), fn () => $this->getAttributes()['consecuencia_aplicada']),
             'oferta_adjudicada' => $this->when(array_key_exists('oferta_adjudicada', $this->getAttributes()), fn () => $this->getAttributes()['oferta_adjudicada']),
             'puntaje_cliente' => $this->when(array_key_exists('puntaje_cliente', $this->getAttributes()), fn () => $this->getAttributes()['puntaje_cliente']),

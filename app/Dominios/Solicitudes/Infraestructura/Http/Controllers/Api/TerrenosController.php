@@ -45,7 +45,6 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
         new OA\Property(property: 'departamento_codigo', description: 'Código INE del departamento del catálogo (`GET /api/catalogos/ubicaciones`). Si se envía `provincia_codigo`, es obligatorio.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia; debe ser del departamento enviado.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'municipio', description: 'Texto libre de referencia.', type: 'string', nullable: true),
-        new OA\Property(property: 'comunidad', description: 'Texto libre de referencia.', type: 'string', nullable: true),
     ],
     type: 'object',
 )]

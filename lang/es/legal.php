@@ -266,7 +266,7 @@ return [
                     'Tu verificación: la selfie que tomas con la cámara de la app y la foto de tu documento. Es distinta de tu foto de perfil, que sí ven las otras partes.',
                     'Si eres una empresa (opcional): razón social, documento fiscal, nombre comercial, logo y personas de contacto de referencia, con su nombre, teléfono y cargo.',
                     'Si eres proveedor: licencia o habilitación de operador, registros o matrículas, seguros, certificados, y los datos y las fotos de tu dron. Opcionalmente, el nombre y el celular de las personas que forman tu equipo.',
-                    'Si eres cliente: tus terrenos con los lotes dibujados, las hectáreas, el cultivo, el departamento, la provincia, el municipio y la comunidad, los accesos, las observaciones, los colindantes sensibles, las fotos del terreno y la referencia de tu dirección.',
+                    'Si eres cliente: tus terrenos con los lotes dibujados, las hectáreas, el cultivo, el departamento, la provincia y el municipio, los accesos, las observaciones, los colindantes sensibles, las fotos del terreno y la referencia de tu dirección.',
                     'Tu actividad en el mercado: solicitudes, ofertas y su historial, calificaciones y reclamos con sus pruebas, reportes y bloqueos, incidencias con sus fotos, y tus preferencias de aviso y filtros.',
                     'Durante el servicio: las fotos de avance (comprimidas a menos de 300 KB), el avance, las hectáreas ejecutadas y los mensajes de texto entre cliente y proveedor adjudicado.',
                     'La ubicación del operador, solo mientras el servicio está en ejecución, y la ubicación que se adjunta a una incidencia o a un aviso de auxilio (ver «Tu ubicación»).',
@@ -295,7 +295,7 @@ return [
                 'titulo' => 'Quién ve tus datos y cuándo',
                 'parrafos' => [
                     'Dentro de :titular, tus datos los ve solo el equipo autorizado, y cada persona del equipo solo accede a lo que su función necesita. Las otras partes del servicio ven únicamente lo que sigue.',
-                    'Antes de ofertar, el operador ve los lotes dibujados, el departamento, la provincia, el municipio y la comunidad, las hectáreas, el cultivo, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ve quién es el cliente.',
+                    'Antes de ofertar, el operador ve los lotes dibujados, el departamento, la provincia y el municipio, las hectáreas, el cultivo, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ve quién es el cliente.',
                 ],
                 'items' => [
                     'Los datos de contacto del cliente (nombre, teléfono, documento y dirección; en una empresa, la persona de contacto y la razón social) se entregan solo al proveedor adjudicado, y solo después de adjudicar. Un proveedor nunca ve datos de clientes que no le fueron adjudicados.',

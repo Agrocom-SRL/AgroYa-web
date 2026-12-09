@@ -5617,7 +5617,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Abrir una solicitud al mercado'
-      description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio y comunidad) se congela en la solicitud. Avisa a los operadores cuyas preferencias coinciden con las hectáreas.'
+      description: 'Abre la solicitud a los operadores: `borrador` pasa a `abierta` y queda visible en el mapa hasta que se adjudica o el cliente la cancela: la solicitud no vence sola. Exige precio por hectárea propuesto, hectáreas que no superen las del terreno, un teléfono en la cuenta, que el terreno tenga departamento y provincia coherentes entre sí y, si lleva fecha deseada, que no haya pasado; esa ubicación (más municipio) se congela en la solicitud. Avisa a los operadores cuyas preferencias coinciden con las hectáreas.'
       operationId: publicarSolicitud
       parameters:
         -
@@ -9187,10 +9187,6 @@ components:
           description: 'Texto libre de referencia.'
           type: string
           nullable: true
-        comunidad:
-          description: 'Texto libre de referencia.'
-          type: string
-          nullable: true
       type: object
     ConsecuenciaDeRescision:
       title: 'Consecuencia de rescindir'
@@ -9789,10 +9785,6 @@ components:
           description: 'Texto de referencia copiado del terreno al publicar.'
           type: string
           nullable: true
-        comunidad:
-          description: 'Texto de referencia copiado del terreno al publicar.'
-          type: string
-          nullable: true
         consecuencia_aplicada:
           $ref: '#/components/schemas/ConsecuenciaDeRescision'
         oferta_adjudicada:
@@ -9964,11 +9956,6 @@ components:
           description: 'Texto libre de referencia.'
           type: string
           example: Warnes
-          nullable: true
-        comunidad:
-          description: 'Texto libre de referencia.'
-          type: string
-          example: 'Los Álamos'
           nullable: true
         fotos:
           description: 'Fotos del estado del terreno (hasta 10, `medios.limites.por_entidad.terreno_fotos`). Las URLs son firmadas y de corta vida: se piden de nuevo con el terreno.'

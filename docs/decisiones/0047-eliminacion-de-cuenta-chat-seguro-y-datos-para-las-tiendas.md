@@ -36,7 +36,7 @@ El dueño decidió ajustarse a las tiendas. Este ADR lo fija como política vige
 | Foto de perfil, logo | Se borra el archivo |
 | Tokens de sesión, de dispositivo y de push, preferencias, avisos y la campana | Se borran |
 | Datos de empresa personales (razón social, NIT, nombre comercial, dirección) y contactos de referencia | Se borran |
-| Terrenos, lotes y fotos del terreno sin servicio vigente | Se borran. En los servicios ya finalizados se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones, el municipio y la comunidad; la contraparte conserva hectáreas, cultivo, tipo de aplicación, departamento, provincia, fechas y precio |
+| Terrenos, lotes y fotos del terreno sin servicio vigente | Se borran. En los servicios ya finalizados se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones y el municipio; la contraparte conserva hectáreas, cultivo, tipo de aplicación, departamento, provincia, fechas y precio |
 | Documentos del proveedor, fotos del dron, equipos e integrantes (nombres y celulares de terceros) y fecha de nacimiento | Se borran; los drones pasan a `baja`; en los servicios finalizados quedan la marca, el modelo y la capacidad |
 | Mensajes que escribió la cuenta | Se borra el texto. Los de la contraparte siguen en su historial hasta la retención del servicio (punto 8) |
 | Calificaciones dadas y recibidas | Se conservan el puntaje y las etiquetas, sin autor ni destinatario identificables, para no falsear la reputación ni el historial de las otras partes; el comentario libre se borra |

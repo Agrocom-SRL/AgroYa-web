@@ -87,6 +87,7 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
                 'referencias_acceso' => null,
                 'colindantes_sensibles' => null,
                 'municipio' => null,
+                // Columna en desuso (ya no se pide): se vacía por si guarda datos de antes de retirarla.
                 'comunidad' => null,
             ]);
         }

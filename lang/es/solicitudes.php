@@ -31,7 +31,6 @@ return [
         'departamento_codigo' => 'departamento',
         'provincia_codigo' => 'provincia',
         'municipio' => 'municipio',
-        'comunidad' => 'comunidad',
         'uuid_cliente' => 'identificador de la solicitud',
         'terreno_id' => 'terreno',
         'tipo_aplicacion' => 'tipo de aplicación',

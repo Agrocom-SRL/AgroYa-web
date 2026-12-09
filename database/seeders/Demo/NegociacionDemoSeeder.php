@@ -424,7 +424,6 @@ class NegociacionDemoSeeder extends Seeder
                 'departamento_codigo' => self::DEPARTAMENTO,
                 'provincia_codigo' => $provincia,
                 'municipio' => $terreno->municipio ?? $municipio,
-                'comunidad' => $terreno->comunidad ?? "Comunidad {$nombre}",
                 'geometria' => $this->poligono((float) $latitud, (float) $longitud, $indice),
                 'limpieza' => $terreno->limpieza ?? LimpiezaTerreno::cases()[$indice % 3],
             ]);
