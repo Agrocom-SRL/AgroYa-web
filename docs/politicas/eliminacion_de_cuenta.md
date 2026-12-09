@@ -1,8 +1,8 @@
 # Política de eliminación de cuenta y retención de datos
 
-**Agrocom SRL · Vigente, pendiente de revisión legal** · Decisión: ADR 0047, ADR 0046 · Especificación: `docs/especificacion/marketplace.md` §4.10 y §10 · Requisitos de las tiendas: `tiendas-y-privacidad.md` §1.5 y §1.6
+**Agrocom SRL · Vigente, pendiente de revisión legal** · Decisión: ADR 0047 (con su enmienda del 2026-12-09), ADR 0046 · Especificación: `docs/especificacion/marketplace.md` §4.10 y §10 · Requisitos de las tiendas: `tiendas-y-privacidad.md` §1.5 y §1.6
 
-Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la app o desde una página web. Eliminar no es congelar: los datos personales se anonimizan o se borran. Solo se conserva lo que Agrocom necesita para el registro del resultado de los servicios, para defenderse en un reclamo y para prevenir el fraude, y esa lista está aquí y en la política de privacidad.
+Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la app o desde una página web. Eliminar no es congelar: los datos personales se anonimizan o se borran. Solo se conserva lo que Agrocom necesita para el registro del resultado de los servicios y para defenderse en un reclamo, cada cosa con su plazo, y esa lista está aquí y en la política de privacidad.
 
 ## Cómo se pide
 
@@ -38,30 +38,37 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 |---|---|
 | Nombre, usuario, teléfono, correo, contraseña, foto de perfil, logo, tokens y avisos | Se anonimizan o se borran; el teléfono y el correo quedan libres |
 | Datos de empresa personales, contactos de referencia, documentos y fotos del dron, integrantes del equipo, terrenos sin servicio vigente | Se borran |
-| Mensajes que escribiste | Se borra el texto; los de la otra parte siguen en su historial hasta que vence la retención del servicio |
-| Calificaciones | Se conservan el puntaje y las etiquetas sin tu nombre; el comentario se borra |
+| Mensajes y fotos que enviaste al chat | Se borra el texto y se borran las fotos (también de la nube); los de la otra parte siguen en su historial hasta que vence la retención del servicio |
+| Texto de tus reclamos | Se borra el detalle de los reclamos que abriste y tus mensajes en ellos; el reclamo, su monto y su resolución se conservan |
+| Calificaciones que diste y recibiste | Se conservan el puntaje y las etiquetas sin tu nombre; el comentario se borra, también de la bitácora |
 | Penalización por rescindir (ADR 0052) | Se conserva, porque cuenta en el promedio de quien rescindió; el motivo que escribiste se reemplaza por un texto neutro, también en la solicitud y en su historial |
 | Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones y el municipio |
 | Tickets de soporte (ADR 0057) | Se borran las capturas y tu texto (asunto, detalle y mensajes) se reemplaza por el aviso de borrado; se conservan la categoría, los estados, las fechas y las respuestas de soporte |
-| Selfie y documento de identidad | Se conservan aislados y se destruyen: a los **90 días** si no tuviste antecedentes; a los **12 meses** si los tuviste |
-| Registro mínimo antifraude | Un código derivado de tu documento con una clave del servidor, el motivo y la fecha; sin imágenes ni nombre. Dura 12 meses sin antecedentes y 36 con ellos |
-| Bitácora de auditoría | Se conserva quién hizo qué y cuándo; los valores con datos personales se redactan |
-| Aceptación de términos y privacidad, y declaración de mayoría de edad | Se conservan como prueba de lo aceptado: la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, y la fecha de la declaración de mayoría de edad. Duran 36 meses (`retencion.aceptaciones_meses`) |
+| Selfie y documento de identidad | Se borran, con sus archivos, al ejecutar la eliminación |
+| Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |
+| Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
+| Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
+| Aceptación de términos y privacidad, y declaración de mayoría de edad | Se conservan como prueba de lo aceptado: la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, y la fecha de la declaración de mayoría de edad. Se borran 36 meses después de ejecutar la eliminación (`retencion.aceptaciones_meses`) |
+| Logs de la aplicación | Rotan cada día y se borran a los 14 días |
 | Respaldos | Rotan en 30 días |
 
-**Antecedentes** son: una suspensión, un rechazo por fraude o falsedad documental, una incidencia grave o de emergencia con tu responsabilidad, un reclamo resuelto con tu responsabilidad, o una baja administrativa. Solo para ellos la retención es de 12 meses. Lo conservado no se usa para otro fin, no se vende ni se comparte, y lo ve solo quien tiene permiso, dejando constancia de cada acceso.
+Lo conservado no se usa para otro fin, no se vende ni se comparte, y lo ve solo quien tiene permiso, dejando constancia de cada acceso.
 
 ## Retención del servicio
 
-Los mensajes, las fotos del chat y los mensajes de un reclamo se conservan hasta 12 meses después de que cierra el plazo de reclamo y de calificación, y luego se eliminan. El precio, el monto final, las hectáreas y las calificaciones agregadas quedan como registro del resultado.
+Los mensajes y las fotos del chat de un servicio y el texto de sus reclamos se borran **12 meses** (`retencion.servicio_meses`) después de la última de estas fechas: el cierre del servicio (finalizado, calificado o cancelado) más el plazo para abrir un reclamo (30 días), o el fin del plazo de apelación del último reclamo. Mientras haya un reclamo abierto no se borra nada. El precio, el monto final, las hectáreas, las calificaciones y los avisos de sistema del chat quedan como registro del resultado. Lo hace la tarea diaria `servicios:purgar-retencion`.
+
+## Quién lee el chat
+
+El chat es de las dos partes. El personal de Agrocom solo puede leerlo desde el panel mientras haya, sobre ese servicio, un reclamo abierto o un ticket de soporte sin cerrar, y con el permiso de seguimiento. Cada lectura queda en la bitácora (quién, cuándo, qué servicio y por qué reclamo o ticket), sin el contenido. Las fotos del chat no se ven en el panel.
 
 ## Si vuelves
 
-Una persona que eliminó su cuenta puede registrarse de nuevo y empieza de cero: ni la reputación ni los servicios anteriores se recuperan. Si su documento tiene un registro con antecedentes, un administrador lo revisa antes de aprobar; no hay sanciones automáticas.
+Una persona que eliminó su cuenta puede registrarse de nuevo y empieza de cero: ni la reputación ni los servicios anteriores se recuperan.
 
 ## Auditoría y parámetros
 
-Cada paso deja un evento sin datos personales (`cuenta.eliminacion_solicitada`, `cuenta.eliminacion_cancelada`, `cuenta.eliminacion_pospuesta`, `cuenta.eliminada`, `verificacion.purgada`). Parámetros: `eliminacion.gracia_dias` (7), `eliminacion.plazo_dias` (30), `verificacion.retencion_meses_tras_baja` (12), `verificacion.retencion_eliminacion_dias` (90), `verificacion.retencion_rechazadas_dias` (90), `antifraude.registro_meses_sin_antecedentes` (12), `antifraude.registro_meses_con_antecedentes` (36), `retencion.servicio_meses` (12), `retencion.aceptaciones_meses` (36) y `respaldos.retencion_dias` (30).
+Cada paso deja un evento sin datos personales; cada purga por retención deja uno con los conteos. Parámetros: `eliminacion.gracia_dias` (7), `eliminacion.plazo_dias` (30), `retencion.servicio_meses` (12), `retencion.aceptaciones_meses` (36), `LOG_DAILY_DAYS` (14) y `respaldos.retencion_dias` (30).
 
 ## Por qué el borrado lógico y los respaldos de retiro no sirven
 
