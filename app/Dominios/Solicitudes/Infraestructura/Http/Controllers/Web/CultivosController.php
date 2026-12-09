@@ -39,7 +39,7 @@ final class CultivosController
         return view('solicitudes::pages.cultivos.index', [
             ...$this->autorizacion->cascara($request),
             'cultivos' => $cultivos->listar($busqueda !== '' ? $busqueda : null, 15, $categoria),
-            'filtros' => ['q' => $busqueda, 'categoria' => $categoria?->value ?? ''],
+            'filtros' => ['q' => $busqueda, 'categoria' => $categoria->value ?? ''],
             'puedeGestionar' => $this->autorizacion->tienePermiso($request, self::PERMISO_GESTIONAR),
         ]);
     }
