@@ -11,7 +11,8 @@ use RuntimeException;
  */
 final class DocumentoInvalido extends RuntimeException
 {
-    public function __construct(string $mensaje, public readonly string $campo = 'vence_en')
+    /** `esAjeno`: el documento no es de quien pregunta; la API responde 404 (invariante 5). */
+    public function __construct(string $mensaje, public readonly string $campo = 'vence_en', public readonly bool $esAjeno = false)
     {
         parent::__construct($mensaje);
     }

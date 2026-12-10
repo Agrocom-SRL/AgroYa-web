@@ -21,6 +21,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosCont
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContrasenaDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
@@ -155,6 +156,13 @@ Route::get('/personas/{usuario}/foto', [FotoDePerfilController::class, 'archivo'
     ->whereNumber('usuario')
     ->name('api.personas.foto');
 
+// Vista previa de un documento de identidad para su dueño (ADR 0073): URL firmada y de corta vida que solo emite el
+// resumen de versiones; entrega la miniatura o el tamaño medio, nunca el original.
+Route::get('/documentos/{documento}/vista', VistaDeDocumentoController::class)
+    ->middleware(['signed:relative', 'throttle:120,1'])
+    ->whereNumber('documento')
+    ->name('api.documentos.vista');
+
 // Una cuenta con la eliminación pedida solo ve su estado, la cancela y cierra sesión (`cuenta.sin-eliminacion`, ADR 0047).
 Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function () {
     Route::get('/auth/sesion', [SesionCampoController::class, 'show'])->name('api.auth.sesion');
@@ -227,6 +235,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     Route::get('/proveedores/documentos', [DocumentosController::class, 'index'])->name('api.proveedores.documentos.index');
     Route::post('/proveedores/documentos', [DocumentosController::class, 'store'])->name('api.proveedores.documentos.store');
+    // Versiones por requisito (ADR 0073): la vigente, el reemplazo pendiente y las acciones que el servidor permite.
+    Route::get('/proveedores/documentos/resumen', [DocumentosController::class, 'resumen'])->name('api.proveedores.documentos.resumen');
+    Route::delete('/proveedores/documentos/{id}', [DocumentosController::class, 'anular'])->whereNumber('id')->name('api.proveedores.documentos.anular');
 
     Route::get('/proveedores/drones', [DronesController::class, 'index'])->name('api.proveedores.drones.index');
     Route::post('/proveedores/drones', [DronesController::class, 'store'])->name('api.proveedores.drones.store');
@@ -344,6 +355,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/verificacion', [VerificacionDeIdentidadController::class, 'show'])->name('api.verificacion.show');
     Route::put('/verificacion/selfie', [VerificacionDeIdentidadController::class, 'selfie'])->middleware('throttle:20,1')->name('api.verificacion.selfie');
     Route::put('/verificacion/documento', [VerificacionDeIdentidadController::class, 'documento'])->middleware('throttle:20,1')->name('api.verificacion.documento');
+    Route::delete('/verificacion/documentos/{id}', [VerificacionDeIdentidadController::class, 'anular'])->whereNumber('id')->name('api.verificacion.documentos.anular');
 
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');

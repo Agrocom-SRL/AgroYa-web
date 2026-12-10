@@ -3112,6 +3112,13 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          name: historial
+          in: query
+          description: 'Con `1` incluye también las versiones `anulado` y `archivado`; por defecto no salen.'
+          required: false
+          schema:
+            type: boolean
       responses:
         200:
           description: Documentos.
@@ -3139,7 +3146,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
+      description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
       operationId: cargarDocumentoProveedor
       requestBody:
         required: true
@@ -3173,6 +3180,11 @@ paths:
                   type: string
                   format: date
                   nullable: true
+                pagina:
+                  type: integer
+                  example: 1
+                  nullable: true
+                  minimum: 1
               type: object
       responses:
         201:
@@ -3209,6 +3221,95 @@ paths:
           description: 'El sujeto no existe o no es de esta cuenta.'
         422:
           description: 'Archivo o datos inválidos, o el sujeto ya tiene el máximo de documentos en revisión (`GET /api/medios/limites`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/proveedores/documentos/resumen:
+    get:
+      tags:
+        - Proveedores
+      summary: 'Documentos por requisito con sus versiones'
+      description: 'Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia. Cada versión trae URL firmadas y de corta vida de vista previa y las `acciones` que el servidor permite. Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente.'
+      operationId: resumenDeDocumentosProveedor
+      parameters:
+        -
+          name: sujeto_tipo
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - proveedor
+              - operador
+        -
+          name: sujeto_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Un elemento por requisito y página.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequisitoDocumental'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no carga documentos.'
+        404:
+          description: 'El sujeto no existe o no es de esta cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/proveedores/documentos/{id}':
+    delete:
+      tags:
+        - Proveedores
+      summary: 'Anula una versión sin revisar'
+      description: 'Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría.'
+      operationId: anularDocumentoProveedor
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Versión anulada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequisitoDocumental'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no carga documentos.'
+        404:
+          description: 'El documento no existe o no es de esta cuenta.'
+        422:
+          description: 'La versión ya no se puede anular (ya fue revisada, es la vigente, o es una primera versión de una cuenta aprobada).'
           content:
             application/json:
               schema:
@@ -3727,6 +3828,53 @@ paths:
                 type: integer
                 example: 30
                 minimum: 1
+  '/api/documentos/{documento}/vista':
+    get:
+      tags:
+        - Proveedores
+      summary: 'Vista previa de un documento (URL firmada)'
+      description: 'Vista previa (miniatura o tamaño medio, WebP o JPEG) de una versión de documento, con URL firmada de corta vida. La URL la entrega el resumen de documentos (`url_miniatura`, `url_media`); no hace falta token porque la firma lo reemplaza. Un archivo sin vista previa en el servidor (por ejemplo, un HEIC sin conversión) responde 404: la app muestra un ícono.'
+      operationId: verVistaPreviaDeDocumento
+      parameters:
+        -
+          name: documento
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+        -
+          name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+        -
+          name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: 'La imagen.'
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        403:
+          description: 'Firma inválida o vencida.'
+        404:
+          description: 'El documento ya no existe o no tiene vista previa.'
   '/api/solicitudes/{id}/reclamos':
     post:
       tags:
@@ -7570,7 +7718,7 @@ paths:
       tags:
         - Clientes
       summary: 'Subir la selfie de mi verificación'
-      description: 'Sube la selfie de la verificación (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, hasta 50 MB; no PDF), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
+      description: 'Sube la selfie de la verificación (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, hasta 50 MB; no PDF), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya hay una aprobada (vigente), la nueva queda pendiente de verificación y la vigente sigue valiendo, sin cambiar el estado de la cuenta (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
       operationId: subirSelfieDeVerificacion
       requestBody:
         required: true
@@ -7609,7 +7757,7 @@ paths:
         404:
           description: 'La cuenta no tiene ficha de cliente.'
         422:
-          description: 'Archivo inválido, selfie no reciente, selfie ya aprobada, cuenta ya verificada o cuenta suspendida o dada de baja.'
+          description: 'Archivo inválido, selfie no reciente o cuenta suspendida o dada de baja.'
           content:
             application/json:
               schema:
@@ -7622,7 +7770,7 @@ paths:
       tags:
         - Clientes
       summary: 'Subir el documento de mi verificación'
-      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
+      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
       operationId: subirDocumentoDeVerificacion
       requestBody:
         required: true
@@ -7655,7 +7803,48 @@ paths:
         404:
           description: 'La cuenta no tiene ficha de cliente.'
         422:
-          description: 'Archivo inválido, documento ya aprobado, cuenta ya verificada o cuenta suspendida o dada de baja.'
+          description: 'Archivo inválido o cuenta suspendida o dada de baja.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/verificacion/documentos/{id}':
+    delete:
+      tags:
+        - Clientes
+      summary: 'Anula una foto sin revisar'
+      description: 'Anula (retira) una foto que nadie revisó todavía: un reemplazo pendiente siempre (cancela el pedido y la vigente sigue valiendo); una primera foto, solo mientras la cuenta no está aprobada. La foto vigente aprobada no se anula. Responde la verificación actualizada.'
+      operationId: anularDocumentoDeVerificacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Foto anulada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - verificacion
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente.'
+        404:
+          description: 'La foto no existe o no es de esta cuenta.'
+        422:
+          description: 'La foto ya no se puede anular.'
           content:
             application/json:
               schema:
@@ -9348,6 +9537,39 @@ components:
             - aprobado
             - rechazado
             - vencido
+            - anulado
+            - archivado
+        version:
+          description: 'El estado como versión (ADR 0073): `pendiente_verificacion` es `en_revision`.'
+          type: string
+          example: pendiente_verificacion
+          enum:
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+        pagina:
+          type: integer
+          example: 1
+        es_reemplazo:
+          description: 'Pide reemplazar a la versión vigente `reemplaza_a_id`, que sigue valiendo hasta que se apruebe.'
+          type: boolean
+        reemplaza_a_id:
+          type: integer
+          nullable: true
+        subido_por:
+          description: 'Quién la subió: `usuario` (la app) u `oficina` (el panel).'
+          type: string
+          example: usuario
+          enum:
+            - usuario
+            - oficina
+        verificado_en:
+          type: string
+          format: date-time
+          nullable: true
         vence_en:
           type: string
           format: date
@@ -9364,6 +9586,160 @@ components:
         subido_en:
           type: string
           format: date-time
+      type: object
+    AccionesDeVersion:
+      description: 'Lo que el servidor permite hacer con esta versión; la app muestra o esconde los botones según esto y no replica reglas.'
+      required:
+        - puede_reemplazar
+        - puede_anular
+      properties:
+        puede_reemplazar:
+          description: 'Se puede subir una versión nueva. Si ya hay una vigente aprobada, la nueva queda pendiente de verificación y no la reemplaza.'
+          type: boolean
+        puede_anular:
+          description: 'Se puede retirar. Una versión que pide reemplazar a la vigente siempre; una primera versión solo mientras la cuenta no está aprobada. Nunca la vigente.'
+          type: boolean
+      type: object
+    VersionDeDocumento:
+      description: 'Una versión (un archivo subido) de un requisito documental. `url_miniatura` y `url_media` son URL relativas y firmadas de corta vida (se unen a la base de la API y cargan sin token); el original nunca llega a la app.'
+      required:
+        - id
+        - estado
+        - version
+        - es_vigente
+        - es_reemplazo
+        - subido_en
+        - subido_por
+        - bytes
+        - tipo_archivo
+        - tiene_vista_previa
+        - acciones
+      properties:
+        id:
+          type: integer
+          example: 40
+        estado:
+          description: 'Estado del documento, compatible con la API anterior.'
+          type: string
+          enum:
+            - en_revision
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+        version:
+          description: '`pendiente_verificacion` (`en_revision`), `aprobado` (la vigente), `rechazado`, `vencido`, `anulado` o `archivado` (reemplazada por otra aprobada).'
+          type: string
+          enum:
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+        es_vigente:
+          type: boolean
+        es_reemplazo:
+          description: 'Pide reemplazar a `reemplaza_a_id`.'
+          type: boolean
+        reemplaza_a_id:
+          type: integer
+          nullable: true
+        motivo_rechazo:
+          type: string
+          nullable: true
+        vence_en:
+          type: string
+          format: date
+          nullable: true
+        subido_en:
+          type: string
+          format: date-time
+        subido_por:
+          description: 'Quién la subió: `usuario` (la app) u `oficina` (el panel).'
+          type: string
+          enum:
+            - usuario
+            - oficina
+        verificado_en:
+          type: string
+          format: date-time
+          nullable: true
+        bytes:
+          type: integer
+          example: 182044
+        tipo_archivo:
+          type: string
+          enum:
+            - imagen
+            - pdf
+            - otro
+        tiene_vista_previa:
+          description: 'Si hay miniatura que pintar; si es `false`, la app muestra un ícono del tipo de archivo.'
+          type: boolean
+        url_miniatura:
+          type: string
+          nullable: true
+        url_media:
+          type: string
+          nullable: true
+        acciones:
+          $ref: '#/components/schemas/AccionesDeVersion'
+      type: object
+    RequisitoDocumental:
+      description: 'Un requisito documental (tipo y página) con sus versiones: la vigente, el reemplazo que espera verificación y el último reemplazo rechazado. Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia.'
+      required:
+        - tipo
+        - pagina
+        - obligatorio
+        - estado
+        - vigente
+        - reemplazo_pendiente
+        - reemplazo_rechazado
+        - version_actual
+        - puede_subir
+      properties:
+        tipo:
+          type: string
+          example: cedula_anverso
+        pagina:
+          type: integer
+          example: 1
+        obligatorio:
+          type: boolean
+        estado:
+          description: 'Resumen del requisito: `aprobado` si hay vigente; si no, el de su versión actual; `sin_subir` si no hay nada.'
+          type: string
+          enum:
+            - sin_subir
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+        vigente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+        reemplazo_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+        reemplazo_rechazado:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+        version_actual:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+          description: 'Lo que hay que mostrar: la vigente o, sin vigente, la versión sin revisar o la rechazada más reciente.'
+        puede_subir:
+          type: boolean
       type: object
     Operador:
       title: Operador
@@ -10624,6 +11000,7 @@ components:
         - siguiente_paso
         - documentos_faltantes
         - verificada_por_oficina
+        - requisitos
         - documentos
       properties:
         estado:
@@ -10667,8 +11044,13 @@ components:
           description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.'
           type: boolean
           example: false
+        requisitos:
+          description: 'La selfie y el documento con sus versiones (ADR 0073): la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.'
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitoDocumental'
         documentos:
-          description: 'Fotos subidas, la más reciente primero. Una foto nueva reemplaza a la que nadie revisó todavía.'
+          description: 'Fotos subidas, la más reciente primero (sin las anuladas ni archivadas). Una foto nueva reemplaza a la que nadie revisó todavía; si ya hay una vigente aprobada, queda pendiente de verificación.'
           type: array
           items:
             $ref: '#/components/schemas/DocumentoDeVerificacion'

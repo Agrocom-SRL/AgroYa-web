@@ -36,6 +36,20 @@ return [
     /* Extensiones aceptadas para un documento: las imágenes y el PDF (ADR 0070, que sustituye al 0053 en esto). */
     'documento_extensiones' => ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif', 'pdf'],
 
+    /* Vida de las URL firmadas de vista previa de un documento que recibe la app (minutos). */
+    'vista_previa_url_minutos' => (int) env('PROVEEDORES_VISTA_PREVIA_MINUTOS', 15),
+
+    /*
+     * Páginas que admite cada requisito documental (ADR 0073). Hoy anverso y reverso de la cédula son dos tipos de una
+     * página; un requisito de varias páginas se declara aquí. Lo obligatorio se cumple con la página 1 aprobada.
+     */
+    'paginas_por_requisito' => [
+        'selfie' => 1,
+        'cedula_anverso' => 1,
+        'cedula_reverso' => 1,
+        'documento_identidad' => 1,
+    ],
+
     /*
      * Documentos obligatorios por sujeto. Solo se aprueba a un sujeto que
      * tiene cada uno de estos documentos aprobado y vigente.
