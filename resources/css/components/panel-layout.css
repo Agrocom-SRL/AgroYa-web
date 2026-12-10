@@ -12,6 +12,14 @@
  */
 
 .ag-panel {
+    /* Ancla de todo `position: absolute` del panel (inputs visualmente
+       ocultos de carga de documentos, switches, radios, etc.). Sin un
+       ancestro posicionado, esos elementos resuelven contra el viewport, el
+       `overflow` de este contenedor no los recorta y su posición estática
+       (más abajo que el viewport en las fichas largas) estira el documento:
+       la ventana scrollea por fuera del armazón y queda fondo vacío bajo el
+       pie. Con esto el desborde queda contenido en `.ag-panel__content`. */
+    position: relative;
     display: flex;
     height: 100dvh;
     width: 100%;
