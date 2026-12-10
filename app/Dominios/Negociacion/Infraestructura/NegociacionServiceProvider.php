@@ -28,6 +28,7 @@ use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudEditada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -61,6 +62,8 @@ final class NegociacionServiceProvider extends ServiceProvider
         Event::listen(AvisoDeNegociacion::class, RegistrarEventoEnElChat::class);
         Event::listen(EstadoDeSolicitudCambio::class, [DifundirEnVivo::class, 'alCambiarLaSolicitud']);
         Event::listen(MensajeDelChatCreado::class, [DifundirEnVivo::class, 'alCrearseUnMensaje']);
+
+        View::addNamespace('negociacion', app_path('Dominios/Negociacion/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
             $this->commands([ProcesarNegociacionCommand::class]);
