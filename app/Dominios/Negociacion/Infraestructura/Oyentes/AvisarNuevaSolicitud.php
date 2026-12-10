@@ -34,6 +34,11 @@ final class AvisarNuevaSolicitud
         $aprobados = [...$this->proveedores->aprobadosDelGrupo('propio'), ...$this->proveedores->aprobadosDelGrupo('tercero')];
 
         foreach ($aprobados as $proveedor) {
+            // El proveedor que rescindió la solicitud de la que esta es una republicación no recibe el aviso (ADR 0062).
+            if ($proveedor->id === $evento->proveedorExcluidoId) {
+                continue;
+            }
+
             // Solo cuentas disponibles (ADR 0045, punto 8): ocupado o en trabajo no recibe aviso, y al volver no hay avisos atrasados.
             foreach ($this->proveedores->usuariosParaAvisoDeNuevasSolicitudes($proveedor->id) as $usuarioId) {
                 // Un operador con 3 o más puntos de reincidencia queda fuera de la primera oleada (ADR 0058, punto 7) y uno suspendido

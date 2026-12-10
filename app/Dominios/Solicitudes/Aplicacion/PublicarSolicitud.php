@@ -36,11 +36,13 @@ final class PublicarSolicitud
     ) {}
 
     /**
+     * @param  int|null  $proveedorExcluidoId  proveedor que no recibe el aviso (el que rescindió la solicitud origen de una republicación).
+     *
      * @throws SolicitudInvalida
      * @throws CuentaNoAprobada si el cliente todavía no está aprobado.
      * @throws TransicionSolicitudNoPermitida
      */
-    public function ejecutar(int $usuarioId, int $solicitudId): SolicitudServicio
+    public function ejecutar(int $usuarioId, int $solicitudId, ?int $proveedorExcluidoId = null): SolicitudServicio
     {
         // Solo un cliente aprobado publica (ADR 0046, punto 12): `403 cuenta_no_aprobada` con su estado.
         $cliente = $this->clientes->aprobado($usuarioId);
@@ -96,6 +98,7 @@ final class PublicarSolicitud
             $abierta->hectareas_solicitadas,
             (string) $abierta->precio_ha_propuesto,
             $abierta->tipo_aplicacion->value,
+            proveedorExcluidoId: $proveedorExcluidoId,
         ));
 
         return $abierta->load(['terreno', 'historial']);

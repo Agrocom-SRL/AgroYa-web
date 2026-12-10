@@ -115,9 +115,13 @@ return [
         'sin_rescision_mutua_pendiente' => 'No hay una propuesta de terminar de común acuerdo esperando tu respuesta.',
         'estado_no_permite_rescindir' => 'Solo se puede rescindir un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
         'estado_no_permite_finalizar' => 'Solo puedes finalizar un servicio adjudicado o en ejecución. Esta solicitud ya no está en ese punto.',
+        'estado_no_permite_republicar' => 'Solo puedes volver a publicar una solicitud cancelada.',
+        'terreno_no_disponible' => 'El terreno de esta solicitud ya no existe. Crea una solicitud nueva con otro terreno.',
         'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».',
         'sin_permiso_para_finalizar' => 'Solo el cliente de la solicitud puede finalizar el servicio.',
     ],
+
+    'republicada_desde' => 'Republicada desde #:id',
 
     'estado' => [
         'borrador' => 'Borrador',
