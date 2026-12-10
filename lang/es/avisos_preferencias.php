@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Texto de las preferencias de aviso (ADR 0071): el título y la descripción de cada categoría que la app muestra en su pantalla
+ * Texto de las preferencias de aviso (ADR 0072): el título y la descripción de cada categoría que la app muestra en su pantalla
  * de avisos. Apagar una categoría solo calla el push; el aviso sigue en la bandeja.
  */
 

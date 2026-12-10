@@ -63,7 +63,7 @@ final class PreferenciasDeAviso
 
         $filtros = $this->filtros->aplicar($fila === null ? [] : $this->guardados($fila), $recibidos);
 
-        // El interruptor de las nuevas solicitudes vive en las preferencias de aviso de Notificaciones (ADR 0071); la columna vieja queda sin uso.
+        // El interruptor de las nuevas solicitudes vive en las preferencias de aviso de Notificaciones (ADR 0072); la columna vieja queda sin uso.
         if (array_key_exists('activo', $nuevas)) {
             $this->categorias->fijarCategoria($usuarioId, self::NUEVAS_SOLICITUDES, (bool) $nuevas['activo']);
         }
@@ -90,7 +90,7 @@ final class PreferenciasDeAviso
         return $this->de($usuarioId)[$categoria] ?? true;
     }
 
-    /** ¿Una nueva solicitud así le interesa a la cuenta? Excluida por un filtro suyo, no. Apagar el aviso solo calla el push (ADR 0071). */
+    /** ¿Una nueva solicitud así le interesa a la cuenta? Excluida por un filtro suyo, no. Apagar el aviso solo calla el push (ADR 0072). */
     public function coincide(int $usuarioId, SolicitudParaAviso $solicitud): bool
     {
         $fila = DB::table('neg_preferencias')->where('usuario_id', $usuarioId)->first();

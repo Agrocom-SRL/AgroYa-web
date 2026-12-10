@@ -17,7 +17,7 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * Canales de notificación por categoría y preferencias de aviso (ADR 0071): el mapeo completo tipo → categoría → canal y sonido,
+ * Canales de notificación por categoría y preferencias de aviso (ADR 0072): el mapeo completo tipo → categoría → canal y sonido,
  * las preferencias por rol, el interruptor general, el push callado con el aviso en la campana y la migración del valor viejo.
  */
 

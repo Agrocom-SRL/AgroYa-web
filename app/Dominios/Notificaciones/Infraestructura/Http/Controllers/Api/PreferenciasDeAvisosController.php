@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 /**
- * Preferencias de aviso de la cuenta (ADR 0071): el catálogo de categorías del rol con su interruptor y un interruptor general.
+ * Preferencias de aviso de la cuenta (ADR 0072): el catálogo de categorías del rol con su interruptor y un interruptor general.
  * La app pinta lo que el servidor entrega. Solo calla el push: el aviso sigue en la bandeja. El rol sale del token.
  */
 #[OA\Schema(

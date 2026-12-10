@@ -9,7 +9,7 @@ use App\Dominios\Notificaciones\Infraestructura\Eloquent\PreferenciaDeAvisos;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Preferencias de push de la cuenta (ADR 0071): un interruptor general y uno por categoría de aviso. Apagar algo solo calla el
+ * Preferencias de push de la cuenta (ADR 0072): un interruptor general y uno por categoría de aviso. Apagar algo solo calla el
  * push; el aviso sigue en la campana. Sin fila guardada todo está encendido, y una categoría nueva nace encendida porque se
  * guardan solo las apagadas. El general apagado calla todo salvo las categorías críticas ({@see CategoriaDeAviso::ignoraElGeneral()}).
  */
@@ -91,7 +91,7 @@ final class PreferenciasDeAvisos implements PreferenciasDeCategorias
             return [true, []];
         }
 
-        return [$fila->general, array_values(array_map('strval', $fila->categorias_apagadas ?? []))];
+        return [$fila->general, array_map('strval', $fila->categorias_apagadas ?? [])];
     }
 
     /** @param  list<string>  $apagadas */

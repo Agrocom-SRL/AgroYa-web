@@ -3,7 +3,7 @@
 namespace App\Dominios\Notificaciones\Dominio;
 
 /**
- * Categoría de aviso que la persona puede encender o apagar (ADR 0071): cada tipo de aviso pertenece a una sola. Es la
+ * Categoría de aviso que la persona puede encender o apagar (ADR 0072): cada tipo de aviso pertenece a una sola. Es la
  * unidad de los canales de notificación del sistema operativo (id del canal de Android y categoría de iOS) y de las
  * preferencias de la cuenta. Los valores son contrato con las apps: la app crea un canal por categoría con estos ids.
  *
@@ -126,7 +126,7 @@ enum CategoriaDeAviso: string
         };
     }
 
-    /** Id del canal de Android: uno por categoría, versionado donde el sonido o la importancia cambiaron (ADR 0068, 0071). */
+    /** Id del canal de Android: uno por categoría, versionado donde el sonido o la importancia cambiaron (ADR 0068, 0072). */
     public function canalAndroid(): string
     {
         return match ($this) {

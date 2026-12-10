@@ -55,7 +55,7 @@ final class Esquema
         $nombres = array_merge(...array_map(
             fn (string $nombre): array => match ($nombre) {
                 'create_sol_terrenos_table' => [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'],
-                // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0071).
+                // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
                 'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table'],
                 default => [$nombre],
             },

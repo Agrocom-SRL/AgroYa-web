@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Notificaciones\Dominio\CategoriaDeAviso;
 
 /**
- * Preferencias de aviso de una cuenta (`ntf_preferencias_avisos`, ADR 0071): el interruptor general y las categorías que
+ * Preferencias de aviso de una cuenta (`ntf_preferencias_avisos`, ADR 0072): el interruptor general y las categorías que
  * apagó. Una fila por cuenta; sin fila, todo está encendido.
  *
  * @property int $id

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `ntf_preferencias_avisos` — módulo NTF (ADR 0071). Qué avisos le suenan a la cuenta: un interruptor general y la lista de
+ * `ntf_preferencias_avisos` — módulo NTF (ADR 0072). Qué avisos le suenan a la cuenta: un interruptor general y la lista de
  * categorías que apagó. Se guardan solo las apagadas: sin fila, o con una categoría nueva, todo está encendido.
  *
  * Migra el valor de `neg_preferencias.nuevas_solicitudes`: quien lo tenía apagado queda con la categoría `nuevas_solicitudes`

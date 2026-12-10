@@ -1,4 +1,4 @@
-# ADR 0071 — Canales de aviso por categoría y preferencias con interruptor general
+# ADR 0072 — Canales de aviso por categoría y preferencias con interruptor general
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0059 (push con FCM), ADR 0068 (sonido propio y alarma), ADR 0045 (avisos por oleadas y filtros), ADR 0064 (republicar) y ADR 0065 (editar solicitud)
 

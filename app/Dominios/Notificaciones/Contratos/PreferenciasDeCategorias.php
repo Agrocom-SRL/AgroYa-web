@@ -3,7 +3,7 @@
 namespace App\Dominios\Notificaciones\Contratos;
 
 /**
- * Frontera de `Notificaciones` hacia otros módulos para el interruptor de una categoría de aviso (ADR 0071): la negociación
+ * Frontera de `Notificaciones` hacia otros módulos para el interruptor de una categoría de aviso (ADR 0072): la negociación
  * lo usa para que el viejo `nuevas_solicitudes.activo` de sus preferencias sea el mismo valor que el de la categoría nueva.
  * El parámetro es siempre la cuenta autenticada.
  */
