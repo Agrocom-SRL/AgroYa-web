@@ -160,10 +160,10 @@ final class DemoCommand extends Command
     {
         $mensajes = [];
 
-        [$cliente1, $mensajes[]] = $this->cuentaCliente($alta, $admin, $clave, self::USUARIO_CLIENTE_1, self::TELEFONO_CLIENTE_1, self::CORREO_CLIENTE_1, 'Cliente Demo Uno', 'Ana', 'Rojas Camacho', self::DOCUMENTO_CLIENTE_1, '1988-04-12');
-        [$cliente2, $mensajes[]] = $this->cuentaCliente($alta, $admin, $clave, self::USUARIO_CLIENTE_2, self::TELEFONO_CLIENTE_2, self::CORREO_CLIENTE_2, 'Cliente Demo Dos', 'Luis', 'Gutiérrez Paz', self::DOCUMENTO_CLIENTE_2, '1979-11-03');
-        [$operador1, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_1, self::TELEFONO_OPERADOR_1, self::CORREO_OPERADOR_1, 'Operador Demo Uno Drones', 'Marco', 'Fernández Suárez', self::DOCUMENTO_OPERADOR_1, '1990-06-20', self::SERIE_DRON_1);
-        [$operador2, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_2, self::TELEFONO_OPERADOR_2, self::CORREO_OPERADOR_2, 'Operador Demo Dos Drones', 'Elena', 'Vaca Montaño', self::DOCUMENTO_OPERADOR_2, '1992-02-09', self::SERIE_DRON_2);
+        [$cliente1, $mensajes[]] = $this->cuentaCliente($alta, $admin, $clave, self::USUARIO_CLIENTE_1, self::TELEFONO_CLIENTE_1, self::CORREO_CLIENTE_1, 'Cliente Demo Uno', 'Ana', 'Rojas Camacho', self::DOCUMENTO_CLIENTE_1);
+        [$cliente2, $mensajes[]] = $this->cuentaCliente($alta, $admin, $clave, self::USUARIO_CLIENTE_2, self::TELEFONO_CLIENTE_2, self::CORREO_CLIENTE_2, 'Cliente Demo Dos', 'Luis', 'Gutiérrez Paz', self::DOCUMENTO_CLIENTE_2);
+        [$operador1, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_1, self::TELEFONO_OPERADOR_1, self::CORREO_OPERADOR_1, 'Operador Demo Uno Drones', 'Marco', 'Fernández Suárez', self::DOCUMENTO_OPERADOR_1, self::SERIE_DRON_1);
+        [$operador2, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_2, self::TELEFONO_OPERADOR_2, self::CORREO_OPERADOR_2, 'Operador Demo Dos Drones', 'Elena', 'Vaca Montaño', self::DOCUMENTO_OPERADOR_2, self::SERIE_DRON_2);
 
         $terrenoNorte = $alta->terreno($cliente1, $this->datosTerreno('Lote Demo Norte', '60.0000', 'Soya', self::PROVINCIA_WARNES, 'Warnes'), $this->uuid('terreno:cliente1:norte'));
         $terrenoSur = $alta->terreno($cliente1, $this->datosTerreno('Lote Demo Sur', '35.0000', 'Maíz', self::PROVINCIA_ANDRES_IBANEZ, 'Cotoca'), $this->uuid('terreno:cliente1:sur'));
@@ -199,7 +199,7 @@ final class DemoCommand extends Command
      *
      * @return array{0: int, 1: string}
      */
-    private function cuentaCliente(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $nombre, string $nombres, string $apellidos, string $documento, string $fechaNacimiento): array
+    private function cuentaCliente(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $nombre, string $nombres, string $apellidos, string $documento): array
     {
         $existente = SecUser::query()->where('username', $username)->first();
 
@@ -220,7 +220,6 @@ final class DemoCommand extends Command
             'documento_numero' => $documento,
             'nombres' => $nombres,
             'apellidos' => $apellidos,
-            'fecha_nacimiento' => $fechaNacimiento,
             'contactos' => [],
             'registrado_por' => $admin->id,
         ];
@@ -238,7 +237,7 @@ final class DemoCommand extends Command
      *
      * @return array{0: int, 1: string}
      */
-    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $razonSocial, string $nombres, string $apellidos, string $documento, string $fechaNacimiento, string $numeroSerie): array
+    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $razonSocial, string $nombres, string $apellidos, string $documento, string $numeroSerie): array
     {
         $existente = SecUser::query()->where('username', $username)->first();
 
@@ -259,7 +258,6 @@ final class DemoCommand extends Command
             'documento_tipo' => 'ci',
             'documento_numero' => $documento,
             'documento_identidad' => $documento,
-            'fecha_nacimiento' => $fechaNacimiento,
             'documento_fiscal' => $documento,
             'registrado_por' => $admin->id,
         ];

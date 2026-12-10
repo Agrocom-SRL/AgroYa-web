@@ -46,7 +46,7 @@ final class RegistrarProveedor
     ) {}
 
     /**
-     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, fecha_nacimiento?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
@@ -75,7 +75,7 @@ final class RegistrarProveedor
             $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
             $numero = $datos['documento_numero'] ?? $datos['documento_identidad'] ?? null;
             $persona = ! empty($numero) && ! empty($datos['nombres']) && ! empty($datos['apellidos'])
-                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', (string) $numero, $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento'] ?? null)
+                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', (string) $numero, $datos['nombres'], $datos['apellidos'])
                 : null;
 
             // Solo el autorregistro verifica el teléfono (ADR 0071): la oficina carga la cuenta sin token.
@@ -102,7 +102,6 @@ final class RegistrarProveedor
                     'nombres' => $datos['nombres'] ?? null,
                     'apellidos' => $datos['apellidos'] ?? null,
                     'documento_identidad' => $datos['documento_numero'] ?? $datos['documento_identidad'] ?? null,
-                    'fecha_nacimiento' => $datos['fecha_nacimiento'] ?? null,
                     'created_by' => $autorId,
                     'updated_by' => $autorId,
                 ]);

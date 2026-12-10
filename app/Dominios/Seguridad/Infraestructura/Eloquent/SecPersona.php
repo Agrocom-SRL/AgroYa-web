@@ -5,7 +5,6 @@ namespace App\Dominios\Seguridad\Infraestructura\Eloquent;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
-use Illuminate\Support\Carbon;
 
 /**
  * Persona real, única por su documento (ADR 0046, punto 7): `(documento_tipo, documento_numero)`
@@ -21,7 +20,6 @@ use Illuminate\Support\Carbon;
  * @property string $documento_numero
  * @property string $nombres
  * @property string $apellidos
- * @property Carbon|null $fecha_nacimiento
  */
 class SecPersona extends ModeloDominio
 {
@@ -35,7 +33,6 @@ class SecPersona extends ModeloDominio
         'documento_numero',
         'nombres',
         'apellidos',
-        'fecha_nacimiento',
     ];
 
     /** @return array<string, string> */
@@ -43,7 +40,6 @@ class SecPersona extends ModeloDominio
     {
         return [
             'documento_tipo' => TipoDocumento::class,
-            'fecha_nacimiento' => 'date:Y-m-d',
         ];
     }
 }

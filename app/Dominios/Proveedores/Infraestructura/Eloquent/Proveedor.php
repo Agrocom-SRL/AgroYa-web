@@ -52,7 +52,6 @@ class Proveedor extends ModeloDominio
         'nombres',
         'apellidos',
         'documento_identidad',
-        'fecha_nacimiento',
         'estado',
         'motivo_estado',
         'aprobado_por',

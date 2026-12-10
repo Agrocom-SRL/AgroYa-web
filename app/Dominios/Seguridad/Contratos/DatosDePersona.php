@@ -14,6 +14,5 @@ final readonly class DatosDePersona
         public string $documentoNumero,
         public string $nombres,
         public string $apellidos,
-        public ?string $fechaNacimiento = null,
     ) {}
 }

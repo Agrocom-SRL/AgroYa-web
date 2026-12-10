@@ -17,7 +17,8 @@ final class RegistrarOperadorRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return self::reglasDeRegistro();
+        // La mayoría de edad se declara con una casilla; no se pide ni se guarda la fecha de nacimiento.
+        return [...self::reglasDeRegistro(), 'mayor_de_edad' => ['required', 'accepted']];
     }
 
     /**
@@ -36,7 +37,6 @@ final class RegistrarOperadorRequest extends FormRequest
             'documento_numero' => ['nullable', 'required_with:nombres,apellidos', 'string', 'max:40'],
             'nombres' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],
             'apellidos' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],
-            'fecha_nacimiento' => ['nullable', 'date_format:Y-m-d', 'before:-18 years'],
             'licencia_numero' => ['required', 'string', 'max:40'],
             'licencia_vence' => ['required', 'date', 'after:today'],
             'categoria_habilitacion' => ['required', 'string', 'max:40'],

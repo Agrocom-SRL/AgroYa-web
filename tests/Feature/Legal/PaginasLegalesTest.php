@@ -63,7 +63,7 @@ it('trae la versión vigente de cada documento', function (string $documento, st
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
     'términos' => ['terminos', '2026-4', '2026-12-10'],
-    'privacidad' => ['privacidad', '2026-5', '2026-12-10'],
+    'privacidad' => ['privacidad', '2026-6', '2026-12-10'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -134,7 +134,9 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertSee('se borran a los 14 días')
         ->assertSee('ticket de soporte sin cerrar sobre ese trabajo')
         ->assertDontSee('sin plazo de borrado automático. Si eliminas')
-        ->assertDontSee('fecha de nacimiento se conservan después de eliminar tu cuenta');
+        ->assertDontSee('y tu fecha de nacimiento se anonimizan')
+        ->assertSee('No pedimos tu fecha de nacimiento')
+        ->assertSee('Soy mayor de 18 años');
 });
 
 it('la política describe la ubicación y los proveedores que usan las apps', function () {

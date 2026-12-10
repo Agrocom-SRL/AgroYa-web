@@ -90,7 +90,7 @@ function autorregistroDeProveedor(string $username = 'carlos.mamani', array $cam
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Carlos Mamani', 'username' => $username, 'password' => 'abcd', 'telefono' => '70012399',
         'razon_social' => 'Carlos Mamani', 'documento_fiscal' => '4521897012', 'nombres' => 'Carlos', 'apellidos' => 'Mamani Quispe',
-        'documento_identidad' => '7845123', 'fecha_nacimiento' => '1988-04-12',
+        'documento_identidad' => '7845123',
         ...$cambios,
     ];
 }

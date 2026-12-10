@@ -41,7 +41,7 @@ final class RegistroProveedorController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['tipo', 'nombre', 'username', 'email', 'password', 'telefono', 'razon_social', 'documento_fiscal', 'nombres', 'apellidos', 'documento_identidad', 'fecha_nacimiento', 'mayor_de_edad', 'acepta_terminos_version', 'acepta_privacidad_version'],
+                required: ['tipo', 'nombre', 'username', 'email', 'password', 'telefono', 'razon_social', 'documento_fiscal', 'nombres', 'apellidos', 'documento_identidad', 'mayor_de_edad', 'acepta_terminos_version', 'acepta_privacidad_version'],
                 properties: [
                     new OA\Property(property: 'tipo', type: 'string', enum: ['independiente', 'tercero'], example: 'independiente'),
                     new OA\Property(property: 'nombre', description: 'Nombre del titular.', type: 'string', example: 'Carlos Mamani Quispe'),
@@ -55,7 +55,6 @@ final class RegistroProveedorController
                     new OA\Property(property: 'documento_tipo', description: 'Tipo del documento de la persona (por defecto `ci`).', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], example: 'ci', nullable: true),
                     new OA\Property(property: 'documento_numero', description: 'Número del documento. Es el nombre nuevo de `documento_identidad`: si llegan los dos, manda este. La persona es única por tipo y número normalizado (mayúsculas, sin espacios ni puntos).', type: 'string', example: '7845123 SC', nullable: true),
                     new OA\Property(property: 'documento_identidad', description: 'Número del documento (nombre histórico de `documento_numero`; obligatorio si no se envía `documento_numero`).', type: 'string', example: '7845123 SC', nullable: true),
-                    new OA\Property(property: 'fecha_nacimiento', type: 'string', format: 'date', example: '1988-04-12'),
                     new OA\Property(property: 'documento_fiscal', description: 'NIT o documento de identidad.', type: 'string', example: '4521897012'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`. Se guarda la fecha y hora de la declaración.', type: 'boolean', example: true),
                     new OA\Property(property: 'acepta_terminos_version', description: 'Versión de los términos que la app mostró y la persona aceptó; debe ser la vigente (`GET /api/legal/vigentes`).', type: 'string', example: '2026-2'),
