@@ -28,6 +28,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SesionController
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\MapaController as MapaPanelController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController as SolicitudesPanelController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Web\TicketsController as TicketsDeSoporteController;
 use Illuminate\Http\Request;
@@ -293,6 +294,14 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/solicitudes/{solicitud}/cancelar', [SolicitudesPanelController::class, 'cancelar'])
             ->whereNumber('solicitud')
             ->name('panel.solicitudes.cancelar');
+
+        // Mapa de solicitudes (ADR 0069): los puntos de las solicitudes publicadas con filtros. Mismo permiso que el
+        // listado; el JSON es del panel, no de `/api`.
+        Route::get('/panel/mapa', [MapaPanelController::class, 'index'])
+            ->name('panel.mapa.index');
+
+        Route::get('/panel/mapa/datos', [MapaPanelController::class, 'datos'])
+            ->name('panel.mapa.datos');
 
         // Calificaciones (ADR 0031 y 0039): la cola de moderación; ocultar con causa y
         // motivo o dejar visible. Ocultar no borra: deja de contar para el promedio.

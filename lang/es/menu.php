@@ -30,6 +30,7 @@ return [
         'items' => [
             'metricas' => 'Métricas del mercado',
             'solicitudes' => 'Solicitudes',
+            'mapa' => 'Mapa',
             'calificaciones' => 'Calificaciones',
             'sanciones' => 'Penalizaciones',
             'cultivos' => 'Cultivos',
