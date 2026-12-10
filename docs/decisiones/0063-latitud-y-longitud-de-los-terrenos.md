@@ -1,4 +1,4 @@
-# ADR 0062 — Latitud y longitud de los terrenos (centroide compartido)
+# ADR 0063 — Latitud y longitud de los terrenos (centroide compartido)
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0041 y 0045 (mapa de abiertas), ADR 0003 (módulos), ADR 0055 (MariaDB)
 

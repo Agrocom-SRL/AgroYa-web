@@ -1,4 +1,4 @@
-# ADR 0062 — Republicar una solicitud cancelada
+# ADR 0064 — Republicar una solicitud cancelada
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0027 (solicitud y máquina de estados), ADR 0052 y 0058 (rescisión y penalizaciones), ADR 0045 (avisos por oleadas), ADR 0046 (cuenta aprobada)
 

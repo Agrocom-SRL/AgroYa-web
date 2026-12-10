@@ -49,7 +49,7 @@ final class EstadoNoPermiteAccion extends RuntimeException
         return new self('usar_rescindir');
     }
 
-    /** Solo una solicitud cancelada se republica (ADR 0062). */
+    /** Solo una solicitud cancelada se republica (ADR 0064). */
     public static function republicar(): self
     {
         return new self('estado_no_permite_republicar');

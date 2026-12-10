@@ -260,7 +260,7 @@ test('un proveedor ocupado o en trabajo no recibe el aviso; el operador ocupado 
     }
 });
 
-test('el aviso de una solicitud republicada no llega al proveedor que rescindió la original (ADR 0062)', function () {
+test('el aviso de una solicitud republicada no llega al proveedor que rescindió la original (ADR 0064)', function () {
     fpMundo();
     $uno = new DatosProveedor(1, FP_TITULAR, 'independiente', 'Uno', 'aprobado');
     $dos = new DatosProveedor(2, FP_TITULAR + 1, 'independiente', 'Dos', 'aprobado');

@@ -11,7 +11,7 @@ use Tests\Soporte\Esquema;
 use Tests\Soporte\Ubicaciones;
 
 /*
- * `POST /api/solicitudes/{id}/republicar` (ADR 0062): clona una solicitud cancelada en una solicitud nueva, sin cargarla de
+ * `POST /api/solicitudes/{id}/republicar` (ADR 0064): clona una solicitud cancelada en una solicitud nueva, sin cargarla de
  * nuevo. Solo el cliente dueño; una ajena es 404; solo una cancelada; idempotente; abre al mercado o deja en borrador; y
  * `acciones.puede_republicar` lo dice el servidor.
  */

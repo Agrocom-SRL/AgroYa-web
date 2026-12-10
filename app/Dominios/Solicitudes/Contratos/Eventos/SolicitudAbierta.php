@@ -11,7 +11,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
  *
  * `tipoAplicacion` y `departamentoCodigo` alimentan los filtros del proveedor (ADR 0045); el
  * departamento llega `null` hasta que la solicitud lo guarde (ubicación por departamento). `proveedorExcluidoId` es
- * el proveedor que no debe recibir el aviso: el que rescindió la solicitud de la que esta es una republicación (ADR 0062).
+ * el proveedor que no debe recibir el aviso: el que rescindió la solicitud de la que esta es una republicación (ADR 0064).
  */
 final readonly class SolicitudAbierta implements ShouldDispatchAfterCommit
 {

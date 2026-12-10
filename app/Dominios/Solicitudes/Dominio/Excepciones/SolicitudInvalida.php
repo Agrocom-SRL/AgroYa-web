@@ -67,7 +67,7 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.solicitud_ajena'), true);
     }
 
-    /** El terreno de la solicitud cancelada ya no existe: no hay qué republicar (ADR 0062). */
+    /** El terreno de la solicitud cancelada ya no existe: no hay qué republicar (ADR 0064). */
     public static function terrenoNoDisponible(): self
     {
         return new self(Texto::de('solicitudes.errores.terreno_no_disponible'), false, 'terreno_id');
