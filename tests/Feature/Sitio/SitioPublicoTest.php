@@ -287,3 +287,38 @@ it('rechaza un logo que no es imagen y no pierde lo guardado', function () {
 
     expect(SecDatosEmpresa::query()->count())->toBe(0);
 });
+
+it('omite la cláusula del domicilio cuando falta la dirección', function () {
+    config(['legal.direccion' => null]);
+    comoAdministradorDelPanel();
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas', 'direccion' => '',
+    ])->assertRedirect();
+
+    $this->get('/privacidad')->assertOk()
+        ->assertSee('Responsable de los datos')
+        ->assertDontSee('con domicilio en')
+        ->assertDontSee('domicilio en .');
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas', 'direccion' => 'Av. Banzer 123',
+    ])->assertRedirect();
+
+    $this->get('/privacidad')->assertOk()->assertSee('con domicilio en Av. Banzer 123');
+});
+
+it('no duplica el punto cuando la razón social ya termina en punto', function () {
+    comoAdministradorDelPanel();
+
+    $this->post('/panel/organizacion/facturacion', [
+        'razon_social_fiscal' => 'Agrocom S.R.L.', 'nit' => '123456789',
+        'domicilio_fiscal' => 'Av. Banzer 123', 'actividad_economica' => 'Servicios',
+    ])->assertRedirect();
+
+    $this->get('/privacidad')->assertOk()
+        ->assertSee('Agrocom S.R.L. Todos los derechos reservados.')
+        ->assertDontSee('S.R.L..');
+    auth('interno')->logout();
+    $this->get('/')->assertOk()->assertDontSee('S.R.L..');
+});

@@ -144,7 +144,7 @@
             </div>
 
             <div class="s-pie__legal">
-                <span>{{ __('sitio.comun.pie.derechos', ['year' => date('Y'), 'titular' => $nombreTitular]) }}</span>
+                <span>{{ preg_replace('/(?<!\.)\.\.(?!\.)/', '.', __('sitio.comun.pie.derechos', ['year' => date('Y'), 'titular' => $nombreTitular])) }}</span>
                 @if ($empresa['nit'] || $empresa['ciudad'])
                     <span>{{ collect([$empresa['nit'] ? __('sitio.comun.pie.nit', ['nit' => $empresa['nit']]) : null, $empresa['ciudad']])->filter()->implode(' · ') }}</span>
                 @endif

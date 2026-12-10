@@ -54,6 +54,16 @@
         'redes' => $redes->isNotEmpty() ? $redes->implode(', ') : null,
     ], $presente);
 
+    // Sin dirección se omite la cláusula «, con domicilio en :direccion»; y si un
+    // dato termina en punto (S.R.L.) no se duplica al cerrar la frase.
+    $sinHuecos = function (string $texto) use ($reemplazos): string {
+        if (($reemplazos[':direccion'] ?? '') === '') {
+            $texto = preg_replace('/,?\s*con domicilio en :direccion/u', '', $texto);
+        }
+
+        return preg_replace('/(?<!\.)\.\.(?!\.)/', '.', strtr($texto, $reemplazos));
+    };
+
     $secciones = __("legal.{$documento}.secciones");
 
     // Sección final de contacto: etiqueta => valor, sin nulos.
@@ -96,14 +106,14 @@
     <div class="s-contenedor s-pagina">
         <article class="s-documento">
             @foreach (__("legal.{$documento}.introduccion") as $parrafo)
-                <p class="s-pagina__intro">{{ strtr($parrafo, $reemplazos) }}</p>
+                <p class="s-pagina__intro">{{ $sinHuecos($parrafo) }}</p>
             @endforeach
 
             <nav class="s-tarjeta s-documento__indice s-bloque" aria-label="{{ __('legal.comun.indice_aria_label') }}">
                 <h2>{{ __('legal.comun.indice') }}</h2>
                 <ol>
                     @foreach ($secciones as $indice => $seccion)
-                        <li><a href="#seccion-{{ $indice + 1 }}">{{ strtr($seccion['titulo'], $reemplazos) }}</a></li>
+                        <li><a href="#seccion-{{ $indice + 1 }}">{{ $sinHuecos($seccion['titulo']) }}</a></li>
                     @endforeach
                     <li><a href="#seccion-{{ $numeroContacto }}">{{ __('legal.comun.contacto.titulo') }}</a></li>
                 </ol>
@@ -113,21 +123,21 @@
                 @php
                     $condicionales = collect($seccion['condicionales'] ?? [])
                         ->filter(fn ($c) => isset($valores[$c['si']]))
-                        ->map(fn ($c) => strtr(strtr($c['texto'], [':valor' => $valores[$c['si']]]), $reemplazos))
+                        ->map(fn ($c) => $sinHuecos(strtr($c['texto'], [':valor' => $valores[$c['si']]])))
                         ->values();
                     $conLista = ! empty($seccion['items']);
                 @endphp
                 <section class="s-documento__seccion" id="seccion-{{ $indice + 1 }}" aria-labelledby="seccion-{{ $indice + 1 }}-titulo">
-                    <h2 id="seccion-{{ $indice + 1 }}-titulo">{{ $indice + 1 }}. {{ strtr($seccion['titulo'], $reemplazos) }}</h2>
+                    <h2 id="seccion-{{ $indice + 1 }}-titulo">{{ $indice + 1 }}. {{ $sinHuecos($seccion['titulo']) }}</h2>
 
                     @foreach ($seccion['parrafos'] ?? [] as $parrafo)
-                        <p>{{ strtr($parrafo, $reemplazos) }}</p>
+                        <p>{{ $sinHuecos($parrafo) }}</p>
                     @endforeach
 
                     @if ($conLista)
                         <ul class="s-lista">
                             @foreach ($seccion['items'] as $item)
-                                <li>{{ strtr($item, $reemplazos) }}</li>
+                                <li>{{ $sinHuecos($item) }}</li>
                             @endforeach
                             @foreach ($condicionales as $texto)
                                 <li>{{ $texto }}</li>
@@ -140,7 +150,7 @@
                     @endif
 
                     @foreach ($seccion['parrafos_finales'] ?? [] as $parrafo)
-                        <p>{{ strtr($parrafo, $reemplazos) }}</p>
+                        <p>{{ $sinHuecos($parrafo) }}</p>
                     @endforeach
                 </section>
             @endforeach
