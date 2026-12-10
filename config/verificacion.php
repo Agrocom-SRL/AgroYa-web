@@ -51,9 +51,9 @@ return [
 
     /*
      * Verificación inversa del teléfono por WhatsApp (ADR 0071): la persona envía un código desde su número al de la
-     * empresa y el webhook de la Cloud API de Meta comprueba el remitente. Es gratis: Meta no cobra los mensajes que
-     * inicia el usuario ni las respuestas de servicio dentro de las 24 horas. La guía de puesta en marcha está en
-     * `docs/operacion/whatsapp-verificacion.md`.
+     * empresa y el webhook de la Cloud API de Meta comprueba el remitente. Recibir el mensaje no tiene costo; la
+     * respuesta por WhatsApp es opcional y Meta la cobra como mensaje de servicio por encima de 1.000 al mes. La
+     * puesta en marcha y los costos están en ese ADR.
      */
     'whatsapp' => [
         // Número de la empresa que recibe el mensaje, en E.164 (`+591...`). Sin él la verificación responde 503.
