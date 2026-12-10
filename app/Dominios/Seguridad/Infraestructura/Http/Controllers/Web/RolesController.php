@@ -74,14 +74,12 @@ final class RolesController
         $estado = in_array($estado, ['activo', 'inactivo'], true) ? $estado : '';
 
         $roles = $listar->ejecutar($busqueda !== '' ? $busqueda : null, $estado !== '' ? $estado : null);
-        $idActivo = $this->rolActivoId($request);
 
         return view('seguridad::pages.roles.index', [
             ...$this->autorizacion->cascara($request),
             'listadoRoles' => $roles->through(fn (array $fila): array => [
                 ...$fila,
                 'nombre' => PresentadorRol::nombreLegible($fila['rol']),
-                'esRolActivo' => $fila['rol']->id === $idActivo,
                 'esDelSistema' => $fila['rol']->esDelSistema(),
             ]),
             'totales' => $listar->totales(),
