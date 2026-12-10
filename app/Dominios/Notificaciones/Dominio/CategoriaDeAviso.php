@@ -54,7 +54,8 @@ enum CategoriaDeAviso: string
             TipoNotificacion::ProveedorRegistrado, TipoNotificacion::ProveedorSancionado, TipoNotificacion::CalificacionReportada,
             TipoNotificacion::ReclamoAbierto, TipoNotificacion::ReclamoResuelto, TipoNotificacion::ReclamoApelado,
             TipoNotificacion::ClienteConAviso, TipoNotificacion::PublicacionLimitada, TipoNotificacion::ReincidenciaAviso,
-            TipoNotificacion::RestriccionPropuesta, TipoNotificacion::RestriccionAplicada, TipoNotificacion::RestriccionLevantada => self::Cuenta,
+            TipoNotificacion::RestriccionPropuesta, TipoNotificacion::RestriccionAplicada, TipoNotificacion::RestriccionLevantada,
+            TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes => self::Cuenta,
             TipoNotificacion::TicketCreado, TipoNotificacion::TicketRespondido, TipoNotificacion::TicketConRespuesta => self::Soporte,
         };
     }
