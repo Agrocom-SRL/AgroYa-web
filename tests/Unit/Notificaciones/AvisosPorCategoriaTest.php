@@ -8,6 +8,7 @@ use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
 use App\Dominios\Notificaciones\Dominio\CanalPush;
 use App\Dominios\Notificaciones\Dominio\CategoriaDeAviso;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
+use App\Dominios\Notificaciones\Dominio\PerfilSonoroPush;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +106,16 @@ test('un tipo de aviso que sale por push tiene su categoría, su categoría viej
             expect(Lang::has("push.titulo.{$tipo->value}"))->toBeTrue("falta push.titulo.{$tipo->value}")
                 ->and(Lang::has("push.cuerpo.{$tipo->value}"))->toBeTrue("falta push.cuerpo.{$tipo->value}");
         }
+    }
+});
+
+test('los avisos de cuenta en espera, fuera de espera y documentos pendientes salen por push en el canal cuenta', function () {
+    foreach ([TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes] as $tipo) {
+        expect(CanalPush::deTipo($tipo))->toBe(CanalPush::Cuenta, $tipo->value)
+            ->and(CategoriaDeAviso::deTipo($tipo))->toBe(CategoriaDeAviso::Cuenta, $tipo->value)
+            ->and(CategoriaDeAviso::saleComoPush($tipo))->toBeTrue($tipo->value)
+            ->and(CategoriaDeAviso::deTipo($tipo)->canalAndroid())->toBe('cuenta', $tipo->value)
+            ->and(CategoriaDeAviso::deTipo($tipo)->perfil())->toBe(PerfilSonoroPush::Cuenta, $tipo->value);
     }
 });
 

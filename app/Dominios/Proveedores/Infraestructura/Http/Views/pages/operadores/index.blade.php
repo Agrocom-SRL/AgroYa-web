@@ -52,7 +52,7 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado'])
+                $filtrosPanelActivos = collect(['estado', 'en_espera'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.estado.'.$opcion->value)])->all();
@@ -71,6 +71,14 @@
                             :label="__('proveedores.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
+                            :placeholder="__('proveedores.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="en_espera"
+                            id="filtro-en-espera"
+                            :label="__('proveedores.aprobacion.espera.filtro')"
+                            :options="['1' => __('proveedores.aprobacion.espera.filtro')]"
+                            :value="$filtros['en_espera']"
                             :placeholder="__('proveedores.filtro_todos')"
                         />
                     </x-organisms.filter-panel>

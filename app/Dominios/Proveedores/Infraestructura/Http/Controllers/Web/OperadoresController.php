@@ -47,8 +47,10 @@ final class OperadoresController
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
+        $enEspera = $request->boolean('en_espera');
 
         $operadores = Operador::query()
+            ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
                 $interna->where('licencia_numero', 'like', '%'.$busqueda.'%');
                 // El nombre vive en la cuenta (otro módulo): se resuelve por contrato, no con un join.
@@ -65,7 +67,7 @@ final class OperadoresController
             'operadores' => $operadores,
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
             'proveedores' => Proveedor::query()->whereIn('id', $operadores->getCollection()->pluck('proveedor_id')->unique())->pluck('razon_social', 'id'),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
             'accionesPorEstado' => $this->accionesPorEstado($request, $this->autorizacion, 'proveedores.operador'),

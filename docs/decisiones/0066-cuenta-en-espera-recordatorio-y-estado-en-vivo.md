@@ -27,5 +27,5 @@ La oficina puede aprobar a un cliente o a un operador sin todos sus documentos (
 
 - Migraciones `2027_01_05_100200` a `100202` (columnas por tabla) y `100210` (amplía el CHECK de tipos de `ntf_notificaciones`; el `create` también los lista).
 - `AvisoDeSujeto` y `EstadoDeCuentaCambio` (eventos de `Compartido`), `ReglaAvisoDeSujeto`, `CuentaActualizada`.
-- **Pendiente de otro PR:** el push de los tres tipos nuevos exige agregarlos a `CanalPush::deTipo` (canal `cuenta`); sus textos ya están en `lang/es/push.php`. Hasta entonces salen solo por la campana.
+- El push de los tres tipos nuevos (`cuenta_en_espera`, `cuenta_fuera_de_espera`, `documentos_pendientes`) sale por el canal `cuenta` (`CanalPush::deTipo`, categoría `cuenta`, perfil sonoro `cuenta`); sus textos están en `lang/es/push.php`.
 - La app adopta el contrato (código `cuenta_en_espera`, campos de «mis datos», evento y `inicio`) en su propio PR.
