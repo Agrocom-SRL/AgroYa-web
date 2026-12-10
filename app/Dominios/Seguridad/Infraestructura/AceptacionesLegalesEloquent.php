@@ -4,6 +4,7 @@ namespace App\Dominios\Seguridad\Infraestructura;
 
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\VersionesLegales;
 use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecAceptacion;
@@ -65,6 +66,70 @@ final class AceptacionesLegalesEloquent implements AceptacionesLegales
         }
 
         SecUser::query()->findOrFail($usuarioId)->forceFill(['mayoria_declarada_en' => $ahora])->save();
+    }
+
+    public function pendientesDe(int $usuarioId): ?array
+    {
+        $vigentes = $this->vigentes();
+        $versiones = ['terminos' => [$vigentes->terminosVersion, $vigentes->terminosUrl], 'privacidad' => [$vigentes->privacidadVersion, $vigentes->privacidadUrl]];
+        $pendientes = [];
+
+        foreach ($versiones as $documento => [$version, $url]) {
+            $aceptadas = SecAceptacion::query()
+                ->where('usuario_id', $usuarioId)
+                ->where('documento', $documento)
+                ->pluck('version');
+
+            // «Más nueva que la última aceptada»: una versión aceptada igual o posterior a la vigente deja el documento al día.
+            if ($aceptadas->every(fn (string $aceptada): bool => $this->clave($aceptada) < $this->clave($version))) {
+                $pendientes[$documento] = ['version' => $version, 'url' => $url];
+            }
+        }
+
+        return $pendientes === [] ? null : $pendientes;
+    }
+
+    public function aceptarVigentes(int $usuarioId, string $terminosVersion, string $privacidadVersion, TipoCuenta $app, ?string $uuidDispositivo): void
+    {
+        $vigentes = $this->vigentes();
+        $campos = [];
+
+        if ($terminosVersion !== $vigentes->terminosVersion) {
+            $campos[] = 'terminos_version';
+        }
+
+        if ($privacidadVersion !== $vigentes->privacidadVersion) {
+            $campos[] = 'privacidad_version';
+        }
+
+        if ($campos !== []) {
+            throw new VersionLegalDesactualizada($campos, $vigentes, 'seguridad.legal.version_desactualizada_reaceptacion');
+        }
+
+        $ahora = Carbon::now();
+
+        foreach (array_keys($this->pendientesDe($usuarioId) ?? []) as $documento) {
+            SecAceptacion::query()->create([
+                'usuario_id' => $usuarioId,
+                'documento' => $documento,
+                'version' => $documento === 'terminos' ? $terminosVersion : $privacidadVersion,
+                'aceptado_en' => $ahora,
+                'app' => $app->value,
+                'uuid_dispositivo' => $uuidDispositivo,
+            ]);
+        }
+    }
+
+    /**
+     * `AAAA-N` como `[año, número]` para comparar versiones; una versión mal formada vale `[0, 0]`.
+     *
+     * @return array{int, int}
+     */
+    private function clave(string $version): array
+    {
+        $partes = explode('-', $version) + [1 => '0'];
+
+        return [(int) $partes[0], (int) $partes[1]];
     }
 
     private function url(string $documento): string

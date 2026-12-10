@@ -4218,6 +4218,63 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/cuenta/aceptaciones:
+    post:
+      tags:
+        - Legal
+      summary: 'Acepta las versiones vigentes de los documentos legales'
+      description: 'La cuenta con sesión acepta las versiones vigentes de los términos y de la privacidad que la app le mostró (las de `legal_pendiente` o las de `GET /api/legal/vigentes`). Si las dos coinciden con las vigentes, guarda la constancia (una fila por documento pendiente, con fecha, app y dispositivo) y responde la cuenta al día; repetirlo no duplica nada. Si alguna no coincide, `422` con `codigo: version_legal_desactualizada` y las versiones vigentes: la app recarga los textos. No aplica a una cuenta con la eliminación pedida (`403 cuenta_en_eliminacion`). Límite de 10 por minuto.'
+      operationId: aceptarDocumentosLegales
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - terminos_version
+                - privacidad_version
+              properties:
+                terminos_version:
+                  description: 'Versión de los términos que la app mostró.'
+                  type: string
+                  example: 2026-6
+                privacidad_version:
+                  description: 'Versión de la política de privacidad que la app mostró.'
+                  type: string
+                  example: 2026-7
+              type: object
+      responses:
+        200:
+          description: 'Aceptación guardada; la cuenta quedó al día.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - legal_pendiente
+                properties:
+                  legal_pendiente:
+                    description: 'Siempre `null`: la cuenta está al día.'
+                    type: object
+                    example: null
+                    nullable: true
+                type: object
+        401:
+          description: 'Token ausente, revocado o caducado.'
+        422:
+          description: 'Faltan las versiones, o alguna no es la vigente (`codigo: version_legal_desactualizada`, con los campos en `errors` y las `vigentes`).'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/ErrorValidacion'
+                  -
+                    $ref: '#/components/schemas/VersionLegalDesactualizada'
+        429:
+          description: 'Más de 10 intentos por minuto; reintentar tras `Retry-After` segundos.'
+      security:
+        -
+          tokenDispositivo: []
   /api/cuenta/contrasena/codigo:
     post:
       tags:
@@ -5090,6 +5147,11 @@ paths:
                         $ref: '#/components/schemas/Eliminacion'
                     nullable: true
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
                 type: object
         403:
           description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app AgroYa Operador»); no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.'
@@ -5190,6 +5252,11 @@ paths:
                         $ref: '#/components/schemas/Eliminacion'
                     nullable: true
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente, revocado o ya sin rol válido.'
@@ -5235,6 +5302,11 @@ paths:
                         $ref: '#/components/schemas/Eliminacion'
                     nullable: true
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente, caducado o revocado, o la cuenta ya no puede entrar.'
@@ -9979,6 +10051,40 @@ components:
                 type: string
                 format: date-time
             type: object
+      type: object
+    LegalPendiente:
+      title: 'Documentos legales pendientes de aceptar'
+      description: 'Solo los documentos que la cuenta todavía no aceptó en su versión vigente (ADR 0077). En la sesión (`/api/auth/token`, `/api/auth/sesion`, `/api/auth/renovar`) el campo `legal_pendiente` es este objeto o `null` si la cuenta está al día; la API siempre lo envía.'
+      properties:
+        terminos:
+          description: 'Presente solo si los términos están pendientes.'
+          required:
+            - version
+            - url
+          properties:
+            version:
+              description: "Re-aceptación de los documentos legales por una cuenta con sesión (ADR 0077): cuando la versión vigente de los términos o\nde la privacidad es más nueva que la última que la cuenta aceptó (o nunca aceptó), la sesión trae `legal_pendiente` y la\napp pide aceptar antes de seguir. Adaptador delgado: la regla vive en {@see AceptacionesLegales}."
+              type: string
+              example: 2026-6
+            url:
+              type: string
+              format: uri
+              example: 'https://drones.agrocom.com.bo/terminos'
+          type: object
+        privacidad:
+          description: 'Presente solo si la privacidad está pendiente.'
+          required:
+            - version
+            - url
+          properties:
+            version:
+              type: string
+              example: 2026-7
+            url:
+              type: string
+              format: uri
+              example: 'https://drones.agrocom.com.bo/privacidad'
+          type: object
       type: object
     DocumentoLegalVigente:
       title: 'Documento legal vigente'

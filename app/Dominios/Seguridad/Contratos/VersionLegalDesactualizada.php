@@ -16,8 +16,9 @@ final class VersionLegalDesactualizada extends RuntimeException
     public function __construct(
         public readonly array $campos,
         public readonly VersionesLegales $vigentes,
+        string $claveDeMensaje = 'seguridad.legal.version_desactualizada',
     ) {
-        parent::__construct(Texto::de('seguridad.legal.version_desactualizada'));
+        parent::__construct(Texto::de($claveDeMensaje));
     }
 
     /**
