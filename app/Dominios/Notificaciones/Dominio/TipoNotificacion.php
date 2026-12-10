@@ -47,6 +47,7 @@ enum TipoNotificacion: string
     case NuevaSolicitudAbierta = 'nueva_solicitud_abierta';
     case OfertaRecibida = 'oferta_recibida';
     case PrecioCambiado = 'precio_cambiado';
+    case SolicitudEditada = 'solicitud_editada';
     case SolicitudAdjudicada = 'solicitud_adjudicada';
     case SolicitudReabierta = 'solicitud_reabierta';
     case EjecucionIniciada = 'ejecucion_iniciada';
@@ -104,6 +105,7 @@ enum TipoNotificacion: string
             self::SolicitudEjecutada => 'fact_check',
             self::NuevaSolicitudAbierta => 'map',
             self::OfertaRecibida, self::PrecioCambiado => 'request_quote',
+            self::SolicitudEditada => 'edit_note',
             self::SolicitudAdjudicada => 'handshake',
             self::SolicitudReabierta => 'sync_alt',
             self::EjecucionIniciada => 'flight_takeoff',

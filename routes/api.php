@@ -338,6 +338,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/solicitudes/{id}', [SolicitudesController::class, 'show'])
         ->whereNumber('id')
         ->name('api.solicitudes.show');
+    Route::patch('/solicitudes/{id}', [SolicitudesController::class, 'update'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.update');
     Route::get('/solicitudes/{id}/estimacion', [SolicitudesController::class, 'estimacion'])
         ->whereNumber('id')
         ->name('api.solicitudes.estimacion');

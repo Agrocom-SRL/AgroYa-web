@@ -179,6 +179,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'nueva_solicitud_abierta' => ['cultivo', 'ubicacion', 'hectareas', 'precio'],
         'oferta_recibida' => ['proveedor', 'precio', 'referencia'],
         'precio_cambiado' => ['referencia', 'precio'],
+        'solicitud_editada' => ['referencia', 'campos'],
         'solicitud_adjudicada' => ['referencia', 'proveedor', 'precio'],
         'solicitud_reabierta' => ['solicitud'],
         'ejecucion_iniciada' => ['solicitud'],

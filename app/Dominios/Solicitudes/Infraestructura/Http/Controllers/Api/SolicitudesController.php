@@ -8,6 +8,7 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
@@ -23,6 +24,7 @@ use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CambiarPrecioRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\EditarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RescindirSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Http\JsonResponse;
@@ -61,6 +63,7 @@ final class SolicitudesController
 
     public function __construct(
         private readonly CrearSolicitud $crear,
+        private readonly EditarSolicitud $editar,
         private readonly ListarSolicitudesDelCliente $listar,
         private readonly CompletarListadoDeSolicitudes $completar,
         private readonly ResumirSolicitudesDelCliente $resumir,
@@ -218,6 +221,70 @@ final class SolicitudesController
         try {
             $solicitud = $this->obtener->ejecutar($this->usuarioId(), $id);
             $this->completar->soloCalificacion([$solicitud]);
+        } catch (SolicitudInvalida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+
+        return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
+    #[OA\Patch(
+        path: '/api/solicitudes/{id}',
+        operationId: 'editarSolicitud',
+        description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). '
+            .'Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. '
+            .'**Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. '
+            .'**Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. '
+            .'Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. '
+            .'Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.',
+        summary: 'Editar una solicitud antes de adjudicar',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(properties: [
+                new OA\Property(property: 'terreno_id', type: 'integer', example: 12),
+                new OA\Property(property: 'tipo_aplicacion', type: 'string', enum: ['herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro']),
+                new OA\Property(property: 'hectareas_solicitadas', type: 'string', example: '60'),
+                new OA\Property(property: 'cultivo', type: 'string', nullable: true, example: 'Soya'),
+                new OA\Property(property: 'producto_indicado', type: 'string', nullable: true, example: 'Glifosato 480 SL, 2 L/ha'),
+                new OA\Property(property: 'tipo_insumo', type: 'string', enum: ['liquido', 'solido'], nullable: true),
+                new OA\Property(property: 'productos', type: 'array', nullable: true, items: new OA\Items(type: 'string', enum: ['insecticida', 'herbicida', 'fungicida', 'fertilizante', 'coadyuvante', 'antiespumante', 'semilla_pasto'])),
+                new OA\Property(property: 'numero_aplicaciones', type: 'integer', nullable: true, example: 2),
+                new OA\Property(property: 'aporta_producto', type: 'string', enum: ['cliente', 'proveedor']),
+                new OA\Property(property: 'ventana_desde', type: 'string', format: 'date', nullable: true),
+                new OA\Property(property: 'ventana_hasta', type: 'string', format: 'date', nullable: true),
+                new OA\Property(property: 'urgente', type: 'boolean', nullable: true),
+                new OA\Property(property: 'fecha_limite', type: 'string', format: 'date', nullable: true),
+                new OA\Property(property: 'motivo_urgencia', type: 'string', enum: ['plaga', 'siembra', 'cosecha', 'clima', 'otro'], nullable: true),
+                new OA\Property(property: 'limpieza', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
+                new OA\Property(property: 'observaciones', type: 'string', nullable: true),
+                new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '130'),
+                new OA\Property(property: 'justificacion_precio', type: 'string', nullable: true),
+            ], type: 'object'),
+        ),
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.',
+                content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object'),
+            ),
+            new OA\Response(response: 401, description: 'Sin token de dispositivo.'),
+            new OA\Response(response: 403, description: 'La cuenta no puede gestionar solicitudes.'),
+            new OA\Response(response: 404, description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'),
+            new OA\Response(response: 409, description: 'La solicitud ya está adjudicada o terminó: `codigo` es `estado_no_permite_edicion`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 422, description: 'Un valor no cumple las reglas (hectáreas mayores que las del terreno, fecha deseada vencida, urgencia sin fecha límite, precio fuera de rango, productos que no son del tipo de insumo).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function update(EditarSolicitudRequest $request, int $id): JsonResponse
+    {
+        $this->exigirPermiso($request);
+
+        try {
+            $solicitud = $this->editar->ejecutar($this->usuarioId(), $id, $request->validated());
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
         } catch (SolicitudInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }

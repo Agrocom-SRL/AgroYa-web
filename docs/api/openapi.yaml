@@ -5671,6 +5671,150 @@ paths:
       security:
         -
           tokenDispositivo: []
+    patch:
+      tags:
+        - Solicitudes
+      summary: 'Editar una solicitud antes de adjudicar'
+      description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. **Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. **Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.'
+      operationId: editarSolicitud
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                terreno_id:
+                  type: integer
+                  example: 12
+                tipo_aplicacion:
+                  type: string
+                  enum:
+                    - herbicida
+                    - insecticida
+                    - fungicida
+                    - fertilizante_foliar
+                    - desecante
+                    - otro
+                hectareas_solicitadas:
+                  type: string
+                  example: '60'
+                cultivo:
+                  type: string
+                  example: Soya
+                  nullable: true
+                producto_indicado:
+                  type: string
+                  example: 'Glifosato 480 SL, 2 L/ha'
+                  nullable: true
+                tipo_insumo:
+                  type: string
+                  nullable: true
+                  enum:
+                    - liquido
+                    - solido
+                productos:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - insecticida
+                      - herbicida
+                      - fungicida
+                      - fertilizante
+                      - coadyuvante
+                      - antiespumante
+                      - semilla_pasto
+                  nullable: true
+                numero_aplicaciones:
+                  type: integer
+                  example: 2
+                  nullable: true
+                aporta_producto:
+                  type: string
+                  enum:
+                    - cliente
+                    - proveedor
+                ventana_desde:
+                  type: string
+                  format: date
+                  nullable: true
+                ventana_hasta:
+                  type: string
+                  format: date
+                  nullable: true
+                urgente:
+                  type: boolean
+                  nullable: true
+                fecha_limite:
+                  type: string
+                  format: date
+                  nullable: true
+                motivo_urgencia:
+                  type: string
+                  nullable: true
+                  enum:
+                    - plaga
+                    - siembra
+                    - cosecha
+                    - clima
+                    - otro
+                limpieza:
+                  type: string
+                  nullable: true
+                  enum:
+                    - limpio
+                    - algunos_obstaculos
+                    - muchos_obstaculos
+                observaciones:
+                  type: string
+                  nullable: true
+                precio_ha_propuesto:
+                  type: string
+                  example: '130'
+                justificacion_precio:
+                  type: string
+                  nullable: true
+              type: object
+      responses:
+        200:
+          description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Sin token de dispositivo.'
+        403:
+          description: 'La cuenta no puede gestionar solicitudes.'
+        404:
+          description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'
+        409:
+          description: 'La solicitud ya está adjudicada o terminó: `codigo` es `estado_no_permite_edicion`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Un valor no cumple las reglas (hectáreas mayores que las del terreno, fecha deseada vencida, urgencia sin fecha límite, precio fuera de rango, productos que no son del tipo de insumo).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
   '/api/solicitudes/{id}/estimacion':
     get:
       tags:
@@ -9755,10 +9899,22 @@ components:
       description: 'Lo que el servidor deja hacer al cliente dueño ahora mismo. Solo viaja en las respuestas del cliente.'
       required:
         - puede_republicar
+        - puede_editar
+        - campos_editables
       properties:
         puede_republicar:
           type: boolean
           example: true
+        puede_editar:
+          description: 'La solicitud es del cliente que consulta y está en `borrador`, `abierta` o `con_ofertas` (`PATCH /api/solicitudes/{id}`, ADR 0065). Desde `adjudicada` es falso.'
+          type: boolean
+          example: true
+        campos_editables:
+          description: 'Los campos que el cliente puede enviar al editar, según el estado; vacía si `puede_editar` es falso. La app solo muestra editable lo que esta lista diga. Un cambio en `terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones` o `tipo_insumo` cierra las ofertas vigentes; los demás las dejan.'
+          type: array
+          items:
+            type: string
+            example: hectareas_solicitadas
       type: object
     SolicitudServicio:
       title: 'Solicitud de servicio'

@@ -1,0 +1,28 @@
+# ADR 0065 — Editar una solicitud antes de adjudicar
+
+**Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0027 (solicitud y máquina de estados), ADR 0030 y 0038 (negociación y motor), ADR 0045 (avisos por filtros del proveedor), ADR 0061 (sincronización en vivo), ADR 0062 (republicar una cancelada)
+
+## Contexto
+
+Hoy el cliente solo cambia el precio de una solicitud publicada; para corregir cualquier otra cosa (hectáreas, fecha, producto) tiene que cancelarla y cargarla de nuevo. Se quiere que pueda editarla hasta antes de adjudicar, sin romper lo que los operadores ya ofertaron ni avisar a todos de nuevo.
+
+## Decisión
+
+1. **Cuándo.** `PATCH /api/solicitudes/{id}` edita en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` (y en cualquier estado posterior) responde 409 `estado_no_permite_edicion`: ahí se rescinde (ADR 0052) y se vuelve a publicar con `POST /api/solicitudes/{id}/republicar` (ADR 0062). Solo el cliente dueño; una solicitud ajena es 404 (invariante 5).
+2. **Parcial.** Solo cambia lo que llega; una clave con `null` limpia un campo opcional. Sin cambios reales (comparados ya normalizados: decimales a 4 decimales, productos en el orden del catálogo, texto recortado) responde 200 sin historial ni avisos. Las reglas de crear y publicar valen al editar (hectáreas contra el terreno, fecha deseada, urgencia, precio, productos del tipo de insumo), pero solo sobre lo que se toca: una fecha vieja no impide corregir una observación.
+3. **Cambio de fondo y cambio menor.** Son de **fondo** `terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones` y `tipo_insumo`: cambian el trabajo que el operador cotizó. `cultivo` y `numero_aplicaciones` también lo son porque el producto, la dosis y el trabajo total dependen de ellos (dos aplicaciones son el doble de trabajo al mismo precio por hectárea); `tipo_insumo` porque líquido o sólido pide otro equipo. Son **menores** la fecha deseada, la urgencia, las observaciones, los productos y `producto_indicado`, `aporta_producto`, la limpieza, el precio y su justificación. La clasificación vive en `CamposEditables` (pura, sin Eloquent).
+4. **Fondo: se cierran las ofertas vigentes.** Dentro de la transacción de la edición, con la solicitud ya bloqueada, un contrato de Negociación (`CerrarOfertasPorCambioDeSolicitud`) bloquea las ofertas vigentes y las pasa a `cerrada` por `MaquinaEstadosOferta` (transición `vigente → cerrada` ya permitida); si no queda ninguna, la solicitud vuelve de `con_ofertas` a `abierta`. Es atómico (invariante 12) y la oferta cerrada no penaliza a nadie (invariante 14). Cada operador al que se le cerró una recibe el aviso `oferta_retirada` con «la solicitud cambió y tu oferta se cerró; puedes volver a ofertar»; puede ofertar de nuevo.
+5. **Menor: las ofertas siguen.** Quienes ofertaron reciben el aviso `solicitud_editada` («cambió …») respetando su preferencia de la categoría `ofertas`. Un cambio de precio **reutiliza** `PrecioPropuestoCambiado` y `AvisarCambioDePrecio` (el aviso de siempre, sin duplicarlo); si el precio es lo único que cambió no sale un segundo aviso.
+6. **Nada de «nueva solicitud» a todos.** La edición no repite ese aviso. Solo lo recibe el operador al que los filtros dejaban fuera (hectáreas, departamento, tipo de aplicación, disponibilidad, restricciones) y con los datos nuevos ahora coincide: se compara el conjunto de destinatarios antes y después con la misma regla que al abrir (`DestinatariosDeNuevaSolicitud`, que `AvisarNuevaSolicitud` también usa). Lleva la clave del aviso original, así que quien ya lo recibió alguna vez no lo recibe de nuevo.
+7. **Idempotencia.** El hecho de dominio `SolicitudEditada(solicitudId, camposCambiados, sustancial, …)` implementa `ShouldDispatchAfterCommit`; su oyente `AvisarSolicitudEditada` (en Negociación) usa la clave `solicitud_editada:{id}:{huella}`, donde la huella identifica esa edición (su paso del historial y los valores nuevos): reentregar el hecho no duplica avisos y dos ediciones distintas sí avisan las dos.
+8. **Tiempo real.** Cada edición en el mercado sincroniza (`Avisador::sincronizar`, tipo `solicitud_editada`) la pantalla del cliente y la de quienes ofertaron; no hay push a los demás operadores.
+9. **Terreno y ubicación.** Si cambia el terreno, fuera del borrador se recalcula la ubicación congelada (departamento, provincia, municipio) con las mismas guardas de publicar, y la limpieza pasa a ser la del terreno nuevo si el cliente no manda otra. El terreno debe ser del cliente (404 si es ajeno).
+10. **Historial.** Cada edición deja un paso con el mismo estado como anterior y nuevo, origen `cliente` y motivo «Editada: campos…».
+11. **El servidor dice qué se puede editar.** `SolicitudServicioResource.acciones` suma `puede_editar` y `campos_editables` (la lista según el estado; vacía si no puede o no es el dueño). La app solo pinta editable lo que esa lista diga y no replica la regla de estado.
+
+## Consecuencias
+
+- Aviso nuevo `solicitud_editada` en la campana (CHECK de `ntf_notificaciones.tipo` ampliado; migración `2027_01_05_100100`). El cierre de ofertas reutiliza `oferta_retirada`. Su salida por push (canal `ofertas` en `CanalPush`) queda para la rama que hoy toca el push; hasta entonces sale solo en la campana y en vivo.
+- Cambio compatible del contrato (endpoint y campos nuevos); `acciones.puede_republicar` no cambia.
+- Si el servidor decide que un campo antes menor pasa a ser de fondo, es un cambio de `CamposEditables` y de este ADR, no de la app.
+- App: ADR par en el repo `AgroYa`, que consume el endpoint y `acciones`.
