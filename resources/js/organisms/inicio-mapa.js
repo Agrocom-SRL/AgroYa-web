@@ -327,14 +327,13 @@ async function inicializar(raiz) {
 
     // Filtros (solo del cliente): ocultan o muestran marcadores sin volver a pedir los datos.
     const porEstado = new Map();
-    let pines = [];
     const contadores = new Map();
     raiz.querySelectorAll('[data-ag-mapa-filtro]').forEach((boton) => {
         const clave = boton.dataset.agMapaFiltro;
         const alternar = () => {
             const activo = boton.getAttribute('aria-pressed') !== 'true';
             boton.setAttribute('aria-pressed', String(activo));
-            const nodos = clave === '__propiedades' ? pines : porEstado.get(clave) ?? [];
+            const nodos = porEstado.get(clave) ?? [];
             nodos.forEach((nodo) => nodo.classList.toggle('ag-mapa--oculto', !activo));
         };
         boton.addEventListener('click', alternar);
@@ -387,12 +386,10 @@ async function inicializar(raiz) {
                 lista.push(contenido);
                 porEstado.set(p.estado_codigo, lista);
                 cuentas.set(p.estado_codigo, (cuentas.get(p.estado_codigo) ?? 0) + 1);
-            } else {
-                pines.push(contenido);
             }
         });
         contadores.forEach((nodo, clave) => {
-            nodo.textContent = String(clave === '__propiedades' ? pines.length : cuentas.get(clave) ?? 0);
+            nodo.textContent = String(cuentas.get(clave) ?? 0);
         });
 
         estado.textContent = datos.meta.truncado ? t.truncado : '';

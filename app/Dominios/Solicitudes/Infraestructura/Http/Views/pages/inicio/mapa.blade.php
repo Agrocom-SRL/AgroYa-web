@@ -1,7 +1,7 @@
 {{--
     Page: inicio/mapa (GET /panel/inicio/mapa, panel.inicio.mapa.index) — Inicio › Mapas (ADR 0080, reemplaza el mapa
     de la 0069). Mapa general a pantalla completa bajo el header: solicitudes (píldora, un solo color: el del estado) y
-    propiedades (pin, color del cliente), con controles flotantes y un panel de filtros por estado. Google Maps (híbrido) si hay llave en Configuración › Mapas; si no,
+    propiedades (pin, color del cliente), con controles flotantes y un panel de filtros por estado (las propiedades se ven siempre). Google Maps (híbrido) si hay llave en Configuración › Mapas; si no,
     Leaflet + Esri con un aviso. Los datos llegan de `GET /panel/inicio/mapa/datos` y los dibuja
     `resources/js/organisms/inicio-mapa.js`, que recibe TODO el texto por `data-textos` (el JS no traduce).
 
@@ -96,13 +96,6 @@
                                 </button>
                             </li>
                         @endforeach
-                        <li>
-                            <button type="button" class="ag-inicio-mapa__chip" data-ag-mapa-filtro="__propiedades" aria-pressed="true">
-                                <span class="ag-mapa-muestra ag-mapa-muestra--propiedad" aria-hidden="true"></span>
-                                <span class="ag-inicio-mapa__chip-texto">{{ __('solicitudes.mapa.leyenda_propiedad_filtro') }}</span>
-                                <span class="ag-inicio-mapa__chip-cantidad" data-ag-mapa-cantidad>0</span>
-                            </button>
-                        </li>
                     </ul>
                     <p class="ag-inicio-mapa__filtros-nota">{{ __('solicitudes.mapa.leyenda_cliente') }}</p>
                 </div>

@@ -31,16 +31,18 @@ it('reparte ids consecutivos sin repetir hasta agotar la paleta', function () {
     expect(array_unique($colores))->toHaveCount(count(ColorDeCliente::PALETA));
 });
 
-it('la paleta no tiene verdes (salvo limas), ni tonos del naranja de acento ni del vino de peligro', function () {
-    expect(ColorDeCliente::PALETA)->toHaveCount(16)->and(array_unique(ColorDeCliente::PALETA))->toHaveCount(16);
+it('la paleta no tiene verdes ni limas, ni naranjas ni rojos vivos, y no repite colores', function () {
+    expect(ColorDeCliente::PALETA)->toHaveCount(16)->and(array_unique(array_map('strtoupper', ColorDeCliente::PALETA)))->toHaveCount(16);
 
     foreach (ColorDeCliente::PALETA as $hex) {
         [$matiz, $saturacion] = matizYSaturacion($hex);
         if ($saturacion < 0.25) {
             continue; // gris pizarra
         }
-        // Rojos, vinos, naranjas, ámbar y amarillos (330°-360° y 0°-60°) quedan para el estado; verdes 90°-170°, fuera.
-        $prohibido = $matiz >= 330 || $matiz < 60 || ($matiz > 90 && $matiz < 175);
-        expect($prohibido)->toBeFalse("{$hex} (matiz {$matiz})");
+        $oscuro = max(array_map(fn (string $c): int => hexdec($c), str_split(ltrim($hex, '#'), 2))) < 0x90; // marrón
+        // Verdes y limas (60°-175°) fuera; rojos, vinos, naranjas y amarillos (330°-60°) quedan para el estado, salvo un marrón.
+        $verde = $matiz >= 60 && $matiz <= 175;
+        $reservado = ($matiz >= 330 || $matiz < 60) && ! $oscuro;
+        expect($verde || $reservado)->toBeFalse("{$hex} (matiz {$matiz})");
     }
 });

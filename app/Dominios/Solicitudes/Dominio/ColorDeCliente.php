@@ -4,8 +4,9 @@ namespace App\Dominios\Solicitudes\Dominio;
 
 /**
  * Color propio de cada cliente en el mapa del panel (ADR 0080): determinístico, derivado de su id, para reconocer de
- * un vistazo qué propiedades y solicitudes son de quién. La paleta vive SOLO acá y excluye los verdes (salvo limas
- * fluorescentes), el naranja del acento y el vino del peligro, que el mapa reserva para el estado de la solicitud.
+ * un vistazo qué propiedades y solicitudes son de quién. Solo colorea los pines de propiedades. La paleta vive SOLO acá: colores sólidos y saturados
+ * del círculo cromático, sin ningún verde (ni lima), y sin naranjas, ámbares ni rojos vivos, que el mapa reserva para el
+ * naranja del acento (abierta), el vino del peligro (cancelada) y el verde del éxito (finalizada).
  *
  * Son datos (un color por cliente, no un tema), por eso son hexadecimales y no tokens CSS; el JS los aplica como
  * variable `--ag-mapa-cliente` de cada marcador.
@@ -15,20 +16,20 @@ final class ColorDeCliente
     /** @var list<string> */
     public const PALETA = [
         '#00B8D4', // cian
-        '#29B6F6', // celeste
-        '#2979FF', // azul eléctrico
-        '#1E88E5', // azul
-        '#3949AB', // índigo
-        '#536DFE', // índigo claro
+        '#0288D1', // azul cielo
+        '#2962FF', // azul real
+        '#1565C0', // azul
+        '#0D47A1', // azul marino
+        '#283593', // índigo
+        '#3F51B5', // índigo claro
         '#5E35B1', // morado profundo
         '#7C4DFF', // violeta
-        '#B388FF', // lavanda
         '#8E24AA', // púrpura
-        '#D500F9', // fucsia violáceo
-        '#CE93D8', // lila
-        '#18FFFF', // aguamarina fluorescente
-        '#AEEA00', // lima
-        '#C6FF00', // lima fluorescente
+        '#AA00FF', // violeta eléctrico
+        '#D500A8', // magenta
+        '#E91E8C', // rosa
+        '#00838F', // turquesa oscuro
+        '#6D4C41', // marrón
         '#546E7A', // pizarra
     ];
 
