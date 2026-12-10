@@ -10,8 +10,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Persiste los datos de presentación de la empresa (nombre, rubro, contacto)
  * — siempre la única fila viva de `sec_datos_empresa`, nunca una segunda: no
- * hay "alta"/"edición" separadas porque hay una sola empresa. Mismo criterio
- * que `GuardarDatosFiscales`.
+ * hay "alta"/"edición" separadas porque hay una sola empresa.
  *
  * Logo (ADR 0019, excepción puntual a ADR 0009 categoría 3 — "assets de
  * marca van en el repo"): a diferencia del resto de los campos, SÍ es un
@@ -30,7 +29,7 @@ use Illuminate\Support\Facades\Storage;
  * el peso final liviano lo garantiza esta conversión, no un rechazo al
  * usuario.
  *
- * Nombre, correo, teléfono y dirección son también los que muestra el sitio
+ * Nombre, razón social, NIT, jurisdicción, correo, teléfono y dirección son también los que muestra el sitio
  * público: al guardar se olvida la caché de {@see DatosPublicosDeLaEmpresa}.
  */
 final class GuardarDatosEmpresa
@@ -41,7 +40,7 @@ final class GuardarDatosEmpresa
     ) {}
 
     /**
-     * @param  array{nombre: string, rubro: string, email: ?string, telefono: ?string, direccion: ?string}  $datos
+     * @param  array{nombre: string, rubro: string, email: ?string, telefono: ?string, direccion: ?string, razon_social?: ?string, nit?: ?string, jurisdiccion?: ?string}  $datos
      */
     public function ejecutar(array $datos, ?UploadedFile $logo = null, bool $eliminarLogo = false): SecDatosEmpresa
     {

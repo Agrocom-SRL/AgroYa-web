@@ -421,20 +421,18 @@ return [
         'subtitulo' => 'Gestión centralizada de tu organización y configuración de suscripción.',
 
         'tabs_aria' => 'Secciones de organización',
-        'tab_organizacion' => 'Organización',
-        'tab_facturacion' => 'Facturación',
+        'tab_empresa' => 'Empresa',
         'tab_sitio' => 'Sitio público',
 
         'campos_contador' => ':cantidad campos',
 
         // Pestaña «Sitio público»: solo lo que no existe en las otras dos
-        // pestañas. Razón social y NIT salen de Facturación; nombre, correo,
-        // teléfono y dirección, de Organización (DatosPublicosDeLaEmpresa).
+        // pestañas. Razón social, NIT, nombre, correo,
+        // teléfono y dirección salen de la pestaña Empresa (DatosPublicosDeLaEmpresa).
         'sitio_seccion_origen' => 'Lo que ya publica el sitio',
         'sitio_origen_ayuda' => 'Estos datos se editan en su pestaña y el sitio los toma de ahí. Un dato vacío no se muestra.',
         'sitio_origen_vacio' => 'Sin dato',
-        'sitio_editar_en_organizacion' => 'Editar en Organización',
-        'sitio_editar_en_facturacion' => 'Editar en Facturación',
+        'sitio_editar_en_organizacion' => 'Editar en Empresa',
         'sitio_seccion_soporte' => 'Soporte y ubicación',
         'sitio_seccion_tiendas' => 'Apps en las tiendas',
         'sitio_campo_whatsapp_soporte' => 'WhatsApp de soporte',
@@ -453,16 +451,13 @@ return [
         'sitio_error_url' => 'Escribe una dirección completa que empiece con https://.',
         'sitio_error_largo' => 'El texto es demasiado largo.',
 
-        // Pestaña Facturación (tarea 78, HU-55): datos fiscales REALES, no mock.
-        'seccion_facturacion' => 'Datos fiscales',
-        'campo_razon_social_fiscal' => 'Razón social fiscal',
+        // Razón social, NIT y jurisdicción (ADR 0078): opcionales; vacíos, el sitio usa config/legal.php.
+        'campo_razon_social' => 'Razón social',
+        'campo_razon_social_ayuda' => 'Opcional. Se muestra en el pie del sitio y en los documentos legales.',
         'campo_nit' => 'NIT',
-        'campo_domicilio_fiscal' => 'Domicilio fiscal',
-        'campo_actividad_economica' => 'Actividad económica',
-        'campo_leyenda_pie' => 'Leyenda al pie de la factura',
-        'campo_leyenda_pie_ayuda' => 'Texto legal o comercial que se imprime al pie del documento de factura.',
-        'facturacion_estado' => 'Se usará al emitir facturas en PDF, cuando esa función esté disponible.',
-        'facturacion_guardada' => 'Datos fiscales actualizados.',
+        'campo_nit_ayuda' => 'Opcional. Se muestra junto a la razón social.',
+        'campo_jurisdiccion' => 'Jurisdicción',
+        'campo_jurisdiccion_ayuda' => 'Opcional. Ciudad cuyos tribunales son competentes; sin valor, los textos legales omiten esa cláusula.',
 
         // "Datos de empresa"/"Datos de contacto" (salvo el logo): REALES desde el
         // 11/9/2026, ver OrganizacionController::actualizarEmpresa().
@@ -498,6 +493,8 @@ return [
         'aside_progreso_item_email' => 'Correo',
         'aside_progreso_item_telefono' => 'Teléfono',
         'aside_progreso_item_direccion' => 'Dirección',
+        'aside_progreso_item_razon_social' => 'Razón social',
+        'aside_progreso_item_nit' => 'NIT',
     ],
 
     // Perfil propio (tarea 66): autoservicio de nombre/correo/contraseña,
@@ -635,7 +632,6 @@ return [
             'per_equipos_trabajo' => 'Cuadrillas',
             'per_personas' => 'Personas',
             'plt_configuraciones' => 'Configuración del sistema',
-            'sec_datos_fiscales' => 'Datos fiscales',
             'sec_permisos' => 'Permisos',
             'sec_roles' => 'Roles',
             'sec_rol_permisos' => 'Asignación de permisos a rol',
@@ -659,7 +655,7 @@ return [
             'neg_preferencias' => 'Preferencias de negociación',
             'neg_ubicaciones' => 'Ubicaciones del operador',
             'ntf_dispositivos' => 'Dispositivos de avisos',
-            'ntf_notificaciones' => 'Avisos',
+            'ntf_notificaciones' => 'Notificaciones',
             'per_accesorios' => 'Accesorios',
             'per_equipo_accesorios' => 'Accesorios de equipo',
             'prv_auxiliares' => 'Auxiliares',

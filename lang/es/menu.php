@@ -75,10 +75,10 @@ return [
     // que son una herramienta de auditoría y no de gestión del mercado.
     'sistema' => [
         'label' => 'Sistema',
-        'descripcion' => 'Organización, avisos y configuración del sistema.',
+        'descripcion' => 'Organización, historial de notificaciones y configuración del sistema.',
         'items' => [
             'organizacion' => 'Organización',
-            'avisos' => 'Avisos del sistema',
+            'avisos' => 'Historial de notificaciones',
             'configuracion' => 'Configuración',
         ],
     ],

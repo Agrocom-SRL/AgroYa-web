@@ -261,9 +261,6 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/organizacion/empresa', [OrganizacionController::class, 'actualizarEmpresa'])
             ->name('panel.organizacion.empresa.actualizar');
 
-        Route::post('/panel/organizacion/facturacion', [OrganizacionController::class, 'actualizarFacturacion'])
-            ->name('panel.organizacion.facturacion.actualizar');
-
         // Pestaña «Sitio público»: WhatsApp, ciudad, dominio y fichas de tienda. Lo demás
         // que muestra el sitio se lee de las otras dos pestañas (DatosPublicosDeLaEmpresa).
         Route::post('/panel/organizacion/sitio', [OrganizacionController::class, 'actualizarSitio'])

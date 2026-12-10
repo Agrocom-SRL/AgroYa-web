@@ -4,16 +4,13 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosEmpresa;
-use App\Dominios\Seguridad\Aplicacion\GuardarDatosFiscales;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosSitio;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosFiscales;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosSitio;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosEmpresaRequest;
-use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosFiscalesRequest;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosSitioRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,31 +25,28 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * (`page-header`, `tabs`, `form-section` evolucionado, `progress-meter`,
  * `summary-card`, `file-field`, `form-actions-bar`).
  *
- * De la pestaña "Organización", "Datos de empresa" y "Datos de contacto" (nombre,
+ * De la pestaña "Empresa", "Datos de empresa" y "Datos de contacto" (nombre,
  * rubro, email, teléfono, dirección) son reales desde el 11/9/2026: persisten en
  * {@see SecDatosEmpresa} vía {@see GuardarDatosEmpresa}, mismo criterio de fila
- * única que "Facturación". El logo TAMBIÉN es real (ADR 0019, excepción puntual
+ * única. El logo TAMBIÉN es real (ADR 0019, excepción puntual
  * a ADR 0009 categoría 3 — "assets de marca van en el repo"): se guarda en el
  * disco `public` bajo `logos/empresa/`, nunca en `r2` (reservado a evidencias
  * privadas con URL firmada) ni versionado en git como el resto de los assets de
  * marca (favicon, iconografía del panel, plantillas PDF, que NO cambian por
  * esta excepción).
  *
- * La pestaña "Facturación" (tarea 78, HU-55) es la otra mitad real: pedido
- * explícito del dueño de separar los datos FISCALES de la empresa (con qué razón
- * social/NIT se factura) de la configuración de infraestructura
- * (`/panel/configuracion`, llaves y tokens). Tiene su propio formulario, su propio
- * botón "Guardar" y persiste en {@see SecDatosFiscales} vía {@see GuardarDatosFiscales}.
+ * Desde el ADR 0078 no hay pestaña de Facturación: razón social y NIT (y la
+ * jurisdicción de los textos legales) viven en `sec_datos_empresa`, en la pestaña «Empresa».
  *
  * La pestaña "Sitio público" guarda solo lo que el sitio necesita y no existe en
  * las otras dos ({@see SecDatosSitio}: WhatsApp, ciudad, dominio y fichas de
  * tienda) y muestra, en solo lectura y con enlace a su pestaña, los datos que el
- * sitio toma de Organización y Facturación. Cada dato vive en un solo lugar del
+ * sitio toma de Empresa. Cada dato vive en un solo lugar del
  * panel; el sitio los junta en {@see DatosPublicosDeLaEmpresa}.
  *
  * Autorización: `ver` gatea la pantalla completa (tarea 62, fuga 2: antes era visible
  * sin permiso propio para cualquier usuario autenticado). `editar` gatea el guardado
- * de "Datos de empresa"/"Datos de contacto", de "Facturación" y de "Sitio público" por igual (es la misma
+ * de "Datos de empresa"/"Datos de contacto", y de "Sitio público" por igual (es la misma
  * mutación de fondo: datos de presentación de la empresa) — mismo criterio de grano
  * fino que el resto del panel (ver/crear/editar separados). El ítem de menú en
  * `sec_menus` sigue gateado por `ver` ({@see Database\Seeders\Catalogo\SecMenuSeeder}).
@@ -65,7 +59,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * `templates/panel-layout` espera.
  *
  * La completitud de perfil (aside, `progress-meter`) se calcula con los campos
- * cargados de la empresa (nombre, rubro, logo, correo, teléfono y dirección).
+ * cargados de la empresa (nombre, rubro, logo, correo, teléfono, dirección, razón social y NIT; la jurisdicción no cuenta: es un dato legal opcional que tiene respaldo en el entorno).
  */
 final class OrganizacionController
 {
@@ -80,7 +74,7 @@ final class OrganizacionController
         /** @var SecUser $usuario */
         $usuario = $request->user('interno');
         $idRolActivo = (int) $request->session()->get('sec_rol_activo_id');
-        $tabActiva = in_array($request->query('tab'), ['facturacion', 'sitio'], true) ? (string) $request->query('tab') : 'organizacion';
+        $tabActiva = $request->query('tab') === 'sitio' ? 'sitio' : 'empresa';
 
         $datosEmpresa = SecDatosEmpresa::query()->first();
         $logo = $this->logoArchivo($datosEmpresa);
@@ -91,7 +85,6 @@ final class OrganizacionController
             ['progreso' => $this->progreso($datosEmpresa, $logo)],
             [
                 'datosEmpresa' => $datosEmpresa,
-                'datosFiscales' => SecDatosFiscales::query()->first(),
                 'datosSitio' => SecDatosSitio::query()->first(),
                 'puedeEditarOrganizacion' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
                 'logoArchivo' => $logo,
@@ -111,7 +104,7 @@ final class OrganizacionController
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
 
         $guardar->ejecutar(
-            $request->safe()->only(['nombre', 'rubro', 'email', 'telefono', 'direccion']),
+            $request->safe()->only(['nombre', 'rubro', 'email', 'telefono', 'direccion', 'razon_social', 'nit', 'jurisdiccion']),
             $request->file('logo'),
             $request->boolean('logo_eliminar'),
         );
@@ -175,24 +168,6 @@ final class OrganizacionController
     }
 
     /**
-     * `POST /panel/organizacion/facturacion` (`panel.organizacion.facturacion.actualizar`).
-     * Redirige a la propia pestaña (`?tab=facturacion`), nunca a la de "Organización".
-     */
-    public function actualizarFacturacion(
-        ActualizarDatosFiscalesRequest $request,
-        AutorizacionPanelWeb $autorizacion,
-        GuardarDatosFiscales $guardar,
-    ): RedirectResponse {
-        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
-
-        $guardar->ejecutar($request->validated());
-
-        return redirect()
-            ->route('panel.organizacion.index', ['tab' => 'facturacion'])
-            ->with('estado', __('seguridad.organizacion.facturacion_guardada'));
-    }
-
-    /**
      * `POST /panel/organizacion/sitio` (`panel.organizacion.sitio.actualizar`).
      * Redirige a la propia pestaña (`?tab=sitio`).
      */
@@ -228,6 +203,8 @@ final class OrganizacionController
             ['label' => __('seguridad.organizacion.aside_progreso_item_email'), 'complete' => $lleno($datosEmpresa?->email)],
             ['label' => __('seguridad.organizacion.aside_progreso_item_telefono'), 'complete' => $lleno($datosEmpresa?->telefono)],
             ['label' => __('seguridad.organizacion.aside_progreso_item_direccion'), 'complete' => $lleno($datosEmpresa?->direccion)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_razon_social'), 'complete' => $lleno($datosEmpresa?->razon_social)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_nit'), 'complete' => $lleno($datosEmpresa?->nit)],
         ];
 
         $completos = count(array_filter($items, fn (array $item): bool => $item['complete']));
@@ -248,8 +225,7 @@ final class OrganizacionController
         return [
             'tabActiva' => $tabActiva,
             'tabs' => [
-                ['id' => 'ag-tab-organizacion', 'label' => __('seguridad.organizacion.tab_organizacion'), 'active' => $tabActiva === 'organizacion'],
-                ['id' => 'ag-tab-facturacion', 'label' => __('seguridad.organizacion.tab_facturacion'), 'active' => $tabActiva === 'facturacion'],
+                ['id' => 'ag-tab-empresa', 'label' => __('seguridad.organizacion.tab_empresa'), 'active' => $tabActiva === 'empresa'],
                 ['id' => 'ag-tab-sitio', 'label' => __('seguridad.organizacion.tab_sitio'), 'active' => $tabActiva === 'sitio'],
             ],
         ];
