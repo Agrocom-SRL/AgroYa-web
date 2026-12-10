@@ -13,6 +13,7 @@ use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\ResumirSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -66,6 +67,7 @@ final class SolicitudesController
         private readonly ObtenerSolicitudDelCliente $obtener,
         private readonly EstimarSolicitudDelCliente $estimar,
         private readonly PublicarSolicitud $publicar,
+        private readonly RepublicarSolicitud $republicar,
         private readonly CancelarSolicitud $cancelar,
         private readonly CambiarPrecioPropuesto $cambiarPrecio,
         private readonly RescindirSolicitud $rescindir,
@@ -287,6 +289,46 @@ final class SolicitudesController
         }
 
         return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
+    #[OA\Post(
+        path: '/api/solicitudes/{id}/republicar',
+        operationId: 'republicarSolicitud',
+        description: 'Vuelve a publicar una solicitud `cancelada` (cancelada por el cliente o rescindida por cualquiera de las partes) sin cargarla de nuevo (ADR 0062). La cancelada sigue como está, por auditoría y penalización: se crea una solicitud NUEVA que copia el terreno, las hectáreas, el cultivo, el tipo de aplicación, los productos, el insumo, las aplicaciones, quién aporta el producto, las observaciones, la limpieza y el precio con su justificación; la fecha deseada y la urgencia se conservan solo si siguen vigentes. No copia ofertas, adjudicación, rescisión ni historial, y la ubicación se recalcula al publicar. '
+            .'Con `publicar` en `true` (por defecto) la copia se abre al mercado con las mismas reglas de `POST /api/solicitudes/{id}/publicar` y se avisa a los operadores, salvo al proveedor que rescindió la original. Si publicar falla por una regla, la copia queda en `borrador` y la respuesta es ese error; repetir la llamada la publica sin crear otra. Con `publicar` en `false` queda en `borrador`. '
+            .'Es idempotente: si la cancelada ya se republicó, responde 200 con la misma solicitud nueva. El servidor dice si la acción está disponible en `acciones.puede_republicar`. Cuerpo opcional: se envía vacío, `{}` o `{"publicar": false}`.',
+        summary: 'Volver a publicar una solicitud cancelada',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(properties: [new OA\Property(property: 'publicar', description: 'Si es `false`, la copia queda en `borrador`. Por defecto `true`.', type: 'boolean', default: true)], type: 'object'),
+        ),
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
+            new OA\Response(response: 201, description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`); la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
+            new OA\Response(response: 409, description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 422, description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function republicar(Request $request, int $id): JsonResponse
+    {
+        $this->exigirPermiso($request);
+        $datos = $request->validate(['publicar' => ['sometimes', 'boolean']]);
+
+        try {
+            [$solicitud, $creada] = $this->republicar->ejecutar($this->usuarioId(), $id, (bool) ($datos['publicar'] ?? true));
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
+        } catch (SolicitudInvalida|TransicionSolicitudNoPermitida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+
+        return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)], $creada ? 201 : 200);
     }
 
     #[OA\Post(

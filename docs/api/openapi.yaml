@@ -5751,6 +5751,79 @@ paths:
       security:
         -
           tokenDispositivo: []
+  '/api/solicitudes/{id}/republicar':
+    post:
+      tags:
+        - Solicitudes
+      summary: 'Volver a publicar una solicitud cancelada'
+      description: 'Vuelve a publicar una solicitud `cancelada` (cancelada por el cliente o rescindida por cualquiera de las partes) sin cargarla de nuevo (ADR 0062). La cancelada sigue como está, por auditoría y penalización: se crea una solicitud NUEVA que copia el terreno, las hectáreas, el cultivo, el tipo de aplicación, los productos, el insumo, las aplicaciones, quién aporta el producto, las observaciones, la limpieza y el precio con su justificación; la fecha deseada y la urgencia se conservan solo si siguen vigentes. No copia ofertas, adjudicación, rescisión ni historial, y la ubicación se recalcula al publicar. Con `publicar` en `true` (por defecto) la copia se abre al mercado con las mismas reglas de `POST /api/solicitudes/{id}/publicar` y se avisa a los operadores, salvo al proveedor que rescindió la original. Si publicar falla por una regla, la copia queda en `borrador` y la respuesta es ese error; repetir la llamada la publica sin crear otra. Con `publicar` en `false` queda en `borrador`. Es idempotente: si la cancelada ya se republicó, responde 200 con la misma solicitud nueva. El servidor dice si la acción está disponible en `acciones.puede_republicar`. Cuerpo opcional: se envía vacío, `{}` o `{"publicar": false}`.'
+      operationId: republicarSolicitud
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              properties:
+                publicar:
+                  description: 'Si es `false`, la copia queda en `borrador`. Por defecto `true`.'
+                  type: boolean
+                  default: true
+              type: object
+      responses:
+        200:
+          description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        201:
+          description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`); la copia queda en `borrador`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaNoAprobada'
+        404:
+          description: 'No existe o es de otro cliente.'
+        409:
+          description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
   '/api/solicitudes/{id}/cancelar':
     post:
       tags:
@@ -9677,6 +9750,16 @@ components:
           type: boolean
           example: false
       type: object
+    AccionesDeLaSolicitud:
+      title: 'Acciones disponibles sobre una solicitud'
+      description: 'Lo que el servidor deja hacer al cliente dueño ahora mismo. Solo viaja en las respuestas del cliente.'
+      required:
+        - puede_republicar
+      properties:
+        puede_republicar:
+          type: boolean
+          example: true
+      type: object
     SolicitudServicio:
       title: 'Solicitud de servicio'
       description: 'La unidad de negocio del marketplace (especificación §4.2, ADR 0027). Hectáreas, precios y montos son decimales exactos en string. `precio_ha_propuesto` lo fija el cliente; `precio_ha_acordado` queda fijo al adjudicar; `monto_final` (hectáreas ejecutadas × precio acordado) se congela al finalizar y es lo que el cliente paga fuera de la app. `terreno` e `historial` solo viajan en el detalle.'
@@ -9970,6 +10053,16 @@ components:
           nullable: true
         calificacion:
           $ref: '#/components/schemas/CalificacionDeLaSolicitud'
+        acciones:
+          $ref: '#/components/schemas/AccionesDeLaSolicitud'
+        republicada_de_id:
+          description: 'Si esta solicitud es la copia de una cancelada (`POST /api/solicitudes/{id}/republicar`), el id de la cancelada; si no, nulo.'
+          type: integer
+          nullable: true
+        republicada_en_id:
+          description: 'Si esta cancelada ya se republicó, el id de la solicitud nueva; si no, nulo.'
+          type: integer
+          nullable: true
         ofertas_vigentes:
           description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
           type: integer

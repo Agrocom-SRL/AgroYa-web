@@ -76,6 +76,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $rescision_causa `propia`, `fuerza_mayor`, `incumplimiento_contraparte` o `mutuo_acuerdo`
  * @property string|null $rescision_tramo
  * @property Carbon|null $inicio_vencido_avisado_en
+ * @property int|null $republicada_de_id la cancelada de la que esta es copia (ADR 0062)
+ * @property int|null $republicada_en_id la copia en que se republicó esta cancelada (ADR 0062)
  * @property-read Terreno $terreno
  * @property-read Cliente $cliente
  * @property-read ClienteContacto|null $contacto
@@ -160,6 +162,8 @@ class SolicitudServicio extends ModeloDominio
             'numero_aplicaciones' => 'integer',
             'limpieza' => LimpiezaTerreno::class,
             'publicada_en' => 'datetime',
+            'republicada_de_id' => 'integer',
+            'republicada_en_id' => 'integer',
         ];
     }
 

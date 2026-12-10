@@ -344,6 +344,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/publicar', [SolicitudesController::class, 'publicar'])
         ->whereNumber('id')
         ->name('api.solicitudes.publicar');
+    Route::post('/solicitudes/{id}/republicar', [SolicitudesController::class, 'republicar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.republicar');
     Route::post('/solicitudes/{id}/cancelar', [SolicitudesController::class, 'cancelar'])
         ->whereNumber('id')
         ->name('api.solicitudes.cancelar');

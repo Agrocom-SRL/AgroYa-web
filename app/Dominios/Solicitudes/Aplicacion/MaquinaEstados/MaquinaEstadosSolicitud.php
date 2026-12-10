@@ -27,15 +27,18 @@ final class MaquinaEstadosSolicitud
      * Crea la solicitud en `borrador` con su fila inicial de historial.
      *
      * @param  array<string, mixed>  $atributos  sin `estado`: lo fija esta clase.
+     * @param  array<string, mixed>  $enlaces  atributos fuera de `$fillable` que fija el caso de uso (el enlace de una republicación).
+     * @param  string|null  $motivo  texto de la fila inicial del historial.
      */
-    public function crear(array $atributos, ?int $actorUsuarioId): SolicitudServicio
+    public function crear(array $atributos, ?int $actorUsuarioId, array $enlaces = [], ?string $motivo = null): SolicitudServicio
     {
-        return DB::transaction(function () use ($atributos, $actorUsuarioId): SolicitudServicio {
+        return DB::transaction(function () use ($atributos, $actorUsuarioId, $enlaces, $motivo): SolicitudServicio {
             $solicitud = new SolicitudServicio($atributos);
+            $solicitud->forceFill($enlaces);
             $solicitud->estado = EstadoSolicitud::Borrador;
             $solicitud->save();
 
-            $this->registrar($solicitud, null, EstadoSolicitud::Borrador, ActorSolicitud::Cliente, $actorUsuarioId, null);
+            $this->registrar($solicitud, null, EstadoSolicitud::Borrador, ActorSolicitud::Cliente, $actorUsuarioId, $motivo);
 
             return $solicitud;
         });
