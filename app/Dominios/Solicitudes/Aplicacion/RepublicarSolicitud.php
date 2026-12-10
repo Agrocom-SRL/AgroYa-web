@@ -15,7 +15,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Vuelve a publicar una solicitud cancelada sin cargarla de nuevo (`POST /solicitudes/{id}/republicar`, ADR 0062).
+ * Vuelve a publicar una solicitud cancelada sin cargarla de nuevo (`POST /solicitudes/{id}/republicar`, ADR 0064).
  * Clona, no resucita: `cancelada` sigue siendo terminal (auditoría y penalización intactas) y la copia es una
  * solicitud nueva en `borrador` que, por defecto, se abre al mercado con {@see PublicarSolicitud} (cuenta
  * aprobada, teléfono, límites y demás guardas). Copia lo que el cliente pidió y nunca lo que pasó: ni ofertas,

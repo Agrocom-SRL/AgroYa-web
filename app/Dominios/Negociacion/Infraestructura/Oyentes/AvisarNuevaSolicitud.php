@@ -34,7 +34,7 @@ final class AvisarNuevaSolicitud
         $aprobados = [...$this->proveedores->aprobadosDelGrupo('propio'), ...$this->proveedores->aprobadosDelGrupo('tercero')];
 
         foreach ($aprobados as $proveedor) {
-            // El proveedor que rescindió la solicitud de la que esta es una republicación no recibe el aviso (ADR 0062).
+            // El proveedor que rescindió la solicitud de la que esta es una republicación no recibe el aviso (ADR 0064).
             if ($proveedor->id === $evento->proveedorExcluidoId) {
                 continue;
             }

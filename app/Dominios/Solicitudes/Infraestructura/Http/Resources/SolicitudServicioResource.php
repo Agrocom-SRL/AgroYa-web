@@ -219,7 +219,7 @@ final class SolicitudServicioResource extends JsonResource
     }
 
     /**
-     * Cancelada, del cliente que consulta, con su terreno todavía y sin republicar (ADR 0062). El dueño se resuelve una sola
+     * Cancelada, del cliente que consulta, con su terreno todavía y sin republicar (ADR 0064). El dueño se resuelve una sola
      * vez por petición y solo si la solicitud está cancelada.
      */
     private function puedeRepublicar(Request $request): bool

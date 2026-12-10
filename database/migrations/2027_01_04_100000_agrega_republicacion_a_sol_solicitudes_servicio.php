@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Republicar una solicitud cancelada (ADR 0062): la copia nace como solicitud nueva y las dos quedan enlazadas.
+ * Republicar una solicitud cancelada (ADR 0064): la copia nace como solicitud nueva y las dos quedan enlazadas.
  * `republicada_de_id` está en la copia y `republicada_en_id` en la cancelada de origen. El único sobre
  * `republicada_de_id` garantiza que una cancelada se republica una sola vez aunque dos intentos corran a la vez.
  */
