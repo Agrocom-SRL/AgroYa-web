@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Contratos;
 
 /**
  * Lo que el mapa del panel lee de las solicitudes: un punto por solicitud publicada, ubicado en el centroide de su
- * terreno (ADR 0062). Solo para el panel; nada de esto sale por `/api`.
+ * terreno (ADR 0063). Solo para el panel; nada de esto sale por `/api`.
  */
 interface LecturaMapaDeSolicitudes
 {
