@@ -3,24 +3,23 @@
 namespace App\Dominios\Solicitudes\Contratos;
 
 /**
- * Lo que el mapa del panel lee de las solicitudes: un punto por solicitud publicada, ubicado en el centroide de su
- * terreno (ADR 0063). Solo para el panel; nada de esto sale por `/api`.
+ * Lo que el mapa general del panel (Inicio › Mapas, ADR 0080) lee: las solicitudes no borrador y las propiedades de
+ * todos los clientes que tienen latitud y longitud (ADR 0063). Solo para el panel; nada de esto sale por `/api`.
  */
 interface LecturaMapaDeSolicitudes
 {
     /**
-     * Los puntos que cumplen el filtro, del más reciente al más antiguo, hasta `$limite`. `truncado` dice que había más
-     * y quedaron fuera.
+     * Las solicitudes (todos los estados salvo borrador) con la ubicación de su terreno, de la más reciente a la más
+     * antigua, hasta `$limite`. `truncado` dice que había más y quedaron fuera.
      *
      * @return array{puntos: list<array<string, mixed>>, truncado: bool}
      */
-    public function puntos(FiltroDelMapa $filtro, int $limite): array;
+    public function solicitudes(int $limite): array;
 
     /**
-     * Los municipios distintos de las solicitudes publicadas, normalizados (sin mayúsculas, acentos ni espacios de
-     * más): `clave` es el valor del filtro y `nombre`, cómo se muestra.
+     * Las propiedades con coordenadas, con la cantidad de solicitudes publicadas de cada una.
      *
-     * @return list<array{clave: string, nombre: string}>
+     * @return array{puntos: list<array<string, mixed>>, truncado: bool}
      */
-    public function municipios(): array;
+    public function propiedades(int $limite): array;
 }

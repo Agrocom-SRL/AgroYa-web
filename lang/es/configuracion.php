@@ -23,7 +23,6 @@ return [
 
     'accion_borrar' => 'Eliminar',
     'ayuda_secreto' => 'Déjalo vacío para conservarlo. Para reemplazarlo, escribe el valor nuevo completo.',
-    'ayuda_forzar_leaflet' => 'Activado: el editor de lotes usa Leaflet aunque haya una clave de Google Maps. Desactivado: usa Google automáticamente si hay una clave válida.',
 
     'integraciones' => [
         'whatsapp_titulo' => 'WhatsApp Business',
@@ -38,7 +37,6 @@ return [
     // `__("configuracion.claves.{$clave}")`: ver el docblock de
     // `ListarConfiguracionPorGrupo::ejecutar()`.
     'claves' => [
-        'mapas.proveedor_preferido' => 'Usar siempre Leaflet, no Google Maps',
         'mapas.google_maps_api_key' => 'Clave de Google Maps',
         'correo.proveedor' => 'Proveedor de correo',
         'correo.host' => 'Servidor SMTP',

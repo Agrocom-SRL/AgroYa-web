@@ -103,9 +103,9 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./organisms/mapa-punto.js');
     }
 
-    // organisms/mapa-solicitudes (Leaflet + markercluster): solo en /panel/mapa.
-    if (document.querySelector('[data-ag-mapa-solicitudes]')) {
-        import('./organisms/mapa-solicitudes.js');
+    // organisms/inicio-mapa (Google Maps o Leaflet): solo en Inicio › Mapas.
+    if (document.querySelector('[data-ag-inicio-mapa]')) {
+        import('./organisms/inicio-mapa.js');
     }
 
     // organisms/carga-documentos: solo en las fichas donde la oficina puede subir documentos.

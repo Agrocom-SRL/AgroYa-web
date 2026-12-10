@@ -49,10 +49,6 @@ class PlataformaDemoSeeder extends Seeder
             return;
         }
 
-        $this->guardarConfiguracion->ejecutar('mapas', [
-            'mapas.proveedor_preferido' => 'leaflet',
-        ], []);
-
         // Apunta al Mailpit del compose (servicio `mail`, puerto 1025): los
         // correos de la demo quedan en su bandeja y no salen a ningún lado.
         $this->guardarConfiguracion->ejecutar('correo', [

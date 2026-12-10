@@ -112,18 +112,6 @@
                                                     @endif
                                                 </div>
                                             </div>
-                                        @elseif ($fila['tipo'] === 'switch')
-                                            <div class="ag-form-section__field--full">
-                                                <x-atoms.switch
-                                                    name="valores[{{ $fila['clave'] }}]"
-                                                    value="{{ $fila['valorActivado'] }}"
-                                                    :label="$fila['descripcion']"
-                                                    :help="__('configuracion.ayuda_forzar_leaflet')"
-                                                    :checked="old('valores.'.$fila['clave']) !== null ? old('valores.'.$fila['clave']) === $fila['valorActivado'] : $fila['activado']"
-                                                    :disabled="! $puedeEditar"
-                                                    :data-ag-config-switch-forzar-leaflet="$fila['clave'] === 'mapas.proveedor_preferido'"
-                                                />
-                                            </div>
                                         @else
                                             <x-atoms.input
                                                 type="text"

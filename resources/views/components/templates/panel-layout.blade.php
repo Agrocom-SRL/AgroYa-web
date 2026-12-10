@@ -66,6 +66,9 @@
     fuera esa campaña) y el selector de zona horaria, que ahora es este
     badge del pie. Ver organisms/topbar.
 
+    - sinMargen (bool, default false): el contenido ocupa toda el área bajo el header, sin padding ni scroll propio
+      (el mapa general, ADR 0080).
+
     Slot (default): contenido de la página, dentro de <main>.
 --}}
 @props([
@@ -80,6 +83,7 @@
     'vistaActual' => null,
     'zonaHoraria' => null,
     'tituloPagina' => null,
+    'sinMargen' => false,
 ])
 
 @php
@@ -156,7 +160,7 @@
             'icono' => data_get($mod, 'icono'),
             'items' => $items,
             // Inicio: el acceso directo al tablero (único módulo sin ítems cuya ruta es esa).
-            'esInicio' => $items->isEmpty() && $rutaPropia === 'panel.dashboard',
+            'esInicio' => data_get($mod, 'label') === 'menu.inicio.label',
             'href' => $rutaPropia ? $resolverHref($rutaPropia) : null,
             'active' => $items->contains(fn ($item) => $item['active'])
                 || ($rutaPropia && $itemEsActivo($rutaPropia)),
@@ -281,7 +285,7 @@
             </div>
         @endif
 
-        <main class="ag-panel__content">
+        <main class="ag-panel__content{{ $sinMargen ? ' ag-panel__content--lienzo' : '' }}">
             {{ $slot }}
         </main>
 
