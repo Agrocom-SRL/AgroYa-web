@@ -33,4 +33,4 @@ Un ticket es un mensaje de una persona a Agrocom desde la app (cliente u operado
 ## Lo que no hay
 
 - Ticket sin sesión (decisión diferida, ADR 0057).
-- Chat en vivo ni push: la respuesta llega a la campana de la app.
+- Chat en vivo: la respuesta llega a la campana de la app y, según tus preferencias de notificaciones (ADR 0072, categoría `soporte`), como notificación push.

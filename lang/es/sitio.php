@@ -105,7 +105,7 @@ return [
                 'para' => 'Para dueños de campo y encargados',
                 'items' => [
                     'Publica solicitudes con tu precio por hectárea y la fecha que necesitas.',
-                    'Recibe ofertas y conversa con hasta tres operadores a la vez.',
+                    'Recibe ofertas y conversa con los operadores que te interesen.',
                     'Marca una solicitud como urgente cuando el tiempo apremia.',
                     'Ve el trabajo con el operador, el dron, el precio y el monto acordado.',
                     'Marca el trabajo terminado y califica al operador.',
@@ -118,7 +118,7 @@ return [
                 'items' => [
                     'Mira en el mapa las solicitudes abiertas de los departamentos donde trabajas.',
                     'Acepta el precio o contraoferta, y explica por qué ese precio.',
-                    'Elige qué avisos recibir: hectáreas mínimas, tipos de aplicación y urgentes.',
+                    'Elige qué notificaciones recibir: hectáreas mínimas, tipos de aplicación y urgentes.',
                     'Indica si estás disponible, ocupado o en trabajo.',
                     'Sigue tus trabajos con el contacto del cliente y el chat.',
                 ],
@@ -178,7 +178,7 @@ return [
         'titulo' => 'Soporte',
         'texto' => 'Ayuda para las apps AgroYa (cliente) y AgroYa Operador, de :titular.',
         'contacto_titulo' => 'Escríbenos',
-        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud.',
+        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud. Dentro de la app, en Ayuda y soporte puedes escribir a soporte y revisar Mis tickets; la respuesta te llega también en las notificaciones.',
         'preguntas_titulo' => 'Preguntas frecuentes',
         'atajos_aria' => 'Temas de ayuda',
         'ver_preguntas' => ':cantidad preguntas',
@@ -198,7 +198,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Por qué no puedo publicar ni ofertar todavía?',
-                        'respuesta' => 'Tu cuenta tiene que estar aprobada. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué falta.',
+                        'respuesta' => 'Tu cuenta tiene que estar aprobada y no estar en espera. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué documentos faltan. Si un administrador puso tu cuenta en espera, la app te muestra el motivo; los trabajos en curso y el chat siguen funcionando.',
                     ],
                     [
                         'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
@@ -206,7 +206,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Olvidaste tu usuario o tu contraseña?',
-                        'respuesta' => 'En la pantalla de ingreso de la app elige «¿Olvidaste tu contraseña?». Te enviamos un código a tu correo de respaldo para recuperar el acceso.',
+                        'respuesta' => 'En la pantalla de ingreso de la app toca «Olvidé mi contraseña». Te enviamos un código de 6 dígitos por correo, SMS o WhatsApp, según lo que esté disponible, para recuperar el acceso.',
                     ],
                     [
                         'pregunta' => '¿Cómo elimino mi cuenta?',
@@ -237,11 +237,38 @@ return [
                 'preguntas' => [
                     [
                         'pregunta' => '¿Qué pasa si una de las partes no cumple?',
-                        'respuesta' => 'Cualquiera de las dos puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
+                        'respuesta' => 'Cualquiera de las dos puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización en su calificación que depende del momento: ninguna si pasaron menos de 2 horas desde la adjudicación o si las dos partes lo acuerdan, y de 1 a 3 calificaciones de una estrella según falten más o menos de 72 horas para el inicio o el trabajo ya haya empezado. Antes de adjudicar, cancelar o retirar una oferta no tiene consecuencias. Si el servicio ya se marcó como terminado y hay desacuerdo, abre un reclamo.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo cambio las notificaciones?',
+                        'respuesta' => 'En los ajustes de la app, entra a Notificaciones y elige qué categorías recibir. Las de tu cuenta (aprobación, documentos y seguridad) siempre te llegan.',
+                    ],
+                    [
+                        'pregunta' => '¿Puedo cambiar o volver a publicar mi solicitud?',
+                        'respuesta' => 'Hasta antes de adjudicar, toca «Editar solicitud» en el detalle. Si cambias algo que altera el trabajo (por ejemplo las hectáreas), las ofertas recibidas se cierran y avisamos a los operadores. Si la solicitud se canceló, toca «Volver a publicar» para crear una nueva con los mismos datos.',
                     ],
                     [
                         'pregunta' => '¿Funciona sin señal?',
                         'respuesta' => 'No. Publicar, ofertar, aceptar y calificar necesitan conexión. Sin señal la app te avisa y no envía nada hasta que vuelvas a tener red.',
+                    ],
+                ],
+            ],
+            [
+                'id' => 'ayuda',
+                'titulo' => 'Ayuda y reclamos',
+                'descripcion' => 'Soporte, reclamos y reportes en el chat.',
+                'preguntas' => [
+                    [
+                        'pregunta' => '¿Cómo hablo con soporte?',
+                        'respuesta' => 'En la app entra a Ayuda y soporte, toca «Escribir a soporte», elige el tipo de consulta y envía. Puedes tener hasta 5 tickets sin cerrar. Soporte responde en 24 horas hábiles y la respuesta aparece en Mis tickets y en tus notificaciones.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo hago un reclamo por un servicio?',
+                        'respuesta' => 'Dentro del trabajo toca «Reportar un problema». El cliente puede hacerlo hasta 72 horas después de que el servicio termina; el proveedor, hasta 30 días después.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo reporto o bloqueo a alguien en el chat?',
+                        'respuesta' => 'Dentro del chat toca «Reportar mensaje», «Reportar conversación» o «Bloquear». Soporte revisa lo que reportas y a la otra persona no se le dice quién fue. Un servicio ya adjudicado sigue su curso.',
                     ],
                 ],
             ],
@@ -269,7 +296,7 @@ return [
 
         'sin_acceso' => [
             'titulo' => 'Si no puedes entrar a la app',
-            'texto' => 'Primero recupera tu acceso desde la app con «¿Olvidaste tu contraseña?». Si ya no tienes acceso a tu correo de respaldo, acércate a la oficina con tu documento: el equipo compara tu identidad y registra la solicitud.',
+            'texto' => 'Primero recupera tu acceso desde la app con «Olvidé mi contraseña». Si ya no tienes acceso a tu correo de respaldo, acércate a la oficina con tu documento: el equipo compara tu identidad y registra la solicitud.',
             'correo' => 'También puedes escribirnos desde tu correo de respaldo a :correo indicando qué app usas.',
         ],
 

@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 /**
  * Cuerpo de `POST /panel/operadores`: la oficina suma un operador a un proveedor
  * tercero que ya existe. Las reglas del operador son las del registro por la API
- * ({@see RegistrarOperadorRequest::reglasDeRegistro()}).
+ * ({@see RegistrarOperadorRequest::reglasDeRegistro()}), más la casilla de mayoría de edad.
  */
 final class RegistrarOperadorDesdePanelRequest extends FormRequest
 {
@@ -27,6 +27,8 @@ final class RegistrarOperadorDesdePanelRequest extends FormRequest
         return [
             'proveedor_id' => ['required', 'integer', Rule::exists('prv_proveedores', 'id')->where('tipo', TipoProveedor::Tercero->value)->whereNull('deleted_at')],
             ...RegistrarOperadorRequest::reglasDeRegistro(),
+            // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
+            'mayor_de_edad' => ['required', 'accepted'],
         ];
     }
 

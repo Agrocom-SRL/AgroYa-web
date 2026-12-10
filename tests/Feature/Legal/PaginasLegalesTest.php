@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-4', '2026-12-10'],
-    'privacidad' => ['privacidad', '2026-6', '2026-12-10'],
+    'términos' => ['terminos', '2026-5', '2026-12-10'],
+    'privacidad' => ['privacidad', '2026-7', '2026-12-10'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -173,4 +173,26 @@ it('cada documento enlaza al otro y el pie del login enlaza a los dos', function
         ->assertOk()
         ->assertSee(route('legal.terminos'), false)
         ->assertSee(route('legal.privacidad'), false);
+});
+
+it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones ni fecha de nacimiento', function () {
+    $this->get('/terminos')
+        ->assertOk()
+        ->assertSee('muestra primero las ofertas de los operadores')
+        ->assertSee('menor precio, por mejor calificación o por más reciente')
+        ->assertSee('no pedimos tu fecha de nacimiento')
+        ->assertDontSee('hasta tres operadores')
+        ->assertDontSee('no tienen prioridad')
+        ->assertDontSee('foto de avance');
+});
+
+it('la política nombra a Meta, las preferencias de notificaciones y el proceso manual de derechos', function () {
+    $this->get('/privacidad')
+        ->assertOk()
+        ->assertSee('Meta (WhatsApp)')
+        ->assertSee('mostrar sobre otras apps')
+        ->assertSee('preferencias de notificaciones')
+        ->assertSee('la pides y la oficina la prepara a mano')
+        ->assertSee('en un plazo máximo de 30 días')
+        ->assertDontSee('tu fecha de nacimiento, si no tienes otra cuenta');
 });

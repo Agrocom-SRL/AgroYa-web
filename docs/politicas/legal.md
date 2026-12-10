@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-4` y privacidad `2026-5`, ambos desde el 2026-12-10.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-5` y privacidad `2026-7`, ambos desde el 2026-12-10.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -50,7 +50,7 @@ La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (
 Los documentos se van actualizando versión a versión.
 
 1. Se cambia el texto en `lang/es/legal.php`.
-2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-4` pasa a `2026-5`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
+2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-5` pasa a `2026-6`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
 3. Se actualiza la política del repo que respalda el cambio (la tabla de abajo dice cuál) en el mismo PR. El texto legal no dice nada que una política o un ADR no diga.
 4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Hoy la aceptación se registra solo al crear la cuenta: subir la versión no obliga a las cuentas ya creadas a aceptar de nuevo, porque `legal_pendiente` y `POST /api/cuenta/aceptaciones` todavía no existen (`docs/especificacion/marketplace.md`); los términos dicen que seguir usando el servicio después de la vigencia es aceptar. Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
 5. Un abogado puede revisar y afinar el texto en cualquier momento; cada ajuste es una versión nueva.
@@ -88,10 +88,17 @@ Los documentos se van actualizando versión a versión.
 | Sin costo por ahora; precios con aviso previo | `precio_y_pago.md`, ADR 0048 (exploratorio) |
 | Contraseñas y códigos con hash, token revocable de 30 días, límites de intentos, HTTPS | `docs/seguridad/autenticacion.md` |
 | Proveedores (correo SMTP, WhatsApp Business y SMS, almacenamiento S3/R2, Google Maps, Firebase Cloud Messaging) | `docs/seguridad/autenticacion.md`, ADR 0009, ADR 0059, `config/fcm.php`, `tiendas-y-privacidad.md` (1.3, 1.12), `docs/tiendas/google-play.md` de `agroya` (§3.9) |
+| Orden «Recomendado» de las ofertas (operadores de Agrocom primero) y otras formas de ordenar (menor precio, mejor calificación, más reciente), dichos con transparencia en los términos 2026-5; no hay cupo de conversaciones | ADR 0076, `negociacion.md`, `ofertasOrden*` de la app |
+| Cuenta «en espera», aprobación con documentos pendientes, recordatorios, reemplazo de un documento vigente | ADR 0066, ADR 0073 |
+| Verificación del teléfono por WhatsApp y Meta como tercero (privacidad 2026-7) | ADR 0071 |
+| Preferencias de notificaciones por categoría, guardadas en el servidor (privacidad 2026-7) | ADR 0072 |
+| Permisos de la alarma del operador en Android: pantalla completa, mostrar sobre otras apps y batería (privacidad 2026-7) | `android/app/src/operador/AndroidManifest.xml` de la app |
+| Editar y volver a publicar una solicitud; plazo del proveedor para reclamar (30 días) | ADR 0064, ADR 0065, `config/reclamos.php` |
+| Acceso y portabilidad: proceso manual por soporte o correo, respuesta en 30 días | ADR 0076, `derechos_de_datos.md` |
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-La privacidad `2026-6` describe lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+Los términos `2026-5` y la privacidad `2026-7` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
@@ -102,3 +109,7 @@ Los dos documentos salen sin aviso de borrador por decisión del dueño. Un abog
 ## Pruebas
 
 `tests/Unit/Seguridad/RegistroConConstanciasTest.php` verifica que el autorregistro exige el correo, la mayoría de edad y las versiones vigentes, que guarda la constancia, que las altas de la oficina siguen sin esas exigencias, que la eliminación conserva la constancia sin el dispositivo y lo que entrega `GET /api/legal/vigentes`. `tests/Feature/Legal/PaginasLegalesTest.php` verifica que las dos rutas existen, responden sin sesión, muestran la versión y la vigencia, no llevan aviso de borrador ni marcas pendientes, resuelven todos los marcadores y omiten o muestran los datos de contacto según estén configurados. `ClavesDeIdiomaTest`, `RedaccionNeutraTest` y `TokensColorTest` cubren las claves de idioma, el tuteo y el uso de tokens.
+
+## Cambios de versión y aceptación hoy
+
+Cuando un texto cambia, se publica la versión nueva con su fecha. Hoy el servidor no tiene una pantalla de re-aceptación: en las cuentas ya creadas, seguir usando el servicio después de la fecha de vigencia significa aceptar la versión nueva, y así lo dicen los términos. Si se decide implementar una re-aceptación, esos textos se reescriben en el mismo PR.

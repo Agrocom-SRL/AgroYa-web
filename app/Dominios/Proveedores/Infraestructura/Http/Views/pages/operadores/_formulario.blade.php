@@ -62,12 +62,13 @@
             <x-molecules.form-section
                 accent="info"
                 :title="__('proveedores.alta_manual.seccion_cuenta')"
-                :count="__('proveedores.campos_contador', ['cantidad' => 4])"
+                :count="__('proveedores.campos_contador', ['cantidad' => 5])"
             >
                 <x-atoms.input type="text" name="nombre" :label="__('proveedores.alta_manual.campo_nombre')" :value="old('nombre', '')" :error="$errors->first('nombre')" maxlength="150" required autocomplete="off" />
                 <x-atoms.input type="text" name="username" :label="__('proveedores.alta_manual.campo_usuario')" :value="old('username', '')" :help="__('proveedores.alta_manual.campo_usuario_ayuda')" :error="$errors->first('username')" maxlength="50" required autocomplete="off" />
                 <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :error="$errors->first('email')" maxlength="150" autocomplete="off" />
                 <x-atoms.input type="password" name="password" :label="__('proveedores.alta_manual.campo_password')" :help="__('proveedores.alta_manual.campo_password_ayuda')" :error="$errors->first('password')" required autocomplete="new-password" />
+                <x-atoms.checkbox name="mayor_de_edad" :label="__('proveedores.alta_manual.campo_mayor_de_edad')" :checked="old('mayor_de_edad') !== null" :error="$errors->first('mayor_de_edad')" required />
             </x-molecules.form-section>
 
             <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">
