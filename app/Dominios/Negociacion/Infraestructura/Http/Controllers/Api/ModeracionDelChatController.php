@@ -228,7 +228,7 @@ final class ModeracionDelChatController
             'mensaje_id' => $reporte->mensaje_id,
             'motivo' => $reporte->motivo->value,
             'detalle' => $reporte->detalle,
-            'estado' => $reporte->estado,
+            'estado' => $reporte->estado->value,
             'creado_en' => $reporte->created_at->toIso8601String(),
         ];
     }

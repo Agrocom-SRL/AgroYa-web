@@ -53,7 +53,7 @@ return new class extends Migration
             ADD CONSTRAINT `{$p}neg_reportes_reportante_rol_check` CHECK (`reportante_rol` IN ('cliente', 'proveedor')),
             ADD CONSTRAINT `{$p}neg_reportes_motivo_check` CHECK (`motivo` IN ('acoso_o_insultos', 'amenazas', 'contenido_sexual_o_violento', 'datos_de_terceros', 'estafa_o_pago_fuera', 'suplantacion', 'otro')),
             ADD CONSTRAINT `{$p}neg_reportes_resolucion_check` CHECK (`resolucion` IS NULL OR `resolucion` IN ('sin_lugar', 'advertencia', 'contenido_ocultado', 'cuenta_suspendida')),
-            ADD CONSTRAINT `{$p}neg_reportes_coherencia_check` CHECK (((`objeto` = 'mensaje') = (`mensaje_id` IS NOT NULL)) AND ((`estado` = 'resuelto') = (`resolucion` IS NOT NULL)))
+            ADD CONSTRAINT `{$p}neg_reportes_objeto_mensaje_id_estado_resolucion_check` CHECK (((`objeto` = 'mensaje') = (`mensaje_id` IS NOT NULL)) AND ((`estado` = 'resuelto') = (`resolucion` IS NOT NULL)))
         SQL);
     }
 

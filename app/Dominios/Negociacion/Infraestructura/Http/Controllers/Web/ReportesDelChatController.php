@@ -5,6 +5,7 @@ namespace App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Negociacion\Aplicacion\ModerarReportesDelChat;
+use App\Dominios\Negociacion\Dominio\EstadoDeReporte;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Dominio\ResolucionDeReporte;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Reporte;
@@ -49,7 +50,7 @@ final class ReportesDelChatController
             'reportes' => $reportes,
             'nombres' => $this->nombres($reportes->getCollection()->all()),
             'filtros' => ['q' => $busqueda, 'estado' => $estado === '' ? null : $estado],
-            'estadosFiltro' => [Reporte::ABIERTO, Reporte::RESUELTO],
+            'estadosFiltro' => array_map(static fn (EstadoDeReporte $estado): string => $estado->value, EstadoDeReporte::cases()),
         ]);
     }
 

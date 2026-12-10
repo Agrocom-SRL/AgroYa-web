@@ -37,7 +37,7 @@
                 :subtitle="__('negociacion.panel.reportes.detalle_subtitulo', ['solicitud' => $reporte->solicitud_id])"
             >
                 <x-slot:chip>
-                    <x-atoms.badge :variant="$reporte->estaAbierto() ? 'warning' : 'success'">{{ __('negociacion.panel.reportes.estado.'.$reporte->estado) }}</x-atoms.badge>
+                    <x-atoms.badge :variant="$reporte->estaAbierto() ? 'warning' : 'success'">{{ __('negociacion.panel.reportes.estado.'.$reporte->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.reportes-chat.index')" :label="__('negociacion.panel.reportes.volver')" />

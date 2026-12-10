@@ -1,6 +1,8 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Bloqueo;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Reporte;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
 
@@ -37,7 +40,7 @@ beforeEach(function () {
     app()->setLocale('es');
     $this->withoutVite();
     Queue::fake();
-    Event::fake([\App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado::class, \App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion::class]);
+    Event::fake([MensajeDelChatCreado::class, AvisoDeNegociacion::class]);
     Storage::fake((string) config('medios.disco', 'local'));
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
@@ -290,7 +293,7 @@ it('bloquear cierra el chat para las dos partes sin decirle al bloqueado quién 
         ->assertJsonPath('solo_lectura', true)->assertJsonPath('cerrado_por_bloqueo', true)->assertJsonPath('bloqueaste', false)->assertJsonPath('bloqueo_id', null);
 
     foreach ([$rosa, $luis] as $token) {
-        comoDispositivo($token)->postJson('/api/solicitudes/31/mensajes', ['uuid_cliente' => (string) Illuminate\Support\Str::uuid(), 'texto' => 'Hola'])->assertConflict()->assertJsonPath('codigo', 'chat_cerrado');
+        comoDispositivo($token)->postJson('/api/solicitudes/31/mensajes', ['uuid_cliente' => (string) Str::uuid(), 'texto' => 'Hola'])->assertConflict()->assertJsonPath('codigo', 'chat_cerrado');
     }
     // El servicio adjudicado sigue: el bloqueo no lo cambia.
     expect(DB::table('sol_solicitudes_servicio')->where('id', 31)->value('estado'))->toBe('adjudicada');
@@ -330,7 +333,7 @@ it('lista los bloqueos propios y desbloquear reabre el chat; un nuevo bloqueo de
     comoDispositivo($rosa)->postJson("/api/bloqueos/{$id}/desbloquear")->assertOk();
     comoDispositivo($rosa)->getJson('/api/bloqueos')->assertOk()->assertJsonCount(0, 'bloqueos');
     comoDispositivo($rosa)->getJson('/api/solicitudes/31/mensajes')->assertOk()->assertJsonPath('solo_lectura', false)->assertJsonPath('cerrado_por_bloqueo', false);
-    comoDispositivo($rosa)->postJson('/api/solicitudes/31/mensajes', ['uuid_cliente' => (string) Illuminate\Support\Str::uuid(), 'texto' => 'Hola'])->assertCreated();
+    comoDispositivo($rosa)->postJson('/api/solicitudes/31/mensajes', ['uuid_cliente' => (string) Str::uuid(), 'texto' => 'Hola'])->assertCreated();
 
     comoDispositivo(rbcToken($this->luis))->postJson('/api/solicitudes/31/bloquear')->assertCreated();
     expect(Bloqueo::query()->count())->toBe(2)->and(Bloqueo::query()->where('vigente', 1)->count())->toBe(1);
@@ -395,7 +398,7 @@ it('resolver exige permiso y motivo, cierra el acceso de soporte y libera el rep
     $this->post("/panel/reportes-chat/{$reporte->id}/resolver", ['resolucion' => 'advertencia', 'motivo' => 'Lenguaje inapropiado'])->assertRedirect(route('panel.reportes-chat.index'));
 
     $reporte->refresh();
-    expect($reporte->estado)->toBe('resuelto')->and($reporte->resolucion->value)->toBe('advertencia')->and($reporte->resolucion_motivo)->toBe('Lenguaje inapropiado')
+    expect($reporte->estado->value)->toBe('resuelto')->and($reporte->resolucion->value)->toBe('advertencia')->and($reporte->resolucion_motivo)->toBe('Lenguaje inapropiado')
         ->and($reporte->resuelto_por)->toBe($this->admin->id)->and($reporte->clave_abierta)->toBeNull();
 
     $this->post("/panel/reportes-chat/{$reporte->id}/resolver", ['resolucion' => 'sin_lugar', 'motivo' => 'Otra vez'])->assertRedirect()->assertSessionHasErrors('estado');
@@ -428,7 +431,7 @@ it('no se puede ocultar el contenido de un reporte de conversación', function (
     rbcEntrarAlPanel($this, $this->admin);
     $this->post("/panel/reportes-chat/{$reporte->id}/resolver", ['resolucion' => 'contenido_ocultado', 'motivo' => 'Insulto'])->assertSessionHasErrors('estado');
 
-    expect($reporte->refresh()->estado)->toBe('abierto');
+    expect($reporte->refresh()->estado->value)->toBe('abierto');
 });
 
 it('la foto reportada solo se sirve a quien ve reportes, dentro del rango y con el reporte abierto', function () {

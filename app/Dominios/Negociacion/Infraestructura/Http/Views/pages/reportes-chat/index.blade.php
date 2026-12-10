@@ -117,7 +117,7 @@
                             <span role="cell">{{ __('negociacion.panel.reportes.motivo.'.$reporte->motivo->value) }}</span>
                             <span role="cell">{{ $reporte->created_at->format('d/m/Y H:i') }}</span>
                             <span role="cell">
-                                <x-atoms.badge :variant="$reporte->estaAbierto() ? 'warning' : 'success'">{{ __('negociacion.panel.reportes.estado.'.$reporte->estado) }}</x-atoms.badge>
+                                <x-atoms.badge :variant="$reporte->estaAbierto() ? 'warning' : 'success'">{{ __('negociacion.panel.reportes.estado.'.$reporte->estado->value) }}</x-atoms.badge>
                                 @if ($reporte->resolucion !== null)
                                     <span class="ag-solicitudes__sub">{{ __('negociacion.panel.reportes.resolucion.'.$reporte->resolucion->value) }}</span>
                                 @endif

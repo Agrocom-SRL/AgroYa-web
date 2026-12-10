@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
+use App\Dominios\Negociacion\Dominio\EstadoDeReporte;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Reporte;
@@ -308,7 +309,7 @@ final class Mensajeria
             return [];
         }
 
-        return Reporte::query()->where('reportante_usuario_id', $usuarioId)->where('estado', Reporte::ABIERTO)
+        return Reporte::query()->where('reportante_usuario_id', $usuarioId)->where('estado', EstadoDeReporte::Abierto->value)
             ->whereIn('mensaje_id', array_map(static fn (Mensaje $m): int => $m->id, $mensajes))
             ->pluck('mensaje_id')->map(static fn (mixed $id): int => (int) $id)->all();
     }

@@ -6,6 +6,8 @@ use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
+use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosReporte;
+use App\Dominios\Negociacion\Dominio\EstadoDeReporte;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Dominio\ObjetoDeReporte;
 use App\Dominios\Negociacion\Dominio\ResolucionDeReporte;
@@ -27,7 +29,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class ModerarReportesDelChat
 {
-    public function __construct(private readonly AlmacenDeMedios $almacen) {}
+    public function __construct(
+        private readonly AlmacenDeMedios $almacen,
+        private readonly MaquinaEstadosReporte $estados,
+    ) {}
 
     /**
      * La cola: lo abierto primero (el más viejo antes) y luego lo resuelto (lo último antes). La búsqueda es por número de
@@ -38,7 +43,7 @@ final class ModerarReportesDelChat
     public function listar(?string $estado, ?string $busqueda = null, int $porPagina = 20): LengthAwarePaginator
     {
         return Reporte::query()
-            ->when(in_array($estado, [Reporte::ABIERTO, Reporte::RESUELTO], true), fn ($q) => $q->where('estado', $estado))
+            ->when(EstadoDeReporte::tryFrom((string) $estado) !== null, fn ($q) => $q->where('estado', $estado))
             ->when($busqueda !== null && $busqueda !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('id', ctype_digit($busqueda) ? (int) $busqueda : 0)
                 ->orWhere('solicitud_id', ctype_digit($busqueda) ? (int) $busqueda : 0)
@@ -120,10 +125,6 @@ final class ModerarReportesDelChat
         return DB::transaction(function () use ($actorUsuarioId, $reporteId, $decision, $motivo): Reporte {
             $reporte = Reporte::query()->lockForUpdate()->find($reporteId) ?? throw NegociacionInvalida::ajeno('reporte_ajeno');
 
-            if (! $reporte->estaAbierto()) {
-                throw NegociacionInvalida::conflicto('reporte_resuelto');
-            }
-
             if ($decision === ResolucionDeReporte::ContenidoOcultado) {
                 if ($reporte->objeto !== ObjetoDeReporte::Mensaje || $reporte->mensaje_id === null) {
                     throw NegociacionInvalida::dato('ocultar_requiere_mensaje', 'resolucion');
@@ -132,16 +133,7 @@ final class ModerarReportesDelChat
                 Mensaje::query()->whereKey($reporte->mensaje_id)->update(['oculto_en' => Carbon::now()]);
             }
 
-            $reporte->forceFill([
-                'estado' => Reporte::RESUELTO,
-                'clave_abierta' => null,
-                'resolucion' => $decision,
-                'resolucion_motivo' => $motivo,
-                'resuelto_por' => $actorUsuarioId,
-                'resuelto_en' => Carbon::now(),
-            ])->save();
-
-            return $reporte;
+            return $this->estados->resolver($reporte, $decision, $motivo, $actorUsuarioId);
         });
     }
 
