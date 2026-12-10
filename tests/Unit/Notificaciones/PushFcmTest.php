@@ -6,6 +6,7 @@ use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
 use App\Dominios\Notificaciones\Dominio\CanalPush;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
+use App\Dominios\Notificaciones\Dominio\PerfilSonoroPush;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\EnviadorDePushNulo;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
@@ -308,6 +309,7 @@ test('un aviso de la negociación sale por push solo al destinatario con la form
             'carga' => 'solicitud:55',
             'canal' => 'nuevas_solicitudes',
             'aviso_id' => $avisoId,
+            'alarma' => '1',
         ]);
 
     $todo = json_encode([$mensaje->titulo, $mensaje->cuerpo, $mensaje->datos]);
@@ -387,4 +389,95 @@ test('revocar la sesión borra el token y el aviso siguiente ya no llega a ese a
     event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:10', ['solicitud' => 5], 5, [10]));
 
     expect($enviador->enviados)->toBe([]);
+});
+
+// ── Sonido propio y alarma (ADR 0068) ───────────────────────────────────────
+
+/** @return array<string, mixed> el `message` que FCM recibiría */
+function fcmCuerpoDe(MensajePush $mensaje): array
+{
+    Http::fake([
+        'oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.falso']),
+        'fcm.googleapis.com/*' => Http::response(['name' => 'm']),
+    ]);
+
+    fcmEnviador()->enviar(['tok-1'], $mensaje);
+
+    $cuerpo = null;
+    Http::assertSent(function ($peticion) use (&$cuerpo) {
+        if (str_contains($peticion->url(), 'fcm.googleapis.com')) {
+            $cuerpo = $peticion['message'];
+        }
+
+        return true;
+    });
+
+    return $cuerpo;
+}
+
+function fcmMensajeDeTipo(TipoNotificacion $tipo): MensajePush
+{
+    $canal = CanalPush::deTipo($tipo);
+
+    return new MensajePush('T', 'C', $canal, ['tipo' => $tipo->value], PerfilSonoroPush::deTipo($tipo, $canal), $tipo === TipoNotificacion::NuevaSolicitudAbierta);
+}
+
+test('cada familia de avisos va a su canal versionado con su sonido en Android e iOS', function (TipoNotificacion $tipo, string $canalAndroid, ?string $sonido, string $sonidoIos) {
+    $cuerpo = fcmCuerpoDe(fcmMensajeDeTipo($tipo));
+
+    expect($cuerpo['android']['notification']['channel_id'])->toBe($canalAndroid)
+        ->and($cuerpo['android']['notification']['sound'] ?? null)->toBe($sonido)
+        ->and($cuerpo['apns']['payload']['aps']['sound'])->toBe($sonidoIos)
+        ->and($cuerpo['apns']['headers'])->toBe(['apns-priority' => '10', 'apns-push-type' => 'alert']);
+})->with([
+    'nueva solicitud' => [TipoNotificacion::NuevaSolicitudAbierta, 'nuevas_solicitudes_v2', 'agroya_nueva_solicitud', 'agroya_nueva_solicitud.caf'],
+    'oferta recibida' => [TipoNotificacion::OfertaRecibida, 'ofertas_v2', 'agroya_oferta', 'agroya_oferta.caf'],
+    'trabajo rescindido' => [TipoNotificacion::SolicitudRescindida, 'rescisiones_v1', 'agroya_rescision', 'agroya_rescision.caf'],
+    'mensaje' => [TipoNotificacion::MensajeNuevo, 'mensajes_v2', 'agroya_mensaje', 'agroya_mensaje.caf'],
+    'cuenta' => [TipoNotificacion::TicketRespondido, 'cuenta', null, 'default'],
+]);
+
+test('la rescisión conserva la categoría ofertas para la campana y el data', function () {
+    expect(CanalPush::deTipo(TipoNotificacion::SolicitudRescindida))->toBe(CanalPush::Ofertas)
+        ->and(PerfilSonoroPush::deTipo(TipoNotificacion::SolicitudRescindida, CanalPush::Ofertas))->toBe(PerfilSonoroPush::Rescision)
+        ->and(PerfilSonoroPush::deTipo(TipoNotificacion::SolicitudAdjudicada, CanalPush::Ofertas))->toBe(PerfilSonoroPush::Oferta);
+});
+
+test('la nueva solicitud sale como alarma: prioridad máxima, time-sensitive y notificación más datos', function () {
+    $cuerpo = fcmCuerpoDe(fcmMensajeDeTipo(TipoNotificacion::NuevaSolicitudAbierta));
+
+    expect($cuerpo['android']['priority'])->toBe('HIGH')
+        ->and($cuerpo['android']['notification']['notification_priority'])->toBe('PRIORITY_MAX')
+        ->and($cuerpo['apns']['payload']['aps']['interruption-level'])->toBe('time-sensitive')
+        ->and($cuerpo['apns']['payload']['aps'])->not->toHaveKey('alert')
+        ->and($cuerpo['notification'])->toBe(['title' => 'T', 'body' => 'C']);
+});
+
+test('sin alarma no hay time-sensitive ni prioridad máxima', function () {
+    $mensaje = new MensajePush('T', 'C', CanalPush::NuevasSolicitudes, ['tipo' => 'nueva_solicitud_abierta'], PerfilSonoroPush::NuevaSolicitud, false);
+    $cuerpo = fcmCuerpoDe($mensaje);
+
+    expect($cuerpo['apns']['payload']['aps'])->not->toHaveKey('interruption-level')
+        ->and($cuerpo['android']['notification'])->not->toHaveKey('notification_priority')
+        ->and($cuerpo['android']['notification']['channel_id'])->toBe('nuevas_solicitudes_v2');
+});
+
+test('con alarma_solo_datos Android recibe solo data con título y cuerpo e iOS conserva su alerta', function () {
+    config(['fcm.alarma_solo_datos' => true]);
+    $cuerpo = fcmCuerpoDe(fcmMensajeDeTipo(TipoNotificacion::NuevaSolicitudAbierta));
+
+    expect($cuerpo)->not->toHaveKey('notification')
+        ->and($cuerpo['android'])->not->toHaveKey('notification')
+        ->and($cuerpo['android']['priority'])->toBe('HIGH')
+        ->and($cuerpo['data']['titulo'])->toBe('T')
+        ->and($cuerpo['data']['cuerpo'])->toBe('C')
+        ->and($cuerpo['apns']['payload']['aps']['alert'])->toBe(['title' => 'T', 'body' => 'C'])
+        ->and($cuerpo['apns']['payload']['aps']['interruption-level'])->toBe('time-sensitive');
+});
+
+test('un mensaje sin perfil conserva el canal y el sonido por defecto', function () {
+    $cuerpo = fcmCuerpoDe(fcmMensaje());
+
+    expect($cuerpo['android']['notification'])->toBe(['channel_id' => 'ofertas'])
+        ->and($cuerpo['apns']['payload']['aps']['sound'])->toBe('default');
 });

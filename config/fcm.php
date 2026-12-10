@@ -26,4 +26,8 @@ return [
 
     // Vida del mensaje si el aparato está sin red (segundos): pasado el plazo, el aviso solo vive en la campana.
     'ttl' => (int) env('FCM_TTL', 86400),
+
+    // Alarma de nueva solicitud (ADR 0068): `false` envía `notification` + `data` (la entrega la hace el sistema, es lo
+    // más fiable); `true` envía solo `data` en Android para que la app arme la notificación de pantalla completa.
+    'alarma_solo_datos' => (bool) env('FCM_ALARMA_SOLO_DATOS', false),
 ];

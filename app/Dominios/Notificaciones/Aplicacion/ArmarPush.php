@@ -5,7 +5,9 @@ namespace App\Dominios\Notificaciones\Aplicacion;
 use App\Dominios\Notificaciones\Dominio\CanalPush;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
+use App\Dominios\Notificaciones\Dominio\PerfilSonoroPush;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
+use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 
 /**
@@ -26,6 +28,8 @@ final class ArmarPush
         }
 
         $tipo = $armada->tipo->value;
+        // La alarma es solo de la nueva solicitud; si la cuenta silenciara las alarmas se enviaría sin ella (ADR 0068).
+        $alarma = $armada->tipo === TipoNotificacion::NuevaSolicitudAbierta;
         $recurso = $armada->recurso->value;
 
         // Con el estado actual de la solicitud, la app sabe qué pantalla abrir sin pedirlo antes (como texto: FCM data es texto).
@@ -54,7 +58,10 @@ final class ArmarPush
                 'canal' => $canal->value,
                 'aviso_id' => (string) $avisoId,
                 ...$estado,
+                ...($alarma ? ['alarma' => '1'] : []),
             ],
+            perfil: PerfilSonoroPush::deTipo($armada->tipo, $canal),
+            alarma: $alarma,
         );
     }
 }
