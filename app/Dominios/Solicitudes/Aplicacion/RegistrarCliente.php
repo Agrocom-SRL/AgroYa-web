@@ -11,6 +11,8 @@ use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
+use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
@@ -37,6 +39,7 @@ final class RegistrarCliente
         private readonly GestionarContactos $contactos,
         private readonly MaquinaEstadosCliente $estados,
         private readonly AceptacionesLegales $aceptaciones,
+        private readonly VerificacionPreviaDeTelefono $verificacionDeTelefono,
     ) {}
 
     /**
@@ -47,6 +50,7 @@ final class RegistrarCliente
      * @throws ClienteDuplicado si el documento fiscal ya pertenece a otro cliente.
      * @throws SolicitudInvalida si es una empresa y no trae al menos un contacto de referencia.
      * @throws VersionLegalDesactualizada si la constancia trae una versión legal que ya no es la vigente.
+     * @throws TokenDeVerificacionInvalido si el autorregistro no trae una verificación de teléfono que sirva (ADR 0071).
      */
     public function ejecutar(array $datos, ?ConstanciaDeRegistro $constancia = null): Cliente
     {
@@ -62,10 +66,16 @@ final class RegistrarCliente
                 ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento'] ?? null)
                 : null;
 
+            // Solo el autorregistro verifica el teléfono (ADR 0071): la oficina carga la cuenta sin token.
+            if ($constancia !== null) {
+                $this->verificacionDeTelefono->exigirParaRegistro($constancia->tokenDeVerificacion, $telefono);
+            }
+
             $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Cliente, ['cliente'], $telefono, $persona);
 
             if ($constancia !== null) {
                 $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
+                $this->verificacionDeTelefono->consumir($constancia->tokenDeVerificacion, $usuarioId);
             }
 
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).

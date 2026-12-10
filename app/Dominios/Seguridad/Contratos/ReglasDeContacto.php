@@ -5,6 +5,7 @@ namespace App\Dominios\Seguridad\Contratos;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
@@ -66,6 +67,8 @@ final class ReglasDeContacto
             'acepta_terminos_version' => ['required', 'string', 'max:20'],
             'acepta_privacidad_version' => ['required', 'string', 'max:20'],
             'uuid_dispositivo' => ['nullable', 'uuid'],
+            // Verificación del teléfono por WhatsApp (ADR 0071): el teléfono de la cuenta sale del token, no del cuerpo.
+            'token_de_verificacion' => ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -81,6 +84,20 @@ final class ReglasDeContacto
             'mayor_de_edad.required' => __('seguridad.legal.mayoria_requerida'),
             'mayor_de_edad.accepted' => __('seguridad.legal.mayoria_requerida'),
         ];
+    }
+
+    /**
+     * Si el registro trae un `token_de_verificacion` que sirve, el teléfono de la cuenta es el del token y se ignora el del
+     * cuerpo (ADR 0071). Un token que no sirve deja el cuerpo como está: el alta lo rechaza con `422`.
+     */
+    public static function aplicarTelefonoVerificado(Request $request): void
+    {
+        $token = $request->input('token_de_verificacion');
+        $telefono = is_string($token) ? app(VerificacionPreviaDeTelefono::class)->telefonoDelToken($token) : null;
+
+        if ($telefono !== null) {
+            $request->merge(['telefono' => $telefono]);
+        }
     }
 
     /** @return list<string> `ci`, `pasaporte`, `licencia_conducir`. */
