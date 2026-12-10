@@ -76,7 +76,8 @@ final class Esquema
             try {
                 self::$instancias[$archivos[0]]->up();
             } catch (QueryException $excepcion) {
-                if (! str_contains($excepcion->getMessage(), 'already exists')) {
+                // Una prueba que migra dos veces lo mismo (la tabla ya está, o la columna ya se agregó) no falla.
+                if (! str_contains($excepcion->getMessage(), 'already exists') && ! str_contains($excepcion->getMessage(), 'duplicate column name')) {
                     throw $excepcion;
                 }
             }
