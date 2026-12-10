@@ -136,7 +136,6 @@ return [
         'volver_ficha' => 'Volver al rol',
         'confirmar_eliminar_titulo' => 'Eliminar rol',
         'confirmar_eliminar' => '¿Eliminar el rol :rol? Sus permisos se eliminan con él. Solo se puede si ninguna cuenta lo tiene asignado.',
-        'badge_rol_activo' => 'Tu rol',
         'badge_sistema' => 'Sistema',
         'filtro_todos' => 'Todos',
         'filtro_busqueda_placeholder' => 'Buscar por nombre o descripción',
