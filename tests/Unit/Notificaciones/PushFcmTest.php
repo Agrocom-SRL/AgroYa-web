@@ -309,6 +309,7 @@ test('un aviso de la negociación sale por push solo al destinatario con la form
             'carga' => 'solicitud:55',
             'canal' => 'nuevas_solicitudes',
             'aviso_id' => $avisoId,
+            'alarma' => '1',
         ]);
 
     $todo = json_encode([$mensaje->titulo, $mensaje->cuerpo, $mensaje->datos]);
