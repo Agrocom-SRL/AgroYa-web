@@ -81,6 +81,8 @@ return [
             'aprobado' => 'Aprobado',
             'rechazado' => 'Rechazado',
             'vencido' => 'Vencido',
+            'anulado' => 'Anulado',
+            'archivado' => 'Archivado',
         ],
         'faltantes' => 'Faltan documentos obligatorios aprobados y vigentes: :documentos.',
         'completos' => 'Documentos completos',
