@@ -31,6 +31,9 @@ use Illuminate\Support\Carbon;
  * @property int $calificaciones_conteo
  * @property Carbon|null $aviso_calificacion_en
  * @property Carbon|null $publicacion_limitada_en
+ * @property Carbon|null $en_espera_desde Desde cuándo un administrador la tiene «en espera» (ADR 0066); `null` si no lo está.
+ * @property int|null $en_espera_por
+ * @property string|null $en_espera_motivo
  */
 class Cliente extends ModeloDominio
 {
@@ -56,6 +59,7 @@ class Cliente extends ModeloDominio
             'estado' => EstadoAprobacion::class,
             'aprobado_en' => 'datetime',
             'verificada_por_oficina_en' => 'datetime',
+            'en_espera_desde' => 'datetime',
             'usuario_id' => 'integer',
             'calificaciones_conteo' => 'integer',
             'aviso_calificacion_en' => 'datetime',

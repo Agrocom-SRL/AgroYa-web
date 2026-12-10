@@ -8,11 +8,13 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarPrecioPropuesto;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CompletarListadoDeSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EstimarSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
 use App\Dominios\Solicitudes\Aplicacion\ListarSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\ObtenerSolicitudDelCliente;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\ResumirSolicitudesDelCliente;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
@@ -22,6 +24,7 @@ use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CambiarPrecioRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\EditarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RescindirSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Http\JsonResponse;
@@ -60,12 +63,14 @@ final class SolicitudesController
 
     public function __construct(
         private readonly CrearSolicitud $crear,
+        private readonly EditarSolicitud $editar,
         private readonly ListarSolicitudesDelCliente $listar,
         private readonly CompletarListadoDeSolicitudes $completar,
         private readonly ResumirSolicitudesDelCliente $resumir,
         private readonly ObtenerSolicitudDelCliente $obtener,
         private readonly EstimarSolicitudDelCliente $estimar,
         private readonly PublicarSolicitud $publicar,
+        private readonly RepublicarSolicitud $republicar,
         private readonly CancelarSolicitud $cancelar,
         private readonly CambiarPrecioPropuesto $cambiarPrecio,
         private readonly RescindirSolicitud $rescindir,
@@ -223,6 +228,70 @@ final class SolicitudesController
         return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
     }
 
+    #[OA\Patch(
+        path: '/api/solicitudes/{id}',
+        operationId: 'editarSolicitud',
+        description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). '
+            .'Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. '
+            .'**Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. '
+            .'**Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. '
+            .'Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. '
+            .'Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.',
+        summary: 'Editar una solicitud antes de adjudicar',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(properties: [
+                new OA\Property(property: 'terreno_id', type: 'integer', example: 12),
+                new OA\Property(property: 'tipo_aplicacion', type: 'string', enum: ['herbicida', 'insecticida', 'fungicida', 'fertilizante_foliar', 'desecante', 'otro']),
+                new OA\Property(property: 'hectareas_solicitadas', type: 'string', example: '60'),
+                new OA\Property(property: 'cultivo', type: 'string', nullable: true, example: 'Soya'),
+                new OA\Property(property: 'producto_indicado', type: 'string', nullable: true, example: 'Glifosato 480 SL, 2 L/ha'),
+                new OA\Property(property: 'tipo_insumo', type: 'string', enum: ['liquido', 'solido'], nullable: true),
+                new OA\Property(property: 'productos', type: 'array', nullable: true, items: new OA\Items(type: 'string', enum: ['insecticida', 'herbicida', 'fungicida', 'fertilizante', 'coadyuvante', 'antiespumante', 'semilla_pasto'])),
+                new OA\Property(property: 'numero_aplicaciones', type: 'integer', nullable: true, example: 2),
+                new OA\Property(property: 'aporta_producto', type: 'string', enum: ['cliente', 'proveedor']),
+                new OA\Property(property: 'ventana_desde', type: 'string', format: 'date', nullable: true),
+                new OA\Property(property: 'ventana_hasta', type: 'string', format: 'date', nullable: true),
+                new OA\Property(property: 'urgente', type: 'boolean', nullable: true),
+                new OA\Property(property: 'fecha_limite', type: 'string', format: 'date', nullable: true),
+                new OA\Property(property: 'motivo_urgencia', type: 'string', enum: ['plaga', 'siembra', 'cosecha', 'clima', 'otro'], nullable: true),
+                new OA\Property(property: 'limpieza', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
+                new OA\Property(property: 'observaciones', type: 'string', nullable: true),
+                new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '130'),
+                new OA\Property(property: 'justificacion_precio', type: 'string', nullable: true),
+            ], type: 'object'),
+        ),
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.',
+                content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object'),
+            ),
+            new OA\Response(response: 401, description: 'Sin token de dispositivo.'),
+            new OA\Response(response: 403, description: 'La cuenta no puede gestionar solicitudes.'),
+            new OA\Response(response: 404, description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'),
+            new OA\Response(response: 409, description: 'La solicitud ya está adjudicada o terminó: `codigo` es `estado_no_permite_edicion`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 422, description: 'Un valor no cumple las reglas (hectáreas mayores que las del terreno, fecha deseada vencida, urgencia sin fecha límite, precio fuera de rango, productos que no son del tipo de insumo).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function update(EditarSolicitudRequest $request, int $id): JsonResponse
+    {
+        $this->exigirPermiso($request);
+
+        try {
+            $solicitud = $this->editar->ejecutar($this->usuarioId(), $id, $request->validated());
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
+        } catch (SolicitudInvalida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+
+        return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
     #[OA\Get(
         path: '/api/solicitudes/{id}/estimacion',
         operationId: 'estimarSolicitud',
@@ -271,7 +340,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(response: 200, description: 'Solicitud abierta.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Falta el precio o el teléfono, el terreno no tiene departamento o provincia (o no son coherentes), la solicitud no está en un estado que se pueda abrir o la fecha deseada ya pasó.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -287,6 +356,46 @@ final class SolicitudesController
         }
 
         return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)]);
+    }
+
+    #[OA\Post(
+        path: '/api/solicitudes/{id}/republicar',
+        operationId: 'republicarSolicitud',
+        description: 'Vuelve a publicar una solicitud `cancelada` (cancelada por el cliente o rescindida por cualquiera de las partes) sin cargarla de nuevo (ADR 0064). La cancelada sigue como está, por auditoría y penalización: se crea una solicitud NUEVA que copia el terreno, las hectáreas, el cultivo, el tipo de aplicación, los productos, el insumo, las aplicaciones, quién aporta el producto, las observaciones, la limpieza y el precio con su justificación; la fecha deseada y la urgencia se conservan solo si siguen vigentes. No copia ofertas, adjudicación, rescisión ni historial, y la ubicación se recalcula al publicar. '
+            .'Con `publicar` en `true` (por defecto) la copia se abre al mercado con las mismas reglas de `POST /api/solicitudes/{id}/publicar` y se avisa a los operadores, salvo al proveedor que rescindió la original. Si publicar falla por una regla, la copia queda en `borrador` y la respuesta es ese error; repetir la llamada la publica sin crear otra. Con `publicar` en `false` queda en `borrador`. '
+            .'Es idempotente: si la cancelada ya se republicó, responde 200 con la misma solicitud nueva. El servidor dice si la acción está disponible en `acciones.puede_republicar`. Cuerpo opcional: se envía vacío, `{}` o `{"publicar": false}`.',
+        summary: 'Volver a publicar una solicitud cancelada',
+        security: [['tokenDispositivo' => []]],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(properties: [new OA\Property(property: 'publicar', description: 'Si es `false`, la copia queda en `borrador`. Por defecto `true`.', type: 'boolean', default: true)], type: 'object'),
+        ),
+        tags: ['Solicitudes'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
+            new OA\Response(response: 201, description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
+            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
+            new OA\Response(response: 409, description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 422, description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+        ],
+    )]
+    public function republicar(Request $request, int $id): JsonResponse
+    {
+        $this->exigirPermiso($request);
+        $datos = $request->validate(['publicar' => ['sometimes', 'boolean']]);
+
+        try {
+            [$solicitud, $creada] = $this->republicar->ejecutar($this->usuarioId(), $id, (bool) ($datos['publicar'] ?? true));
+        } catch (EstadoNoPermiteAccion $excepcion) {
+            return $this->conflicto($excepcion);
+        } catch (SolicitudInvalida|TransicionSolicitudNoPermitida $excepcion) {
+            return RechazoDeDominio::respuesta($excepcion);
+        }
+
+        return response()->json(['solicitud' => new SolicitudServicioResource($solicitud)], $creada ? 201 : 200);
     }
 
     #[OA\Post(

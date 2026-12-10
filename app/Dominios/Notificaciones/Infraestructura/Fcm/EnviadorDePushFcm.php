@@ -95,20 +95,46 @@ final class EnviadorDePushFcm implements EnviadorDePush
     /** @return array<string, mixed> */
     private function cuerpo(string $token, MensajePush $mensaje): array
     {
-        return [
+        $perfil = $mensaje->perfil;
+        $notificacion = ['title' => $mensaje->titulo, 'body' => $mensaje->cuerpo];
+
+        $android = [
+            'priority' => 'HIGH',
+            'ttl' => ((int) config('fcm.ttl', 86400)).'s',
+            'notification' => array_filter([
+                'channel_id' => $mensaje->categoria?->canalAndroid() ?? $perfil?->canalAndroid() ?? $mensaje->canal->value,
+                'sound' => $perfil?->sonido(),
+                'notification_priority' => $mensaje->alarma ? 'PRIORITY_MAX' : null,
+            ]),
+        ];
+
+        $aps = ['sound' => $perfil?->sonidoApns() ?? 'default', 'category' => $mensaje->categoria->value ?? $mensaje->canal->value];
+
+        if ($mensaje->alarma) {
+            // Time-sensitive rompe el modo de concentración sin el permiso de alertas críticas de Apple (ADR 0068).
+            $aps['interruption-level'] = 'time-sensitive';
+        }
+
+        $cuerpo = [
             'token' => $token,
-            'notification' => ['title' => $mensaje->titulo, 'body' => $mensaje->cuerpo],
             'data' => $mensaje->datos,
-            'android' => [
-                'priority' => 'HIGH',
-                'ttl' => ((int) config('fcm.ttl', 86400)).'s',
-                'notification' => ['channel_id' => $mensaje->canal->value],
-            ],
+            'android' => $android,
             'apns' => [
-                'headers' => ['apns-priority' => '10'],
-                'payload' => ['aps' => ['sound' => 'default', 'category' => $mensaje->canal->value]],
+                'headers' => ['apns-priority' => '10', 'apns-push-type' => 'alert'],
+                'payload' => ['aps' => $aps],
             ],
         ];
+
+        if ($mensaje->alarma && (bool) config('fcm.alarma_solo_datos', false)) {
+            // Solo datos en Android: la app arma la notificación de pantalla completa en segundo plano. iOS sigue con su alerta.
+            $cuerpo['data'] = [...$mensaje->datos, 'titulo' => $mensaje->titulo, 'cuerpo' => $mensaje->cuerpo];
+            $cuerpo['apns']['payload']['aps']['alert'] = $notificacion;
+            unset($cuerpo['android']['notification']);
+        } else {
+            $cuerpo['notification'] = $notificacion;
+        }
+
+        return $cuerpo;
     }
 
     private function tokenDeAcceso(): string

@@ -11,6 +11,7 @@ use App\Dominios\Proveedores\Contratos\CargaDocumentos;
 use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
 use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
+use App\Dominios\Proveedores\Dominio\ReglasDeVersionesDeDocumento;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use Carbon\CarbonInterface;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * `{objeto}/{id}/documentos/{nombre-aleatorio}.{ext}`, con nombre generado por
  * el servidor (no se adivina, no lleva datos personales), nunca el que subió el
  * usuario; la base guarda solo esa ruta relativa. Un documento nuevo no reemplaza
- * al anterior: el aprobado más reciente y vigente es el que cuenta. Un sujeto no
+ * al aprobado: queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Un sujeto no
  * puede tener más de `medios.limites.por_entidad.documentos` documentos en
  * revisión a la vez.
  *
@@ -43,6 +44,7 @@ final class CargarDocumento implements CargaDocumentos
         private readonly MaquinaEstadosDocumento $estados,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly AnunciarDocumentosDeCuenta $anuncio,
     ) {}
 
     public function cargar(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?string $venceEn, int $usuarioId): int
@@ -56,37 +58,19 @@ final class CargarDocumento implements CargaDocumentos
 
     public function cargarVerificacion(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?CarbonInterface $capturadaEn, int $usuarioId): int
     {
-        $sujeto = TipoSujeto::from($sujetoTipo);
-        $tipoDocumento = TipoDocumento::from($tipo);
-
-        if (Documento::query()->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipoDocumento->value)->where('estado', EstadoDocumento::Aprobado->value)->exists()) {
-            throw new DocumentoInvalido(__('proveedores.errores.verificacion_ya_aprobada'), 'archivo');
-        }
-
         try {
-            $documento = $this->ejecutar($sujeto, $sujetoId, $tipoDocumento, $archivo, null, $usuarioId, $capturadaEn);
+            return $this->ejecutar(TipoSujeto::from($sujetoTipo), $sujetoId, TipoDocumento::from($tipo), $archivo, null, $usuarioId, $capturadaEn)->id;
         } catch (RegistroInvalido $excepcion) {
             throw new DocumentoInvalido($excepcion->getMessage(), 'archivo');
         }
-
-        // La foto nueva reemplaza a la que nadie revisó todavía: un solo documento por tipo espera revisión.
-        $anteriores = Documento::query()
-            ->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipoDocumento->value)
-            ->where('estado', EstadoDocumento::EnRevision->value)->where('id', '!=', $documento->id)
-            ->get(['id', 'archivo_ref']);
-        $disco = (string) config('proveedores.disco_documentos', 'local');
-
-        DB::transaction(static fn () => Documento::query()->whereIn('id', $anteriores->pluck('id'))->delete());
-
-        foreach ($anteriores as $anterior) {
-            $this->almacen->borrar($anterior->archivo_ref, $disco);
-        }
-
-        return $documento->id;
     }
 
     /**
-     * @throws RegistroInvalido si el documento ya vence en el pasado o el sujeto ya tiene el máximo en revisión.
+     * Una versión por requisito (sujeto, tipo y página) espera revisión a la vez (ADR 0073): si el requisito ya tiene una
+     * versión vigente (aprobada), la subida queda pendiente de verificación y NO la reemplaza; si no, reemplaza a la que nadie
+     * revisó todavía (la anterior queda `anulado`, sin borrar su archivo).
+     *
+     * @throws RegistroInvalido si el documento ya vence en el pasado, la página no existe o el sujeto ya tiene el máximo en revisión.
      */
     public function ejecutar(
         TipoSujeto $sujeto,
@@ -96,9 +80,17 @@ final class CargarDocumento implements CargaDocumentos
         ?string $venceEn,
         int $usuarioId,
         ?CarbonInterface $capturadaEn = null,
+        string $origen = 'usuario',
+        int $pagina = 1,
     ): Documento {
         if ($venceEn !== null && $venceEn < now()->toDateString()) {
             throw RegistroInvalido::documentoVencido();
+        }
+
+        $paginas = max(1, (int) config('proveedores.paginas_por_requisito.'.$tipo->value, 1));
+
+        if ($pagina < 1 || $pagina > $paginas) {
+            throw RegistroInvalido::paginaInexistente($paginas);
         }
 
         $enRevision = Documento::query()
@@ -119,19 +111,46 @@ final class CargarDocumento implements CargaDocumentos
             throw RegistroInvalido::archivoNoDisponible();
         }
 
-        return $this->estados->cargar([
-            'sujeto_tipo' => $sujeto,
-            'sujeto_id' => $sujetoId,
-            'tipo' => $tipo,
-            'archivo_ref' => $ruta,
-            'nombre_original' => mb_substr($archivo->getClientOriginalName(), 0, 150),
-            'mime' => (string) ($archivo->getMimeType() ?? $archivo->getClientMimeType()),
-            'bytes' => (int) $archivo->getSize(),
-            ...($capturadaEn === null ? [] : ['capturada_en' => $capturadaEn]),
-            'vence_en' => $venceEn,
-            'subido_por' => $usuarioId,
-            'created_by' => $usuarioId,
-            'updated_by' => $usuarioId,
-        ]);
+        $documento = DB::transaction(function () use ($sujeto, $sujetoId, $tipo, $archivo, $venceEn, $usuarioId, $capturadaEn, $origen, $pagina, $ruta): Documento {
+            $vigente = Documento::query()
+                ->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipo->value)->where('pagina', $pagina)
+                ->where('estado', EstadoDocumento::Aprobado->value)
+                ->orderByDesc('id')->lockForUpdate()->first();
+
+            $nuevo = $this->estados->cargar([
+                'sujeto_tipo' => $sujeto,
+                'sujeto_id' => $sujetoId,
+                'tipo' => $tipo,
+                'pagina' => $pagina,
+                'reemplaza_a_id' => ReglasDeVersionesDeDocumento::subidaQuedaPendiente($vigente !== null) ? $vigente?->id : null,
+                'origen_subida' => $origen,
+                'archivo_ref' => $ruta,
+                'nombre_original' => mb_substr($archivo->getClientOriginalName(), 0, 150),
+                'mime' => (string) ($archivo->getMimeType() ?? $archivo->getClientMimeType()),
+                'bytes' => (int) $archivo->getSize(),
+                ...($capturadaEn === null ? [] : ['capturada_en' => $capturadaEn]),
+                'vence_en' => $venceEn,
+                'subido_por' => $usuarioId,
+                'created_by' => $usuarioId,
+                'updated_by' => $usuarioId,
+            ]);
+
+            // La versión sin revisar anterior del mismo requisito queda anulada: una sola espera revisión.
+            $anteriores = Documento::query()
+                ->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipo->value)->where('pagina', $pagina)
+                ->where('estado', EstadoDocumento::EnRevision->value)->where('id', '!=', $nuevo->id)
+                ->lockForUpdate()->get();
+
+            foreach ($anteriores as $anterior) {
+                $this->estados->anular($anterior, $usuarioId);
+            }
+
+            return $nuevo;
+        });
+
+        // Si con esto ya no le queda nada por subir, la app que tiene abierta la cuenta se entera al instante (ADR 0066).
+        $this->anuncio->ejecutar($sujeto, $sujetoId);
+
+        return $documento;
     }
 }

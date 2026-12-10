@@ -3,6 +3,7 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
@@ -27,6 +28,7 @@ final class MercadoDeSolicitudes
         private readonly LecturaEquipos $equipos,
         private readonly SinAutocontratacion $autocontratacion,
         private readonly CumplimientoDeLasPartes $cumplimiento,
+        private readonly Bloqueos $bloqueos,
     ) {}
 
     /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
@@ -37,6 +39,7 @@ final class MercadoDeSolicitudes
      * @return array{items: list<array<string, mixed>>, siguiente_cursor: string|null}
      *
      * @throws NegociacionInvalida
+     * @throws CuentaEnEspera
      */
     public function listar(int $usuarioId, array $filtros): array
     {
@@ -73,6 +76,11 @@ final class MercadoDeSolicitudes
         $proveedor = $this->habilitado($usuarioId);
         $solicitud = $this->mercado->abierta($solicitudId) ?? throw NegociacionInvalida::ajeno('solicitud_ajena');
 
+        // Un cliente bloqueado (o que bloqueó a este proveedor) no existe para él: 404 como cualquier solicitud ajena (ADR 0047, punto 18).
+        if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
+            throw NegociacionInvalida::ajeno('solicitud_ajena');
+        }
+
         $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
 
@@ -93,9 +101,18 @@ final class MercadoDeSolicitudes
         ];
     }
 
-    /** @throws NegociacionInvalida `proveedor_no_habilitado` (403) */
+    /**
+     * @throws NegociacionInvalida `proveedor_no_habilitado` (403)
+     * @throws CuentaEnEspera `cuenta_en_espera` (403): un administrador puso la cuenta en espera y no ve solicitudes nuevas (ADR 0066).
+     */
     private function habilitado(int $usuarioId): DatosProveedor
     {
+        $espera = $this->proveedores->esperaDeLaCuenta($usuarioId);
+
+        if ($espera !== null) {
+            throw new CuentaEnEspera('proveedor', $espera->desde, $espera->motivo);
+        }
+
         $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
 
         if ($proveedor === null || ! $proveedor->estaAprobado() || ! $this->equipos->tieneEquipoApto($proveedor->id)) {
@@ -119,10 +136,12 @@ final class MercadoDeSolicitudes
         // Ni las solicitudes de su propia cuenta de cliente ni las de otra cuenta de la misma persona (ADR 0046, punto 10).
         $propios = $this->autocontratacion->propios(array_map(fn (DatosSolicitudAbierta $s): int => $s->clienteUsuarioId, $abiertas), $this->autocontratacion->delProveedor($proveedor->id));
         $bbox = $this->bbox($filtros['bbox'] ?? null);
+        // Ni las de un cliente con el que tiene un bloqueo vigente, lo haya hecho quien lo haya hecho (ADR 0047, punto 18).
+        $bloqueados = $this->bloqueos->clientesBloqueadosDelProveedor($proveedor->id);
 
         $filas = [];
         foreach ($abiertas as $solicitud) {
-            if (in_array($solicitud->clienteUsuarioId, $propios, true)) {
+            if (in_array($solicitud->clienteUsuarioId, $propios, true) || in_array($solicitud->clienteUsuarioId, $bloqueados, true)) {
                 continue;
             }
 

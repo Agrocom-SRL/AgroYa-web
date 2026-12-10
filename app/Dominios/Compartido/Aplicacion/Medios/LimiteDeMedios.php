@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Compartido\Aplicacion\Medios;
 
+use App\Dominios\Compartido\Dominio\FormatosDeDocumento;
+
 /**
  * Cuántos archivos multimedia admite cada entidad. Una sola fuente (`config/medios.php`) para el servidor, que
  * valida, y para las apps, que lo leen en `GET /api/medios/limites` y avisan antes de subir.
@@ -30,7 +32,7 @@ final class LimiteDeMedios
         return $existentes + $nuevos > $this->porEntidad($categoria);
     }
 
-    /** @return array{por_subida: int, por_entidad: array<string, int>, peso_maximo_kb: int, formatos_imagen: list<string>} */
+    /** @return array{por_subida: int, por_entidad: array<string, int>, peso_maximo_kb: int, formatos_imagen: list<string>, documentos: array{peso_maximo_kb: int, formatos_imagen: list<string>, formatos_documento: list<string>, una_por_peticion: bool}} */
     public function resumen(): array
     {
         $porEntidad = [];
@@ -44,6 +46,12 @@ final class LimiteDeMedios
             'por_entidad' => $porEntidad,
             'peso_maximo_kb' => max(1, (int) config('medios.peso_maximo_kb', 300)),
             'formatos_imagen' => ['jpg', 'jpeg', 'png', 'webp'],
+            'documentos' => [
+                'peso_maximo_kb' => FormatosDeDocumento::maxKb(),
+                'formatos_imagen' => FormatosDeDocumento::imagenes(),
+                'formatos_documento' => FormatosDeDocumento::documentos(),
+                'una_por_peticion' => true,
+            ],
         ];
     }
 }

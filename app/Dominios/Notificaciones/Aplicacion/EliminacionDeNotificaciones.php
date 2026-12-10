@@ -4,6 +4,7 @@ namespace App\Dominios\Notificaciones\Aplicacion;
 
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\DispositivoPush;
 use App\Dominios\Notificaciones\Infraestructura\Eloquent\Notificacion;
+use App\Dominios\Notificaciones\Infraestructura\Eloquent\PreferenciaDeAvisos;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 
 /**
@@ -27,5 +28,6 @@ final class EliminacionDeNotificaciones implements ParticipanteDeEliminacion
     {
         DispositivoPush::withTrashed()->where('usuario_id', $usuarioId)->toBase()->delete();
         Notificacion::withTrashed()->deUsuario($usuarioId)->toBase()->delete();
+        PreferenciaDeAvisos::withTrashed()->where('usuario_id', $usuarioId)->toBase()->delete();
     }
 }

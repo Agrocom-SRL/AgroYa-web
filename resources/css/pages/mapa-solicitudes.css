@@ -1,0 +1,221 @@
+/*
+ * Page: solicitudes/mapa (módulo Solicitudes, ADR 0069) — el mapa del panel con su panel de filtros, la leyenda y los
+ * marcadores por grupo de estado. Todo color y medida por token (CLAUDE.md invariante 11): el color de un grupo es el
+ * relleno de contraste del tono de estado que ya usa el badge de la solicitud.
+ */
+
+.ag-mapa-solicitudes-pagina {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-5);
+}
+
+.ag-mapa-solicitudes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ag-space-4);
+    container: ag-mapa-solicitudes / inline-size;
+}
+
+@container ag-mapa-solicitudes (min-width: 52rem) {
+    .ag-mapa-solicitudes {
+        grid-template-columns: 18rem minmax(0, 1fr);
+        align-items: start;
+    }
+}
+
+.ag-mapa-solicitudes__filtros {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+    padding: var(--ag-space-4);
+    border: 1px solid var(--ag-color-border);
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-color-surface);
+}
+
+.ag-mapa-solicitudes__titulo {
+    margin: 0;
+    font-family: var(--ag-font-family-display);
+    font-weight: var(--ag-font-weight-bold);
+    font-size: var(--ag-font-size-md);
+}
+
+.ag-mapa-solicitudes__grupos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ag-mapa-solicitudes__etiqueta {
+    float: none;
+    width: auto;
+    margin: 0 0 var(--ag-space-2);
+    padding: 0;
+    font-size: var(--ag-font-size-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ag-color-text-muted);
+}
+
+.ag-mapa-solicitudes__grupo {
+    display: flex;
+    align-items: center;
+    gap: var(--ag-space-2);
+}
+
+.ag-mapa-solicitudes__mapa {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-2);
+    min-width: 0;
+}
+
+.ag-mapa-solicitudes__barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ag-space-2);
+}
+
+.ag-mapa-solicitudes__estado {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: var(--ag-font-size-sm);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-mapa-solicitudes__barra [hidden],
+.ag-mapa-solicitudes__aviso[hidden] {
+    display: none;
+}
+
+.ag-mapa-solicitudes__aviso {
+    padding: var(--ag-space-2) var(--ag-space-3);
+    border: 1px solid var(--ag-color-warning-border);
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-color-warning-subtle);
+    color: var(--ag-color-warning-strong);
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-mapa-solicitudes__lienzo {
+    width: 100%;
+    height: min(70vh, 40rem);
+    min-height: 22rem;
+    border: 1px solid var(--ag-color-border);
+    border-radius: var(--ag-radius-md);
+    overflow: hidden;
+    background: var(--ag-color-surface-elevated, var(--ag-color-surface));
+}
+
+.ag-mapa-solicitudes__leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ag-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-mapa-solicitudes__leyenda-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ag-space-2);
+}
+
+/* Muestra de color de un grupo: la leyenda, el filtro y el marcador comparten el mismo color. */
+.ag-mapa-solicitudes__muestra,
+.ag-mapa-pin {
+    --ag-mapa-color: var(--ag-color-info-contrast-fill);
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    border: 2px solid var(--ag-color-gray-0);
+    background: var(--ag-mapa-color);
+    box-shadow: 0 0 0 1px var(--ag-color-border);
+}
+
+.ag-mapa-solicitudes__muestra--solicitudes,
+.ag-mapa-pin--solicitudes {
+    --ag-mapa-color: var(--ag-color-info-contrast-fill);
+}
+
+.ag-mapa-solicitudes__muestra--en_proceso,
+.ag-mapa-pin--en_proceso {
+    --ag-mapa-color: var(--ag-color-warning-contrast-fill);
+}
+
+.ag-mapa-solicitudes__muestra--terminados,
+.ag-mapa-pin--terminados {
+    --ag-mapa-color: var(--ag-color-success-contrast-fill);
+}
+
+.ag-mapa-solicitudes__muestra--canceladas,
+.ag-mapa-pin--canceladas {
+    --ag-mapa-color: var(--ag-color-danger-contrast-fill);
+}
+
+/* El marcador de Leaflet es un divIcon: el círculo se dibuja con la misma clase, un poco más grande. */
+.leaflet-marker-icon.ag-mapa-pin {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+}
+
+/* Grupo de marcadores cercanos (leaflet.markercluster): círculo neutro con la cuenta. */
+.ag-mapa-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid var(--ag-color-gray-0);
+    border-radius: 50%;
+    background: var(--ag-color-primary);
+    color: var(--ag-color-primary-contrast);
+    font-weight: var(--ag-font-weight-bold);
+    font-size: var(--ag-font-size-sm);
+    box-shadow: 0 0 0 1px var(--ag-color-border);
+}
+
+/* Ventana de un marcador. */
+.ag-mapa-popup__titulo {
+    margin: 0 0 var(--ag-space-2);
+    font-family: var(--ag-font-family-display);
+    font-weight: var(--ag-font-weight-bold);
+    font-size: var(--ag-font-size-md);
+}
+
+.ag-mapa-popup__lista {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--ag-space-1) var(--ag-space-3);
+    margin: 0 0 var(--ag-space-2);
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-mapa-popup__lista dt {
+    color: var(--ag-color-text-muted);
+    font-weight: var(--ag-font-weight-regular);
+}
+
+.ag-mapa-popup__lista dd {
+    margin: 0;
+}
+
+.ag-mapa-popup__enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ag-space-3);
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-mapa-solicitudes__lienzo .leaflet-popup-content-wrapper,
+.ag-mapa-solicitudes__lienzo .leaflet-popup-tip {
+    background: var(--ag-color-surface);
+    color: var(--ag-color-text);
+}

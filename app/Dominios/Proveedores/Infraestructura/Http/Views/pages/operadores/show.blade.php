@@ -7,7 +7,7 @@
 
     Datos esperados (ver OperadoresController::show()): la cáscara de CascaraPanel,
     más $operador (con `proveedor`), $cuenta (?DatosCuenta), $documentos
-    (list<DatosDocumento>), $documentosFaltantes, $acciones, los permisos
+    (list<DatosDocumento>), $documentosFaltantes, $aprobarPorOficina, $verificadaPor, $acciones, los permisos
     `$puede*` y $lineaDeTiempo.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el
@@ -39,7 +39,12 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.operadores.index')" :label="__('proveedores.operadores.volver')" />
-                @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'operador'])
+                    @if ($aprobarPorOficina)
+                        <x-atoms.button type="button" variant="primary" icon="verified_user" data-bs-toggle="modal" data-bs-target="#operador-aprobar-modal">
+                            {{ __('proveedores.aprobacion.oficina.boton') }}
+                        </x-atoms.button>
+                    @endif
+                    @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'operador'])
                 </x-slot:actions>
             </x-organisms.page-header>
 
@@ -49,6 +54,7 @@
                 'acciones' => $acciones,
                 'estado' => $operador->estado,
                 'nombre' => $nombreOperador,
+                'aprobarPorOficina' => $aprobarPorOficina,
                 'urlResolver' => route('panel.operadores.resolver', $operador),
                 'modalBase' => 'operador',
             ])
@@ -58,6 +64,16 @@
                     {{ $errors->first() }}
                 </x-molecules.alert-strip>
             @endif
+
+            @if ($operador->verificada_por_oficina_en)
+                <x-molecules.alert-strip variant="info" icon="verified_user">
+                    {{ __('proveedores.aprobacion.oficina.marca', ['fecha' => $operador->verificada_por_oficina_en->format('d/m/Y'), 'autor' => $verificadaPor ?? '—', 'motivo' => $operador->verificada_por_oficina_motivo]) }}
+                </x-molecules.alert-strip>
+            @endif
+
+            @isset($espera)
+                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'operador', 'nombre' => $nombreOperador])
+            @endisset
 
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
@@ -129,6 +145,9 @@
                     'documentosFaltantes' => $documentosFaltantes,
                     'puedeVerDocumentos' => $puedeVerDocumentos,
                     'itemsDocumentos' => $itemsDocumentos,
+                    'puedeSubirDocumentos' => $puedeSubirDocumentos,
+                    'sujetoTipo' => 'operador',
+                    'sujetoId' => $operador->id,
                     'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
                 ])
 

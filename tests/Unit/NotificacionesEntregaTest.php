@@ -3,6 +3,7 @@
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionRegistrada;
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionReportada;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
+use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
@@ -13,6 +14,7 @@ use App\Dominios\Notificaciones\Aplicacion\ArmarPush;
 use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
+use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\ResolverDestinatarios;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
@@ -455,6 +457,7 @@ test('un error al repartir se reporta pero nunca llega a quien anunció el hecho
         app(ResolverDestinatarios::class),
         app(DispositivosPush::class),
         app(ArmarPush::class),
+        app(PreferenciasDeAvisos::class),
     ));
 
     $listener->handle(new TrabajoCerrado(1, 1, '1'));
@@ -491,6 +494,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         // Marketplace (ADR 0036).
         EstadoDeAprobacionCambiado::class,
         AvisoDeCuenta::class,
+        // Cuenta en espera y recordatorio de documentos (ADR 0066).
+        AvisoDeSujeto::class,
         DocumentoPorVencer::class,
         DocumentoRechazado::class,
         DocumentoVencido::class,

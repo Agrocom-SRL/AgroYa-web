@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $hash
  * @property int|null $bytes
  * @property Carbon|null $leido_en
+ * @property Carbon|null $oculto_en lo ocultó soporte al resolver un reporte (ADR 0047, punto 17)
  * @property Carbon $created_at
  */
 class Mensaje extends ModeloDominio
@@ -40,6 +41,7 @@ class Mensaje extends ModeloDominio
             'autor_usuario_id' => 'integer',
             'bytes' => 'integer',
             'leido_en' => 'datetime',
+            'oculto_en' => 'datetime',
         ];
     }
 }

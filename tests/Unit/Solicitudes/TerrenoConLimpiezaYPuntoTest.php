@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Dominio\CentroideDeGeometria;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearTerrenoRequest;
@@ -170,4 +171,53 @@ test('la comunidad ya no se pide: una app vieja que la envía no recibe error, n
 
     expect($terreno->fresh()->comunidad)->toBeNull()
         ->and((new TerrenoResource($terreno))->resolve())->not->toHaveKey('comunidad');
+});
+
+test('latitud y longitud siguen a la geometría al crear, al editarla y al quitarla', function () {
+    $casos = app(GestionarTerrenos::class);
+    $terreno = $casos->crear(TERRENO_USUARIO_ANA, ['nombre' => 'Lote', 'hectareas' => '10', 'geometria' => ['type' => 'Point', 'coordinates' => [-63.1821, -17.7833]]]);
+
+    expect((float) $terreno->latitud)->toBe(-17.7833)->and((float) $terreno->longitud)->toBe(-63.1821);
+
+    $poligono = ['type' => 'Polygon', 'coordinates' => [[[-63.0, -17.0], [-62.0, -17.0], [-62.0, -16.0], [-63.0, -16.0], [-63.0, -17.0]]]];
+    $editado = $casos->actualizar(TERRENO_USUARIO_ANA, $terreno->id, ['geometria' => $poligono]);
+    expect((float) $editado->latitud)->toBe(-16.6)->and((float) $editado->longitud)->toBe(-62.6);
+
+    $otroCampo = $casos->actualizar(TERRENO_USUARIO_ANA, $terreno->id, ['nombre' => 'Otro']);
+    expect((float) $otroCampo->latitud)->toBe(-16.6);
+
+    $sin = $casos->actualizar(TERRENO_USUARIO_ANA, $terreno->id, ['geometria' => null]);
+    expect($sin->latitud)->toBeNull()->and($sin->longitud)->toBeNull();
+
+    expect($casos->crear(TERRENO_USUARIO_ANA, ['nombre' => 'Sin mapa', 'hectareas' => '5'])->latitud)->toBeNull();
+});
+
+test('el mercado devuelve el mismo centro que se guarda en el terreno', function () {
+    $geometria = ['type' => 'Polygon', 'coordinates' => [[[-63.0, -17.0], [-62.0, -17.0], [-62.0, -16.0], [-63.0, -16.0], [-63.0, -17.0]]]];
+    $terreno = (app(GestionarTerrenos::class))->crear(TERRENO_USUARIO_ANA, ['nombre' => 'Lote', 'hectareas' => '10', 'geometria' => $geometria]);
+    $centro = CentroideDeGeometria::de($terreno->geometria);
+
+    expect(round($centro['latitud'], 7))->toBe((float) $terreno->latitud)
+        ->and(round($centro['longitud'], 7))->toBe((float) $terreno->longitud);
+});
+
+test('la migración rellena los terrenos que ya existían y se puede repetir', function () {
+    DB::table('sol_terrenos')->delete();
+    $cliente = DB::table('sol_clientes')->value('id');
+    $fila = fn (string $nombre, ?array $geometria) => [
+        'cliente_id' => $cliente, 'nombre' => $nombre, 'hectareas' => 1, 'geometria' => $geometria === null ? null : json_encode($geometria),
+        'created_at' => now(), 'updated_at' => now(),
+    ];
+    DB::table('sol_terrenos')->insert([
+        $fila('punto', ['type' => 'Point', 'coordinates' => [-63.5, -17.5]]),
+        $fila('nulo', null),
+        $fila('raro', ['type' => 'LineString', 'coordinates' => [[0, 0]]]),
+    ]);
+
+    Esquema::migrar(['agrega_latitud_y_longitud_a_sol_terrenos']);
+    Esquema::migrar(['agrega_latitud_y_longitud_a_sol_terrenos']);
+
+    $punto = DB::table('sol_terrenos')->where('nombre', 'punto')->first();
+    expect((float) $punto->latitud)->toBe(-17.5)->and((float) $punto->longitud)->toBe(-63.5)
+        ->and(DB::table('sol_terrenos')->where('nombre', '!=', 'punto')->whereNotNull('latitud')->count())->toBe(0);
 });

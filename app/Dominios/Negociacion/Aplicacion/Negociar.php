@@ -5,6 +5,7 @@ namespace App\Dominios\Negociacion\Aplicacion;
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Aplicacion\ExigirCuentaAprobada;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Flota\Contratos\DatosEquipoApto;
@@ -55,6 +56,7 @@ final class Negociar
         private readonly ExigirCuentaAprobada $compuerta,
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
         private readonly RestriccionesDeCuenta $restricciones,
+        private readonly Bloqueos $bloqueos,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final class Negociar
      * @return array{0: Oferta, 1: bool} la oferta y si se creó ahora (`false` = reintento del mismo uuid).
      *
      * @throws NegociacionInvalida
+     * @throws CuentaEnEspera `403 cuenta_en_espera`.
      */
     public function ofertar(int $usuarioId, int $solicitudId, array $datos): array
     {
@@ -77,9 +80,20 @@ final class Negociar
         // Solo un proveedor aprobado oferta (ADR 0046, punto 12): `403 cuenta_no_aprobada` con su estado.
         $this->exigirAprobada(self::LADO_PROVEEDOR, $usuarioId, $proveedor);
 
+        // En espera (ADR 0066): no oferta sobre solicitudes nuevas. Las negociaciones que ya tiene siguen (contraofertar y aceptar no pasan por acá).
+        $espera = $this->proveedores->esperaDeLaCuenta($usuarioId);
+        if ($espera !== null) {
+            throw new CuentaEnEspera('proveedor', $espera->desde, $espera->motivo);
+        }
+
         try {
             return [DB::transaction(function () use ($proveedor, $solicitudId, $datos): Oferta {
                 $solicitud = $this->bloquear($solicitudId, true);
+
+                // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
+                if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
+                    throw NegociacionInvalida::ajeno('solicitud_ajena');
+                }
 
                 // Ni sobre lo publicado por su propia cuenta de cliente ni por otra cuenta de la misma persona (ADR 0046, punto 10).
                 if ($this->autocontratacion->esPropia($solicitud->clienteUsuarioId, $proveedor->id)) {

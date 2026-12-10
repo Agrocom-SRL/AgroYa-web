@@ -10,6 +10,7 @@ use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentosDeFicha;
 use App\Dominios\Proveedores\Aplicacion\ListarDocumentosDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\RetirarDocumentosDeSujeto;
+use App\Dominios\Proveedores\Aplicacion\VersionesDeDocumento;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\CargaDocumentos;
 use App\Dominios\Proveedores\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
@@ -19,9 +20,11 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Contratos\ReputacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\RetiroDeDocumentos;
 use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
+use App\Dominios\Proveedores\Contratos\VersionesDeDocumentos;
 use App\Dominios\Proveedores\Infraestructura\Busqueda\BusquedaProveedores;
 use App\Dominios\Proveedores\Infraestructura\Console\AsignarTitularPropioCommand;
 use App\Dominios\Proveedores\Infraestructura\Console\ProcesarVencimientosCommand;
+use App\Dominios\Proveedores\Infraestructura\Console\RecordarDocumentosDeOperadoresCommand;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +43,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         $this->app->bind(LecturaProveedores::class, LecturaProveedoresEloquent::class);
         $this->app->bind(LecturaDeDatosPropiosDelProveedor::class, LecturaDeDatosPropiosDelProveedorEloquent::class);
         $this->app->bind(CargaDocumentos::class, CargarDocumento::class);
+        $this->app->bind(VersionesDeDocumentos::class, VersionesDeDocumento::class);
         $this->app->bind(VerificacionDocumental::class, EstadoDocumentalDeSujeto::class);
         $this->app->bind(LecturaDocumentos::class, ListarDocumentosDeSujeto::class);
         $this->app->bind(RetiroDeDocumentos::class, RetirarDocumentosDeSujeto::class);
@@ -57,7 +61,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         View::addNamespace('proveedores', app_path('Dominios/Proveedores/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcesarVencimientosCommand::class, AsignarTitularPropioCommand::class]);
+            $this->commands([ProcesarVencimientosCommand::class, AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class]);
         }
     }
 }

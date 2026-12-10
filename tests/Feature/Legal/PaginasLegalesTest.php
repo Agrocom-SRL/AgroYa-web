@@ -58,10 +58,13 @@ it('no muestra aviso de borrador ni marcas de pendiente', function (string $docu
         ->not->toContain('borrador_titulo');
 })->with('documentos legales');
 
-it('trae la versión 2026-3 vigente desde el 30 de noviembre de 2026', function (string $documento) {
-    expect(config("legal.documentos.{$documento}.version"))->toBe('2026-3')
-        ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe('2026-11-30');
-})->with(['terminos', 'privacidad']);
+it('trae la versión vigente de cada documento', function (string $documento, string $version, string $desde) {
+    expect(config("legal.documentos.{$documento}.version"))->toBe($version)
+        ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
+})->with([
+    'términos' => ['terminos', '2026-4', '2026-12-10'],
+    'privacidad' => ['privacidad', '2026-5', '2026-12-10'],
+]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
     $this->get($ruta)
@@ -120,12 +123,44 @@ it('los términos dicen que el uso es sin costo por ahora y que los precios se a
         ->assertSee('con anticipación');
 });
 
-it('la política da los plazos de conservación y eliminación del código', function () {
+it('la política da los plazos de eliminación y conservación del código', function () {
     $this->get('/privacidad')
         ->assertOk()
         ->assertSee('Tienes 7 días para arrepentirte')
-        ->assertSee('90 días si no tuviste antecedentes y 12 meses si los tuviste')
-        ->assertSee('hash irreversible');
+        ->assertSee('rotan cada 30 días')
+        ->assertSee('hash irreversible')
+        ->assertSee('se borran 12 meses después de que el trabajo se cierra')
+        ->assertSee('se borran 36 meses después de ejecutar la eliminación')
+        ->assertSee('se borran a los 14 días')
+        ->assertSee('ticket de soporte sin cerrar sobre ese trabajo')
+        ->assertDontSee('sin plazo de borrado automático. Si eliminas')
+        ->assertDontSee('fecha de nacimiento se conservan después de eliminar tu cuenta');
+});
+
+it('la política describe la ubicación y los proveedores que usan las apps', function () {
+    $this->get('/privacidad')
+        ->assertOk()
+        ->assertSee('La ubicación de tu teléfono no se envía a Agrocom')
+        ->assertSee('nunca le llega')
+        ->assertSee('Google Maps')
+        ->assertSee('Firebase Cloud Messaging')
+        ->assertSee('nunca salen del teléfono')
+        ->assertDontSee('OpenStreetMap')
+        ->assertDontSee('última posición')
+        ->assertDontSee('botón de auxilio o reportas');
+});
+
+it('los términos no prometen seguimiento del operador ni botón de auxilio, y describen la rescisión', function () {
+    $this->get('/terminos')
+        ->assertOk()
+        ->assertSee('no sigue ni muestra la ubicación del operador')
+        ->assertSee('no tiene un botón de auxilio')
+        ->assertSee('rescindir')
+        ->assertDontSee('última ubicación de la app del operador')
+        ->assertDontSee('avisa a soporte con la ubicación')
+        ->assertDontSee('sube fotos de su avance')
+        ->assertDontSee('no impone penalidades')
+        ->assertDontSee('la pantalla para aceptar la nueva versión');
 });
 
 it('cada documento enlaza al otro y el pie del login enlaza a los dos', function () {

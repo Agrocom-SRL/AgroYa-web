@@ -40,7 +40,9 @@ Quien revisa compara la selfie con el documento y con los datos declarados, y ap
 
 ## Qué más se verifica
 
-Los documentos que se piden son solo dos, y se suben como **fotos** (JPG, PNG o WebP; no PDF), con fecha de vencimiento opcional (ADR 0053):
+Los documentos que se piden son solo dos, y se suben como imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) o, la cédula, también como PDF (la selfie solo imagen), de hasta 50 MB por archivo y un archivo por envío, con fecha de vencimiento opcional (ADR 0053 y 0070):
+
+Cada archivo es una versión del requisito (ADR 0073): con la cuenta aprobada, subir uno nuevo no reemplaza al vigente; queda pendiente de verificación y la oficina lo compara y lo aprueba o rechaza sin que cambie el estado de la cuenta.
 
 | Documento | Código | Exigencia |
 |---|---|---|

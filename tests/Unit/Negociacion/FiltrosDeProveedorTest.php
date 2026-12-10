@@ -260,6 +260,24 @@ test('un proveedor ocupado o en trabajo no recibe el aviso; el operador ocupado 
     }
 });
 
+test('el aviso de una solicitud republicada no llega al proveedor que rescindió la original (ADR 0064)', function () {
+    fpMundo();
+    $uno = new DatosProveedor(1, FP_TITULAR, 'independiente', 'Uno', 'aprobado');
+    $dos = new DatosProveedor(2, FP_TITULAR + 1, 'independiente', 'Dos', 'aprobado');
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos([1 => $uno, 2 => $dos]));
+    Event::fake([AvisoDeNegociacion::class]);
+    $avisados = [];
+
+    app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta(8, 1, FP_CLIENTE, '100', '120.0000', 'herbicida', null, 1));
+    Event::assertDispatched(AvisoDeNegociacion::class, function (AvisoDeNegociacion $aviso) use (&$avisados): bool {
+        $avisados = $aviso->usuarios;
+
+        return true;
+    });
+
+    expect($avisados)->toBe([FP_TITULAR + 1]);
+});
+
 test('el Avisador sigue entregando las categorías de las preferencias (ofertas, mensajes) sin tocar los filtros', function () {
     fpMundo();
     app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_excluidos' => ['09']], 'ofertas' => false]);

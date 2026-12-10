@@ -311,7 +311,6 @@ try {
         'departamento_codigo' => '07',
         'provincia_codigo' => '0702',
         'municipio' => 'Warnes',
-        'comunidad' => 'Los Álamos',
     ], $tokenCliente, 201);
 
     registrar('terrenos-provincia-ajena', 'crearTerreno', 'Validación: la provincia debe ser del departamento elegido (Cercado, 0301, es de Cochabamba).', 'POST', '/api/terrenos', [

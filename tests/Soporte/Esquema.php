@@ -51,7 +51,30 @@ final class Esquema
     {
         Schema::disableForeignKeyConstraints();
 
-        foreach ($nombres as $nombre) {
+        // `latitud`/`longitud` de `sol_terrenos` las escribe el modelo al guardar: toda prueba con terrenos las necesita.
+        $nombres = array_merge(...array_map(
+            fn (string $nombre): array => match ($nombre) {
+                'create_sol_terrenos_table' => [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'],
+                // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
+                'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table'],
+                // Cada archivo de `prv_documentos` es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
+                'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
+                default => [$nombre],
+            },
+            $nombres,
+        ));
+
+        // Lo que lee el chat y la negociación (ADR 0047): el bloqueo entre las partes, los reportes y el mensaje oculto.
+        $nombres = array_merge(...array_map(
+            fn (string $nombre): array => match ($nombre) {
+                'create_neg_ofertas_table' => [$nombre, 'create_neg_bloqueos_table'],
+                'create_neg_mensajes_table' => [$nombre, 'agrega_oculto_en_a_neg_mensajes', 'create_neg_reportes_table'],
+                default => [$nombre],
+            },
+            $nombres,
+        ));
+
+        foreach (array_unique($nombres) as $nombre) {
             $archivos = glob(database_path("migrations/*_{$nombre}.php")) ?: [];
 
             if (count($archivos) !== 1) {
@@ -63,7 +86,8 @@ final class Esquema
             try {
                 self::$instancias[$archivos[0]]->up();
             } catch (QueryException $excepcion) {
-                if (! str_contains($excepcion->getMessage(), 'already exists')) {
+                // Una prueba que migra dos veces lo mismo (la tabla ya está, o la columna ya se agregó) no falla.
+                if (! str_contains($excepcion->getMessage(), 'already exists') && ! str_contains($excepcion->getMessage(), 'duplicate column name')) {
                     throw $excepcion;
                 }
             }

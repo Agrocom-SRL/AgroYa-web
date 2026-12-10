@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Dominios\Seguridad\Infraestructura\Eloquent;
+
+use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
+use Illuminate\Support\Carbon;
+
+/**
+ * Una verificación inversa del teléfono por WhatsApp (ADR 0071). Guarda el hash del código y del token de verificación,
+ * nunca el valor; el teléfono solo vive mientras la verificación puede usarse y la limpieza lo anula.
+ *
+ * @property int $id
+ * @property string $uuid
+ * @property int|null $usuario_id
+ * @property string|null $telefono E.164.
+ * @property string $codigo_hash
+ * @property Carbon $vence_en
+ * @property Carbon|null $verificada_en
+ * @property string|null $token_hash
+ * @property Carbon|null $token_vence_en
+ * @property Carbon|null $token_entregado_en
+ * @property Carbon|null $token_usado_en
+ */
+class SecVerificacionDeTelefono extends ModeloDominio
+{
+    protected $table = 'sec_verificaciones_telefono';
+
+    /** @var list<string> */
+    protected $fillable = ['uuid', 'usuario_id', 'telefono', 'codigo_hash', 'vence_en', 'verificada_en', 'token_hash', 'token_vence_en', 'token_entregado_en', 'token_usado_en'];
+
+    /** @var list<string> */
+    protected $hidden = ['codigo_hash', 'token_hash'];
+
+    /** @return array<string, mixed> */
+    protected function casts(): array
+    {
+        return [
+            'vence_en' => 'datetime',
+            'verificada_en' => 'datetime',
+            'token_vence_en' => 'datetime',
+            'token_entregado_en' => 'datetime',
+            'token_usado_en' => 'datetime',
+        ];
+    }
+}

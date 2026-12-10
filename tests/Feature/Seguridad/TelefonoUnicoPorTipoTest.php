@@ -218,8 +218,9 @@ it('un registro que sale bien o falla por validación no consume el tope', funct
 
 // --- Login por teléfono -------------------------------------------------------------------------
 
-it('el login acepta el teléfono, en cualquier formato', function (string $formato) {
+it('el login acepta el teléfono verificado, en cualquier formato', function (string $formato) {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
+    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
 
     $this->postJson('/api/auth/token', ['username' => $formato, 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => 'cliente'])
         ->assertCreated();
@@ -228,6 +229,7 @@ it('el login acepta el teléfono, en cualquier formato', function (string $forma
 it('con el mismo teléfono en un cliente y un proveedor, la app decide a cuál entra', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
     $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
+    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
     // El proveedor independiente lleva dos roles de app (transitorio hasta A5): se elige `proveedor`.
     $rolProveedor = (int) DB::table('sec_roles')->where('name', 'proveedor')->value('id');
     $entrar = fn (?string $app) => $this->postJson('/api/auth/token', array_filter([
@@ -244,6 +246,7 @@ it('con el mismo teléfono en un cliente y un proveedor, la app decide a cuál e
 
 it('el login por teléfono comparte el límite con el mismo usuario en otro formato', function () {
     $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
+    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
 
     foreach (['70012345', '+591 70012345', '591-700-12345', '00591 70012345', '(591) 70012345', '700 123 45'] as $formato) {
         $this->postJson('/api/auth/token', ['username' => $formato, 'password' => 'mal', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => 'cliente'])->assertStatus(422);

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Compartido\Dominio\CentroideDeGeometria;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
@@ -58,7 +59,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             id: $solicitud->id,
             estado: $solicitud->estado->value,
             clienteUsuarioId: $solicitud->cliente->usuario_id,
-            centro: $this->centro($terreno->geometria),
+            centro: CentroideDeGeometria::de($terreno->geometria),
             hectareasSolicitadas: $solicitud->hectareas_solicitadas,
             precioHaPropuesto: (string) $solicitud->precio_ha_propuesto,
             departamentoCodigo: $solicitud->departamento_codigo,
@@ -97,56 +98,5 @@ final class LecturaMercadoEloquent implements LecturaMercado
                 ])->all(),
             ] : null,
         );
-    }
-
-    /**
-     * Centroide aproximado (promedio de los vértices del anillo exterior) de un
-     * GeoJSON `Polygon`, `Feature` o `FeatureCollection`; de un `Point`, el punto.
-     *
-     * @param  array<string, mixed>|null  $geometria
-     * @return array{latitud: float, longitud: float}|null
-     */
-    private function centro(?array $geometria): ?array
-    {
-        $anillo = $this->anillo($geometria);
-        if ($anillo === []) {
-            return null;
-        }
-
-        $latitudes = [];
-        $longitudes = [];
-        foreach ($anillo as $punto) {
-            if (is_array($punto) && count($punto) >= 2) {
-                $longitudes[] = (float) $punto[0];
-                $latitudes[] = (float) $punto[1];
-            }
-        }
-
-        if ($latitudes === []) {
-            return null;
-        }
-
-        return ['latitud' => array_sum($latitudes) / count($latitudes), 'longitud' => array_sum($longitudes) / count($longitudes)];
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $geometria
-     * @return list<mixed>
-     */
-    private function anillo(?array $geometria): array
-    {
-        if ($geometria === null) {
-            return [];
-        }
-
-        return match ($geometria['type'] ?? null) {
-            'Feature' => $this->anillo(is_array($geometria['geometry'] ?? null) ? $geometria['geometry'] : null),
-            'FeatureCollection' => $this->anillo(is_array($geometria['features'][0] ?? null) ? $geometria['features'][0] : null),
-            'Polygon' => is_array($geometria['coordinates'][0] ?? null) ? $geometria['coordinates'][0] : [],
-            'MultiPolygon' => is_array($geometria['coordinates'][0][0] ?? null) ? $geometria['coordinates'][0][0] : [],
-            // Un punto es un anillo de un solo vértice: su centro es él mismo.
-            'Point' => is_array($geometria['coordinates'] ?? null) ? [$geometria['coordinates']] : [],
-            default => [],
-        };
     }
 }

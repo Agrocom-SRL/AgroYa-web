@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Proveedores\Contratos\DatosDocumento;
 use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
+use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\VencimientoDocumento;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use DateTimeImmutable;
@@ -18,6 +19,8 @@ final class ListarDocumentosDeSujeto implements LecturaDocumentos
         return Documento::query()
             ->where('sujeto_tipo', $sujetoTipo)
             ->where('sujeto_id', $sujetoId)
+            // La historia (anulado, archivado) no se lista como documento del sujeto (ADR 0073).
+            ->whereNotIn('estado', [EstadoDocumento::Anulado->value, EstadoDocumento::Archivado->value])
             ->orderByDesc('id')
             ->get()
             ->map(static function (Documento $documento) use ($hoy): DatosDocumento {

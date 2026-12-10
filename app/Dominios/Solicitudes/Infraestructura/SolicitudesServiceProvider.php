@@ -13,6 +13,7 @@ use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaDeFichaDeCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
+use App\Dominios\Solicitudes\Contratos\LecturaMapaDeSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
 use App\Dominios\Solicitudes\Contratos\LecturaServicios;
 use App\Dominios\Solicitudes\Contratos\LecturaServiciosDelProveedor;
@@ -23,6 +24,7 @@ use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
+use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -44,6 +46,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(LecturaCultivos::class, LecturaCultivosEloquent::class);
         $this->app->bind(LecturaServiciosDelProveedor::class, LecturaServiciosDelProveedorEloquent::class);
         $this->app->bind(LecturaContextoSolicitudes::class, LecturaContextoSolicitudesEloquent::class);
+        $this->app->bind(LecturaMapaDeSolicitudes::class, LecturaMapaDeSolicitudesEloquent::class);
         $this->app->bind(LecturaMercado::class, LecturaMercadoEloquent::class);
         $this->app->bind(PasosDeSolicitud::class, PasosDeSolicitudPorMaquina::class);
         $this->app->bind(LecturaTrabajosTerminados::class, LecturaTrabajosTerminadosEloquent::class);
@@ -65,7 +68,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         View::addNamespace('solicitudes', app_path('Dominios/Solicitudes/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EvaluarClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
+            $this->commands([EvaluarClientesCommand::class, RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
         }
     }
 }

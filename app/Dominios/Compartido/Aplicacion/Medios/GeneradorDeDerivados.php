@@ -4,6 +4,8 @@ namespace App\Dominios\Compartido\Aplicacion\Medios;
 
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use GdImage;
+use Illuminate\Support\Facades\Log;
+use Imagick;
 use Throwable;
 
 /**
@@ -11,12 +13,58 @@ use Throwable;
  *
  * Usa la extensión GD que ya trae PHP (sin dependencia nueva). Escribe WebP si GD lo soporta y JPEG si no. Respeta
  * la orientación EXIF de las fotos de celular, y no agranda: una imagen más chica que el lado pedido se recomprime
- * a su tamaño. PDF, GIF y SVG no se transforman. Una imagen que no se puede leer o que pasa del límite de
- * megapíxeles se omite sin error (queda el original, que siempre sirve).
+ * a su tamaño. SVG no se transforma. Una imagen que no se puede leer o que pasa del límite de megapíxeles se
+ * omite sin error (queda el original, que siempre sirve).
+ *
+ * HEIC, HEIF, AVIF, GIF y la primera página de un PDF (ADR 0070) los resuelve Imagick, igual que una foto de más
+ * megapíxeles que el límite de GD: el derivado siempre es WebP o JPEG sin metadatos (se limpia el EXIF, incluida la
+ * ubicación) y el original se conserva intacto, solo para quien tiene permiso. Sin Imagick (o sin el formato en
+ * su ImageMagick) esos archivos se guardan igual, no se genera derivado, se deja un aviso en el log y la
+ * respuesta del archivo marca `tiene_vista_previa: false`: nunca un 500.
  */
 final class GeneradorDeDerivados
 {
+    /** Formatos que lee GD (los de siempre). */
+    private const array FORMATOS_GD = ['jpg', 'jpeg', 'png', 'webp'];
+
+    /** Formatos que solo lee Imagick. */
+    private const array FORMATOS_IMAGICK = ['heic', 'heif', 'avif', 'gif', 'pdf'];
+
     public function __construct(private readonly AlmacenDeMedios $almacen) {}
+
+    /** Si PHP tiene Imagick cargado. */
+    public static function imagickDisponible(): bool
+    {
+        return extension_loaded('imagick') && class_exists(Imagick::class);
+    }
+
+    /** Si este servidor puede generar derivados de un archivo con esa extensión. */
+    public static function puedeTransformar(string $extension): bool
+    {
+        $extension = strtolower($extension);
+
+        return in_array($extension, self::FORMATOS_GD, true) || (in_array($extension, self::FORMATOS_IMAGICK, true) && self::imagickLee($extension));
+    }
+
+    /** Si Imagick está y su ImageMagick trae el decodificador de ese formato. */
+    private static function imagickLee(string $extension): bool
+    {
+        if (! self::imagickDisponible()) {
+            return false;
+        }
+
+        try {
+            return Imagick::queryFormats(strtoupper($extension)) !== [];
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** @return list<string> */
+    public static function extensionesTransformables(): array
+    {
+        return [...self::FORMATOS_GD, ...self::FORMATOS_IMAGICK];
+    }
 
     /**
      * @return list<string> las rutas de los derivados escritos (vacía si no hay nada que hacer).
@@ -29,6 +77,8 @@ final class GeneradorDeDerivados
             return [];
         }
 
+        $origen = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+
         $pendientes = array_values(array_filter(
             VarianteDeMedio::derivadas(),
             fn (VarianteDeMedio $variante): bool => $forzar || $this->almacen->derivado($ruta, $variante, $disco) === null,
@@ -40,7 +90,7 @@ final class GeneradorDeDerivados
 
         try {
             $contenido = (string) $this->almacen->disco($disco)->get($ruta);
-            $imagen = $this->abrir($contenido, $ruta);
+            $imagen = in_array($origen, self::FORMATOS_IMAGICK, true) ? null : $this->abrir($contenido, $ruta);
         } catch (Throwable $falla) {
             report($falla);
 
@@ -48,7 +98,8 @@ final class GeneradorDeDerivados
         }
 
         if ($imagen === null) {
-            return [];
+            // GD no pudo (pasa del límite de megapíxeles o no lo decodifica): Imagick lo intenta si está.
+            return $this->conImagick($ruta, $contenido, $origen, $pendientes, $disco);
         }
 
         $extension = function_exists('imagewebp') ? 'webp' : 'jpg';
@@ -71,7 +122,91 @@ final class GeneradorDeDerivados
 
     private function esTransformable(string $ruta): bool
     {
-        return in_array(strtolower(pathinfo($ruta, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp'], true);
+        return in_array(strtolower(pathinfo($ruta, PATHINFO_EXTENSION)), self::extensionesTransformables(), true);
+    }
+
+    /**
+     * Derivados por Imagick (HEIC, HEIF, AVIF, GIF, PDF y fotos muy grandes). Solo la primera página o cuadro; sin
+     * metadatos (EXIF, GPS, perfiles); orientación aplicada; fondo blanco donde hay transparencia.
+     *
+     * @param  list<VarianteDeMedio>  $pendientes
+     * @return list<string>
+     */
+    private function conImagick(string $ruta, string $contenido, string $origen, array $pendientes, ?string $disco): array
+    {
+        if (! self::imagickLee($origen)) {
+            Log::warning('medios.sin_imagick', ['formato' => $origen, 'motivo' => self::imagickDisponible() ? 'formato_no_soportado' : 'extension_ausente']);
+
+            return [];
+        }
+
+        $extension = Imagick::queryFormats('WEBP') !== [] ? 'webp' : 'jpg';
+        $escritos = [];
+
+        try {
+            $base = $this->leerPrimera($contenido, $origen);
+            $base->setImageBackgroundColor('white');
+            $base->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
+            $base->transformImageColorspace(Imagick::COLORSPACE_SRGB);
+            $base->autoOrient();
+
+            foreach ($pendientes as $variante) {
+                $config = (array) config('medios.derivados.'.$variante->value, []);
+                $lado = max(1, (int) ($config['lado'] ?? 320));
+
+                $copia = clone $base;
+                $copia->stripImage();
+
+                if (max($copia->getImageWidth(), $copia->getImageHeight()) > $lado) {
+                    $copia->thumbnailImage($lado, $lado, true);
+                }
+
+                $copia->setImageFormat($extension);
+                $copia->setImageCompressionQuality(max(1, min(100, (int) ($config['calidad'] ?? 75))));
+                $bytes = $copia->getImagesBlob();
+                $copia->clear();
+
+                $destino = AlmacenDeMedios::rutaDeDerivado($ruta, $variante, $extension);
+
+                if ($bytes !== '' && $this->almacen->disco($disco)->put($destino, $bytes)) {
+                    $escritos[] = $destino;
+                }
+            }
+
+            $base->clear();
+        } catch (Throwable $falla) {
+            // Archivo dañado, cifrado o fuera de la política de ImageMagick: queda el original, que siempre sirve.
+            Log::warning('medios.derivado_fallido', ['formato' => $origen, 'error' => $falla::class]);
+        }
+
+        return $escritos;
+    }
+
+    /** Una sola imagen: la primera página de un PDF (sin rasterizar las demás) o el primer cuadro de un GIF o una ráfaga. */
+    private function leerPrimera(string $contenido, string $origen): Imagick
+    {
+        $lectura = new Imagick;
+
+        if ($origen === 'pdf') {
+            // Con la ruta `[0]` Ghostscript rasteriza solo la primera página; con un blob las rasterizaría todas.
+            $lectura->setResolution(150, 150);
+            $temporal = (string) tempnam(sys_get_temp_dir(), 'agroya-pdf-');
+
+            try {
+                file_put_contents($temporal, $contenido);
+                $lectura->readImage('pdf:'.$temporal.'[0]');
+            } finally {
+                @unlink($temporal);
+            }
+        } else {
+            $lectura->readImageBlob($contenido, 'archivo.'.$origen);
+        }
+
+        $lectura->setIteratorIndex(0);
+        $primera = $lectura->getImage();
+        $lectura->clear();
+
+        return $primera;
     }
 
     private function abrir(string $contenido, string $ruta): ?GdImage
@@ -92,6 +227,11 @@ final class GeneradorDeDerivados
 
         if ($imagen === false) {
             return null;
+        }
+
+        // Un PNG o GIF de paleta no se puede escribir como WebP: se pasa a color verdadero.
+        if (! imageistruecolor($imagen)) {
+            imagepalettetotruecolor($imagen);
         }
 
         return $medidas[2] === IMAGETYPE_JPEG ? $this->corregirOrientacion($imagen, $contenido) : $imagen;

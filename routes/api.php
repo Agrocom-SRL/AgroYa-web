@@ -10,15 +10,18 @@ use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronControlle
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ModeracionDelChatController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\OfertasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
+use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContrasenaDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
@@ -29,6 +32,8 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosControll
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoPorWhatsappController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\WebhookDeWhatsappController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -77,6 +82,25 @@ Route::post('/auth/recuperar', [RecuperarAccesoController::class, 'solicitar'])
 Route::post('/auth/recuperar/confirmar', [RecuperarAccesoController::class, 'confirmar'])
     ->middleware('throttle:codigos-publicos')
     ->name('api.auth.recuperar.confirmar');
+
+// Verificar el teléfono por WhatsApp «a la inversa» antes de crear la cuenta (ADR 0072): sin token. El inicio lleva
+// el límite `verificacion-telefono` (por IP y por teléfono) y el sondeo de la app, `verificacion-telefono-sondeo`.
+Route::post('/registro/telefono', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarRegistro'])
+    ->middleware('throttle:verificacion-telefono')
+    ->name('api.registro.telefono.iniciar');
+Route::get('/registro/telefono/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarRegistro'])
+    ->whereUuid('verificacion_id')
+    ->middleware('throttle:verificacion-telefono-sondeo')
+    ->name('api.registro.telefono.consultar');
+
+// Webhook de la Cloud API de WhatsApp (ADR 0072): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
+// y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.
+Route::get('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'verificar'])
+    ->middleware('throttle:60,1')
+    ->name('api.webhooks.whatsapp.verificar');
+Route::post('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'recibir'])
+    ->middleware('throttle:600,1')
+    ->name('api.webhooks.whatsapp.recibir');
 
 // Marketplace (ADR 0036): registro público de clientes y proveedores. Crean
 // cuentas sin autenticación, así que llevan el límite `registro-publico`
@@ -132,6 +156,13 @@ Route::get('/personas/{usuario}/foto', [FotoDePerfilController::class, 'archivo'
     ->whereNumber('usuario')
     ->name('api.personas.foto');
 
+// Vista previa de un documento de identidad para su dueño (ADR 0073): URL firmada y de corta vida que solo emite el
+// resumen de versiones; entrega la miniatura o el tamaño medio, nunca el original.
+Route::get('/documentos/{documento}/vista', VistaDeDocumentoController::class)
+    ->middleware(['signed:relative', 'throttle:120,1'])
+    ->whereNumber('documento')
+    ->name('api.documentos.vista');
+
 // Una cuenta con la eliminación pedida solo ve su estado, la cancela y cierra sesión (`cuenta.sin-eliminacion`, ADR 0047).
 Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function () {
     Route::get('/auth/sesion', [SesionCampoController::class, 'show'])->name('api.auth.sesion');
@@ -151,6 +182,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::put('/cuenta/contrasena', [ContrasenaDeCuentaController::class, 'update'])->name('api.cuenta.contrasena.update');
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
+    // La misma verificación por WhatsApp «a la inversa» del registro, para la cuenta que ya existe (ADR 0072).
+    Route::post('/cuenta/telefono/verificacion/whatsapp', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarCuenta'])->middleware('throttle:verificacion-telefono-cuenta')->name('api.cuenta.telefono.verificacion.whatsapp');
+    Route::get('/cuenta/telefono/verificacion/whatsapp/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarCuenta'])->whereUuid('verificacion_id')->middleware('throttle:verificacion-telefono-sondeo')->name('api.cuenta.telefono.verificacion.whatsapp.consultar');
 
     // «Mis datos»: lectura y edición parcial de los datos propios de la cuenta (valen sin aprobar).
     Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');
@@ -201,6 +235,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     Route::get('/proveedores/documentos', [DocumentosController::class, 'index'])->name('api.proveedores.documentos.index');
     Route::post('/proveedores/documentos', [DocumentosController::class, 'store'])->name('api.proveedores.documentos.store');
+    // Versiones por requisito (ADR 0073): la vigente, el reemplazo pendiente y las acciones que el servidor permite.
+    Route::get('/proveedores/documentos/resumen', [DocumentosController::class, 'resumen'])->name('api.proveedores.documentos.resumen');
+    Route::delete('/proveedores/documentos/{id}', [DocumentosController::class, 'anular'])->whereNumber('id')->name('api.proveedores.documentos.anular');
 
     Route::get('/proveedores/drones', [DronesController::class, 'index'])->name('api.proveedores.drones.index');
     Route::post('/proveedores/drones', [DronesController::class, 'store'])->name('api.proveedores.drones.store');
@@ -285,6 +322,24 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.mensajes.leidos');
 
+    // Reportar y bloquear en el chat (ADR 0047, puntos 15 a 18): lo exigen Apple 1.2 y Google (contenido de usuarios).
+    Route::post('/mensajes/{id}/reportar', [ModeracionDelChatController::class, 'reportarMensaje'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('api.mensajes.reportar');
+    Route::post('/solicitudes/{id}/chat/reportar', [ModeracionDelChatController::class, 'reportarConversacion'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('api.solicitudes.chat.reportar');
+    Route::post('/solicitudes/{id}/bloquear', [ModeracionDelChatController::class, 'bloquear'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('api.solicitudes.bloquear');
+    Route::get('/bloqueos', [ModeracionDelChatController::class, 'bloqueos'])->name('api.bloqueos.index');
+    Route::post('/bloqueos/{id}/desbloquear', [ModeracionDelChatController::class, 'desbloquear'])
+        ->whereNumber('id')
+        ->name('api.bloqueos.desbloquear');
+
     // Firma de los canales privados del socket (Reverb); la regla vive en `AutorizarCanalEnVivo`.
     Route::post('/broadcasting/auth', [CanalesEnVivoController::class, 'autorizar'])
         ->middleware('throttle:60,1')
@@ -300,6 +355,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/verificacion', [VerificacionDeIdentidadController::class, 'show'])->name('api.verificacion.show');
     Route::put('/verificacion/selfie', [VerificacionDeIdentidadController::class, 'selfie'])->middleware('throttle:20,1')->name('api.verificacion.selfie');
     Route::put('/verificacion/documento', [VerificacionDeIdentidadController::class, 'documento'])->middleware('throttle:20,1')->name('api.verificacion.documento');
+    Route::delete('/verificacion/documentos/{id}', [VerificacionDeIdentidadController::class, 'anular'])->whereNumber('id')->name('api.verificacion.documentos.anular');
 
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
@@ -338,12 +394,18 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/solicitudes/{id}', [SolicitudesController::class, 'show'])
         ->whereNumber('id')
         ->name('api.solicitudes.show');
+    Route::patch('/solicitudes/{id}', [SolicitudesController::class, 'update'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.update');
     Route::get('/solicitudes/{id}/estimacion', [SolicitudesController::class, 'estimacion'])
         ->whereNumber('id')
         ->name('api.solicitudes.estimacion');
     Route::post('/solicitudes/{id}/publicar', [SolicitudesController::class, 'publicar'])
         ->whereNumber('id')
         ->name('api.solicitudes.publicar');
+    Route::post('/solicitudes/{id}/republicar', [SolicitudesController::class, 'republicar'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.republicar');
     Route::post('/solicitudes/{id}/cancelar', [SolicitudesController::class, 'cancelar'])
         ->whereNumber('id')
         ->name('api.solicitudes.cancelar');
@@ -461,6 +523,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
     Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');
     Route::post('/notificaciones/leidas', [NotificacionesController::class, 'leerTodas'])->name('api.notificaciones.leidas');
+    // Preferencias de aviso por categoría y el interruptor general (ADR 0072): solo callan el push.
+    Route::get('/preferencias/avisos', [PreferenciasDeAvisosController::class, 'show'])->name('api.preferencias.avisos.show');
+    Route::put('/preferencias/avisos', [PreferenciasDeAvisosController::class, 'update'])->name('api.preferencias.avisos.update');
     Route::post('/notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])
         ->whereNumber('id')
         ->name('api.notificaciones.leida');

@@ -47,6 +47,7 @@ enum TipoNotificacion: string
     case NuevaSolicitudAbierta = 'nueva_solicitud_abierta';
     case OfertaRecibida = 'oferta_recibida';
     case PrecioCambiado = 'precio_cambiado';
+    case SolicitudEditada = 'solicitud_editada';
     case SolicitudAdjudicada = 'solicitud_adjudicada';
     case SolicitudReabierta = 'solicitud_reabierta';
     case EjecucionIniciada = 'ejecucion_iniciada';
@@ -75,6 +76,9 @@ enum TipoNotificacion: string
     case OfertaRetiradaPorAutor = 'oferta_retirada_por_autor';
     case SolicitudCancelada = 'solicitud_cancelada';
     case OfertaNoAdjudicada = 'oferta_no_adjudicada';
+    case CuentaEnEspera = 'cuenta_en_espera';
+    case CuentaFueraDeEspera = 'cuenta_fuera_de_espera';
+    case DocumentosPendientes = 'documentos_pendientes';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -104,6 +108,7 @@ enum TipoNotificacion: string
             self::SolicitudEjecutada => 'fact_check',
             self::NuevaSolicitudAbierta => 'map',
             self::OfertaRecibida, self::PrecioCambiado => 'request_quote',
+            self::SolicitudEditada => 'edit_note',
             self::SolicitudAdjudicada => 'handshake',
             self::SolicitudReabierta => 'sync_alt',
             self::EjecucionIniciada => 'flight_takeoff',
@@ -129,6 +134,9 @@ enum TipoNotificacion: string
             self::VerificacionRechazada => 'no_photography',
             self::OfertaRechazada, self::OfertaRetiradaPorAutor, self::OfertaNoAdjudicada => 'timer_off',
             self::SolicitudCancelada => 'event_busy',
+            self::CuentaEnEspera => 'pause_circle',
+            self::CuentaFueraDeEspera => 'play_circle',
+            self::DocumentosPendientes => 'upload_file',
         };
     }
 

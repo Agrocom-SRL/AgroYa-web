@@ -71,4 +71,10 @@ interface LecturaProveedores
 
     /** El proveedor al que pertenece la cuenta: el que titula o el de su registro de operador. */
     public function proveedorDeLaCuenta(int $usuarioId): ?DatosProveedor;
+
+    /**
+     * La marca «en espera» de la cuenta (ADR 0066), si un administrador se la puso a su ficha de titular o a la de operador: no recibe
+     * solicitudes nuevas ni ofrece sobre ellas. Lo demás sigue igual. `null` si no está en espera.
+     */
+    public function esperaDeLaCuenta(int $usuarioId): ?EsperaDeCuenta;
 }

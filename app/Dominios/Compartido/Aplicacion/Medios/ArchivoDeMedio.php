@@ -15,7 +15,9 @@ use Closure;
  * url_original       string|null  el archivo tal como se subió (visor y descarga); null si ya no existe
  * existe             bool         el archivo está en el disco; si es false, las URL de imagen apuntan al placeholder
  * tipo               imagen|pdf|otro
- * tiene_vista_previa bool         true solo para imágenes (un PDF no se transforma: se muestra un ícono)
+ * tiene_vista_previa bool         true si hay algo que pintar: una imagen que el navegador abre sola o que ya tiene derivado
+ *                                  (HEIC y HEIF solo con derivado) o un PDF con la miniatura de su primera página (ADR 0070).
+ *                                  Si es false, se muestra un ícono y el botón de abrir o descargar.
  * mime               string|null
  * peso               int|null     bytes del original
  * nombre_visible     string       texto para mostrar; nunca el nombre que subió la persona
@@ -58,16 +60,23 @@ final readonly class ArchivoDeMedio
         $existe = $almacen->existe($ruta, $disco);
         $mime = $mime !== null && $mime !== '' ? $mime : ($existe ? $almacen->mime($ruta, $disco) : null);
         $tipo = self::tipoDe($mime, $ruta);
+        $extension = strtolower(pathinfo((string) $ruta, PATHINFO_EXTENSION));
+        $conDerivado = $existe && $almacen->derivado($ruta, VarianteDeMedio::Miniatura, $disco) !== null;
+        $vistaPrevia = match (true) {
+            $tipo === 'imagen' => ! $existe || $conDerivado || ! in_array($extension, ['heic', 'heif'], true),
+            $tipo === 'pdf' => $conDerivado,
+            default => false,
+        };
 
         $placeholder = asset((string) config('medios.placeholder', 'images/medio-no-disponible.svg'));
 
         return new self(
-            urlMiniatura: $tipo !== 'imagen' ? null : ($existe ? $url(VarianteDeMedio::Miniatura) : $placeholder),
-            urlMedia: $tipo !== 'imagen' ? null : ($existe ? $url(VarianteDeMedio::Media) : $placeholder),
+            urlMiniatura: ! $vistaPrevia ? null : ($existe ? $url(VarianteDeMedio::Miniatura) : $placeholder),
+            urlMedia: ! $vistaPrevia ? null : ($existe ? $url(VarianteDeMedio::Media) : $placeholder),
             urlOriginal: $existe ? $url(VarianteDeMedio::Original) : null,
             existe: $existe,
             tipo: $tipo,
-            tieneVistaPrevia: $tipo === 'imagen',
+            tieneVistaPrevia: $vistaPrevia,
             mime: $mime,
             peso: $peso ?? ($existe ? $almacen->peso($ruta, $disco) : null),
             nombreVisible: $nombreVisible,
@@ -96,7 +105,7 @@ final readonly class ArchivoDeMedio
     {
         $extension = strtolower(pathinfo((string) $ruta, PATHINFO_EXTENSION));
 
-        if (str_starts_with((string) $mime, 'image/') || in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+        if (str_starts_with((string) $mime, 'image/') || in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif'], true)) {
             return 'imagen';
         }
 

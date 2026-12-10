@@ -5,6 +5,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
+use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
@@ -17,6 +18,7 @@ use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
@@ -63,8 +65,10 @@ final class ClientesController
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
+        $enEspera = $request->boolean('en_espera');
 
         $clientes = Cliente::query()
+            ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'documento_fiscal', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             // La cola primero: lo que espera una decisión, luego lo suspendido.
@@ -76,7 +80,7 @@ final class ClientesController
         return view('solicitudes::pages.clientes.index', [
             ...$this->autorizacion->cascara($request),
             'clientes' => $clientes,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
@@ -155,6 +159,14 @@ final class ClientesController
             'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
             'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
+            'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.cargar_oficina'),
+            'espera' => [
+                'desde' => $cliente->en_espera_desde,
+                'motivo' => $cliente->en_espera_motivo,
+                'por' => $cliente->en_espera_por === null ? null : ($cuentas->porIds([$cliente->en_espera_por])[$cliente->en_espera_por]->nombre ?? "#{$cliente->en_espera_por}"),
+                'puede' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
+                'url' => route('panel.clientes.espera', $cliente),
+            ],
         ]);
     }
 
@@ -213,6 +225,28 @@ final class ClientesController
         }
 
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.rechazado'));
+    }
+
+    /** `POST /panel/clientes/{cliente}/espera`: pone o quita al cliente de espera, con motivo obligatorio (ADR 0066). */
+    public function espera(Request $request, Cliente $cliente, CambiarEsperaDeCliente $cambiar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER), 403);
+
+        $datos = $request->validate([
+            'accion' => ['required', 'in:poner,quitar'],
+            'motivo' => ['required', 'string', 'max:255'],
+        ]);
+        $actor = (int) Auth::guard('interno')->id();
+
+        try {
+            $datos['accion'] === 'poner'
+                ? $cambiar->poner($cliente->id, $datos['motivo'], $actor)
+                : $cambiar->quitar($cliente->id, $datos['motivo'], $actor);
+        } catch (EsperaInvalida $excepcion) {
+            return $this->volver($request, $cliente)->withErrors(['estado' => $excepcion->getMessage()]);
+        }
+
+        return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.espera.'.$datos['accion']));
     }
 
     /** Desde una fila del listado se vuelve al listado, con sus filtros; desde la ficha, a la ficha. */

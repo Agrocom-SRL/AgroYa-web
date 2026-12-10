@@ -10,6 +10,7 @@ use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
+use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
@@ -80,7 +81,7 @@ final class SolicitudesController
         ]);
     }
 
-    public function show(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores): View
+    public function show(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones): View
     {
         return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, false);
     }
@@ -126,6 +127,7 @@ final class SolicitudesController
             'negocia' => $negociacion->deLaSolicitud($solicitud->id),
             'lineaDeTiempo' => $this->lineaDeTiempo($solicitud, $cuentas, $cascara['zonaHoraria'] ?? null),
             'contexto' => $contexto->porIds([$solicitud->id])[$solicitud->id] ?? null,
+            'ubicacion' => $this->ubicacion($solicitud, $ubicaciones),
         ]);
     }
 
@@ -144,6 +146,33 @@ final class SolicitudesController
         return redirect()
             ->route('panel.solicitudes.show', $solicitud)
             ->with('estado', __('solicitudes.panel.cancelada'));
+    }
+
+    /**
+     * Dónde queda el terreno: nombres legibles del catálogo (no los códigos), los
+     * dos números del centroide y el polígono si el terreno trae geometría.
+     * Con el terreno sin ubicación cae a la que la solicitud congeló al publicar.
+     *
+     * @return array{municipio: ?string, provincia: ?string, departamento: ?string, latitud: ?float, longitud: ?float, geometria: ?array<string, mixed>, enlace: ?string}
+     */
+    private function ubicacion(SolicitudServicio $solicitud, LecturaUbicaciones $ubicaciones): array
+    {
+        $terreno = $solicitud->terreno;
+        $departamento = $terreno->departamento_codigo ?? $solicitud->departamento_codigo;
+        $provincia = $terreno->provincia_codigo ?? $solicitud->provincia_codigo;
+        $municipio = trim((string) ($terreno->municipio ?? $solicitud->municipio));
+        $latitud = $terreno->latitud === null || $terreno->longitud === null ? null : (float) $terreno->latitud;
+        $longitud = $latitud === null ? null : (float) $terreno->longitud;
+
+        return [
+            'municipio' => $municipio === '' ? null : $municipio,
+            'provincia' => $provincia === null ? null : $ubicaciones->nombreDeProvincia($provincia),
+            'departamento' => $departamento === null ? null : $ubicaciones->nombreDeDepartamento($departamento),
+            'latitud' => $latitud,
+            'longitud' => $longitud,
+            'geometria' => $latitud === null ? null : $terreno->geometria,
+            'enlace' => $latitud === null ? null : 'https://www.google.com/maps/search/?api=1&query='.number_format($latitud, 7, '.', '').','.number_format((float) $longitud, 7, '.', ''),
+        ];
     }
 
     /**

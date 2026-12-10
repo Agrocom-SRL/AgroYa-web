@@ -11,6 +11,7 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
+use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
@@ -19,18 +20,24 @@ use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
+use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
+use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\PurgarConstanciasDeAceptacionCommand;
+use App\Dominios\Seguridad\Infraestructura\Console\SimularMensajeDeWhatsappCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
 use App\Dominios\Seguridad\Infraestructura\Http\IdentidadOperarioTokenSanctum;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\PermisoVista;
+use App\Dominios\Seguridad\Infraestructura\Whatsapp\RespondedorDeWhatsapp;
+use App\Dominios\Seguridad\Infraestructura\Whatsapp\RespondedorGraphApi;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -94,6 +101,11 @@ final class SeguridadServiceProvider extends ServiceProvider
         // WhatsApp y SMS por el adaptador de `config/verificacion.php`.
         $this->app->bind(EnviadorDeCodigo::class, EnviadorEnrutado::class);
 
+        // Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071): el registro pide el token por el contrato y el
+        // webhook responde por la Graph API.
+        $this->app->bind(VerificacionPreviaDeTelefono::class, TokensDeVerificacionDeTelefono::class);
+        $this->app->bind(RespondedorDeWhatsapp::class, RespondedorGraphApi::class);
+
         // Eliminar mi cuenta (ADR 0047): cada módulo aporta impedimentos, efectos y anonimización etiquetando su
         // `ParticipanteDeEliminacion` con `eliminacion.participantes`; Seguridad no los conoce.
         $this->app->bind(EliminarMiCuenta::class, static fn ($app): EliminarMiCuenta => new EliminarMiCuenta(
@@ -137,13 +149,48 @@ final class SeguridadServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, PurgarConstanciasDeAceptacionCommand::class]);
+            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class, PurgarConstanciasDeAceptacionCommand::class, SimularMensajeDeWhatsappCommand::class]);
         }
 
         $this->configurarTokensDeDispositivo();
         $this->configurarLimitesDeLogin();
         $this->configurarLimiteDeRegistroPublico();
         $this->configurarLimiteDeCodigosPublicos();
+        $this->configurarLimitesDeVerificacionDeTelefono();
+    }
+
+    /**
+     * Límites de la verificación del teléfono por WhatsApp (ADR 0071). El inicio cuenta por IP (5 por minuto y 20 por hora)
+     * y por teléfono (5 por hora), exista o no la cuenta, así que el límite no revela nada y nadie llena de códigos el
+     * WhatsApp de otra persona. El sondeo de la app (cada 2 o 3 segundos) cuenta por IP y por verificación.
+     */
+    private function configurarLimitesDeVerificacionDeTelefono(): void
+    {
+        RateLimiter::for('verificacion-telefono', function (Request $request): array {
+            $telefono = NumeroDeTelefono::normalizar(trim((string) $request->input('telefono'))) ?? mb_strtolower(trim((string) $request->input('telefono')));
+
+            return [
+                Limit::perMinute(5)->by('verificacion-telefono|minuto|'.$request->ip()),
+                Limit::perHour(20)->by('verificacion-telefono|hora|'.$request->ip()),
+                Limit::perHour(5)->by('verificacion-telefono|telefono|'.sha1($telefono)),
+            ];
+        });
+
+        RateLimiter::for('verificacion-telefono-cuenta', function (Request $request): array {
+            $cuenta = (string) (Auth::guard('sanctum')->id() ?? $request->ip());
+
+            return [
+                Limit::perMinute(3)->by('verificacion-telefono-cuenta|minuto|'.$cuenta),
+                Limit::perHour(10)->by('verificacion-telefono-cuenta|hora|'.$cuenta),
+            ];
+        });
+
+        RateLimiter::for('verificacion-telefono-sondeo', function (Request $request): array {
+            return [
+                Limit::perMinute(60)->by('verificacion-telefono-sondeo|ip|'.$request->ip()),
+                Limit::perMinute(40)->by('verificacion-telefono-sondeo|id|'.$request->route('verificacion_id').'|'.$request->ip()),
+            ];
+        });
     }
 
     /**

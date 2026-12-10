@@ -7,6 +7,7 @@
 
     Datos esperados (ver SolicitudesController::show()): la cáscara de
     CascaraPanel, más $solicitud (con `terreno`, `cliente` e `historial`),
+    $ubicacion (nombres del catálogo, centroide, geometría y enlace de Google Maps),
     $puedeCancelar (bool, ya cruzado con que el estado admita cancelación),
     $puedeIntervenir (bool: permiso de intervenir y solicitud abierta a
     ofertas), $lineaDeTiempo (list<array{title, meta, tone}>), $contexto
@@ -42,8 +43,8 @@
     >
         <div class="ag-detalle">
             <x-organisms.page-header
-                :title="$titulo"
-                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['cliente' => $solicitud->cliente->razon_social, 'terreno' => $solicitud->terreno->nombre])"
+                :title="$solicitud->terreno->nombre"
+                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->razon_social])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
@@ -171,7 +172,7 @@
                     </div>
 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 4])">
+                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 7])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_terreno') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->terreno->nombre }}</p>
@@ -179,6 +180,29 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_hectareas_terreno') }}</p>
                         <p class="ag-detalle__campo-valor">{{ number_format((float) $solicitud->terreno->hectareas, 2, ',', '.') }} ha</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_municipio') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $ubicacion['municipio'] ?? '—' }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_provincia') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $ubicacion['provincia'] ?? '—' }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_departamento') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $ubicacion['departamento'] ?? '—' }}</p>
+                    </div>
+                    <div class="ag-form-section__field--full">
+                        <x-molecules.mapa-punto
+                            :latitud="$ubicacion['latitud']"
+                            :longitud="$ubicacion['longitud']"
+                            :geometria="$ubicacion['geometria']"
+                            :enlace="$ubicacion['enlace']"
+                            :label="__('solicitudes.panel.mapa_etiqueta')"
+                            :link-label="__('solicitudes.panel.ver_en_google_maps')"
+                            :empty-text="__('solicitudes.panel.mapa_sin_punto')"
+                        />
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_acceso') }}</p>

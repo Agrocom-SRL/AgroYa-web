@@ -30,6 +30,7 @@ return [
         'items' => [
             'metricas' => 'Métricas del mercado',
             'solicitudes' => 'Solicitudes',
+            'mapa' => 'Mapa',
             'calificaciones' => 'Calificaciones',
             'sanciones' => 'Penalizaciones',
             'cultivos' => 'Cultivos',
@@ -56,6 +57,7 @@ return [
             'clientes' => 'Clientes',
             'reclamos' => 'Reclamos',
             'soporte' => 'Soporte',
+            'reportes_chat' => 'Reportes del chat',
         ],
     ],
 

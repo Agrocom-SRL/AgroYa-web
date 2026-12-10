@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\SeparacionDeFunciones;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
@@ -17,6 +18,7 @@ use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -39,6 +41,7 @@ final class ResolverAprobacion
         private readonly EstadoDocumentalDeSujeto $documentos,
         private readonly ResolverSujeto $sujetos,
         private readonly MaquinaEstadosAprobacion $estados,
+        private readonly RecordarDocumentosDeOperadores $recordatorio,
     ) {}
 
     /**
@@ -46,6 +49,10 @@ final class ResolverAprobacion
      * @throws MotivoRequerido
      * @throws AprobacionPropia si el actor aprueba lo que él mismo registró en el panel.
      * @throws DocumentosIncompletos si se aprueba o rehabilita a quien no tiene todos sus documentos obligatorios aprobados y vigentes.
+     *
+     * `$motivoDeLaOficina` (solo operadores y solo al aprobar; ADR 0062, que amplía el 0046 punto 19): si faltan documentos y la
+     * oficina comprobó la identidad en persona, se aprueba igual y la ficha queda marcada «verificada por la oficina» con autor
+     * y motivo. Sin motivo, faltar documentos sigue impidiendo aprobar.
      */
     public function ejecutar(
         TipoSujeto $tipo,
@@ -54,6 +61,7 @@ final class ResolverAprobacion
         ?int $actorUsuarioId,
         ?string $motivo = null,
         OrigenCambio $origen = OrigenCambio::Administrador,
+        ?string $motivoDeLaOficina = null,
     ): void {
         if ($tipo === TipoSujeto::Cliente) {
             throw new InvalidArgumentException('El cliente se resuelve en Solicitudes (CambiarEstadoDeCliente).');
@@ -63,7 +71,7 @@ final class ResolverAprobacion
             throw new InvalidArgumentException('El dron se resuelve en Flota (ResolverAprobacionDron).');
         }
 
-        DB::transaction(function () use ($tipo, $sujetoId, $accion, $actorUsuarioId, $motivo, $origen): void {
+        DB::transaction(function () use ($tipo, $sujetoId, $accion, $actorUsuarioId, $motivo, $origen, $motivoDeLaOficina): void {
             $sujeto = $this->bloquear($tipo, $sujetoId);
             $anterior = $sujeto->estado;
 
@@ -71,15 +79,29 @@ final class ResolverAprobacion
 
             SeparacionDeFunciones::exigir($accion, $sujeto->created_by, $actorUsuarioId);
 
+            $motivoDeLaOficina = trim((string) $motivoDeLaOficina);
+            $marcarPorOficina = false;
+
             if ($destino === EstadoAprobacion::Aprobado) {
                 $faltantes = $this->documentos->faltantesDe($tipo, $sujetoId);
+                $porOficina = $tipo === TipoSujeto::Operador && $accion === AccionAprobacion::Aprobar && $motivoDeLaOficina !== '';
 
-                if ($faltantes !== []) {
+                if ($faltantes !== [] && ! $porOficina) {
                     throw new DocumentosIncompletos($faltantes);
                 }
+
+                $marcarPorOficina = $faltantes !== [];
             }
 
             $this->estados->aplicar($sujeto, $accion, $destino, $actorUsuarioId, $motivo);
+
+            if ($marcarPorOficina) {
+                $sujeto->forceFill([
+                    'verificada_por_oficina_en' => Carbon::now(),
+                    'verificada_por_oficina_por' => $actorUsuarioId,
+                    'verificada_por_oficina_motivo' => mb_substr($motivoDeLaOficina, 0, 255),
+                ])->save();
+            }
 
             $historial = new HistorialEstado([
                 'sujeto_tipo' => $tipo,
@@ -94,6 +116,12 @@ final class ResolverAprobacion
             $historial->save();
 
             $this->anunciar($tipo, $sujetoId, $historial->id, $accion, $motivo, $origen);
+            $this->anunciarEnVivo($tipo, $sujeto);
+
+            // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).
+            if ($marcarPorOficina && $sujeto instanceof Operador) {
+                $this->recordatorio->alAprobar($sujeto);
+            }
         });
     }
 
@@ -106,6 +134,18 @@ final class ResolverAprobacion
         };
 
         return $consulta->lockForUpdate()->findOrFail($id);
+    }
+
+    /** La app que tiene abierta la cuenta del sujeto se entera al instante del cambio de estado (ADR 0066). */
+    private function anunciarEnVivo(TipoSujeto $tipo, Proveedor|Operador $sujeto): void
+    {
+        $usuarioId = $sujeto instanceof Operador ? $sujeto->usuario_id : $sujeto->usuario_titular_id;
+
+        if ($usuarioId === null) {
+            return;
+        }
+
+        event(new EstadoDeCuentaCambio($usuarioId, EstadoDeCuentaCambio::APROBACION, $sujeto->estado->value, $sujeto->en_espera_desde !== null, $this->documentos->sinSubir($tipo->value, $sujeto->id) === []));
     }
 
     private function anunciar(TipoSujeto $tipo, int $id, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen): void

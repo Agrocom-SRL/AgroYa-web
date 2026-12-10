@@ -19,6 +19,20 @@ Schedule::command('proveedores:vencimientos')
     ->onOneServer();
 
 /*
+ * Recordatorio de documentos (ADR 0066): a las cuentas que la oficina aprobó sin todos sus documentos les recuerda subirlos, un aviso
+ * cada `cuentas.recordatorio_documentos.cada_dias` días con tope, hasta que no les quede nada por subir. Una vez al día; idempotente.
+ */
+Schedule::command('solicitudes:recordar-documentos')
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('proveedores:recordar-documentos')
+    ->dailyAt('09:05')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Negociación (`negociacion-contrato.md` §1): cada minuto vence las ofertas sin respuesta, reevalúa
  * las solicitudes que se quedaron sin ofertas (la solicitud no vence). Idempotente;
  * sin solaparse consigo mismo. Cada hora avisa a las partes de un servicio en ejecución sin avance.
@@ -91,5 +105,14 @@ Schedule::command('queue:work --queue=medios --stop-when-empty --max-time=50 --t
  */
 Schedule::command('soporte:cerrar-sin-respuesta')
     ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
+ * Verificación del teléfono por WhatsApp (ADR 0071): cada hora borra el teléfono y los hashes de las verificaciones
+ * vencidas hace más de un día. Idempotente.
+ */
+Schedule::command('cuentas:limpiar-verificaciones-telefono')
+    ->hourly()
     ->withoutOverlapping()
     ->onOneServer();

@@ -132,10 +132,12 @@ class SecMenuSeeder extends Seeder
         // final, lo que opinan los clientes y proveedores de cada servicio.
         $this->item($mercado, 'solicitudes', 'metricas', 'insights', 1, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
         $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 2, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
-        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 3, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
-        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 5, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
+        // El mapa (ADR 0069) es la misma lista vista sobre el terreno: mismo permiso de listado.
+        $this->item($mercado, 'solicitudes', 'mapa', 'map', 3, ruta: 'panel.mapa.index', codigoPermiso: 'solicitudes.solicitud.ver');
+        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 4, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
+        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 6, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
         // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
-        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 4, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
+        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 5, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
         // Proveedores (ADR 0032): el directorio de proveedores y, debajo, quienes
         // los operan (operadores y drones). Documentos va al final: es la cola de
@@ -153,6 +155,8 @@ class SecMenuSeeder extends Seeder
         $this->item($atencion, 'atencion', 'clientes', 'agriculture', 1, ruta: 'panel.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
         $this->item($atencion, 'atencion', 'reclamos', 'report', 2, ruta: 'panel.reclamos.index', codigoPermiso: 'reclamos.reclamo.ver');
         $this->item($atencion, 'atencion', 'soporte', 'support_agent', 3, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
+        // Reportes del chat (ADR 0047): lo que las personas reportan de una conversación, para moderar.
+        $this->item($atencion, 'atencion', 'reportes_chat', 'flag', 4, ruta: 'panel.reportes-chat.index', codigoPermiso: 'negociacion.reporte.ver');
 
         // Seguridad: quién es (usuarios), qué puede (permisos) y qué hizo (bitácora).
         $this->item($seguridad, 'seguridad', 'usuarios', 'group', 1, ruta: 'panel.usuarios.index', codigoPermiso: 'seguridad.usuario.ver');

@@ -22,7 +22,8 @@ enum CanalPush: string
 
     /**
      * Canal de un tipo de aviso, o `null` si ese aviso no sale por push (solo vive en la campana).
-     * Es la lista cerrada de lo que avisa el push: un aviso nuevo no sale hasta que se agrega acá.
+     * Es la lista cerrada de lo que avisa el push: un aviso nuevo no sale hasta que se agrega acá. La categoría fina que la persona
+     * enciende o apaga es {@see CategoriaDeAviso}; esta es la categoría vieja y estable (`data.canal`) y no cambia.
      */
     public static function deTipo(TipoNotificacion $tipo): ?self
     {
@@ -35,7 +36,8 @@ enum CanalPush: string
             TipoNotificacion::SolicitudCancelada, TipoNotificacion::SolicitudAdjudicada,
             TipoNotificacion::SolicitudFinalizada, TipoNotificacion::SolicitudRescindida,
             TipoNotificacion::SolicitudSinProveedor, TipoNotificacion::SolicitudAsignada,
-            TipoNotificacion::SolicitudReasignada, TipoNotificacion::SolicitudReabierta => self::Ofertas,
+            TipoNotificacion::SolicitudReasignada, TipoNotificacion::SolicitudReabierta,
+            TipoNotificacion::SolicitudEditada => self::Ofertas,
             TipoNotificacion::MensajeNuevo => self::Mensajes,
             TipoNotificacion::TrabajoIniciado, TipoNotificacion::ReprogramacionPropuesta,
             TipoNotificacion::ReprogramacionResuelta, TipoNotificacion::RescisionMutuaPropuesta,
@@ -45,7 +47,9 @@ enum CanalPush: string
             TipoNotificacion::TicketRespondido, TipoNotificacion::CalificacionRegistrada,
             TipoNotificacion::SujetoAprobado, TipoNotificacion::SujetoRechazado,
             TipoNotificacion::SujetoSuspendido, TipoNotificacion::SujetoRehabilitado,
-            TipoNotificacion::DocumentoPorVencer, TipoNotificacion::DocumentoVencido => self::Cuenta,
+            TipoNotificacion::DocumentoPorVencer, TipoNotificacion::DocumentoVencido,
+            TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera,
+            TipoNotificacion::DocumentosPendientes => self::Cuenta,
             default => null,
         };
     }

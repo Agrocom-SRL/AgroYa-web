@@ -67,6 +67,12 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.solicitud_ajena'), true);
     }
 
+    /** El terreno de la solicitud cancelada ya no existe: no hay qué republicar (ADR 0064). */
+    public static function terrenoNoDisponible(): self
+    {
+        return new self(Texto::de('solicitudes.errores.terreno_no_disponible'), false, 'terreno_id');
+    }
+
     public static function uuidEnUso(): self
     {
         return new self(Texto::de('solicitudes.errores.uuid_en_uso'), false, 'uuid_cliente');
@@ -167,6 +173,16 @@ final class SolicitudInvalida extends RuntimeException
     public static function precioNoEditable(): self
     {
         return new self(Texto::de('solicitudes.errores.precio_no_editable'));
+    }
+
+    public static function productoRequerido(): self
+    {
+        return new self(Texto::de('solicitudes.errores.producto_requerido'), false, 'producto_indicado');
+    }
+
+    public static function productoNoEsDelTipo(): self
+    {
+        return new self(Texto::de('solicitudes.errores.producto_no_es_del_tipo'), false, 'productos');
     }
 
     public static function fotosDeTerrenoLlenas(int $maximo): self

@@ -4,6 +4,7 @@ use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
@@ -33,6 +34,7 @@ use App\Dominios\Negociacion\Infraestructura\Http\Requests\OfertarRequest;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\RegistrarEventoEnElChat;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
+use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
@@ -42,6 +44,7 @@ use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
@@ -88,6 +91,8 @@ function negMundo(): void
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
+        'agrega_cuenta_en_espera_a_sol_clientes',
+        'create_prv_documentos_table',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_solicitud_cambios_estado_table',
@@ -678,7 +683,9 @@ test('las preferencias activan, filtran por hectáreas y apagan los avisos de nu
 
     $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['activo' => false], 'mensajes' => false]);
 
-    expect($preferencias->coincide(NEG_TITULAR_7, $solicitud('500')))->toBeFalse()
+    // Apagar las nuevas solicitudes solo calla el push (ADR 0072): el aviso sigue llegando a la campana.
+    expect($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['activo'])->toBeFalse()
+        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500')))->toBeTrue()
         ->and($preferencias->permite(NEG_TITULAR_7, 'mensajes'))->toBeFalse()
         ->and($preferencias->permite(NEG_TITULAR_7, 'ofertas'))->toBeTrue();
 });
@@ -1232,4 +1239,102 @@ test('el mapa trae solo la primera foto del terreno como portada, sin datos del 
     expect($consultas)->toBeLessThan(12)
         ->and(json_encode($lista, JSON_THROW_ON_ERROR))->not->toContain('Cliente Ana')->not->toContain('70011122')
         ->and($mercado->detalle(NEG_TITULAR_7, $primera)['foto_portada_url'])->toContain("/api/terrenos/fotos/{$uno->id}/archivo");
+});
+
+// ── Cuenta «en espera» (ADR 0066): no es un bloqueo, solo frena lo nuevo ────────────────────────────
+
+/** Pone o quita la espera del cliente de la prueba (la regla del caso de uso se prueba en su propio archivo). */
+function negClienteEnEspera(bool $enEspera): void
+{
+    DB::table('sol_clientes')->where('usuario_id', NEG_CLIENTE)->update($enEspera
+        ? ['en_espera_desde' => now(), 'en_espera_motivo' => 'Revisión de la oficina']
+        : ['en_espera_desde' => null, 'en_espera_motivo' => null]);
+}
+
+/** Pone al proveedor 7 (o a la cuenta que se pida) en espera en la lectura de proveedores de mentira. */
+function negProveedorEnEspera(int $usuario = NEG_TITULAR_7): void
+{
+    $lectura = app(LecturaProveedores::class);
+    $lectura->enEspera[$usuario] = new EsperaDeCuenta('2026-12-09T10:00:00-04:00', 'Revisión de la oficina');
+}
+
+/** @return array{codigo: string, motivo: ?string}|null */
+function negEspera(callable $accion): ?array
+{
+    try {
+        $accion();
+    } catch (CuentaEnEspera $excepcion) {
+        return ['codigo' => $excepcion->cuerpo()['codigo'], 'motivo' => $excepcion->motivo];
+    }
+
+    return null;
+}
+
+test('un cliente en espera no publica: 403 cuenta_en_espera, y al quitarlo publica', function () {
+    negMundo();
+    [$borrador] = app(CrearSolicitud::class)->ejecutar(NEG_CLIENTE, [
+        'uuid_cliente' => (string) Str::uuid(), 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida', 'hectareas_solicitadas' => '80',
+        'producto_indicado' => 'Glifosato', 'ventana_desde' => '2026-12-12', 'ventana_hasta' => '2026-12-20', 'precio_ha_propuesto' => '125',
+    ]);
+    negClienteEnEspera(true);
+
+    expect(negEspera(fn () => app(PublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $borrador->id)))->toBe(['codigo' => 'cuenta_en_espera', 'motivo' => 'Revisión de la oficina'])
+        ->and(negEstado($borrador->id))->toBe('borrador');
+
+    negClienteEnEspera(false);
+
+    expect(app(PublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $borrador->id)->estado->value)->toBe('abierta');
+});
+
+test('un cliente en espera no republica una cancelada y no queda una copia de más', function () {
+    negMundo();
+    $cancelada = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $cancelada)->update(['estado' => 'cancelada']);
+    $antes = DB::table('sol_solicitudes_servicio')->count();
+    negClienteEnEspera(true);
+
+    expect(negEspera(fn () => app(RepublicarSolicitud::class)->ejecutar(NEG_CLIENTE, $cancelada)))->toBe(['codigo' => 'cuenta_en_espera', 'motivo' => 'Revisión de la oficina'])
+        ->and(DB::table('sol_solicitudes_servicio')->count())->toBe($antes);
+});
+
+test('un cliente en espera sigue con lo suyo: arma borradores y acepta ofertas de lo que ya publicó', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    negClienteEnEspera(true);
+
+    [$borrador] = app(CrearSolicitud::class)->ejecutar(NEG_CLIENTE, [
+        'uuid_cliente' => (string) Str::uuid(), 'terreno_id' => 1, 'tipo_aplicacion' => 'herbicida', 'hectareas_solicitadas' => '80',
+        'producto_indicado' => 'Glifosato', 'ventana_desde' => '2026-12-12', 'ventana_hasta' => '2026-12-20', 'precio_ha_propuesto' => '125',
+    ]);
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
+
+    expect(negEstado($borrador->id))->toBe('borrador')
+        ->and(negEstado($solicitud))->toBe('adjudicada');
+});
+
+test('un operador en espera no ve el mercado ni oferta sobre solicitudes nuevas: 403 cuenta_en_espera', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    negProveedorEnEspera();
+
+    $esperado = ['codigo' => 'cuenta_en_espera', 'motivo' => 'Revisión de la oficina'];
+
+    expect(negEspera(fn () => app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])))->toBe($esperado)
+        ->and(negEspera(fn () => app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $solicitud)))->toBe($esperado)
+        ->and(negEspera(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe($esperado)
+        ->and(Oferta::query()->count())->toBe(0)
+        // Otra cuenta que no está en espera sigue ofertando.
+        ->and(negOfertar(NEG_TITULAR_8, $solicitud)->solicitud_id)->toBe($solicitud);
+});
+
+test('un operador en espera conserva su negociación en curso: el cliente le adjudica y el trabajo sigue', function () {
+    negMundo();
+    $solicitud = negAbierta();
+    $oferta = negOfertar(NEG_TITULAR_7, $solicitud, 'contraoferta', '118');
+    negProveedorEnEspera();
+
+    app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_CLIENTE, $oferta->id);
+
+    expect(negEstado($solicitud))->toBe('adjudicada');
 });
