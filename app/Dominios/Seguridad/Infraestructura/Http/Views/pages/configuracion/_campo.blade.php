@@ -6,12 +6,11 @@
     - Ancho: `formato` del catálogo (`config/configuracion.php`): 'corto' ocupa media fila
       (dos por fila en escritorio, una en móvil); los demás, la fila entera.
     - Enmascarada (un secreto o la llave de Google Maps): llega SIEMPRE vacía (nunca su
-      valor) en un `atoms/textarea` `masked` — puntos, ojo, sin autocompletar —, con 3
-      líneas si es 'largo' y 1 si no. Sin ningún `<input type="password">` en la pantalla,
-      el navegador no la toma por un inicio de sesión ni ofrece el usuario y la contraseña
-      del panel (bug real: llenó «Phone number ID» con el usuario y un token con la clave).
-    - Ningún campo se autocompleta: `autocomplete="off"`, `id` neutro (no `usuario` ni
-      `telefono`) y las marcas que ignoran los gestores de contraseñas.
+      valor) en el `atoms/input` `type="password"` del panel (con su ojo), con
+      `autocomplete="new-password"` para que el navegador no ofrezca la contraseña del
+      panel (bug real: llenó «Phone number ID» con el usuario y un token con la clave).
+    - Ningún campo se autocompleta: `autocomplete="off"` en los de texto, `id` neutro (no
+      `usuario` ni `telefono`) y las marcas que ignoran los gestores de contraseñas.
     - «Quitar» (solo si hay un valor guardado en el panel): confirma con `molecules/confirm-button`
       y envía el formulario `DELETE` de esa clave, que vive FUERA del formulario de guardar
       (`_quitar.blade.php`, sin formularios anidados).
@@ -29,16 +28,20 @@
     'ag-form-section__field--full' => $fila['formato'] !== 'corto',
 ])>
     @if ($fila['enmascarada'])
-        <x-atoms.textarea
+        <x-atoms.input
+            type="password"
             :name="'valores['.$clave.']'"
             :id="$idCampo"
             :label="$etiqueta"
             value=""
-            :rows="$fila['formato'] === 'largo' ? 3 : 1"
             :help="$ayuda ?? __('configuracion.ayuda_secreto')"
             :error="$error"
             :disabled="! $puedeEditar"
-            masked
+            autocomplete="new-password"
+            data-1p-ignore
+            data-lpignore="true"
+            data-bwignore
+            data-form-type="other"
         />
     @else
         <x-atoms.input

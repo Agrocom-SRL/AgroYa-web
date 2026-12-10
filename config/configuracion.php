@@ -31,8 +31,8 @@ return [
         //
         // `formato` (default 'normal'): el ancho y el control del campo en la pantalla.
         // 'corto' ocupa media fila en escritorio (dos por fila) y la fila entera en móvil;
-        // 'normal' ocupa la fila entera; 'largo' es un valor largo (un token) que se escribe
-        // en un área de texto enmascarada. La vista lo lee de acá, nunca lo decide por clave.
+        // 'normal' y 'largo' (un valor largo, un token) ocupan la fila entera. La vista lo lee
+        // de acá, nunca lo decide por clave.
         //
         // `enmascarar` (default = `es_secreto`): solo presentación. El formulario no muestra
         // el valor (campo vacío, ojo, insignia «Configurada» y los últimos 4), pero la clave
