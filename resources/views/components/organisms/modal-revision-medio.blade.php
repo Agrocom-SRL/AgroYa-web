@@ -33,6 +33,7 @@
         'sin_vista_previa' => __('revision_medios.modal.sin_vista_previa'),
         'motivo_anterior' => __('revision_medios.modal.motivo_anterior'),
         'posicion' => __('revision_medios.modal.posicion'),
+        'version_nueva' => __('proveedores.documentos.version_nueva'),
         'si' => __('revision_medios.modal.si'),
         'no' => __('revision_medios.modal.no'),
         'sin_dato' => __('proveedores.sin_dato'),

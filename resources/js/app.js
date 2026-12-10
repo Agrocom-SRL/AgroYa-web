@@ -108,6 +108,11 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./organisms/mapa-solicitudes.js');
     }
 
+    // organisms/carga-documentos: solo en las fichas donde la oficina puede subir documentos.
+    if (document.querySelector('[data-ag-carga-docs]')) {
+        import('./organisms/carga-documentos.js');
+    }
+
     // molecules/grafico (Chart.js): solo en las páginas con una gráfica.
     if (document.querySelector('[data-ag-grafico]')) {
         import('./molecules/grafico.js');

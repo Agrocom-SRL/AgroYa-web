@@ -9,6 +9,7 @@ use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
 use App\Dominios\Proveedores\Aplicacion\EliminarDocumento;
 use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
 use App\Dominios\Proveedores\Aplicacion\ResolverSujeto;
@@ -19,7 +20,9 @@ use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\EliminarDocumentoRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RevisarDocumentoRequest;
+use App\Dominios\Proveedores\Infraestructura\Http\Requests\SubirDocumentoDePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,6 +44,8 @@ final class DocumentosController
     private const PERMISO_REVISAR = 'proveedores.documento.revisar';
 
     private const PERMISO_ELIMINAR = 'proveedores.documento.eliminar';
+
+    private const PERMISO_SUBIR = 'proveedores.documento.cargar_oficina';
 
     private const PERMISO_DESCARGAR = 'proveedores.documento.descargar';
 
@@ -192,6 +197,44 @@ final class DocumentosController
         }
 
         return $volver->with('estado', __('proveedores.documentos.revisado.'.$request->validated('decision')));
+    }
+
+    /**
+     * Sube UN archivo en nombre de la persona (`origen_subida = oficina`). Pasa por el mismo caso de uso que la
+     * app —versiones, límites y aviso de documentos completos incluidos—; la carga múltiple del panel lanza una
+     * petición por archivo. Responde JSON: la pantalla pinta el éxito o el error de cada archivo por separado.
+     */
+    public function subir(SubirDocumentoDePanelRequest $request, ResolverSujeto $sujetos, CargarDocumento $cargar): JsonResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_SUBIR), 403);
+
+        $sujeto = TipoSujeto::from($request->validated('sujeto_tipo'));
+        $sujetoId = (int) $request->validated('sujeto_id');
+
+        if ($sujetos->ejecutar($sujeto, $sujetoId) === null) {
+            return response()->json(['message' => __('proveedores.errores.sujeto_no_encontrado')], 404);
+        }
+
+        try {
+            $documento = $cargar->ejecutar(
+                $sujeto,
+                $sujetoId,
+                TipoDocumento::from($request->validated('tipo')),
+                $request->file('archivo'),
+                null,
+                (int) Auth::guard('interno')->id(),
+                origen: 'oficina',
+                pagina: (int) ($request->validated('pagina') ?? 1),
+            );
+        } catch (RegistroInvalido $excepcion) {
+            return response()->json(['message' => $excepcion->getMessage()], 422);
+        }
+
+        return response()->json([
+            'id' => $documento->id,
+            'estado' => $documento->estado->value,
+            'es_reemplazo' => $documento->reemplaza_a_id !== null,
+        ], 201);
     }
 
     /**

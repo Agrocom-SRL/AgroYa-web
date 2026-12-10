@@ -145,6 +145,9 @@
                     'documentosFaltantes' => $documentosFaltantes,
                     'puedeVerDocumentos' => $puedeVerDocumentos,
                     'itemsDocumentos' => $itemsDocumentos,
+                    'puedeSubirDocumentos' => $puedeSubirDocumentos,
+                    'sujetoTipo' => 'operador',
+                    'sujetoId' => $operador->id,
                     'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
                 ])
 

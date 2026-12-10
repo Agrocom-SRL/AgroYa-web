@@ -59,6 +59,7 @@ final class PermisosReservados
         'proveedores.documento.ver',
         'proveedores.documento.descargar',
         'proveedores.documento.eliminar',
+        'proveedores.documento.cargar_oficina',
         'solicitudes.solicitud.ver_seguimiento',
         'seguridad.bitacora.ver',
     ];

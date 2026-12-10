@@ -50,6 +50,7 @@ return [
     ],
 
     'errores' => [
+        'sujeto_no_encontrado' => 'No encontramos a quién corresponde este documento.',
         'documentos_incompletos' => 'Faltan documentos obligatorios aprobados y vigentes: :documentos.',
         'sin_proveedor' => 'Tu cuenta no es titular de ningún proveedor.',
         'verificacion_ya_aprobada' => 'Esta foto ya fue aprobada: no hace falta subirla otra vez.',
@@ -68,6 +69,34 @@ return [
     ],
 
     'documentos' => [
+        'reemplazo_pendiente' => 'Reemplazo pendiente de verificación',
+        'version_vigente' => 'Versión vigente',
+        'version_nueva' => 'Reemplazo pendiente',
+        'carga' => [
+            'titulo' => 'Subir documentos desde la oficina',
+            'ayuda' => 'Elige o arrastra uno o varios archivos (imagen o PDF, hasta :mb MB cada uno), indica a qué documento corresponde cada uno y revisa la vista previa antes de subirlos. Cada archivo se sube por separado.',
+            'elegir' => 'Elegir archivos',
+            'zona' => 'Arrastra aquí los archivos o usa el botón para elegirlos',
+            'requisito' => 'Documento',
+            'sin_requisito' => 'Elige a qué documento corresponde',
+            'subir' => 'Subir',
+            'subir_todos' => 'Subir todos',
+            'quitar' => 'Quitar',
+            'reintentar' => 'Reintentar',
+            'en_cola' => 'Listo para subir',
+            'subiendo' => 'Subiendo… :avance %',
+            'subido' => 'Subido',
+            'subido_reemplazo' => 'Subido: queda como reemplazo pendiente de verificación',
+            'error' => 'No se pudo subir',
+            'error_red' => 'Se cortó la conexión. Puedes reintentar.',
+            'sin_vista' => 'Sin vista previa',
+            'peso_excedido' => 'El archivo pesa más de :mb MB.',
+            'formato_no_admitido' => 'Este formato no se admite.',
+            'selfie_solo_imagen' => 'La selfie debe ser una imagen.',
+            'cola' => 'Archivos por subir',
+            'recargar' => 'Recargar la ficha para ver lo subido',
+            'subido_aria' => 'Archivo subido',
+        ],
         'filtro_busqueda_placeholder' => 'Buscar por nombre del archivo',
         'titulo' => 'Documentos',
         'tipo' => [

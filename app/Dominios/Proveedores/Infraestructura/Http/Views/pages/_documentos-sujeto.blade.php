@@ -9,6 +9,8 @@
     - $documentos (list<DatosDocumento>), $documentosFaltantes (list<TipoDocumento>).
     - $puedeVerDocumentos (bool): sin `proveedores.documento.ver` no hay archivo que mostrar y la sección
       lista solo tipo y estado.
+    - $puedeSubirDocumentos (bool, opcional), $sujetoTipo y $sujetoId: con el permiso de carga de la oficina, la
+      sección ofrece subir varios archivos a la vez (`organisms/carga-documentos`).
     - $idCuadricula (string, opcional): id de la cuadrícula (default «documentos»).
 --}}
 <x-molecules.form-section accent="info" :title="__('proveedores.documentos.titulo')" :count="(string) count($documentos)">
@@ -42,6 +44,19 @@
                     </li>
                 @endforeach
             </ul>
+        </div>
+    @endif
+
+    @if (($puedeSubirDocumentos ?? false) && isset($sujetoTipo, $sujetoId))
+        <div class="ag-form-section__field--full">
+            <x-organisms.carga-documentos
+                :url="route('panel.documentos.subir', [], false)"
+                :sujeto-tipo="$sujetoTipo"
+                :sujeto-id="$sujetoId"
+                :tipos="collect(\App\Dominios\Compartido\Dominio\TipoDocumento::cases())->mapWithKeys(fn ($tipo) => [$tipo->value => __('proveedores.documentos.tipo.'.$tipo->value)])->all()"
+                :max-mb="(int) round(config('proveedores.documento_max_kb') / 1024)"
+                :extensiones="array_values(array_unique([...config('proveedores.imagen_extensiones'), ...config('proveedores.documento_extensiones')]))"
+            />
         </div>
     @endif
 </x-molecules.form-section>
