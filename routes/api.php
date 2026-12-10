@@ -29,6 +29,8 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosControll
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoPorWhatsappController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\WebhookDeWhatsappController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -77,6 +79,25 @@ Route::post('/auth/recuperar', [RecuperarAccesoController::class, 'solicitar'])
 Route::post('/auth/recuperar/confirmar', [RecuperarAccesoController::class, 'confirmar'])
     ->middleware('throttle:codigos-publicos')
     ->name('api.auth.recuperar.confirmar');
+
+// Verificar el teléfono por WhatsApp «a la inversa» antes de crear la cuenta (ADR 0071): sin token. El inicio lleva
+// el límite `verificacion-telefono` (por IP y por teléfono) y el sondeo de la app, `verificacion-telefono-sondeo`.
+Route::post('/registro/telefono', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarRegistro'])
+    ->middleware('throttle:verificacion-telefono')
+    ->name('api.registro.telefono.iniciar');
+Route::get('/registro/telefono/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarRegistro'])
+    ->whereUuid('verificacion_id')
+    ->middleware('throttle:verificacion-telefono-sondeo')
+    ->name('api.registro.telefono.consultar');
+
+// Webhook de la Cloud API de WhatsApp (ADR 0071): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
+// y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.
+Route::get('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'verificar'])
+    ->middleware('throttle:60,1')
+    ->name('api.webhooks.whatsapp.verificar');
+Route::post('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'recibir'])
+    ->middleware('throttle:600,1')
+    ->name('api.webhooks.whatsapp.recibir');
 
 // Marketplace (ADR 0036): registro público de clientes y proveedores. Crean
 // cuentas sin autenticación, así que llevan el límite `registro-publico`
@@ -151,6 +172,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::put('/cuenta/contrasena', [ContrasenaDeCuentaController::class, 'update'])->name('api.cuenta.contrasena.update');
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
+    // La misma verificación por WhatsApp «a la inversa» del registro, para la cuenta que ya existe (ADR 0071).
+    Route::post('/cuenta/telefono/verificacion/whatsapp', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarCuenta'])->middleware('throttle:verificacion-telefono-cuenta')->name('api.cuenta.telefono.verificacion.whatsapp');
+    Route::get('/cuenta/telefono/verificacion/whatsapp/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarCuenta'])->whereUuid('verificacion_id')->middleware('throttle:verificacion-telefono-sondeo')->name('api.cuenta.telefono.verificacion.whatsapp.consultar');
 
     // «Mis datos»: lectura y edición parcial de los datos propios de la cuenta (valen sin aprobar).
     Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');

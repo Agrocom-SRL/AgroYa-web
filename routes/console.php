@@ -78,3 +78,12 @@ Schedule::command('soporte:cerrar-sin-respuesta')
     ->dailyAt('03:30')
     ->withoutOverlapping()
     ->onOneServer();
+
+/*
+ * Verificación del teléfono por WhatsApp (ADR 0071): cada hora borra el teléfono y los hashes de las verificaciones
+ * vencidas hace más de un día. Idempotente.
+ */
+Schedule::command('cuentas:limpiar-verificaciones-telefono')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer();
