@@ -5,6 +5,7 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
+use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController;
 use Illuminate\Http\Request;
@@ -111,6 +112,7 @@ function lcpChat(SolicitudesController $controlador): mixed
         app(LecturaContextoSolicitudes::class),
         app(LecturaNegociacionParaPanel::class),
         app(LecturaProveedores::class),
+        app(LecturaUbicaciones::class),
     );
 }
 

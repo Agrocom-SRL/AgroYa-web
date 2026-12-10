@@ -83,7 +83,7 @@ final class SolicitudesController
 
     public function show(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones): View
     {
-        return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, false);
+        return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, $ubicaciones, false);
     }
 
     /**
@@ -91,16 +91,16 @@ final class SolicitudesController
      * reclamo abierto o un ticket de soporte sin cerrar sobre esta solicitud (ADR 0047, enmienda del 2026-12-09); sin eso
      * responde 403. Cada apertura queda en la bitácora.
      */
-    public function chat(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores): View
+    public function chat(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_SEGUIMIENTO), 403);
         abort_if($negociacion->accesoAlChat($solicitud->id) === null, 403, __('solicitudes.panel.chat_bloqueado'));
 
-        return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, true);
+        return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, $ubicaciones, true);
     }
 
-    private function ficha(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, bool $leerChat): View
+    private function ficha(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones, bool $leerChat): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
