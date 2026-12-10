@@ -32,11 +32,16 @@
     inset: 0;
 }
 
-/* Tono de estado: relleno de la píldora y de la muestra de la leyenda (un tono semántico por estado). */
+/*
+ * Tono de estado: relleno de la píldora y de la muestra de la leyenda. Un color distinto por estado (ADR 0080, enmienda
+ * 2026-12-10); `EstadoSolicitud::tonoDelMapa()` elige el token. `info`, `primary-2` y `distintivo-3` son el mismo azul:
+ * por eso el mapa usa `info` para «con ofertas» y no repite ninguno de los otros dos.
+ */
 .ag-mapa-tono--accent { --ag-mapa-relleno: var(--ag-color-accent); }
 .ag-mapa-tono--info { --ag-mapa-relleno: var(--ag-color-info-contrast-fill); }
-.ag-mapa-tono--primary-2 { --ag-mapa-relleno: var(--ag-color-primary-2-contrast-fill); }
+.ag-mapa-tono--distintivo-4 { --ag-mapa-relleno: var(--ag-color-distintivo-4-contrast-fill); }
 .ag-mapa-tono--distintivo-1 { --ag-mapa-relleno: var(--ag-color-distintivo-1-contrast-fill); }
+.ag-mapa-tono--distintivo-5 { --ag-mapa-relleno: var(--ag-color-distintivo-5-contrast-fill); }
 .ag-mapa-tono--distintivo-2 { --ag-mapa-relleno: var(--ag-color-distintivo-2-contrast-fill); }
 .ag-mapa-tono--warning { --ag-mapa-relleno: var(--ag-color-warning-contrast-fill); }
 .ag-mapa-tono--success { --ag-mapa-relleno: var(--ag-color-success-contrast-fill); }
@@ -208,8 +213,6 @@
     border-radius: var(--ag-radius-pill);
     background: var(--ag-mapa-relleno);
 }
-
-.ag-mapa-muestra--propiedad { background: var(--ag-color-primary); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
 
 /* Popup de un marcador: card del panel propia (no el InfoWindow de Google). Se ancla sobre el punto. */
 .ag-mapa-popup-ancla { transform: translate(-50%, calc(-100% - 1.75rem)); z-index: 10; }

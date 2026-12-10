@@ -4,6 +4,7 @@ use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Dominio\ColorDeCliente;
+use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\InicioMapaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +122,22 @@ test('devuelve solicitudes de todos los estados menos borrador, y una propiedad 
     expect($json['meta'])->toBe(['solicitudes' => 3, 'propiedades' => 2, 'limite' => InicioMapaController::LIMITE, 'truncado' => false])
         ->and($porTipo['solicitud']->pluck('properties.tono')->sort()->values()->all())->toBe(['accent', 'danger', 'success'])
         ->and($porTipo['propiedad']->pluck('properties.solicitudes')->sort()->values()->all())->toBe([0, 3]);
+});
+
+test('cada estado que el mapa dibuja tiene un tono distinto y no se repite ninguno', function () {
+    $estados = array_filter(EstadoSolicitud::cases(), fn (EstadoSolicitud $e): bool => $e !== EstadoSolicitud::Borrador);
+    $tonos = array_map(fn (EstadoSolicitud $e): string => $e->tonoDelMapa(), $estados);
+
+    expect($estados)->toHaveCount(8)
+        ->and(array_unique($tonos))->toHaveCount(8)
+        ->and($tonos)->not->toContain('primary-2', 'distintivo-3') // alias del mismo azul que `info`
+        ->and(EstadoSolicitud::Abierta->tonoDelMapa())->toBe('accent')
+        ->and(EstadoSolicitud::Cancelada->tonoDelMapa())->toBe('danger')
+        ->and(EstadoSolicitud::Finalizada->tonoDelMapa())->toBe('success');
+});
+
+test('la vista no ofrece el filtro de propiedades', function () {
+    $this->get('/panel/inicio/mapa')->assertOk()->assertDontSee('__propiedades', false);
 });
 
 test('la solicitud trae lo del popup, sin color de cliente; la propiedad, su color y su ficha', function () {

@@ -49,3 +49,23 @@ Tras ver la página, el dueño pidió estos cambios, que reemplazan lo dicho arr
 - **Popup propio**: una card del panel (título con badge de estado, cliente, datos en dos columnas, «Ver solicitud» o «Ver cliente» y «Cerrar») en lugar del InfoWindow de Google.
 - Las píldoras con coordenadas idénticas se reparten en círculo (en píxeles), sin agrupar.
 - Causa de los controles invisibles: el CSS usaba `--ag-color-surface`, que no existe; ahora usa `--ag-color-surface-card` y `--ag-color-border-card`.
+
+## Enmienda (2026-12-10, 2): un color por estado, propiedades siempre visibles y paleta sin verdes
+
+- **Propiedades siempre visibles**: se quita del panel de filtros el botón «Propiedades»; los filtros son solo por estado y el texto de ayuda lo dice.
+- **Un color distinto por estado**, sin repetir (lo vigila `InicioMapaTest`). «Con ofertas» (`info`) y «Adjudicada» (`primary-2`) eran el mismo azul; `primary-2` y `distintivo-3` son alias de `info` y el mapa no los usa. Se reutilizan los tokens semánticos y distintivos existentes, sin tonos nuevos:
+
+| Estado | Token | Color |
+|---|---|---|
+| abierta | `accent` | naranja |
+| con ofertas | `info` | azul |
+| adjudicada | `distintivo-4` | turquesa |
+| en ejecución | `distintivo-1` | violeta |
+| en reclamo | `warning` | ocre oscuro |
+| finalizada | `success` | verde |
+| calificada | `distintivo-2` | magenta |
+| cancelada | `danger` | vino |
+
+El borrador no se dibuja (usa `distintivo-5` solo para no repetir). Esta tabla sustituye a la del cuerpo del ADR.
+
+- **Paleta de clientes (`ColorDeCliente`), solo para los pines de propiedades**: 16 colores sólidos y saturados del círculo cromático, con buen contraste con el ícono blanco y sobre el satélite: cian, azules, índigos, morados, violetas, magenta, rosa, turquesa oscuro, marrón y pizarra. Regla: **ningún verde ni lima** (matiz 60°-175°), ningún naranja, amarillo, rojo ni vino vivo (reservados al estado: abierta, cancelada) y ningún color repetido; `ColorDeClienteTest` la hace cumplir. Esto sustituye al punto 7, que admitía limas fluorescentes.
