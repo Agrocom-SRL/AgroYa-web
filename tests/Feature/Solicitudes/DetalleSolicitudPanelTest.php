@@ -1,0 +1,166 @@
+<?php
+
+use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Soporte\Esquema;
+use Tests\Soporte\Ubicaciones;
+
+/*
+ * Ficha de una solicitud en el panel (`GET /panel/solicitudes/{solicitud}`): el título es el nombre de la propiedad,
+ * la ubicación sale con nombres del catálogo (sin «comunidad»), el enlace a Google Maps usa el centroide del terreno y
+ * el mapa de lectura aparece solo si hay punto. Se llama al controlador y se renderiza la vista contra el esquema real.
+ */
+
+/** @var list<string> permisos que concede la autorización de la prueba */
+function detallePermisos(?array $nuevos = null): array
+{
+    static $permisos = [];
+
+    if ($nuevos !== null) {
+        $permisos = $nuevos;
+    }
+
+    return $permisos;
+}
+
+beforeEach(function () {
+    app()->setLocale('es');
+    $this->withoutVite();
+    // Sin middleware de sesión no hay `$errors`: lo comparte la prueba, vacío.
+    view()->share('errors', new ViewErrorBag);
+
+    Esquema::migrar([
+        'create_plt_bitacoras_table',
+        'create_sec_usuarios_table',
+        'create_sec_usuario_preferencias_table',
+        'create_sol_clientes_table',
+        'create_prv_proveedores_table',
+        'create_neg_ofertas_table',
+        'create_neg_mensajes_table',
+        'create_sol_solicitud_cambios_estado_table',
+        ...Esquema::PENALIZACIONES,
+    ]);
+    Ubicaciones::sembrar();
+
+    foreach (['sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes', 'sec_usuarios'] as $tabla) {
+        DB::table($tabla)->delete();
+    }
+
+    app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
+    {
+        public function tienePermiso(Request $request, string $codigoPermiso): bool
+        {
+            return in_array($codigoPermiso, detallePermisos(), true);
+        }
+
+        public function cascara(Request $request): array
+        {
+            return [
+                'menu' => [], 'roles' => [], 'rolActivoId' => 1, 'activeRoleLabel' => 'Administrador', 'userName' => 'Oficina',
+                'tema' => 'light', 'zonaHoraria' => 'America/La_Paz', 'notifications' => [], 'menuBadges' => [], 'version' => 'test',
+            ];
+        }
+
+        public function personaId(Request $request): ?int
+        {
+            return null;
+        }
+
+        public function primerDestinoVisible(Request $request): string
+        {
+            return '/panel';
+        }
+    });
+
+    detallePermisos(['solicitudes.solicitud.ver']);
+    $this->actingAs((new SecUser)->forceFill(['id' => 900, 'name' => 'Oficina']), 'interno');
+
+    $this->clienteId = DB::table('sol_clientes')->insertGetId([
+        'usuario_id' => 701, 'tipo' => 'persona', 'razon_social' => 'Agro San Rafael', 'telefono' => '70012345',
+        'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+});
+
+/** @param  array<string, mixed>  $terreno */
+function detalleSolicitud(int $clienteId, array $terreno = []): int
+{
+    $terrenoId = DB::table('sol_terrenos')->insertGetId([
+        'cliente_id' => $clienteId, 'nombre' => 'La Esperanza', 'hectareas' => '100.0000', 'acceso_dificil' => false,
+        'geometria' => null, 'latitud' => null, 'longitud' => null,
+        'departamento_codigo' => Ubicaciones::DEPARTAMENTO, 'provincia_codigo' => Ubicaciones::PROVINCIA, 'municipio' => 'Warnes',
+        'created_at' => now(), 'updated_at' => now(),
+        ...$terreno,
+    ]);
+
+    $id = DB::table('sol_solicitudes_servicio')->insertGetId([
+        'uuid_cliente' => (string) Str::uuid(), 'cliente_id' => $clienteId, 'terreno_id' => $terrenoId,
+        'tipo_aplicacion' => 'herbicida', 'hectareas_solicitadas' => '80.0000', 'cultivo' => 'Soya',
+        'producto_indicado' => 'Glifosato', 'aporta_producto' => 'cliente', 'tipo_insumo' => 'liquido',
+        'productos' => json_encode(['herbicida']), 'numero_aplicaciones' => 1, 'limpieza' => 'limpio',
+        'estado' => 'abierta', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('sol_solicitud_cambios_estado')->insert(['solicitud_id' => $id, 'estado_anterior' => null, 'estado_nuevo' => 'abierta', 'origen' => 'cliente', 'created_at' => now(), 'updated_at' => now()]);
+
+    return $id;
+}
+
+function detalleRenderizar(int $id): string
+{
+    return app()->call([app(SolicitudesController::class), 'show'], [
+        'request' => Request::create('/panel/solicitudes/'.$id),
+        'solicitud' => SolicitudServicio::query()->findOrFail($id),
+    ])->render();
+}
+
+test('el título es el nombre de la propiedad y «Solicitud #id» pasa a subtítulo', function () {
+    $id = detalleSolicitud($this->clienteId);
+
+    $html = detalleRenderizar($id);
+
+    expect($html)->toContain('La Esperanza')
+        ->and($html)->toContain("Solicitud #{$id} · Agro San Rafael");
+});
+
+test('la ubicación sale con nombres del catálogo y sin «comunidad»', function () {
+    $html = detalleRenderizar(detalleSolicitud($this->clienteId));
+
+    expect($html)->toContain('Warnes')
+        ->and($html)->toContain('Santa Cruz')
+        ->and(mb_strtolower($html))->not->toContain('comunidad');
+});
+
+test('con latitud y longitud muestra el mapa con el polígono y el enlace a Google Maps', function () {
+    $geometria = ['type' => 'Polygon', 'coordinates' => [[[-63.19, -17.79], [-63.17, -17.79], [-63.17, -17.77], [-63.19, -17.77], [-63.19, -17.79]]]];
+    $id = detalleSolicitud($this->clienteId, ['geometria' => json_encode($geometria), 'latitud' => '-17.7800000', 'longitud' => '-63.1800000']);
+
+    $html = detalleRenderizar($id);
+
+    expect($html)->toContain('data-ag-mapa-punto')
+        ->and($html)->toContain('data-geometria=')
+        ->and($html)->toContain('href="https://www.google.com/maps/search/?api=1&amp;query=-17.7800000,-63.1800000"')
+        ->and($html)->toContain('target="_blank"')
+        ->and($html)->toContain('rel="noopener"')
+        ->and($html)->toContain('Ver en Google Maps');
+});
+
+test('sin latitud y longitud no hay mapa ni enlace y se explica por qué', function () {
+    $html = detalleRenderizar(detalleSolicitud($this->clienteId));
+
+    expect($html)->not->toContain('data-ag-mapa-punto')
+        ->and($html)->not->toContain('google.com/maps')
+        ->and($html)->toContain('Este terreno todavía no tiene un punto en el mapa.');
+});
+
+test('sin el permiso de ver solicitudes responde 403', function () {
+    detallePermisos([]);
+    $id = detalleSolicitud($this->clienteId);
+
+    expect(fn () => detalleRenderizar($id))->toThrow(HttpException::class);
+});

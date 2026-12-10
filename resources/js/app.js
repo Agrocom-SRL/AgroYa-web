@@ -98,6 +98,11 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./organisms/mapa-marcador.js');
     }
 
+    // organisms/mapa-punto (Leaflet): el punto de solo lectura de la ficha de una solicitud.
+    if (document.querySelector('[data-ag-mapa-punto]')) {
+        import('./organisms/mapa-punto.js');
+    }
+
     // molecules/grafico (Chart.js): solo en las páginas con una gráfica.
     if (document.querySelector('[data-ag-grafico]')) {
         import('./molecules/grafico.js');
