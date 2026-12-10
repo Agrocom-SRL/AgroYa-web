@@ -21,3 +21,5 @@ El panel solo listaba solicitudes en una tabla: al administrador le faltaba el l
 
 - El panel muestra el nombre del cliente en el popup: es personal del panel con permiso de ver solicitudes, igual que en la ficha.
 - Con muchos puntos el límite corta por antigüedad; el aviso lo dice y «Buscar en esta área» permite ver el resto por zonas.
+
+**Sustituida por la ADR 0080** (2026-12-10): el mapa pasó a Inicio › Mapas, sin filtros y con propiedades.

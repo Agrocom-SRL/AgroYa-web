@@ -2,69 +2,30 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
-use App\Dominios\Solicitudes\Contratos\FiltroDelMapa;
 use App\Dominios\Solicitudes\Contratos\LecturaMapaDeSolicitudes;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
-use App\Dominios\Solicitudes\Dominio\GrupoDelMapa;
-use App\Dominios\Solicitudes\Dominio\NombreDeMunicipio;
-use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
-use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
-/** Lectura del mapa del panel (ver {@see LecturaMapaDeSolicitudes}): una consulta con join a terreno y cliente. */
+/** Lectura del mapa general (ver {@see LecturaMapaDeSolicitudes}): una consulta por tipo, con join a terreno y cliente (sin N+1). */
 final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
 {
-    private const DEPARTAMENTO = 'COALESCE(t.departamento_codigo, s.departamento_codigo)';
-
-    private const PROVINCIA = 'COALESCE(t.provincia_codigo, s.provincia_codigo)';
-
-    private const MUNICIPIO = 'COALESCE(t.municipio, s.municipio)';
-
     /** {@inheritDoc} */
-    public function puntos(FiltroDelMapa $filtro, int $limite): array
+    public function solicitudes(int $limite): array
     {
-        $consulta = $this->base()
+        $filas = DB::table('sol_solicitudes_servicio as s')
+            ->join('sol_terrenos as t', 't.id', '=', 's.terreno_id')
+            ->join('sol_clientes as c', 'c.id', '=', 's.cliente_id')
+            ->where('s.estado', '!=', EstadoSolicitud::Borrador->value)
+            ->whereNull('s.deleted_at')
             ->whereNotNull('t.latitud')
             ->whereNotNull('t.longitud')
-            ->selectRaw('s.id, s.estado, s.hectareas_solicitadas, COALESCE(s.publicada_en, s.created_at) as fecha')
-            ->selectRaw(self::DEPARTAMENTO.' as departamento_codigo, '.self::PROVINCIA.' as provincia_codigo, '.self::MUNICIPIO.' as municipio')
+            ->selectRaw('s.id, s.estado, s.hectareas_solicitadas, s.cliente_id, s.cultivo, s.monto_final, s.monto_estimado, s.precio_ha_acordado, s.precio_ha_propuesto, s.tarifa_hectarea, s.fecha_limite')
+            ->selectRaw('COALESCE(t.departamento_codigo, s.departamento_codigo) as departamento_codigo, COALESCE(t.provincia_codigo, s.provincia_codigo) as provincia_codigo, COALESCE(t.municipio, s.municipio) as municipio')
             ->addSelect(['t.nombre as terreno', 't.latitud', 't.longitud', 'c.razon_social as cliente'])
             ->orderByDesc('s.id')
-            ->limit($limite + 1);
-
-        $estados = array_map(
-            static fn (EstadoSolicitud $estado): string => $estado->value,
-            array_merge(...array_map(static fn (GrupoDelMapa $grupo): array => $grupo->estados(), $filtro->grupos)),
-        );
-        $consulta->whereIn('s.estado', $estados);
-
-        if ($filtro->departamentoCodigo !== null) {
-            $consulta->whereRaw(self::DEPARTAMENTO.' = ?', [$filtro->departamentoCodigo]);
-        }
-
-        if ($filtro->provinciaCodigo !== null) {
-            $consulta->whereRaw(self::PROVINCIA.' = ?', [$filtro->provinciaCodigo]);
-        }
-
-        if ($filtro->municipio !== null && $filtro->municipio !== '') {
-            $this->filtrarMunicipio($consulta, NombreDeMunicipio::clave($filtro->municipio));
-        }
-
-        if ($filtro->desde !== null) {
-            $consulta->whereDate('s.publicada_en', '>=', $filtro->desde);
-        }
-
-        if ($filtro->hasta !== null) {
-            $consulta->whereDate('s.publicada_en', '<=', $filtro->hasta);
-        }
-
-        if ($filtro->bbox !== null) {
-            $consulta
-                ->whereBetween('t.latitud', [$filtro->bbox['minLat'], $filtro->bbox['maxLat']])
-                ->whereBetween('t.longitud', [$filtro->bbox['minLng'], $filtro->bbox['maxLng']]);
-        }
-
-        $filas = $consulta->get()->all();
-        $truncado = count($filas) > $limite;
+            ->limit($limite + 1)
+            ->get()
+            ->all();
 
         return [
             'puntos' => array_map(
@@ -72,10 +33,14 @@ final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
                     'id' => (int) $fila->id,
                     'estado' => (string) $fila->estado,
                     'hectareas' => (string) $fila->hectareas_solicitadas,
-                    'fecha' => $fila->fecha === null ? null : (string) $fila->fecha,
-                    'departamento_codigo' => $fila->departamento_codigo === null ? null : (string) $fila->departamento_codigo,
-                    'provincia_codigo' => $fila->provincia_codigo === null ? null : (string) $fila->provincia_codigo,
-                    'municipio' => NombreDeMunicipio::limpio($fila->municipio) ?: null,
+                    'cliente_id' => (int) $fila->cliente_id,
+                    'cultivo' => self::texto($fila->cultivo),
+                    'monto' => $fila->monto_final ?? $fila->monto_estimado,
+                    'precio_ha' => $fila->precio_ha_acordado ?? $fila->precio_ha_propuesto ?? $fila->tarifa_hectarea,
+                    'fecha_limite' => $fila->fecha_limite === null ? null : (string) $fila->fecha_limite,
+                    'departamento_codigo' => self::texto($fila->departamento_codigo),
+                    'provincia_codigo' => self::texto($fila->provincia_codigo),
+                    'municipio' => self::texto($fila->municipio),
                     'terreno' => (string) $fila->terreno,
                     'cliente' => (string) $fila->cliente,
                     'latitud' => (float) $fila->latitud,
@@ -83,73 +48,58 @@ final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
                 ],
                 array_slice($filas, 0, $limite),
             ),
-            'truncado' => $truncado,
+            'truncado' => count($filas) > $limite,
         ];
     }
 
     /** {@inheritDoc} */
-    public function municipios(): array
+    public function propiedades(int $limite): array
     {
-        $unicos = [];
-
-        foreach ($this->valoresDeMunicipio() as $valor) {
-            $clave = NombreDeMunicipio::clave($valor);
-
-            if ($clave !== '' && ! isset($unicos[$clave])) {
-                $unicos[$clave] = NombreDeMunicipio::limpio($valor);
-            }
-        }
-
-        ksort($unicos);
-
-        return array_map(
-            static fn (string $clave, string $nombre): array => ['clave' => $clave, 'nombre' => $nombre],
-            array_keys($unicos),
-            array_values($unicos),
-        );
-    }
-
-    private function base(): Builder
-    {
-        return SolicitudServicio::query()
-            ->from('sol_solicitudes_servicio as s')
-            ->join('sol_terrenos as t', 't.id', '=', 's.terreno_id')
-            ->join('sol_clientes as c', 'c.id', '=', 's.cliente_id')
-            ->where('s.estado', '!=', EstadoSolicitud::Borrador->value)
-            ->whereNull('s.deleted_at')
-            ->toBase();
-    }
-
-    /**
-     * Todos los textos distintos de municipio (tal como se escribieron), para agruparlos por clave.
-     *
-     * @return list<string>
-     */
-    private function valoresDeMunicipio(): array
-    {
-        return $this->base()
-            ->selectRaw(self::MUNICIPIO.' as municipio')
-            ->distinct()
-            ->pluck('municipio')
-            ->filter(static fn ($valor): bool => is_string($valor) && trim($valor) !== '')
-            ->values()
+        $filas = DB::table('sol_terrenos as t')
+            ->join('sol_clientes as c', 'c.id', '=', 't.cliente_id')
+            ->whereNull('t.deleted_at')
+            ->whereNotNull('t.latitud')
+            ->whereNotNull('t.longitud')
+            ->select(['t.id', 't.nombre', 't.hectareas', 't.cultivo', 't.cliente_id', 't.municipio', 't.departamento_codigo', 't.provincia_codigo', 't.latitud', 't.longitud', 'c.razon_social as cliente'])
+            ->selectSub(
+                DB::table('sol_solicitudes_servicio as s')
+                    ->selectRaw('count(*)')
+                    ->whereColumn('s.terreno_id', 't.id')
+                    ->where('s.estado', '!=', EstadoSolicitud::Borrador->value)
+                    ->whereNull('s.deleted_at'),
+                'solicitudes',
+            )
+            ->orderByDesc('t.id')
+            ->limit($limite + 1)
+            ->get()
             ->all();
+
+        return [
+            'puntos' => array_map(
+                static fn (object $fila): array => [
+                    'id' => (int) $fila->id,
+                    'nombre' => (string) $fila->nombre,
+                    'hectareas' => $fila->hectareas === null ? null : (string) $fila->hectareas,
+                    'cultivo' => self::texto($fila->cultivo),
+                    'cliente_id' => (int) $fila->cliente_id,
+                    'cliente' => (string) $fila->cliente,
+                    'municipio' => self::texto($fila->municipio),
+                    'provincia_codigo' => self::texto($fila->provincia_codigo),
+                    'departamento_codigo' => self::texto($fila->departamento_codigo),
+                    'solicitudes' => (int) $fila->solicitudes,
+                    'latitud' => (float) $fila->latitud,
+                    'longitud' => (float) $fila->longitud,
+                ],
+                array_slice($filas, 0, $limite),
+            ),
+            'truncado' => count($filas) > $limite,
+        ];
     }
 
-    /** Filtra por igualdad normalizada: los textos distintos que comparten la clave, comparados en la base como están. */
-    private function filtrarMunicipio(Builder $consulta, string $clave): void
+    private static function texto(mixed $valor): ?string
     {
-        $textos = array_values(array_filter(
-            $this->valoresDeMunicipio(),
-            static fn (string $valor): bool => NombreDeMunicipio::clave($valor) === $clave,
-        ));
+        $texto = trim((string) $valor);
 
-        if ($textos === []) {
-            $consulta->whereRaw('1 = 0');
-
-            return;
-        }
-
-        $consulta->whereRaw(self::MUNICIPIO.' in ('.implode(',', array_fill(0, count($textos), '?')).')', $textos);
+        return $texto === '' ? null : $texto;
     }
 }

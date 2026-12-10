@@ -27,18 +27,12 @@ return [
     'claves' => [
         // `tipo`/`valor_activado` (default 'texto' si se omiten): la pantalla
         // los usa para decidir qué control pintar (`ListarConfiguracionPorGrupo`,
-        // `configuracion/index.blade.php`) — este es hoy el único `switch` del
-        // catálogo porque es el único caso binario real (forzar Leaflet sí/no).
-        'mapas.proveedor_preferido' => [
-            'grupo' => 'mapas',
-            'es_secreto' => false,
-            'respaldo' => null,
-            'tipo' => 'switch',
-            'valor_activado' => 'leaflet',
-        ],
+        // `configuracion/index.blade.php`). Hoy ninguna clave es `switch`.
+        // Llave de navegador: queda a la vista en el HTML del mapa, así que el panel la muestra completa (ADR 0080,
+        // enmienda de la 0016). Se sigue guardando cifrada en reposo.
         'mapas.google_maps_api_key' => [
             'grupo' => 'mapas',
-            'es_secreto' => true,
+            'es_secreto' => false,
             'respaldo' => null,
         ],
 

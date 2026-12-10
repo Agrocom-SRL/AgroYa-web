@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Route;
 
 $raiz = dirname(__DIR__, 2);
 
+// Los nombres de página viven en lang/es: la prueba no depende del APP_LOCALE del entorno.
+beforeEach(fn () => app()->setLocale('es'));
+
 /**
  * Rutas GET `panel.*` que no son una pantalla con layout propio del panel:
  * descargas, redirecciones y la pantalla de elegir rol (otro cascarón).
@@ -82,7 +85,7 @@ it('toda página del panel fuera del menú tiene su nombre en lang/es/paginas.ph
 });
 
 /**
- * Pinta el layout del panel con un menú mínimo (Inicio y Mercado con un ítem)
+ * Pinta el layout del panel con un menú mínimo (Inicio con Tablero y Mapas, y Mercado con un ítem)
  * como si la petición cayera en la ruta con ese nombre, y devuelve el HTML.
  */
 function panelPintadoEn(string $nombreDeRuta): string
@@ -91,7 +94,10 @@ function panelPintadoEn(string $nombreDeRuta): string
 
     Route::get($uri, function () {
         $menu = [
-            ['label' => 'menu.inicio.label', 'descripcion' => 'menu.inicio.descripcion', 'icono' => 'home', 'ruta' => 'panel.dashboard', 'hijos' => []],
+            ['label' => 'menu.inicio.label', 'descripcion' => 'menu.inicio.descripcion', 'icono' => 'home', 'ruta' => null, 'hijos' => [
+                ['label' => 'menu.inicio.items.tablero', 'icono' => 'dashboard', 'ruta' => 'panel.dashboard'],
+                ['label' => 'menu.inicio.items.mapas', 'icono' => 'map', 'ruta' => 'panel.inicio.mapa.index'],
+            ]],
             ['label' => 'menu.solicitudes.label', 'descripcion' => 'menu.solicitudes.descripcion', 'icono' => 'storefront', 'ruta' => null, 'hijos' => [
                 ['label' => 'menu.solicitudes.items.solicitudes', 'icono' => 'request_quote', 'ruta' => 'panel.solicitudes.index'],
             ]],
@@ -114,8 +120,8 @@ it('fuera del menú, Inicio queda activo y muestra solo el nombre de la página,
     expect($html)
         ->toMatch('/<span\s[^>]*class="[^"]*ag-menu-item--actual[^"]*"[^>]*aria-current="page"|<span\s[^>]*aria-current="page"[^>]*class="[^"]*ag-menu-item--actual/s')
         ->and(preg_match_all('/class="[^"]*ag-menu-item--actual/', $html))->toBe(1)
-        // El riel marca Inicio como activo y sigue llevando al tablero.
-        ->and($html)->toMatch('/<a\s[^>]*class="ag-rail__btn is-active"[^>]*>|<a\s[^>]*href="[^"]*panel\/dashboard"[^>]*is-active/s');
+        // El riel marca Inicio como activo: ahora es un módulo con dos hijos (Tablero y Mapas), un botón y no un enlace.
+        ->and($html)->toMatch('/<button\s[^>]*class="ag-rail__btn is-active"[^>]*aria-label="Inicio"|<button\s[^>]*aria-label="Inicio"[^>]*class="ag-rail__btn is-active"/s');
 
     // Con el texto «Búsqueda» solo en el ítem sin enlace: ningún <a> lo contiene.
     expect(preg_match('/<a\b[^>]*>(?:(?!<\/a>).)*Búsqueda(?:(?!<\/a>).)*<\/a>/s', $html))->toBe(0);
