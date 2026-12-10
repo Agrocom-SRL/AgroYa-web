@@ -5,7 +5,7 @@ namespace App\Dominios\Compartido\Infraestructura\Eloquent;
 /**
  * Configuración del sistema (tarea 78, HU-55): llaves y tokens de
  * infraestructura (mapas, correo, integraciones) — nunca datos de la empresa
- * (eso es `SecDatosFiscales`, en `Seguridad`).
+ * (eso es `SecDatosEmpresa`, en `Seguridad`).
  *
  * `valor` lleva el cast `encrypted` de Laravel: cifrado en reposo con
  * `APP_KEY`, transparente en PHP (leer/escribir el atributo ya cifra/descifra

@@ -47,7 +47,7 @@
         ->map(fn ($cuenta, $red) => __("legal.comun.redes.{$red}").' ('.trim($cuenta).')')
         ->values();
     $valores = array_filter([
-        'jurisdiccion' => config('legal.empresa.jurisdiccion'),
+        'jurisdiccion' => $empresa['jurisdiccion'] ?? config('legal.empresa.jurisdiccion'),
         'correo' => $empresa['correo'],
         'telefono' => $empresa['telefono'],
         'whatsapp' => $empresa['whatsapp'],

@@ -116,8 +116,8 @@ return [
 
     'panel' => [
         'filtro_busqueda_placeholder' => 'Buscar por el título del aviso',
-        'titulo' => 'Avisos del sistema',
-        'subtitulo' => 'Lo que el sistema avisó a clientes, proveedores y administradores, del más reciente al más antiguo.',
+        'titulo' => 'Historial de notificaciones',
+        'subtitulo' => 'Las notificaciones que el sistema envió a cada usuario, de la más reciente a la más antigua. Es solo una bitácora: la atención de las personas va por Soporte y Reclamos.',
         'vacio_titulo' => 'Todavía no hay avisos',
         'vacio_detalle' => 'Los avisos se generan con lo que ocurre en el mercado: una adjudicación, una aprobación, un reclamo. Cuando ocurra el primero, aparece aquí.',
         'filtro_vacio_titulo' => 'Sin resultados para este filtro',

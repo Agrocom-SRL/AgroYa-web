@@ -27,6 +27,9 @@ final class ActualizarDatosEmpresaRequest extends FormRequest
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'telefono' => ['nullable', 'string', 'max:50'],
             'direccion' => ['nullable', 'string', 'max:255'],
+            'razon_social' => ['nullable', 'string', 'max:255'],
+            'nit' => ['nullable', 'string', 'max:50'],
+            'jurisdiccion' => ['nullable', 'string', 'max:255'],
         ];
     }
 

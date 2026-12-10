@@ -9,7 +9,7 @@ use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 /**
  * Datos que solo usa el sitio público (Organización › «Sitio público»): WhatsApp
  * de soporte, ciudad, dominio público y fichas de las apps en las tiendas. Fila
- * única, todo opcional. Razón social y NIT son de {@see SecDatosFiscales};
+ * única, todo opcional. Razón social y NIT son de {@see SecDatosEmpresa};
  * nombre, correo, teléfono y dirección, de {@see SecDatosEmpresa}. El sitio los
  * junta en {@see DatosPublicosDeLaEmpresa}.
  *
