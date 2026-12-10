@@ -60,7 +60,7 @@ El criterio no es el tamaño ni la importancia visual: es **qué compone**.
 | Nivel | Regla | Ejemplos vigentes |
 |---|---|---|
 | **atom** | No compone ningún otro componente del catálogo. Es un control o una primitiva | `button`, `input`, `badge`, `icon`, `switch`, `logo` |
-| **molecule** | Agrupa átomos en una unidad funcional, **sin orquestar otras moléculas** | `stat-card`, `form-section`, `menu-item`, `alert-strip`, `section-head`, `plan-card` |
+| **molecule** | Agrupa átomos en una unidad funcional, **sin orquestar otras moléculas** | `stat-card`, `form-section`, `menu-item`, `alert-strip`, `section-head`, `option-card` |
 | **organism** | Orquesta moléculas, y/o ocupa una zona completa de la pantalla, y/o tiene JS propio | `topbar`, `module-sidebar`, `module-rail`, `login-form`, `mapa-operativo` |
 | **template** | Define la grilla de la pantalla y **no aporta contenido propio** | `panel-shell`, `panel-layout`, `auth-layout` |
 | *page* | **No es catálogo.** Es la composición concreta, y vive en su módulo (§1) | `seguridad::pages.dashboard` |
@@ -127,7 +127,7 @@ Toda pantalla autenticada del panel se envuelve igual:
 
 Lo que rompe esta regla y no se ve venir: **un `position: absolute` cuyo ancestro no está posicionado**. Su bloque contenedor pasa a ser el bloque contenedor inicial, no la caja que lo rodea, y entonces `overflow` no lo recorta: el elemento estira el documento y arrastra el panel de altura fija fuera de la pantalla. Es lo que le pasó a `atoms/switch` — la mitad `position: relative` faltaba en `.ag-switch__control`, y `/panel/organizacion` desbordaba 886px con un viewport de 900, dejando media pantalla en blanco.
 
-> **Regla:** todo `position: absolute` declara explícitamente cuál es su ancestro `position: relative`. Vale siempre, y muy en particular para la técnica *visually-hidden* de los controles de formulario (`switch`, `plan-card`), donde el input absoluto no se ve y el síntoma aparece a 800px de distancia.
+> **Regla:** todo `position: absolute` declara explícitamente cuál es su ancestro `position: relative`. Vale siempre, y muy en particular para la técnica *visually-hidden* de los controles de formulario (`switch`, `option-card`), donde el input absoluto no se ve y el síntoma aparece a 800px de distancia.
 
 Se verifica con una línea, y está en el checklist de §8.
 

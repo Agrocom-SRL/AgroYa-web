@@ -248,12 +248,15 @@ Route::middleware('auth:interno')->group(function () {
         Route::put('/panel/roles/{rol}/permisos', [RolesController::class, 'actualizarPermisos'])
             ->name('panel.roles.permisos.update');
 
-        // "Registro de la compañía": el plan de suscripción y multi-sucursal
-        // siguen siendo mockup sin persistencia (visión multi-tenant futura,
-        // sin ADR todavía). "Datos de empresa"/"Datos de contacto" y
-        // "Facturación" (tarea 78, HU-55) SÍ persisten, vía los POST de abajo.
+        // "Registro de la compañía": datos de empresa, contacto, facturación y sitio.
         Route::get('/panel/organizacion', [OrganizacionController::class, 'index'])
             ->name('panel.organizacion.index');
+
+        // El logo se entrega por aquí y no por `public/storage`: ese enlace simbólico
+        // no se versiona (.gitignore) ni lo crea ningún despliegue, y sin él la imagen
+        // guardada daba 404 y el logo parecía no guardarse.
+        Route::get('/panel/organizacion/logo', [OrganizacionController::class, 'logo'])
+            ->name('panel.organizacion.logo');
 
         Route::post('/panel/organizacion/empresa', [OrganizacionController::class, 'actualizarEmpresa'])
             ->name('panel.organizacion.empresa.actualizar');
