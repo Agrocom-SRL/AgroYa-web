@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura\Eloquent;
 
+use App\Dominios\Compartido\Dominio\CentroideDeGeometria;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $nombre
  * @property array<string, mixed>|null $geometria
  * @property string $hectareas
+ * @property string|null $latitud Centroide de la geometría (DECIMAL 10,7), derivado: se recalcula al guardar si cambia la geometría.
+ * @property string|null $longitud
  * @property string|null $cultivo
  * @property string|null $referencias_acceso
  * @property string|null $colindantes_sensibles
@@ -51,6 +54,21 @@ class Terreno extends ModeloDominio
         'limpieza',
         'uuid_cliente',
     ];
+
+    protected static function booted(): void
+    {
+        // Latitud y longitud no se escriben a mano: son el centroide de la geometría y se mantienen aquí,
+        // para que ningún camino de guardado (API, panel, siembra) las deje desfasadas.
+        static::saving(function (self $terreno): void {
+            if ($terreno->exists && ! $terreno->isDirty('geometria')) {
+                return;
+            }
+
+            $centro = CentroideDeGeometria::de($terreno->geometria);
+            $terreno->latitud = $centro === null ? null : number_format($centro['latitud'], 7, '.', '');
+            $terreno->longitud = $centro === null ? null : number_format($centro['longitud'], 7, '.', '');
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

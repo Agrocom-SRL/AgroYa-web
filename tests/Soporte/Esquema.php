@@ -51,6 +51,12 @@ final class Esquema
     {
         Schema::disableForeignKeyConstraints();
 
+        // `latitud`/`longitud` de `sol_terrenos` las escribe el modelo al guardar: toda prueba con terrenos las necesita.
+        $nombres = array_merge(...array_map(
+            fn (string $nombre): array => $nombre === 'create_sol_terrenos_table' ? [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'] : [$nombre],
+            $nombres,
+        ));
+
         foreach ($nombres as $nombre) {
             $archivos = glob(database_path("migrations/*_{$nombre}.php")) ?: [];
 
