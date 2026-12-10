@@ -68,7 +68,14 @@ final class AprobacionController
             : redirect()->route(self::RUTA_POR_SUJETO[$tipo->value], $id);
 
         try {
-            $this->resolver->ejecutar($tipo, $id, $accion, (int) Auth::guard('interno')->id(), $request->validated('motivo'));
+            $this->resolver->ejecutar(
+                $tipo,
+                $id,
+                $accion,
+                (int) Auth::guard('interno')->id(),
+                $request->validated('motivo'),
+                motivoDeLaOficina: $tipo === TipoSujeto::Operador ? $request->validated('motivo_oficina') : null,
+            );
         } catch (TransicionDeAprobacionInvalida|MotivoRequerido|DocumentosIncompletos|AprobacionPropia $excepcion) {
             return $volver->withErrors(['aprobacion' => $excepcion->getMessage()]);
         }

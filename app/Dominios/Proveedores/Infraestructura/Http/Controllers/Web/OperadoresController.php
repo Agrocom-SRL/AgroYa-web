@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
+use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
@@ -119,14 +120,21 @@ final class OperadoresController
         $documentos = $this->documentosDe(TipoSujeto::Operador, $operador->id);
         $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.revisar');
 
+        $faltantes = $estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id);
+        $acciones = $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.operador', $operador->estado);
+        $autorOficina = $operador->verificada_por_oficina_por;
+
         return view('proveedores::pages.operadores.show', [
             ...$cascara,
             'operador' => $operador->load('proveedor'),
             'cuenta' => $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id] ?? null,
             'documentos' => $documentos,
             'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
-            'documentosFaltantes' => $estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id),
-            'acciones' => $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.operador', $operador->estado),
+            'documentosFaltantes' => $faltantes,
+            'acciones' => $acciones,
+            // «Aprobar por la oficina» solo cuando faltan documentos y la ficha admite aprobar (ADR 0062).
+            'aprobarPorOficina' => $faltantes !== [] && in_array(AccionAprobacion::Aprobar, $acciones, true),
+            'verificadaPor' => $autorOficina === null ? null : ($cuentas->porIds([$autorOficina])[$autorOficina]->nombre ?? "#{$autorOficina}"),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),

@@ -24,6 +24,9 @@ use Illuminate\Support\Carbon;
  * @property Disponibilidad|null $disponibilidad
  * @property Carbon|null $disponibilidad_cambiada_en
  * @property int|null $disponibilidad_cambiada_por
+ * @property Carbon|null $verificada_por_oficina_en Cuando la oficina aprobó al operador sin todos sus documentos, tras comprobar su identidad en persona (ADR 0062).
+ * @property int|null $verificada_por_oficina_por
+ * @property string|null $verificada_por_oficina_motivo
  * @property-read Proveedor $proveedor
  */
 class Operador extends ModeloDominio
@@ -57,6 +60,7 @@ class Operador extends ModeloDominio
             'usuario_id' => 'integer',
             'licencia_vence' => 'date',
             'aprobado_en' => 'datetime',
+            'verificada_por_oficina_en' => 'datetime',
             'disponibilidad' => Disponibilidad::class,
             'disponibilidad_cambiada_en' => 'datetime',
             'disponibilidad_cambiada_por' => 'integer',

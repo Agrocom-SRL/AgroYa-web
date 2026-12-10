@@ -145,6 +145,15 @@ return [
         'motivo_etiqueta' => 'Motivo',
         'cambio_aria' => 'Cambio de estado: de :de a :a',
         'motivo_ayuda' => 'El solicitante verá este motivo.',
+        // Aprobar a un operador al que le faltan documentos, tras comprobar su identidad en persona (ADR 0062).
+        'oficina' => [
+            'boton' => 'Aprobar por la oficina',
+            'titulo' => 'Aprobar a «:nombre» por la oficina',
+            'mensaje' => 'Aún faltan documentos por aprobar. Si comprobaste su identidad en persona, apruébalo con el motivo: queda «verificado por la oficina» y tú respondes de la decisión.',
+            'motivo_etiqueta' => 'Cómo comprobaste su identidad',
+            'motivo_ayuda' => 'Queda en la ficha con tu nombre y la fecha. Máximo 255 caracteres.',
+            'marca' => 'Verificado por la oficina el :fecha por :autor. Motivo: :motivo',
+        ],
         'resuelta' => [
             'aprobar' => 'Aprobado: ya puede operar.',
             'rechazar' => 'Rechazado: el solicitante verá el motivo y podrá reenviarlo.',
