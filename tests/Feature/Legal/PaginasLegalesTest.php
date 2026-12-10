@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-3', '2026-11-30'],
-    'privacidad' => ['privacidad', '2026-4', '2026-12-09'],
+    'términos' => ['terminos', '2026-4', '2026-12-10'],
+    'privacidad' => ['privacidad', '2026-5', '2026-12-10'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -140,13 +140,27 @@ it('la política da los plazos de eliminación y conservación del código', fun
 it('la política describe la ubicación y los proveedores que usan las apps', function () {
     $this->get('/privacidad')
         ->assertOk()
-        ->assertSee('La ubicación de tu teléfono nunca sale de él')
+        ->assertSee('La ubicación de tu teléfono no se envía a Agrocom')
+        ->assertSee('nunca le llega')
         ->assertSee('Google Maps')
         ->assertSee('Firebase Cloud Messaging')
         ->assertSee('nunca salen del teléfono')
         ->assertDontSee('OpenStreetMap')
         ->assertDontSee('última posición')
         ->assertDontSee('botón de auxilio o reportas');
+});
+
+it('los términos no prometen seguimiento del operador ni botón de auxilio, y describen la rescisión', function () {
+    $this->get('/terminos')
+        ->assertOk()
+        ->assertSee('no sigue ni muestra la ubicación del operador')
+        ->assertSee('no tiene un botón de auxilio')
+        ->assertSee('rescindir')
+        ->assertDontSee('última ubicación de la app del operador')
+        ->assertDontSee('avisa a soporte con la ubicación')
+        ->assertDontSee('sube fotos de su avance')
+        ->assertDontSee('no impone penalidades')
+        ->assertDontSee('la pantalla para aceptar la nueva versión');
 });
 
 it('cada documento enlaza al otro y el pie del login enlaza a los dos', function () {

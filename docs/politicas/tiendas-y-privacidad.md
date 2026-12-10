@@ -2,6 +2,8 @@
 
 **Agrocom SRL · Vigente con las decisiones del dueño del 27/11/2026, pendiente de revisión legal** · Consulta de fuentes: **2026-11-26** · Decisión de fondo: ADR 0047 (eliminación de cuenta, retención, reportar y bloquear, ubicación de emergencia), ADR 0046 (cuentas, verificación y retención), ADR 0040 (ubicación y contacto) · Política hermana de `eliminacion_de_cuenta.md`, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md`, `seguridad.md` y de `legal.md` (términos y privacidad públicos de AgroYa, versión 2026-2). **Antes de enviar a las tiendas: sección 6.**
 
+> **Nota del 2026-12-10:** las apps no tienen botón SOS ni de auxilio y el servidor no guarda ninguna ubicación de emergencia; todo lo que este documento dice del SOS y de la ubicación de emergencia (puntos 5 y 7, T14, las tablas de declaración de las tiendas) es un diseño no implementado, y la ubicación del teléfono solo se lee al tocar «Usar mi ubicación» y no sale del teléfono. Los términos 2026-4 y la privacidad 2026-5 siguen al código.
+
 > **Esto no es asesoría legal.** Reúne lo que las tiendas piden hoy y lo que las leyes de la región suelen exigir, para que el dueño llegue a la reunión con un abogado boliviano con las preguntas hechas. Las citas de leyes salen de búsquedas y de textos oficiales leídos en la fecha indicada; donde no pude verificar algo, está marcado **[NO VERIFICADO]**. La fuente de verdad de este tema vive en `agroya-web`; `agroya` solo lo enlaza. El dueño decidió ajustarse a lo que las tiendas exigen («si son restricción de las tiendas, nos tenemos que ajustar a ellas»): lo que este documento marca como decidido rige como política y se implementa por el plan de tareas de la sección 4.
 
 ## 0. Lo que se decidió

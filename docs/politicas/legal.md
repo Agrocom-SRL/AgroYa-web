@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-3`, desde el 2026-11-30; privacidad `2026-4`, desde el 2026-12-09.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-4` y privacidad `2026-5`, ambos desde el 2026-12-10.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -50,9 +50,9 @@ La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (
 Los documentos se van actualizando versión a versión.
 
 1. Se cambia el texto en `lang/es/legal.php`.
-2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-2` pasa a `2026-3`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
+2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-4` pasa a `2026-5`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
 3. Se actualiza la política del repo que respalda el cambio (la tabla de abajo dice cuál) en el mismo PR. El texto legal no dice nada que una política o un ADR no diga.
-4. Los cambios se avisan dentro de la app (con la pantalla de aceptación si son de fondo, por `legal_pendiente`), en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
+4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Hoy la aceptación se registra solo al crear la cuenta: subir la versión no obliga a las cuentas ya creadas a aceptar de nuevo, porque `legal_pendiente` y `POST /api/cuenta/aceptaciones` todavía no existen (`docs/especificacion/marketplace.md`); los términos dicen que seguir usando el servicio después de la vigencia es aceptar. Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
 5. Un abogado puede revisar y afinar el texto en cualquier momento; cada ajuste es una versión nueva.
 
 ## De dónde sale cada afirmación
@@ -76,7 +76,7 @@ Los documentos se van actualizando versión a versión.
 | Suspensión, baja, apelación, alertas sin restricción automática | `verificacion_proveedores.md`, `calificacion.md`, `cancelacion.md`, ADR 0046 §4 punto 12 |
 | Datos que se recogen | ADR 0042, ADR 0043, ADR 0046, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md` |
 | Quién ve qué y cuándo; el personal lee el chat solo con un reclamo abierto o un ticket de soporte sin cerrar sobre el trabajo, y cada lectura queda en la bitácora (acción `leido`) | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4, `LeerChatComoPersonal`, ADR 0047 (enmienda del 2026-12-09, punto 8) |
-| Ubicación (privacidad 2026-4): la del teléfono solo centra el mapa y no sale del dispositivo; el servidor guarda solo el punto de la propiedad que marca el cliente; no hay ubicación del operador ni botón de auxilio | `lib/nucleo/permisos/ubicacion_puntual.dart` de `agroya`, ADR 0052, `docs/tiendas/google-play.md` de `agroya` (§3.9) |
+| Ubicación (privacidad 2026-5): la del teléfono se lee solo al tocar «Usar mi ubicación», para mostrar dónde estás y centrar el mapa; no se envía al servidor ni la guarda la app; el servidor guarda solo el punto de la propiedad que marca el cliente; no hay ubicación del operador ni botón de auxilio | `lib/nucleo/permisos/ubicacion_puntual.dart` de `agroya`, ADR 0052, `docs/tiendas/google-play.md` de `agroya` (§3.9) |
 | Conservación de mensajes y fotos: chat, fotos y texto de reclamos borrados 12 meses después del cierre del trabajo y del plazo de reclamo, nunca con un reclamo abierto (privacidad 2026-4, enmienda del ADR 0047 del 2026-12-09); calificación inmutable, sin reescribir lo confirmado | `PurgarRetencionDeServicios`, `config/retencion.php`, `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
 | Protección: acceso restringido, URL firmada, borrado de la copia local de la selfie | ADR 0026, ADR 0046 §4 punto 16 |
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |
@@ -91,7 +91,7 @@ Los documentos se van actualizando versión a versión.
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-La privacidad `2026-4` describe lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+La privacidad `2026-5` describe lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
