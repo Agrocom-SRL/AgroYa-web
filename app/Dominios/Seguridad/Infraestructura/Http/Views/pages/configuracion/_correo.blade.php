@@ -90,6 +90,10 @@
                             {{ __('configuracion.accion_borrar') }}
                         </label>
                     @endif
+                @elseif (($password['origen'] ?? 'ninguno') === 'servidor')
+                    <x-atoms.badge variant="info" icon="dns">
+                        {{ __('configuracion.estado_servidor') }}
+                    </x-atoms.badge>
                 @else
                     <x-atoms.badge variant="neutral">
                         {{ __('configuracion.estado_sin_configurar') }}

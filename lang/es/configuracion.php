@@ -16,6 +16,8 @@ return [
     'guardada' => 'Configuración actualizada.',
 
     'estado_configurada' => 'Configurada',
+    'estado_guardada_panel' => 'Guardado en el panel',
+    'estado_servidor' => 'Tomado del servidor',
     'estado_sin_configurar' => 'Sin configurar',
     'estado_termina_en' => 'Termina en :ultimos4',
 

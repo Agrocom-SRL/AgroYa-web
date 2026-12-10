@@ -12,10 +12,10 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  * mucho, los últimos 4 caracteres.
  *
  * Para una clave `es_secreto`, "configurada" mira SOLO la fila de
- * `plt_configuraciones` (nunca el respaldo de `.env`): esta pantalla
- * administra la base, no el archivo — el respaldo es cosa de
- * {@see LecturaConfiguracion} para el consumidor final (tarea 79), no algo
- * que el dueño edite acá. Para una clave NO secreta, en cambio, sí se
+ * `plt_configuraciones` (es lo que se puede editar o borrar acá), y `origen`
+ * distingue tres estados: `panel` (fila con valor), `servidor` (sin fila pero
+ * el respaldo de `.env`/`config()` tiene valor: el sistema SÍ lo usa; solo se
+ * informa el estado, jamás el valor ni sus últimos 4) y `ninguno`. Para una clave NO secreta, en cambio, sí se
  * prellena con el valor EFECTIVO (base o respaldo) porque no hay nada que
  * ocultar y es lo que el dueño espera ver/editar.
  *
@@ -24,6 +24,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  *     descripcion: string,
  *     esSecreto: bool,
  *     configurada: bool,
+ *     origen: 'panel'|'servidor'|'ninguno',
  *     ultimos4: ?string,
  *     valorVisible: ?string,
  *     tipo: string,
@@ -36,7 +37,7 @@ final class ListarConfiguracionPorGrupo
     public function __construct(private readonly LecturaConfiguracion $lectura) {}
 
     /**
-     * @return list<array{clave: string, descripcion: string, esSecreto: bool, configurada: bool, ultimos4: ?string, valorVisible: ?string, tipo: string, valorActivado: ?string, activado: ?bool}>
+     * @return list<array{clave: string, descripcion: string, esSecreto: bool, configurada: bool, origen: string, ultimos4: ?string, valorVisible: ?string, tipo: string, valorActivado: ?string, activado: ?bool}>
      */
     public function ejecutar(string $grupo): array
     {
@@ -62,13 +63,19 @@ final class ListarConfiguracionPorGrupo
             $valorActivado = $meta['valor_activado'] ?? null;
 
             if ($esSecreto) {
-                $configurada = $fila !== null && $fila->valor !== null;
+                $configurada = $fila !== null && $fila->valor !== null && trim($fila->valor) !== '';
+                // Sin fila con valor, el sistema igual puede usar el respaldo
+                // de `.env`/`config()`: solo se informa el ESTADO, nunca el valor.
+                $origen = $configurada
+                    ? 'panel'
+                    : ($this->lectura->valor($clave) !== null ? 'servidor' : 'ninguno');
 
                 return [
                     'clave' => $clave,
                     'descripcion' => $descripcion,
                     'esSecreto' => true,
                     'configurada' => $configurada,
+                    'origen' => $origen,
                     'ultimos4' => $configurada && ! ($meta['sin_ultimos4'] ?? false) ? substr((string) $fila->valor, -4) : null,
                     'valorVisible' => null,
                     'tipo' => $tipo,
@@ -94,6 +101,9 @@ final class ListarConfiguracionPorGrupo
                 'descripcion' => $descripcion,
                 'esSecreto' => false,
                 'configurada' => $valorEfectivo !== null,
+                'origen' => $fila !== null && $fila->valor !== null && trim($fila->valor) !== ''
+                    ? 'panel'
+                    : ($valorEfectivo !== null ? 'servidor' : 'ninguno'),
                 'ultimos4' => null,
                 'valorVisible' => $valorEfectivo,
                 'tipo' => $tipo,

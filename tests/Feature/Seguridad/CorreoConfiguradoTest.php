@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Infraestructura\Notificaciones\CorreoDePrueba;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Soporte\Esquema;
@@ -256,4 +257,27 @@ it('WhatsApp en Integraciones: la base manda sobre el .env y los secretos no se 
 
     $this->post('/panel/configuracion/integraciones', ['valores' => ['integraciones.whatsapp_numero' => '70000000']])->assertRedirect();
     expect(session('errors')->keys())->toContain('valores.integraciones.whatsapp_numero');
+});
+
+it('distingue guardado en el panel, tomado del servidor y sin configurar sin exponer el respaldo', function () {
+    $filas = fn (string $grupo) => collect(app(ListarConfiguracionPorGrupo::class)->ejecutar($grupo))->keyBy('clave');
+
+    config(['mail.mailers.smtp.password' => 'secreto-del-env-9876']);
+    $correo = $filas('correo')['correo.password'];
+    expect($correo['origen'])->toBe('servidor')
+        ->and($correo['configurada'])->toBeFalse()
+        ->and($correo['ultimos4'])->toBeNull()
+        ->and(json_encode($correo))->not->toContain('9876');
+
+    config(['mail.mailers.smtp.password' => null]);
+    expect($filas('correo')['correo.password']['origen'])->toBe('ninguno');
+
+    $this->post('/panel/configuracion/correo', guardarCorreo())->assertRedirect();
+    $guardada = $filas('correo')['correo.password'];
+    expect($guardada['origen'])->toBe('panel')->and($guardada['configurada'])->toBeTrue();
+
+    // Fila con valor vacío cuenta como sin valor y cae al respaldo.
+    config(['mail.mailers.smtp.password' => 'otro-valor']);
+    DB::table('plt_configuraciones')->where('clave', 'correo.password')->update(['valor' => Crypt::encryptString('')]);
+    expect($filas('correo')['correo.password']['origen'])->toBe('servidor');
 });
