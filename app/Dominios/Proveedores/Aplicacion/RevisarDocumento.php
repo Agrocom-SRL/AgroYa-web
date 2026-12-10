@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Un administrador aprueba o rechaza un documento en revisión (ADR 0032,
- * punto 3). El rechazo exige motivo. Al aprobar, si el sujeto estaba suspendido
+ * punto 3). El rechazo exige motivo. Aprobar una versión que reemplaza a la vigente archiva a la anterior; rechazarla la
+ * deja como estaba (la vigente sigue valiendo y el estado de la cuenta no cambia, ADR 0073). Al aprobar, si el sujeto estaba suspendido
  * por el sistema a causa de un documento vencido y ahora tiene todos sus
  * documentos vigentes, se levanta la suspensión sin esperar a nadie («hasta
  * que se cargue uno vigente», especificación §5.2). Una suspensión puesta por
@@ -47,6 +48,13 @@ final class RevisarDocumento
                 throw RegistroInvalido::documentoVencido();
             }
 
+            // Una versión que reemplaza a la vigente (ADR 0073): al aprobarla, la anterior pasa a historia en la misma transacción.
+            $vigente = $documento->reemplaza_a_id === null ? null : Documento::query()->lockForUpdate()->find($documento->reemplaza_a_id);
+
+            if ($vigente !== null && $vigente->estado === EstadoDocumento::Aprobado) {
+                $this->estados->archivar($vigente);
+            }
+
             $this->estados->aprobar($documento, $actorUsuarioId);
 
             event(new DocumentoAprobado($documento->id, $documento->sujeto_tipo->value, $documento->sujeto_id, $documento->tipo->value));
@@ -54,7 +62,11 @@ final class RevisarDocumento
             return $documento;
         });
 
-        $this->levantarSuspensionAutomatica($documento);
+        // Reemplazar una versión vigente no cambia el estado de la cuenta: no hay suspensión que levantar.
+        if ($documento->reemplaza_a_id === null) {
+            $this->levantarSuspensionAutomatica($documento);
+        }
+
         $this->anuncio->ejecutar($documento->sujeto_tipo, $documento->sujeto_id);
 
         return $documento;

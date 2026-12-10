@@ -11,6 +11,7 @@ use App\Dominios\Proveedores\Contratos\DatosDocumento;
 use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
 use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
 use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
+use App\Dominios\Proveedores\Contratos\VersionesDeDocumentos;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
@@ -33,6 +34,7 @@ final class VerificacionDeCliente
     public function __construct(
         private readonly ClienteDeLaCuenta $clientes,
         private readonly CargaDocumentos $cargaDocumentos,
+        private readonly VersionesDeDocumentos $versiones,
         private readonly LecturaDocumentos $lecturaDocumentos,
         private readonly VerificacionDocumental $verificacion,
         private readonly CambiarEstadoDeCliente $cambiarEstado,
@@ -41,7 +43,7 @@ final class VerificacionDeCliente
     /**
      * El estado de la verificación de la cuenta.
      *
-     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string}>}
+     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string}>}
      *
      * @throws SolicitudInvalida si la cuenta no tiene ficha de cliente.
      */
@@ -51,22 +53,19 @@ final class VerificacionDeCliente
     }
 
     /**
-     * Sube la selfie o el documento. Una foto nueva reemplaza a la que nadie revisó todavía y no pisa una ya aprobada. Un cliente
-     * rechazado que completa lo que le faltaba vuelve solo a la cola de revisión.
+     * Sube la selfie o el documento. Con la cuenta sin aprobar, una foto nueva reemplaza a la que nadie revisó todavía; con una foto ya
+     * aprobada (vigente), la nueva queda pendiente de verificación y la vigente sigue valiendo, sin cambiar el estado de la cuenta (ADR 0073).
+     * Un cliente rechazado que completa lo que le faltaba vuelve solo a la cola de revisión.
      *
      * @param  string  $tipo  `selfie` o `documento_identidad`.
-     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string}>}
+     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string}>}
      *
-     * @throws SolicitudInvalida si la cuenta está suspendida o dada de baja, ya está verificada, o la selfie no es reciente.
-     * @throws DocumentoInvalido si ese tipo ya está aprobado o el archivo no se pudo guardar.
+     * @throws SolicitudInvalida si la cuenta está suspendida o dada de baja, o la selfie no es reciente.
+     * @throws DocumentoInvalido si el archivo no se pudo guardar.
      */
     public function cargar(int $usuarioId, string $tipo, UploadedFile $archivo, ?CarbonInterface $capturadaEn): array
     {
         $cliente = $this->clientes->activo($usuarioId);
-
-        if ($cliente->estado === EstadoAprobacion::Aprobado && ($cliente->verificada_por_oficina_en === null || $this->verificacion->faltantes('cliente', $cliente->id) === [])) {
-            throw SolicitudInvalida::verificacionYaResuelta();
-        }
 
         if ($tipo === TipoDocumento::Selfie->value) {
             $this->exigirSelfieReciente($capturadaEn);
@@ -79,6 +78,22 @@ final class VerificacionDeCliente
         $this->reenviarSiEstaCompleta($cliente->refresh(), $usuarioId);
 
         return $this->describir($cliente->refresh(), trasSubir: true);
+    }
+
+    /**
+     * Retira una foto que nadie revisó todavía: un reemplazo pendiente siempre; una primera foto, solo con la cuenta sin aprobar.
+     *
+     * @return array<string, mixed> la verificación actualizada.
+     *
+     * @throws DocumentoInvalido si el documento no es de la cuenta (`esAjeno`) o ya no se puede anular.
+     */
+    public function anular(int $usuarioId, int $documentoId): array
+    {
+        $cliente = $this->clientes->resolver($usuarioId);
+
+        $this->versiones->anular('cliente', $cliente->id, $documentoId, $usuarioId);
+
+        return $this->describir($cliente->refresh());
     }
 
     /** Un cliente rechazado que ya tiene toda foto obligatoria subida (aprobada o en revisión) vuelve a la cola de revisión. */
@@ -119,6 +134,8 @@ final class VerificacionDeCliente
             'documentos_faltantes' => $faltantes,
             // Cuenta que la oficina verificó en persona: la app le pide completar su selfie y su documento al entrar (ADR 0046, punto 19).
             'verificada_por_oficina' => $cliente->verificada_por_oficina_en !== null && $faltantes !== [],
+            // Un requisito por foto pedida, con su versión vigente, el reemplazo pendiente y las acciones permitidas (ADR 0073).
+            'requisitos' => $this->versiones->resumen('cliente', $cliente->id),
             'documentos' => array_map(static fn (DatosDocumento $documento): array => [
                 'id' => $documento->id,
                 'tipo' => $documento->tipo,

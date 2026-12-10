@@ -17,6 +17,12 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property TipoSujeto $sujeto_tipo
  * @property int $sujeto_id
+ * @property int|null $reemplaza_a_id La versión vigente que esta versión pide reemplazar (ADR 0073).
+ * @property int $pagina Página del requisito (1 por defecto).
+ * @property string $origen_subida `usuario` (la app) u `oficina` (el panel).
+ * @property Carbon|null $anulado_en
+ * @property int|null $anulado_por
+ * @property Carbon|null $archivado_en
  * @property TipoDocumento $tipo
  * @property string $archivo_ref
  * @property string|null $nombre_original
@@ -44,6 +50,12 @@ class Documento extends ModeloDominio
         'sujeto_tipo',
         'sujeto_id',
         'tipo',
+        'reemplaza_a_id',
+        'pagina',
+        'origen_subida',
+        'anulado_por',
+        'anulado_en',
+        'archivado_en',
         'archivo_ref',
         'nombre_original',
         'mime',
@@ -71,6 +83,10 @@ class Documento extends ModeloDominio
             'capturada_en' => 'datetime',
             'vence_en' => 'date',
             'revisado_en' => 'datetime',
+            'reemplaza_a_id' => 'integer',
+            'pagina' => 'integer',
+            'anulado_en' => 'datetime',
+            'archivado_en' => 'datetime',
             'aviso_30_en' => 'date',
             'aviso_7_en' => 'date',
         ];

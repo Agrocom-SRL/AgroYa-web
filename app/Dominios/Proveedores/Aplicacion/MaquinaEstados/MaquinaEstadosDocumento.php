@@ -48,6 +48,37 @@ final class MaquinaEstadosDocumento
         return $documento;
     }
 
+    /**
+     * Retira una versión sin revisar (la anula su dueño o la reemplaza otra subida sin revisar).
+     *
+     * @throws RegistroInvalido si el documento ya no está en revisión.
+     */
+    public function anular(Documento $documento, ?int $actorUsuarioId): Documento
+    {
+        $this->transicionar($documento, EstadoDocumento::Anulado);
+
+        $documento->anulado_por = $actorUsuarioId;
+        $documento->anulado_en = Carbon::now();
+        $documento->save();
+
+        return $documento;
+    }
+
+    /**
+     * La versión vigente que otra versión aprobada reemplazó: pasa a historia, sin perder su archivo.
+     *
+     * @throws RegistroInvalido si el documento ya no es la vigente.
+     */
+    public function archivar(Documento $documento): Documento
+    {
+        $this->transicionar($documento, EstadoDocumento::Archivado);
+
+        $documento->archivado_en = Carbon::now();
+        $documento->save();
+
+        return $documento;
+    }
+
     /** @throws RegistroInvalido si el documento ya venció o fue rechazado. */
     public function vencer(Documento $documento): Documento
     {

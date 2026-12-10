@@ -57,6 +57,8 @@ final class Esquema
                 'create_sol_terrenos_table' => [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'],
                 // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
                 'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table'],
+                // Cada archivo de `prv_documentos` es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
+                'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 default => [$nombre],
             },
             $nombres,

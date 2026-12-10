@@ -26,6 +26,8 @@ class CargarDocumentoRequest extends FormRequest
             'tipo' => ['required', Rule::in(TipoDocumento::valores())],
             'archivo' => ['required', ...FormatosDeDocumento::reglas($this->input('tipo') === TipoDocumento::Selfie->value)],
             'vence_en' => ['nullable', 'date', 'after_or_equal:today'],
+            // Página del requisito (1 por defecto); el servidor rechaza una que el requisito no admite.
+            'pagina' => ['nullable', 'integer', 'min:1', 'max:10'],
         ];
     }
 
