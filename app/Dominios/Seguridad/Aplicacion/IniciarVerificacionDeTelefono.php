@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\VerificacionIniciada;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
@@ -73,7 +74,7 @@ final class IniciarVerificacionDeTelefono
     /** El número de la empresa en E.164, o `null` si no está configurado (o no es un teléfono). */
     public function numeroDeLaEmpresa(): ?string
     {
-        $configurado = config('verificacion.whatsapp.numero_empresa');
+        $configurado = app(LecturaConfiguracion::class)->valor('integraciones.whatsapp_numero');
 
         return is_string($configurado) && trim($configurado) !== '' ? NumeroDeTelefono::normalizar($configurado) : null;
     }

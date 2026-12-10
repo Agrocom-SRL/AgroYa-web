@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Whatsapp;
 
+use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -12,8 +13,8 @@ final class RespondedorGraphApi implements RespondedorDeWhatsapp
 {
     public function responder(string $destino, string $texto): void
     {
-        $idNumero = (string) config('verificacion.whatsapp.phone_number_id');
-        $token = (string) config('verificacion.whatsapp.token');
+        $idNumero = (string) app(LecturaConfiguracion::class)->valor('integraciones.whatsapp_phone_number_id');
+        $token = (string) app(LecturaConfiguracion::class)->valor('integraciones.whatsapp_token');
 
         if ($idNumero === '' || $token === '') {
             return;
