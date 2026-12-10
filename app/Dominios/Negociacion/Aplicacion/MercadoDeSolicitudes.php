@@ -3,6 +3,7 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
@@ -37,6 +38,7 @@ final class MercadoDeSolicitudes
      * @return array{items: list<array<string, mixed>>, siguiente_cursor: string|null}
      *
      * @throws NegociacionInvalida
+     * @throws CuentaEnEspera
      */
     public function listar(int $usuarioId, array $filtros): array
     {
@@ -93,9 +95,18 @@ final class MercadoDeSolicitudes
         ];
     }
 
-    /** @throws NegociacionInvalida `proveedor_no_habilitado` (403) */
+    /**
+     * @throws NegociacionInvalida `proveedor_no_habilitado` (403)
+     * @throws CuentaEnEspera `cuenta_en_espera` (403): un administrador puso la cuenta en espera y no ve solicitudes nuevas (ADR 0066).
+     */
     private function habilitado(int $usuarioId): DatosProveedor
     {
+        $espera = $this->proveedores->esperaDeLaCuenta($usuarioId);
+
+        if ($espera !== null) {
+            throw new CuentaEnEspera('proveedor', $espera->desde, $espera->motivo);
+        }
+
         $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
 
         if ($proveedor === null || ! $proveedor->estaAprobado() || ! $this->equipos->tieneEquipoApto($proveedor->id)) {

@@ -340,7 +340,7 @@ final class SolicitudesController
         responses: [
             new OA\Response(response: 200, description: 'Solicitud abierta.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 422, description: 'Falta el precio o el teléfono, el terreno no tiene departamento o provincia (o no son coherentes), la solicitud no está en un estado que se pueda abrir o la fecha deseada ya pasó.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
@@ -376,7 +376,7 @@ final class SolicitudesController
             new OA\Response(response: 200, description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 201, description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudServicio')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`); la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
+            new OA\Response(response: 403, description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaNoAprobada')),
             new OA\Response(response: 404, description: 'No existe o es de otro cliente.'),
             new OA\Response(response: 409, description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),

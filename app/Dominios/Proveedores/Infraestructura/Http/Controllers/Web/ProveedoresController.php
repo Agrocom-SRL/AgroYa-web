@@ -136,6 +136,7 @@ final class ProveedoresController
         return view('proveedores::pages.proveedores.show', [
             ...$cascara,
             'proveedor' => $proveedor,
+            'espera' => $proveedor->usuario_titular_id === null ? null : $this->datosDeEspera($request, $this->autorizacion, $cuentas, $proveedor, 'proveedores.proveedor.suspender', route('panel.proveedores.espera', $proveedor)),
             'titular' => $titular,
             'operadores' => $operadores,
             'nombres' => $nombres,

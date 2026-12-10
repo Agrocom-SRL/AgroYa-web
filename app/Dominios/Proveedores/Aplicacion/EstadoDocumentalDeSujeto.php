@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
+use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
@@ -42,6 +43,19 @@ final class EstadoDocumentalDeSujeto implements VerificacionDocumental
             static fn (TipoDocumento $tipo): string => $tipo->value,
             $this->faltantesDe(TipoSujeto::from($sujetoTipo), $sujetoId),
         );
+    }
+
+    public function sinSubir(string $sujetoTipo, int $sujetoId): array
+    {
+        $enRevision = Documento::query()
+            ->where('sujeto_tipo', $sujetoTipo)
+            ->where('sujeto_id', $sujetoId)
+            ->where('estado', EstadoDocumento::EnRevision->value)
+            ->get(['tipo'])
+            ->map(static fn (Documento $documento): string => $documento->tipo->value)
+            ->all();
+
+        return array_values(array_diff($this->faltantes($sujetoTipo, $sujetoId), $enRevision));
     }
 
     public function requisitos(): RequisitosDocumentales

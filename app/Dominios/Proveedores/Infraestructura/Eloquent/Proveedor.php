@@ -32,6 +32,9 @@ use Illuminate\Support\Carbon;
  * @property Disponibilidad|null $disponibilidad
  * @property Carbon|null $disponibilidad_cambiada_en
  * @property int|null $disponibilidad_cambiada_por
+ * @property Carbon|null $en_espera_desde Desde cuándo un administrador la tiene «en espera» (ADR 0066); `null` si no lo está.
+ * @property int|null $en_espera_por
+ * @property string|null $en_espera_motivo
  */
 class Proveedor extends ModeloDominio
 {
@@ -68,6 +71,7 @@ class Proveedor extends ModeloDominio
             'usuario_titular_id' => 'integer',
             'aprobado_por' => 'integer',
             'aprobado_en' => 'datetime',
+            'en_espera_desde' => 'datetime',
             'disponibilidad' => Disponibilidad::class,
             'disponibilidad_cambiada_en' => 'datetime',
             'disponibilidad_cambiada_por' => 'integer',

@@ -5,6 +5,7 @@ namespace App\Dominios\Proveedores\Infraestructura;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
+use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
@@ -131,7 +132,26 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             }
         }
 
+        // Una cuenta en espera no recibe solicitudes nuevas (ADR 0066); sigue recibiendo los avisos de lo que ya negocia.
+        $cuentas = array_filter($cuentas, fn (int $usuarioId): bool => $this->esperaDeLaCuenta($usuarioId) === null);
+
         return array_values(array_unique(array_map('intval', $cuentas)));
+    }
+
+    public function esperaDeLaCuenta(int $usuarioId): ?EsperaDeCuenta
+    {
+        $fichas = [
+            Proveedor::query()->where('usuario_titular_id', $usuarioId)->first(),
+            Operador::query()->where('usuario_id', $usuarioId)->first(),
+        ];
+
+        foreach ($fichas as $ficha) {
+            if ($ficha?->en_espera_desde !== null) {
+                return new EsperaDeCuenta($ficha->en_espera_desde->toIso8601String(), $ficha->en_espera_motivo);
+            }
+        }
+
+        return null;
     }
 
     public function proveedorDeLaCuenta(int $usuarioId): ?DatosProveedor

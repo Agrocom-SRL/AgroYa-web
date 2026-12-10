@@ -31,6 +31,7 @@ final class RevisarDocumento
         private readonly ResolverAprobacion $aprobacion,
         private readonly MaquinaEstadosDocumento $estados,
         private readonly ResolverSujeto $sujetos,
+        private readonly AnunciarDocumentosDeCuenta $anuncio,
     ) {}
 
     /**
@@ -54,6 +55,7 @@ final class RevisarDocumento
         });
 
         $this->levantarSuspensionAutomatica($documento);
+        $this->anuncio->ejecutar($documento->sujeto_tipo, $documento->sujeto_id);
 
         return $documento;
     }
@@ -64,7 +66,7 @@ final class RevisarDocumento
             throw MotivoRequerido::para(AccionAprobacion::Rechazar);
         }
 
-        return DB::transaction(function () use ($documentoId, $actorUsuarioId, $motivo): Documento {
+        $rechazado = DB::transaction(function () use ($documentoId, $actorUsuarioId, $motivo): Documento {
             $documento = $this->bloquear($documentoId);
 
             $documento = $this->estados->rechazar($documento, $actorUsuarioId, (string) $motivo);
@@ -83,6 +85,10 @@ final class RevisarDocumento
 
             return $documento;
         });
+
+        $this->anuncio->ejecutar($rechazado->sujeto_tipo, $rechazado->sujeto_id);
+
+        return $rechazado;
     }
 
     private function bloquear(int $documentoId): Documento

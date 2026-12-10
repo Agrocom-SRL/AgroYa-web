@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
@@ -39,6 +40,7 @@ final class RepublicarSolicitud
      *
      * @throws SolicitudInvalida `solicitudAjena` (404) si no es del cliente; `terrenoNoDisponible` si su terreno ya no existe.
      * @throws EstadoNoPermiteAccion `estado_no_permite_republicar` si no está cancelada.
+     * @throws CuentaEnEspera si se pide publicar y un administrador puso la cuenta «en espera».
      * @throws CuentaNoAprobada si se pide publicar y la cuenta no está aprobada (la copia queda en borrador).
      * @throws TransicionSolicitudNoPermitida
      */
@@ -46,6 +48,11 @@ final class RepublicarSolicitud
     {
         $origen = $this->solicitudes->ejecutar($usuarioId, $solicitudId);
         $cliente = $this->clientes->activo($usuarioId);
+
+        // En espera no se republica (ADR 0066): se rechaza antes de clonar, sin dejar un borrador de más.
+        if ($publicar) {
+            $this->clientes->exigirSinEspera($cliente);
+        }
 
         [$copia, $creada] = DB::transaction(fn (): array => $this->clonar($origen, $usuarioId, $cliente->id));
 

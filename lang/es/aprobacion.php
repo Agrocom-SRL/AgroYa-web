@@ -47,7 +47,22 @@ return [
         'cuenta_restringida_revision' => 'Un administrador está revisando tu cuenta por rescisiones repetidas: no puedes ofertar, publicar ni aceptar mientras dure. Tus trabajos ya adjudicados siguen.',
         'cuenta_no_aprobada_suspendido' => 'Tu cuenta está suspendida y no puede operar en el mercado. Escríbenos si crees que es un error.',
         'cuenta_no_aprobada_baja' => 'Tu cuenta fue eliminada y no puede operar en el mercado.',
+        'cuenta_en_espera_cliente' => 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.',
+        'cuenta_en_espera_proveedor' => 'Tu cuenta está en espera: no recibes ni puedes ofertar en solicitudes nuevas por ahora. Tus trabajos en curso siguen igual.',
         'cuenta_no_aprobada_aprobado' => 'Tu cuenta está aprobada.',
         'aprobacion_propia' => 'No puedes aprobar lo que registraste tú. Pide a otra persona de la oficina que lo revise y lo apruebe.',
+    ],
+
+    // Cuenta «en espera» (ADR 0066): marca manual de un administrador que no bloquea la cuenta.
+    'espera' => [
+        'alcance_cliente' => 'No puedes publicar solicitudes nuevas por ahora.',
+        'alcance_proveedor' => 'No recibes solicitudes nuevas por ahora.',
+        'errores' => [
+            'motivo_requerido' => 'Indica el motivo para poner o quitar la cuenta de espera.',
+            'ya_esta_en_espera' => 'La cuenta ya está en espera.',
+            'no_esta_en_espera' => 'La cuenta no está en espera.',
+            'sin_cuenta' => 'Este registro no tiene una cuenta de la app: no hay nada que poner en espera.',
+            'cuenta_dada_de_baja' => 'La cuenta fue eliminada: no se puede poner en espera.',
+        ],
     ],
 ];

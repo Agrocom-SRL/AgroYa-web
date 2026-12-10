@@ -58,7 +58,7 @@
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.clientes.index')"
-                        :active-count="$filtros['estado'] ? 1 : 0"
+                        :active-count="($filtros['estado'] ? 1 : 0) + ($filtros['en_espera'] ? 1 : 0)"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -67,6 +67,14 @@
                             :label="__('solicitudes.clientes.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
+                            :placeholder="__('solicitudes.panel.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="en_espera"
+                            id="filtro-en-espera"
+                            :label="__('proveedores.aprobacion.espera.filtro')"
+                            :options="['1' => __('proveedores.aprobacion.espera.filtro')]"
+                            :value="$filtros['en_espera']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
                         />
                     </x-organisms.filter-panel>

@@ -335,6 +335,10 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('cliente')
             ->name('panel.clientes.suspender');
 
+        Route::post('/panel/clientes/{cliente}/espera', [ClientesController::class, 'espera'])
+            ->whereNumber('cliente')
+            ->name('panel.clientes.espera');
+
         Route::post('/panel/clientes/{cliente}/reactivar', [ClientesController::class, 'reactivar'])
             ->whereNumber('cliente')
             ->name('panel.clientes.reactivar');
@@ -469,6 +473,10 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('proveedor')
             ->name('panel.proveedores.show');
 
+        Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
+            ->whereNumber('id')
+            ->name('panel.proveedores.espera');
+
         Route::post('/panel/proveedores/{id}/resolver', [AprobacionController::class, 'proveedor'])
             ->whereNumber('id')
             ->name('panel.proveedores.resolver');
@@ -485,6 +493,10 @@ Route::middleware('auth:interno')->group(function () {
         Route::get('/panel/operadores/{operador}', [OperadoresPanelController::class, 'show'])
             ->whereNumber('operador')
             ->name('panel.operadores.show');
+
+        Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
+            ->whereNumber('id')
+            ->name('panel.operadores.espera');
 
         Route::post('/panel/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
             ->whereNumber('id')

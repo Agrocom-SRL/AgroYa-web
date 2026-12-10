@@ -71,6 +71,10 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @isset($espera)
+                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'operador', 'nombre' => $nombreOperador])
+            @endisset
+
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
                     {{ session('estado') }}

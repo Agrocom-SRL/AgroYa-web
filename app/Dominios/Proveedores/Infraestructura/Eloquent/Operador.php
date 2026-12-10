@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $verificada_por_oficina_por
  * @property string|null $verificada_por_oficina_motivo
  * @property-read Proveedor $proveedor
+ * @property Carbon|null $en_espera_desde Desde cuándo un administrador la tiene «en espera» (ADR 0066); `null` si no lo está.
+ * @property int|null $en_espera_por
+ * @property string|null $en_espera_motivo
  */
 class Operador extends ModeloDominio
 {
@@ -61,6 +64,7 @@ class Operador extends ModeloDominio
             'licencia_vence' => 'date',
             'aprobado_en' => 'datetime',
             'verificada_por_oficina_en' => 'datetime',
+            'en_espera_desde' => 'datetime',
             'disponibilidad' => Disponibilidad::class,
             'disponibilidad_cambiada_en' => 'datetime',
             'disponibilidad_cambiada_por' => 'integer',

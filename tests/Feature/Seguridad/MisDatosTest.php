@@ -41,6 +41,10 @@ beforeEach(function () {
         'create_prv_documentos_table',
         'create_flo_drones_table',
         'agrega_verificacion_de_cliente',
+        'agrega_cuenta_en_espera_a_sol_clientes',
+        'agrega_cuenta_en_espera_a_prv_operadores',
+        'agrega_cuenta_en_espera_a_prv_proveedores',
+        'create_cal_restricciones_table',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -292,4 +296,42 @@ it('con la cuenta en eliminación responde 403 cuenta_en_eliminacion', function 
     ]);
 
     $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'X'])->assertStatus(403)->assertJsonPath('codigo', 'cuenta_en_eliminacion');
+});
+
+it('trae el estado de la cuenta a la vista: estado, faltantes, espera y permisos calculados por el servidor (ADR 0066)', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.cliente', '+59170000001', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.cliente', 'cliente');
+
+    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+
+    expect($datos)->toMatchArray(['estado' => 'pendiente', 'documentos_faltantes' => ['selfie', 'documento_identidad'], 'verificada_por_oficina' => false, 'en_espera' => null])
+        ->and($datos['permisos'])->toBe(['puede_publicar' => false, 'recibe_solicitudes' => false]);
+
+    // Aprobada, publica; en espera, no (y el motivo y la fecha llegan para mostrarlos).
+    DB::table('sol_clientes')->update(['estado' => 'aprobado']);
+    expect($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.permisos'))->toBe(['puede_publicar' => true, 'recibe_solicitudes' => false]);
+
+    DB::table('sol_clientes')->update(['en_espera_desde' => now(), 'en_espera_motivo' => 'Revisión de la oficina']);
+    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos');
+
+    expect($datos['permisos'])->toBe(['puede_publicar' => false, 'recibe_solicitudes' => false])
+        ->and($datos['en_espera']['motivo'])->toBe('Revisión de la oficina')
+        ->and($datos['en_espera']['desde'])->not->toBeNull()
+        ->and($datos['estado'])->toBe('aprobado');
+});
+
+it('el operador ve verificada_por_oficina (ya no null) y si recibe solicitudes nuevas', function () {
+    registrarParaMisDatos('/api/proveedores/registro', 'rosa.pro', '+59170000002', '7845123 SC');
+    $sesion = entrarParaMisDatos('rosa.pro', 'proveedor');
+    DB::table('prv_proveedores')->update(['estado' => 'aprobado']);
+
+    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+
+    expect($datos['estado'])->toBe('aprobado')
+        ->and($datos['permisos'])->toBe(['puede_publicar' => false, 'recibe_solicitudes' => true]);
+
+    DB::table('prv_proveedores')->update(['en_espera_desde' => now(), 'en_espera_motivo' => 'Revisión']);
+
+    $r = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos');
+    expect($r->json('datos.permisos.recibe_solicitudes'))->toBeFalse();
 });

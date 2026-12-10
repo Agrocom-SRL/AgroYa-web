@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Http\ErroresHttpEnEspanol;
@@ -52,6 +53,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // La compuerta de la cuenta de app (ADR 0046, punto 12): `403 cuenta_no_aprobada` con el estado y lo que falta.
         $exceptions->render(
             fn (CuentaNoAprobada $excepcion, Request $request) => response()->json($excepcion->cuerpo(), 403),
+        );
+
+        // Cuenta en espera por decisión de un administrador (ADR 0066): `403 cuenta_en_espera`.
+        $exceptions->render(
+            fn (CuentaEnEspera $excepcion, Request $request) => response()->json($excepcion->cuerpo(), 403),
         );
 
         // Restricción confirmada por un administrador tras rescisiones repetidas (ADR 0058): `403 cuenta_restringida`.
