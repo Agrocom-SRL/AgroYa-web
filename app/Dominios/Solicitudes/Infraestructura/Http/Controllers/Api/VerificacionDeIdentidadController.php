@@ -87,7 +87,7 @@ final class VerificacionDeIdentidadController
     #[OA\Put(
         path: '/api/verificacion/selfie',
         operationId: 'subirSelfieDeVerificacion',
-        description: 'Sube la selfie de la verificación (JPG, PNG o WebP, hasta 8 MB), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. '
+        description: 'Sube la selfie de la verificación (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, hasta 50 MB; no PDF), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. '
             .'`capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. '
             .'Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. '
             .'Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.',
@@ -114,7 +114,7 @@ final class VerificacionDeIdentidadController
     #[OA\Put(
         path: '/api/verificacion/documento',
         operationId: 'subirDocumentoDeVerificacion',
-        description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; JPG, PNG o WebP, hasta 8 MB), tomada con la cámara. '
+        description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. '
             .'Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. '
             .'Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.',
         summary: 'Subir el documento de mi verificación',

@@ -224,7 +224,16 @@ C="sudo -u agroya-despliegue -H env AGROYA_IMAGEN=$(cat /home/agroya-despliegue/
 $C logs -f app
 ```
 
-**Límite de subida.** El tope de la petición lo fija `docker/nginx.conf` (`client_max_body_size 30m`, igual al `post_max_size` de `docker/uploads.ini`); sin él nginx responde 413 en 1 MB antes de llegar a Laravel. Si se sube el límite de Laravel, subir también el de nginx. Si hay un proxy delante del contenedor (el del dominio público), revisar que su propio tope de cuerpo y su timeout sean iguales o mayores; si no, la subida se corta allí con el mismo síntoma.
+**Límite de subida.** Un documento o una foto de identidad puede pesar hasta **50 MB por archivo** (`proveedores.documento_max_kb`, ADR 0070); cada petición lleva un solo archivo. El tope de la petición lo fija `docker/nginx.conf` (`client_max_body_size 60m`, igual al `post_max_size` de `docker/uploads.ini`, que además fija `upload_max_filesize 50M` y `memory_limit 768M`); sin él nginx responde 413 en 1 MB antes de llegar a Laravel. Si se sube el límite de Laravel (`PROVEEDORES_DOCUMENTO_MAX_KB`), subir también PHP y nginx. **Si hay un proxy delante del contenedor** (el del dominio público: nginx, Cloudflare, el balanceador del Proxmox), revisar que su propio tope de cuerpo sea **60 MB o más** (`client_max_body_size 60m` en nginx; Cloudflare gratis corta en 100 MB, no hace falta cambiarlo) y que sus timeouts de lectura y envío sean de 120 s o más: una subida de 50 MB desde datos móviles tarda; si el proxy corta antes, la app ve el mismo 413 o un corte de conexión.
+
+**Imagick, HEIC y PDF.** La imagen (`Dockerfile.prod`) trae `imagick` con `libheif` (HEIC y HEIF), `libavif` y Ghostscript (miniatura de la primera página de un PDF), con la política restrictiva de `docker/imagemagick-policy.xml` (ADR 0070). Las miniaturas y el tamaño medio se generan en la cola `medios`, que el planificador vacía cada minuto. Comprobación tras desplegar, dentro del contenedor:
+
+```bash
+$C exec app php -r 'echo implode(",", array_intersect(Imagick::queryFormats(), ["HEIC","HEIF","AVIF","PDF","WEBP","GIF"])), PHP_EOL;'
+# HEIC,HEIF,AVIF,PDF,WEBP,GIF  -> si falta alguno, ese formato se guarda pero sin vista previa
+```
+
+Si Imagick o un formato faltan, no hay error para el usuario: el archivo se guarda, la ficha muestra el ícono con abrir y descargar, y el log tiene el aviso `medios.sin_imagick`. Para completar lo ya subido después de arreglarlo: `php artisan medios:regenerar --en-cola`.
 
 ## Base de datos
 

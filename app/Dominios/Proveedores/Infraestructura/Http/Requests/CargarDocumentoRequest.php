@@ -2,14 +2,15 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
 
+use App\Dominios\Compartido\Dominio\FormatosDeDocumento;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Cuerpo (multipart) de `POST /api/proveedores/documentos` y del alta de un
- * Solo fotos: selfie, cédula de identidad anverso y reverso (las tres obligatorias, ADR 0054);
- * la fecha de vencimiento es opcional.
+ * Selfie (solo imagen) y cédula de identidad anverso y reverso (imagen o PDF; las tres obligatorias, ADR 0054
+ * y 0070); la fecha de vencimiento es opcional. Un solo archivo por petición, hasta `proveedores.documento_max_kb`.
  */
 class CargarDocumentoRequest extends FormRequest
 {
@@ -21,11 +22,9 @@ class CargarDocumentoRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $extensiones = implode(',', (array) config('proveedores.documento_extensiones'));
-
         return [
             'tipo' => ['required', Rule::in(TipoDocumento::valores())],
-            'archivo' => ['required', 'file', 'mimes:'.$extensiones, 'max:'.(int) config('proveedores.documento_max_kb')],
+            'archivo' => ['required', ...FormatosDeDocumento::reglas($this->input('tipo') === TipoDocumento::Selfie->value)],
             'vence_en' => ['nullable', 'date', 'after_or_equal:today'],
         ];
     }

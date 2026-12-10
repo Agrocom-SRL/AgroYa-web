@@ -638,6 +638,7 @@ paths:
                   - por_entidad
                   - peso_maximo_kb
                   - formatos_imagen
+                  - documentos
                 properties:
                   por_subida:
                     type: integer
@@ -665,6 +666,48 @@ paths:
                       - jpeg
                       - png
                       - webp
+                  documentos:
+                    description: 'Documentos de identidad (selfie, cédula, documento de la verificación; ADR 0070). Una petición lleva UN solo archivo de hasta `peso_maximo_kb`. La selfie acepta solo `formatos_imagen`; el resto de documentos, `formatos_documento` (imágenes y PDF). El servidor valida el contenido real del archivo, no solo la extensión, y genera la vista previa de HEIC, HEIF, AVIF y PDF.'
+                    required:
+                      - peso_maximo_kb
+                      - formatos_imagen
+                      - formatos_documento
+                      - una_por_peticion
+                    properties:
+                      peso_maximo_kb:
+                        type: integer
+                        example: 51200
+                      formatos_imagen:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                          - jpg
+                          - jpeg
+                          - png
+                          - webp
+                          - heic
+                          - heif
+                          - avif
+                          - gif
+                      formatos_documento:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                          - jpg
+                          - jpeg
+                          - png
+                          - webp
+                          - heic
+                          - heif
+                          - avif
+                          - gif
+                          - pdf
+                      una_por_peticion:
+                        type: boolean
+                        example: true
+                    type: object
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -2759,7 +2802,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
+      description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
       operationId: cargarDocumentoProveedor
       requestBody:
         required: true
@@ -6813,7 +6856,7 @@ paths:
       tags:
         - Clientes
       summary: 'Subir la selfie de mi verificación'
-      description: 'Sube la selfie de la verificación (JPG, PNG o WebP, hasta 8 MB), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
+      description: 'Sube la selfie de la verificación (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, hasta 50 MB; no PDF), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
       operationId: subirSelfieDeVerificacion
       requestBody:
         required: true
@@ -6865,7 +6908,7 @@ paths:
       tags:
         - Clientes
       summary: 'Subir el documento de mi verificación'
-      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; JPG, PNG o WebP, hasta 8 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
+      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
       operationId: subirDocumentoDeVerificacion
       requestBody:
         required: true

@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Medios\GenerarDerivadosDeMedio;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -318,9 +319,22 @@ final class AlmacenDeMedios
         return $valor;
     }
 
+    /** Si este servidor puede generar derivados de ese archivo (si no, se guarda sin ellos y se deja un aviso en el log). */
     private function esImagen(string $ruta): bool
     {
-        return in_array(strtolower(pathinfo($ruta, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp'], true);
+        $extension = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+
+        if (! in_array($extension, GeneradorDeDerivados::extensionesTransformables(), true)) {
+            return false;
+        }
+
+        if (! GeneradorDeDerivados::puedeTransformar($extension)) {
+            Log::warning('medios.sin_imagick', ['formato' => $extension, 'motivo' => 'no_se_encola']);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function extensionDe(UploadedFile $archivo): string
@@ -329,6 +343,10 @@ final class AlmacenDeMedios
             'image/jpeg' => 'jpg',
             'image/png' => 'png',
             'image/webp' => 'webp',
+            'image/gif' => 'gif',
+            'image/heic', 'image/heic-sequence' => 'heic',
+            'image/heif', 'image/heif-sequence' => 'heif',
+            'image/avif' => 'avif',
             'application/pdf' => 'pdf',
             default => null,
         };
