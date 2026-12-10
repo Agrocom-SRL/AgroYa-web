@@ -204,7 +204,7 @@ it('la pantalla muestra lo guardado: texto libre completo; secretos y llave de M
         ->and($html)->toContain('data-ag-config-quitar="integraciones.whatsapp_numero"')
         ->and($html)->toContain('data-ag-config-quitar="mapas.google_maps_api_key"')
         ->and($html)->toContain('/panel/configuracion/mapas/mapas.google_maps_api_key')
-        ->and($html)->toContain('data-ag-toggle-masked')
+        ->and($html)->toContain('data-ag-toggle-password')
         ->and($html)->not->toContain('name="borrar[')
         ->and($html)->not->toContain('EAAG-token-de-prueba');
 });
@@ -243,14 +243,12 @@ it('el número que no es un teléfono muestra el error amable y no se guarda', f
         ->and(valorConfigurado('integraciones.whatsapp_numero'))->toBeNull();
 });
 
-it('ningún campo de la pantalla se autocompleta ni hay campos de contraseña', function () {
+it('ningún campo de la pantalla se autocompleta y los secretos son contraseñas nuevas', function () {
     foreach (['mapas', 'correo', 'integraciones'] as $grupo) {
         $html = pantallaConfiguracion($grupo);
         $dom = new DOMDocument;
         @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
         $xpath = new DOMXPath($dom);
-
-        expect($xpath->query('//input[@type="password"]')->length)->toBe(0);
 
         foreach ($xpath->query('//*[starts-with(@name, "valores[")]') as $campo) {
             /** @var DOMElement $campo */
@@ -258,7 +256,9 @@ it('ningún campo de la pantalla se autocompleta ni hay campos de contraseña', 
                 continue;
             }
 
-            expect($campo->getAttribute('autocomplete'))->toBe('off', $campo->getAttribute('name'))
+            $esperado = $campo->getAttribute('type') === 'password' ? 'new-password' : 'off';
+
+            expect($campo->getAttribute('autocomplete'))->toBe($esperado, $campo->getAttribute('name'))
                 ->and($campo->hasAttribute('data-1p-ignore'))->toBeTrue()
                 ->and($campo->getAttribute('data-lpignore'))->toBe('true')
                 ->and($campo->getAttribute('id'))->toStartWith('ag-cfg-');
@@ -266,17 +266,16 @@ it('ningún campo de la pantalla se autocompleta ni hay campos de contraseña', 
     }
 });
 
-it('los valores largos van en un área enmascarada y los cortos a media fila, según el catálogo', function () {
+it('los secretos van en un campo de contraseña vacío y los cortos a media fila, según el catálogo', function () {
     $html = pantallaConfiguracion('integraciones');
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
     $xpath = new DOMXPath($dom);
 
     foreach (['integraciones.whatsapp_token', 'integraciones.whatsapp_app_secret', 'integraciones.whatsapp_verify_token', 'mapas.google_maps_api_key', 'correo.password'] as $clave) {
-        $campo = $xpath->query('//textarea[@name="valores['.$clave.']"]')->item(0);
+        $campo = $xpath->query('//input[@type="password"][@name="valores['.$clave.']"]')->item(0);
         expect($campo)->not->toBeNull($clave)
-            ->and($campo->getAttribute('class'))->toContain('ag-textarea__field--masked')
-            ->and($campo->textContent)->toBe('');
+            ->and($campo->getAttribute('value'))->toBe('');
     }
 
     foreach (['integraciones.whatsapp_numero', 'integraciones.whatsapp_phone_number_id'] as $clave) {
@@ -284,8 +283,6 @@ it('los valores largos van en un área enmascarada y los cortos a media fila, se
         expect(config('configuracion.claves')[$clave]['formato'])->toBe('corto')
             ->and($contenedor->getAttribute('class'))->not->toContain('ag-form-section__field--full');
     }
-
-    expect($xpath->query('//textarea[@name="valores[integraciones.whatsapp_token]"]')->item(0)->getAttribute('rows'))->toBe('3');
 });
 
 it('la llave de Maps se muestra enmascarada pero no es secreta: el mapa la sigue recibiendo', function () {
