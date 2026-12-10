@@ -14,7 +14,7 @@ return [
     'grupo_integraciones' => 'Integraciones',
 
     'guardada' => 'Configuración actualizada.',
-    'eliminada' => 'Se quitó «:campo». El sistema usa el valor del servidor, si lo hay.',
+    'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',
 
     'estado_configurada' => 'Configurada',
     'estado_guardada_panel' => 'Guardado en el panel',
@@ -22,11 +22,11 @@ return [
     'estado_sin_configurar' => 'Sin configurar',
     'estado_termina_en' => 'Termina en :ultimos4',
 
-    'accion_quitar' => 'Quitar',
-    'quitar_titulo' => '¿Quitar este valor?',
-    'quitar_mensaje' => 'Se quita «:campo» guardado en el panel. Si el servidor tiene un valor propio, se usa ese. No se puede deshacer.',
-    'quitar_confirmar' => 'Quitar',
-    'ayuda_texto' => 'Déjalo vacío para conservarlo. Para quitarlo, usa «Quitar».',
+    'accion_quitar' => 'Eliminar',
+    'quitar_titulo' => '¿Eliminar este valor?',
+    'quitar_mensaje' => 'Se elimina «:campo» guardado en el panel. Si el servidor tiene un valor propio, se usa ese. No se puede deshacer.',
+    'quitar_confirmar' => 'Eliminar',
+    'ayuda_texto' => 'Déjalo vacío para conservarlo. Para eliminarlo, usa «Eliminar».',
     'ayuda_secreto' => 'Déjalo vacío para conservarlo. Para reemplazarlo, escribe el valor nuevo completo.',
 
     'integraciones' => [

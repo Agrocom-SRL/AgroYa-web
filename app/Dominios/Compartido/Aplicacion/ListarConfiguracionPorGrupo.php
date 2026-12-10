@@ -20,9 +20,9 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  * ocultar y es lo que el dueño espera ver/editar.
  *
  * `enmascarada` es solo presentación (`enmascarar` del catálogo, por defecto igual a
- * `es_secreto`): una clave enmascarada se pinta como un secreto (sin su valor, con el
- * estado y los últimos 4) aunque no lo sea para quien la consume — la llave de Google
- * Maps, que el mapa recibe igual. `formato` (corto|normal|largo) decide el ancho y el
+ * `es_secreto`): una clave enmascarada se pinta en un campo password con el estado y
+ * los últimos 4. Si además es secreta llega sin su valor; si no lo es (la llave de
+ * Google Maps, que el mapa recibe igual) trae el valor guardado, oculto tras el ojo. `formato` (corto|normal|largo) decide el ancho y el
  * control del campo.
  *
  * @phpstan-type FilaConfiguracion array{
@@ -86,7 +86,10 @@ final class ListarConfiguracionPorGrupo
                     'configurada' => $configurada,
                     'origen' => $origen,
                     'ultimos4' => $configurada && ! ($meta['sin_ultimos4'] ?? false) ? substr((string) $fila->valor, -4) : null,
-                    'valorVisible' => null,
+                    // Enmascarada pero no secreta (la llave de Maps): el campo password trae
+                    // su valor guardado en el panel, oculto hasta pulsar el ojo. Un secreto
+                    // de verdad nunca viaja al navegador.
+                    'valorVisible' => ! $esSecreto && $configurada ? (string) $fila->valor : null,
                     'tipo' => $tipo,
                     'valorActivado' => $valorActivado,
                     'activado' => null,

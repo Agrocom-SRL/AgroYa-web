@@ -14,7 +14,7 @@ use Tests\Soporte\Esquema;
 /*
  * Configuración del sistema como clave:valor: cada clave de Mapas e Integraciones se guarda y se lee por su
  * cuenta. Se puede guardar una sola sin completar las demás, un campo vacío no borra lo guardado (para eso está
- * «Quitar», que borra una sola clave con su propia ruta), una clave inválida no frena a las otras y la pantalla
+ * «Eliminar», que borra una sola clave con su propia ruta), una clave inválida no frena a las otras y la pantalla
  * muestra lo guardado sin que el navegador autocomplete nada.
  */
 
@@ -141,7 +141,7 @@ it('acepta solo las claves que envía el formulario: las ausentes no se tocan', 
         ->and(valorConfigurado('integraciones.whatsapp_phone_number_id'))->toBe('555');
 });
 
-it('un campo vacío no borra lo guardado; «Quitar» sí, y solo esa clave', function () {
+it('un campo vacío no borra lo guardado; «Eliminar» sí, y solo esa clave', function () {
     $this->post('/panel/configuracion/integraciones', formularioIntegraciones([
         'integraciones.whatsapp_numero' => '+59170000000',
         'integraciones.whatsapp_verify_token' => 'verificar-2222',
@@ -196,7 +196,7 @@ it('la pantalla muestra lo guardado: texto libre completo; secretos y llave de M
     $html = pantallaConfiguracion('integraciones');
 
     expect($html)->toContain('value="+59170000000"')
-        ->and($html)->not->toContain('AIzaLlaveDePrueba1234')
+        ->and($html)->toContain('value="AIzaLlaveDePrueba1234"')
         ->and($html)->toContain(__('configuracion.estado_configurada'))
         ->and($html)->toContain(__('configuracion.estado_termina_en', ['ultimos4' => '9876']))
         ->and($html)->toContain(__('configuracion.estado_termina_en', ['ultimos4' => '1234']))
@@ -292,14 +292,14 @@ it('la llave de Maps se muestra enmascarada pero no es secreta: el mapa la sigue
 
     expect($fila['esSecreto'])->toBeFalse()
         ->and($fila['enmascarada'])->toBeTrue()
-        ->and($fila['valorVisible'])->toBeNull()
+        ->and($fila['valorVisible'])->toBe('AIzaLlaveDePrueba1234')
         ->and($fila['ultimos4'])->toBe('1234')
         ->and(DB::table('plt_configuraciones')->where('clave', 'mapas.google_maps_api_key')->value('es_secreto'))->toBeFalsy()
         ->and(valorConfigurado('mapas.google_maps_api_key'))->toBe('AIzaLlaveDePrueba1234')
         ->and(app(ResolverProveedorMapa::class)->ejecutar())->toBe(['proveedor' => 'google', 'googleMapsApiKey' => 'AIzaLlaveDePrueba1234']);
 });
 
-it('«Quitar» exige permiso de edición', function () {
+it('«Eliminar» exige permiso de edición', function () {
     $this->post('/panel/configuracion/mapas', ['valores' => ['mapas.google_maps_api_key' => 'AIzaLlaveDePrueba1234']]);
 
     app()->instance(AutorizacionPanelWeb::class, new class implements AutorizacionPanelWeb
@@ -330,7 +330,7 @@ it('«Quitar» exige permiso de edición', function () {
     expect(valorConfigurado('mapas.google_maps_api_key'))->toBe('AIzaLlaveDePrueba1234');
 });
 
-it('«Quitar» rechaza una clave fuera del catálogo o de otro grupo', function () {
+it('«Eliminar» rechaza una clave fuera del catálogo o de otro grupo', function () {
     $this->post('/panel/configuracion/mapas', ['valores' => ['mapas.google_maps_api_key' => 'AIzaLlaveDePrueba1234']]);
 
     $this->delete('/panel/configuracion/mapas/mapas.no_existe')->assertNotFound();

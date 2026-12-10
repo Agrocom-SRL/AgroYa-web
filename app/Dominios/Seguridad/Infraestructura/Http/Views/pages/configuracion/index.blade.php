@@ -5,7 +5,7 @@
     (los datos de LA EMPRESA). Exclusiva del administrador.
 
     Cada campo lo pinta `_campo.blade.php` (ancho por `formato`, enmascarado, sin
-    autocompletar, «Quitar» con confirmación); los errores van bajo cada campo, sin
+    autocompletar, «Eliminar» con confirmación); los errores van bajo cada campo, sin
     aviso general arriba.
 
     EL CORAZÓN DE LA TAREA: ningún campo `esSecreto` trae su valor real acá.
