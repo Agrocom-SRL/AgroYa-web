@@ -123,7 +123,7 @@ test('devuelve solicitudes de todos los estados menos borrador, y una propiedad 
         ->and($porTipo['propiedad']->pluck('properties.solicitudes')->sort()->values()->all())->toBe([0, 3]);
 });
 
-test('la solicitud trae lo del popup y el color del cliente; la propiedad, su ficha', function () {
+test('la solicitud trae lo del popup, sin color de cliente; la propiedad, su color y su ficha', function () {
     $terreno = mapaTerreno($this->clienteId);
     $id = mapaSolicitud($this->clienteId, $terreno);
 
@@ -131,11 +131,12 @@ test('la solicitud trae lo del popup y el color del cliente; la propiedad, su fi
 
     expect($features['solicitud']['geometry'])->toBe(['type' => 'Point', 'coordinates' => [-63.18, -17.78]])
         ->and($features['solicitud']['properties'])->toMatchArray([
-            'id' => $id, 'cliente_id' => $this->clienteId, 'color_cliente' => ColorDeCliente::de($this->clienteId),
+            'id' => $id, 'cliente_id' => $this->clienteId, 'estado_codigo' => 'abierta',
             'cliente' => 'Agro San Rafael', 'cultivo' => 'Soya', 'propiedad' => 'La Esperanza',
             'ubicacion' => 'Warnes, Warnes, Santa Cruz', 'estado' => 'Abierta', 'hectareas' => '80,00',
             'monto' => 'Bs 1.210', 'fecha_limite' => '20/12/2026', 'url' => route('panel.solicitudes.show', $id),
         ])
+        ->and($features['solicitud']['properties'])->not->toHaveKey('color_cliente')
         ->and($features['propiedad']['properties'])->toMatchArray([
             'color_cliente' => ColorDeCliente::de($this->clienteId), 'cliente' => 'Agro San Rafael', 'hectareas' => '100,00',
             'solicitudes' => 1, 'url' => route('panel.clientes.show', $this->clienteId),

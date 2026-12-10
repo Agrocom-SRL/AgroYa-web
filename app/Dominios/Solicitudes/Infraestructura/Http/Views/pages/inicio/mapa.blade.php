@@ -1,7 +1,7 @@
 {{--
     Page: inicio/mapa (GET /panel/inicio/mapa, panel.inicio.mapa.index) — Inicio › Mapas (ADR 0080, reemplaza el mapa
-    de la 0069). Mapa general a pantalla completa bajo el header: solicitudes (píldora, relleno por estado, anillo del
-    cliente) y propiedades (pin, color del cliente). Google Maps (híbrido) si hay llave en Configuración › Mapas; si no,
+    de la 0069). Mapa general a pantalla completa bajo el header: solicitudes (píldora, un solo color: el del estado) y
+    propiedades (pin, color del cliente), con controles flotantes y un panel de filtros por estado. Google Maps (híbrido) si hay llave en Configuración › Mapas; si no,
     Leaflet + Esri con un aviso. Los datos llegan de `GET /panel/inicio/mapa/datos` y los dibuja
     `resources/js/organisms/inicio-mapa.js`, que recibe TODO el texto por `data-textos` (el JS no traduce).
 
@@ -23,7 +23,8 @@
         'popup_cliente' => __('solicitudes.mapa.popup_cliente'),
         'popup_cultivo' => __('solicitudes.mapa.popup_cultivo'),
         'popup_hectareas' => __('solicitudes.mapa.popup_hectareas'),
-        'popup_precio' => __('solicitudes.mapa.popup_precio'),
+        'popup_precio_total' => __('solicitudes.mapa.popup_precio_total'),
+        'popup_cerrar' => __('solicitudes.mapa.popup_cerrar'),
         'popup_precio_ha' => __('solicitudes.mapa.popup_precio_ha'),
         'popup_estado' => __('solicitudes.mapa.popup_estado'),
         'popup_propiedad' => __('solicitudes.mapa.popup_propiedad'),
@@ -72,25 +73,40 @@
                 </p>
             @endif
 
-            <div class="ag-inicio-mapa__controles" role="group" aria-label="{{ __('solicitudes.mapa.lienzo_etiqueta') }}">
-                <button type="button" class="ag-inicio-mapa__boton" data-ag-mapa-zoom="1" aria-label="{{ __('solicitudes.mapa.zoom_mas') }}" title="{{ __('solicitudes.mapa.zoom_mas') }}">+</button>
-                <button type="button" class="ag-inicio-mapa__boton" data-ag-mapa-zoom="-1" aria-label="{{ __('solicitudes.mapa.zoom_menos') }}" title="{{ __('solicitudes.mapa.zoom_menos') }}">&minus;</button>
-                <button type="button" class="ag-inicio-mapa__boton ag-inicio-mapa__boton--texto" data-ag-mapa-vista title="{{ __('solicitudes.mapa.vista_mapa') }}">{{ __('solicitudes.mapa.vista_mapa') }}</button>
-                <button type="button" class="ag-inicio-mapa__boton ag-inicio-mapa__boton--texto" data-ag-mapa-pantalla title="{{ __('solicitudes.mapa.pantalla_completa') }}">{{ __('solicitudes.mapa.pantalla_completa') }}</button>
+            <div class="ag-inicio-mapa__controles" role="group" aria-label="{{ __('solicitudes.mapa.controles') }}">
+                <button type="button" class="ag-inicio-mapa__fab" data-ag-mapa-zoom="1" aria-label="{{ __('solicitudes.mapa.zoom_mas') }}" title="{{ __('solicitudes.mapa.zoom_mas') }}"><span class="ag-icon" aria-hidden="true">add</span></button>
+                <button type="button" class="ag-inicio-mapa__fab" data-ag-mapa-zoom="-1" aria-label="{{ __('solicitudes.mapa.zoom_menos') }}" title="{{ __('solicitudes.mapa.zoom_menos') }}"><span class="ag-icon" aria-hidden="true">remove</span></button>
+                <button type="button" class="ag-inicio-mapa__fab" data-ag-mapa-vista aria-label="{{ __('solicitudes.mapa.vista_mapa') }}" title="{{ __('solicitudes.mapa.vista_mapa') }}"><span class="ag-icon" aria-hidden="true">layers</span></button>
+                <button type="button" class="ag-inicio-mapa__fab" data-ag-mapa-pantalla aria-label="{{ __('solicitudes.mapa.pantalla_completa') }}" title="{{ __('solicitudes.mapa.pantalla_completa') }}"><span class="ag-icon" aria-hidden="true">fullscreen</span></button>
             </div>
 
-            <div class="ag-inicio-mapa__leyenda" role="group" aria-label="{{ __('solicitudes.mapa.leyenda') }}">
-                <p class="ag-inicio-mapa__leyenda-titulo">{{ __('solicitudes.mapa.leyenda_estado') }}</p>
-                <ul class="ag-inicio-mapa__leyenda-lista">
-                    @foreach ($estados as $estado)
-                        <li><span class="ag-mapa-muestra ag-mapa-tono--{{ $estado->tonoDelMapa() }}" aria-hidden="true"></span>{{ __('solicitudes.estado.'.$estado->value) }}</li>
-                    @endforeach
-                </ul>
-                <p class="ag-inicio-mapa__leyenda-nota">
-                    <span class="ag-mapa-muestra ag-mapa-muestra--propiedad" aria-hidden="true"></span>{{ __('solicitudes.mapa.leyenda_propiedad') }}
-                    &middot; {{ __('solicitudes.mapa.leyenda_cliente') }}
-                </p>
-            </div>
+            <section class="ag-inicio-mapa__filtros" data-ag-mapa-filtros aria-label="{{ __('solicitudes.mapa.filtros') }}">
+                <header class="ag-inicio-mapa__filtros-cabecera">
+                    <h2 class="ag-inicio-mapa__filtros-titulo">{{ __('solicitudes.mapa.filtros') }}</h2>
+                    <button type="button" class="ag-inicio-mapa__plegar" data-ag-mapa-plegar aria-expanded="true" aria-label="{{ __('solicitudes.mapa.filtros_plegar') }}" title="{{ __('solicitudes.mapa.filtros_plegar') }}"><span class="ag-icon" aria-hidden="true">expand_more</span></button>
+                </header>
+                <div class="ag-inicio-mapa__filtros-cuerpo">
+                    <ul class="ag-inicio-mapa__filtros-lista">
+                        @foreach ($estados as $estado)
+                            <li>
+                                <button type="button" class="ag-inicio-mapa__chip ag-mapa-tono--{{ $estado->tonoDelMapa() }}" data-ag-mapa-filtro="{{ $estado->value }}" aria-pressed="true">
+                                    <span class="ag-mapa-muestra" aria-hidden="true"></span>
+                                    <span class="ag-inicio-mapa__chip-texto">{{ __('solicitudes.estado.'.$estado->value) }}</span>
+                                    <span class="ag-inicio-mapa__chip-cantidad" data-ag-mapa-cantidad>0</span>
+                                </button>
+                            </li>
+                        @endforeach
+                        <li>
+                            <button type="button" class="ag-inicio-mapa__chip" data-ag-mapa-filtro="__propiedades" aria-pressed="true">
+                                <span class="ag-mapa-muestra ag-mapa-muestra--propiedad" aria-hidden="true"></span>
+                                <span class="ag-inicio-mapa__chip-texto">{{ __('solicitudes.mapa.leyenda_propiedad_filtro') }}</span>
+                                <span class="ag-inicio-mapa__chip-cantidad" data-ag-mapa-cantidad>0</span>
+                            </button>
+                        </li>
+                    </ul>
+                    <p class="ag-inicio-mapa__filtros-nota">{{ __('solicitudes.mapa.leyenda_cliente') }}</p>
+                </div>
+            </section>
         </div>
     </x-templates.panel-layout>
 </x-templates.panel-shell>

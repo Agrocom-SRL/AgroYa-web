@@ -37,3 +37,15 @@ La rescisión no es un estado de la solicitud (es un campo), así que no tiene c
 
 - El panel muestra el nombre del cliente: es personal con permiso de ver solicitudes, igual que en la ficha.
 - Sin agrupación (cluster) por ahora: con mucha densidad las píldoras se superponen.
+
+## Enmienda (2026-12-10): estilos, filtros y controles
+
+Tras ver la página, el dueño pidió estos cambios, que reemplazan lo dicho arriba donde choca:
+
+- **Solicitudes solo por estado**: la píldora lleva un único color de relleno, el del estado, con borde blanco y sombra, como en la app del operador. Se quitan el anillo, el borde y el punto del color del cliente.
+- **Cliente solo en propiedades**: el color de `ColorDeCliente` vive únicamente en los pines de propiedades; el JSON de las solicitudes ya no trae `color_cliente`.
+- **Filtros por estado**: la leyenda pasa a ser un panel plegable abajo a la izquierda, con un botón (`aria-pressed`) por estado con su color y su cantidad, y otro para las propiedades. Filtran solo en el navegador, sin pedir de nuevo los datos.
+- **Controles flotantes**: acercar, alejar, cambiar vista y pantalla completa son botones circulares blancos con sombra (estilo Material FAB) abajo a la derecha; se desactivan los controles nativos de Google y de Leaflet.
+- **Popup propio**: una card del panel (título con badge de estado, cliente, datos en dos columnas, «Ver solicitud» o «Ver cliente» y «Cerrar») en lugar del InfoWindow de Google.
+- Las píldoras con coordenadas idénticas se reparten en círculo (en píxeles), sin agrupar.
+- Causa de los controles invisibles: el CSS usaba `--ag-color-surface`, que no existe; ahora usa `--ag-color-surface-card` y `--ag-color-border-card`.

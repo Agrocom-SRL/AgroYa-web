@@ -1,7 +1,7 @@
 /**
  * organisms/inicio-mapa.js — mapa general de Inicio › Mapas (ADR 0080). Google Maps (mapTypeId 'hybrid') cuando hay
  * llave en Configuración › Mapas; Leaflet + Esri (imágenes + etiquetas) como respaldo sin llave. Dibuja las solicitudes
- * (píldora con relleno por estado y anillo del cliente) y las propiedades (pin del color del cliente) que vienen de
+ * (píldora con UN relleno, el del estado) y las propiedades (pin del color del cliente) que vienen de
  * `GET /panel/inicio/mapa/datos`. Todo texto llega por `data-textos` (el JS no traduce) y todo dato del usuario entra
  * al DOM con `textContent`.
  */
@@ -32,14 +32,9 @@ function colorCliente(p) {
     return HEX.test(p.color_cliente ?? '') ? p.color_cliente : null;
 }
 
-/** Píldora de solicitud: «Bs 121» o, sin precio, cultivo y hectáreas. */
+/** Píldora de solicitud: «Bs 121» o, sin precio, cultivo y hectáreas. Un solo color: el del estado. */
 function crearPildora(p) {
     const nodo = el('div', `ag-mapa-pildora ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'}`);
-    const color = colorCliente(p);
-    if (color) {
-        nodo.style.setProperty('--ag-mapa-cliente', color);
-    }
-    nodo.appendChild(el('span', 'ag-mapa-pildora__punto'));
     nodo.appendChild(el('span', null, p.monto ?? [p.cultivo, `${p.hectareas} ha`].filter(Boolean).join(' · ')));
 
     return nodo;
@@ -63,44 +58,61 @@ function crearPin(p) {
     return nodo;
 }
 
-function fila(lista, etiqueta, valor) {
+function icono(nombre) {
+    const nodo = el('span', 'ag-icon', nombre);
+    nodo.setAttribute('aria-hidden', 'true');
+
+    return nodo;
+}
+
+function fila(lista, etiqueta, valor, urgente = false) {
     if (valor === null || valor === undefined || valor === '') {
         return;
     }
-    lista.appendChild(el('dt', null, etiqueta));
-    lista.appendChild(el('dd', null, String(valor)));
+    const item = el('div', 'ag-mapa-popup__dato');
+    item.appendChild(el('dt', null, etiqueta));
+    item.appendChild(el('dd', urgente ? 'ag-mapa-popup__valor--urgente' : null, String(valor)));
+    lista.appendChild(item);
 }
 
-function crearPopup(p, t) {
+/** Card del popup (patrones del panel): título con badge de estado, cliente, datos en dos columnas y acciones. */
+function crearPopup(p, t, cerrar) {
     const caja = el('div', 'ag-mapa-popup');
     const esSolicitud = p.tipo === 'solicitud';
-    caja.appendChild(el('h3', 'ag-mapa-popup__titulo', esSolicitud ? p.cultivo ?? t.popup_propiedad_titulo : p.propiedad));
 
+    const cabecera = el('div', 'ag-mapa-popup__cabecera');
+    const titulo = el('h3', 'ag-mapa-popup__titulo', esSolicitud ? p.cultivo ?? t.popup_propiedad_titulo : p.propiedad);
+    cabecera.appendChild(titulo);
     if (esSolicitud) {
-        const estado = el('span', `ag-mapa-popup__estado ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'}`, p.estado);
-        caja.appendChild(estado);
+        cabecera.appendChild(el('span', `ag-badge ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'} ag-mapa-popup__estado`, p.estado));
     }
+    caja.appendChild(cabecera);
+    caja.appendChild(el('p', 'ag-mapa-popup__cliente', p.cliente));
 
     const lista = el('dl', 'ag-mapa-popup__lista');
     if (esSolicitud) {
         fila(lista, t.popup_hectareas, `${p.hectareas} ha`);
-        fila(lista, t.popup_precio, p.monto);
+        fila(lista, t.popup_precio_total, p.monto);
         fila(lista, t.popup_precio_ha, p.precio_ha);
-        fila(lista, t.popup_cliente, p.cliente);
         fila(lista, t.popup_propiedad, p.propiedad);
         fila(lista, t.popup_ubicacion, p.ubicacion);
-        fila(lista, t.popup_fecha_limite, p.fecha_limite);
+        fila(lista, t.popup_fecha_limite, p.fecha_limite, p.fecha_limite_urgente === true);
     } else {
-        fila(lista, t.popup_cliente, p.cliente);
         fila(lista, t.popup_ubicacion, p.ubicacion);
         fila(lista, t.popup_hectareas, p.hectareas === null ? null : `${p.hectareas} ha`);
         fila(lista, t.popup_solicitudes, p.solicitudes);
     }
     caja.appendChild(lista);
 
-    const enlace = el('a', 'ag-mapa-popup__enlace', esSolicitud ? t.popup_ver_solicitud : t.popup_ver_cliente);
+    const acciones = el('div', 'ag-mapa-popup__acciones');
+    const enlace = el('a', 'ag-button ag-button--primary ag-button--sm', esSolicitud ? t.popup_ver_solicitud : t.popup_ver_cliente);
     enlace.href = p.url;
-    caja.appendChild(enlace);
+    acciones.appendChild(enlace);
+    const botonCerrar = el('button', 'ag-button ag-button--outline ag-button--sm', t.popup_cerrar);
+    botonCerrar.type = 'button';
+    botonCerrar.addEventListener('click', cerrar);
+    acciones.appendChild(botonCerrar);
+    caja.appendChild(acciones);
 
     return caja;
 }
@@ -120,28 +132,36 @@ function cargarGoogle(llave) {
     });
 }
 
-/** Adaptador de Google Maps: marcadores HTML con OverlayView y InfoWindow para el popup. */
+/** Adaptador de Google Maps: marcadores y popup HTML con OverlayView (sin el InfoWindow por defecto). */
 function adaptadorGoogle(lienzo) {
     const g = window.google.maps;
     const mapa = new g.Map(lienzo, {
-        center: CENTRO, zoom: ZOOM, mapTypeId: 'hybrid', disableDefaultUI: true, gestureHandling: 'greedy', clickableIcons: false,
+        center: CENTRO,
+        zoom: ZOOM,
+        mapTypeId: 'hybrid',
+        disableDefaultUI: true,
+        zoomControl: false,
+        mapTypeControl: false,
+        fullscreenControl: false,
+        streetViewControl: false,
+        rotateControl: false,
+        scaleControl: false,
+        gestureHandling: 'greedy',
+        clickableIcons: false,
     });
-    const ventana = new g.InfoWindow();
 
-    class MarcadorHtml extends g.OverlayView {
-        constructor(posicion, contenido, alClic) {
+    class CapaHtml extends g.OverlayView {
+        constructor(posicion, contenido, ancla) {
             super();
             this.posicion = new g.LatLng(posicion.lat, posicion.lng);
             this.contenido = contenido;
+            this.ancla = ancla;
             contenido.style.position = 'absolute';
-            contenido.addEventListener('click', (e) => {
-                e.stopPropagation();
-                alClic();
-            });
         }
 
         onAdd() {
             this.getPanes().overlayMouseTarget.appendChild(this.contenido);
+            g.OverlayView.preventMapHitsAndGesturesFrom(this.contenido);
         }
 
         draw() {
@@ -156,20 +176,32 @@ function adaptadorGoogle(lienzo) {
     }
 
     const marcadores = [];
+    let abierto = null;
+    const cerrar = () => {
+        abierto?.setMap(null);
+        abierto = null;
+    };
+    mapa.addListener('click', cerrar);
 
     return {
         agregar(posicion, contenido, popup) {
-            const marcador = new MarcadorHtml(posicion, contenido, () => {
-                ventana.setContent(popup());
-                ventana.setPosition(posicion);
-                ventana.open({ map: mapa });
+            const marcador = new CapaHtml(posicion, contenido);
+            contenido.addEventListener('click', (e) => {
+                e.stopPropagation();
+                cerrar();
+                const tarjeta = el('div', 'ag-mapa-popup-ancla');
+                tarjeta.appendChild(popup(cerrar));
+                abierto = new CapaHtml(posicion, tarjeta);
+                abierto.setMap(mapa);
             });
             marcador.setMap(mapa);
             marcadores.push(marcador);
+
+            return contenido;
         },
         limpiar() {
             marcadores.splice(0).forEach((m) => m.setMap(null));
-            ventana.close();
+            cerrar();
         },
         zoom(delta) {
             mapa.setZoom((mapa.getZoom() ?? ZOOM) + delta);
@@ -195,7 +227,7 @@ function adaptadorGoogle(lienzo) {
 async function adaptadorLeaflet(lienzo) {
     await import('leaflet/dist/leaflet.css');
     const L = (await import('leaflet')).default;
-    const mapa = L.map(lienzo, { zoomControl: false }).setView([CENTRO.lat, CENTRO.lng], ZOOM);
+    const mapa = L.map(lienzo, { zoomControl: false, attributionControl: true }).setView([CENTRO.lat, CENTRO.lng], ZOOM);
     const satelite = L.layerGroup([
         L.tileLayer(URL_IMAGENES, { attribution: ATRIBUCION, maxZoom: 19 }),
         L.tileLayer(URL_ETIQUETAS, { maxZoom: 19 }),
@@ -207,7 +239,11 @@ async function adaptadorLeaflet(lienzo) {
     return {
         agregar(posicion, contenido, popup) {
             const icono = L.divIcon({ html: contenido, className: 'ag-mapa-marcador', iconSize: [0, 0] });
-            L.marker([posicion.lat, posicion.lng], { icon: icono }).bindPopup(popup, { maxWidth: 300 }).addTo(capa);
+            L.marker([posicion.lat, posicion.lng], { icon: icono })
+                .bindPopup(() => popup(() => mapa.closePopup()), { maxWidth: 320, minWidth: 260, closeButton: false, className: 'ag-mapa-popup-leaflet' })
+                .addTo(capa);
+
+            return contenido;
         },
         limpiar() {
             capa.clearLayers();
@@ -261,12 +297,15 @@ async function inicializar(raiz) {
 
     let satelite = true;
     const botonVista = raiz.querySelector('[data-ag-mapa-vista]');
-    botonVista.textContent = t.vista_mapa;
+    const etiquetar = (boton, texto) => {
+        boton.setAttribute('aria-label', texto);
+        boton.title = texto;
+    };
+    etiquetar(botonVista, t.vista_mapa);
     botonVista.addEventListener('click', () => {
         satelite = !satelite;
         adaptador.vista(satelite);
-        botonVista.textContent = satelite ? t.vista_mapa : t.vista_satelite;
-        botonVista.title = botonVista.textContent;
+        etiquetar(botonVista, satelite ? t.vista_mapa : t.vista_satelite);
     });
     raiz.querySelectorAll('[data-ag-mapa-zoom]').forEach((boton) => {
         boton.addEventListener('click', () => adaptador.zoom(Number(boton.dataset.agMapaZoom)));
@@ -280,8 +319,33 @@ async function inicializar(raiz) {
         }
     });
     document.addEventListener('fullscreenchange', () => {
-        botonPantalla.textContent = document.fullscreenElement ? t.salir_pantalla_completa : t.pantalla_completa;
+        const activa = document.fullscreenElement !== null;
+        etiquetar(botonPantalla, activa ? t.salir_pantalla_completa : t.pantalla_completa);
+        botonPantalla.querySelector('.ag-icon').textContent = activa ? 'fullscreen_exit' : 'fullscreen';
         window.setTimeout(() => adaptador.redimensionar(), 100);
+    });
+
+    // Filtros (solo del cliente): ocultan o muestran marcadores sin volver a pedir los datos.
+    const porEstado = new Map();
+    let pines = [];
+    const contadores = new Map();
+    raiz.querySelectorAll('[data-ag-mapa-filtro]').forEach((boton) => {
+        const clave = boton.dataset.agMapaFiltro;
+        const alternar = () => {
+            const activo = boton.getAttribute('aria-pressed') !== 'true';
+            boton.setAttribute('aria-pressed', String(activo));
+            const nodos = clave === '__propiedades' ? pines : porEstado.get(clave) ?? [];
+            nodos.forEach((nodo) => nodo.classList.toggle('ag-mapa--oculto', !activo));
+        };
+        boton.addEventListener('click', alternar);
+        contadores.set(clave, boton.querySelector('[data-ag-mapa-cantidad]'));
+    });
+    const panelFiltros = raiz.querySelector('[data-ag-mapa-filtros]');
+    const plegar = raiz.querySelector('[data-ag-mapa-plegar]');
+    plegar?.addEventListener('click', () => {
+        const plegado = panelFiltros.classList.toggle('ag-inicio-mapa__filtros--plegado');
+        plegar.setAttribute('aria-expanded', String(!plegado));
+        plegar.querySelector('.ag-icon').textContent = plegado ? 'expand_less' : 'expand_more';
     });
 
     try {
@@ -294,6 +358,8 @@ async function inicializar(raiz) {
         }
         const datos = await respuesta.json();
         const posiciones = [];
+        const cuentas = new Map();
+        const grupos = new Map();
 
         // Propiedades primero: las píldoras de solicitud quedan encima del pin de su propiedad.
         const orden = [...datos.features].sort((a, b) => (a.properties.tipo === 'propiedad' ? -1 : 1) - (b.properties.tipo === 'propiedad' ? -1 : 1));
@@ -302,7 +368,31 @@ async function inicializar(raiz) {
             const p = rasgo.properties;
             const posicion = { lat, lng };
             posiciones.push(posicion);
-            adaptador.agregar(posicion, p.tipo === 'solicitud' ? crearPildora(p) : crearPin(p), () => crearPopup(p, t));
+            const contenido = p.tipo === 'solicitud' ? crearPildora(p) : crearPin(p);
+
+            // Coordenadas idénticas: las píldoras se reparten en un círculo (en píxeles) alrededor del punto.
+            const clave = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+            const n = grupos.get(clave) ?? 0;
+            grupos.set(clave, n + 1);
+            if (n > 0) {
+                const angulo = n * 2.4;
+                const radio = 22 + 8 * Math.floor(n / 6);
+                contenido.style.setProperty('--ag-mapa-dx', `${Math.round(Math.cos(angulo) * radio * 2)}px`);
+                contenido.style.setProperty('--ag-mapa-dy', `${Math.round(Math.sin(angulo) * radio)}px`);
+            }
+
+            adaptador.agregar(posicion, contenido, (cerrar) => crearPopup(p, t, cerrar));
+            if (p.tipo === 'solicitud') {
+                const lista = porEstado.get(p.estado_codigo) ?? [];
+                lista.push(contenido);
+                porEstado.set(p.estado_codigo, lista);
+                cuentas.set(p.estado_codigo, (cuentas.get(p.estado_codigo) ?? 0) + 1);
+            } else {
+                pines.push(contenido);
+            }
+        });
+        contadores.forEach((nodo, clave) => {
+            nodo.textContent = String(clave === '__propiedades' ? pines.length : cuentas.get(clave) ?? 0);
         });
 
         estado.textContent = datos.meta.truncado ? t.truncado : '';
