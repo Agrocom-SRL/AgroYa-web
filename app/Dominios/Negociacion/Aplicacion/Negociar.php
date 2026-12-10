@@ -56,6 +56,7 @@ final class Negociar
         private readonly ExigirCuentaAprobada $compuerta,
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
         private readonly RestriccionesDeCuenta $restricciones,
+        private readonly Bloqueos $bloqueos,
     ) {}
 
     /**
@@ -88,6 +89,11 @@ final class Negociar
         try {
             return [DB::transaction(function () use ($proveedor, $solicitudId, $datos): Oferta {
                 $solicitud = $this->bloquear($solicitudId, true);
+
+                // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
+                if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $proveedor->id)) {
+                    throw NegociacionInvalida::ajeno('solicitud_ajena');
+                }
 
                 // Ni sobre lo publicado por su propia cuenta de cliente ni por otra cuenta de la misma persona (ADR 0046, punto 10).
                 if ($this->autocontratacion->esPropia($solicitud->clienteUsuarioId, $proveedor->id)) {

@@ -5,6 +5,7 @@ use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\SancionesCo
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController as DronesFlotaController;
 use App\Dominios\Metricas\Infraestructura\Http\Controllers\Web\MetricasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\IntervencionController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\ReportesDelChatController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\AvisosController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\NotificacionesController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\AprobacionController;
@@ -418,6 +419,22 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/reclamos/{reclamo}/resolver', [ReclamosController::class, 'resolver'])
             ->whereNumber('reclamo')
             ->name('panel.reclamos.resolver');
+
+        // Reportes del chat (ADR 0047, puntos 15 a 17): la cola, la ficha con lo reportado, la foto y resolver.
+        Route::get('/panel/reportes-chat', [ReportesDelChatController::class, 'index'])
+            ->name('panel.reportes-chat.index');
+
+        Route::get('/panel/reportes-chat/{reporte}', [ReportesDelChatController::class, 'show'])
+            ->whereNumber('reporte')
+            ->name('panel.reportes-chat.show');
+
+        Route::get('/panel/reportes-chat/{reporte}/fotos/{mensaje}', [ReportesDelChatController::class, 'foto'])
+            ->whereNumber(['reporte', 'mensaje'])
+            ->name('panel.reportes-chat.foto');
+
+        Route::post('/panel/reportes-chat/{reporte}/resolver', [ReportesDelChatController::class, 'resolver'])
+            ->whereNumber('reporte')
+            ->name('panel.reportes-chat.resolver');
 
         // Tickets de soporte (ADR 0057): la bandeja, la ficha con el hilo y las capturas, atender,
         // responder, cerrar y reabrir. Las capturas se sirven del disco privado, nunca por una URL pública.

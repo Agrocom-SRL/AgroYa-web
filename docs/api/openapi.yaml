@@ -1331,6 +1331,23 @@ paths:
                     type: integer
                     nullable: true
                   solo_lectura:
+                    description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.'
+                    type: boolean
+                  cerrado_por_bloqueo:
+                    description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.'
+                    type: boolean
+                  bloqueaste:
+                    description: 'El bloqueo lo hiciste tú: la app puede ofrecer «Desbloquear» con `bloqueo_id`.'
+                    type: boolean
+                  bloqueo_id:
+                    description: 'Solo cuando `bloqueaste`: el id para `POST /api/bloqueos/{id}/desbloquear`.'
+                    type: integer
+                    nullable: true
+                  puede_bloquear:
+                    description: 'Muestra la acción «Bloquear» (`POST /api/solicitudes/{id}/bloquear`).'
+                    type: boolean
+                  puede_reportar:
+                    description: 'Muestra «Reportar conversación» (`POST /api/solicitudes/{id}/chat/reportar`). Cada mensaje trae su propio `puede_reportar`.'
                     type: boolean
                   cursor_antes:
                     description: 'Solo con `antes`: el `antes` para pedir la página anterior; nulo si ya no hay mensajes más viejos.'
@@ -1740,6 +1757,277 @@ paths:
                 $ref: '#/components/schemas/ErrorConflicto'
         404:
           description: 'No existe o ya no está abierta.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/mensajes/{id}/reportar':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Reportar un mensaje o una foto'
+      description: 'Reporta un mensaje de texto o una foto del chat que escribió la otra parte, con un motivo del catálogo y un detalle opcional. `consentimiento` debe ser `true`: al reportar aceptas que soporte lea solo lo reportado y su contexto cercano; a quien reportas no se le dice quién fue. Crea un reporte de conducta para soporte (responde en 24 horas hábiles). Idempotente por tu cuenta y el mensaje: reportar de nuevo algo que sigue abierto responde 200 con el mismo reporte. Funciona aunque el chat esté cerrado o bloqueado. No reportas tus propios mensajes ni las líneas de sistema (422 `mensaje_no_reportable`). Un mensaje de otra conversación responde 404.'
+      operationId: reportarMensajeDelChat
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id del mensaje.'
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+                - consentimiento
+              properties:
+                motivo:
+                  type: string
+                  enum:
+                    - acoso_o_insultos
+                    - amenazas
+                    - contenido_sexual_o_violento
+                    - datos_de_terceros
+                    - estafa_o_pago_fuera
+                    - suplantacion
+                    - otro
+                detalle:
+                  type: string
+                  nullable: true
+                  maxLength: 280
+                consentimiento:
+                  description: 'Debe ser `true`.'
+                  type: boolean
+              type: object
+      responses:
+        201:
+          description: 'Reporte creado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        200:
+          description: 'Ya lo habías reportado y sigue abierto: el mismo reporte.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'El mensaje no existe o no es de un servicio de la cuenta.'
+        422:
+          description: 'Motivo fuera del catálogo, detalle de más de 280 caracteres, falta el consentimiento o el mensaje no se puede reportar (`mensaje_no_reportable`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/chat/reportar':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Reportar la conversación'
+      description: 'Reporta la conversación de un servicio, con un motivo del catálogo y un detalle opcional. `consentimiento` debe ser `true`: soporte podrá leer los últimos 50 mensajes mientras el reporte esté abierto. Idempotente por tu cuenta y la solicitud: reportar de nuevo la conversación que ya reportaste y sigue abierta responde 200 con el mismo reporte. Funciona aunque el chat esté cerrado o bloqueado. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      operationId: reportarConversacion
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id de la solicitud.'
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+                - consentimiento
+              properties:
+                motivo:
+                  type: string
+                  enum:
+                    - acoso_o_insultos
+                    - amenazas
+                    - contenido_sexual_o_violento
+                    - datos_de_terceros
+                    - estafa_o_pago_fuera
+                    - suplantacion
+                    - otro
+                detalle:
+                  type: string
+                  nullable: true
+                  maxLength: 280
+                consentimiento:
+                  description: 'Debe ser `true`.'
+                  type: boolean
+              type: object
+      responses:
+        201:
+          description: 'Reporte creado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        200:
+          description: 'Ya la habías reportado y sigue abierto: el mismo reporte.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'La solicitud no es de la cuenta.'
+        422:
+          description: 'Motivo fuera del catálogo, detalle de más de 280 caracteres o falta el consentimiento.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/bloquear':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Bloquear a la otra parte'
+      description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero (la empresa), no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      operationId: bloquearContraparte
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id de la solicitud.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        201:
+          description: 'Bloqueo creado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueo
+                properties:
+                  bloqueo:
+                    $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        200:
+          description: 'Ya estaban bloqueados: el bloqueo vigente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueo
+                properties:
+                  bloqueo:
+                    $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'La solicitud no es de la cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/bloqueos:
+    get:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Mis bloqueos vigentes'
+      description: 'Las cuentas que bloqueaste y siguen bloqueadas («Cuentas bloqueadas»), de la más reciente a la más antigua. Solo ves los bloqueos que hiciste tú: quien fue bloqueado no tiene lista.'
+      operationId: listarBloqueos
+      responses:
+        200:
+          description: 'Bloqueos vigentes.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueos
+                properties:
+                  bloqueos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/bloqueos/{id}/desbloquear':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: Desbloquear
+      description: 'Deshace un bloqueo que hiciste tú. Desbloquear no reabre las negociaciones cerradas ni los avisos que se perdieron; el chat de la solicitud vuelve a abrirse si su plazo sigue vigente. Idempotente: repetirlo responde 200 con el bloqueo ya deshecho. Un bloqueo que no es tuyo responde 404.'
+      operationId: desbloquearContraparte
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id del bloqueo.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Bloqueo deshecho.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueo
+                properties:
+                  bloqueo:
+                    $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'El bloqueo no existe o no es tuyo.'
       security:
         -
           tokenDispositivo: []
@@ -8456,9 +8744,18 @@ components:
             - servicio_finalizado
             - precio_final_confirmado
         texto:
-          description: 'El texto, el pie de la foto (puede ir vacío) o la línea del evento, ya en español.'
+          description: 'El texto, el pie de la foto (puede ir vacío) o la línea del evento, ya en español. Si soporte ocultó el mensaje, el aviso «Mensaje oculto por moderación».'
           type: string
           example: 'Llego el lunes temprano.'
+        oculto:
+          description: 'Soporte ocultó este mensaje o foto al resolver un reporte (ADR 0047): `texto` es el aviso y no hay `url`.'
+          type: boolean
+        puede_reportar:
+          description: 'Verdadero si es un mensaje o una foto de la otra parte (no propio ni de sistema): la app muestra «Reportar» (`POST /api/mensajes/{id}/reportar`). En el evento en vivo sale verdadero también para el autor: combínalo con `propio`.'
+          type: boolean
+        reportado_por_mi:
+          description: 'Ya reportaste este mensaje y el reporte sigue abierto.'
+          type: boolean
         url:
           description: 'Solo en las fotos: ruta autenticada del archivo original.'
           type: string
@@ -8634,6 +8931,83 @@ components:
         terreno:
           description: 'Solo en el detalle: nombre, hectáreas, `geometria` GeoJSON de los lotes, referencias de acceso, colindantes sensibles, acceso difícil y `fotos` del estado del terreno con URL firmada de corta vida (se piden sin token).'
           type: object
+          nullable: true
+      type: object
+    ReporteDelChat:
+      title: 'Reporte del chat'
+      description: 'Lo que la persona que reportó ve de su reporte. Nunca incluye datos de la persona reportada. Los reportes los atiende soporte desde el panel; resolverlo no avisa por esta API.'
+      required:
+        - id
+        - solicitud_id
+        - objeto
+        - motivo
+        - estado
+        - creado_en
+      properties:
+        id:
+          description: "Reportar y bloquear en el chat (ADR 0047, puntos 15 a 18; política «Contenido de usuarios, conducta, reportes y bloqueos»).\nLo exigen Apple (1.2) y Google (contenido generado por usuarios). Solo las dos partes del servicio; otra cuenta recibe 404.\nRequiere red. El servidor decide: la app pinta lo que dicen `estado`, `puede_reportar` y `puede_bloquear` de\n`GET /api/solicitudes/{id}/mensajes` y no replica reglas."
+          type: integer
+          example: 12
+        solicitud_id:
+          type: integer
+        objeto:
+          description: 'Un mensaje (de texto o una foto) o la conversación.'
+          type: string
+          enum:
+            - mensaje
+            - conversacion
+        mensaje_id:
+          description: 'Solo si el objeto es `mensaje`.'
+          type: integer
+          nullable: true
+        motivo:
+          type: string
+          enum:
+            - acoso_o_insultos
+            - amenazas
+            - contenido_sexual_o_violento
+            - datos_de_terceros
+            - estafa_o_pago_fuera
+            - suplantacion
+            - otro
+        detalle:
+          type: string
+          nullable: true
+          maxLength: 280
+        estado:
+          type: string
+          enum:
+            - abierto
+            - resuelto
+        creado_en:
+          type: string
+          format: date-time
+      type: object
+    BloqueoDeChat:
+      title: Bloqueo
+      description: 'Un bloqueo vigente de la cuenta. `contraparte` es el nombre de la otra parte (el proveedor, o el cliente).'
+      required:
+        - id
+        - solicitud_id
+        - contraparte
+        - bloqueado_en
+      properties:
+        id:
+          type: integer
+          example: 4
+        solicitud_id:
+          description: 'La solicitud desde la que se bloqueó.'
+          type: integer
+        contraparte:
+          type: string
+          example: 'AgroFumiga SRL'
+        bloqueado_en:
+          type: string
+          format: date-time
+        desbloqueado_en:
+          description: 'Solo en la respuesta de desbloquear.'
+          type: string
+          format: date-time
           nullable: true
       type: object
     Oferta:
@@ -11077,6 +11451,9 @@ tags:
   -
     name: Mercado
     description: 'El operador ve en un mapa las solicitudes abiertas para decidir a cuáles ofertar.'
+  -
+    name: 'Moderación del chat'
+    description: 'Reportar un mensaje, una foto o la conversación, y bloquear o desbloquear a la otra parte de un servicio.'
   -
     name: Ofertas
     description: 'El proveedor ofrece su precio por hectárea, cada parte contraoferta a la otra y el cliente elige: aceptar una oferta adjudica la solicitud.'

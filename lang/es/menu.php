@@ -57,6 +57,7 @@ return [
             'clientes' => 'Clientes',
             'reclamos' => 'Reclamos',
             'soporte' => 'Soporte',
+            'reportes_chat' => 'Reportes del chat',
         ],
     ],
 

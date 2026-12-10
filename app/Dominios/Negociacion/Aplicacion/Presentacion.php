@@ -33,9 +33,15 @@ final class Presentacion
         ];
     }
 
-    /** @return array<string, mixed> */
-    public static function mensaje(Mensaje $mensaje, int $usuarioId): array
+    /**
+     * @param  list<int>  $reportados  ids de los mensajes que la cuenta ya reportó y siguen abiertos
+     * @return array<string, mixed>
+     */
+    public static function mensaje(Mensaje $mensaje, int $usuarioId, array $reportados = []): array
     {
+        $oculto = $mensaje->oculto_en !== null;
+        $esFoto = $mensaje->tipo === 'foto' && ! $oculto;
+
         return [
             'id' => $mensaje->id,
             'uuid_cliente' => $mensaje->uuid_cliente,
@@ -44,11 +50,14 @@ final class Presentacion
             'propio' => $mensaje->autor_usuario_id !== null && $mensaje->autor_usuario_id === $usuarioId,
             'tipo' => $mensaje->tipo,
             'evento' => $mensaje->evento,
-            'texto' => $mensaje->texto,
-            'url' => $mensaje->tipo === 'foto' ? "/api/mensajes/{$mensaje->id}/archivo" : null,
-            'url_miniatura' => $mensaje->tipo === 'foto' ? "/api/mensajes/{$mensaje->id}/archivo?variante=miniatura" : null,
-            'url_media' => $mensaje->tipo === 'foto' ? "/api/mensajes/{$mensaje->id}/archivo?variante=media" : null,
-            'bytes' => $mensaje->bytes,
+            'texto' => $oculto ? __('negociacion.mensaje_oculto') : $mensaje->texto,
+            'oculto' => $oculto,
+            'puede_reportar' => $mensaje->tipo !== 'sistema' && ! ($mensaje->autor_usuario_id !== null && $mensaje->autor_usuario_id === $usuarioId),
+            'reportado_por_mi' => in_array($mensaje->id, $reportados, true),
+            'url' => $esFoto ? "/api/mensajes/{$mensaje->id}/archivo" : null,
+            'url_miniatura' => $esFoto ? "/api/mensajes/{$mensaje->id}/archivo?variante=miniatura" : null,
+            'url_media' => $esFoto ? "/api/mensajes/{$mensaje->id}/archivo?variante=media" : null,
+            'bytes' => $oculto ? null : $mensaje->bytes,
             'leido_en' => $mensaje->leido_en?->toIso8601String(),
             'creado_en' => $mensaje->created_at->toIso8601String(),
         ];

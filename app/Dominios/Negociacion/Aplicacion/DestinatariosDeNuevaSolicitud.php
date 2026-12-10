@@ -18,6 +18,7 @@ final class DestinatariosDeNuevaSolicitud
         private readonly LecturaProveedores $proveedores,
         private readonly PreferenciasDeAviso $preferencias,
         private readonly RestriccionesDeCuenta $restricciones,
+        private readonly Bloqueos $bloqueos,
     ) {}
 
     /** @return list<int> */
@@ -31,6 +32,11 @@ final class DestinatariosDeNuevaSolicitud
         foreach ($aprobados as $proveedor) {
             // El proveedor que rescindió la solicitud de la que esta es una republicación no recibe el aviso (ADR 0064).
             if ($proveedor->id === $proveedorExcluidoId) {
+                continue;
+            }
+
+            // Ni el que tiene un bloqueo vigente con el cliente, lo haya hecho quien lo haya hecho (ADR 0047, punto 18).
+            if ($this->bloqueos->hayEntre($clienteUsuarioId, $proveedor->id)) {
                 continue;
             }
 
