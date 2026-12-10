@@ -1,5 +1,5 @@
 /*
- * Molecule: plan-card (resources/views/components/molecules/plan-card.blade.php)
+ * Molecule: option-card (resources/views/components/molecules/option-card.blade.php)
  * Base: `<input type="radio">` real, visualmente oculto (técnica
  * "visually-hidden") + tarjeta Material pintada en CSS a partir de
  * `:checked` — sin JS propio, mismo criterio que `atoms/switch`. Elevación
@@ -7,12 +7,12 @@
  * marca (Material, catálogo §2).
  */
 
-.ag-plan-card {
+.ag-option-card {
     position: relative;
     height: 100%;
 }
 
-.ag-plan-card__input {
+.ag-option-card__input {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -24,7 +24,7 @@
     border: 0;
 }
 
-.ag-plan-card__label {
+.ag-option-card__label {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -41,60 +41,60 @@
         box-shadow var(--ag-transition-fast);
 }
 
-.ag-plan-card__label:hover {
+.ag-option-card__label:hover {
     box-shadow: var(--ag-shadow-md);
     border-color: var(--ag-color-border-strong);
 }
 
-.ag-plan-card__input:focus-visible ~ .ag-plan-card__label {
+.ag-option-card__input:focus-visible ~ .ag-option-card__label {
     outline: 2px solid var(--ag-color-focus-ring);
     outline-offset: 2px;
 }
 
-.ag-plan-card__input:checked ~ .ag-plan-card__label {
+.ag-option-card__input:checked ~ .ag-option-card__label {
     border-color: var(--ag-color-primary);
     background-color: var(--ag-color-primary-subtle);
     box-shadow: var(--ag-shadow-lg);
 }
 
-.ag-plan-card__input:disabled ~ .ag-plan-card__label {
+.ag-option-card__input:disabled ~ .ag-option-card__label {
     opacity: 0.6;
     cursor: not-allowed;
 }
 
-.ag-plan-card--highlighted .ag-plan-card__label {
+.ag-option-card--highlighted .ag-option-card__label {
     border-color: var(--ag-color-accent);
 }
 
-.ag-plan-card__ribbon {
+.ag-option-card__ribbon {
     align-self: flex-start;
 }
 
-.ag-plan-card__name {
+.ag-option-card__name {
     font-size: var(--ag-font-size-lg);
     font-weight: var(--ag-font-weight-bold);
     color: var(--ag-color-text);
 }
 
-.ag-plan-card__price {
+.ag-option-card__price {
     display: flex;
     align-items: baseline;
     gap: var(--ag-space-1);
 }
 
-.ag-plan-card__price-value {
+.ag-option-card__price-value {
     font-family: var(--ag-font-family-mono);
     font-size: var(--ag-font-size-2xl);
     font-weight: var(--ag-font-weight-bold);
     color: var(--ag-color-text);
 }
 
-.ag-plan-card__price-period {
+.ag-option-card__price-period {
     font-size: var(--ag-font-size-sm);
     color: var(--ag-color-text-muted);
 }
 
-.ag-plan-card__features {
+.ag-option-card__features {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -104,7 +104,7 @@
     gap: var(--ag-space-2);
 }
 
-.ag-plan-card__feature {
+.ag-option-card__feature {
     display: flex;
     align-items: flex-start;
     gap: var(--ag-space-2);
@@ -112,13 +112,13 @@
     color: var(--ag-color-text-muted);
 }
 
-.ag-plan-card__feature-icon {
+.ag-option-card__feature-icon {
     flex-shrink: 0;
     margin-top: 2px;
     color: var(--ag-color-primary-emphasis);
 }
 
-.ag-plan-card__check {
+.ag-option-card__check {
     position: absolute;
     top: var(--ag-space-4);
     right: var(--ag-space-4);
@@ -130,7 +130,7 @@
         transform var(--ag-transition-fast);
 }
 
-.ag-plan-card__input:checked ~ .ag-plan-card__label .ag-plan-card__check {
+.ag-option-card__input:checked ~ .ag-option-card__label .ag-option-card__check {
     opacity: 1;
     transform: scale(1);
 }
@@ -139,8 +139,13 @@
    — solo se acorta la duración, nunca se fuerza a un valor fijo (mismo
    criterio que el resto del sistema). */
 @media (prefers-reduced-motion: reduce) {
-    .ag-plan-card__label,
-    .ag-plan-card__check {
+    .ag-option-card__label,
+    .ag-option-card__check {
         transition-duration: 0.01ms !important;
     }
+}
+
+.ag-option-card__feature-icon--pendiente {
+    color: var(--ag-color-text-muted);
+    opacity: 0.5;
 }

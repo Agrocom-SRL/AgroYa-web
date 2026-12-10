@@ -4,15 +4,18 @@ use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavega
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Dominio\PermisosReservados;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosSitio;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Tests\Soporte\Esquema;
 
 /*
@@ -234,4 +237,88 @@ it('rechaza un enlace de tienda que no es una dirección web', function () {
 
 it('reserva la edición al administrador', function () {
     expect(PermisosReservados::esReservado('seguridad.organizacion.editar'))->toBeTrue();
+});
+
+it('guarda el logo subido, lo entrega desde el panel sin depender de public/storage y suma al perfil completo', function () {
+    Storage::fake('public');
+    comoAdministradorDelPanel();
+
+    $this->get('/panel/organizacion')->assertOk()->assertSee('0 de 6 campos');
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'Agrocom', 'rubro' => 'Drones',
+        'logo' => UploadedFile::fake()->image('marca.png', 300, 120),
+    ])->assertRedirect(route('panel.organizacion.index'))->assertSessionHasNoErrors();
+
+    $ruta = SecDatosEmpresa::query()->value('logo_path');
+    expect($ruta)->toStartWith('logos/empresa/logo-');
+    Storage::disk('public')->assertExists($ruta);
+
+    $this->get('/panel/organizacion')
+        ->assertOk()
+        ->assertSee(route('panel.organizacion.logo'), false)
+        ->assertSee('3 de 6 campos')
+        ->assertDontSee('Plan de suscripción')
+        ->assertDontSee('Funcionalidades');
+    $this->get('/panel/organizacion/logo')->assertOk()->assertHeader('content-type', 'image/png');
+});
+
+it('el perfil completo llega al cien por ciento con todos los campos cargados', function () {
+    Storage::fake('public');
+    comoAdministradorDelPanel();
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'Agrocom', 'rubro' => 'Drones', 'email' => 'a@agrocom.test',
+        'telefono' => '70000000', 'direccion' => 'Av. Banzer',
+        'logo' => UploadedFile::fake()->image('marca.jpg'),
+    ])->assertSessionHasNoErrors();
+
+    $this->get('/panel/organizacion')->assertOk()->assertSee('6 de 6 campos');
+});
+
+it('rechaza un logo que no es imagen y no pierde lo guardado', function () {
+    Storage::fake('public');
+    comoAdministradorDelPanel();
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'Agrocom', 'rubro' => 'Drones',
+        'logo' => UploadedFile::fake()->create('virus.exe', 10),
+    ])->assertSessionHasErrors('logo');
+
+    expect(SecDatosEmpresa::query()->count())->toBe(0);
+});
+
+it('omite la cláusula del domicilio cuando falta la dirección', function () {
+    config(['legal.direccion' => null]);
+    comoAdministradorDelPanel();
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas', 'direccion' => '',
+    ])->assertRedirect();
+
+    $this->get('/privacidad')->assertOk()
+        ->assertSee('Responsable de los datos')
+        ->assertDontSee('con domicilio en')
+        ->assertDontSee('domicilio en .');
+
+    $this->post('/panel/organizacion/empresa', [
+        'nombre' => 'AgroYa', 'rubro' => 'Servicios agrícolas', 'direccion' => 'Av. Banzer 123',
+    ])->assertRedirect();
+
+    $this->get('/privacidad')->assertOk()->assertSee('con domicilio en Av. Banzer 123');
+});
+
+it('no duplica el punto cuando la razón social ya termina en punto', function () {
+    comoAdministradorDelPanel();
+
+    $this->post('/panel/organizacion/facturacion', [
+        'razon_social_fiscal' => 'Agrocom S.R.L.', 'nit' => '123456789',
+        'domicilio_fiscal' => 'Av. Banzer 123', 'actividad_economica' => 'Servicios',
+    ])->assertRedirect();
+
+    $this->get('/privacidad')->assertOk()
+        ->assertSee('Agrocom S.R.L. Todos los derechos reservados.')
+        ->assertDontSee('S.R.L..');
+    auth('interno')->logout();
+    $this->get('/')->assertOk()->assertDontSee('S.R.L..');
 });

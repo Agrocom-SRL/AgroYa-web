@@ -2,12 +2,8 @@
     Page: organizacion/index (GET /panel/organizacion, panel.organizacion.index)
     Pestaña "Organización": "Datos de empresa" y "Datos de contacto" son REALES desde
     el 11/9/2026 — formulario propio, con su propio botón "Guardar", que persiste en
-    `sec_datos_empresa` vía `OrganizacionController::actualizarEmpresa()`. El resto de
-    la pestaña (logo, plan de suscripción, multi-sucursal) SIGUE siendo mockup sin
-    tabla ni ADR — es la conversación sobre un pivot SaaS multi-tenant que no está
-    decidida. Por eso esas secciones NO viven dentro del `<form>` real: son `<div>`s
-    con controles `disabled`, deliberadamente fuera de cualquier form (HTML no permite
-    forms anidados, y meterlas dentro del real sugeriría que se guardan con el resto).
+    `sec_datos_empresa` vía `OrganizacionController::actualizarEmpresa()`. El logo también es real.
+    Los cuadros de plan de suscripción y funcionalidades se retiraron: ya no son parte del alcance.
 
     Pestaña "Facturación" (tarea 78, HU-55): REAL, mismo criterio. Formulario propio,
     con su propio botón "Guardar", que persiste en `sec_datos_fiscales` vía
@@ -33,7 +29,7 @@
 
     Datos esperados (ver OrganizacionController::index()): la cáscara completa de
     CascaraPanel (menu/roles/…/tema/zonaHoraria/version) + tabs/progreso/
-    suscripcion/logoArchivo/tabActiva/datosEmpresa/datosFiscales/puedeEditarOrganizacion.
+    logoArchivo/tabActiva/datosEmpresa/datosFiscales/puedeEditarOrganizacion.
 
     NO tiene pestaña de "Usuarios y roles": usuarios internos y la asignación de
     sus roles ya son una pantalla REAL y propia — Seguridad › Usuarios
@@ -166,80 +162,6 @@
                                     </x-organisms.form-actions-bar>
                                 @endif
                             </form>
-
-                            {{-- Plan de suscripción / funcionalidades: mockup sin persistencia
-                                 (pivot SaaS multi-tenant sin decidir, sin ADR) — a propósito
-                                 FUERA del <form> de arriba, HTML no permite forms anidados y
-                                 meterlas adentro sugeriría que se guardan con "Datos de empresa". --}}
-                            <div class="ag-organizacion__form">
-                                <x-molecules.form-section :title="__('seguridad.organizacion.seccion_plan')">
-                                    <div
-                                        role="radiogroup"
-                                        aria-label="{{ __('seguridad.organizacion.plan_group_label') }}"
-                                        class="ag-organizacion__plan-grid ag-form-section__field--full"
-                                    >
-                                        <x-molecules.plan-card
-                                            name="plan"
-                                            value="basico"
-                                            :plan-name="__('seguridad.organizacion.plan_basico_nombre')"
-                                            :price="__('seguridad.organizacion.plan_basico_precio')"
-                                            :period="__('seguridad.organizacion.plan_period')"
-                                            :features="[
-                                                __('seguridad.organizacion.plan_basico_feat_1'),
-                                                __('seguridad.organizacion.plan_basico_feat_2'),
-                                                __('seguridad.organizacion.plan_basico_feat_3'),
-                                            ]"
-                                            disabled
-                                        />
-
-                                        <x-molecules.plan-card
-                                            name="plan"
-                                            value="profesional"
-                                            :plan-name="__('seguridad.organizacion.plan_profesional_nombre')"
-                                            :price="__('seguridad.organizacion.plan_profesional_precio')"
-                                            :period="__('seguridad.organizacion.plan_period')"
-                                            :features="[
-                                                __('seguridad.organizacion.plan_profesional_feat_1'),
-                                                __('seguridad.organizacion.plan_profesional_feat_2'),
-                                                __('seguridad.organizacion.plan_profesional_feat_3'),
-                                                __('seguridad.organizacion.plan_profesional_feat_4'),
-                                            ]"
-                                            selected
-                                            disabled
-                                            :highlighted-label="__('seguridad.organizacion.plan_destacado')"
-                                        />
-
-                                        <x-molecules.plan-card
-                                            name="plan"
-                                            value="enterprise"
-                                            :plan-name="__('seguridad.organizacion.plan_enterprise_nombre')"
-                                            :price="__('seguridad.organizacion.plan_enterprise_precio')"
-                                            :period="__('seguridad.organizacion.plan_period')"
-                                            :features="[
-                                                __('seguridad.organizacion.plan_enterprise_feat_1'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_2'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_3'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_4'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_5'),
-                                            ]"
-                                            disabled
-                                        />
-                                    </div>
-                                </x-molecules.form-section>
-
-                                <x-molecules.form-section
-                                    :title="__('seguridad.organizacion.seccion_funcionalidades')"
-                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 1])"
-                                >
-                                    <x-atoms.switch
-                                        name="multi_sucursal"
-                                        :label="__('seguridad.organizacion.switch_multi_sucursal')"
-                                        :checked="false"
-                                        :help="__('seguridad.organizacion.switch_multi_sucursal_help')"
-                                        disabled
-                                    />
-                                </x-molecules.form-section>
-                            </div>
                         </div>
 
                         <aside class="ag-organizacion__aside">
@@ -249,17 +171,6 @@
                                     :summary-label="$progreso['summaryLabel']"
                                     :items="$progreso['items']"
                                 />
-
-                                <x-molecules.summary-card
-                                    :title="__('seguridad.organizacion.aside_suscripcion_titulo')"
-                                    :items="$suscripcion"
-                                >
-                                    <x-slot:action>
-                                        <x-atoms.button type="button" variant="outline" block disabled>
-                                            {{ __('seguridad.organizacion.aside_suscripcion_accion') }}
-                                        </x-atoms.button>
-                                    </x-slot:action>
-                                </x-molecules.summary-card>
                         </aside>
                     </div>
                 </div>
