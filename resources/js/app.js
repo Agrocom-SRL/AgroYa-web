@@ -103,6 +103,11 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./organisms/mapa-punto.js');
     }
 
+    // organisms/mapa-solicitudes (Leaflet + markercluster): solo en /panel/mapa.
+    if (document.querySelector('[data-ag-mapa-solicitudes]')) {
+        import('./organisms/mapa-solicitudes.js');
+    }
+
     // molecules/grafico (Chart.js): solo en las páginas con una gráfica.
     if (document.querySelector('[data-ag-grafico]')) {
         import('./molecules/grafico.js');
