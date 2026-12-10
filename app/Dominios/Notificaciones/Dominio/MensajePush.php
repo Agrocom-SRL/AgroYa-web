@@ -12,6 +12,7 @@ final readonly class MensajePush
      * @param  array<string, string>  $datos  FCM solo admite cadenas
      * @param  PerfilSonoroPush|null  $perfil  canal y sonido propios (ADR 0068); sin perfil, el canal sin sonido propio
      * @param  bool  $alarma  el aviso debe sonar como alarma (nueva solicitud del operador)
+     * @param  CategoriaDeAviso|null  $categoria  categoría fina del aviso (ADR 0071): fija el canal de Android y la categoría de iOS
      */
     public function __construct(
         public string $titulo,
@@ -20,5 +21,6 @@ final readonly class MensajePush
         public array $datos,
         public ?PerfilSonoroPush $perfil = null,
         public bool $alarma = false,
+        public ?CategoriaDeAviso $categoria = null,
     ) {}
 }

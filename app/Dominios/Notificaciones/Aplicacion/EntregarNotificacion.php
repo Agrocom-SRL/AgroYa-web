@@ -32,6 +32,7 @@ final class EntregarNotificacion
         private readonly ResolverDestinatarios $destinatarios,
         private readonly DispositivosPush $push,
         private readonly ArmarPush $armarPush,
+        private readonly PreferenciasDeAvisos $preferencias,
     ) {}
 
     /**
@@ -91,7 +92,8 @@ final class EntregarNotificacion
 
         $mensaje = $this->armarPush->para($armada, $creada->id);
 
-        if ($mensaje !== null) {
+        // El aviso ya está en la campana; las preferencias de la cuenta (general y categoría) solo deciden si además suena (ADR 0071).
+        if ($mensaje !== null && $this->preferencias->permitePush($usuarioId, $armada->tipo)) {
             $this->push->avisar($usuarioId, $mensaje);
         }
 

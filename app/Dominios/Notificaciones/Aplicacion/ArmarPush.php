@@ -3,9 +3,9 @@
 namespace App\Dominios\Notificaciones\Aplicacion;
 
 use App\Dominios\Notificaciones\Dominio\CanalPush;
+use App\Dominios\Notificaciones\Dominio\CategoriaDeAviso;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
-use App\Dominios\Notificaciones\Dominio\PerfilSonoroPush;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
@@ -26,6 +26,8 @@ final class ArmarPush
         if ($canal === null) {
             return null;
         }
+
+        $categoria = CategoriaDeAviso::deTipo($armada->tipo);
 
         $tipo = $armada->tipo->value;
         // La alarma es solo de la nueva solicitud; si la cuenta silenciara las alarmas se enviaría sin ella (ADR 0068).
@@ -56,12 +58,14 @@ final class ArmarPush
                 'recurso_id' => (string) $armada->recursoId,
                 'carga' => "{$recurso}:{$armada->recursoId}",
                 'canal' => $canal->value,
+                'categoria' => $categoria->value,
                 'aviso_id' => (string) $avisoId,
                 ...$estado,
                 ...($alarma ? ['alarma' => '1'] : []),
             ],
-            perfil: PerfilSonoroPush::deTipo($armada->tipo, $canal),
+            perfil: $categoria->perfil(),
             alarma: $alarma,
+            categoria: $categoria,
         );
     }
 }

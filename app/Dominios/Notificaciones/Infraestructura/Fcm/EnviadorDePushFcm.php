@@ -102,13 +102,13 @@ final class EnviadorDePushFcm implements EnviadorDePush
             'priority' => 'HIGH',
             'ttl' => ((int) config('fcm.ttl', 86400)).'s',
             'notification' => array_filter([
-                'channel_id' => $perfil?->canalAndroid() ?? $mensaje->canal->value,
+                'channel_id' => $mensaje->categoria?->canalAndroid() ?? $perfil?->canalAndroid() ?? $mensaje->canal->value,
                 'sound' => $perfil?->sonido(),
                 'notification_priority' => $mensaje->alarma ? 'PRIORITY_MAX' : null,
             ]),
         ];
 
-        $aps = ['sound' => $perfil?->sonidoApns() ?? 'default', 'category' => $mensaje->canal->value];
+        $aps = ['sound' => $perfil?->sonidoApns() ?? 'default', 'category' => $mensaje->categoria->value ?? $mensaje->canal->value];
 
         if ($mensaje->alarma) {
             // Time-sensitive rompe el modo de concentración sin el permiso de alertas críticas de Apple (ADR 0068).

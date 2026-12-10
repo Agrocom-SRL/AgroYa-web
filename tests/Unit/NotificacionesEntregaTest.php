@@ -13,6 +13,7 @@ use App\Dominios\Notificaciones\Aplicacion\ArmarPush;
 use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\MarcarTodasLeidas;
+use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\ResolverDestinatarios;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
@@ -455,6 +456,7 @@ test('un error al repartir se reporta pero nunca llega a quien anunció el hecho
         app(ResolverDestinatarios::class),
         app(DispositivosPush::class),
         app(ArmarPush::class),
+        app(PreferenciasDeAvisos::class),
     ));
 
     $listener->handle(new TrabajoCerrado(1, 1, '1'));

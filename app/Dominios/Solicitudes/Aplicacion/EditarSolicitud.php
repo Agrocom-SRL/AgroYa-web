@@ -112,6 +112,7 @@ final class EditarSolicitud
                     $antesDelAviso,
                     $this->paraFiltros($actual),
                     $proveedoresCerrados,
+                    $this->proveedorQueRescindioElOrigen($actual),
                 ));
             }
 
@@ -119,6 +120,18 @@ final class EditarSolicitud
         });
 
         return $editada->load(['terreno', 'contacto', 'historial']);
+    }
+
+    /** El proveedor que rescindió la cancelada de la que esta es copia (ADR 0064): no recibe el aviso de «nueva solicitud». */
+    private function proveedorQueRescindioElOrigen(SolicitudServicio $solicitud): ?int
+    {
+        if ($solicitud->republicada_de_id === null) {
+            return null;
+        }
+
+        $origen = SolicitudServicio::query()->find($solicitud->republicada_de_id);
+
+        return $origen?->rescindida_por === ActorSolicitud::Proveedor ? $origen->proveedor_id : null;
     }
 
     /**

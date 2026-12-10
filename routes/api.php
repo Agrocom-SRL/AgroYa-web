@@ -15,6 +15,7 @@ use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasCo
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
+use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
@@ -491,6 +492,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
     Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');
     Route::post('/notificaciones/leidas', [NotificacionesController::class, 'leerTodas'])->name('api.notificaciones.leidas');
+    // Preferencias de aviso por categoría y el interruptor general (ADR 0071): solo callan el push.
+    Route::get('/preferencias/avisos', [PreferenciasDeAvisosController::class, 'show'])->name('api.preferencias.avisos.show');
+    Route::put('/preferencias/avisos', [PreferenciasDeAvisosController::class, 'update'])->name('api.preferencias.avisos.update');
     Route::post('/notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])
         ->whereNumber('id')
         ->name('api.notificaciones.leida');

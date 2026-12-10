@@ -5,6 +5,7 @@ use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
 use App\Dominios\Notificaciones\Aplicacion\EntregarNotificacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
 use App\Dominios\Notificaciones\Dominio\CanalPush;
+use App\Dominios\Notificaciones\Dominio\CategoriaDeAviso;
 use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\PerfilSonoroPush;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
@@ -254,16 +255,18 @@ test('cada tipo de aviso que sale por push tiene canal, título y cuerpo', funct
         // Avisos del panel y del modelo anterior no salen por push.
         ->and(CanalPush::deTipo(TipoNotificacion::TicketCreado))->toBeNull()
         ->and(CanalPush::deTipo(TipoNotificacion::ProveedorRegistrado))->toBeNull()
-        ->and(CanalPush::deTipo(TipoNotificacion::ReclamoAbierto))->toBeNull();
+        ->and(CanalPush::deTipo(TipoNotificacion::ReclamoAbierto))->toBeNull()
+        ->and($canales['solicitud_editada'])->toBe('ofertas');
 });
 
 // ── Reparto real: aviso → push ──────────────────────────────────────────────
 
 function pushRepartoMundo(): object
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_ntf_notificaciones_table', 'create_ntf_dispositivos_table', 'agrega_app_y_sesion_a_ntf_dispositivos']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_ntf_notificaciones_table', 'create_ntf_dispositivos_table', 'agrega_app_y_sesion_a_ntf_dispositivos', 'create_ntf_preferencias_avisos_table']);
     DB::table('ntf_notificaciones')->delete();
     DB::table('ntf_dispositivos')->delete();
+    DB::table('ntf_preferencias_avisos')->delete();
     Exceptions::fake();
 
     $enviador = new class implements EnviadorDePush
@@ -308,6 +311,7 @@ test('un aviso de la negociación sale por push solo al destinatario con la form
             'recurso_id' => '55',
             'carga' => 'solicitud:55',
             'canal' => 'nuevas_solicitudes',
+            'categoria' => 'nuevas_solicitudes',
             'aviso_id' => $avisoId,
             'alarma' => '1',
         ]);
@@ -417,9 +421,9 @@ function fcmCuerpoDe(MensajePush $mensaje): array
 
 function fcmMensajeDeTipo(TipoNotificacion $tipo): MensajePush
 {
-    $canal = CanalPush::deTipo($tipo);
+    $categoria = CategoriaDeAviso::deTipo($tipo);
 
-    return new MensajePush('T', 'C', $canal, ['tipo' => $tipo->value], PerfilSonoroPush::deTipo($tipo, $canal), $tipo === TipoNotificacion::NuevaSolicitudAbierta);
+    return new MensajePush('T', 'C', CanalPush::deTipo($tipo), ['tipo' => $tipo->value], $categoria->perfil(), $tipo === TipoNotificacion::NuevaSolicitudAbierta, $categoria);
 }
 
 test('cada familia de avisos va a su canal versionado con su sonido en Android e iOS', function (TipoNotificacion $tipo, string $canalAndroid, ?string $sonido, string $sonidoIos) {
@@ -434,13 +438,19 @@ test('cada familia de avisos va a su canal versionado con su sonido en Android e
     'oferta recibida' => [TipoNotificacion::OfertaRecibida, 'ofertas_v2', 'agroya_oferta', 'agroya_oferta.caf'],
     'trabajo rescindido' => [TipoNotificacion::SolicitudRescindida, 'rescisiones_v1', 'agroya_rescision', 'agroya_rescision.caf'],
     'mensaje' => [TipoNotificacion::MensajeNuevo, 'mensajes_v2', 'agroya_mensaje', 'agroya_mensaje.caf'],
-    'cuenta' => [TipoNotificacion::TicketRespondido, 'cuenta', null, 'default'],
+    'cuenta' => [TipoNotificacion::SujetoAprobado, 'cuenta', null, 'default'],
+    'soporte' => [TipoNotificacion::TicketRespondido, 'soporte_v1', null, 'default'],
+    'estado de la oferta' => [TipoNotificacion::OfertaRechazada, 'estado_de_mis_ofertas_v1', null, 'default'],
+    'adjudicación' => [TipoNotificacion::SolicitudAdjudicada, 'adjudicacion_v1', 'agroya_oferta', 'agroya_oferta.caf'],
+    'cancelación' => [TipoNotificacion::SolicitudCancelada, 'cancelaciones_v1', 'agroya_rescision', 'agroya_rescision.caf'],
+    'cambio de solicitud' => [TipoNotificacion::SolicitudEditada, 'cambios_de_solicitud_v1', null, 'default'],
+    'trabajo' => [TipoNotificacion::TrabajoIniciado, 'trabajo_v1', null, 'default'],
 ]);
 
 test('la rescisión conserva la categoría ofertas para la campana y el data', function () {
     expect(CanalPush::deTipo(TipoNotificacion::SolicitudRescindida))->toBe(CanalPush::Ofertas)
-        ->and(PerfilSonoroPush::deTipo(TipoNotificacion::SolicitudRescindida, CanalPush::Ofertas))->toBe(PerfilSonoroPush::Rescision)
-        ->and(PerfilSonoroPush::deTipo(TipoNotificacion::SolicitudAdjudicada, CanalPush::Ofertas))->toBe(PerfilSonoroPush::Oferta);
+        ->and(PerfilSonoroPush::deTipo(TipoNotificacion::SolicitudRescindida))->toBe(PerfilSonoroPush::Rescision)
+        ->and(PerfilSonoroPush::deTipo(TipoNotificacion::SolicitudAdjudicada))->toBe(PerfilSonoroPush::Oferta);
 });
 
 test('la nueva solicitud sale como alarma: prioridad máxima, time-sensitive y notificación más datos', function () {

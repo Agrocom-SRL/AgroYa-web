@@ -5,6 +5,7 @@ namespace App\Dominios\Negociacion\Aplicacion;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\FiltrosDeProveedor;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
+use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -17,9 +18,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class PreferenciasDeAviso
 {
+    private const string NUEVAS_SOLICITUDES = 'nuevas_solicitudes';
+
     public const array CATEGORIAS = ['ofertas', 'mensajes', 'avance', 'calificaciones'];
 
-    public function __construct(private readonly FiltrosDeProveedor $filtros) {}
+    public function __construct(
+        private readonly FiltrosDeProveedor $filtros,
+        private readonly PreferenciasDeCategorias $categorias,
+    ) {}
 
     /** @return array{nuevas_solicitudes: array<string, mixed>, ofertas: bool, mensajes: bool, avance: bool, calificaciones: bool, filtros_disponibles: list<array{clave: string, tipo: string}>} */
     public function de(int $usuarioId): array
@@ -27,11 +33,11 @@ final class PreferenciasDeAviso
         $fila = DB::table('neg_preferencias')->where('usuario_id', $usuarioId)->first();
 
         if ($fila === null) {
-            return $this->porDefecto();
+            return $this->porDefecto($usuarioId);
         }
 
         return [
-            'nuevas_solicitudes' => ['activo' => (bool) $fila->nuevas_solicitudes, ...$this->filtros->conValores($this->guardados($fila))],
+            'nuevas_solicitudes' => ['activo' => $this->categorias->categoriaEncendida($usuarioId, self::NUEVAS_SOLICITUDES), ...$this->filtros->conValores($this->guardados($fila))],
             'ofertas' => (bool) $fila->ofertas,
             'mensajes' => (bool) $fila->mensajes,
             'avance' => (bool) $fila->avance,
@@ -57,8 +63,12 @@ final class PreferenciasDeAviso
 
         $filtros = $this->filtros->aplicar($fila === null ? [] : $this->guardados($fila), $recibidos);
 
+        // El interruptor de las nuevas solicitudes vive en las preferencias de aviso de Notificaciones (ADR 0071); la columna vieja queda sin uso.
+        if (array_key_exists('activo', $nuevas)) {
+            $this->categorias->fijarCategoria($usuarioId, self::NUEVAS_SOLICITUDES, (bool) $nuevas['activo']);
+        }
+
         $valores = [
-            'nuevas_solicitudes' => (bool) ($nuevas['activo'] ?? $actual['nuevas_solicitudes']['activo']),
             'filtros' => $filtros === [] ? null : json_encode($filtros, JSON_THROW_ON_ERROR),
             // Todo vive ya en `filtros`: el valor heredado se apaga para que un filtro quitado no reviva.
             'hectareas_minimas' => null,
@@ -80,7 +90,7 @@ final class PreferenciasDeAviso
         return $this->de($usuarioId)[$categoria] ?? true;
     }
 
-    /** ¿Una nueva solicitud así le interesa a la cuenta? Apagada o excluida por un filtro suyo, no. */
+    /** ¿Una nueva solicitud así le interesa a la cuenta? Excluida por un filtro suyo, no. Apagar el aviso solo calla el push (ADR 0071). */
     public function coincide(int $usuarioId, SolicitudParaAviso $solicitud): bool
     {
         $fila = DB::table('neg_preferencias')->where('usuario_id', $usuarioId)->first();
@@ -89,7 +99,7 @@ final class PreferenciasDeAviso
             return true;
         }
 
-        return (bool) $fila->nuevas_solicitudes && $this->filtros->admite($this->guardados($fila), $solicitud);
+        return $this->filtros->admite($this->guardados($fila), $solicitud);
     }
 
     /**
@@ -111,10 +121,10 @@ final class PreferenciasDeAviso
     }
 
     /** @return array{nuevas_solicitudes: array<string, mixed>, ofertas: bool, mensajes: bool, avance: bool, calificaciones: bool, filtros_disponibles: list<array{clave: string, tipo: string}>} */
-    private function porDefecto(): array
+    private function porDefecto(int $usuarioId): array
     {
         return [
-            'nuevas_solicitudes' => ['activo' => true, ...$this->filtros->conValores([])],
+            'nuevas_solicitudes' => ['activo' => $this->categorias->categoriaEncendida($usuarioId, self::NUEVAS_SOLICITUDES), ...$this->filtros->conValores([])],
             'ofertas' => true,
             'mensajes' => true,
             'avance' => true,
