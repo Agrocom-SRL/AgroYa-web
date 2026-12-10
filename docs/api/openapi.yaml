@@ -3328,6 +3328,10 @@ paths:
                   description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
                   type: string
                   example: 2026-2
+                token_de_verificacion:
+                  description: 'Token que entregó `GET /api/registro/telefono/{verificacion_id}` al verificar el teléfono por WhatsApp (un solo uso, vence en 30 minutos). El teléfono de la cuenta sale del token y se ignora `telefono`; la cuenta nace con el teléfono verificado. Obligatorio si el servidor tiene `VERIFICACION_TELEFONO_OBLIGATORIA` en verdadero (sin él: `422 verificacion_de_telefono_requerida`); mientras sea falso, sin token la cuenta se crea sin verificar, como antes. Token inválido, vencido o usado: `422 token_de_verificacion_invalido`.'
+                  type: string
+                  nullable: true
                 uuid_dispositivo:
                   description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
                   type: string
@@ -3353,7 +3357,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos.'
+          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos. Con `codigo: verificacion_de_telefono_requerida` o `token_de_verificacion_invalido`, la app vuelve a verificar el teléfono (ADR 0071).'
           content:
             application/json:
               schema:
@@ -4525,7 +4529,7 @@ paths:
                 - uuid_dispositivo
               properties:
                 username:
-                  description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: sin `app`, un teléfono que sirve a dos cuentas (cliente y proveedor) no entra.'
+                  description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: solo entra con el teléfono si está verificado (`telefono_verificado`) y, sin `app`, si no sirve a dos cuentas (cliente y proveedor).'
                   type: string
                   example: camila.rojas
                 password:
@@ -4869,6 +4873,216 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/registro/telefono:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Empezar la verificación del teléfono por WhatsApp (registro)'
+      description: 'Primer paso del registro (ADR 0071): la persona escribe su celular y la app recibe un código para enviar por WhatsApp al número de la empresa. No dice si el teléfono ya tiene cuenta: la respuesta es la misma para cualquier número (el `409 cuenta_ya_registrada` aparece recién al registrar). Límites por IP y por teléfono. Pedir otra verificación para el mismo teléfono anula la anterior. Vigencia: 10 minutos.'
+      operationId: iniciarVerificacionDeTelefonoDelRegistro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - telefono
+              properties:
+                telefono:
+                  type: string
+                  example: '+591 70012345'
+              type: object
+      responses:
+        201:
+          description: 'Verificación iniciada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionDeTelefonoIniciada'
+        422:
+          description: 'Teléfono inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Demasiados intentos; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 30
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`: el número de la empresa no está configurado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+  '/api/registro/telefono/{verificacion_id}':
+    get:
+      tags:
+        - Seguridad
+      summary: 'Sondear la verificación del teléfono por WhatsApp (registro)'
+      description: 'Sondeo de la app cada 2 o 3 segundos mientras la persona envía el mensaje (ADR 0071). Con `estado: verificada` entrega el `token_de_verificacion` UNA sola vez.'
+      operationId: consultarVerificacionDeTelefonoDelRegistro
+      parameters:
+        -
+          name: verificacion_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: Estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeVerificacionDeTelefono'
+        404:
+          description: 'La verificación no existe.'
+        429:
+          description: 'Sondeo demasiado seguido; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 5
+                minimum: 1
+  /api/cuenta/telefono/verificacion/whatsapp:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Empezar la verificación por WhatsApp del teléfono de mi cuenta'
+      description: 'Verifica por WhatsApp «a la inversa» el teléfono de una cuenta que ya existe (ADR 0071), sin bloquear nada: la app la pide mientras `telefono_verificado` sea falso. Mismo flujo del registro, sobre el teléfono de la cuenta; al enviar el mensaje el servidor marca `telefono_verificado_en` y no hay token.'
+      operationId: iniciarVerificacionDeTelefonoDeLaCuenta
+      responses:
+        201:
+          description: 'Verificación iniciada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionDeTelefonoIniciada'
+        401:
+          description: 'Token ausente o revocado.'
+        409:
+          description: '`telefono_ya_verificado`.'
+        422:
+          description: '`sin_destino`: la cuenta no tiene teléfono.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+        429:
+          description: 'Demasiados intentos; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 30
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`: el número de la empresa no está configurado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/cuenta/telefono/verificacion/whatsapp/{verificacion_id}':
+    get:
+      tags:
+        - Seguridad
+      summary: 'Sondear la verificación por WhatsApp del teléfono de mi cuenta'
+      description: 'Sondeo de la verificación de MI cuenta (ADR 0071). Sin token: al verificarse, `GET /api/cuenta/mis-datos` ya trae `telefono_verificado: true`.'
+      operationId: consultarVerificacionDeTelefonoDeLaCuenta
+      parameters:
+        -
+          name: verificacion_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: Estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeVerificacionDeTelefono'
+        401:
+          description: 'Token ausente o revocado.'
+        404:
+          description: 'La verificación no existe o es de otra cuenta.'
+        429:
+          description: 'Sondeo demasiado seguido; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 5
+                minimum: 1
+      security:
+        -
+          tokenDispositivo: []
+  /api/webhooks/whatsapp:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Verificación del webhook de WhatsApp (Meta)'
+      description: 'Lo llama Meta al registrar el webhook (no la app): con `hub.mode=subscribe` y `hub.verify_token` igual a `WHATSAPP_VERIFY_TOKEN` devuelve `hub.challenge` como texto. Cualquier otro caso responde 403.'
+      operationId: verificarWebhookDeWhatsapp
+      parameters:
+        -
+          name: hub.mode
+          in: query
+          required: true
+          schema:
+            type: string
+            example: subscribe
+        -
+          name: hub.verify_token
+          in: query
+          required: true
+          schema:
+            type: string
+        -
+          name: hub.challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            example: '1158201444'
+      responses:
+        200:
+          description: 'El `hub.challenge` en texto plano.'
+          content:
+            text/plain:
+              schema:
+                type: string
+        403:
+          description: 'Modo o token incorrectos.'
+    post:
+      tags:
+        - Seguridad
+      summary: 'Mensajes entrantes de WhatsApp (Meta)'
+      description: 'Lo llama Meta (no la app) con los mensajes que las personas envían al número de la empresa. Exige la firma `X-Hub-Signature-256` (HMAC SHA-256 del cuerpo con `WHATSAPP_APP_SECRET`); sin firma válida, 403. De cada mensaje de texto se toma el remitente y el código de 6 dígitos y se encola; el servidor comprueba que el remitente sea el número declarado. Idempotente por id de mensaje. No se guarda el texto.'
+      operationId: recibirMensajesDeWhatsapp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        200:
+          description: 'Recibido (se procesa aparte).'
+        403:
+          description: 'Firma ausente o inválida.'
   /api/catalogos/ubicaciones:
     get:
       tags:
@@ -5131,6 +5345,10 @@ paths:
                   description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
                   type: string
                   example: 2026-2
+                token_de_verificacion:
+                  description: 'Token que entregó `GET /api/registro/telefono/{verificacion_id}` al verificar el teléfono por WhatsApp (un solo uso, vence en 30 minutos). El teléfono de la cuenta sale del token y se ignora `telefono`; la cuenta nace con el teléfono verificado. Obligatorio si el servidor tiene `VERIFICACION_TELEFONO_OBLIGATORIA` en verdadero (sin él: `422 verificacion_de_telefono_requerida`); mientras sea falso, sin token la cuenta se crea sin verificar, como antes. Token inválido, vencido o usado: `422 token_de_verificacion_invalido`.'
+                  type: string
+                  nullable: true
                 uuid_dispositivo:
                   description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
                   type: string
@@ -5162,7 +5380,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos.'
+          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos. Con `codigo: verificacion_de_telefono_requerida` o `token_de_verificacion_invalido`, la app vuelve a verificar el teléfono (ADR 0071).'
           content:
             application/json:
               schema:
@@ -9141,6 +9359,57 @@ components:
           description: 'Texto en español listo para mostrar; `null` si es editable.'
           type: string
           example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'
+          nullable: true
+      type: object
+    VerificacionDeTelefonoIniciada:
+      required:
+        - verificacion_id
+        - codigo
+        - texto
+        - enlace_whatsapp
+        - numero_empresa
+        - expira_en
+      properties:
+        verificacion_id:
+          description: 'Para el sondeo.'
+          type: string
+          format: uuid
+        codigo:
+          description: 'Seis dígitos que la persona debe enviar.'
+          type: string
+          example: '482913'
+        texto:
+          description: 'El mensaje que debe enviar, con el código.'
+          type: string
+          example: 'Verifico mi número en AgroYa. Mi código es 482913'
+        enlace_whatsapp:
+          description: 'Abre WhatsApp con `texto` escrito hacia el número de la empresa (`https://wa.me/<numero>?text=...`).'
+          type: string
+        numero_empresa:
+          description: 'Número de la empresa (E.164), por si la app no puede abrir el enlace y debe mostrarlo.'
+          type: string
+          example: '+59177316593'
+        expira_en:
+          type: string
+          format: date-time
+      type: object
+    EstadoDeVerificacionDeTelefono:
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - verificada
+            - vencida
+        token_de_verificacion:
+          description: 'Solo en el registro y solo en la PRIMERA consulta con `estado: verificada`: un solo uso, vence en 30 minutos (`token_vence_en`). Se envía en `POST /api/clientes/registro` o `/api/proveedores/registro`. Si la respuesta se pierde, hay que verificar de nuevo.'
+          type: string
+          nullable: true
+        token_vence_en:
+          type: string
+          format: date-time
           nullable: true
       type: object
     Dispositivo:
