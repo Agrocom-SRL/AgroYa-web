@@ -282,6 +282,12 @@ Route::middleware('auth:interno')->group(function () {
             ->where('grupo', 'mapas|correo|integraciones')
             ->name('panel.configuracion.actualizar');
 
+        // «Quitar» de un solo campo (con confirmación): el controlador valida que la clave sea del grupo.
+        Route::delete('/panel/configuracion/{grupo}/{clave}', [ConfiguracionController::class, 'eliminar'])
+            ->where('grupo', 'mapas|correo|integraciones')
+            ->where('clave', '[a-z0-9_.]+')
+            ->name('panel.configuracion.eliminar');
+
         // Solicitudes de servicio (ADR 0027): el administrador las consulta y, con
         // el permiso de cancelar, las cancela con motivo. El cliente las crea
         // desde la app; el panel no crea ni edita solicitudes.

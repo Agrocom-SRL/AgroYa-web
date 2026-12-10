@@ -15,6 +15,7 @@ regexes = [
   '''^NuevaClaveReset123$''',
   '''^OtraClaveMas123$''',
   '''^ClaveSegura123$''',
+  '''^AIzaLlaveDePrueba1234$''',
 ]
 paths = [
   '''^tests/''',

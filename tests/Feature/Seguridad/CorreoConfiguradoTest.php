@@ -125,13 +125,13 @@ it('cifrado ssl usa smtps y ninguno desactiva STARTTLS', function () {
     expect(config('mail.mailers.smtp.auto_tls'))->toBeFalse()->and(config('mail.mailers.smtp.require_tls'))->toBeFalse();
 });
 
-it('dejar la contraseña vacía conserva la guardada y borrar la elimina', function () {
+it('dejar la contraseña vacía conserva la guardada y «Quitar» la elimina', function () {
     $this->post('/panel/configuracion/correo', guardarCorreo())->assertRedirect();
     $this->post('/panel/configuracion/correo', guardarCorreo(['correo.password' => '']))->assertRedirect();
 
     expect(Configuracion::query()->where('clave', 'correo.password')->first()->valor)->toBe(CLAVE_APLICACION);
 
-    $this->post('/panel/configuracion/correo', [...guardarCorreo(['correo.password' => '']), 'borrar' => ['correo.password' => '1']])->assertRedirect();
+    $this->delete('/panel/configuracion/correo/correo.password')->assertRedirect('/panel/configuracion?grupo=correo');
 
     expect(Configuracion::query()->where('clave', 'correo.password')->first()->valor)->toBeNull();
 });
@@ -255,7 +255,7 @@ it('WhatsApp en Integraciones: la base manda sobre el .env y los secretos no se 
         ->and($filas['integraciones.whatsapp_verify_token']['valorVisible'])->toBeNull()
         ->and(json_encode($filas))->not->toContain('secreto-de-la-base');
 
-    $this->post('/panel/configuracion/integraciones', ['valores' => ['integraciones.whatsapp_numero' => '70000000']])->assertRedirect();
+    $this->post('/panel/configuracion/integraciones', ['valores' => ['integraciones.whatsapp_numero' => '12345']])->assertRedirect();
     expect(session('errors')->keys())->toContain('valores.integraciones.whatsapp_numero');
 });
 

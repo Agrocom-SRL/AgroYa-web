@@ -83,3 +83,50 @@
     color: var(--ag-color-danger);
     margin: 0;
 }
+
+/* `masked` (10/12/2026): secreto largo que se escribe como contraseña sin ser un
+   `<input type="password">` (así el navegador no lo trata como inicio de sesión). */
+.ag-textarea__field--masked {
+    -webkit-text-security: disc;
+    font-family: var(--ag-font-family-mono);
+    word-break: break-all;
+}
+
+/* Firefox no conoce `-webkit-text-security`: el texto queda borroso hasta pulsar el ojo. */
+@supports not (-webkit-text-security: disc) {
+    .ag-textarea__field--masked {
+        color: transparent;
+        text-shadow: 0 0 0.5em var(--ag-color-text);
+    }
+}
+
+.ag-textarea__control--masked {
+    align-items: flex-start;
+}
+
+.ag-textarea__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--ag-color-text-muted);
+    padding: var(--ag-space-2);
+    margin: var(--ag-space-1) var(--ag-space-2) 0 0;
+    cursor: pointer;
+    border-radius: var(--ag-radius-pill);
+}
+
+.ag-textarea__toggle:hover {
+    color: var(--ag-color-primary);
+    background-color: var(--ag-color-primary-subtle);
+}
+
+.ag-textarea__toggle:focus-visible {
+    outline: 2px solid var(--ag-color-focus-ring);
+    outline-offset: 2px;
+}
+
+.ag-textarea__toggle .ag-icon {
+    font-size: var(--ag-font-size-base);
+}

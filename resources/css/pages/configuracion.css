@@ -33,10 +33,18 @@
     color: var(--ag-color-text-muted);
 }
 
-.ag-configuracion__campo-secreto {
+/* Un campo (`_campo.blade.php`): el control y, debajo, su estado y «Quitar». El ancho
+   (media fila o fila entera) sale de `formato` del catálogo vía `ag-form-section__field--full`. */
+.ag-configuracion__campo {
     display: flex;
     flex-direction: column;
     gap: var(--ag-space-2);
+    min-width: 0;
+}
+
+.ag-configuracion__campo > .ag-input,
+.ag-configuracion__campo > .ag-textarea {
+    margin-bottom: 0;
 }
 
 .ag-configuracion__estado {
@@ -51,12 +59,8 @@
     font-family: var(--ag-font-family-mono);
 }
 
-.ag-configuracion__borrar {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ag-space-1);
-    color: var(--ag-color-text-muted);
-    cursor: pointer;
+.ag-configuracion__quitar {
+    margin-inline-start: auto;
 }
 
 /* Pestaña Correo: avanzado (solo con «Otro») y botón de prueba. */
