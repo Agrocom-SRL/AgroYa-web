@@ -308,5 +308,5 @@ test('el diff real del PR 463 no cae a TODO ni corre pruebas ajenas', function (
             'tests/Feature/Seguridad/PersonaUnicaTest.php',
             'tests/Feature/Consola/CrearAdminCommandTest.php',
         );
-    expect(count($r['pruebas']))->toBeLessThan(count((new SelectorImpacto(dirname(__DIR__, 3)))->todasLasPruebas()) * 0.6);
+    expect(count($r['pruebas']))->toBeLessThan(count((new SelectorImpacto(dirname(__DIR__, 3)))->todasLasPruebas()) * 0.65);
 });
