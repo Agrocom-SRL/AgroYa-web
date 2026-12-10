@@ -29,21 +29,13 @@ enum PerfilSonoroPush: string
     /** Lo demás: cuenta, trabajo, soporte; sonido por defecto del sistema. */
     case Cuenta = 'cuenta';
 
-    public static function deTipo(TipoNotificacion $tipo, CanalPush $canal): self
+    /** Familia de sonido de un tipo de aviso: la de su categoría ({@see CategoriaDeAviso::perfil()}). */
+    public static function deTipo(TipoNotificacion $tipo): self
     {
-        if ($tipo === TipoNotificacion::SolicitudRescindida) {
-            return self::Rescision;
-        }
-
-        return match ($canal) {
-            CanalPush::NuevasSolicitudes => self::NuevaSolicitud,
-            CanalPush::Ofertas => self::Oferta,
-            CanalPush::Mensajes => self::Mensaje,
-            CanalPush::Cuenta => self::Cuenta,
-        };
+        return CategoriaDeAviso::deTipo($tipo)->perfil();
     }
 
-    /** Id del canal de Android (versionado donde el sonido cambió). */
+    /** Id del canal de Android de la familia, para un aviso sin categoría fina; el de una categoría es {@see CategoriaDeAviso::canalAndroid()}. */
     public function canalAndroid(): string
     {
         return match ($this) {

@@ -15,6 +15,7 @@ use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasCo
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
+use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
@@ -80,7 +81,7 @@ Route::post('/auth/recuperar/confirmar', [RecuperarAccesoController::class, 'con
     ->middleware('throttle:codigos-publicos')
     ->name('api.auth.recuperar.confirmar');
 
-// Verificar el teléfono por WhatsApp «a la inversa» antes de crear la cuenta (ADR 0071): sin token. El inicio lleva
+// Verificar el teléfono por WhatsApp «a la inversa» antes de crear la cuenta (ADR 0072): sin token. El inicio lleva
 // el límite `verificacion-telefono` (por IP y por teléfono) y el sondeo de la app, `verificacion-telefono-sondeo`.
 Route::post('/registro/telefono', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarRegistro'])
     ->middleware('throttle:verificacion-telefono')
@@ -90,7 +91,7 @@ Route::get('/registro/telefono/{verificacion_id}', [VerificacionDeTelefonoPorWha
     ->middleware('throttle:verificacion-telefono-sondeo')
     ->name('api.registro.telefono.consultar');
 
-// Webhook de la Cloud API de WhatsApp (ADR 0071): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
+// Webhook de la Cloud API de WhatsApp (ADR 0072): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
 // y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.
 Route::get('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'verificar'])
     ->middleware('throttle:60,1')
@@ -172,7 +173,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::put('/cuenta/contrasena', [ContrasenaDeCuentaController::class, 'update'])->name('api.cuenta.contrasena.update');
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
-    // La misma verificación por WhatsApp «a la inversa» del registro, para la cuenta que ya existe (ADR 0071).
+    // La misma verificación por WhatsApp «a la inversa» del registro, para la cuenta que ya existe (ADR 0072).
     Route::post('/cuenta/telefono/verificacion/whatsapp', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarCuenta'])->middleware('throttle:verificacion-telefono-cuenta')->name('api.cuenta.telefono.verificacion.whatsapp');
     Route::get('/cuenta/telefono/verificacion/whatsapp/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarCuenta'])->whereUuid('verificacion_id')->middleware('throttle:verificacion-telefono-sondeo')->name('api.cuenta.telefono.verificacion.whatsapp.consultar');
 
@@ -491,6 +492,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // Avisos in-app de la cuenta (ADR 0025): las apps no tienen campana de panel.
     Route::get('/notificaciones', [NotificacionesController::class, 'index'])->name('api.notificaciones.index');
     Route::post('/notificaciones/leidas', [NotificacionesController::class, 'leerTodas'])->name('api.notificaciones.leidas');
+    // Preferencias de aviso por categoría y el interruptor general (ADR 0072): solo callan el push.
+    Route::get('/preferencias/avisos', [PreferenciasDeAvisosController::class, 'show'])->name('api.preferencias.avisos.show');
+    Route::put('/preferencias/avisos', [PreferenciasDeAvisosController::class, 'update'])->name('api.preferencias.avisos.update');
     Route::post('/notificaciones/{id}/leida', [NotificacionesController::class, 'leer'])
         ->whereNumber('id')
         ->name('api.notificaciones.leida');

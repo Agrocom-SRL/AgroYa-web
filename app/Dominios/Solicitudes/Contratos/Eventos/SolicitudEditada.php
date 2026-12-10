@@ -10,7 +10,8 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
  * `sustancial` dice si el cambio es de fondo; en ese caso sus ofertas vigentes ya se cerraron en la misma transacción y
  * `proveedoresCerradosIds` son los proveedores a los que se les cerró una. `huella` identifica esta edición (la usa la clave idempotente de los avisos).
  * `antes` y `despues` traen lo que miran los filtros de aviso del operador (`hectareas`, `departamento_codigo`,
- * `tipo_aplicacion`), para avisar de «nueva solicitud» solo a quien ahora coincide y antes no.
+ * `tipo_aplicacion`), para avisar de «nueva solicitud» solo a quien ahora coincide y antes no. `proveedorExcluidoId` es el proveedor
+ * que rescindió la solicitud de la que esta es una republicación (ADR 0064): como al publicar, no recibe ese aviso.
  */
 final readonly class SolicitudEditada implements ShouldDispatchAfterCommit
 {
@@ -30,5 +31,6 @@ final readonly class SolicitudEditada implements ShouldDispatchAfterCommit
         public array $antes,
         public array $despues,
         public array $proveedoresCerradosIds = [],
+        public ?int $proveedorExcluidoId = null,
     ) {}
 }

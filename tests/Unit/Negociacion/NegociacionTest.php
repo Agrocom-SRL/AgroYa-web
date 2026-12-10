@@ -678,7 +678,9 @@ test('las preferencias activan, filtran por hectáreas y apagan los avisos de nu
 
     $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['activo' => false], 'mensajes' => false]);
 
-    expect($preferencias->coincide(NEG_TITULAR_7, $solicitud('500')))->toBeFalse()
+    // Apagar las nuevas solicitudes solo calla el push (ADR 0072): el aviso sigue llegando a la campana.
+    expect($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['activo'])->toBeFalse()
+        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500')))->toBeTrue()
         ->and($preferencias->permite(NEG_TITULAR_7, 'mensajes'))->toBeFalse()
         ->and($preferencias->permite(NEG_TITULAR_7, 'ofertas'))->toBeTrue();
 });

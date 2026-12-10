@@ -19,7 +19,7 @@ use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudEditada;
  *   Un cambio solo de precio ya lo avisa {@see AvisarCambioDePrecio}, así que acá no se repite.
  * - **El tiempo real** refresca la pantalla del cliente y la de los ofertantes (`solicitud_editada`); nadie más recibe un push.
  * - **El aviso de «nueva solicitud» no se repite a todos:** solo lo recibe el operador al que antes los filtros dejaban fuera y
- *   ahora la solicitud coincide. Es la diferencia entre quién coincide después y quién coincidía antes.
+ *   ahora la solicitud coincide, y nunca el proveedor que rescindió la solicitud origen de una republicación. Es la diferencia entre quién coincide después y quién coincidía antes.
  *
  * Las claves de los avisos llevan la huella de la edición: reentregar el mismo hecho no duplica nada.
  */
@@ -88,8 +88,8 @@ final class AvisarSolicitudEditada
             return;
         }
 
-        $antes = $this->destinatarios->de($this->paraAviso($evento->antes), $evento->clienteUsuarioId);
-        $ahora = $this->destinatarios->de($this->paraAviso($evento->despues), $evento->clienteUsuarioId);
+        $antes = $this->destinatarios->de($this->paraAviso($evento->antes), $evento->clienteUsuarioId, $evento->proveedorExcluidoId);
+        $ahora = $this->destinatarios->de($this->paraAviso($evento->despues), $evento->clienteUsuarioId, $evento->proveedorExcluidoId);
         $nuevos = array_values(array_diff($ahora, $antes));
 
         if ($nuevos === []) {

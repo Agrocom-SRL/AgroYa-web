@@ -333,6 +333,17 @@ test('un operador que antes no coincidía con sus filtros y ahora sí recibe el 
         ->and($nuevas[0]->claveEvento)->toBe("nueva_solicitud_abierta:{$id}");
 });
 
+test('la edición de una republicación no avisa de «nueva solicitud» al proveedor que rescindió la solicitud origen', function () {
+    $origen = editarSolicitud($this->clienteAna, $this->terreno, 'cancelada', ['proveedor_id' => EDITAR_PROVEEDOR_A, 'rescindida_por' => 'proveedor']);
+    $copia = editarSolicitud($this->clienteAna, $this->terreno, 'abierta', ['republicada_de_id' => $origen]);
+    // El proveedor A quería 100 ha o más: con 150 ahora le coincidiría, pero él rescindió el origen.
+    DB::table('neg_preferencias')->insert(['usuario_id' => EDITAR_USUARIO_A, 'nuevas_solicitudes' => true, 'filtros' => json_encode(['hectareas_minimas' => '100.0000']), 'created_at' => now(), 'updated_at' => now()]);
+
+    editarComo($this->ana)->patchJson("/api/solicitudes/{$copia}", ['hectareas_solicitadas' => '150'])->assertOk();
+
+    expect(editarAvisos('nueva_solicitud_abierta'))->toBe([]);
+});
+
 test('una edición que no cambia a quién le interesa no repite el aviso de nueva solicitud', function () {
     $id = editarSolicitud($this->clienteAna, $this->terreno, 'abierta');
 
