@@ -8,11 +8,17 @@ namespace App\Dominios\Notificaciones\Dominio;
  */
 final readonly class MensajePush
 {
-    /** @param  array<string, string>  $datos  FCM solo admite cadenas */
+    /**
+     * @param  array<string, string>  $datos  FCM solo admite cadenas
+     * @param  PerfilSonoroPush|null  $perfil  canal y sonido propios (ADR 0068); sin perfil, el canal sin sonido propio
+     * @param  bool  $alarma  el aviso debe sonar como alarma (nueva solicitud del operador)
+     */
     public function __construct(
         public string $titulo,
         public string $cuerpo,
         public CanalPush $canal,
         public array $datos,
+        public ?PerfilSonoroPush $perfil = null,
+        public bool $alarma = false,
     ) {}
 }
