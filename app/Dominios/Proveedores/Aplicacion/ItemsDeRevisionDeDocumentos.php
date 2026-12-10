@@ -12,7 +12,7 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
  */
 final class ItemsDeRevisionDeDocumentos
 {
-    private const TONO = ['en_revision' => 'warning', 'aprobado' => 'success', 'rechazado' => 'danger', 'vencido' => 'danger'];
+    private const TONO = ['en_revision' => 'warning', 'aprobado' => 'success', 'rechazado' => 'danger', 'vencido' => 'danger', 'anulado' => 'neutral', 'archivado' => 'neutral'];
 
     /**
      * @param  list<DatosDocumento>  $datos  los de una ficha.
@@ -51,12 +51,15 @@ final class ItemsDeRevisionDeDocumentos
     {
         $estado = $documento->estado->value;
         $revisable = $puedeRevisar && $estado === 'en_revision';
+        $vigente = $estado === 'en_revision' && $documento->reemplaza_a_id !== null
+            ? Documento::query()->find($documento->reemplaza_a_id)
+            : null;
 
         return (new ItemDeRevisionDeMedio(
             clave: 'd'.$documento->id,
             titulo: __('proveedores.documentos.tipo.'.$documento->tipo->value),
             estado: $estado,
-            estadoEtiqueta: __('proveedores.documentos.estado.'.$estado),
+            estadoEtiqueta: $vigente === null ? __('proveedores.documentos.estado.'.$estado) : __('proveedores.documentos.reemplazo_pendiente'),
             tono: self::TONO[$estado],
             medio: MedioDeDocumento::de($documento, $puedeDescargar)->aArray(),
             obligatoria: false,
@@ -67,6 +70,12 @@ final class ItemsDeRevisionDeDocumentos
             subtitulo: $sujeto,
             fecha: $documento->created_at->format('d/m/Y'),
             motivo: $documento->motivo_rechazo,
+            vigente: $vigente === null ? null : [
+                'titulo' => __('proveedores.documentos.version_vigente'),
+                'estado_etiqueta' => __('proveedores.documentos.estado.'.$vigente->estado->value),
+                'fecha' => $vigente->created_at->format('d/m/Y'),
+                'medio' => MedioDeDocumento::de($vigente, $puedeDescargar)->aArray(),
+            ],
         ))->aArray();
     }
 }

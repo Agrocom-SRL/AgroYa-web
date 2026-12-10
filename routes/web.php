@@ -560,6 +560,10 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('documento')
             ->name('panel.documentos.destroy');
 
+        Route::post('/panel/documentos/subir', [DocumentosPanelController::class, 'subir'])
+            ->middleware('throttle:120,1')
+            ->name('panel.documentos.subir');
+
         Route::post('/panel/documentos/{documento}/revisar', [DocumentosPanelController::class, 'revisar'])
             ->whereNumber('documento')
             ->name('panel.documentos.revisar');

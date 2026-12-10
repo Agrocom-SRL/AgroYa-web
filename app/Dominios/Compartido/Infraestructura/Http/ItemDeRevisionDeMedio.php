@@ -15,6 +15,7 @@ final readonly class ItemDeRevisionDeMedio
     /**
      * @param  array<string, mixed>  $medio  `ArchivoDeMedio::aArray()`.
      * @param  string  $tono  variante de `atoms/badge` para el estado.
+     * @param  array<string, mixed>|null  $vigente  la versión vigente que este archivo pide reemplazar (`titulo`, `estado_etiqueta`, `fecha`, `medio`); el modal la muestra al lado.
      */
     public function __construct(
         public string $clave,
@@ -32,6 +33,7 @@ final readonly class ItemDeRevisionDeMedio
         public ?string $urlFicha = null,
         public ?string $fecha = null,
         public ?string $motivo = null,
+        public ?array $vigente = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -53,6 +55,7 @@ final readonly class ItemDeRevisionDeMedio
             'fecha' => $this->fecha,
             'motivo' => $this->motivo,
             'medio' => $this->medio,
+            'vigente' => $this->vigente,
         ];
     }
 }

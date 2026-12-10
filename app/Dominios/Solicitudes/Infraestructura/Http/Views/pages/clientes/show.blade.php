@@ -230,6 +230,9 @@
                     'documentosFaltantes' => $documentosFaltantes,
                     'puedeVerDocumentos' => $puedeVerDocumentos,
                     'itemsDocumentos' => $itemsDocumentos,
+                    'puedeSubirDocumentos' => $puedeSubirDocumentos,
+                    'sujetoTipo' => 'cliente',
+                    'sujetoId' => $cliente->id,
                 ])
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.seccion_contactos')" :count="(string) $contactos->count()">

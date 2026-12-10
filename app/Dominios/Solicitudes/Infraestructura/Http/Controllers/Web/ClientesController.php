@@ -159,6 +159,7 @@ final class ClientesController
             'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
             'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
+            'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.cargar_oficina'),
             'espera' => [
                 'desde' => $cliente->en_espera_desde,
                 'motivo' => $cliente->en_espera_motivo,

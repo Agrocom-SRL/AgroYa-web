@@ -123,7 +123,7 @@ class ModalRevisionMedio {
         this.zoom = !this.zoom;
         const visor = this.q('visor');
         const img = visor.querySelector('img');
-        if (!img) return;
+        if (!img || item.vigente) return;
         visor.classList.toggle('ag-modal-medio__visor--zoom', this.zoom);
         // El original solo se pide al ampliar (queda en la bitácora de accesos).
         if (this.zoom && item.medio.url_original) img.src = urlSegura(item.medio.url_original);
@@ -131,13 +131,8 @@ class ModalRevisionMedio {
         this.q('zoom-texto').textContent = this.zoom ? this.textos.reducir : this.textos.ampliar;
     }
 
-    pintarVisor(item) {
-        const visor = this.q('visor');
-        const { medio } = item;
-        visor.replaceChildren();
-        visor.classList.remove('ag-modal-medio__visor--zoom');
-        this.zoom = false;
-
+    // El contenido de UN archivo (imagen, PDF o aviso de que no hay vista previa), sin tocar el visor.
+    contenido(medio, titulo) {
         const sinContenido = (icono, texto) => {
             const caja = document.createElement('div');
             caja.className = 'ag-modal-medio__sin-vista';
@@ -148,24 +143,50 @@ class ModalRevisionMedio {
             const t = document.createElement('p');
             t.textContent = texto;
             caja.append(i, t);
-            visor.append(caja);
+            return caja;
         };
 
-        if (!medio.existe) {
-            sinContenido('broken_image', this.textos.sin_vista_previa);
-        } else if (medio.tipo === 'imagen') {
+        if (!medio.existe) return sinContenido('broken_image', this.textos.sin_vista_previa);
+        if (medio.tipo === 'imagen') {
             const img = document.createElement('img');
             img.src = urlSegura(medio.url_media ?? medio.url_original);
-            img.alt = plantilla(this.textos.imagen_alt, { titulo: item.titulo });
-            visor.append(img);
-        } else if (medio.tipo === 'pdf') {
+            img.alt = plantilla(this.textos.imagen_alt, { titulo });
+            return img;
+        }
+        if (medio.tipo === 'pdf') {
             const marco = document.createElement('iframe');
             marco.src = urlSegura(medio.url_original);
-            marco.title = plantilla(this.textos.pdf_titulo, { titulo: item.titulo });
-            visor.append(marco);
-        } else {
-            sinContenido('description', this.textos.sin_vista_previa);
+            marco.title = plantilla(this.textos.pdf_titulo, { titulo });
+            return marco;
         }
+        return sinContenido('description', this.textos.sin_vista_previa);
+    }
+
+    pintarVisor(item) {
+        const visor = this.q('visor');
+        visor.replaceChildren();
+        visor.classList.remove('ag-modal-medio__visor--zoom');
+        visor.classList.toggle('ag-modal-medio__visor--comparar', Boolean(item.vigente));
+        this.zoom = false;
+
+        if (!item.vigente) {
+            visor.append(this.contenido(item.medio, item.titulo));
+            return;
+        }
+
+        // Lado a lado: la versión vigente (la que sigue valiendo) y el reemplazo que se verifica.
+        [[item.vigente, item.vigente.titulo], [item, this.textos.version_nueva]].forEach(([origen, rotulo]) => {
+            const figura = document.createElement('figure');
+            figura.className = 'ag-modal-medio__version';
+            const cuerpo = document.createElement('div');
+            cuerpo.className = 'ag-modal-medio__version-cuerpo';
+            cuerpo.append(this.contenido(origen.medio, item.titulo));
+            const pie = document.createElement('figcaption');
+            pie.className = 'ag-modal-medio__version-pie';
+            pie.textContent = rotulo;
+            figura.append(cuerpo, pie);
+            visor.append(figura);
+        });
     }
 
     pintar() {
@@ -179,7 +200,7 @@ class ModalRevisionMedio {
         insignia.firstElementChild.textContent = item.estado_etiqueta;
 
         this.pintarVisor(item);
-        this.q('zoom').hidden = !(medio.existe && medio.tipo === 'imagen');
+        this.q('zoom').hidden = !(medio.existe && medio.tipo === 'imagen') || Boolean(item.vigente);
         this.q('zoom').setAttribute('aria-pressed', 'false');
         texto('zoom-texto', this.textos.ampliar);
         const abrir = this.q('abrir');
