@@ -13,6 +13,13 @@
     - value (nullable): contenido inicial.
     - rows (default 4).
     - required, disabled (bool, default false).
+    - masked (bool, default false, 10/12/2026): valor secreto largo (un token). El texto se
+      dibuja como puntos (`-webkit-text-security`, con respaldo para Firefox en
+      `textarea.css`) y aparece el botón de ojo para mostrarlo u ocultarlo (mismo chrome
+      que el toggle de `atoms/input`, `resources/js/atoms/input.js`). Al no ser un
+      `<input type="password">`, el navegador no lo toma por un formulario de inicio de
+      sesión ni ofrece la contraseña guardada; además va con `autocomplete="off"`,
+      sin corrector y con las marcas que ignoran los gestores de contraseñas.
 
     LSP (`$attributes`, ver docs/diseno/guia_pantalla_panel.md §3): mismo
     criterio partido que `atoms/input` — la raíz (`<div class="ag-textarea">`)
@@ -31,6 +38,7 @@
     'rows' => 4,
     'required' => false,
     'disabled' => false,
+    'masked' => false,
 ])
 
 @php
@@ -50,7 +58,7 @@
         </label>
     @endif
 
-    <div class="ag-textarea__control {{ $error ? 'ag-textarea__control--error' : '' }}">
+    <div @class(['ag-textarea__control', 'ag-textarea__control--error' => $error, 'ag-textarea__control--masked' => $masked])>
         <textarea
             name="{{ $name }}"
             id="{{ $textareaId }}"
@@ -59,9 +67,25 @@
             @if ($required) required @endif
             @if ($disabled) disabled @endif
             @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-            class="ag-textarea__field"
+            @class(['ag-textarea__field', 'ag-textarea__field--masked' => $masked])
+            @if ($masked) autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" @endif
             {{ $attributes->except('class') }}
         >{{ $value }}</textarea>
+
+        @if ($masked)
+            <button
+                type="button"
+                class="ag-textarea__toggle"
+                data-ag-toggle-masked
+                data-label-show="{{ __('ui.input.show_password') }}"
+                data-label-hide="{{ __('ui.input.hide_password') }}"
+                aria-label="{{ __('ui.input.show_password') }}"
+                aria-pressed="false"
+                @if ($disabled) disabled @endif
+            >
+                <x-atoms.icon name="visibility" size="sm" />
+            </button>
+        @endif
     </div>
 
     @if ($help)

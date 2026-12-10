@@ -14,7 +14,7 @@ return [
     'grupo_integraciones' => 'Integraciones',
 
     'guardada' => 'Configuración actualizada.',
-    'revisa_campos' => 'Revisa los campos marcados: esos no se guardaron. Los demás sí.',
+    'eliminada' => 'Se quitó «:campo». El sistema usa el valor del servidor, si lo hay.',
 
     'estado_configurada' => 'Configurada',
     'estado_guardada_panel' => 'Guardado en el panel',
@@ -22,14 +22,18 @@ return [
     'estado_sin_configurar' => 'Sin configurar',
     'estado_termina_en' => 'Termina en :ultimos4',
 
-    'accion_borrar' => 'Eliminar',
-    'ayuda_texto' => 'Déjalo vacío para conservarlo. Para quitarlo, marca «Eliminar».',
+    'accion_quitar' => 'Quitar',
+    'quitar_titulo' => '¿Quitar este valor?',
+    'quitar_mensaje' => 'Se quita «:campo» guardado en el panel. Si el servidor tiene un valor propio, se usa ese. No se puede deshacer.',
+    'quitar_confirmar' => 'Quitar',
+    'ayuda_texto' => 'Déjalo vacío para conservarlo. Para quitarlo, usa «Quitar».',
     'ayuda_secreto' => 'Déjalo vacío para conservarlo. Para reemplazarlo, escribe el valor nuevo completo.',
 
     'integraciones' => [
         'whatsapp_titulo' => 'WhatsApp Business',
         'whatsapp_ayuda' => 'Verificación del teléfono por WhatsApp. Si dejas un valor vacío se usa el configurado en el servidor.',
-        'numero_invalido' => 'Escribe el número con código de país, por ejemplo +59170000000.',
+        'ayuda_numero' => 'Escribe el número de WhatsApp de la empresa. Si no pones el código de país, se usa +591.',
+        'numero_invalido' => 'No parece un número de teléfono. Escribe el número de WhatsApp de la empresa, por ejemplo 77583382 o +59177583382.',
     ],
 
     'vacio_integraciones' => 'Todavía no hay integraciones configurables. Se agregan a medida que el sistema las necesite.',

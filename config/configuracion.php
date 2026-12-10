@@ -28,11 +28,23 @@ return [
         // `tipo`/`valor_activado` (default 'texto' si se omiten): la pantalla
         // los usa para decidir qué control pintar (`ListarConfiguracionPorGrupo`,
         // `configuracion/index.blade.php`). Hoy ninguna clave es `switch`.
-        // Llave de navegador: queda a la vista en el HTML del mapa, así que el panel la muestra completa (ADR 0080,
-        // enmienda de la 0016). Se sigue guardando cifrada en reposo.
+        //
+        // `formato` (default 'normal'): el ancho y el control del campo en la pantalla.
+        // 'corto' ocupa media fila en escritorio (dos por fila) y la fila entera en móvil;
+        // 'normal' ocupa la fila entera; 'largo' es un valor largo (un token) que se escribe
+        // en un área de texto enmascarada. La vista lo lee de acá, nunca lo decide por clave.
+        //
+        // `enmascarar` (default = `es_secreto`): solo presentación. El formulario no muestra
+        // el valor (campo vacío, ojo, insignia «Configurada» y los últimos 4), pero la clave
+        // sigue sin ser secreta para quien la consume.
+        //
+        // Llave de navegador: queda a la vista en el HTML del mapa (ADR 0080, enmienda de la 0016),
+        // así que NO es secreta: `LecturaConfiguracion` la entrega igual al mapa. El formulario
+        // la muestra enmascarada (pedido del dueño, 10/12/2026). Se sigue guardando cifrada en reposo.
         'mapas.google_maps_api_key' => [
             'grupo' => 'mapas',
             'es_secreto' => false,
+            'enmascarar' => true,
             'respaldo' => null,
         ],
 
@@ -53,11 +65,13 @@ return [
         ],
         'correo.host' => [
             'grupo' => 'correo',
+            'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'mail.mailers.smtp.host',
         ],
         'correo.puerto' => [
             'grupo' => 'correo',
+            'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'mail.mailers.smtp.port',
         ],
@@ -97,26 +111,31 @@ return [
         // (token, secreto de la app y token de verificación del webhook) nunca se muestran.
         'integraciones.whatsapp_numero' => [
             'grupo' => 'integraciones',
+            'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'verificacion.whatsapp.numero_empresa',
         ],
         'integraciones.whatsapp_phone_number_id' => [
             'grupo' => 'integraciones',
+            'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'verificacion.whatsapp.phone_number_id',
         ],
         'integraciones.whatsapp_token' => [
             'grupo' => 'integraciones',
+            'formato' => 'largo',
             'es_secreto' => true,
             'respaldo' => 'verificacion.whatsapp.token',
         ],
         'integraciones.whatsapp_app_secret' => [
             'grupo' => 'integraciones',
+            'formato' => 'largo',
             'es_secreto' => true,
             'respaldo' => 'verificacion.whatsapp.app_secret',
         ],
         'integraciones.whatsapp_verify_token' => [
             'grupo' => 'integraciones',
+            'formato' => 'largo',
             'es_secreto' => true,
             'respaldo' => 'verificacion.whatsapp.verify_token',
         ],

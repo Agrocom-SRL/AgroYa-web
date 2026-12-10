@@ -16,29 +16,29 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  *   `<input>` siempre llega vacío (nunca se prellena), y para cualquier clave
  *   "vacío" no distingue "no lo toqué" de "quiero borrarlo". Así se puede
  *   guardar una sola clave sin completar las demás.
- * - `borrar[$clave]`: únicamente esto pone `valor` en NULL (y la lectura cae
- *   al respaldo de `.env`/`config()`). Es la opción explícita "Eliminar".
+ * - Borrar es otra acción: {@see eliminar()} pone `valor` en NULL de UNA clave
+ *   (y la lectura cae al respaldo de `.env`/`config()`). Es el botón «Quitar»
+ *   de cada campo, con su propia ruta y confirmación.
+ * - Un valor enmascarado (un token) se pega en un área de texto: se le quitan
+ *   los saltos de línea que pudo traer al copiarlo.
  */
 final class GuardarConfiguracion
 {
     /**
      * @param  array<string, ?string>  $valores  clave => valor tal como llegó del formulario
-     * @param  array<string, bool>  $borrar  clave => true si se marcó "Borrar"
      */
-    public function ejecutar(string $grupo, array $valores, array $borrar): void
+    public function ejecutar(string $grupo, array $valores): void
     {
         $catalogo = collect((array) config('configuracion.claves'))->filter(
             fn (array $meta): bool => $meta['grupo'] === $grupo,
         );
 
         foreach ($catalogo as $clave => $meta) {
-            if ($borrar[$clave] ?? false) {
-                $this->fila($clave)?->update(['valor' => null]);
-
-                continue;
-            }
-
             $valor = $valores[$clave] ?? null;
+
+            if ($valor !== null && (bool) ($meta['enmascarar'] ?? $meta['es_secreto'])) {
+                $valor = str_replace(["\r", "\n"], '', $valor);
+            }
 
             if ($valor === null || trim($valor) === '') {
                 continue;
@@ -53,6 +53,12 @@ final class GuardarConfiguracion
             $fila->valor = trim($valor);
             $fila->save();
         }
+    }
+
+    /** Quita el valor guardado de UNA clave: la lectura vuelve al respaldo del servidor. */
+    public function eliminar(string $clave): void
+    {
+        $this->fila($clave)?->update(['valor' => null]);
     }
 
     private function fila(string $clave): ?Configuracion

@@ -19,6 +19,12 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  * prellena con el valor EFECTIVO (base o respaldo) porque no hay nada que
  * ocultar y es lo que el dueño espera ver/editar.
  *
+ * `enmascarada` es solo presentación (`enmascarar` del catálogo, por defecto igual a
+ * `es_secreto`): una clave enmascarada se pinta como un secreto (sin su valor, con el
+ * estado y los últimos 4) aunque no lo sea para quien la consume — la llave de Google
+ * Maps, que el mapa recibe igual. `formato` (corto|normal|largo) decide el ancho y el
+ * control del campo.
+ *
  * @phpstan-type FilaConfiguracion array{
  *     clave: string,
  *     descripcion: string,
@@ -37,7 +43,7 @@ final class ListarConfiguracionPorGrupo
     public function __construct(private readonly LecturaConfiguracion $lectura) {}
 
     /**
-     * @return list<array{clave: string, descripcion: string, esSecreto: bool, configurada: bool, origen: string, ultimos4: ?string, valorVisible: ?string, tipo: string, valorActivado: ?string, activado: ?bool}>
+     * @return list<array{clave: string, descripcion: string, esSecreto: bool, enmascarada: bool, formato: string, configurada: bool, origen: string, ultimos4: ?string, valorVisible: ?string, tipo: string, valorActivado: ?string, activado: ?bool}>
      */
     public function ejecutar(string $grupo): array
     {
@@ -61,8 +67,9 @@ final class ListarConfiguracionPorGrupo
             $descripcion = $descripciones[$clave] ?? $clave;
             $tipo = $meta['tipo'] ?? 'texto';
             $valorActivado = $meta['valor_activado'] ?? null;
+            $formato = (string) ($meta['formato'] ?? 'normal');
 
-            if ($esSecreto) {
+            if ((bool) ($meta['enmascarar'] ?? $esSecreto)) {
                 $configurada = $fila !== null && $fila->valor !== null && trim($fila->valor) !== '';
                 // Sin fila con valor, el sistema igual puede usar el respaldo
                 // de `.env`/`config()`: solo se informa el ESTADO, nunca el valor.
@@ -73,7 +80,9 @@ final class ListarConfiguracionPorGrupo
                 return [
                     'clave' => $clave,
                     'descripcion' => $descripcion,
-                    'esSecreto' => true,
+                    'esSecreto' => $esSecreto,
+                    'enmascarada' => true,
+                    'formato' => $formato,
                     'configurada' => $configurada,
                     'origen' => $origen,
                     'ultimos4' => $configurada && ! ($meta['sin_ultimos4'] ?? false) ? substr((string) $fila->valor, -4) : null,
@@ -100,6 +109,8 @@ final class ListarConfiguracionPorGrupo
                 'clave' => $clave,
                 'descripcion' => $descripcion,
                 'esSecreto' => false,
+                'enmascarada' => false,
+                'formato' => $formato,
                 'configurada' => $valorEfectivo !== null,
                 'origen' => $fila !== null && $fila->valor !== null && trim($fila->valor) !== ''
                     ? 'panel'

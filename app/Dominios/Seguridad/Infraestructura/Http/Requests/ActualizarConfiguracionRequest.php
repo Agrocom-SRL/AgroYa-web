@@ -2,14 +2,15 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
 
+use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use Illuminate\Contracts\Validation\Validator as ValidadorContrato;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 /**
- * `POST /panel/configuracion/{grupo}` (tarea 78, HU-55). `valores`/`borrar`
- * llegan como array `clave => ...` (el HTML usa `name="valores[clave]"`,
+ * `POST /panel/configuracion/{grupo}` (tarea 78, HU-55). `valores`
+ * llega como array `clave => ...` (el HTML usa `name="valores[clave]"`,
  * nunca `name="{{ $clave }}"` a secas: un nombre de campo con puntos
  * literales, `mapas.google_maps_api_key`, PHP lo reescribe con guiones bajos
  * antes de que llegue a `$_POST` — el array evita ese problema).
@@ -62,17 +63,24 @@ final class ActualizarConfiguracionRequest extends FormRequest
     }
 
     /**
-     * El número se acepta con espacios, guiones o paréntesis ("+591 700-00000"): se guarda solo con `+` y dígitos.
+     * El número se acepta como la persona lo escriba o lo pegue y se guarda en E.164 ({@see NumeroDeTelefono}, la
+     * única fuente del formato): sin los caracteres invisibles que trae al copiarlo de Meta (marcas de dirección
+     * `\p{Cf}` y espacios sin separación), espacios, guiones, puntos ni paréntesis; `00` inicial como `+`; 8 dígitos
+     * sin código de país son de Bolivia (`+591`) y `591…` sin `+` también. Si no queda un número válido, se deja
+     * limpio para que {@see erroresPorClave()} lo informe.
      */
     private function normalizarNumeroDeWhatsapp(): void
     {
         $valores = (array) $this->input('valores');
         $numero = $valores['integraciones.whatsapp_numero'] ?? null;
 
-        if (is_string($numero)) {
-            $valores['integraciones.whatsapp_numero'] = (string) preg_replace('/[\s\-().]/', '', $numero);
-            $this->merge(['valores' => $valores]);
+        if (! is_string($numero)) {
+            return;
         }
+
+        $limpio = preg_replace('/[\p{Cf}\p{Z}\s\-().]/u', '', $numero) ?? $numero;
+        $valores['integraciones.whatsapp_numero'] = $limpio === '' ? '' : (NumeroDeTelefono::normalizar($limpio) ?? $limpio);
+        $this->merge(['valores' => $valores]);
     }
 
     /**
@@ -111,8 +119,6 @@ final class ActualizarConfiguracionRequest extends FormRequest
         return [
             'valores' => ['present', 'array'],
             'valores.*' => ['nullable', 'string', 'max:1000'],
-            'borrar' => ['array'],
-            'borrar.*' => ['boolean'],
         ];
     }
 
