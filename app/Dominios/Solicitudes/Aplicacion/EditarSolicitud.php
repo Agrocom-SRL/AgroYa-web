@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * El cliente edita su solicitud hasta antes de adjudicar (`PATCH /api/solicitudes/{id}`, ADR 0065): en `borrador`, `abierta` y
- * `con_ofertas`; desde `adjudicada` es 409 `estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, ADR 0062).
+ * `con_ofertas`; desde `adjudicada` es 409 `estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, ADR 0064).
  * Parcial: solo cambia lo que llega. Sin cambios reales responde la solicitud tal cual, sin historial ni avisos.
  *
  * Todo ocurre en una transacción con la solicitud bloqueada. Un cambio **sustancial** ({@see CamposEditables}) cierra las ofertas

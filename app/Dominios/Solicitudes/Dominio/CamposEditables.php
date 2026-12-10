@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Dominio;
 
 /**
  * Qué campos de una solicitud edita el cliente y cuándo (ADR 0065). Solo se edita antes de adjudicar: en `borrador`, `abierta`
- * y `con_ofertas`; desde `adjudicada` se rescinde y se vuelve a publicar (ADR 0062). Pura: sin Eloquent.
+ * y `con_ofertas`; desde `adjudicada` se rescinde y se vuelve a publicar (ADR 0064). Pura: sin Eloquent.
  *
  * Un cambio es **sustancial** si cambia el trabajo que los operadores ya cotizaron: qué terreno y cuántas hectáreas, qué
  * aplicación, sobre qué cultivo, cuántas veces y con qué tipo de insumo (líquido o sólido define el equipo). Sus ofertas

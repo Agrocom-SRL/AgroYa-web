@@ -1,6 +1,6 @@
 # ADR 0065 — Editar una solicitud antes de adjudicar
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0027 (solicitud y máquina de estados), ADR 0030 y 0038 (negociación y motor), ADR 0045 (avisos por filtros del proveedor), ADR 0061 (sincronización en vivo), ADR 0062 (republicar una cancelada)
+**Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0027 (solicitud y máquina de estados), ADR 0030 y 0038 (negociación y motor), ADR 0045 (avisos por filtros del proveedor), ADR 0061 (sincronización en vivo), ADR 0064 (republicar una cancelada)
 
 ## Contexto
 
@@ -8,7 +8,7 @@ Hoy el cliente solo cambia el precio de una solicitud publicada; para corregir c
 
 ## Decisión
 
-1. **Cuándo.** `PATCH /api/solicitudes/{id}` edita en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` (y en cualquier estado posterior) responde 409 `estado_no_permite_edicion`: ahí se rescinde (ADR 0052) y se vuelve a publicar con `POST /api/solicitudes/{id}/republicar` (ADR 0062). Solo el cliente dueño; una solicitud ajena es 404 (invariante 5).
+1. **Cuándo.** `PATCH /api/solicitudes/{id}` edita en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` (y en cualquier estado posterior) responde 409 `estado_no_permite_edicion`: ahí se rescinde (ADR 0052) y se vuelve a publicar con `POST /api/solicitudes/{id}/republicar` (ADR 0064). Solo el cliente dueño; una solicitud ajena es 404 (invariante 5).
 2. **Parcial.** Solo cambia lo que llega; una clave con `null` limpia un campo opcional. Sin cambios reales (comparados ya normalizados: decimales a 4 decimales, productos en el orden del catálogo, texto recortado) responde 200 sin historial ni avisos. Las reglas de crear y publicar valen al editar (hectáreas contra el terreno, fecha deseada, urgencia, precio, productos del tipo de insumo), pero solo sobre lo que se toca: una fecha vieja no impide corregir una observación.
 3. **Cambio de fondo y cambio menor.** Son de **fondo** `terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones` y `tipo_insumo`: cambian el trabajo que el operador cotizó. `cultivo` y `numero_aplicaciones` también lo son porque el producto, la dosis y el trabajo total dependen de ellos (dos aplicaciones son el doble de trabajo al mismo precio por hectárea); `tipo_insumo` porque líquido o sólido pide otro equipo. Son **menores** la fecha deseada, la urgencia, las observaciones, los productos y `producto_indicado`, `aporta_producto`, la limpieza, el precio y su justificación. La clasificación vive en `CamposEditables` (pura, sin Eloquent).
 4. **Fondo: se cierran las ofertas vigentes.** Dentro de la transacción de la edición, con la solicitud ya bloqueada, un contrato de Negociación (`CerrarOfertasPorCambioDeSolicitud`) bloquea las ofertas vigentes y las pasa a `cerrada` por `MaquinaEstadosOferta` (transición `vigente → cerrada` ya permitida); si no queda ninguna, la solicitud vuelve de `con_ofertas` a `abierta`. Es atómico (invariante 12) y la oferta cerrada no penaliza a nadie (invariante 14). Cada operador al que se le cerró una recibe el aviso `oferta_retirada` con «la solicitud cambió y tu oferta se cerró; puedes volver a ofertar»; puede ofertar de nuevo.
