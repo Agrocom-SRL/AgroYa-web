@@ -89,7 +89,7 @@ return [
                 'items' => [
                     'Para usar :producto debes tener 18 años cumplidos o más. Al registrarte declaras que cumples esa edad.',
                     'Al registrarte aceptas la versión vigente de estos términos y de la política de privacidad. :titular guarda qué versión aceptaste, con su fecha, como prueba de tu aceptación.',
-                    'Si estos documentos cambian de fondo, la app te pide aceptar la nueva versión antes de seguir operando en el mercado.',
+                    'Si estos documentos cambian, publicamos la nueva versión con su fecha de vigencia (ver «Cambios en estos términos»). En las cuentas ya creadas, seguir usando el servicio después de esa fecha significa que aceptas la versión nueva.',
                 ],
             ],
             [
@@ -127,30 +127,32 @@ return [
                 ],
                 'items' => [
                     'Al adjudicar, la app muestra un monto estimado: las hectáreas solicitadas por el precio acordado.',
-                    'Al finalizar el servicio, el monto final es las hectáreas ejecutadas por el precio acordado, redondeado a 2 decimales. Las hectáreas ejecutadas no pueden superar las solicitadas más una tolerancia que fija :titular (hoy, 5 %). Cliente y proveedor ven el mismo monto.',
-                    'El proveedor puede registrar que recibió el pago. Es un aviso informativo y no cambia el estado del servicio.',
+                    'Cuando el cliente marca el servicio como terminado, el monto final es las hectáreas solicitadas por el precio acordado, redondeado a 2 decimales: la app no registra las hectáreas realmente aplicadas. Cliente y proveedor ven el mismo monto. Si hay desacuerdo, se puede abrir un reclamo.',
                     'Los reembolsos que resulten de un reclamo se liquidan entre las partes, fuera de la app. Los impuestos y la facturación del servicio de fumigación corresponden a quien lo presta.',
                 ],
             ],
             [
                 'titulo' => 'Durante el servicio',
                 'items' => [
-                    'Después de adjudicar, el operador marca el inicio, sube fotos de su avance, marca el progreso y cierra el servicio con las hectáreas ejecutadas. El cierre exige las fotos mínimas de avance.',
-                    'El cliente ve las fotos, el avance, la última ubicación de la app del operador mientras el servicio está en ejecución (si el operador la tiene activada) y los mensajes con el operador adjudicado.',
+                    'Después de adjudicar, el cliente y el proveedor coordinan el trabajo por el chat de la solicitud. Cuando el servicio termina, el cliente lo marca como terminado en la app, y desde ese momento se abre el plazo para calificar y, si hace falta, para reclamar.',
+                    'La app no registra el avance del trabajo en el lote, no recibe fotos de avance y no sigue ni muestra la ubicación del operador: el cliente no ve dónde está el operador. El cliente ve el estado de la solicitud y los mensajes con el operador adjudicado.',
                     'Las condiciones de vuelo, la mezcla y los resguardos los acuerdan y los asumen el operador y el cliente en el lote; :titular no los controla. El cliente declara los colindantes sensibles de su terreno (apiarios, cultivos orgánicos, viviendas, fuentes de agua) y el operador los ve antes de ofertar.',
-                    'Si hay personas o animales en el lote, o se ve deriva del producto, el operador detiene la aplicación y reporta una incidencia. Cualquier participante puede pedir ayuda con el botón de auxilio de la app, que avisa a soporte con la ubicación. El botón de auxilio no reemplaza a los servicios de emergencia: si hay peligro para la vida, llama primero a ellos.',
+                    'Si hay personas o animales en el lote, o se ve deriva del producto, el operador detiene la aplicación. La app no tiene un botón de auxilio ni envía tu ubicación a :titular: si hay peligro para la vida, llama primero a los servicios de emergencia. Después, si hace falta, puedes abrir un reclamo o escribir a soporte desde la app.',
                 ],
             ],
             [
-                'titulo' => 'Cancelaciones',
+                'titulo' => 'Cancelaciones y rescisión',
                 'parrafos' => [
-                    'Cancelar debe ser fácil. :titular no impone penalidades en dinero: registra quién cancela y deja que la reputación y la moderación actúen.',
+                    'Cancelar antes de adjudicar es fácil y no tiene consecuencias. Después de adjudicar, la única salida es rescindir el trabajo, y rescindir tiene una penalización escalonada en la reputación, nunca un cobro en dinero.',
                 ],
                 'items' => [
-                    'Antes de adjudicar, el cliente cancela sin ningún efecto.',
-                    'Después de adjudicar y antes de iniciar, el cliente o el proveedor cancelan indicando un motivo. La cancelación queda registrada y el otro recibe el aviso. Si cancela el proveedor, la solicitud vuelve a estar abierta y ese proveedor no puede ofertar de nuevo en ella.',
-                    'Una vez en ejecución, el servicio no se cancela: se cierra con las hectáreas realmente ejecutadas y, si hay desacuerdo, se abre un reclamo.',
-                    'No se registra la cancelación cuando hay una causa de fuerza mayor declarada con motivo y reconocida por soporte (clima fuera de lo operable, emergencia o incidencia de seguridad, falla comprobada del equipo, error en los datos de la solicitud), ni cuando la solicitud expira sin ofertas.',
+                    'Antes de adjudicar, el cliente cancela la solicitud con su motivo y el proveedor retira su oferta, sin ningún efecto.',
+                    'Después de adjudicar, el cliente o el proveedor pueden rescindir indicando un motivo y una causa. La app te muestra antes la consecuencia exacta y la otra parte recibe un aviso. La solicitud queda cancelada.',
+                    'La penalización de quien rescinde depende del momento y la calcula el servidor: sin penalización dentro de las primeras 2 horas desde la adjudicación o si las dos partes lo acuerdan; si faltan más de 72 horas para el inicio, cuenta como 1 calificación de 1 estrella; si faltan 72 horas o menos, como 2; y si el trabajo ya se marcó como iniciado, como 3. Las rescisiones firmes suman además puntos de reincidencia.',
+                    'Si rescindes por fuerza mayor o porque la otra parte incumplió, la penalización es provisional: tienes 72 horas para subir evidencia y un administrador decide si la exonera, la confirma o, si se prueba el incumplimiento, la traslada a la otra parte.',
+                    'Por reincidencia (puntos firmes en 90 días), el sistema baja tu prioridad en los avisos y en el comparador de ofertas y, desde 6 puntos, propone una suspensión que siempre confirma un administrador; puedes apelar. Los trabajos ya adjudicados siguen.',
+                    'La otra parte puede calificar a quien rescindió durante los 7 días siguientes (no si fue por mutuo acuerdo).',
+                    'Una vez que el cliente marca el servicio como terminado ya no se rescinde: si hay desacuerdo, se abre un reclamo.',
                 ],
             ],
             [
@@ -184,7 +186,7 @@ return [
                 ],
                 'items' => [
                     'El cliente puede abrirlo desde que el servicio finaliza y hasta 72 horas después. El proveedor puede abrirlo por cobro pendiente, por acceso negado al lote o por una calificación abusiva.',
-                    'Al abrirlo indicas el motivo y el monto reclamado, y agregas tus pruebas. :titular conserva las fotos de avance con su fecha, los registros de avance y cierre, y los mensajes. La ubicación del operador no se conserva.',
+                    'Al abrirlo indicas el motivo y el monto reclamado, y agregas tus pruebas. :titular conserva los mensajes y las fotos del chat, y el registro de la adjudicación, de la rescisión y del cierre. No hay ubicación del operador que conservar: la plataforma no la recibe.',
                     'Soporte pide información a la otra parte, que responde en 48 horas. Un administrador resuelve a favor del cliente, a favor del proveedor, de forma parcial o sin lugar, y deja la decisión por escrito, con su autor y su motivo.',
                     'Cualquiera de las partes puede apelar una vez, dentro de los 7 días siguientes, con pruebas nuevas.',
                     'Si la resolución fija un monto ajustado, ese pasa a ser el precio final. Si hay un daño probado, se deriva al seguro del proveedor y :titular facilita el expediente.',
@@ -228,14 +230,13 @@ return [
                     'Cada versión de este documento tiene un número y una fecha de vigencia, que aparecen al inicio de la página. Los términos pueden cambiar; cuando cambian, lo avisamos por estos medios:',
                 ],
                 'items' => [
-                    'Dentro de la app: un aviso y, si el cambio es de fondo, la pantalla para aceptar la nueva versión.',
                     'En esta misma página, con la versión y la fecha desde la que rige.',
                 ],
                 'condicionales' => [
                     ['si' => 'redes', 'texto' => 'En nuestras redes sociales oficiales: :valor.'],
                 ],
                 'parrafos_finales' => [
-                    'Un cambio rige desde la fecha indicada. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Lo ya adjudicado antes del cambio se rige por la versión que aceptaste, salvo que la nueva sea más favorable para ti.',
+                    'Un cambio rige desde la fecha indicada y, si sigues usando el servicio después de ella, lo aceptas. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Lo ya adjudicado antes del cambio se rige por la versión que aceptaste, salvo que la nueva sea más favorable para ti.',
                 ],
             ],
             [
@@ -273,7 +274,7 @@ return [
                     'Datos técnicos: un identificador que la app genera para tu dispositivo y el token de tu sesión; si permites las notificaciones, el token de notificaciones de Firebase Cloud Messaging de tu dispositivo, con su plataforma (Android o iOS) y la app; la versión y la fecha de los términos y la privacidad que aceptaste; la dirección IP y los registros técnicos del servidor; y un registro de las acciones relevantes sobre cuentas y servicios (quién, cuándo y qué).',
                 ],
                 'parrafos' => [
-                    ':titular no recoge la ubicación de tu teléfono (ver «Tu ubicación»), pagos, contactos de tu teléfono, tu galería completa (solo las fotos que eliges), audio, el identificador de publicidad ni tu huella o tu rostro. Las apps no incluyen herramientas de analíticas, de publicidad ni de reporte de errores de terceros. El SDK de Google Maps sí envía a Google algunos datos técnicos de forma directa (ver «Con qué proveedores compartimos datos»).',
+                    ':titular no recibe la ubicación de tu teléfono (ver «Tu ubicación»), pagos, contactos de tu teléfono, tu galería completa (solo las fotos que eliges), audio, el identificador de publicidad ni tu huella o tu rostro. Las apps no incluyen herramientas de analíticas, de publicidad ni de reporte de errores de terceros. El SDK de Google Maps sí envía a Google algunos datos técnicos de forma directa (ver «Con qué proveedores compartimos datos»).',
                 ],
             ],
             [
@@ -330,7 +331,7 @@ return [
             [
                 'titulo' => 'Tu ubicación',
                 'items' => [
-                    'La ubicación de tu teléfono nunca sale de él. Si tocas «Usar mi ubicación», la app lee tu posición una vez, mientras la usas, solo para centrar el mapa. No se envía a :titular ni a la otra parte, no se guarda y no se usa en segundo plano. Funciona igual con la ubicación aproximada, y puedes negar o retirar el permiso en los ajustes de tu teléfono: la app sigue funcionando y puedes ubicar el mapa a mano.',
+                    'La ubicación de tu teléfono no se envía a :titular ni a la otra parte. La app solo la lee cuando tocas «Usar mi ubicación», una vez y mientras la usas, para mostrarte en el mapa dónde estás y centrarlo ahí. No se lee en segundo plano ni se sigue en vivo. La app no la guarda: queda en la memoria de esa pantalla mientras esté abierta. Si el teléfono no logra una lectura nueva a tiempo, la app puede usar la posición más reciente que el propio sistema de tu teléfono ya tenga; esa posición se queda en tu teléfono. Funciona igual con la ubicación aproximada, y puedes negar o retirar el permiso en los ajustes de tu teléfono: la app sigue funcionando y puedes ubicar el mapa a mano.',
                     'La app del operador no comparte su posición con nadie, ni durante un trabajo. No hay seguimiento del operador ni botón de auxilio que envíe la ubicación.',
                     'La única ubicación que guarda el servidor es la de tus propiedades, que como cliente marcas a mano en el mapa. La ven los operadores habilitados antes de ofertar, sin saber quién eres, y el proveedor adjudicado. Puedes cambiarla en la app, y se borra al eliminar tu cuenta.',
                     'El buscador de lugares de la app usa una lista guardada en la propia app: lo que escribes ahí no se envía a nadie.',
@@ -351,7 +352,7 @@ return [
                     'Los datos se conservan mientras tu cuenta exista. :titular no elimina cuentas por inactividad. Cuando eliminas tu cuenta pasa lo que explica la sección siguiente; esto es lo que se conserva y por cuánto tiempo:',
                 ],
                 'items' => [
-                    'La ubicación de tu teléfono no se conserva: nunca llega al servidor.',
+                    'La ubicación de tu teléfono no se conserva en el servidor: nunca le llega. La app tampoco la guarda en el teléfono.',
                     'Los trabajos, las ofertas, el precio acordado, las hectáreas, el cultivo, el cierre o la rescisión, el puntaje y las etiquetas de las calificaciones, las penalizaciones y los reclamos cerrados se conservan como registro del resultado del servicio, sin plazo de borrado automático. Después de eliminar tu cuenta aparecen a nombre de «Cuenta eliminada» y se borra el comentario de las calificaciones que diste o recibiste.',
                     'Los mensajes y las fotos del chat de un trabajo, y el texto de sus reclamos, se borran :servicio_meses meses después de que el trabajo se cierra (finalizado, calificado o cancelado) y vence el plazo para abrir un reclamo, o de que vence la apelación del último reclamo, lo que ocurra después. Mientras haya un reclamo abierto no se borran. Quedan solo los avisos automáticos del chat, como «Servicio finalizado». Si eliminas tu cuenta antes, el texto que escribiste y las fotos que enviaste se borran en ese momento; los mensajes de la otra parte siguen hasta ese plazo.',
                     'Tus nombres y apellidos, el número de tu documento y tu fecha de nacimiento se anonimizan cuando se ejecuta la eliminación de tu cuenta. Si tienes otra cuenta (una persona puede tener una de cliente y una de proveedor), se conservan mientras esa otra cuenta exista. No guardamos ningún registro de tu documento para después.',
