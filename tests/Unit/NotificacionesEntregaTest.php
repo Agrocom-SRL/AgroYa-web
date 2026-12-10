@@ -3,6 +3,7 @@
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionRegistrada;
 use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionReportada;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
+use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
@@ -491,6 +492,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         // Marketplace (ADR 0036).
         EstadoDeAprobacionCambiado::class,
         AvisoDeCuenta::class,
+        // Cuenta en espera y recordatorio de documentos (ADR 0066).
+        AvisoDeSujeto::class,
         DocumentoPorVencer::class,
         DocumentoRechazado::class,
         DocumentoVencido::class,
