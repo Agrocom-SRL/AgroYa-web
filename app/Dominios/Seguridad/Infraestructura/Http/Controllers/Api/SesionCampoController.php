@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\IniciarSesionPanel;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokenDispositivo;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
@@ -55,6 +56,7 @@ final class SesionCampoController
         private readonly EmitirTokenDispositivo $emitirToken,
         private readonly RevocarTokenDispositivo $revocarToken,
         private readonly EliminarMiCuenta $eliminacion,
+        private readonly AceptacionesLegales $legal,
     ) {}
 
     #[OA\Post(
@@ -96,6 +98,7 @@ final class SesionCampoController
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -181,6 +184,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
+            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
         ], 201);
     }
 
@@ -204,6 +208,7 @@ final class SesionCampoController
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -221,6 +226,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
+            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
         ]);
     }
 
@@ -248,6 +254,7 @@ final class SesionCampoController
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -278,6 +285,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
+            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
         ], 201);
     }
 

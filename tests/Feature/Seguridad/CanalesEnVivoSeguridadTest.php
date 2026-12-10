@@ -34,6 +34,7 @@ beforeEach(function () {
     require base_path('routes/channels.php');
 
     Esquema::migrar([
+        'create_sec_aceptaciones_table',
         'create_plt_bitacoras_table',
         'create_sec_eliminaciones_table',
         'create_sec_usuarios_table',

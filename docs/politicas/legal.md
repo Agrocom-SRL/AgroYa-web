@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-5` y privacidad `2026-7`, ambos desde el 2026-12-10.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-6` y privacidad `2026-7`, ambos desde el 2026-12-10.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -43,16 +43,16 @@ Las apps leen lo vigente de `GET /api/legal/vigentes` (público, sin token): por
 - `acepta_terminos_version` y `acepta_privacidad_version`: las versiones que la app mostró y la persona aceptó. Si alguna no es la vigente, no se crea nada y la API responde `422` con `codigo: version_legal_desactualizada`, los campos en `errors` y las versiones en `vigentes`, para que la app recargue los textos.
 - `uuid_dispositivo` (opcional): el identificador del dispositivo, que se guarda con la aceptación.
 
-La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_usuarios.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del operador que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Ese paso, y pedir aceptar de nuevo cuando sube una versión (`legal_pendiente` en la sesión y `POST /api/cuenta/aceptaciones`), todavía no existen (`tiendas-y-privacidad.md`, T16).
+La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_usuarios.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del operador que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Esas cuentas, y las que no aceptaron la versión vigente, reciben `legal_pendiente` en la sesión y aceptan con `POST /api/cuenta/aceptaciones` (ADR 0077).
 
 ## Cómo se actualiza un documento
 
 Los documentos se van actualizando versión a versión.
 
 1. Se cambia el texto en `lang/es/legal.php`.
-2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-5` pasa a `2026-6`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
+2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-6` pasa a `2026-7`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
 3. Se actualiza la política del repo que respalda el cambio (la tabla de abajo dice cuál) en el mismo PR. El texto legal no dice nada que una política o un ADR no diga.
-4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Hoy la aceptación se registra solo al crear la cuenta: subir la versión no obliga a las cuentas ya creadas a aceptar de nuevo, porque `legal_pendiente` y `POST /api/cuenta/aceptaciones` todavía no existen (`docs/especificacion/marketplace.md`); los términos dicen que seguir usando el servicio después de la vigencia es aceptar. Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
+4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Subir la versión obliga a aceptar de nuevo a las cuentas ya creadas: la sesión trae `legal_pendiente` y la app pide aceptar con `POST /api/cuenta/aceptaciones` antes de seguir (ADR 0077). Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
 5. Un abogado puede revisar y afinar el texto en cualquier momento; cada ajuste es una versión nueva.
 
 ## De dónde sale cada afirmación
@@ -98,7 +98,7 @@ Los documentos se van actualizando versión a versión.
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-Los términos `2026-5` y la privacidad `2026-7` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+Los términos `2026-6` y la privacidad `2026-7` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
@@ -112,4 +112,4 @@ Los dos documentos salen sin aviso de borrador por decisión del dueño. Un abog
 
 ## Cambios de versión y aceptación hoy
 
-Cuando un texto cambia, se publica la versión nueva con su fecha. Hoy el servidor no tiene una pantalla de re-aceptación: en las cuentas ya creadas, seguir usando el servicio después de la fecha de vigencia significa aceptar la versión nueva, y así lo dicen los términos. Si se decide implementar una re-aceptación, esos textos se reescriben en el mismo PR.
+Cuando un texto cambia, se publica la versión nueva con su fecha. En las cuentas ya creadas, la app muestra «Actualizamos los términos» y no deja seguir hasta aceptar la versión nueva (ADR 0077; en la app, su ADR 0041), y así lo dicen los términos. El servidor guarda la constancia pero no bloquea otros endpoints.

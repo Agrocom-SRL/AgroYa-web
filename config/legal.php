@@ -28,7 +28,7 @@ return [
      */
     'documentos' => [
         'terminos' => [
-            'version' => '2026-5',
+            'version' => '2026-6',
             'vigente_desde' => '2026-12-10',
         ],
         'privacidad' => [

@@ -73,7 +73,7 @@ return [
         'enlace_otro' => 'Política de privacidad',
         'introduccion' => [
             ':producto es un servicio de :titular que conecta a quienes necesitan una fumigación con drones (clientes) con quienes prestan ese servicio (proveedores: operadores propios, operadores independientes y dueños de drones). Estos términos explican cómo funciona, qué puedes esperar de :titular y qué se espera de ti.',
-            'Al crear una cuenta o usar las apps y el sitio de :producto aceptas estos términos y la política de privacidad. Si no estás de acuerdo, no uses el servicio.',
+            'Al crear una cuenta o aceptarlos en la app, y al usar las apps y el sitio de :producto, aceptas estos términos y la política de privacidad. Si no estás de acuerdo, no uses el servicio.',
         ],
         'secciones' => [
             [
@@ -89,7 +89,7 @@ return [
                 'items' => [
                     'Para usar :producto debes tener 18 años cumplidos o más. Al registrarte declaras que cumples esa edad.',
                     'Al registrarte aceptas la versión vigente de estos términos y de la política de privacidad. :titular guarda qué versión aceptaste, con su fecha, como prueba de tu aceptación.',
-                    'Si estos documentos cambian, publicamos la nueva versión con su fecha de vigencia (ver «Cambios en estos términos»). En las cuentas ya creadas, seguir usando el servicio después de esa fecha significa que aceptas la versión nueva.',
+                    'Si estos documentos cambian, publicamos la nueva versión con su fecha de vigencia (ver «Cambios en estos términos»). Cuando cambie la versión de estos términos o de la política de privacidad, la app te pedirá aceptarla antes de seguir usando el servicio; si no la aceptas, no podrás continuar.',
                 ],
             ],
             [
@@ -243,7 +243,7 @@ return [
                     ['si' => 'redes', 'texto' => 'En nuestras redes sociales oficiales: :valor.'],
                 ],
                 'parrafos_finales' => [
-                    'Un cambio rige desde la fecha indicada y, si sigues usando el servicio después de ella, lo aceptas. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Lo ya adjudicado antes del cambio se rige por la versión que aceptaste, salvo que la nueva sea más favorable para ti.',
+                    'Un cambio rige desde la fecha indicada. Cuando cambie una versión, la app te pedirá aceptarla antes de seguir; tu aceptación queda guardada con su versión y su fecha. Si no estás de acuerdo con una nueva versión, puedes dejar de usar el servicio y eliminar tu cuenta. Lo ya adjudicado antes del cambio se rige por la versión que aceptaste, salvo que la nueva sea más favorable para ti.',
                 ],
             ],
             [
