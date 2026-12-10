@@ -18,7 +18,6 @@ final class EditarMisDatosRequest extends FormRequest
         'documento_identidad' => 'documento',
         'documento_tipo' => 'documento',
         'documento_numero' => 'documento',
-        'fecha_nacimiento' => 'documento',
         'username' => 'username',
         'telefono' => 'telefono',
         'tipo_cuenta' => 'no_editable',

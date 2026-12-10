@@ -8,8 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Cuerpo de `POST /panel/proveedores`: la oficina registra a mano a un
  * proveedor independiente o tercero. Las reglas son las del registro público
- * ({@see RegistrarProveedorRequest::reglasDeRegistro()}): el panel no agrega ni
- * quita ninguna.
+ * ({@see RegistrarProveedorRequest::reglasDeRegistro()}), más la casilla de mayoría de edad.
  */
 final class RegistrarProveedorDesdePanelRequest extends FormRequest
 {
@@ -23,7 +22,11 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return RegistrarProveedorRequest::reglasDeRegistro();
+        return [
+            ...RegistrarProveedorRequest::reglasDeRegistro(),
+            // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
+            'mayor_de_edad' => ['required', 'accepted'],
+        ];
     }
 
     /** @return array<string, string> */

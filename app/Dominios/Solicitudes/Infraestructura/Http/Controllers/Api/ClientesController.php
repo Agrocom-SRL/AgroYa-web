@@ -61,7 +61,6 @@ final class ClientesController
                     new OA\Property(property: 'documento_numero', description: 'Número del documento: la persona es única por tipo y número normalizado (mayúsculas, sin espacios ni puntos) y tiene a lo sumo una cuenta de cliente.', type: 'string', example: '7845123 SC', nullable: true),
                     new OA\Property(property: 'nombres', type: 'string', example: 'Rosa', nullable: true),
                     new OA\Property(property: 'apellidos', type: 'string', example: 'Condori Vargas', nullable: true),
-                    new OA\Property(property: 'fecha_nacimiento', type: 'string', format: 'date', nullable: true),
                     new OA\Property(property: 'razon_social', description: 'Obligatoria para una empresa; si falta, se usa el nombre.', type: 'string', nullable: true),
                     new OA\Property(property: 'documento_fiscal', description: 'Obligatorio para una empresa (NIT).', type: 'string', nullable: true),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`. Se guarda la fecha y hora de la declaración.', type: 'boolean', example: true),

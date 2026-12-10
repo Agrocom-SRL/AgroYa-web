@@ -37,7 +37,7 @@ El dueño decidió ajustarse a las tiendas. Este ADR lo fija como política vige
 | Tokens de sesión, de dispositivo y de push, preferencias, avisos y la campana | Se borran |
 | Datos de empresa personales (razón social, NIT, nombre comercial, dirección) y contactos de referencia | Se borran |
 | Terrenos, lotes y fotos del terreno sin servicio vigente | Se borran. En los servicios ya finalizados se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones y el municipio; la contraparte conserva hectáreas, cultivo, tipo de aplicación, departamento, provincia, fechas y precio |
-| Documentos del proveedor, fotos del dron, equipos e integrantes (nombres y celulares de terceros) y fecha de nacimiento | Se borran; los drones pasan a `baja`; en los servicios finalizados quedan la marca, el modelo y la capacidad |
+| Documentos del proveedor, fotos del dron, equipos e integrantes (nombres y celulares de terceros) | Se borran; los drones pasan a `baja`; en los servicios finalizados quedan la marca, el modelo y la capacidad |
 | Mensajes que escribió la cuenta | Se borra el texto. Los de la contraparte siguen en su historial hasta la retención del servicio (punto 8) |
 | Calificaciones dadas y recibidas | Se conservan el puntaje y las etiquetas, sin autor ni destinatario identificables, para no falsear la reputación ni el historial de las otras partes; el comentario libre se borra |
 | Solicitudes, ofertas, precio acordado, avance, cierre, hectáreas y reclamos cerrados | Se conservan como registro del resultado; la persona se muestra como «Cuenta eliminada» (ADR 0046) |
@@ -51,7 +51,7 @@ El dueño decidió ajustarse a las tiendas. Este ADR lo fija como política vige
 
 7. **Retención B.** Las imágenes y los datos de identidad se conservan **12 meses solo si hubo antecedentes**; en una eliminación voluntaria sin antecedentes se eliminan al terminar el plazo de reclamos, **90 días**, y queda solo un registro mínimo. Es **antecedente** que la cuenta haya sido suspendida alguna vez, que tenga un rechazo por fraude o falsedad documental, una incidencia grave o de emergencia con responsabilidad probada, o un reclamo resuelto con su responsabilidad, y también lo es toda baja administrativa y la eliminación de una cuenta falsa por un administrador. El servidor calcula esto al ejecutar y lo guarda como lista de códigos, sin texto.
 
-| Caso | Selfie e imagen del documento | Persona (documento, nombres, apellidos, nacimiento) | Registro antifraude |
+| Caso | Selfie e imagen del documento | Persona (documento, nombres, apellidos) | Registro antifraude |
 |---|---|---|---|
 | Cuenta viva | Mientras exista | Mientras tenga una cuenta viva | — |
 | Verificación rechazada sin fraude o reemplazada | 90 días | — | — |

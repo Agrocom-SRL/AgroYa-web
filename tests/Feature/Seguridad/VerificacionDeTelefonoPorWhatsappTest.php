@@ -342,7 +342,7 @@ it('registra al proveedor con token y la cuenta nace verificada', function () {
         ...Autorregistro::campos('prov@correo.test'),
         'tipo' => 'independiente', 'nombre' => 'Carlos Mamani', 'username' => 'carlos.mamani', 'password' => 'abcd', 'telefono' => '70012345',
         'razon_social' => 'Carlos Mamani', 'documento_fiscal' => '1234567', 'nombres' => 'Carlos', 'apellidos' => 'Mamani',
-        'documento_identidad' => '1234567', 'fecha_nacimiento' => '1990-01-01', 'token_de_verificacion' => $token,
+        'documento_identidad' => '1234567', 'token_de_verificacion' => $token,
     ])->assertCreated();
 
     expect(DB::table('sec_usuarios')->where('username', 'carlos.mamani')->value('telefono_verificado_en'))->not->toBeNull();

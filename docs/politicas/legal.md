@@ -62,7 +62,7 @@ Los documentos se van actualizando versión a versión.
 | Qué es Agrocom, nexo y registro, proveedores propios | `negociacion.md`, `marketplace.md`, ADR 0028 |
 | Dos apps, un tipo de cuenta por app, sin conversión, una persona con a lo sumo una cuenta de cada tipo | ADR 0046 §1 y §3 |
 | Verificación: selfie con cámara y documento (CI, licencia o pasaporte), cada cuenta sube lo suyo, aprobación previa para operar | ADR 0046 §3, §4 |
-| Proveedor: licencia, matrículas, seguros, fotos del dron, no ve el mapa ni oferta sin aprobación, fecha de nacimiento por mayoría de edad | `verificacion_proveedores.md`, ADR 0042, ADR 0046 §3 |
+| Proveedor: licencia, matrículas, seguros, fotos del dron, no ve el mapa ni oferta sin aprobación, declaración de mayoría de edad con una casilla (ADR 0075) | `verificacion_proveedores.md`, ADR 0042, ADR 0046 §3 |
 | Sin autocontratación ni autocalificación | ADR 0046 §3 punto 10 |
 | Negociación: precio por hectárea, rondas, máximo de ofertas, vigencia de 24 horas, adjudicación, precio congelado, nadie queda obligado | `negociacion.md`, `precio_y_pago.md` |
 | Negociar requiere red | `CLAUDE.md` de `agroya` (excepción documentada de la negociación con red) |
@@ -91,7 +91,7 @@ Los documentos se van actualizando versión a versión.
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-La privacidad `2026-5` describe lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+La privacidad `2026-6` describe lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 

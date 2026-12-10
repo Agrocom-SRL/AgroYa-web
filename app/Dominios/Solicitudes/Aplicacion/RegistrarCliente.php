@@ -43,7 +43,7 @@ final class RegistrarCliente
     ) {}
 
     /**
-     * @param  array{nombre: string, username: string, email: ?string, password: string, tipo: string, razon_social: ?string, documento_fiscal: ?string, telefono: ?string, contactos?: list<array{nombre: string, telefono: string, cargo?: ?string, es_principal?: ?bool}>, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string, fecha_nacimiento?: ?string}  $datos
+     * @param  array{nombre: string, username: string, email: ?string, password: string, tipo: string, razon_social: ?string, documento_fiscal: ?string, telefono: ?string, contactos?: list<array{nombre: string, telefono: string, cargo?: ?string, es_principal?: ?bool}>, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de cliente.
@@ -63,7 +63,7 @@ final class RegistrarCliente
             // identifica por su documento (ADR 0046): sin documento, la cuenta queda sin persona (TRANSITORIO).
             $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
             $persona = ! empty($datos['documento_numero'])
-                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento'] ?? null)
+                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'])
                 : null;
 
             // Solo el autorregistro verifica el teléfono (ADR 0071): la oficina carga la cuenta sin token.

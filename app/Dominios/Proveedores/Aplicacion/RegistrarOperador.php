@@ -31,7 +31,7 @@ final class RegistrarOperador
     ) {}
 
     /**
-     * @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string, fecha_nacimiento?: ?string}  $datos
+     * @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws RegistroInvalido si la cuenta no es titular de un proveedor, el proveedor no admite altas o es independiente.
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
@@ -48,7 +48,7 @@ final class RegistrarOperador
      * El alta que carga la oficina desde el panel: el mismo registro, sobre un proveedor
      * elegido por su id y con quien lo carga como autor.
      *
-     * @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string, fecha_nacimiento?: ?string}  $datos
+     * @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws RegistroInvalido si el proveedor no existe, no admite altas o es independiente.
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
@@ -61,7 +61,7 @@ final class RegistrarOperador
         return $this->registrarEn($proveedor, $registradoPor, $datos);
     }
 
-    /** @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string, fecha_nacimiento?: ?string}  $datos */
+    /** @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos */
     private function registrarEn(Proveedor $proveedor, int $actorUsuarioId, array $datos): Operador
     {
         if ($proveedor->tipo === TipoProveedor::Independiente) {
@@ -76,7 +76,7 @@ final class RegistrarOperador
             // Teléfono y persona del operador (ADR 0046): opcionales hasta que la app los envíe (TRANSITORIO).
             $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
             $persona = ! empty($datos['documento_numero']) && ! empty($datos['nombres']) && ! empty($datos['apellidos'])
-                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento'] ?? null)
+                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'])
                 : null;
 
             $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, ['operador'], $telefono, $persona);

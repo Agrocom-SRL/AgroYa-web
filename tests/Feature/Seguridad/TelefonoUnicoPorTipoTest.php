@@ -74,7 +74,7 @@ function proveedorSimple(string $username, string $telefono, array $cambios = []
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
         'razon_social' => 'Luis Antelo', 'documento_fiscal' => "NIT{$secuencia}", 'nombres' => 'Luis', 'apellidos' => 'Antelo',
-        'documento_identidad' => "DOC{$secuencia}", 'fecha_nacimiento' => '1985-03-02',
+        'documento_identidad' => "DOC{$secuencia}",
         ...$cambios,
     ];
 }

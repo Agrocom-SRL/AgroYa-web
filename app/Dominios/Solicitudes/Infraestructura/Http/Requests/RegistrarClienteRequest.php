@@ -59,7 +59,6 @@ final class RegistrarClienteRequest extends FormRequest
             'documento_numero' => ['nullable', 'string', 'max:40'],
             'nombres' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],
             'apellidos' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],
-            'fecha_nacimiento' => ['nullable', 'date_format:Y-m-d'],
             // Una empresa se identifica por su razón social y su NIT; una persona, por su nombre.
             'razon_social' => ['required_if:tipo,empresa', 'nullable', 'string', 'max:150'],
             'documento_fiscal' => ['required_if:tipo,empresa', 'nullable', 'string', 'max:30'],
