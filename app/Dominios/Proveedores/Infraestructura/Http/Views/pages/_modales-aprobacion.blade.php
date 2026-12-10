@@ -9,6 +9,8 @@
     - $acciones (list<AccionAprobacion>), $estado (EstadoAprobacion), $nombre (string).
     - $urlResolver (string): a dónde se envía la decisión (POST).
     - $modalBase (string): prefijo del id de los modales (el mismo de `_maquina-estado-aprobacion`).
+    - $aprobarPorOficina (bool|null): el operador tiene documentos faltantes; el modal de «aprobar» pide entonces el
+      motivo de la oficina (`motivo_oficina`) y el servidor aprueba marcándolo «verificado por la oficina» (ADR 0062).
     - $desde (string|null): `listado` cuando las acciones salen de una fila del listado; el servidor
       vuelve entonces al listado y no a la ficha.
 --}}
@@ -25,6 +27,7 @@
     @php
         $formId = "{$modalBase}-{$accion->value}-form";
         $destino = $accion->estadoDestino();
+        $porOficina = ($aprobarPorOficina ?? false) && $accion === \App\Dominios\Compartido\Dominio\AccionAprobacion::Aprobar;
     @endphp
     <form id="{{ $formId }}" method="POST" action="{{ $urlResolver }}" hidden>
         @csrf
@@ -37,8 +40,8 @@
     <x-molecules.confirm-modal
         :id="$modalBase.'-'.$accion->value.'-modal'"
         :form-id="$formId"
-        :title="__('proveedores.aprobacion.modal.'.$accion->value.'.titulo', ['nombre' => $nombre])"
-        :message="__('proveedores.aprobacion.modal.'.$accion->value.'.mensaje')"
+        :title="$porOficina ? __('proveedores.aprobacion.oficina.titulo', ['nombre' => $nombre]) : __('proveedores.aprobacion.modal.'.$accion->value.'.titulo', ['nombre' => $nombre])"
+        :message="$porOficina ? __('proveedores.aprobacion.oficina.mensaje') : __('proveedores.aprobacion.modal.'.$accion->value.'.mensaje')"
         :confirm-label="__('aprobacion.accion.'.$accion->value)"
         :tone="$tonoPorAccion[$accion->value] ?? 'danger'"
     >
@@ -57,6 +60,18 @@
                 :label="__('proveedores.aprobacion.motivo_etiqueta')"
                 :help="__('proveedores.aprobacion.motivo_ayuda')"
                 :rows="3"
+                required
+            />
+        @endif
+        @if ($porOficina)
+            <x-atoms.textarea
+                name="motivo_oficina"
+                :id="$modalBase.'-'.$accion->value.'-motivo-oficina'"
+                :form="$formId"
+                :label="__('proveedores.aprobacion.oficina.motivo_etiqueta')"
+                :help="__('proveedores.aprobacion.oficina.motivo_ayuda')"
+                :rows="3"
+                maxlength="255"
                 required
             />
         @endif
