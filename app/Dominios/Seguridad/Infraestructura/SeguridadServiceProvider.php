@@ -25,6 +25,7 @@ use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
+use App\Dominios\Seguridad\Infraestructura\Console\PurgarConstanciasDeAceptacionCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\SimularMensajeDeWhatsappCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
@@ -148,7 +149,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class, SimularMensajeDeWhatsappCommand::class]);
+            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class, PurgarConstanciasDeAceptacionCommand::class, SimularMensajeDeWhatsappCommand::class]);
         }
 
         $this->configurarTokensDeDispositivo();

@@ -4,6 +4,7 @@ namespace App\Dominios\Calificaciones\Infraestructura;
 
 use App\Dominios\Calificaciones\Aplicacion\CalcularCumplimiento;
 use App\Dominios\Calificaciones\Aplicacion\ConsultarEstadoDeCalificacionDeLasSolicitudes;
+use App\Dominios\Calificaciones\Aplicacion\EliminacionDeCalificaciones;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
 use App\Dominios\Calificaciones\Aplicacion\PenalizarRescision;
 use App\Dominios\Calificaciones\Aplicacion\ReincidenciaDeLaCuenta;
@@ -28,6 +29,7 @@ final class CalificacionesServiceProvider extends ServiceProvider
     {
         // Eliminación de cuenta (ADR 0047): lo que este módulo aporta; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDePenalizaciones::class, 'eliminacion.participantes');
+        $this->app->tag(EliminacionDeCalificaciones::class, 'eliminacion.participantes');
 
         $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
         $this->app->bind(RestriccionesDeCuenta::class, ReincidenciaDeLaCuenta::class);

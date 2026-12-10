@@ -156,4 +156,9 @@ return [
         'resolucion_seguro' => 'Derivado al seguro',
         'resolucion_mala_fe' => 'Mala fe del cliente',
     ],
+
+    // Retención (ADR 0047, punto 9): el texto de las partes se borra 12 meses después del cierre del servicio.
+    'retencion' => [
+        'texto_purgado' => '[texto eliminado por antigüedad]',
+    ],
 ];

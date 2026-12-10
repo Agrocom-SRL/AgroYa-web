@@ -20,6 +20,11 @@
 0017	vigente	no-contiene	docker-compose.prod.yml	image:.*mailpit	producción sin Mailpit
 0047	pendiente	existe	bin/reaplicar-eliminaciones	-	punto 12: restaurar reaplica las eliminaciones
 0047	pendiente	contiene	app/Dominios/Seguridad/Aplicacion/EjecutarEliminacionesDeCuenta.php	eliminaciones-ejecutadas	punto 12: registro de eliminaciones fuera de la base
+0047	vigente	contiene	docker/supervisord.conf	artisan schedule:work	enmienda 2026-12-09: el planificador corre en el contenedor de producción
+0047	vigente	contiene	routes/console.php	servicios:purgar-retencion	enmienda 2026-12-09: purga diaria del chat y del texto de reclamos a los 12 meses
+0047	vigente	contiene	routes/console.php	cuentas:purgar-constancias	enmienda 2026-12-09: purga diaria de la constancia de aceptación a los 36 meses
+0047	vigente	contiene	.env.example	^LOG_STACK=daily$	enmienda 2026-12-09: logs diarios y rotados
+0047	vigente	contiene	.env.example	^LOG_DAILY_DAYS=14$	enmienda 2026-12-09: los logs se borran a los 14 días
 0055	vigente	contiene	docker/mariadb/Dockerfile	^FROM mariadb:10\.11\.13@sha256:	MariaDB 10.11.13, la versión de producción
 0055	vigente	coincide	docker/mariadb/Dockerfile|docker-compose.prod.yml|deploy/servidor/respaldar-base|deploy/servidor/probar-restauracion	mariadb:[0-9.]+@sha256:[0-9a-f]{64}	misma imagen de MariaDB en local, CI, despliegue y respaldo
 0055	vigente	contiene	.github/workflows/ci.yml	^  esquema-mariadb:	la CI migra y prueba el esquema contra MariaDB real

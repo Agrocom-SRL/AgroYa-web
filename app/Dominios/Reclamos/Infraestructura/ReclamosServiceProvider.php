@@ -3,6 +3,7 @@
 namespace App\Dominios\Reclamos\Infraestructura;
 
 use App\Dominios\Reclamos\Aplicacion\EliminacionDeReclamos;
+use App\Dominios\Reclamos\Contratos\ReclamosDelServicio;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +19,9 @@ final class ReclamosServiceProvider extends ServiceProvider
     {
         // Eliminación de cuenta (ADR 0047): un reclamo abierto la impide; Seguridad lo recibe por tag.
         $this->app->tag(EliminacionDeReclamos::class, 'eliminacion.participantes');
+
+        // Lo que Negociación lee de los reclamos para la lectura del chat por el personal y la retención (ADR 0047).
+        $this->app->bind(ReclamosDelServicio::class, ReclamosDelServicioEloquent::class);
     }
 
     public function boot(): void

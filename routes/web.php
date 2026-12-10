@@ -292,6 +292,12 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('solicitud')
             ->name('panel.solicitudes.show');
 
+        // El chat de las partes (ADR 0047, enmienda del 2026-12-09): solo con un reclamo o un ticket abierto
+        // sobre ese servicio; cada lectura queda en la bitácora.
+        Route::get('/panel/solicitudes/{solicitud}/chat', [SolicitudesPanelController::class, 'chat'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes.chat');
+
         Route::post('/panel/solicitudes/{solicitud}/cancelar', [SolicitudesPanelController::class, 'cancelar'])
             ->whereNumber('solicitud')
             ->name('panel.solicitudes.cancelar');

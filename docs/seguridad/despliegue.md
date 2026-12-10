@@ -295,6 +295,13 @@ Un respaldo contiene los datos de las cuentas que existían cuando se hizo, tamb
 - **Archivos.** El almacenamiento de objetos de las evidencias no conserva versiones de lo borrado más allá de los 30 días (sin versionado, o con una regla de ciclo de vida que elimine las versiones antiguas).
 - **Prueba periódica.** La restauración mensual de esta página comprueba también que una cuenta eliminada después del respaldo queda anonimizada tras `bin/reaplicar-eliminaciones`.
 
+## Retención: planificador y logs (ADR 0047, enmienda del 2026-12-09)
+
+La política de privacidad promete plazos que solo se cumplen si corren las tareas diarias de `routes/console.php` y si el log rota:
+
+- **Planificador.** La imagen corre `php artisan schedule:work` como programa de `supervisord` (`scheduler`): ejecuta cada día `cuentas:ejecutar-eliminaciones`, `servicios:purgar-retencion` (chat y texto de reclamos a los 12 meses del cierre del servicio) y `cuentas:purgar-constancias` (constancias a los 36 meses de la eliminación), además de las tareas de negociación. Se comprueba con `docker exec agroya-web supervisorctl status scheduler` y `docker exec agroya-web php artisan schedule:list`. Si el servidor tuviera además un cron con `schedule:run`, se quita: las tareas no se duplican (`withoutOverlapping`, `onOneServer`), pero sobra.
+- **Logs.** En `~/agroya-web.env` (y en la copia de la versión en uso): `LOG_STACK=daily` y `LOG_DAILY_DAYS=14`; si había `LOG_STACK=single`, se reemplaza. El log pasa a `storage/logs/laravel-AAAA-MM-DD.log` y se borra a los 14 días. El `storage/logs/laravel.log` anterior, que no rota, se borra a mano una vez: `docker exec agroya-web rm -f /var/www/html/storage/logs/laravel.log`.
+
 ## Cuentas demo para la revisión de las tiendas
 
 Las tiendas piden credenciales de una cuenta ya aprobada de cada app (`docs/politicas/tiendas-y-privacidad.md` §1.10). Se crean una vez, en el contenedor 119 y contra producción, con `$C` como en «Uso a mano»:

@@ -25,4 +25,10 @@ enum AccionBitacora: string
 
     /** Alguien abrió o descargó el original de un archivo sensible (documentos de identidad); no cambia el registro. */
     case Descargado = 'descargado';
+
+    /**
+     * Alguien del personal leyó contenido privado entre personas (el chat de un servicio); la fila dice quién, cuándo,
+     * qué registro y con qué reclamo o ticket, nunca el contenido (ADR 0047, enmienda del 2026-12-09).
+     */
+    case Leido = 'leido';
 }
