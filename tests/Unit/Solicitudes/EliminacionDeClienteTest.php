@@ -41,7 +41,7 @@ function ecMundo(): void
 
     foreach ([[1, 'Lote norte'], [2, 'Lote sur']] as [$id, $nombre]) {
         DB::table('sol_terrenos')->insert([
-            'id' => $id, 'cliente_id' => 1, 'nombre' => $nombre, 'geometria' => json_encode(['type' => 'Polygon']), 'hectareas' => '10.0000',
+            'id' => $id, 'cliente_id' => 1, 'nombre' => $nombre, 'geometria' => json_encode(['type' => 'Polygon']), 'latitud' => '-17.5000000', 'longitud' => '-63.5000000', 'hectareas' => '10.0000',
             'referencias_acceso' => 'Por el camino del molino', 'colindantes_sensibles' => 'Apiario', 'municipio' => 'Cotoca', 'comunidad' => 'San José',
             'created_at' => $ahora, 'updated_at' => $ahora,
         ]);
@@ -96,7 +96,7 @@ it('al ejecutar borra la empresa, los contactos, los terrenos sin servicio y las
     // El terreno 2 no tenía servicio: se borra. El 1 sí: se conserva sin contorno, accesos, municipio ni comunidad.
     expect(DB::table('sol_terrenos')->pluck('id')->all())->toBe([1]);
     $terreno = DB::table('sol_terrenos')->first();
-    expect($terreno->geometria)->toBeNull()->and($terreno->referencias_acceso)->toBeNull()->and($terreno->colindantes_sensibles)->toBeNull()
+    expect($terreno->geometria)->toBeNull()->and($terreno->latitud)->toBeNull()->and($terreno->longitud)->toBeNull()->and($terreno->referencias_acceso)->toBeNull()->and($terreno->colindantes_sensibles)->toBeNull()
         ->and($terreno->municipio)->toBeNull()->and($terreno->comunidad)->toBeNull()->and($terreno->nombre)->toBe('Terreno eliminado');
 
     // El servicio se conserva como registro del resultado, sin sus observaciones ni el contacto.

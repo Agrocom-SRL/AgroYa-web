@@ -84,6 +84,8 @@ final class EliminacionDeCliente implements ParticipanteDeEliminacion
             DB::table('sol_terrenos')->where('id', $terrenoId)->update([
                 'nombre' => __('seguridad.eliminacion.terreno_anonimo'),
                 'geometria' => null,
+                'latitud' => null,
+                'longitud' => null,
                 'referencias_acceso' => null,
                 'colindantes_sensibles' => null,
                 'municipio' => null,
