@@ -89,7 +89,7 @@
                                                 <div class="ag-configuracion__estado">
                                                     @if ($fila['configurada'])
                                                         <x-atoms.badge variant="success" icon="check_circle">
-                                                            {{ __('configuracion.estado_configurada') }}
+                                                            {{ __('configuracion.estado_guardada_panel') }}
                                                         </x-atoms.badge>
                                                         <span class="ag-configuracion__ultimos4">
                                                             {{ __('configuracion.estado_termina_en', ['ultimos4' => $fila['ultimos4']]) }}
@@ -101,6 +101,10 @@
                                                                 {{ __('configuracion.accion_borrar') }}
                                                             </label>
                                                         @endif
+                                                    @elseif ($fila['origen'] === 'servidor')
+                                                        <x-atoms.badge variant="info" icon="dns">
+                                                            {{ __('configuracion.estado_servidor') }}
+                                                        </x-atoms.badge>
                                                     @else
                                                         <x-atoms.badge variant="neutral">
                                                             {{ __('configuracion.estado_sin_configurar') }}

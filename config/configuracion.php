@@ -97,10 +97,39 @@ return [
             'respaldo' => null,
             'predeterminado' => 'AgroYa',
         ],
+
+        // WhatsApp Business (verificación inversa del teléfono, ADR 0071). Sin fila en la base
+        // responde la variable `WHATSAPP_*` del `.env` (`config/verificacion.php`). Los secretos
+        // (token, secreto de la app y token de verificación del webhook) nunca se muestran.
+        'integraciones.whatsapp_numero' => [
+            'grupo' => 'integraciones',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.numero_empresa',
+        ],
+        'integraciones.whatsapp_phone_number_id' => [
+            'grupo' => 'integraciones',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.phone_number_id',
+        ],
+        'integraciones.whatsapp_token' => [
+            'grupo' => 'integraciones',
+            'es_secreto' => true,
+            'respaldo' => 'verificacion.whatsapp.token',
+        ],
+        'integraciones.whatsapp_app_secret' => [
+            'grupo' => 'integraciones',
+            'es_secreto' => true,
+            'respaldo' => 'verificacion.whatsapp.app_secret',
+        ],
+        'integraciones.whatsapp_verify_token' => [
+            'grupo' => 'integraciones',
+            'es_secreto' => true,
+            'respaldo' => 'verificacion.whatsapp.verify_token',
+        ],
     ],
 
-    // Presets de proveedor de correo: la pantalla los vuelca en host, puerto y cifrado
-    // al elegir uno (`otro` deja los campos libres). Gmail usa contraseña de aplicación.
+    // Presets de proveedor de correo: con Gmail u Outlook el servidor, el puerto y el cifrado salen
+    // de acá y la persona no los ve; `otro` deja los campos libres. Gmail usa contraseña de aplicación.
     'proveedores_correo' => [
         'gmail' => ['host' => 'smtp.gmail.com', 'puerto' => '587', 'cifrado' => 'tls'],
         'outlook' => ['host' => 'smtp.office365.com', 'puerto' => '587', 'cifrado' => 'tls'],

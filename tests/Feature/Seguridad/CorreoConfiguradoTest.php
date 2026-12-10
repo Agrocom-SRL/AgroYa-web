@@ -1,11 +1,14 @@
 <?php
 
 use App\Dominios\Compartido\Aplicacion\ConfiguracionDeCorreo;
+use App\Dominios\Compartido\Aplicacion\ListarConfiguracionPorGrupo;
+use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
 use App\Dominios\Compartido\Infraestructura\Notificaciones\CorreoDePrueba;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Soporte\Esquema;
@@ -113,7 +116,7 @@ it('guarda el correo, cifra la contraseña de aplicación y la aplica al mailer'
 });
 
 it('cifrado ssl usa smtps y ninguno desactiva STARTTLS', function () {
-    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.puerto' => '465', 'correo.cifrado' => 'ssl']))->assertRedirect();
+    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.proveedor' => 'otro', 'correo.host' => 'smtp.ejemplo.com', 'correo.puerto' => '465', 'correo.cifrado' => 'ssl']))->assertRedirect();
     app(ConfiguracionDeCorreo::class)->aplicar();
     expect(config('mail.mailers.smtp.scheme'))->toBe('smtps');
 
@@ -134,7 +137,9 @@ it('dejar la contraseña vacía conserva la guardada y borrar la elimina', funct
 });
 
 it('valida proveedor, puerto, servidor y remitente', function (string $clave, string $valor) {
-    $this->post('/panel/configuracion/correo', guardarCorreo([$clave => $valor]))->assertRedirect();
+    // Con Gmail/Outlook servidor, puerto y cifrado salen del preset: solo «otro» los valida.
+    $propio = in_array($clave, ['correo.host', 'correo.puerto', 'correo.cifrado'], true) ? ['correo.proveedor' => 'otro'] : [];
+    $this->post('/panel/configuracion/correo', guardarCorreo([...$propio, $clave => $valor]))->assertRedirect();
 
     // `assertSessionHasErrors` lee los puntos como niveles; la clave del catálogo es plana.
     expect(session('errors')->keys())->toContain("valores.{$clave}");
@@ -162,7 +167,7 @@ it('el correo de prueba va al correo de quien pulsa y nunca muestra la contrase�
 });
 
 it('un servidor que no responde da un error legible sin el mensaje del servidor ni la clave', function () {
-    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.host' => '127.0.0.1', 'correo.puerto' => '1', 'correo.cifrado' => 'ninguno']))->assertRedirect();
+    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.proveedor' => 'otro', 'correo.host' => '127.0.0.1', 'correo.puerto' => '1', 'correo.cifrado' => 'ninguno']))->assertRedirect();
 
     $respuesta = $this->post('/panel/configuracion/correo/prueba');
     $mensaje = session('correo_prueba.mensaje');
@@ -194,4 +199,85 @@ it('recuperar el acceso responde el mismo mensaje exista o no la cuenta', functi
     $this->post('/recuperar', ['email' => 'nadie@sea.test'])
         ->assertRedirect(route('login.form'))
         ->assertSessionHas('estado', __('seguridad.recuperar.estado_generico'));
+});
+
+it('con Gmail solo hacen falta cuenta y contraseña: servidor, puerto y cifrado salen del preset', function () {
+    $this->post('/panel/configuracion/correo', ['valores' => [
+        'correo.proveedor' => 'gmail',
+        'correo.usuario' => 'agroya@gmail.com',
+        'correo.password' => CLAVE_APLICACION,
+    ]])->assertRedirect();
+
+    expect(session('errors'))->toBeNull()
+        ->and(Configuracion::query()->where('clave', 'correo.host')->first()->valor)->toBe('smtp.gmail.com')
+        ->and(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('agroya@gmail.com');
+
+    $correo = app(ConfiguracionDeCorreo::class);
+    $correo->aplicar();
+
+    expect($correo->definidaEnBase())->toBeTrue()
+        ->and(config('mail.mailers.smtp.host'))->toBe('smtp.gmail.com')
+        ->and(config('mail.mailers.smtp.port'))->toBe(587)
+        ->and(config('mail.from.address'))->toBe('agroya@gmail.com')
+        ->and(config('mail.from.name'))->toBe('AgroYa');
+});
+
+it('con Outlook aplica el preset aunque en la base no haya servidor', function () {
+    Configuracion::query()->create(['clave' => 'correo.proveedor', 'grupo' => 'correo', 'es_secreto' => false, 'valor' => 'outlook']);
+    Configuracion::query()->create(['clave' => 'correo.usuario', 'grupo' => 'correo', 'es_secreto' => false, 'valor' => 'info@empresa.com']);
+
+    app(ConfiguracionDeCorreo::class)->aplicar();
+
+    expect(config('mail.mailers.smtp.host'))->toBe('smtp.office365.com')
+        ->and(config('mail.from.address'))->toBe('info@empresa.com');
+});
+
+it('la pestaña Correo ya no trae la guía de Gmail', function () {
+    expect(trans('configuracion.correo'))->not->toHaveKey('guia_titulo')
+        ->and(file_get_contents(base_path('app/Dominios/Seguridad/Infraestructura/Http/Views/pages/configuracion/_correo.blade.php')))->not->toContain('guia');
+});
+
+it('WhatsApp en Integraciones: la base manda sobre el .env y los secretos no se muestran', function () {
+    config(['verificacion.whatsapp.verify_token' => 'del-env']);
+    $lectura = app(LecturaConfiguracion::class);
+
+    expect($lectura->valor('integraciones.whatsapp_verify_token'))->toBe('del-env');
+
+    $this->post('/panel/configuracion/integraciones', ['valores' => [
+        'integraciones.whatsapp_numero' => '+59170000000',
+        'integraciones.whatsapp_verify_token' => 'secreto-de-la-base',
+    ]])->assertRedirect();
+
+    expect($lectura->valor('integraciones.whatsapp_verify_token'))->toBe('secreto-de-la-base');
+
+    $filas = collect(app(ListarConfiguracionPorGrupo::class)->ejecutar('integraciones'))->keyBy('clave');
+    expect($filas['integraciones.whatsapp_verify_token']['configurada'])->toBeTrue()
+        ->and($filas['integraciones.whatsapp_verify_token']['valorVisible'])->toBeNull()
+        ->and(json_encode($filas))->not->toContain('secreto-de-la-base');
+
+    $this->post('/panel/configuracion/integraciones', ['valores' => ['integraciones.whatsapp_numero' => '70000000']])->assertRedirect();
+    expect(session('errors')->keys())->toContain('valores.integraciones.whatsapp_numero');
+});
+
+it('distingue guardado en el panel, tomado del servidor y sin configurar sin exponer el respaldo', function () {
+    $filas = fn (string $grupo) => collect(app(ListarConfiguracionPorGrupo::class)->ejecutar($grupo))->keyBy('clave');
+
+    config(['mail.mailers.smtp.password' => 'secreto-del-env-9876']);
+    $correo = $filas('correo')['correo.password'];
+    expect($correo['origen'])->toBe('servidor')
+        ->and($correo['configurada'])->toBeFalse()
+        ->and($correo['ultimos4'])->toBeNull()
+        ->and(json_encode($correo))->not->toContain('9876');
+
+    config(['mail.mailers.smtp.password' => null]);
+    expect($filas('correo')['correo.password']['origen'])->toBe('ninguno');
+
+    $this->post('/panel/configuracion/correo', guardarCorreo())->assertRedirect();
+    $guardada = $filas('correo')['correo.password'];
+    expect($guardada['origen'])->toBe('panel')->and($guardada['configurada'])->toBeTrue();
+
+    // Fila con valor vacío cuenta como sin valor y cae al respaldo.
+    config(['mail.mailers.smtp.password' => 'otro-valor']);
+    DB::table('plt_configuraciones')->where('clave', 'correo.password')->update(['valor' => Crypt::encryptString('')]);
+    expect($filas('correo')['correo.password']['origen'])->toBe('servidor');
 });

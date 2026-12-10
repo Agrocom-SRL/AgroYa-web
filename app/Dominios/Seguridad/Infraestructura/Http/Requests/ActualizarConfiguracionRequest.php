@@ -20,6 +20,38 @@ use Illuminate\Validation\Rule;
  */
 final class ActualizarConfiguracionRequest extends FormRequest
 {
+    /**
+     * Con Gmail u Outlook el servidor, el puerto y el cifrado salen del preset (la persona no los ve), el
+     * remitente por defecto es la cuenta y el nombre, «AgroYa».
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->route('grupo') !== 'correo' || ! is_array($this->input('valores'))) {
+            return;
+        }
+
+        $valores = $this->input('valores');
+        $preset = config('configuracion.proveedores_correo')[$valores['correo.proveedor'] ?? ''] ?? null;
+
+        if (is_array($preset) && trim((string) $preset['host']) !== '') {
+            $valores['correo.host'] = $preset['host'];
+            $valores['correo.puerto'] = $preset['puerto'];
+            $valores['correo.cifrado'] = $preset['cifrado'];
+        }
+
+        $usuario = trim((string) ($valores['correo.usuario'] ?? ''));
+
+        if (trim((string) ($valores['correo.remitente'] ?? '')) === '' && $usuario !== '' && array_key_exists('correo.proveedor', $valores)) {
+            $valores['correo.remitente'] = $usuario;
+        }
+
+        if (array_key_exists('correo.remitente_nombre', $valores) && trim((string) $valores['correo.remitente_nombre']) === '') {
+            $valores['correo.remitente_nombre'] = 'AgroYa';
+        }
+
+        $this->merge(['valores' => $valores]);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -35,6 +67,16 @@ final class ActualizarConfiguracionRequest extends FormRequest
     public function after(): array
     {
         return [function (ValidadorContrato $validador): void {
+            if ($this->route('grupo') === 'integraciones') {
+                $numero = trim((string) ($this->input('valores', [])['integraciones.whatsapp_numero'] ?? ''));
+
+                if ($numero !== '' && ! preg_match('/^\+\d{8,15}$/', $numero)) {
+                    $validador->errors()->add('valores.integraciones.whatsapp_numero', __('configuracion.integraciones.numero_invalido'));
+                }
+
+                return;
+            }
+
             if ($this->route('grupo') !== 'correo' || $validador->errors()->isNotEmpty()) {
                 return;
             }

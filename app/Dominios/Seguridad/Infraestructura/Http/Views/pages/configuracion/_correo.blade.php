@@ -58,38 +58,6 @@
         />
 
         <x-atoms.input
-            name="valores[correo.host]"
-            :label="__('configuracion.claves')['correo.host']"
-            :value="$valor('correo.host', $preset['host'])"
-            :error="$errors->first('valores.correo.host')"
-            :disabled="! $puedeEditar"
-            autocomplete="off"
-            data-ag-correo-host
-        />
-
-        <x-atoms.input
-            name="valores[correo.puerto]"
-            type="number"
-            :label="__('configuracion.claves')['correo.puerto']"
-            :value="$valor('correo.puerto', $preset['puerto'])"
-            :error="$errors->first('valores.correo.puerto')"
-            :disabled="! $puedeEditar"
-            data-ag-correo-puerto
-        />
-
-        <x-atoms.select
-            name="valores[correo.cifrado]"
-            :label="__('configuracion.claves')['correo.cifrado']"
-            :options="$opcionesCifrado"
-            :value="$valor('correo.cifrado', $preset['cifrado'])"
-            :error="$errors->first('valores.correo.cifrado')"
-            :help="__('configuracion.correo.ayuda_cifrado')"
-            :disabled="! $puedeEditar"
-            :searchable="false"
-            data-ag-correo-cifrado
-        />
-
-        <x-atoms.input
             name="valores[correo.usuario]"
             :label="__('configuracion.claves')['correo.usuario']"
             :value="$valor('correo.usuario')"
@@ -122,24 +90,54 @@
                             {{ __('configuracion.accion_borrar') }}
                         </label>
                     @endif
+                @elseif (($password['origen'] ?? 'ninguno') === 'servidor')
+                    <x-atoms.badge variant="info" icon="dns">
+                        {{ __('configuracion.estado_servidor') }}
+                    </x-atoms.badge>
                 @else
                     <x-atoms.badge variant="neutral">
                         {{ __('configuracion.estado_sin_configurar') }}
                     </x-atoms.badge>
                 @endif
             </div>
-
-            <details class="ag-configuracion__guia">
-                <summary>{{ __('configuracion.correo.guia_titulo') }}</summary>
-                <ol>
-                    <li>{{ __('configuracion.correo.guia_paso_1') }}</li>
-                    <li>{{ __('configuracion.correo.guia_paso_2') }}</li>
-                    <li>{{ __('configuracion.correo.guia_paso_3') }}</li>
-                    <li>{{ __('configuracion.correo.guia_paso_4') }}</li>
-                </ol>
-            </details>
         </div>
 
+        <div class="ag-form-section__field--full ag-configuracion__avanzado" data-ag-correo-otro @if ($proveedor !== 'otro') hidden @endif>
+        <x-atoms.input
+            name="valores[correo.host]"
+            :label="__('configuracion.claves')['correo.host']"
+            :value="$valor('correo.host', $preset['host'])"
+            :error="$errors->first('valores.correo.host')"
+            :disabled="! $puedeEditar"
+            autocomplete="off"
+            data-ag-correo-host
+        />
+
+        <x-atoms.input
+            name="valores[correo.puerto]"
+            type="number"
+            :label="__('configuracion.claves')['correo.puerto']"
+            :value="$valor('correo.puerto', $preset['puerto'])"
+            :error="$errors->first('valores.correo.puerto')"
+            :disabled="! $puedeEditar"
+            data-ag-correo-puerto
+        />
+
+        <x-atoms.select
+            name="valores[correo.cifrado]"
+            :label="__('configuracion.claves')['correo.cifrado']"
+            :options="$opcionesCifrado"
+            :value="$valor('correo.cifrado', $preset['cifrado'])"
+            :error="$errors->first('valores.correo.cifrado')"
+            :help="__('configuracion.correo.ayuda_cifrado')"
+            :disabled="! $puedeEditar"
+            :searchable="false"
+            data-ag-correo-cifrado
+        />
+        </div>
+
+        <details class="ag-form-section__field--full ag-configuracion__avanzado-remitente" @if ($proveedor === 'otro') open @endif>
+            <summary>{{ __('configuracion.correo.avanzado') }}</summary>
         <x-atoms.input
             type="email"
             name="valores[correo.remitente]"
@@ -157,6 +155,7 @@
             :error="$errors->first('valores.correo.remitente_nombre')"
             :disabled="! $puedeEditar"
         />
+        </details>
     </x-molecules.form-section>
 
     @if ($puedeEditar)

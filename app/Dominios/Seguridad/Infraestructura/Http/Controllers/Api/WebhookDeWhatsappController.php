@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Seguridad\Infraestructura\Whatsapp\ProcesarMensajeDeVerificacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ final class WebhookDeWhatsappController
     )]
     public function verificar(Request $request): Response
     {
-        $esperado = (string) config('verificacion.whatsapp.verify_token');
+        $esperado = (string) app(LecturaConfiguracion::class)->valor('integraciones.whatsapp_verify_token');
         $recibido = (string) $request->query('hub_verify_token', '');
 
         if ($esperado === '' || $request->query('hub_mode') !== 'subscribe' || ! hash_equals($esperado, $recibido)) {
@@ -75,7 +76,7 @@ final class WebhookDeWhatsappController
     /** Sin secreto configurado se rechaza todo: nunca se confía en un webhook sin firma. */
     private function firmaValida(Request $request): bool
     {
-        $secreto = (string) config('verificacion.whatsapp.app_secret');
+        $secreto = (string) app(LecturaConfiguracion::class)->valor('integraciones.whatsapp_app_secret');
         $cabecera = (string) $request->header('X-Hub-Signature-256', '');
 
         if ($secreto === '' || ! str_starts_with($cabecera, 'sha256=')) {

@@ -51,7 +51,15 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    const otro = formulario.querySelector('[data-ag-correo-otro]');
+    const mostrarAvanzado = () => {
+        if (otro) {
+            otro.hidden = proveedor.value !== 'otro';
+        }
+    };
+
     proveedor.addEventListener('change', () => {
+        mostrarAvanzado();
         const preset = presets[proveedor.value];
 
         if (! preset) {
