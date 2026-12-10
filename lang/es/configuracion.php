@@ -11,7 +11,7 @@ return [
 
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
-    'grupo_integraciones' => 'Integraciones',
+    'grupo_integraciones' => 'WhatsApp',
 
     'guardada' => 'Configuración actualizada.',
     'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',

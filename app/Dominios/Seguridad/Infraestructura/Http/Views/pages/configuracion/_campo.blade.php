@@ -33,7 +33,7 @@
             :name="'valores['.$clave.']'"
             :id="$idCampo"
             :label="$etiqueta"
-            :value="$fila['valorVisible'] ?? ''"
+            :value="$puedeEditar ? ($fila['valorVisible'] ?? '') : ''"
             :help="$ayuda ?? __('configuracion.ayuda_secreto')"
             :error="$error"
             :disabled="! $puedeEditar"
