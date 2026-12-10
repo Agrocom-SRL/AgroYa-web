@@ -13,7 +13,9 @@ use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\OperadoresController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -167,6 +169,22 @@ test('el panel quita al operador de espera con motivo y vuelve a avisar', functi
         ->and(ceOperador()->en_espera_motivo)->toBeNull();
     Event::assertDispatched(AvisoDeSujeto::class, fn (AvisoDeSujeto $aviso) => $aviso->tipo === 'cuenta_fuera_de_espera' && $aviso->parametros['motivo'] === 'Todo en orden');
     Event::assertDispatched(EstadoDeCuentaCambio::class, fn (EstadoDeCuentaCambio $hecho) => $hecho->motivo === EstadoDeCuentaCambio::FUERA_DE_ESPERA && ! $hecho->enEspera);
+});
+
+test('el listado de operadores filtra a los que están en espera', function () {
+    DB::table('prv_operadores')->insert([
+        'id' => 12, 'proveedor_id' => 1, 'usuario_id' => 803, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
+        'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    cePermisos(['proveedores.operador.suspender', 'proveedores.operador.ver']);
+    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+
+    $listado = fn (array $query): array => app(OperadoresController::class)
+        ->index(Request::create('/panel/operadores', 'GET', $query), app(LecturaCuentas::class))
+        ->getData()['operadores']->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+    expect($listado(['en_espera' => '1']))->toBe([CE_OPERADOR_ID])
+        ->and($listado([]))->toEqualCanonicalizing([CE_OPERADOR_ID, 12]);
 });
 
 test('sin motivo no se pone ni se quita, y poner dos veces o quitar sin espera se rechaza', function () {
