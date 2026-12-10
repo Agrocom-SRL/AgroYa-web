@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Contratos\DatosPropiosDelProveedor;
@@ -9,11 +10,12 @@ use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use Illuminate\Support\Carbon;
 
 /** Implementación Eloquent de {@see LecturaDeDatosPropiosDelProveedor}. */
 final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosPropiosDelProveedor
 {
-    public function __construct(private readonly EstadoDocumentalDeSujeto $documental) {}
+    public function __construct(private readonly EstadoDocumentalDeSujeto $documental, private readonly RestriccionesDeCuenta $restricciones) {}
 
     public function de(int $usuarioId): ?DatosPropiosDelProveedor
     {
@@ -29,6 +31,9 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
                 motivoEstado: $this->motivo($proveedor->estado, $proveedor->motivo_estado),
                 aprobadoEn: $proveedor->aprobado_en?->toIso8601String(),
                 documentosFaltantes: $this->documental->faltantes(TipoSujeto::Proveedor->value, $proveedor->id),
+                enEsperaDesde: $proveedor->en_espera_desde?->toIso8601String(),
+                enEsperaMotivo: $proveedor->en_espera_desde === null ? null : $proveedor->en_espera_motivo,
+                recibeSolicitudes: $this->recibe($proveedor->estado, $proveedor->en_espera_desde, $usuarioId),
             );
         }
 
@@ -37,6 +42,8 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         if ($operador === null) {
             return null;
         }
+
+        $faltantes = $this->documental->faltantes(TipoSujeto::Operador->value, $operador->id);
 
         // El operador ve su propio estado y el nombre de su proveedor, nunca el documento fiscal de la empresa.
         return new DatosPropiosDelProveedor(
@@ -47,8 +54,17 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             estado: $operador->estado->value,
             motivoEstado: $this->motivo($operador->estado, $operador->motivo_estado),
             aprobadoEn: $operador->aprobado_en?->toIso8601String(),
-            documentosFaltantes: $this->documental->faltantes(TipoSujeto::Operador->value, $operador->id),
+            documentosFaltantes: $faltantes,
+            verificadaPorOficina: $operador->verificada_por_oficina_en !== null && $faltantes !== [],
+            enEsperaDesde: $operador->en_espera_desde?->toIso8601String(),
+            enEsperaMotivo: $operador->en_espera_desde === null ? null : $operador->en_espera_motivo,
+            recibeSolicitudes: $this->recibe($operador->estado, $operador->en_espera_desde, $usuarioId),
         );
+    }
+
+    private function recibe(EstadoAprobacion $estado, ?Carbon $enEsperaDesde, int $usuarioId): bool
+    {
+        return $estado === EstadoAprobacion::Aprobado && $enEsperaDesde === null && $this->restricciones->restriccionVigente($usuarioId) === null;
     }
 
     private function motivo(EstadoAprobacion $estado, ?string $motivo): ?string

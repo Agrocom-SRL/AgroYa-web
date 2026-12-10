@@ -151,6 +151,10 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'documento_por_vencer' => ['documento', 'sujeto', 'fecha', 'dias'],
         'documento_vencido' => ['documento', 'sujeto', 'fecha'],
         'verificacion_rechazada' => ['documento', 'motivo'],
+        // Cuenta en espera y recordatorio de documentos (ADR 0066).
+        'cuenta_en_espera' => ['motivo', 'alcance'],
+        'cuenta_fuera_de_espera' => ['motivo', 'alcance'],
+        'documentos_pendientes' => ['faltantes'],
         'proveedor_registrado' => ['tipo', 'nombre'],
         // Avisos del modelo anterior (se conservan para leer los ya entregados).
         'oferta_creada' => ['solicitud', 'hectareas', 'hora'],

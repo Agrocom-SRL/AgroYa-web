@@ -135,6 +135,7 @@ final class OperadoresController
             // «Aprobar por la oficina» solo cuando faltan documentos y la ficha admite aprobar (ADR 0062).
             'aprobarPorOficina' => $faltantes !== [] && in_array(AccionAprobacion::Aprobar, $acciones, true),
             'verificadaPor' => $autorOficina === null ? null : ($cuentas->porIds([$autorOficina])[$autorOficina]->nombre ?? "#{$autorOficina}"),
+            'espera' => $this->datosDeEspera($request, $this->autorizacion, $cuentas, $operador, 'proveedores.operador.suspender', route('panel.operadores.espera', $operador)),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),

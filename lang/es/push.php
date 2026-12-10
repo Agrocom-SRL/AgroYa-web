@@ -44,6 +44,9 @@ return [
         'sujeto_rehabilitado' => 'Tu cuenta volvió a estar activa',
         'documento_por_vencer' => 'Un documento está por vencer',
         'documento_vencido' => 'Venció un documento',
+        'cuenta_en_espera' => 'Tu cuenta está en espera',
+        'cuenta_fuera_de_espera' => 'Tu cuenta salió de espera',
+        'documentos_pendientes' => 'Falta subir tu documentación',
     ],
 
     // Una línea que invita a abrir la app; el detalle no sale en la notificación.
@@ -85,5 +88,8 @@ return [
         'sujeto_rehabilitado' => 'Ya puedes operar con normalidad.',
         'documento_por_vencer' => 'Abre la app para subir uno vigente a tiempo.',
         'documento_vencido' => 'Abre la app para subir uno vigente.',
+        'cuenta_en_espera' => 'Abre la app para ver el detalle.',
+        'cuenta_fuera_de_espera' => 'Ya puedes operar con normalidad.',
+        'documentos_pendientes' => 'Abre la app para subir tus documentos.',
     ],
 ];

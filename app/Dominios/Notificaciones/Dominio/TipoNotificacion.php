@@ -76,6 +76,9 @@ enum TipoNotificacion: string
     case OfertaRetiradaPorAutor = 'oferta_retirada_por_autor';
     case SolicitudCancelada = 'solicitud_cancelada';
     case OfertaNoAdjudicada = 'oferta_no_adjudicada';
+    case CuentaEnEspera = 'cuenta_en_espera';
+    case CuentaFueraDeEspera = 'cuenta_fuera_de_espera';
+    case DocumentosPendientes = 'documentos_pendientes';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -131,6 +134,9 @@ enum TipoNotificacion: string
             self::VerificacionRechazada => 'no_photography',
             self::OfertaRechazada, self::OfertaRetiradaPorAutor, self::OfertaNoAdjudicada => 'timer_off',
             self::SolicitudCancelada => 'event_busy',
+            self::CuentaEnEspera => 'pause_circle',
+            self::CuentaFueraDeEspera => 'play_circle',
+            self::DocumentosPendientes => 'upload_file',
         };
     }
 

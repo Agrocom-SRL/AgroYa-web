@@ -62,6 +62,22 @@ Canal: `usuario.{id}` de cada cuenta a la que se le retiró un aviso. Silencioso
 
 Sale cuando una solicitud deja de poder ofertarse (pasa a `en_acuerdo`, `adjudicada`, `cancelada` o cualquier estado posterior): el servidor retira de la bandeja de **todas** las cuentas el aviso `nueva_solicitud_abierta` de esa solicitud (baja lógica; `GET /api/notificaciones` ya no lo devuelve y `no_leidas` baja) y emite este evento solo a quienes lo tenían. No se tocan los avisos de la negociación (ofertas, adjudicación, cierre, calificación). La app relee `GET /api/notificaciones`. Si la solicitud se relanza, sus avisos nuevos son registros nuevos.
 
+### `cuenta.actualizada`
+
+Canal: `usuario.{id}` de la cuenta cuyo estado cambió (ADR 0066). Silencioso: no genera push (el aviso de la bandeja y su push salen por su lado).
+
+```json
+{
+  "motivo": "en_espera",
+  "estado": "aprobado",
+  "en_espera": true,
+  "documentos_completos": false,
+  "ocurrido_en": "2026-12-10T15:04:05+00:00"
+}
+```
+
+`motivo` es `aprobacion` (la aprobaron, rechazaron, suspendieron o rehabilitaron), `en_espera`, `fuera_de_espera` o `documentos` (subió o revisaron un documento). `documentos_completos` es verdadero cuando a la cuenta ya no le queda nada por subir (lo que está en revisión cuenta como subido). El payload es mínimo y no lleva el motivo de la espera: la app relee `GET /api/cuenta/mis-datos`, que trae `estado`, `documentos_faltantes`, `verificada_por_oficina`, `en_espera` y `permisos` (`puede_publicar`, `recibe_solicitudes`) ya calculados por el servidor.
+
 ### `mensaje.nuevo`
 
 Canal: `conversacion.{solicitudId}.{proveedorId}`.

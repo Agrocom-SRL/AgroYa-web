@@ -23,6 +23,7 @@ use App\Dominios\Solicitudes\Contratos\ReputacionDeClientes;
 use App\Dominios\Solicitudes\Contratos\ResolucionDeServicio;
 use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
+use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -65,7 +66,7 @@ final class SolicitudesServiceProvider extends ServiceProvider
         View::addNamespace('solicitudes', app_path('Dominios/Solicitudes/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EvaluarClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
+            $this->commands([EvaluarClientesCommand::class, RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
         }
     }
 }

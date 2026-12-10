@@ -5,6 +5,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Aplicacion\ExigirCuentaAprobada;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -66,5 +67,18 @@ final class ClienteDeLaCuenta
         $this->restricciones->exigirSinRestriccion($usuarioId);
 
         return $cliente;
+    }
+
+    /**
+     * La cuenta que un administrador puso «en espera» no publica ni republica solicitudes nuevas (ADR 0066). Solo eso: aceptar, contraofertar,
+     * editar lo que ya tiene, el chat, finalizar, calificar y los reclamos no pasan por acá.
+     *
+     * @throws CuentaEnEspera `403 cuenta_en_espera`.
+     */
+    public function exigirSinEspera(Cliente $cliente): void
+    {
+        if ($cliente->en_espera_desde !== null) {
+            throw new CuentaEnEspera('cliente', $cliente->en_espera_desde->toIso8601String(), $cliente->en_espera_motivo);
+        }
     }
 }

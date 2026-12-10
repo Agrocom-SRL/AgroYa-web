@@ -365,6 +365,10 @@ return [
 
     // Clientes en el panel: consulta, reputación y suspensión con motivo.
     'clientes' => [
+        'espera' => [
+            'poner' => 'La cuenta quedó en espera y se le avisó.',
+            'quitar' => 'La cuenta salió de espera y se le avisó.',
+        ],
         'titulo' => 'Clientes',
         'subtitulo' => 'Quienes piden servicios de fumigación, con su reputación y sus solicitudes.',
         'vacio_titulo' => 'Todavía no hay clientes',

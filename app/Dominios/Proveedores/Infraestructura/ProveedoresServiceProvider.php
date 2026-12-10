@@ -22,6 +22,7 @@ use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
 use App\Dominios\Proveedores\Infraestructura\Busqueda\BusquedaProveedores;
 use App\Dominios\Proveedores\Infraestructura\Console\AsignarTitularPropioCommand;
 use App\Dominios\Proveedores\Infraestructura\Console\ProcesarVencimientosCommand;
+use App\Dominios\Proveedores\Infraestructura\Console\RecordarDocumentosDeOperadoresCommand;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -57,7 +58,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
         View::addNamespace('proveedores', app_path('Dominios/Proveedores/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcesarVencimientosCommand::class, AsignarTitularPropioCommand::class]);
+            $this->commands([ProcesarVencimientosCommand::class, AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class]);
         }
     }
 }

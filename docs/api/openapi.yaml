@@ -1690,7 +1690,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol no ve el mapa o el proveedor no está habilitado.'
+          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -1733,7 +1733,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol no ve el mapa o el proveedor no está habilitado.'
+          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -1943,7 +1943,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta).'
+          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -2894,9 +2894,24 @@ paths:
               schema:
                 required:
                   - documento
+                  - siguiente_paso
+                  - documentos_por_subir
                 properties:
                   documento:
                     $ref: '#/components/schemas/DocumentoProveedor'
+                  siguiente_paso:
+                    description: '`inicio` (terminal) cuando al sujeto ya no le queda nada por subir; si no, `subir_documentos`.'
+                    type: string
+                    example: inicio
+                    enum:
+                      - inicio
+                      - subir_documentos
+                  documentos_por_subir:
+                    description: 'Tipos obligatorios que todavía faltan por subir (sin aprobar ni en revisión).'
+                    type: array
+                    items:
+                      type: string
+                    example: []
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -6189,7 +6204,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica).'
+          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -6256,7 +6271,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`); la copia queda en `borrador`.'
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.'
           content:
             application/json:
               schema:
@@ -8103,6 +8118,33 @@ components:
             type: string
           example: []
       type: object
+    CuentaEnEspera:
+      title: 'Cuenta en espera'
+      description: 'Respuesta 403 cuando un administrador puso la cuenta «en espera» (ADR 0066): el cliente no publica ni republica solicitudes nuevas y el proveedor u operador no ve el mercado ni oferta sobre solicitudes nuevas. No es un bloqueo: el trabajo en curso, el chat, finalizar, calificar, los reclamos y editar lo ya publicado siguen igual. Distinto de `cuenta_no_aprobada` y `cuenta_restringida`. La decide el servidor; la app deshabilita la acción y muestra el motivo. El estado también viaja en `GET /api/cuenta/mis-datos` (`en_espera`, `permisos`) y en vivo por `cuenta.actualizada`.'
+      required:
+        - message
+        - codigo
+        - desde
+        - motivo
+      properties:
+        message:
+          type: string
+          example: 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.'
+        codigo:
+          type: string
+          example: cuenta_en_espera
+          enum:
+            - cuenta_en_espera
+        desde:
+          description: 'Desde cuándo está en espera (ISO 8601).'
+          type: string
+          format: date-time
+          nullable: true
+        motivo:
+          description: 'Lo que escribió el administrador; se puede mostrar.'
+          type: string
+          nullable: true
+      type: object
     CuentaRestringida:
       title: 'Cuenta restringida'
       description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0058): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
@@ -9279,6 +9321,11 @@ components:
         - verificacion
         - cliente
         - proveedor
+        - estado
+        - documentos_faltantes
+        - verificada_por_oficina
+        - en_espera
+        - permisos
         - edicion
       properties:
         tipo_cuenta:
@@ -9375,7 +9422,7 @@ components:
                 - selfie
                 - documento_identidad
             verificada_por_oficina:
-              description: 'Solo en cuentas de cliente; `null` en proveedor.'
+              description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
               type: boolean
               nullable: true
           type: object
@@ -9421,6 +9468,54 @@ components:
               nullable: true
           type: object
           nullable: true
+        estado:
+          description: 'Estado de aprobación de la cuenta (el mismo de `aprobacion.estado`), a la mano para decidir la pantalla de inicio; `null` si la cuenta no tiene ficha. Entrar a la app no exige documentos completos.'
+          type: string
+          example: aprobado
+          nullable: true
+          enum:
+            - pendiente
+            - aprobado
+            - suspendido
+            - rechazado
+            - baja
+        documentos_faltantes:
+          description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.'
+          type: array
+          items:
+            type: string
+          example:
+            - selfie
+            - documento_identidad
+        verificada_por_oficina:
+          description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.'
+          type: boolean
+          example: false
+        en_espera:
+          description: 'Un administrador puso la cuenta «en espera» (ADR 0066); `null` si no lo está. No es un bloqueo: el cliente no publica solicitudes nuevas y el proveedor u operador no recibe ni ofrece sobre solicitudes nuevas; todo lo demás sigue igual.'
+          properties:
+            desde:
+              type: string
+              format: date-time
+            motivo:
+              description: 'Lo que escribió el administrador; se puede mostrar.'
+              type: string
+              nullable: true
+          type: object
+          nullable: true
+        permisos:
+          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes`, de proveedor u operador (aprobada, sin espera ni restricción). Cada uno es falso en el otro tipo de cuenta.'
+          required:
+            - puede_publicar
+            - recibe_solicitudes
+          properties:
+            puede_publicar:
+              type: boolean
+              example: true
+            recibe_solicitudes:
+              type: boolean
+              example: false
+          type: object
         edicion:
           description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) indica que el cambio exige la contraseña actual. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.'
           properties:
@@ -10172,7 +10267,7 @@ components:
           type: string
           nullable: true
         siguiente_paso:
-          description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada).'
+          description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada). `inicio` es terminal y solo lo responde la subida de una foto (`PUT /api/verificacion/selfie` y `/documento`) cuando la cuenta, pendiente o aprobada, ya no tiene nada más por subir: la app sigue al inicio sin esperar la revisión (entrar no exige documentos aprobados, ADR 0066).'
           type: string
           example: subir_documentos
           enum:
@@ -10182,6 +10277,7 @@ components:
             - corregir
             - suspendido
             - baja
+            - inicio
         documentos_faltantes:
           description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.'
           type: array

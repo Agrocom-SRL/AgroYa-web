@@ -46,6 +46,7 @@ beforeEach(function () {
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'agrega_verificacion_por_oficina_a_prv_operadores',
+        'agrega_cuenta_en_espera_a_prv_operadores',
         'create_prv_documentos_table',
         'create_prv_cambios_estado_table',
     ]);

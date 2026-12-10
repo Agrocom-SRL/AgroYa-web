@@ -4,6 +4,7 @@ namespace Tests\Soporte;
 
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
+use App\Dominios\Proveedores\Contratos\EsperaDeCuenta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 
 /**
@@ -19,6 +20,8 @@ final class ProveedoresFalsos implements LecturaProveedores
     public function __construct(
         private readonly array $proveedores,
         private readonly array $operadores = [],
+        /** @var array<int, EsperaDeCuenta> cuentas «en espera» (ADR 0066), por id de cuenta */
+        public array $enEspera = [],
     ) {}
 
     public function proveedor(int $id): ?DatosProveedor
@@ -120,5 +123,10 @@ final class ProveedoresFalsos implements LecturaProveedores
         }
 
         return null;
+    }
+
+    public function esperaDeLaCuenta(int $usuarioId): ?EsperaDeCuenta
+    {
+        return $this->enEspera[$usuarioId] ?? null;
     }
 }

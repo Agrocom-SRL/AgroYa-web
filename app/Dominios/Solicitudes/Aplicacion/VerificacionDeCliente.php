@@ -78,7 +78,7 @@ final class VerificacionDeCliente
 
         $this->reenviarSiEstaCompleta($cliente->refresh(), $usuarioId);
 
-        return $this->describir($cliente->refresh());
+        return $this->describir($cliente->refresh(), trasSubir: true);
     }
 
     /** Un cliente rechazado que ya tiene toda foto obligatoria subida (aprobada o en revisión) vuelve a la cola de revisión. */
@@ -106,15 +106,16 @@ final class VerificacionDeCliente
     }
 
     /** @return array<string, mixed> */
-    private function describir(Cliente $cliente): array
+    private function describir(Cliente $cliente, bool $trasSubir = false): array
     {
         $documentos = $this->documentos($cliente->id);
         $faltantes = $this->verificacion->faltantes('cliente', $cliente->id);
+        $sinSubir = $this->sinSubir($cliente->id, $documentos);
 
         return [
             'estado' => $cliente->estado->value,
             'motivo_rechazo' => $cliente->estado === EstadoAprobacion::Rechazado ? $cliente->motivo_estado : null,
-            'siguiente_paso' => SiguientePasoDeVerificacion::de($cliente->estado, $this->sinSubir($cliente->id, $documentos))->value,
+            'siguiente_paso' => ($trasSubir ? SiguientePasoDeVerificacion::trasSubir($cliente->estado, $sinSubir) : SiguientePasoDeVerificacion::de($cliente->estado, $sinSubir))->value,
             'documentos_faltantes' => $faltantes,
             // Cuenta que la oficina verificó en persona: la app le pide completar su selfie y su documento al entrar (ADR 0046, punto 19).
             'verificada_por_oficina' => $cliente->verificada_por_oficina_en !== null && $faltantes !== [],

@@ -15,5 +15,10 @@ final readonly class DatosPropiosDelCliente
         public ?string $aprobadoEn,
         public array $documentosFaltantes,
         public bool $verificadaPorOficina,
+        /** Desde cuándo un administrador la tiene «en espera» (ADR 0066), en ISO 8601; `null` si no lo está. */
+        public ?string $enEsperaDesde = null,
+        public ?string $enEsperaMotivo = null,
+        /** Si hoy puede publicar solicitudes nuevas: aprobada, sin espera, sin publicación limitada y sin restricción. La decide el servidor. */
+        public bool $puedePublicar = false,
     ) {}
 }

@@ -3,6 +3,7 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
@@ -27,7 +28,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class CambiarEstadoDeCliente
 {
-    public function __construct(private readonly MaquinaEstadosCliente $estados, private readonly VerificacionDocumental $verificacion) {}
+    public function __construct(
+        private readonly MaquinaEstadosCliente $estados,
+        private readonly VerificacionDocumental $verificacion,
+        private readonly RecordarDocumentosDeClientes $recordatorio,
+    ) {}
 
     /**
      * @throws TransicionDeAprobacionInvalida si la acción no corresponde al estado actual.
@@ -50,6 +55,9 @@ final class CambiarEstadoDeCliente
                 motivo: $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
                 usuariosDestinatarios: [$cliente->usuario_id],
             ));
+
+            // La app que la tiene abierta se entera al instante de que aprobaron, suspendieron o rehabilitaron la cuenta (ADR 0066).
+            event(new EstadoDeCuentaCambio($cliente->usuario_id, EstadoDeCuentaCambio::APROBACION, $cliente->estado->value, $cliente->en_espera_desde !== null, $this->verificacion->sinSubir('cliente', $cliente->id) === []));
 
             return $cliente;
         });
@@ -82,6 +90,9 @@ final class CambiarEstadoDeCliente
                     'verificada_por_oficina_por' => $actorUsuarioId,
                     'verificada_por_oficina_motivo' => mb_substr($motivoDeLaOficina, 0, 255),
                 ])->save();
+
+                // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).
+                $this->recordatorio->alAprobar($cliente);
             }
 
             return $cliente;

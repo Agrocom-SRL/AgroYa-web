@@ -2,11 +2,13 @@
 
 namespace App\Dominios\Notificaciones\Infraestructura;
 
+use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
 use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeCuenta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeSujeto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteConAviso;
@@ -54,6 +56,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaTrabajoCerrado::class,
         ReglaAvisoDeNegociacion::class,
         ReglaAvisoDeCuenta::class,
+        ReglaAvisoDeSujeto::class,
         ReglaEstadoDeAprobacionCambiado::class,
         ReglaDocumentoPorVencer::class,
         ReglaDocumentoVencido::class,
@@ -108,6 +111,9 @@ final class NotificacionesServiceProvider extends ServiceProvider
 
         // Una solicitud que deja de ser ofertable se retira de la bandeja de quienes recibieron su aviso (silencioso, sin push).
         Event::listen(EstadoDeSolicitudCambio::class, RetirarAvisosAlDejarDeSerOfertable::class);
+
+        // La aprobación, la espera o los documentos de la cuenta cambiaron: se anuncia en vivo a la app que la tiene abierta (ADR 0066).
+        Event::listen(EstadoDeCuentaCambio::class, EmitirCuentaActualizada::class);
 
         foreach ($this->app->make(ReglasDeNotificacion::class)->eventos() as $evento) {
             Event::listen($evento, EntregarNotificacionDelEvento::class);

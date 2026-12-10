@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
+use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
@@ -31,6 +32,7 @@ final class DocumentosController
         private readonly IdentidadOperarioToken $identidad,
         private readonly AlcanceDelSolicitante $alcance,
         private readonly CargarDocumento $cargar,
+        private readonly EstadoDocumentalDeSujeto $estadoDocumental,
     ) {}
 
     #[OA\Get(
@@ -100,7 +102,11 @@ final class DocumentosController
         ),
         tags: ['Proveedores'],
         responses: [
-            new OA\Response(response: 201, description: 'Documento cargado `en_revision`.', content: new OA\JsonContent(required: ['documento'], properties: [new OA\Property(property: 'documento', ref: '#/components/schemas/DocumentoProveedor')], type: 'object')),
+            new OA\Response(response: 201, description: 'Documento cargado `en_revision`.', content: new OA\JsonContent(required: ['documento', 'siguiente_paso', 'documentos_por_subir'], properties: [
+                new OA\Property(property: 'documento', ref: '#/components/schemas/DocumentoProveedor'),
+                new OA\Property(property: 'siguiente_paso', description: '`inicio` (terminal) cuando al sujeto ya no le queda nada por subir; si no, `subir_documentos`.', type: 'string', enum: ['inicio', 'subir_documentos'], example: 'inicio'),
+                new OA\Property(property: 'documentos_por_subir', description: 'Tipos obligatorios que todavía faltan por subir (sin aprobar ni en revisión).', type: 'array', items: new OA\Items(type: 'string'), example: []),
+            ], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no carga documentos.'),
             new OA\Response(response: 404, description: 'El sujeto no existe o no es de esta cuenta.'),
@@ -130,6 +136,13 @@ final class DocumentosController
             return RechazoDeDominio::respuesta($excepcion, 'vence_en');
         }
 
-        return response()->json(['documento' => (new DocumentoResource($documento))->resolve($request)], 201);
+        // Sin nada más por subir, el paso es el terminal `inicio` (ADR 0066): la app sigue al inicio sin esperar la revisión.
+        $sinSubir = $this->estadoDocumental->sinSubir($tipo->value, (int) $datos['sujeto_id']);
+
+        return response()->json([
+            'documento' => (new DocumentoResource($documento))->resolve($request),
+            'siguiente_paso' => $sinSubir === [] ? 'inicio' : 'subir_documentos',
+            'documentos_por_subir' => $sinSubir,
+        ], 201);
     }
 }

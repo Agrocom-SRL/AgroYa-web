@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\SeparacionDeFunciones;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
@@ -40,6 +41,7 @@ final class ResolverAprobacion
         private readonly EstadoDocumentalDeSujeto $documentos,
         private readonly ResolverSujeto $sujetos,
         private readonly MaquinaEstadosAprobacion $estados,
+        private readonly RecordarDocumentosDeOperadores $recordatorio,
     ) {}
 
     /**
@@ -114,6 +116,12 @@ final class ResolverAprobacion
             $historial->save();
 
             $this->anunciar($tipo, $sujetoId, $historial->id, $accion, $motivo, $origen);
+            $this->anunciarEnVivo($tipo, $sujeto);
+
+            // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).
+            if ($marcarPorOficina && $sujeto instanceof Operador) {
+                $this->recordatorio->alAprobar($sujeto);
+            }
         });
     }
 
@@ -126,6 +134,18 @@ final class ResolverAprobacion
         };
 
         return $consulta->lockForUpdate()->findOrFail($id);
+    }
+
+    /** La app que tiene abierta la cuenta del sujeto se entera al instante del cambio de estado (ADR 0066). */
+    private function anunciarEnVivo(TipoSujeto $tipo, Proveedor|Operador $sujeto): void
+    {
+        $usuarioId = $sujeto instanceof Operador ? $sujeto->usuario_id : $sujeto->usuario_titular_id;
+
+        if ($usuarioId === null) {
+            return;
+        }
+
+        event(new EstadoDeCuentaCambio($usuarioId, EstadoDeCuentaCambio::APROBACION, $sujeto->estado->value, $sujeto->en_espera_desde !== null, $this->documentos->sinSubir($tipo->value, $sujeto->id) === []));
     }
 
     private function anunciar(TipoSujeto $tipo, int $id, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen): void

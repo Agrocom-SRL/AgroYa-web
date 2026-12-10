@@ -43,6 +43,7 @@ final class CargarDocumento implements CargaDocumentos
         private readonly MaquinaEstadosDocumento $estados,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly AnunciarDocumentosDeCuenta $anuncio,
     ) {}
 
     public function cargar(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?string $venceEn, int $usuarioId): int
@@ -119,7 +120,7 @@ final class CargarDocumento implements CargaDocumentos
             throw RegistroInvalido::archivoNoDisponible();
         }
 
-        return $this->estados->cargar([
+        $documento = $this->estados->cargar([
             'sujeto_tipo' => $sujeto,
             'sujeto_id' => $sujetoId,
             'tipo' => $tipo,
@@ -133,5 +134,10 @@ final class CargarDocumento implements CargaDocumentos
             'created_by' => $usuarioId,
             'updated_by' => $usuarioId,
         ]);
+
+        // Si con esto ya no le queda nada por subir, la app que tiene abierta la cuenta se entera al instante (ADR 0066).
+        $this->anuncio->ejecutar($sujeto, $sujetoId);
+
+        return $documento;
     }
 }

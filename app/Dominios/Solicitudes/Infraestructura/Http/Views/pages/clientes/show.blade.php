@@ -163,6 +163,10 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @isset($espera)
+                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+            @endisset
+
             @if ($suspendido && $cliente->motivo_estado)
                 <x-molecules.alert-strip variant="danger" icon="info">
                     {{ __('solicitudes.clientes.motivo_suspension', ['motivo' => $cliente->motivo_estado]) }}
