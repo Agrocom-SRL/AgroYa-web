@@ -1,6 +1,6 @@
 # ADR 0053 — Documentos del proveedor en Bolivia: cédula y licencia
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-12-01 · **Decide:** el dueño · **Modifica:** ADR 0032 (política de verificación de proveedores) en el catálogo de documentos. **Sustituido en el punto 1 (qué documentos) y en el 3 (requisitos) por el ADR 0054:** los documentos pasan a ser selfie y cédula anverso y reverso, y la licencia sale. Siguen vigentes el retiro de los documentos del dron y los puntos 2, 4 y 5.
+**Estado:** aceptada, revisable · **Fecha:** 2026-12-01 · **Decide:** el dueño · **Modifica:** ADR 0032 (política de verificación de proveedores) en el catálogo de documentos. **Sustituido en el punto 1 (qué documentos) y en el 3 (requisitos) por el ADR 0054:** los documentos pasan a ser selfie y cédula anverso y reverso, y la licencia sale. Siguen vigentes el retiro de los documentos del dron y los puntos 2, 4 y 5. **El formato (punto 1: «no PDF») lo sustituye el ADR 0070:** se aceptan más formatos de imagen y PDF.
 
 ## Contexto
 

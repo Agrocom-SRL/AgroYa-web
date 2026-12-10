@@ -23,7 +23,32 @@
                 "jpeg",
                 "png",
                 "webp"
-            ]
+            ],
+            "documentos": {
+                "peso_maximo_kb": 51200,
+                "formatos_imagen": [
+                    "jpg",
+                    "jpeg",
+                    "png",
+                    "webp",
+                    "heic",
+                    "heif",
+                    "avif",
+                    "gif"
+                ],
+                "formatos_documento": [
+                    "jpg",
+                    "jpeg",
+                    "png",
+                    "webp",
+                    "heic",
+                    "heif",
+                    "avif",
+                    "gif",
+                    "pdf"
+                ],
+                "una_por_peticion": true
+            }
         }
     }
 }
