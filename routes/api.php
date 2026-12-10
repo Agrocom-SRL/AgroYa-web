@@ -10,6 +10,7 @@ use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronControlle
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ModeracionDelChatController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\OfertasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\PreferenciasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorController;
@@ -309,6 +310,24 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/mensajes/leidos', [MensajesController::class, 'leidos'])
         ->whereNumber('id')
         ->name('api.solicitudes.mensajes.leidos');
+
+    // Reportar y bloquear en el chat (ADR 0047, puntos 15 a 18): lo exigen Apple 1.2 y Google (contenido de usuarios).
+    Route::post('/mensajes/{id}/reportar', [ModeracionDelChatController::class, 'reportarMensaje'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('api.mensajes.reportar');
+    Route::post('/solicitudes/{id}/chat/reportar', [ModeracionDelChatController::class, 'reportarConversacion'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('api.solicitudes.chat.reportar');
+    Route::post('/solicitudes/{id}/bloquear', [ModeracionDelChatController::class, 'bloquear'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1')
+        ->name('api.solicitudes.bloquear');
+    Route::get('/bloqueos', [ModeracionDelChatController::class, 'bloqueos'])->name('api.bloqueos.index');
+    Route::post('/bloqueos/{id}/desbloquear', [ModeracionDelChatController::class, 'desbloquear'])
+        ->whereNumber('id')
+        ->name('api.bloqueos.desbloquear');
 
     // Firma de los canales privados del socket (Reverb); la regla vive en `AutorizarCanalEnVivo`.
     Route::post('/broadcasting/auth', [CanalesEnVivoController::class, 'autorizar'])
