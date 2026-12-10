@@ -22,6 +22,7 @@ return [
         'oferta_retirada' => 'Se cerró la negociación de :referencia. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en :referencia. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de :referencia a :precio por hectárea. Tu oferta vigente no cambia.',
+        'solicitud_editada' => 'El cliente editó :referencia: cambió :campos. Tu oferta vigente no cambia.',
         'solicitud_adjudicada' => ':Referencia quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
         // Ya no se emiten (ADR 0052: la ejecución salió de la API): se conservan para leer los avisos ya entregados.
         'solicitud_reabierta' => 'El proveedor devolvió la solicitud #:solicitud: vuelve a estar abierta para recibir ofertas.',
@@ -76,6 +77,7 @@ return [
         'oferta_retirada' => 'Se cerró la negociación de la solicitud #:solicitud. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en la solicitud #:solicitud. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de la solicitud #:solicitud a :precio por hectárea. Tu oferta vigente no cambia.',
+        'solicitud_editada' => 'El cliente editó la solicitud #:solicitud: cambió :campos. Tu oferta vigente no cambia.',
         'solicitud_adjudicada' => 'La solicitud #:solicitud quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
         'solicitud_finalizada' => 'El servicio #:solicitud quedó finalizado. Monto a pagar al proveedor: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
         'mensaje_nuevo' => 'Tienes un mensaje nuevo en la solicitud #:solicitud.',

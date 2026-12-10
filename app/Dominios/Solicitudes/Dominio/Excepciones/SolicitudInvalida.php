@@ -175,6 +175,16 @@ final class SolicitudInvalida extends RuntimeException
         return new self(Texto::de('solicitudes.errores.precio_no_editable'));
     }
 
+    public static function productoRequerido(): self
+    {
+        return new self(Texto::de('solicitudes.errores.producto_requerido'), false, 'producto_indicado');
+    }
+
+    public static function productoNoEsDelTipo(): self
+    {
+        return new self(Texto::de('solicitudes.errores.producto_no_es_del_tipo'), false, 'productos');
+    }
+
     public static function fotosDeTerrenoLlenas(int $maximo): self
     {
         return new self(Texto::de('solicitudes.errores.fotos_de_terreno_llenas', ['maximo' => $maximo]), false, 'archivo');

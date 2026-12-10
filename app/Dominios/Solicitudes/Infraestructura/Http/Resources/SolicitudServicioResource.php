@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura\Http\Resources;
 
+use App\Dominios\Solicitudes\Dominio\CamposEditables;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\HistorialSolicitud;
@@ -30,9 +31,11 @@ use OpenApi\Attributes as OA;
     schema: 'AccionesDeLaSolicitud',
     title: 'Acciones disponibles sobre una solicitud',
     description: 'Lo que el servidor deja hacer al cliente dueño ahora mismo. Solo viaja en las respuestas del cliente.',
-    required: ['puede_republicar'],
+    required: ['puede_republicar', 'puede_editar', 'campos_editables'],
     properties: [
         new OA\Property(property: 'puede_republicar', type: 'boolean', example: true),
+        new OA\Property(property: 'puede_editar', description: 'La solicitud es del cliente que consulta y está en `borrador`, `abierta` o `con_ofertas` (`PATCH /api/solicitudes/{id}`, ADR 0065). Desde `adjudicada` es falso.', type: 'boolean', example: true),
+        new OA\Property(property: 'campos_editables', description: 'Los campos que el cliente puede enviar al editar, según el estado; vacía si `puede_editar` es falso. La app solo muestra editable lo que esta lista diga. Un cambio en `terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones` o `tipo_insumo` cierra las ofertas vigentes; los demás las dejan.', type: 'array', items: new OA\Items(type: 'string', example: 'hectareas_solicitadas')),
     ],
     type: 'object',
 )]
@@ -98,7 +101,7 @@ use OpenApi\Attributes as OA;
         ], type: 'object', nullable: true),
         new OA\Property(property: 'puntaje_cliente', description: 'Solo en el listado: las estrellas (1 a 5) que el cliente dio al servicio; nulo si aún no calificó.', type: 'integer', nullable: true),
         new OA\Property(property: 'calificacion', description: 'En el listado y el detalle del cliente (`GET /api/solicitudes`, `GET /api/solicitudes/{id}`): si el cliente aún puede calificar este trabajo terminado o rescindido, hasta cuándo y si ya calificó. Las demás respuestas con esta solicitud no lo traen.', ref: '#/components/schemas/CalificacionDeLaSolicitud'),
-        new OA\Property(property: 'acciones', description: 'Qué puede hacer ahora el cliente dueño con esta solicitud; lo decide el servidor y la app no replica la regla. `puede_republicar`: está `cancelada`, el terreno existe y aún no se republicó (`POST /api/solicitudes/{id}/republicar`). Siempre falso para quien no es el dueño. Las acciones nuevas se suman acá; `calificacion.puede_calificar` se queda donde está.', ref: '#/components/schemas/AccionesDeLaSolicitud'),
+        new OA\Property(property: 'acciones', description: 'Qué puede hacer ahora el cliente dueño con esta solicitud; lo decide el servidor y la app no replica la regla. `puede_republicar`: está `cancelada`, el terreno existe y aún no se republicó (`POST /api/solicitudes/{id}/republicar`). `puede_editar` y `campos_editables`: se puede editar antes de adjudicar (`PATCH /api/solicitudes/{id}`). Siempre falso (y la lista vacía) para quien no es el dueño. Las acciones nuevas se suman acá; `calificacion.puede_calificar` se queda donde está.', ref: '#/components/schemas/AccionesDeLaSolicitud'),
         new OA\Property(property: 'republicada_de_id', description: 'Si esta solicitud es la copia de una cancelada (`POST /api/solicitudes/{id}/republicar`), el id de la cancelada; si no, nulo.', type: 'integer', nullable: true),
         new OA\Property(property: 'republicada_en_id', description: 'Si esta cancelada ya se republicó, el id de la solicitud nueva; si no, nulo.', type: 'integer', nullable: true),
         new OA\Property(property: 'ofertas_vigentes', description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.', type: 'integer', example: 2),
@@ -202,7 +205,7 @@ final class SolicitudServicioResource extends JsonResource
             'oferta_adjudicada' => $this->when(array_key_exists('oferta_adjudicada', $this->getAttributes()), fn () => $this->getAttributes()['oferta_adjudicada']),
             'puntaje_cliente' => $this->when(array_key_exists('puntaje_cliente', $this->getAttributes()), fn () => $this->getAttributes()['puntaje_cliente']),
             'calificacion' => $this->when(array_key_exists('calificacion', $this->getAttributes()), fn () => $this->getAttributes()['calificacion']),
-            'acciones' => ['puede_republicar' => $this->puedeRepublicar($request)],
+            'acciones' => $this->acciones($request),
             'republicada_de_id' => $this->republicada_de_id,
             'republicada_en_id' => $this->republicada_en_id,
             'ofertas_vigentes' => $this->when(array_key_exists('ofertas_vigentes', $this->getAttributes()), fn () => $this->getAttributes()['ofertas_vigentes']),
@@ -218,16 +221,28 @@ final class SolicitudServicioResource extends JsonResource
         ];
     }
 
-    /**
-     * Cancelada, del cliente que consulta, con su terreno todavía y sin republicar (ADR 0064). El dueño se resuelve una sola
-     * vez por petición y solo si la solicitud está cancelada.
-     */
-    private function puedeRepublicar(Request $request): bool
+    /** @return array{puede_republicar: bool, puede_editar: bool, campos_editables: list<string>} */
+    private function acciones(Request $request): array
     {
-        if ($this->estado !== EstadoSolicitud::Cancelada || $this->republicada_en_id !== null) {
-            return false;
-        }
+        $esDelCliente = $this->esDelClienteQueConsulta($request);
+        $campos = $esDelCliente ? CamposEditables::paraEstado($this->estado) : [];
 
+        return [
+            'puede_republicar' => $esDelCliente && $this->puedeRepublicar(),
+            'puede_editar' => $campos !== [],
+            'campos_editables' => $campos,
+        ];
+    }
+
+    /** Cancelada, con su terreno todavía y sin republicar (ADR 0064). */
+    private function puedeRepublicar(): bool
+    {
+        return $this->estado === EstadoSolicitud::Cancelada && $this->republicada_en_id === null && $this->resource->terreno()->exists();
+    }
+
+    /** El dueño se resuelve una sola vez por petición. */
+    private function esDelClienteQueConsulta(Request $request): bool
+    {
         $usuarioId = Auth::guard('sanctum')->id();
         if ($usuarioId === null) {
             return false;
@@ -237,6 +252,6 @@ final class SolicitudServicioResource extends JsonResource
             $request->attributes->set('cliente_id_de_la_cuenta', Cliente::query()->where('usuario_id', $usuarioId)->value('id'));
         }
 
-        return $request->attributes->get('cliente_id_de_la_cuenta') === $this->cliente_id && $this->resource->terreno()->exists();
+        return $request->attributes->get('cliente_id_de_la_cuenta') === $this->cliente_id;
     }
 }
