@@ -16,7 +16,10 @@ use Illuminate\Validation\Rule;
  *
  * Las claves del catálogo traen puntos, así que las reglas por clave no pueden
  * ir en `rules()` (Laravel leería los puntos como niveles): se validan aparte,
- * con los nombres planos, en {@see after()}. Hoy solo el grupo `correo` las tiene.
+ * con los nombres planos: las de `correo` en {@see after()} (el grupo se
+ * valida entero) y las de las demás claves en {@see erroresPorClave()}, que no
+ * frena el guardado de las otras claves del formulario (cada clave se guarda
+ * de forma independiente).
  */
 final class ActualizarConfiguracionRequest extends FormRequest
 {
@@ -26,6 +29,12 @@ final class ActualizarConfiguracionRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if ($this->route('grupo') === 'integraciones' && is_array($this->input('valores'))) {
+            $this->normalizarNumeroDeWhatsapp();
+
+            return;
+        }
+
         if ($this->route('grupo') !== 'correo' || ! is_array($this->input('valores'))) {
             return;
         }
@@ -52,6 +61,50 @@ final class ActualizarConfiguracionRequest extends FormRequest
         $this->merge(['valores' => $valores]);
     }
 
+    /**
+     * El número se acepta con espacios, guiones o paréntesis ("+591 700-00000"): se guarda solo con `+` y dígitos.
+     */
+    private function normalizarNumeroDeWhatsapp(): void
+    {
+        $valores = (array) $this->input('valores');
+        $numero = $valores['integraciones.whatsapp_numero'] ?? null;
+
+        if (is_string($numero)) {
+            $valores['integraciones.whatsapp_numero'] = (string) preg_replace('/[\s\-().]/', '', $numero);
+            $this->merge(['valores' => $valores]);
+        }
+    }
+
+    /**
+     * Errores de las claves que se validan una por una (hoy, el número de WhatsApp). Una clave inválida no se guarda,
+     * pero tampoco impide que se guarden las demás del mismo formulario.
+     *
+     * @return array<string, string> clave del catálogo => mensaje
+     */
+    public function erroresPorClave(): array
+    {
+        if ($this->route('grupo') !== 'integraciones') {
+            return [];
+        }
+
+        $valores = (array) $this->input('valores', []);
+        $numero = trim((string) ($valores['integraciones.whatsapp_numero'] ?? ''));
+
+        return $numero !== '' && ! preg_match('/^\+\d{8,15}$/', $numero)
+            ? ['integraciones.whatsapp_numero' => __('configuracion.integraciones.numero_invalido')]
+            : [];
+    }
+
+    /** Si la validación falla, vuelve a la pestaña del grupo que se envió (y no a la primera). */
+    protected function getRedirectUrl(): string
+    {
+        $grupo = $this->route('grupo');
+
+        return in_array($grupo, (array) config('configuracion.grupos'), true)
+            ? route('panel.configuracion.index', ['grupo' => $grupo])
+            : parent::getRedirectUrl();
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -67,16 +120,6 @@ final class ActualizarConfiguracionRequest extends FormRequest
     public function after(): array
     {
         return [function (ValidadorContrato $validador): void {
-            if ($this->route('grupo') === 'integraciones') {
-                $numero = trim((string) ($this->input('valores', [])['integraciones.whatsapp_numero'] ?? ''));
-
-                if ($numero !== '' && ! preg_match('/^\+\d{8,15}$/', $numero)) {
-                    $validador->errors()->add('valores.integraciones.whatsapp_numero', __('configuracion.integraciones.numero_invalido'));
-                }
-
-                return;
-            }
-
             if ($this->route('grupo') !== 'correo' || $validador->errors()->isNotEmpty()) {
                 return;
             }

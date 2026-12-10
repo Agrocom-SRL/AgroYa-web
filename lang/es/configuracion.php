@@ -14,6 +14,7 @@ return [
     'grupo_integraciones' => 'Integraciones',
 
     'guardada' => 'Configuración actualizada.',
+    'revisa_campos' => 'Revisa los campos marcados: esos no se guardaron. Los demás sí.',
 
     'estado_configurada' => 'Configurada',
     'estado_guardada_panel' => 'Guardado en el panel',
@@ -22,6 +23,7 @@ return [
     'estado_termina_en' => 'Termina en :ultimos4',
 
     'accion_borrar' => 'Eliminar',
+    'ayuda_texto' => 'Déjalo vacío para conservarlo. Para quitarlo, marca «Eliminar».',
     'ayuda_secreto' => 'Déjalo vacío para conservarlo. Para reemplazarlo, escribe el valor nuevo completo.',
 
     'integraciones' => [

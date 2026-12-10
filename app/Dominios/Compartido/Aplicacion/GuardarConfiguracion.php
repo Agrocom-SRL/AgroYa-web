@@ -5,19 +5,19 @@ namespace App\Dominios\Compartido\Aplicacion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
 
 /**
- * Guarda un grupo entero de `/panel/configuracion` de una vez (tarea 78,
- * HU-55) — el formulario de cada pestaña (mapas/correo/integraciones) postea
- * todas sus claves juntas.
+ * Guarda las claves de un grupo de `/panel/configuracion` (tarea 78, HU-55).
+ * Cada clave se guarda de forma independiente: el formulario de cada pestaña
+ * (mapas/correo/integraciones) postea todas sus claves juntas, pero solo se
+ * escriben las que traen un valor.
  *
- * Reglas de secretos (la otra mitad del corazón de la tarea, ver
+ * Reglas (la otra mitad del corazón de la tarea, ver
  * {@see ListarConfiguracionPorGrupo}):
- * - `valor` vacío en una clave `es_secreto`: se IGNORA, nunca borra lo que ya
- *   había — el `<input>` de un secreto siempre llega vacío desde la vista
- *   (nunca se prellena), así que "vacío" no distingue "no lo toqué" de
- *   "quiero borrarlo". Por eso el borrado es un campo aparte y explícito.
- * - `borrar[$clave]`: únicamente esto pone `valor` en NULL. No secreto:
- *   vaciar el campo SÍ actualiza a vacío, sin necesitar el checkbox — no hay
- *   nada que ocultar en un valor no secreto.
+ * - `valor` vacío: se IGNORA, nunca borra lo que ya había. Para un secreto el
+ *   `<input>` siempre llega vacío (nunca se prellena), y para cualquier clave
+ *   "vacío" no distingue "no lo toqué" de "quiero borrarlo". Así se puede
+ *   guardar una sola clave sin completar las demás.
+ * - `borrar[$clave]`: únicamente esto pone `valor` en NULL (y la lectura cae
+ *   al respaldo de `.env`/`config()`). Es la opción explícita "Eliminar".
  */
 final class GuardarConfiguracion
 {
@@ -32,8 +32,6 @@ final class GuardarConfiguracion
         );
 
         foreach ($catalogo as $clave => $meta) {
-            $esSecreto = (bool) $meta['es_secreto'];
-
             if ($borrar[$clave] ?? false) {
                 $this->fila($clave)?->update(['valor' => null]);
 
@@ -42,17 +40,17 @@ final class GuardarConfiguracion
 
             $valor = $valores[$clave] ?? null;
 
-            if (($valor === null || $valor === '') && $esSecreto) {
+            if ($valor === null || trim($valor) === '') {
                 continue;
             }
 
             $fila = $this->fila($clave) ?? new Configuracion([
                 'clave' => $clave,
                 'grupo' => $grupo,
-                'es_secreto' => $esSecreto,
+                'es_secreto' => (bool) $meta['es_secreto'],
             ]);
 
-            $fila->valor = $valor ?? '';
+            $fila->valor = trim($valor);
             $fila->save();
         }
     }

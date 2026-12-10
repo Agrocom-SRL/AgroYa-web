@@ -85,11 +85,22 @@ final class ConfiguracionController
 
         $datos = $request->validated();
 
-        $guardar->ejecutar($grupo, $datos['valores'] ?? [], $datos['borrar'] ?? []);
+        // Cada clave se guarda por su cuenta: una clave inválida se descarta y se informa, sin frenar a las demás.
+        $errores = $request->erroresPorClave();
+        $valores = array_diff_key((array) ($datos['valores'] ?? []), $errores);
 
-        return redirect()
-            ->route('panel.configuracion.index', ['grupo' => $grupo])
-            ->with('estado', __('configuracion.guardada'));
+        $guardar->ejecutar($grupo, $valores, $datos['borrar'] ?? []);
+
+        $respuesta = redirect()->route('panel.configuracion.index', ['grupo' => $grupo]);
+
+        if ($errores === []) {
+            return $respuesta->with('estado', __('configuracion.guardada'));
+        }
+
+        // Solo vuelve el texto de las claves inválidas (ninguna es secreta): nunca un secreto viaja a la sesión.
+        return $respuesta
+            ->withInput(['valores' => array_intersect_key((array) $request->input('valores', []), $errores)])
+            ->withErrors(collect($errores)->mapWithKeys(fn (string $mensaje, string $clave): array => ["valores.{$clave}" => $mensaje])->all());
     }
 
     /**

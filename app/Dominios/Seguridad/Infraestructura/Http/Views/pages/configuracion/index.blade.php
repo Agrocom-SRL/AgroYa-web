@@ -48,6 +48,12 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @if ($errors->any())
+                <x-molecules.alert-strip variant="danger" icon="error" role="alert">
+                    {{ __('configuracion.revisa_campos') }}
+                </x-molecules.alert-strip>
+            @endif
+
             <x-molecules.tabs
                 :items="collect($grupos)->map(fn (array $g) => ['id' => 'ag-tab-'.$g['clave'], 'label' => $g['label'], 'active' => $g['active']])->all()"
                 :aria-label="__('configuracion.tabs_aria')"
@@ -55,7 +61,11 @@
 
             <div class="tab-content ag-configuracion__panes">
                 @foreach ($grupos as $grupo)
-                    @php $filas = $filasPorGrupo[$grupo['clave']]; @endphp
+                    @php
+                        $filas = $filasPorGrupo[$grupo['clave']];
+                        // `old('valores.'.$clave)` no sirve: las claves traen puntos y `old()` los leería como niveles.
+                        $antiguos = (array) old('valores', []);
+                    @endphp
 
                     <div class="tab-pane fade {{ $grupo['active'] ? 'show active' : '' }}" id="ag-tab-{{ $grupo['clave'] }}" role="tabpanel" tabindex="0">
                         @if ($grupo['clave'] === 'correo')
@@ -82,6 +92,7 @@
                                                     :label="$fila['descripcion']"
                                                     value=""
                                                     :help="__('configuracion.ayuda_secreto')"
+                                                    :error="$errors->first('valores.'.$fila['clave'])"
                                                     :disabled="! $puedeEditar"
                                                     :data-ag-config-llave-google="$fila['clave'] === 'mapas.google_maps_api_key'"
                                                 />
@@ -89,7 +100,7 @@
                                                 <div class="ag-configuracion__estado">
                                                     @if ($fila['configurada'])
                                                         <x-atoms.badge variant="success" icon="check_circle">
-                                                            {{ __('configuracion.estado_guardada_panel') }}
+                                                            {{ __('configuracion.estado_configurada') }}
                                                         </x-atoms.badge>
                                                         <span class="ag-configuracion__ultimos4">
                                                             {{ __('configuracion.estado_termina_en', ['ultimos4' => $fila['ultimos4']]) }}
@@ -113,13 +124,40 @@
                                                 </div>
                                             </div>
                                         @else
-                                            <x-atoms.input
-                                                type="text"
-                                                name="valores[{{ $fila['clave'] }}]"
-                                                :label="$fila['descripcion']"
-                                                :value="old('valores.'.$fila['clave'], $fila['valorVisible'])"
-                                                :disabled="! $puedeEditar"
-                                            />
+                                            <div class="ag-form-section__field--full ag-configuracion__campo">
+                                                <x-atoms.input
+                                                    type="text"
+                                                    name="valores[{{ $fila['clave'] }}]"
+                                                    :label="$fila['descripcion']"
+                                                    :value="array_key_exists($fila['clave'], $antiguos) ? $antiguos[$fila['clave']] : $fila['valorVisible']"
+                                                    :help="__('configuracion.ayuda_texto')"
+                                                    :error="$errors->first('valores.'.$fila['clave'])"
+                                                    :disabled="! $puedeEditar"
+                                                />
+
+                                                <div class="ag-configuracion__estado">
+                                                    @if ($fila['origen'] === 'panel')
+                                                        <x-atoms.badge variant="success" icon="check_circle">
+                                                            {{ __('configuracion.estado_guardada_panel') }}
+                                                        </x-atoms.badge>
+
+                                                        @if ($puedeEditar)
+                                                            <label class="ag-configuracion__borrar">
+                                                                <input type="checkbox" name="borrar[{{ $fila['clave'] }}]" value="1">
+                                                                {{ __('configuracion.accion_borrar') }}
+                                                            </label>
+                                                        @endif
+                                                    @elseif ($fila['origen'] === 'servidor')
+                                                        <x-atoms.badge variant="info" icon="dns">
+                                                            {{ __('configuracion.estado_servidor') }}
+                                                        </x-atoms.badge>
+                                                    @else
+                                                        <x-atoms.badge variant="neutral">
+                                                            {{ __('configuracion.estado_sin_configurar') }}
+                                                        </x-atoms.badge>
+                                                    @endif
+                                                </div>
+                                            </div>
                                         @endif
                                     @endforeach
                                 </x-molecules.form-section>
