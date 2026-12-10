@@ -224,6 +224,8 @@ C="sudo -u agroya-despliegue -H env AGROYA_IMAGEN=$(cat /home/agroya-despliegue/
 $C logs -f app
 ```
 
+**Límite de subida.** El tope de la petición lo fija `docker/nginx.conf` (`client_max_body_size 30m`, igual al `post_max_size` de `docker/uploads.ini`); sin él nginx responde 413 en 1 MB antes de llegar a Laravel. Si se sube el límite de Laravel, subir también el de nginx. Si hay un proxy delante del contenedor (el del dominio público), revisar que su propio tope de cuerpo y su timeout sean iguales o mayores; si no, la subida se corta allí con el mismo síntoma.
+
 ## Base de datos
 
 La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), compartida con otros sistemas; no está en `docker-compose.prod.yml`. La base y su usuario se llaman `agroya`, el nombre del sistema. La app llega a ella por la red privada con las variables del `.env` (plantilla en [`produccion-variables.ejemplo`](produccion-variables.ejemplo)). Checklist, una sola vez, en el servidor de la base y como administrador:
