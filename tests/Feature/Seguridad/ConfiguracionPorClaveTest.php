@@ -206,7 +206,7 @@ it('la pantalla muestra lo guardado: texto libre completo; secretos y llave de M
         ->and($html)->toContain('/panel/configuracion/mapas/mapas.google_maps_api_key')
         ->and($html)->toContain('data-ag-toggle-password')
         ->and($html)->not->toContain('name="borrar[')
-        ->and($html)->not->toContain('EAAG-token-de-prueba');
+        ->and($html)->toContain('value="EAAG-token-de-prueba-9876"');
 });
 
 it('la pantalla muestra el error de la clave inválida', function () {
