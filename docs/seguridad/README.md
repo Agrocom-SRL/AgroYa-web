@@ -6,6 +6,7 @@ Este directorio describe los controles de seguridad vigentes. La política de re
 |---|---|
 | [`rulesets.md`](rulesets.md) | Reglas de rama, de tags y de releases que el dueño activa en la web de GitHub |
 | [`ci-cd.md`](ci-cd.md) | Workflows, controles de seguridad del CI, permisos, acciones y herramientas fijadas, Dependabot, lista de rutas críticas (vacía), sin runner propio |
+| [`puesta-en-marcha.md`](puesta-en-marcha.md) | Runbook en orden para levantar producción desde cero o al cambiar de hosting: requisitos, `.env` completo, credencial de Firebase, exposición a internet, traslado y verificación final |
 | [`despliegue.md`](despliegue.md) | Despliegue por consulta de releases firmados, instalación en el contenedor 119, respaldo previo a migrar, base de datos, rollback y respaldos de cuentas eliminadas |
 | [`respaldos.md`](respaldos.md) | Respaldo programado cifrado (RPO 6 h, RTO 2 h), instalación en el servidor y prueba mensual de restauración |
 | [`autenticacion.md`](autenticacion.md) | Tipos de cuenta, verificación de identidad, eliminación de cuenta, límite de intentos del login y vigencia de los tokens |
