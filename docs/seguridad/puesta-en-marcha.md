@@ -56,6 +56,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 
 - **La fuente es `~/agroya-web.env`.** Una variable que solo se cambió en `trabajo/.env` (o en `versiones/v2.1.0/.env`) se pierde en el próximo despliegue.
 - Si `~/agroya-web.env` no existe, el próximo despliegue falla con salida `3` y no toca nada (líneas 278 y 279).
+- **Toda variable nueva de un release se agrega en `~/agroya-web.env` antes de publicar el Release** ([`despliegue.md` § Checklist pre-release y trampas conocidas](despliegue.md#checklist-pre-release-y-trampas-conocidas), trampa 4).
 - **Paso manual, una vez, en el servidor actual:** comprobar que `~/agroya-web.env` existe y es igual al `.env` vigente; si no existe, crearlo a partir de él:
 
   ```bash
@@ -147,6 +148,8 @@ Para compararlas sin mostrar valores: `cut -d= -f1 ~/agroya-web.env | grep -v '^
 
 `/var/www/html/storage` es el volumen nombrado `agroya-web_agroya-storage-prod` (`docker-compose.prod.yml` 47), así que el archivo **sobrevive a los despliegues** sin tocar la imagen ni el compose. No va en el servidor fuera del volumen: el contenedor no lo vería, porque `storage/` es lo único montado.
 
+**Cambiar de proyecto Firebase.** Se reemplaza este archivo en el volumen (mismos permisos) y se cambia `FIREBASE_PROJECT_ID` en `~/agroya-web.env` (paso 3), no en el `.env` de la versión ([`despliegue.md`, trampa 7](despliegue.md#checklist-pre-release-y-trampas-conocidas)).
+
 **Permisos.** `600` (ADR 0059, «Lo que se cuida»), dueño `www-data`: lo leen PHP-FPM, el worker y el planificador, que corren como `www-data` (`docker/supervisord.conf` 34, 46, 59). Carpeta `firebase/` en `700`, mismo dueño.
 
 **Copiarla cuando solo hay consola de Proxmox (xterm.js), sin SSH ni portapapeles de archivos.** El JSON tiene varias líneas y comillas que la consola puede alterar; se pasa en base64 y se verifica con SHA-256.
@@ -228,7 +231,7 @@ Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despl
 ## 6. Migraciones, seeders, caches y procesos
 
 - **Migraciones**: las corre `desplegar` en cada versión (`php artisan migrate --force` con la app detenida y respaldo previo; paso 14 de la secuencia). No se corren a mano.
-- **Seeders**: una sola vez, tras el primer despliegue, `db:seed --force` (catálogo, roles, permisos, menú), y la primera cuenta del panel con `agroya:crear-admin` ([`despliegue.md` § 7](despliegue.md#7-simular-y-activar)). `plt_configuraciones` no se siembra con datos de producción: sus valores se cargan desde el panel (correo, mapas; ADR 0016). En un traslado de hosting **no** se siembra: se restaura la base (paso 7).
+- **Seeders**: una sola vez, tras el primer despliegue, `db:seed --force` (catálogo, roles, permisos, menú), y la primera cuenta del panel con `agroya:crear-admin` ([`despliegue.md` § 7](despliegue.md#7-simular-y-activar)). `plt_configuraciones` no se siembra con datos de producción: sus valores se cargan desde el panel (correo, mapas; ADR 0016). En un traslado de hosting **no** se siembra: se restaura la base (paso 7). `desplegar` solo corre `migrate`: si un release trae cambios de seeders (por ejemplo `CatalogoSeeder` para permisos y menús), se corren a mano tras desplegar con `docker exec agroya-web php artisan db:seed --class=<Seeder> --force` ([`despliegue.md`, trampa 6](despliegue.md#checklist-pre-release-y-trampas-conocidas)).
 - **Caches**: `desplegar` no corre `config:cache` ni `optimize`, y el repositorio no lo exige; la imagen solo trae el autoloader optimizado (`Dockerfile.prod` 86). Como cada despliegue es una imagen nueva, no queda caché vieja de configuración. Si se agrega una caché a mano y luego se cambia el `.env`, se limpia con `$C exec app php artisan optimize:clear`. `<POR COMPLETAR: si el dueño quiere config:cache/route:cache en producción; hoy no está decidido>`.
 - **Procesos dentro de `app`** (`docker/supervisord.conf`): `php-fpm`, `nginx`, `reverb`, `queue-envivo` (`queue:work --queue=envivo,default`) y `scheduler` (`schedule:work`). No hace falta cron en el servidor; si existe uno con `schedule:run`, se quita ([`despliegue.md` § Retención](despliegue.md#retención-planificador-y-logs-adr-0047-enmienda-del-2026-12-09)). Estado: `docker exec agroya-web supervisorctl status`.
 - **`public/storage`**: el ADR 0026 dice que es un symlink versionado hacia `/var/www/html/storage/app/public`, pero hoy no está en el repositorio. `<POR COMPLETAR: si el disco public (logo de empresa, ADR 0019) necesita storage:link en producción y cómo se mantiene con cada imagen nueva>`.
