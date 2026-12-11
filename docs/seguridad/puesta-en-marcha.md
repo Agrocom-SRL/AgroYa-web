@@ -1,6 +1,6 @@
 # Puesta en marcha del servidor de producción (runbook)
 
-Esta página es el orden de ejecución para levantar producción desde cero, también al cambiar de hosting. No repite lo que ya explican [`despliegue.md`](despliegue.md) y [`respaldos.md`](respaldos.md): enlaza a la sección de cada paso y agrega lo que no está escrito en otro lado (el `.env` completo, la credencial de Firebase, la exposición a internet y el traslado de datos).
+Esta página es el orden de ejecución para levantar producción desde cero, también al cambiar de hosting. No repite lo que ya explican [`despliegue.md`](despliegue.md) y [`respaldos.md`](respaldos.md): enlaza a la sección de cada paso y agrega lo que no está escrito en otro lado (el `.env` completo, la credencial de Firebase, la exposición a internet y el traslado de datos). Lo que se hizo en cada despliegue real, paso por paso, está en [`bitacora-despliegues.md`](bitacora-despliegues.md).
 
 **Regla de esta página:** cada dato sale del repositorio y dice de dónde. Lo que el repositorio no decide figura como `<POR COMPLETAR: …>` y en la lista del final. No completes un `<POR COMPLETAR>` con un valor supuesto: pregúntalo al dueño y, si es una decisión, deja constancia en un ADR o en esta página por PR.
 
@@ -84,7 +84,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `APP_KEY` | `base64:` de 32 bytes, generada una vez (`php artisan key:generate --show` en un `run --rm` de la imagen) | Sí: sin ella Laravel no cifra sesiones ni lee `plt_configuraciones` (ADR 0016 §4) | `config/app.php` 113 |
 | `APP_ENV` | `production` (`AdminPlataformaSeeder` no corre fuera de `local`/`staging`) | Sí | `database/seeders/DatabaseSeeder.php` 28; [`despliegue.md`](despliegue.md) § 7 |
 | `APP_DEBUG` | `false` | Sí | [`entornos.md`](../gestion/entornos.md) línea 23 |
-| `APP_URL` | `https://drones.agrocom.com.bo` (ver la contradicción en el paso 5) | Sí | `.env.example` 10 |
+| `APP_URL` | `https://drones.agrocom.com.bo` (dominio de producción, decisión del dueño del 2026-12-11; paso 5) | Sí | `.env.example` 10 |
 | `APP_VERSION` | el tag desplegado, opcional (pie del panel) | No | `.env.example` 5-6 |
 | `LOG_STACK`, `LOG_DAILY_DAYS` | `daily`, `14` | Sí (lo promete la política de privacidad) | `produccion-variables.ejemplo` 30-31 |
 | `LOG_LEVEL` | `<POR COMPLETAR: nivel de log en producción>` (`.env.example` trae `debug`, que es de desarrollo) | No | `.env.example` |
@@ -95,10 +95,10 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `REVERB_APP_SECRET` | `openssl rand -hex 24` | Con Reverb | `produccion-variables.ejemplo` 20 |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | `127.0.0.1`, `8080`, `http` (PHP publica dentro del contenedor) | Con Reverb | `.env.example`; `docker/supervisord.conf` 32 |
 | `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` | `0.0.0.0`, `8080` (el programa de `supervisord` fuerza `--host=127.0.0.1 --port=8080`) | Con Reverb | `produccion-variables.ejemplo` 24-25; `docker/supervisord.conf` 32 |
-| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `<POR COMPLETAR: host de la API>` | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
+| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `drones.agrocom.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
 | `REVERB_MAX_CONNECTIONS` | `500` | No | `produccion-variables.ejemplo` 27 |
 | `FIREBASE_CREDENTIALS` | `storage/app/firebase/agroya-firebase-credenciales.json` (paso 4) o el JSON en una línea | Para que haya push; vacía o sin archivo, el push queda apagado y la API sigue | `.env.example` 140-141; ADR 0059 §2 |
-| `FIREBASE_PROJECT_ID` | vacío (se toma `project_id` de la credencial); el proyecto registrado es `agroya-b37c8` | No | `.env.example` 143; ADR 0059 §Contexto |
+| `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://drones.agrocom.com.bo` por defecto | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
 | `WHATSAPP_*`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacías y `false` hasta poner en marcha el ADR 0071 | No | `.env.example` 145-157 |
@@ -217,13 +217,15 @@ Lo que dice el repositorio:
 - El contenedor `app` publica solo el puerto **80** del servidor (`docker-compose.prod.yml` 37-38), sin TLS. Dentro, Nginx sirve la app y reenvía `/app` y `/apps` a Reverb en `127.0.0.1:8080` (`docker/nginx.conf` 33-34); el 8080 nunca se expone.
 - ADR 0017 §5: la beta del equipo se sirve por IP y puerto, sin dominio ni HTTPS. **Su revisión del 27/11/2026** dice que eso no vale para publicar: las tiendas exigen HTTPS, y dominio, certificado y páginas públicas son trabajo del dueño antes del primer envío. Nginx Proxy Manager del Proxmox es «una vía» para el certificado, no una decisión tomada.
 - El dominio del servicio es `https://drones.agrocom.com.bo` ([`politicas/legal.md`](../politicas/legal.md) línea 22; `.env.example` 10; `config/legal.php` 89).
+- **Decisión del dueño (2026-12-11): `drones.agrocom.com.bo` es el dominio de producción**, también el host público de la API (no hay subdominio `api.`). Las apps usan `API_BASE_URL=https://drones.agrocom.com.bo`, **sin sufijo**: la app arma cada ruta con el prefijo `/api/` (por ejemplo `'/api/proveedores/drones'`, `lib/operador/dron/data/drones_red.dart` línea 28 del repositorio `AgroYa`), toma `API_BASE_URL` tal cual (`lib/nucleo/entorno/api_base_url.dart` líneas 7 a 10) y deriva de él el `Origin` del socket (`lib/nucleo/entorno/config_reverb.dart` líneas 21 y 60 a 64). Mismo valor en `config/env.produccion.json.example` línea 2 y en `docs/seguridad/configurar-tiendas.md` línea 97 de ese repositorio, rama `develop`, con `REVERB_HOST=drones.agrocom.com.bo` y `REVERB_PORT=443`.
+- **El Cloudflare Tunnel que se usó fue temporal**, solo para pruebas internas de la oficina. **No es la vía de producción** y no se replica en el servidor nuevo.
+- **Producción se muda a otro servidor** (hosting nuevo, sin definir al 2026-12-11): ver [Mudanza al servidor nuevo](#mudanza-al-servidor-nuevo).
 - La app exige `API_BASE_URL` con `https://` en producción, y el socket entra por `wss` en el 443 ([`despliegue.md` § Tiempo real](despliegue.md#tiempo-real-reverb), «Proxy externo»).
 - Laravel confía en cualquier proxy (`bootstrap/app.php` 32, `trustProxies(at: '*')`), así que respeta `X-Forwarded-Proto` del proxy con TLS.
 
 **Pendiente explícito (sin decisión en el repositorio):**
 
-- `<POR COMPLETAR: dónde termina el TLS (Nginx Proxy Manager del Proxmox, proxy del hosting nuevo, Cloudflare u otro)>`.
-- `<POR COMPLETAR: host público de la API (¿el mismo drones.agrocom.com.bo o un subdominio api.?) y valor de API_BASE_URL de las apps>`.
+- `<POR COMPLETAR: dónde termina el TLS de drones.agrocom.com.bo en el servidor actual y en el nuevo (Nginx Proxy Manager del Proxmox, proxy del hosting nuevo u otro; el Cloudflare Tunnel de pruebas no cuenta)>`.
 - `<POR COMPLETAR: IP pública o NAT hacia la IP privada del servidor y quién administra el DNS de agrocom.com.bo>`.
 
 Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despliegue.md), «Límite de subida» y «Proxy externo»): reenviar 443 al puerto 80 del servidor; tope de cuerpo de **60 MB** o más; timeouts de lectura y envío de **120 s** o más; en `/app` y `/apps`, `Upgrade` y `Connection` propagados, `proxy_http_version 1.1`, `Host` original y `proxy_read_timeout` de 120 s o más; redirección de HTTP a HTTPS y HSTS (`politicas/tiendas-y-privacidad.md`).
@@ -242,6 +244,12 @@ Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despl
 - **Programado**: cada 6 h, cifrado con `age`, en `/var/backups/agrocom/` y replicado con `rclone` fuera del servidor; RPO 6 h, RTO 2 h; prueba de restauración mensual ([`respaldos.md`](respaldos.md)). Destino externo: `<POR COMPLETAR: remoto de rclone configurado>`. Clave privada `age`: fuera del servidor, `<POR COMPLETAR: dónde guarda el dueño respaldo.key y su segunda copia>`.
 - **`plt_configuraciones`** viaja dentro del volcado de la base (es una tabla más), pero sus valores están cifrados con `APP_KEY`: un respaldo restaurado con otra `APP_KEY` pierde esas claves (paso 3).
 - **Archivos subidos** (documentos, selfies, fotos, credencial de Firebase) viven en el volumen `agroya-web_agroya-storage-prod`, **no** en el respaldo de la base. El repositorio no tiene respaldo programado ni procedimiento de traslado de ese volumen: `<POR COMPLETAR: cómo se respalda y se traslada el volumen de storage al cambiar de hosting>`. Si se copia, la copia también rota a los 30 días (ADR 0047).
+
+## Mudanza al servidor nuevo
+
+**Planificada** (decisión del dueño, 2026-12-11): producción deja el LXC 119 «Drones» y pasa a otro servidor, `<POR COMPLETAR: hosting nuevo, tipo de máquina e identificador>` (paso 1). El dominio no cambia: `drones.agrocom.com.bo` (paso 5); lo que cambia es adónde apunta.
+
+La guía para montarlo es esta página, en el orden de los pasos 1 a 8, más la [bitácora de despliegues](bitacora-despliegues.md): registra cada paso manual que se hizo en el servidor actual (variables agregadas al `.env`, credencial FCM, seeders, configuración del panel, proxy) y, para cada uno, si se repite en el servidor nuevo o viaja con la copia del `.env`, la base y el volumen. Antes de montar el nuevo se revisan todas sus entradas, no solo la última.
 
 **Traslado a un hosting nuevo**, en orden: (1) servidor nuevo con los pasos 1 a 3 y la misma `APP_KEY`; (2) detener la app vieja (`$C stop app`) para que no haya escrituras; (3) volcado final de la base y carga en la base nueva ([`despliegue.md` § Rollback](despliegue.md#rollback), «Datos»); (4) copiar el volumen de storage (pendiente arriba); (5) primer despliegue en el nuevo con el mismo tag que corría ([`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano), `--version`); (6) credencial de Firebase si no vino con el volumen (paso 4); (7) cambiar el DNS o el proxy (paso 5); (8) verificación (paso 8); (9) respaldo programado y timers en el nuevo, y apagarlos en el viejo.
 
@@ -268,8 +276,8 @@ Cada `<POR COMPLETAR>` de arriba, en una lista:
 1. Hosting nuevo: proveedor, tipo de máquina, identificador, distribución y versión del sistema operativo.
 2. Si es LXC de Proxmox: opciones del contenedor para Docker (nesting, keyctl, privilegiado o no).
 3. IP privada del servidor de la app y de la MariaDB; dónde corre la base en el hosting nuevo.
-4. Terminación del TLS (proxy), host público de la API, `API_BASE_URL` de las apps, IP pública o NAT y quién administra el DNS de `agrocom.com.bo`.
-5. `REVERB_APP_KEY` vigente y `REVERB_ALLOWED_ORIGINS`.
+4. Terminación del TLS (proxy) en el servidor actual y en el nuevo, IP pública o NAT y quién administra el DNS de `agrocom.com.bo`. (Host público y `API_BASE_URL`: resueltos el 2026-12-11, `drones.agrocom.com.bo`, paso 5.)
+5. `REVERB_APP_KEY` vigente. (`REVERB_ALLOWED_ORIGINS`: `drones.agrocom.com.bo`, paso 3.)
 6. `LOG_LEVEL` de producción; si se usan R2 y Sentry.
 7. URL de términos y privacidad y datos de contacto legales.
 8. Si se quiere `config:cache`/`route:cache` en producción, y cómo se resuelve `public/storage` (el ADR 0026 lo da por versionado y no lo está).
