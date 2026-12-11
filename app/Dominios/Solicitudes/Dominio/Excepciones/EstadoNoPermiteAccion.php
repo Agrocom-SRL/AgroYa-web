@@ -49,6 +49,18 @@ final class EstadoNoPermiteAccion extends RuntimeException
         return new self('usar_rescindir');
     }
 
+    /** Solo una solicitud cancelada se republica (ADR 0064). */
+    public static function republicar(): self
+    {
+        return new self('estado_no_permite_republicar');
+    }
+
+    /** Desde `adjudicada` ya no se edita: se rescinde y se vuelve a publicar (ADR 0065). */
+    public static function edicion(): self
+    {
+        return new self('estado_no_permite_edicion');
+    }
+
     public static function finalizar(): self
     {
         return new self('estado_no_permite_finalizar');

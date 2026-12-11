@@ -16,6 +16,12 @@ final class RegistrarProveedorRequest extends FormRequest
         return true;
     }
 
+    /** El teléfono de una cuenta verificada por WhatsApp sale del token (ADR 0071). */
+    protected function prepareForValidation(): void
+    {
+        ReglasDeContacto::aplicarTelefonoVerificado($this);
+    }
+
     /**
      * Las reglas del alta más las del autorregistro: correo de respaldo obligatorio, mayoría de edad y versiones
      * aceptadas de los términos y la privacidad (ADR 0046, punto 31).
@@ -51,7 +57,6 @@ final class RegistrarProveedorRequest extends FormRequest
             'documento_tipo' => ['nullable', 'string', Rule::in(ReglasDeContacto::tiposDeDocumento())],
             'documento_numero' => ['nullable', 'string', 'max:40'],
             'documento_identidad' => ['required_without:documento_numero', 'nullable', 'string', 'max:30'],
-            'fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'before:-18 years'],
             'documento_fiscal' => ['required', 'string', 'max:30'],
         ];
     }

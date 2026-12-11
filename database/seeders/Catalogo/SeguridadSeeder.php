@@ -85,6 +85,7 @@ class SeguridadSeeder extends Seeder
         'proveedores.documento.ver' => 'Ver los documentos por revisar y abrir su archivo en el visor (acceso restringido; cada apertura del original queda en la bitácora)',
         'proveedores.documento.descargar' => 'Descargar el ORIGINAL de un documento (queda en la bitácora: quién, qué y cuándo)',
         'proveedores.documento.eliminar' => 'Eliminar un documento, con motivo (borrado lógico: se retira el archivo y queda constancia en la bitácora de quién y cuándo, sin el contenido)',
+        'proveedores.documento.cargar_oficina' => 'Subir desde la oficina los documentos de identidad de un cliente, operador o proveedor (quedan marcados como subidos por la oficina)',
         'proveedores.documento.revisar' => 'Aprobar o rechazar un documento, con motivo en el rechazo',
         'flota.dron.ver' => 'Ver el listado y la ficha de drones del marketplace',
         'flota.dron.aprobar' => 'Aprobar o rechazar un dron y rehabilitar a uno suspendido',
@@ -117,6 +118,9 @@ class SeguridadSeeder extends Seeder
         'negociacion.oferta.cliente' => 'Comparar las ofertas de sus solicitudes, contraofertar, aceptar y rechazar, desde la app del cliente',
         'negociacion.mensaje.usar' => 'Leer y escribir mensajes con la otra parte de un servicio adjudicado desde la app',
         'negociacion.preferencias.gestionar' => 'Activar o desactivar los avisos de la cuenta, y las nuevas solicitudes, desde la app',
+        // Moderación del chat (ADR 0047, puntos 15 a 17): la cola de reportes del panel. Reportar y bloquear, desde la app, usan `negociacion.mensaje.usar`.
+        'negociacion.reporte.ver' => 'Ver los reportes del chat y leer lo reportado mientras están abiertos',
+        'negociacion.reporte.resolver' => 'Resolver un reporte del chat: sin lugar, advertencia, ocultar el contenido o suspender la cuenta, con motivo',
         // Calificaciones (ADR 0031 y 0039): lado app y cola de moderación del panel.
         'calificaciones.calificacion.calificar_proveedor' => 'Calificar al proveedor y al operador de un servicio completado desde la app',
         'calificaciones.calificacion.calificar_cliente' => 'Calificar en privado al cliente de un servicio completado desde la app',

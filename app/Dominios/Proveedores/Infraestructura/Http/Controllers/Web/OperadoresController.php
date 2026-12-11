@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
+use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
@@ -46,8 +47,10 @@ final class OperadoresController
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
+        $enEspera = $request->boolean('en_espera');
 
         $operadores = Operador::query()
+            ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
                 $interna->where('licencia_numero', 'like', '%'.$busqueda.'%');
                 // El nombre vive en la cuenta (otro módulo): se resuelve por contrato, no con un join.
@@ -64,7 +67,7 @@ final class OperadoresController
             'operadores' => $operadores,
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
             'proveedores' => Proveedor::query()->whereIn('id', $operadores->getCollection()->pluck('proveedor_id')->unique())->pluck('razon_social', 'id'),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
             'accionesPorEstado' => $this->accionesPorEstado($request, $this->autorizacion, 'proveedores.operador'),
@@ -119,16 +122,25 @@ final class OperadoresController
         $documentos = $this->documentosDe(TipoSujeto::Operador, $operador->id);
         $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.revisar');
 
+        $faltantes = $estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id);
+        $acciones = $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.operador', $operador->estado);
+        $autorOficina = $operador->verificada_por_oficina_por;
+
         return view('proveedores::pages.operadores.show', [
             ...$cascara,
             'operador' => $operador->load('proveedor'),
             'cuenta' => $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id] ?? null,
             'documentos' => $documentos,
             'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
-            'documentosFaltantes' => $estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id),
-            'acciones' => $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.operador', $operador->estado),
+            'documentosFaltantes' => $faltantes,
+            'acciones' => $acciones,
+            // «Aprobar por la oficina» solo cuando faltan documentos y la ficha admite aprobar (ADR 0062).
+            'aprobarPorOficina' => $faltantes !== [] && in_array(AccionAprobacion::Aprobar, $acciones, true),
+            'verificadaPor' => $autorOficina === null ? null : ($cuentas->porIds([$autorOficina])[$autorOficina]->nombre ?? "#{$autorOficina}"),
+            'espera' => $this->datosDeEspera($request, $this->autorizacion, $cuentas, $operador, 'proveedores.operador.suspender', route('panel.operadores.espera', $operador)),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
+            'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.cargar_oficina'),
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
         ]);

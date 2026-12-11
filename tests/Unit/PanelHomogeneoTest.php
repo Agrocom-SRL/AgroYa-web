@@ -199,6 +199,7 @@ function panelHomogeneoMaquinasSinFicha(): array
         'TransicionesCalificacion' => 'las escriben los clientes y los proveedores desde la app; el panel las modera (ocultar o dejar visible) con causa y motivo en un modal',
         'TransicionesReclamo' => 'los abren las partes desde la app; el panel los toma, media y resuelve con resultado, reembolso y motivo en un modal',
         'TransicionesTicket' => 'los escriben las personas desde la app; el panel los toma, responde, cierra y reabre con botones de la ficha, sin formulario de edición',
+        'TransicionesReporte' => 'lo crean las partes desde la app al reportar; el panel lo lee y lo resuelve con decisión y motivo en un modal, sin formulario de edición',
         'TransicionesPenalizacion' => 'la registra el servidor al rescindir un trabajo; el panel no la edita, y su resolución (anular o confirmar) se hace con acciones y motivo, sin formulario de edición',
         'TransicionesPropuesta' => 'la crean las partes de un trabajo adjudicado desde la app (reprogramar o terminar de común acuerdo) y se resuelven una sola vez; el panel no tiene pantalla para ellas',
     ];
@@ -1264,8 +1265,11 @@ test('en el panel real, solo Eliminar usa variant danger-outline y ninguna trans
         $contenido = (string) file_get_contents($archivo);
         $sinComentarios = preg_replace('/\{\{--.*?--\}\}/s', '', $contenido) ?? $contenido;
 
-        // Única excepción: «Vaciar» las propias notificaciones, que sí es una eliminación (botón del encabezado).
-        if (preg_match('/variant="danger-outline"/', $sinComentarios) === 1 && ! str_contains($archivo, 'pages/notificaciones/index.blade.php')) {
+        // Fuera de row-action, el rojo vino solo va en botones que sí eliminan: «Vaciar» las propias
+        // notificaciones (encabezado) y «Eliminar» el valor guardado de una clave de configuración (DELETE).
+        $eliminanFueraDeFila = ['pages/notificaciones/index.blade.php', 'pages/configuracion/_campo.blade.php'];
+        $esEliminacion = array_filter($eliminanFueraDeFila, fn (string $ruta): bool => str_contains($archivo, $ruta)) !== [];
+        if (preg_match('/variant="danger-outline"/', $sinComentarios) === 1 && ! $esEliminacion) {
             $infractores[] = basename($archivo).': danger-outline';
         }
 

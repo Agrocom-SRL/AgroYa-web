@@ -10,6 +10,7 @@ use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
+use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
@@ -23,8 +24,9 @@ use Illuminate\View\View;
 
 /**
  * Panel de solicitudes de servicio (ADR 0027): `GET /panel/solicitudes` (cola y
- * seguimiento), `GET /panel/solicitudes/{solicitud}` (ficha con su historial, sus
- * negociaciones y el chat) y
+ * seguimiento), `GET /panel/solicitudes/{solicitud}` (ficha con su historial y sus
+ * negociaciones), `GET /panel/solicitudes/{solicitud}/chat` (la ficha con el chat, solo
+ * con un reclamo o un ticket abierto, ADR 0047) y
  * `POST /panel/solicitudes/{solicitud}/cancelar` (soporte cancela con motivo).
  * El cliente las crea desde la app; el panel solo las consulta y las cancela.
  *
@@ -79,19 +81,39 @@ final class SolicitudesController
         ]);
     }
 
-    public function show(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores): View
+    public function show(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones): View
+    {
+        return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, $ubicaciones, false);
+    }
+
+    /**
+     * `GET /panel/solicitudes/{solicitud}/chat`: la misma ficha con el chat abierto. Exige `.ver_seguimiento` y, además, un
+     * reclamo abierto o un ticket de soporte sin cerrar sobre esta solicitud (ADR 0047, enmienda del 2026-12-09); sin eso
+     * responde 403. Cada apertura queda en la bitácora.
+     */
+    public function chat(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones): View
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_SEGUIMIENTO), 403);
+        abort_if($negociacion->accesoAlChat($solicitud->id) === null, 403, __('solicitudes.panel.chat_bloqueado'));
+
+        return $this->ficha($request, $solicitud, $cuentas, $contexto, $negociacion, $proveedores, $ubicaciones, true);
+    }
+
+    private function ficha(Request $request, SolicitudServicio $solicitud, LecturaCuentas $cuentas, LecturaContextoSolicitudes $contexto, LecturaNegociacionParaPanel $negociacion, LecturaProveedores $proveedores, LecturaUbicaciones $ubicaciones, bool $leerChat): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $solicitud->load(['terreno', 'cliente', 'historial']);
         $cascara = $this->autorizacion->cascara($request);
         $puedeVerSeguimiento = $this->autorizacion->tienePermiso($request, self::PERMISO_SEGUIMIENTO);
-        $negocia = $negociacion->deLaSolicitud($solicitud->id);
 
-        // El chat es de las partes: sin el permiso no sale del servidor.
-        if (! $puedeVerSeguimiento) {
-            $negocia = [...$negocia, 'mensajes' => []];
-        }
+        // El chat es de las partes: sin el permiso no se dice ni si hay motivo; con él, solo se lee si hay un reclamo o un
+        // ticket abierto sobre el servicio, y solo cuando se pide (la ficha sola no lo lee).
+        $accesoAlChat = $puedeVerSeguimiento ? $negociacion->accesoAlChat($solicitud->id) : null;
+        $chat = $leerChat && $accesoAlChat !== null
+            ? $negociacion->leerChat($solicitud->id, (int) $request->user('interno')->getAuthIdentifier())
+            : null;
 
         return view('solicitudes::pages.solicitudes.show', [
             ...$cascara,
@@ -100,9 +122,12 @@ final class SolicitudesController
             'puedeIntervenir' => $this->autorizacion->tienePermiso($request, self::PERMISO_INTERVENIR) && $solicitud->estado->enMercado(),
             'nombreProveedor' => $solicitud->proveedor_id === null ? null : ($proveedores->proveedor($solicitud->proveedor_id)->razonSocial ?? "#{$solicitud->proveedor_id}"),
             'puedeVerSeguimiento' => $puedeVerSeguimiento,
-            'negocia' => $negocia,
+            'accesoAlChat' => $accesoAlChat,
+            'chat' => $chat,
+            'negocia' => $negociacion->deLaSolicitud($solicitud->id),
             'lineaDeTiempo' => $this->lineaDeTiempo($solicitud, $cuentas, $cascara['zonaHoraria'] ?? null),
             'contexto' => $contexto->porIds([$solicitud->id])[$solicitud->id] ?? null,
+            'ubicacion' => $this->ubicacion($solicitud, $ubicaciones),
         ]);
     }
 
@@ -121,6 +146,33 @@ final class SolicitudesController
         return redirect()
             ->route('panel.solicitudes.show', $solicitud)
             ->with('estado', __('solicitudes.panel.cancelada'));
+    }
+
+    /**
+     * Dónde queda el terreno: nombres legibles del catálogo (no los códigos), los
+     * dos números del centroide y el polígono si el terreno trae geometría.
+     * Con el terreno sin ubicación cae a la que la solicitud congeló al publicar.
+     *
+     * @return array{municipio: ?string, provincia: ?string, departamento: ?string, latitud: ?float, longitud: ?float, geometria: ?array<string, mixed>, enlace: ?string}
+     */
+    private function ubicacion(SolicitudServicio $solicitud, LecturaUbicaciones $ubicaciones): array
+    {
+        $terreno = $solicitud->terreno;
+        $departamento = $terreno->departamento_codigo ?? $solicitud->departamento_codigo;
+        $provincia = $terreno->provincia_codigo ?? $solicitud->provincia_codigo;
+        $municipio = trim((string) ($terreno->municipio ?? $solicitud->municipio));
+        $latitud = $terreno->latitud === null || $terreno->longitud === null ? null : (float) $terreno->latitud;
+        $longitud = $latitud === null ? null : (float) $terreno->longitud;
+
+        return [
+            'municipio' => $municipio === '' ? null : $municipio,
+            'provincia' => $provincia === null ? null : $ubicaciones->nombreDeProvincia($provincia),
+            'departamento' => $departamento === null ? null : $ubicaciones->nombreDeDepartamento($departamento),
+            'latitud' => $latitud,
+            'longitud' => $longitud,
+            'geometria' => $latitud === null ? null : $terreno->geometria,
+            'enlace' => $latitud === null ? null : 'https://www.google.com/maps/search/?api=1&query='.number_format($latitud, 7, '.', '').','.number_format((float) $longitud, 7, '.', ''),
+        ];
     }
 
     /**

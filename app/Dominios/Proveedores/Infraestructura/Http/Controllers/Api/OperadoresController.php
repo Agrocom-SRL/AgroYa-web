@@ -80,19 +80,19 @@ final class OperadoresController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['nombre', 'username', 'password', 'licencia_numero', 'licencia_vence', 'categoria_habilitacion'],
+                required: ['nombre', 'username', 'password', 'mayor_de_edad', 'licencia_numero', 'licencia_vence', 'categoria_habilitacion'],
                 properties: [
                     new OA\Property(property: 'nombre', type: 'string', example: 'Marcelo Terrazas'),
                     new OA\Property(property: 'username', type: 'string', example: 'marcelo.terrazas'),
                     new OA\Property(property: 'email', type: 'string', format: 'email', nullable: true),
                     new OA\Property(property: 'password', type: 'string', format: 'password'),
                     new OA\Property(property: 'licencia_numero', type: 'string', example: 'RPA-2291'),
+                    new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
                     new OA\Property(property: 'telefono', description: 'Teléfono del operador (E.164, único entre las cuentas de proveedor). Opcional por ahora.', type: 'string', example: '+591 70012345', nullable: true),
                     new OA\Property(property: 'documento_tipo', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], nullable: true),
                     new OA\Property(property: 'documento_numero', description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.', type: 'string', nullable: true),
                     new OA\Property(property: 'nombres', type: 'string', nullable: true),
                     new OA\Property(property: 'apellidos', type: 'string', nullable: true),
-                    new OA\Property(property: 'fecha_nacimiento', type: 'string', format: 'date', nullable: true),
                     new OA\Property(property: 'licencia_vence', type: 'string', format: 'date', example: '2027-06-30'),
                     new OA\Property(property: 'categoria_habilitacion', type: 'string', example: 'RPAS agrícola'),
                 ],

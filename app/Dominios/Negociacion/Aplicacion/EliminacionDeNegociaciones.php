@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
@@ -14,8 +15,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * Lo que Negociación aporta a la eliminación de una cuenta de proveedor (ADR 0047): un servicio adjudicado o en ejecución la
  * impide; al pedirla se retiran las ofertas vigentes del proveedor (o se rechaza la contraoferta del cliente que esperaba su
- * respuesta), por el camino normal; al ejecutarla se borra el texto de los mensajes que escribió la cuenta. Las ofertas, el
- * precio acordado y los mensajes de la contraparte se conservan.
+ * respuesta), por el camino normal; al ejecutarla se borra el texto de los mensajes que escribió la cuenta y las fotos que
+ * envió al chat (el archivo del disco o de R2, con sus derivados): el mensaje queda como texto «[mensaje eliminado]», para que
+ * la conversación de la contraparte no pierda el orden. Las ofertas, el precio acordado y los mensajes de la contraparte se
+ * conservan hasta la retención del servicio (ADR 0047, punto 9, {@see PurgarRetencionDeServicios}).
  */
 final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
 {
@@ -23,6 +26,7 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
         private readonly Negociar $negociar,
         private readonly LecturaProveedores $proveedores,
         private readonly LecturaServicios $servicios,
+        private readonly AlmacenDeMedios $almacen,
     ) {}
 
     public function impedimentos(int $usuarioId): array
@@ -74,8 +78,17 @@ final class EliminacionDeNegociaciones implements ParticipanteDeEliminacion
 
     public function anonimizar(int $usuarioId): void
     {
-        DB::table((new Mensaje)->getTable())
+        $tabla = (new Mensaje)->getTable();
+        $borrado = __('seguridad.eliminacion.mensaje_borrado');
+
+        foreach (DB::table($tabla)->where('autor_usuario_id', $usuarioId)->where('tipo', 'foto')->get(['id', 'archivo']) as $foto) {
+            $this->almacen->borrar($foto->archivo);
+            // Sin archivo el mensaje deja de ser una foto (lo exige `neg_mensajes_coherencia_check`).
+            DB::table($tabla)->where('id', $foto->id)->update(['tipo' => 'texto', 'archivo' => null, 'hash' => null, 'bytes' => null, 'texto' => $borrado]);
+        }
+
+        DB::table($tabla)
             ->where('autor_usuario_id', $usuarioId)
-            ->update(['texto' => __('seguridad.eliminacion.mensaje_borrado')]);
+            ->update(['texto' => $borrado]);
     }
 }

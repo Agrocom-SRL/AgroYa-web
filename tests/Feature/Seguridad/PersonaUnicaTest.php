@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
@@ -39,6 +40,7 @@ beforeEach(function () {
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
+        'elimina_fecha_nacimiento',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -57,7 +59,7 @@ function datosDeCliente(string $username, string $telefono, array $cambios = [])
     return [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'persona', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
-        'documento_tipo' => 'ci', 'documento_numero' => '7845123 SC', 'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'fecha_nacimiento' => '1985-03-02',
+        'documento_tipo' => 'ci', 'documento_numero' => '7845123 SC', 'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas',
         ...$cambios,
     ];
 }
@@ -69,7 +71,7 @@ function datosDeProveedor(string $username, string $telefono, array $cambios = [
         ...Autorregistro::campos("{$username}@correo.test"),
         'tipo' => 'independiente', 'nombre' => 'Rosa Condori Vargas', 'username' => $username, 'password' => 'Clave1234', 'telefono' => $telefono,
         'razon_social' => 'Rosa Condori', 'documento_fiscal' => '5566'.crc32($username) % 1000,
-        'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'documento_identidad' => '7845123 SC', 'fecha_nacimiento' => '1985-03-02',
+        'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'documento_identidad' => '7845123 SC',
         ...$cambios,
     ];
 }
@@ -85,6 +87,14 @@ it('una persona con su documento tiene una sola cuenta de cliente: otro teléfon
         ->and(DB::table('sec_usuarios')->where('tipo_cuenta', 'cliente')->count())->toBe(1)
         ->and(DB::table('sec_personas')->count())->toBe(1)
         ->and(DB::table('sol_clientes')->count())->toBe(1);
+});
+
+it('el registro ignora la fecha de nacimiento si la app vieja la envía y no la guarda (ADR 0075)', function () {
+    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001', ['fecha_nacimiento' => '1985-03-02']))->assertCreated();
+
+    expect(Schema::hasColumn('sec_personas', 'fecha_nacimiento'))->toBeFalse()
+        ->and(Schema::hasColumn('prv_proveedores', 'fecha_nacimiento'))->toBeFalse()
+        ->and(DB::table('sec_personas')->count())->toBe(1);
 });
 
 it('el documento se compara normalizado: mayúsculas, sin espacios ni puntos', function (string $variante) {
@@ -158,7 +168,7 @@ it('el mismo mensaje responde la persona repetida y el teléfono repetido', func
 
 it('mientras la app del cliente no envía documento, la cuenta se crea sin persona (transitorio)', function () {
     $datos = datosDeCliente('rosa.uno', '+59170000001');
-    unset($datos['documento_tipo'], $datos['documento_numero'], $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento']);
+    unset($datos['documento_tipo'], $datos['documento_numero'], $datos['nombres'], $datos['apellidos']);
 
     $this->postJson('/api/clientes/registro', $datos)->assertCreated();
 

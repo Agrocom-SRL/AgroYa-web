@@ -11,7 +11,7 @@ use Throwable;
  * `/panel/configuracion` (pestaña Correo) manda; sin eso, el `.env` y
  * `config/mail.php` (Mailpit en desarrollo, `array` en pruebas) siguen igual.
  *
- * "Cargado en la base" significa una fila viva de `correo.host` con valor. Mientras
+ * "Cargado en la base" significa un proveedor Gmail/Outlook o una fila de `correo.host` con valor. Mientras
  * no exista, {@see aplicar()} no toca nada: ni el mailer por defecto ni el remitente.
  * Con ella, el SMTP de la base pasa a ser el mailer por defecto; lo que falte en la
  * base (usuario, remitente) cae al respaldo del `.env` por la cascada de
@@ -25,17 +25,30 @@ final class ConfiguracionDeCorreo
 {
     public function __construct(private readonly LecturaConfiguracion $lectura) {}
 
-    /** ¿Hay un servidor de correo cargado en la base? */
+    /**
+     * ¿Hay un correo cargado en la base? Con Gmail u Outlook basta el proveedor (el servidor sale del
+     * preset); con «otro» hace falta el servidor.
+     */
     public function definidaEnBase(): bool
     {
         try {
-            $fila = Configuracion::query()->where('clave', 'correo.host')->first();
+            $filas = Configuracion::query()->whereIn('clave', ['correo.host', 'correo.proveedor'])->get()->keyBy('clave');
         } catch (Throwable) {
             // Antes de migrar no existe la tabla: el sistema sigue con el `.env`.
             return false;
         }
 
-        return $fila !== null && trim((string) $fila->valor) !== '';
+        $tiene = fn (string $clave): bool => $filas->has($clave) && trim((string) $filas->get($clave)->valor) !== '';
+
+        return $tiene('correo.host') || ($tiene('correo.proveedor') && $this->preset((string) $filas->get('correo.proveedor')->valor) !== null);
+    }
+
+    /** @return array{host: string, puerto: string, cifrado: string}|null El preset de Gmail u Outlook; `null` con «otro». */
+    private function preset(string $proveedor): ?array
+    {
+        $preset = config('configuracion.proveedores_correo')[$proveedor] ?? null;
+
+        return is_array($preset) && trim((string) ($preset['host'] ?? '')) !== '' ? $preset : null;
     }
 
     /** ¿Puede el sistema enviar correo de verdad (no solo al log)? */
@@ -61,20 +74,22 @@ final class ConfiguracionDeCorreo
             return;
         }
 
-        $cifrado = $this->lectura->valor('correo.cifrado') ?? 'tls';
+        $proveedor = (string) $this->lectura->valor('correo.proveedor');
+        $preset = $this->preset($proveedor);
+        $cifrado = $preset['cifrado'] ?? $this->lectura->valor('correo.cifrado') ?? 'tls';
         $contrasena = (string) $this->lectura->valor('correo.password');
 
-        if ($this->lectura->valor('correo.proveedor') === 'gmail') {
+        if ($proveedor === 'gmail') {
             // Google muestra la contraseña de aplicación en cuatro grupos separados por espacios.
             $contrasena = (string) preg_replace('/\s+/', '', $contrasena);
         }
 
-        $puerto = (int) ($this->lectura->valor('correo.puerto') ?? 587);
+        $puerto = (int) ($preset['puerto'] ?? $this->lectura->valor('correo.puerto') ?? 587);
 
         config([
             'mail.default' => 'smtp',
             'mail.mailers.smtp.url' => null,
-            'mail.mailers.smtp.host' => trim((string) $this->lectura->valor('correo.host')),
+            'mail.mailers.smtp.host' => trim($preset['host'] ?? (string) $this->lectura->valor('correo.host')),
             'mail.mailers.smtp.port' => $puerto > 0 ? $puerto : 587,
             'mail.mailers.smtp.scheme' => $cifrado === 'ssl' ? 'smtps' : 'smtp',
             'mail.mailers.smtp.auto_tls' => $cifrado !== 'ninguno',
@@ -84,9 +99,11 @@ final class ConfiguracionDeCorreo
             'mail.mailers.smtp.timeout' => 15,
         ]);
 
-        $remitente = trim((string) $this->lectura->valor('correo.remitente'));
+        // Remitente por defecto: la misma cuenta que envía.
+        $guardado = trim((string) Configuracion::query()->where('clave', 'correo.remitente')->first()?->valor);
+        $remitente = $guardado !== '' ? $guardado : (trim((string) $this->lectura->valor('correo.usuario')) ?: trim((string) $this->lectura->valor('correo.remitente')));
 
-        if ($remitente !== '') {
+        if (filter_var($remitente, FILTER_VALIDATE_EMAIL)) {
             config(['mail.from.address' => $remitente]);
         }
 

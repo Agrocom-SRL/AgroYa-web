@@ -17,6 +17,8 @@ use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
+use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -40,15 +42,17 @@ final class RegistrarProveedor
         private readonly RegistroCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
         private readonly AceptacionesLegales $aceptaciones,
+        private readonly VerificacionPreviaDeTelefono $verificacionDeTelefono,
     ) {}
 
     /**
-     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, fecha_nacimiento?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      * @throws RegistroDuplicado si el documento fiscal ya pertenece a otro proveedor.
      * @throws VersionLegalDesactualizada si la constancia trae una versión legal que ya no es la vigente.
+     * @throws TokenDeVerificacionInvalido si el autorregistro no trae una verificación de teléfono que sirva (ADR 0071).
      */
     public function ejecutar(array $datos, ?ConstanciaDeRegistro $constancia = null): Proveedor
     {
@@ -71,13 +75,19 @@ final class RegistrarProveedor
             $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
             $numero = $datos['documento_numero'] ?? $datos['documento_identidad'] ?? null;
             $persona = ! empty($numero) && ! empty($datos['nombres']) && ! empty($datos['apellidos'])
-                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', (string) $numero, $datos['nombres'], $datos['apellidos'], $datos['fecha_nacimiento'] ?? null)
+                ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', (string) $numero, $datos['nombres'], $datos['apellidos'])
                 : null;
+
+            // Solo el autorregistro verifica el teléfono (ADR 0071): la oficina carga la cuenta sin token.
+            if ($constancia !== null) {
+                $this->verificacionDeTelefono->exigirParaRegistro($constancia->tokenDeVerificacion, $telefono);
+            }
 
             $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, $roles, $telefono, $persona);
 
             if ($constancia !== null) {
                 $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
+                $this->verificacionDeTelefono->consumir($constancia->tokenDeVerificacion, $usuarioId);
             }
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).
             $autorId = $datos['registrado_por'] ?? $usuarioId;
@@ -92,7 +102,6 @@ final class RegistrarProveedor
                     'nombres' => $datos['nombres'] ?? null,
                     'apellidos' => $datos['apellidos'] ?? null,
                     'documento_identidad' => $datos['documento_numero'] ?? $datos['documento_identidad'] ?? null,
-                    'fecha_nacimiento' => $datos['fecha_nacimiento'] ?? null,
                     'created_by' => $autorId,
                     'updated_by' => $autorId,
                 ]);

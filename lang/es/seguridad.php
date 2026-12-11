@@ -136,7 +136,6 @@ return [
         'volver_ficha' => 'Volver al rol',
         'confirmar_eliminar_titulo' => 'Eliminar rol',
         'confirmar_eliminar' => '¿Eliminar el rol :rol? Sus permisos se eliminan con él. Solo se puede si ninguna cuenta lo tiene asignado.',
-        'badge_rol_activo' => 'Tu rol',
         'badge_sistema' => 'Sistema',
         'filtro_todos' => 'Todos',
         'filtro_busqueda_placeholder' => 'Buscar por nombre o descripción',
@@ -421,20 +420,18 @@ return [
         'subtitulo' => 'Gestión centralizada de tu organización y configuración de suscripción.',
 
         'tabs_aria' => 'Secciones de organización',
-        'tab_organizacion' => 'Organización',
-        'tab_facturacion' => 'Facturación',
+        'tab_empresa' => 'Empresa',
         'tab_sitio' => 'Sitio público',
 
         'campos_contador' => ':cantidad campos',
 
         // Pestaña «Sitio público»: solo lo que no existe en las otras dos
-        // pestañas. Razón social y NIT salen de Facturación; nombre, correo,
-        // teléfono y dirección, de Organización (DatosPublicosDeLaEmpresa).
+        // pestañas. Razón social, NIT, nombre, correo,
+        // teléfono y dirección salen de la pestaña Empresa (DatosPublicosDeLaEmpresa).
         'sitio_seccion_origen' => 'Lo que ya publica el sitio',
         'sitio_origen_ayuda' => 'Estos datos se editan en su pestaña y el sitio los toma de ahí. Un dato vacío no se muestra.',
         'sitio_origen_vacio' => 'Sin dato',
-        'sitio_editar_en_organizacion' => 'Editar en Organización',
-        'sitio_editar_en_facturacion' => 'Editar en Facturación',
+        'sitio_editar_en_organizacion' => 'Editar en Empresa',
         'sitio_seccion_soporte' => 'Soporte y ubicación',
         'sitio_seccion_tiendas' => 'Apps en las tiendas',
         'sitio_campo_whatsapp_soporte' => 'WhatsApp de soporte',
@@ -453,16 +450,13 @@ return [
         'sitio_error_url' => 'Escribe una dirección completa que empiece con https://.',
         'sitio_error_largo' => 'El texto es demasiado largo.',
 
-        // Pestaña Facturación (tarea 78, HU-55): datos fiscales REALES, no mock.
-        'seccion_facturacion' => 'Datos fiscales',
-        'campo_razon_social_fiscal' => 'Razón social fiscal',
+        // Razón social, NIT y jurisdicción (ADR 0078): opcionales; vacíos, el sitio usa config/legal.php.
+        'campo_razon_social' => 'Razón social',
+        'campo_razon_social_ayuda' => 'Opcional. Se muestra en el pie del sitio y en los documentos legales.',
         'campo_nit' => 'NIT',
-        'campo_domicilio_fiscal' => 'Domicilio fiscal',
-        'campo_actividad_economica' => 'Actividad económica',
-        'campo_leyenda_pie' => 'Leyenda al pie de la factura',
-        'campo_leyenda_pie_ayuda' => 'Texto legal o comercial que se imprime al pie del documento de factura.',
-        'facturacion_estado' => 'Se usará al emitir facturas en PDF, cuando esa función esté disponible.',
-        'facturacion_guardada' => 'Datos fiscales actualizados.',
+        'campo_nit_ayuda' => 'Opcional. Se muestra junto a la razón social.',
+        'campo_jurisdiccion' => 'Jurisdicción',
+        'campo_jurisdiccion_ayuda' => 'Opcional. Ciudad cuyos tribunales son competentes; sin valor, los textos legales omiten esa cláusula.',
 
         // "Datos de empresa"/"Datos de contacto" (salvo el logo): REALES desde el
         // 11/9/2026, ver OrganizacionController::actualizarEmpresa().
@@ -490,53 +484,16 @@ return [
         'campo_telefono' => 'Teléfono',
         'campo_direccion' => 'Dirección',
 
-        'seccion_plan' => 'Plan de suscripción',
-        'plan_group_label' => 'Elige tu plan de suscripción',
-        'plan_basico_nombre' => 'Básico',
-        'plan_basico_precio' => 'Bs 250',
-        'plan_basico_feat_1' => 'Hasta 3 usuarios',
-        'plan_basico_feat_2' => 'Sesiones y reportes básicos',
-        'plan_basico_feat_3' => 'Soporte por correo',
-        'plan_profesional_nombre' => 'Profesional',
-        'plan_profesional_precio' => 'Bs 450',
-        'plan_profesional_feat_1' => 'Hasta 10 usuarios',
-        'plan_profesional_feat_2' => 'Análisis avanzado y dashboard',
-        'plan_profesional_feat_3' => 'Soporte prioritario',
-        'plan_profesional_feat_4' => 'Integración con terceros',
-        'plan_enterprise_nombre' => 'Enterprise',
-        'plan_enterprise_precio' => 'Bs 1.200',
-        'plan_enterprise_feat_1' => 'Usuarios ilimitados',
-        'plan_enterprise_feat_2' => 'Análisis en tiempo real',
-        'plan_enterprise_feat_3' => 'Soporte dedicado 24/7',
-        'plan_enterprise_feat_4' => 'Multi-sucursal incluido',
-        'plan_enterprise_feat_5' => 'Personalización avanzada',
-        'plan_destacado' => 'Más elegido',
-        'plan_period' => '/mes',
-
-        'seccion_funcionalidades' => 'Funcionalidades',
-        'switch_multi_sucursal' => 'Habilitar multi-sucursal',
-        'switch_multi_sucursal_help' => 'Permite gestionar múltiples sucursales desde una sola cuenta.',
-
         'aside_progreso_titulo' => 'Perfil completo',
         'aside_progreso_resumen' => ':completos de :total campos',
         'aside_progreso_item_nombre' => 'Nombre',
         'aside_progreso_item_rubro' => 'Rubro',
         'aside_progreso_item_logo' => 'Logo',
-        'aside_progreso_item_contacto' => 'Contacto',
-        'aside_progreso_item_domicilio_fiscal' => 'Domicilio fiscal',
-        'aside_progreso_item_datos_bancarios' => 'Datos bancarios',
-
-        'aside_suscripcion_titulo' => 'Suscripción',
-        'aside_suscripcion_plan' => 'Plan',
-        'aside_suscripcion_plan_valor' => 'Operación Pro',
-        'aside_suscripcion_estado' => 'Estado',
-        'aside_suscripcion_estado_valor' => 'Vigente',
-        'aside_suscripcion_renueva' => 'Renueva',
-        'aside_suscripcion_dispositivos' => 'Dispositivos',
-        'aside_suscripcion_accion' => 'Ver facturación',
-
-        'mock_renueva_fecha' => '01/10/2026',
-        'mock_dispositivos_valor' => '6 / 10',
+        'aside_progreso_item_email' => 'Correo',
+        'aside_progreso_item_telefono' => 'Teléfono',
+        'aside_progreso_item_direccion' => 'Dirección',
+        'aside_progreso_item_razon_social' => 'Razón social',
+        'aside_progreso_item_nit' => 'NIT',
     ],
 
     // Perfil propio (tarea 66): autoservicio de nombre/correo/contraseña,
@@ -630,6 +587,7 @@ return [
             'actualizado' => 'Actualizado',
             'eliminado' => 'Eliminado',
             'descargado' => 'Archivo abierto o descargado',
+            'leido' => 'Chat leído por el personal',
         ],
 
         'entidades' => [
@@ -673,7 +631,6 @@ return [
             'per_equipos_trabajo' => 'Cuadrillas',
             'per_personas' => 'Personas',
             'plt_configuraciones' => 'Configuración del sistema',
-            'sec_datos_fiscales' => 'Datos fiscales',
             'sec_permisos' => 'Permisos',
             'sec_roles' => 'Roles',
             'sec_rol_permisos' => 'Asignación de permisos a rol',
@@ -697,7 +654,7 @@ return [
             'neg_preferencias' => 'Preferencias de negociación',
             'neg_ubicaciones' => 'Ubicaciones del operador',
             'ntf_dispositivos' => 'Dispositivos de avisos',
-            'ntf_notificaciones' => 'Avisos',
+            'ntf_notificaciones' => 'Notificaciones',
             'per_accesorios' => 'Accesorios',
             'per_equipo_accesorios' => 'Accesorios de equipo',
             'prv_auxiliares' => 'Auxiliares',
@@ -788,6 +745,7 @@ return [
     // Aceptación de los documentos legales y mayoría de edad en el autorregistro (ADR 0046, punto 31).
     'legal' => [
         'version_desactualizada' => 'Los términos o la política de privacidad cambiaron. Vuelve a leerlos y acéptalos para crear tu cuenta.',
+        'version_desactualizada_reaceptacion' => 'Los términos o la política de privacidad cambiaron mientras los leías. Vuelve a leerlos y acéptalos para seguir.',
         'mayoria_requerida' => 'Para usar la app debes ser mayor de 18 años.',
         'correo_requerido' => 'Escribe un correo de respaldo: ahí te llegará el código si olvidas tu contraseña.',
     ],
@@ -818,6 +776,20 @@ return [
         'correo_vigencia' => 'Vence en :minutos minutos y sirve una sola vez.',
         'correo_ignorar' => 'Si no lo pediste tú, ignora este correo: tu cuenta sigue segura.',
         'correo_despedida' => 'Saludos, AgroYa.',
+    ],
+
+    // Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071).
+    'verificacion_whatsapp' => [
+        'texto' => 'Verifico mi número en AgroYa. Mi código es :codigo',
+        'respuestas' => [
+            'verificada' => 'Tu número quedó verificado. Vuelve a la app AgroYa.',
+            'otro_numero' => 'Este código es para otro número. Envía el mensaje desde el número que escribiste en la app.',
+            'vencida' => 'Este código no es válido o venció. Vuelve a la app AgroYa y pide uno nuevo.',
+        ],
+        'requerida' => 'Verifica tu número de celular antes de crear tu cuenta.',
+        'token_invalido' => 'La verificación de tu número no es válida o venció. Verifica tu número de nuevo.',
+        'firma_invalida' => 'Firma inválida.',
+        'no_existe' => 'No encontramos esa verificación.',
     ],
 
     // Eliminar mi cuenta (ADR 0047).

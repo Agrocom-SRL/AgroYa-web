@@ -7,9 +7,9 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 
 /**
  * Datos de presentación de Agrocom SRL: nombre, rubro y contacto que se
- * muestran en la pestaña "Organización" de `/panel/organizacion`. Fila única
+ * muestran en la pestaña "Empresa" de `/panel/organizacion`. Fila única
  * (ver la migración) — sin lógica de negocio propia más allá de guardarse,
- * mismo criterio que `SecDatosFiscales`.
+ * más razón social, NIT y jurisdicción (ADR 0078).
  *
  * `logo_path` deliberadamente NO es `fillable` (ADR 0019): solo
  * `GuardarDatosEmpresa` lo escribe, con asignación directa tras guardar el
@@ -28,5 +28,8 @@ final class SecDatosEmpresa extends ModeloDominio
         'email',
         'telefono',
         'direccion',
+        'razon_social',
+        'nit',
+        'jurisdiccion',
     ];
 }

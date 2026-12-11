@@ -53,7 +53,25 @@ final class ConsultarMisDatos
             ? [...$base, ...$this->delCliente($cuenta->id)]
             : [...$base, ...$this->delProveedor($cuenta->id)];
 
-        return [...$datos, 'edicion' => $this->edicion($datos, $persona !== null)];
+        return [...$datos, ...$this->estadoDeLaCuenta($datos), 'edicion' => $this->edicion($datos, $persona !== null)];
+    }
+
+    /**
+     * El estado de la cuenta a la vista, sin tener que abrir `aprobacion` ni `verificacion` (ADR 0066): lo que la app necesita al abrir la
+     * sesión y al recibir `CuentaActualizada`. Todo lo decide el servidor; la app solo lo muestra.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array{estado: string|null, documentos_faltantes: list<string>, verificada_por_oficina: bool, en_espera: array{desde: string, motivo: string|null}|null, permisos: array{puede_publicar: bool, recibe_solicitudes: bool}}
+     */
+    private function estadoDeLaCuenta(array $datos): array
+    {
+        return [
+            'estado' => $datos['aprobacion']['estado'] ?? null,
+            'documentos_faltantes' => $datos['verificacion']['documentos_faltantes'] ?? [],
+            'verificada_por_oficina' => ($datos['verificacion']['verificada_por_oficina'] ?? false) === true,
+            'en_espera' => $datos['en_espera'] ?? null,
+            'permisos' => $datos['permisos'] ?? ['puede_publicar' => false, 'recibe_solicitudes' => false],
+        ];
     }
 
     /**
@@ -108,6 +126,8 @@ final class ConsultarMisDatos
                 'documento_fiscal' => $ficha->documentoFiscal,
             ],
             'proveedor' => null,
+            'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
+            'permisos' => ['puede_publicar' => $ficha !== null && $ficha->puedePublicar, 'recibe_solicitudes' => false],
         ];
     }
 
@@ -124,7 +144,7 @@ final class ConsultarMisDatos
             ],
             'verificacion' => $ficha === null ? null : [
                 'documentos_faltantes' => $ficha->documentosFaltantes,
-                'verificada_por_oficina' => null,
+                'verificada_por_oficina' => $ficha->verificadaPorOficina,
             ],
             'cliente' => null,
             'proveedor' => $ficha === null ? null : [
@@ -133,6 +153,8 @@ final class ConsultarMisDatos
                 'razon_social' => $ficha->razonSocial,
                 'documento_fiscal' => $ficha->documentoFiscal,
             ],
+            'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
+            'permisos' => ['puede_publicar' => false, 'recibe_solicitudes' => $ficha !== null && $ficha->recibeSolicitudes],
         ];
     }
 }

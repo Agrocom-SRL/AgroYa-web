@@ -43,9 +43,9 @@ Canales: `solicitud.{id}` y el `usuario.{id}` de cada cuenta afectada. Cuando `t
 }
 ```
 
-`estado` es el de la solicitud (`borrador`, `abierta`, `con_ofertas`, `en_acuerdo`, `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `cancelada`, `disputada`). `tipo` es el hecho que lo causó: `nueva_solicitud_abierta`, `oferta_recibida`, `precio_cambiado`, `oferta_rechazada`, `oferta_retirada_por_autor`, `oferta_vencida`, `oferta_no_adjudicada`, `solicitud_adjudicada`, `solicitud_cancelada`, `solicitud_rescindida`, `solicitud_finalizada`, `servicio_calificado`, `mensaje_nuevo`. La app trata un `tipo` desconocido como «relee». `servicio_calificado` sale al calificar (cliente o proveedor) a las dos partes del servicio, sin estrellas ni comentarios; un reintento idempotente no lo repite. `ocurrido_en` es UTC en ISO 8601.
+`estado` es el de la solicitud (`borrador`, `abierta`, `con_ofertas`, `en_acuerdo`, `adjudicada`, `en_ejecucion`, `finalizada`, `calificada`, `cancelada`, `disputada`). `tipo` es el hecho que lo causó: `nueva_solicitud_abierta`, `oferta_recibida`, `precio_cambiado`, `solicitud_editada`, `oferta_rechazada`, `oferta_retirada_por_autor`, `oferta_vencida`, `oferta_no_adjudicada`, `solicitud_adjudicada`, `solicitud_cancelada`, `solicitud_rescindida`, `solicitud_finalizada`, `servicio_calificado`, `mensaje_nuevo`. La app trata un `tipo` desconocido como «relee». `servicio_calificado` sale al calificar (cliente o proveedor) a las dos partes del servicio, sin estrellas ni comentarios; un reintento idempotente no lo repite. `ocurrido_en` es UTC en ISO 8601.
 
-Se emite a **las dos partes** en cada hecho (publicar, ofertar, contraofertar, rechazar, retirar, adjudicar, cancelar, rescindir también por mutuo acuerdo, cambio de precio, «Trabajo terminado», calificar y mensaje de chat), incluida la cuenta que hizo la acción (sus otros dispositivos); al publicar, el cliente y los proveedores que cumplen los filtros. Se emite **aunque la persona haya apagado esa categoría de avisos**: es sincronización de pantalla, no un aviso.
+Se emite a **las dos partes** en cada hecho (publicar, ofertar, contraofertar, rechazar, retirar, adjudicar, cancelar, rescindir también por mutuo acuerdo, cambio de precio, edición de la solicitud (`solicitud_editada`, al cliente y a quienes ofertaron; un cambio de fondo cierra además sus ofertas con `oferta_retirada`), «Trabajo terminado», calificar y mensaje de chat), incluida la cuenta que hizo la acción (sus otros dispositivos); al publicar, el cliente y los proveedores que cumplen los filtros. Se emite **aunque la persona haya apagado esa categoría de avisos**: es sincronización de pantalla, no un aviso.
 
 El evento sale **después** de guardar el aviso de la bandeja (cuando la persona lo tiene encendido) y de confirmar la transacción de la acción: cuando el socket avisa, lo que la API responde ya está completo; un rollback no emite nada, el push de FCM sale después, en un job de la cola `default` (tras `envivo`, con reintentos acotados), así un FCM lento nunca retrasa el socket.
 
@@ -61,6 +61,22 @@ Canal: `usuario.{id}` de cada cuenta a la que se le retiró un aviso. Silencioso
 ```
 
 Sale cuando una solicitud deja de poder ofertarse (pasa a `en_acuerdo`, `adjudicada`, `cancelada` o cualquier estado posterior): el servidor retira de la bandeja de **todas** las cuentas el aviso `nueva_solicitud_abierta` de esa solicitud (baja lógica; `GET /api/notificaciones` ya no lo devuelve y `no_leidas` baja) y emite este evento solo a quienes lo tenían. No se tocan los avisos de la negociación (ofertas, adjudicación, cierre, calificación). La app relee `GET /api/notificaciones`. Si la solicitud se relanza, sus avisos nuevos son registros nuevos.
+
+### `cuenta.actualizada`
+
+Canal: `usuario.{id}` de la cuenta cuyo estado cambió (ADR 0066). Silencioso: no genera push (el aviso de la bandeja y su push salen por su lado).
+
+```json
+{
+  "motivo": "en_espera",
+  "estado": "aprobado",
+  "en_espera": true,
+  "documentos_completos": false,
+  "ocurrido_en": "2026-12-10T15:04:05+00:00"
+}
+```
+
+`motivo` es `aprobacion` (la aprobaron, rechazaron, suspendieron o rehabilitaron), `en_espera`, `fuera_de_espera` o `documentos` (subió o revisaron un documento). `documentos_completos` es verdadero cuando a la cuenta ya no le queda nada por subir (lo que está en revisión cuenta como subido). El payload es mínimo y no lleva el motivo de la espera: la app relee `GET /api/cuenta/mis-datos`, que trae `estado`, `documentos_faltantes`, `verificada_por_oficina`, `en_espera` y `permisos` (`puede_publicar`, `recibe_solicitudes`) ya calculados por el servidor.
 
 ### `mensaje.nuevo`
 

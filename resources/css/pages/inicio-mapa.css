@@ -1,0 +1,244 @@
+/*
+ * Page: inicio/mapa (módulo Solicitudes, ADR 0080) — el mapa general ocupa toda el área de contenido. Todo color y
+ * medida por token (CLAUDE.md invariante 11); la única excepción es el color de cada cliente, que es un dato
+ * (`ColorDeCliente`) y llega como variable `--ag-mapa-cliente` desde el JS, solo en los pines de propiedades.
+ * CAUSA del bug de los controles invisibles: usaban `--ag-color-surface` y `--ag-color-surface-elevated`, que no existen
+ * (los tokens reales son `--ag-color-surface-card` y `--ag-color-bg-elevated`); sin fondo ni texto legible parecían cajas
+ * transparentes.
+ */
+
+.ag-panel__content--lienzo {
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    position: relative;
+}
+
+.ag-inicio-mapa {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--ag-color-surface-card);
+}
+
+.ag-inicio-mapa:fullscreen {
+    height: 100vh;
+}
+
+.ag-inicio-mapa__lienzo {
+    position: absolute;
+    inset: 0;
+}
+
+/*
+ * Tono de estado: relleno de la píldora y de la muestra de la leyenda. Un color distinto por estado (ADR 0080, enmienda
+ * 2026-12-10); `EstadoSolicitud::tonoDelMapa()` elige el token. `info`, `primary-2` y `distintivo-3` son el mismo azul:
+ * por eso el mapa usa `info` para «con ofertas» y no repite ninguno de los otros dos.
+ */
+.ag-mapa-tono--accent { --ag-mapa-relleno: var(--ag-color-accent); }
+.ag-mapa-tono--info { --ag-mapa-relleno: var(--ag-color-info-contrast-fill); }
+.ag-mapa-tono--distintivo-4 { --ag-mapa-relleno: var(--ag-color-distintivo-4-contrast-fill); }
+.ag-mapa-tono--distintivo-1 { --ag-mapa-relleno: var(--ag-color-distintivo-1-contrast-fill); }
+.ag-mapa-tono--distintivo-5 { --ag-mapa-relleno: var(--ag-color-distintivo-5-contrast-fill); }
+.ag-mapa-tono--distintivo-2 { --ag-mapa-relleno: var(--ag-color-distintivo-2-contrast-fill); }
+.ag-mapa-tono--warning { --ag-mapa-relleno: var(--ag-color-warning-contrast-fill); }
+.ag-mapa-tono--success { --ag-mapa-relleno: var(--ag-color-success-contrast-fill); }
+.ag-mapa-tono--danger { --ag-mapa-relleno: var(--ag-color-danger-contrast-fill); }
+
+/* Píldora de la solicitud (como la del operador): UN relleno (el del estado), borde blanco, sombra, texto blanco. */
+.ag-mapa-pildora {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--ag-space-1) var(--ag-space-3);
+    border: 2px solid var(--ag-color-gray-0);
+    border-radius: var(--ag-radius-pill);
+    background: var(--ag-mapa-relleno);
+    box-shadow: var(--ag-shadow-md);
+    color: var(--ag-color-gray-0);
+    font-weight: var(--ag-font-weight-bold);
+    font-size: var(--ag-font-size-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translate(calc(-50% + var(--ag-mapa-dx, 0px)), calc(-50% + var(--ag-mapa-dy, 0px)));
+}
+
+.ag-mapa--oculto { display: none; }
+
+/* Pin de la propiedad: redondo, del color del cliente, con una casa. Forma distinta a la píldora. */
+.ag-mapa-pin {
+    --ag-mapa-cliente: var(--ag-color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid var(--ag-color-gray-0);
+    border-radius: 50% 50% 50% 0;
+    background: var(--ag-mapa-cliente);
+    box-shadow: var(--ag-shadow-md);
+    color: var(--ag-color-gray-0);
+    cursor: pointer;
+    transform: translate(-50%, -100%) rotate(-45deg);
+}
+
+.ag-mapa-pin svg {
+    width: 1rem;
+    height: 1rem;
+    fill: currentColor;
+    transform: rotate(45deg);
+    filter: drop-shadow(0 0 1px var(--ag-color-gray-1000));
+}
+
+.leaflet-marker-icon.ag-mapa-marcador {
+    width: auto;
+    height: auto;
+    background: none;
+    border: 0;
+}
+
+/* Controles flotantes (FAB Material): blancos, redondos, con elevación, abajo a la derecha. */
+.ag-inicio-mapa__controles {
+    position: absolute;
+    right: var(--ag-space-3);
+    bottom: var(--ag-space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-2);
+    z-index: 5;
+}
+
+.ag-inicio-mapa__fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ag-color-gray-0);
+    color: var(--ag-color-gray-900);
+    box-shadow: var(--ag-shadow-lg);
+    cursor: pointer;
+    transition: background-color var(--ag-transition-fast), box-shadow var(--ag-transition-fast);
+}
+
+.ag-inicio-mapa__fab .ag-icon { font-size: 1.5rem; }
+.ag-inicio-mapa__fab:hover { background: var(--ag-color-gray-100); }
+.ag-inicio-mapa__fab:focus-visible,
+.ag-inicio-mapa__chip:focus-visible,
+.ag-inicio-mapa__plegar:focus-visible { outline: 2px solid var(--ag-color-focus-ring); outline-offset: 2px; }
+
+.ag-inicio-mapa__estado,
+.ag-inicio-mapa__aviso {
+    position: absolute;
+    left: var(--ag-space-3);
+    z-index: 5;
+    margin: 0;
+    padding: var(--ag-space-1) var(--ag-space-3);
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: var(--ag-radius-md);
+    background: var(--ag-color-surface-card);
+    color: var(--ag-color-text-muted);
+    font-size: var(--ag-font-size-xs);
+    box-shadow: var(--ag-shadow-overlay-mapa);
+}
+
+.ag-inicio-mapa__estado { top: var(--ag-space-3); }
+.ag-inicio-mapa__aviso { top: 3rem; max-width: 22rem; }
+
+/* Panel de filtros: card del panel, abajo a la izquierda. */
+.ag-inicio-mapa__filtros {
+    position: absolute;
+    left: var(--ag-space-3);
+    bottom: var(--ag-space-8);
+    z-index: 5;
+    width: 15rem;
+    max-width: calc(100% - 2 * var(--ag-space-3));
+    padding: var(--ag-space-3);
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: 12px;
+    background: var(--ag-color-surface-card);
+    color: var(--ag-color-text);
+    box-shadow: var(--ag-shadow-lg);
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-inicio-mapa__filtros-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--ag-space-2); }
+.ag-inicio-mapa__filtros-titulo { margin: 0; font-size: var(--ag-font-size-base); font-weight: var(--ag-font-weight-bold); color: var(--ag-color-text); }
+.ag-inicio-mapa__filtros--plegado .ag-inicio-mapa__filtros-cuerpo { display: none; }
+.ag-inicio-mapa__filtros-cuerpo { margin-top: var(--ag-space-2); }
+
+.ag-inicio-mapa__plegar {
+    display: inline-flex;
+    padding: var(--ag-space-1);
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ag-color-text-muted);
+    cursor: pointer;
+}
+
+.ag-inicio-mapa__filtros-lista { display: flex; flex-direction: column; gap: var(--ag-space-1); margin: 0; padding: 0; list-style: none; }
+
+.ag-inicio-mapa__chip {
+    display: flex;
+    align-items: center;
+    gap: var(--ag-space-2);
+    width: 100%;
+    padding: var(--ag-space-1) var(--ag-space-2);
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: var(--ag-radius-pill);
+    background: var(--ag-color-surface-card);
+    color: var(--ag-color-text);
+    font-size: var(--ag-font-size-sm);
+    cursor: pointer;
+    text-align: left;
+}
+
+.ag-inicio-mapa__chip[aria-pressed='false'] { color: var(--ag-color-text-faint); background: transparent; }
+.ag-inicio-mapa__chip[aria-pressed='false'] .ag-mapa-muestra { opacity: 0.35; }
+.ag-inicio-mapa__chip-texto { flex: 1 1 auto; }
+.ag-inicio-mapa__chip-cantidad { font-weight: var(--ag-font-weight-bold); }
+.ag-inicio-mapa__filtros-nota { margin: var(--ag-space-2) 0 0; color: var(--ag-color-text-muted); font-size: var(--ag-font-size-xs); }
+
+.ag-mapa-muestra {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: var(--ag-radius-pill);
+    background: var(--ag-mapa-relleno);
+}
+
+/* Popup de un marcador: card del panel propia (no el InfoWindow de Google). Se ancla sobre el punto. */
+.ag-mapa-popup-ancla { transform: translate(-50%, calc(-100% - 1.75rem)); z-index: 10; }
+.ag-mapa-popup {
+    box-sizing: border-box;
+    width: 18rem;
+    padding: var(--ag-space-4);
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: 12px;
+    background: var(--ag-color-surface-card);
+    color: var(--ag-color-text);
+    box-shadow: var(--ag-shadow-lg);
+    cursor: default;
+}
+.ag-mapa-popup__cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ag-space-2); }
+.ag-mapa-popup__titulo { margin: 0; font-size: var(--ag-font-size-base); font-weight: var(--ag-font-weight-bold); color: var(--ag-color-text); }
+.ag-mapa-popup__estado { flex: 0 0 auto; background: var(--ag-mapa-relleno); color: var(--ag-color-gray-0); }
+.ag-mapa-popup__cliente { margin: var(--ag-space-1) 0 var(--ag-space-3); color: var(--ag-color-text-muted); font-size: var(--ag-font-size-sm); }
+.ag-mapa-popup__lista { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ag-space-2) var(--ag-space-3); margin: 0 0 var(--ag-space-3); }
+.ag-mapa-popup__dato { min-width: 0; }
+.ag-mapa-popup__lista dt { color: var(--ag-color-text-muted); font-size: var(--ag-font-size-xs); font-weight: var(--ag-font-weight-regular); }
+.ag-mapa-popup__lista dd { margin: 0; font-size: var(--ag-font-size-sm); font-weight: var(--ag-font-weight-bold); overflow-wrap: anywhere; }
+.ag-mapa-popup__valor--urgente { color: var(--ag-color-danger-strong); background: var(--ag-color-danger-subtle); border-radius: var(--ag-radius-sm, 4px); padding: 0 var(--ag-space-1); }
+.ag-mapa-popup__acciones { display: flex; gap: var(--ag-space-2); }
+.ag-mapa-popup__acciones .ag-button { flex: 1 1 0; }
+
+.ag-mapa-popup-leaflet .leaflet-popup-content-wrapper { padding: 0; border-radius: 12px; background: transparent; box-shadow: none; }
+.ag-mapa-popup-leaflet .leaflet-popup-content { margin: 0; width: auto !important; }
+.ag-mapa-popup-leaflet .leaflet-popup-tip { background: var(--ag-color-surface-card); }

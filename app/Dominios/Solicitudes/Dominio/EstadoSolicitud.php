@@ -72,4 +72,24 @@ enum EstadoSolicitud: string
             self::Cancelada => 'danger',
         };
     }
+
+    /**
+     * Token de color del relleno de la píldora de la solicitud en el mapa del panel (ADR 0080); el mapa lo traduce a
+     * `--ag-color-<token>` (acento) o `--ag-color-<token>-contrast-fill`. Un tono distinto por estado: no se repite ninguno
+     * (ni siquiera los alias del mismo azul, como `primary-2` y `distintivo-3`, que no se usan acá); lo vigila InicioMapaTest.
+     */
+    public function tonoDelMapa(): string
+    {
+        return match ($this) {
+            self::Borrador => 'distintivo-5', // no se dibuja en el mapa; solo evita repetir un color
+            self::Abierta => 'accent',
+            self::ConOfertas => 'info',
+            self::Adjudicada => 'distintivo-4',
+            self::EnEjecucion => 'distintivo-1',
+            self::EnReclamo => 'warning',
+            self::Finalizada => 'success',
+            self::Calificada => 'distintivo-2',
+            self::Cancelada => 'danger',
+        };
+    }
 }

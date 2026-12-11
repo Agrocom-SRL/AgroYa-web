@@ -4,8 +4,12 @@
     correo, integraciones) — separada a propósito de `/panel/organizacion`
     (los datos de LA EMPRESA). Exclusiva del administrador.
 
+    Cada campo lo pinta `_campo.blade.php` (ancho por `formato`, enmascarado, sin
+    autocompletar, «Eliminar» con confirmación); los errores van bajo cada campo, sin
+    aviso general arriba.
+
     EL CORAZÓN DE LA TAREA: ningún campo `esSecreto` trae su valor real acá.
-    El `<input>` de un secreto SIEMPRE llega vacío (`value=""` fijo, nunca
+    El campo de un secreto SIEMPRE llega vacío (`value=""` fijo, nunca
     `$fila['...']`) — lo único que puede mostrarse es el badge de estado
     ("Configurada"/"Sin configurar") y, como mucho, los últimos 4 caracteres
     (`ListarConfiguracionPorGrupo`). Si algún día alguien agrega
@@ -55,7 +59,11 @@
 
             <div class="tab-content ag-configuracion__panes">
                 @foreach ($grupos as $grupo)
-                    @php $filas = $filasPorGrupo[$grupo['clave']]; @endphp
+                    @php
+                        $filas = $filasPorGrupo[$grupo['clave']];
+                        // `old('valores.'.$clave)` no sirve: las claves traen puntos y `old()` los leería como niveles.
+                        $antiguos = (array) old('valores', []);
+                    @endphp
 
                     <div class="tab-pane fade {{ $grupo['active'] ? 'show active' : '' }}" id="ag-tab-{{ $grupo['clave'] }}" role="tabpanel" tabindex="0">
                         @if ($grupo['clave'] === 'correo')
@@ -66,6 +74,7 @@
                             <form
                                 class="ag-configuracion__form"
                                 method="POST"
+                                autocomplete="off"
                                 action="{{ route('panel.configuracion.actualizar', ['grupo' => $grupo['clave']]) }}"
                             >
                                 @csrf
@@ -74,61 +83,12 @@
                                     :count="__('seguridad.organizacion.campos_contador', ['cantidad' => count($filas)])"
                                 >
                                     @foreach ($filas as $fila)
-                                        @if ($fila['esSecreto'])
-                                            <div class="ag-form-section__field--full ag-configuracion__campo-secreto">
-                                                <x-atoms.input
-                                                    type="password"
-                                                    name="valores[{{ $fila['clave'] }}]"
-                                                    :label="$fila['descripcion']"
-                                                    value=""
-                                                    :help="__('configuracion.ayuda_secreto')"
-                                                    :disabled="! $puedeEditar"
-                                                    :data-ag-config-llave-google="$fila['clave'] === 'mapas.google_maps_api_key'"
-                                                />
-
-                                                <div class="ag-configuracion__estado">
-                                                    @if ($fila['configurada'])
-                                                        <x-atoms.badge variant="success" icon="check_circle">
-                                                            {{ __('configuracion.estado_configurada') }}
-                                                        </x-atoms.badge>
-                                                        <span class="ag-configuracion__ultimos4">
-                                                            {{ __('configuracion.estado_termina_en', ['ultimos4' => $fila['ultimos4']]) }}
-                                                        </span>
-
-                                                        @if ($puedeEditar)
-                                                            <label class="ag-configuracion__borrar">
-                                                                <input type="checkbox" name="borrar[{{ $fila['clave'] }}]" value="1">
-                                                                {{ __('configuracion.accion_borrar') }}
-                                                            </label>
-                                                        @endif
-                                                    @else
-                                                        <x-atoms.badge variant="neutral">
-                                                            {{ __('configuracion.estado_sin_configurar') }}
-                                                        </x-atoms.badge>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        @elseif ($fila['tipo'] === 'switch')
-                                            <div class="ag-form-section__field--full">
-                                                <x-atoms.switch
-                                                    name="valores[{{ $fila['clave'] }}]"
-                                                    value="{{ $fila['valorActivado'] }}"
-                                                    :label="$fila['descripcion']"
-                                                    :help="__('configuracion.ayuda_forzar_leaflet')"
-                                                    :checked="old('valores.'.$fila['clave']) !== null ? old('valores.'.$fila['clave']) === $fila['valorActivado'] : $fila['activado']"
-                                                    :disabled="! $puedeEditar"
-                                                    :data-ag-config-switch-forzar-leaflet="$fila['clave'] === 'mapas.proveedor_preferido'"
-                                                />
-                                            </div>
-                                        @else
-                                            <x-atoms.input
-                                                type="text"
-                                                name="valores[{{ $fila['clave'] }}]"
-                                                :label="$fila['descripcion']"
-                                                :value="old('valores.'.$fila['clave'], $fila['valorVisible'])"
-                                                :disabled="! $puedeEditar"
-                                            />
-                                        @endif
+                                        @include('seguridad::pages.configuracion._campo', [
+                                            'fila' => $fila,
+                                            'grupo' => $grupo['clave'],
+                                            'antiguos' => $antiguos,
+                                            'ayuda' => $fila['clave'] === 'integraciones.whatsapp_numero' ? __('configuracion.integraciones.ayuda_numero') : null,
+                                        ])
                                     @endforeach
                                 </x-molecules.form-section>
 
@@ -142,6 +102,8 @@
                                     </x-organisms.form-actions-bar>
                                 @endif
                             </form>
+
+                            @include('seguridad::pages.configuracion._quitar', ['filas' => $filas, 'grupo' => $grupo['clave']])
                         @endif
                     </div>
                 @endforeach

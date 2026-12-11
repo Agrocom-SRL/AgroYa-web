@@ -171,7 +171,6 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
                     'documento_numero' => $numero,
                     'nombres' => $datos->nombres,
                     'apellidos' => $datos->apellidos,
-                    'fecha_nacimiento' => $datos->fechaNacimiento,
                 ]));
 
                 return [$existente->id, false];
@@ -187,8 +186,7 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
         }
 
         $difiere = TipoDocumento::normalizarNombre($existente->nombres) !== TipoDocumento::normalizarNombre($datos->nombres)
-            || TipoDocumento::normalizarNombre($existente->apellidos) !== TipoDocumento::normalizarNombre($datos->apellidos)
-            || ($datos->fechaNacimiento !== null && $existente->fecha_nacimiento !== null && $existente->fecha_nacimiento->toDateString() !== $datos->fechaNacimiento);
+            || TipoDocumento::normalizarNombre($existente->apellidos) !== TipoDocumento::normalizarNombre($datos->apellidos);
 
         return [$existente->id, $difiere];
     }

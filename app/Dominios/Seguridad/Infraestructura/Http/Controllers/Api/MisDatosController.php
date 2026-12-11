@@ -21,7 +21,7 @@ use OpenApi\Attributes as OA;
     schema: 'MisDatos',
     title: 'Mis datos',
     description: 'Datos propios de la cuenta con sesión. Un campo que el modelo no tiene o la cuenta no declaró es `null`. Nunca incluye selfie, imágenes de documentos ni sus URLs, token, ni datos de otras personas.',
-    required: ['tipo_cuenta', 'username', 'nombre_completo', 'nombres', 'apellidos', 'documento_identidad', 'telefono', 'telefono_verificado', 'correo_respaldo', 'registrado_en', 'aprobacion', 'verificacion', 'cliente', 'proveedor', 'edicion'],
+    required: ['tipo_cuenta', 'username', 'nombre_completo', 'nombres', 'apellidos', 'documento_identidad', 'telefono', 'telefono_verificado', 'correo_respaldo', 'registrado_en', 'aprobacion', 'verificacion', 'cliente', 'proveedor', 'estado', 'documentos_faltantes', 'verificada_por_oficina', 'en_espera', 'permisos', 'edicion'],
     properties: [
         new OA\Property(property: 'tipo_cuenta', type: 'string', enum: ['cliente', 'proveedor'], example: 'cliente'),
         new OA\Property(property: 'username', description: 'Usuario con el que entra.', type: 'string', example: 'camila.rojas'),
@@ -43,7 +43,7 @@ use OpenApi\Attributes as OA;
         ], type: 'object', nullable: true),
         new OA\Property(property: 'verificacion', description: 'Lo que falta de la verificación de identidad y los documentos obligatorios. No incluye imágenes.', properties: [
             new OA\Property(property: 'documentos_faltantes', description: 'Tipos obligatorios sin una foto aprobada y vigente.', type: 'array', items: new OA\Items(type: 'string'), example: ['selfie', 'documento_identidad']),
-            new OA\Property(property: 'verificada_por_oficina', description: 'Solo en cuentas de cliente; `null` en proveedor.', type: 'boolean', nullable: true),
+            new OA\Property(property: 'verificada_por_oficina', description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.', type: 'boolean', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'cliente', description: 'Ficha de cliente; `null` en una cuenta de proveedor.', properties: [
             new OA\Property(property: 'tipo', type: 'string', enum: ['persona', 'empresa'], example: 'persona'),
@@ -56,6 +56,17 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'razon_social', type: 'string', example: 'Drones del Valle'),
             new OA\Property(property: 'documento_fiscal', description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.', type: 'string', nullable: true),
         ], type: 'object', nullable: true),
+        new OA\Property(property: 'estado', description: 'Estado de aprobación de la cuenta (el mismo de `aprobacion.estado`), a la mano para decidir la pantalla de inicio; `null` si la cuenta no tiene ficha. Entrar a la app no exige documentos completos.', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'], nullable: true, example: 'aprobado'),
+        new OA\Property(property: 'documentos_faltantes', description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.', type: 'array', items: new OA\Items(type: 'string'), example: ['selfie', 'documento_identidad']),
+        new OA\Property(property: 'verificada_por_oficina', description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.', type: 'boolean', example: false),
+        new OA\Property(property: 'en_espera', description: 'Un administrador puso la cuenta «en espera» (ADR 0066); `null` si no lo está. No es un bloqueo: el cliente no publica solicitudes nuevas y el proveedor u operador no recibe ni ofrece sobre solicitudes nuevas; todo lo demás sigue igual.', properties: [
+            new OA\Property(property: 'desde', type: 'string', format: 'date-time'),
+            new OA\Property(property: 'motivo', description: 'Lo que escribió el administrador; se puede mostrar.', type: 'string', nullable: true),
+        ], type: 'object', nullable: true),
+        new OA\Property(property: 'permisos', description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes`, de proveedor u operador (aprobada, sin espera ni restricción). Cada uno es falso en el otro tipo de cuenta.', required: ['puede_publicar', 'recibe_solicitudes'], properties: [
+            new OA\Property(property: 'puede_publicar', type: 'boolean', example: true),
+            new OA\Property(property: 'recibe_solicitudes', type: 'boolean', example: false),
+        ], type: 'object'),
         new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) indica que el cambio exige la contraseña actual. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.', properties: [
             new OA\Property(property: 'nombres', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'apellidos', ref: '#/components/schemas/CampoEditable'),
@@ -117,7 +128,7 @@ final class MisDatosController
     #[OA\Patch(
         path: '/api/cuenta/mis-datos',
         operationId: 'editarMisDatos',
-        description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, fecha de nacimiento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.',
+        description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.',
         summary: 'Editar mis datos',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(properties: [

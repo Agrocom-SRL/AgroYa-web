@@ -36,7 +36,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
         new OA\Property(property: 'propio', description: 'Verdadero si lo escribió la cuenta que consulta.', type: 'boolean'),
         new OA\Property(property: 'tipo', type: 'string', enum: ['texto', 'foto', 'sistema']),
         new OA\Property(property: 'evento', description: 'Solo en los mensajes de sistema.', type: 'string', enum: ['solicitud_adjudicada', 'servicio_iniciado', 'servicio_finalizado', 'precio_final_confirmado'], nullable: true),
-        new OA\Property(property: 'texto', description: 'El texto, el pie de la foto (puede ir vacío) o la línea del evento, ya en español.', type: 'string', example: 'Llego el lunes temprano.'),
+        new OA\Property(property: 'texto', description: 'El texto, el pie de la foto (puede ir vacío) o la línea del evento, ya en español. Si soporte ocultó el mensaje, el aviso «Mensaje oculto por moderación».', type: 'string', example: 'Llego el lunes temprano.'),
+        new OA\Property(property: 'oculto', description: 'Soporte ocultó este mensaje o foto al resolver un reporte (ADR 0047): `texto` es el aviso y no hay `url`.', type: 'boolean'),
+        new OA\Property(property: 'puede_reportar', description: 'Verdadero si es un mensaje o una foto de la otra parte (no propio ni de sistema): la app muestra «Reportar» (`POST /api/mensajes/{id}/reportar`). En el evento en vivo sale verdadero también para el autor: combínalo con `propio`.', type: 'boolean'),
+        new OA\Property(property: 'reportado_por_mi', description: 'Ya reportaste este mensaje y el reporte sigue abierto.', type: 'boolean'),
         new OA\Property(property: 'url', description: 'Solo en las fotos: ruta autenticada del archivo original.', type: 'string', example: '/api/mensajes/121/archivo', nullable: true),
         new OA\Property(property: 'url_miniatura', description: 'Solo en las fotos: derivado chico para la lista del chat; pide `url` solo en el visor.', type: 'string', example: '/api/mensajes/121/archivo?variante=miniatura', nullable: true),
         new OA\Property(property: 'url_media', description: 'Solo en las fotos: derivado medio para la vista previa.', type: 'string', example: '/api/mensajes/121/archivo?variante=media', nullable: true),
@@ -72,7 +75,12 @@ final class MensajesController
             new OA\Response(response: 200, description: 'Mensajes.', content: new OA\JsonContent(required: ['mensajes', 'cursor', 'solo_lectura'], properties: [
                 new OA\Property(property: 'mensajes', type: 'array', items: new OA\Items(ref: '#/components/schemas/Mensaje')),
                 new OA\Property(property: 'cursor', type: 'integer', nullable: true),
-                new OA\Property(property: 'solo_lectura', type: 'boolean'),
+                new OA\Property(property: 'solo_lectura', description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.', type: 'boolean'),
+                new OA\Property(property: 'cerrado_por_bloqueo', description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.', type: 'boolean'),
+                new OA\Property(property: 'bloqueaste', description: 'El bloqueo lo hiciste tú: la app puede ofrecer «Desbloquear» con `bloqueo_id`.', type: 'boolean'),
+                new OA\Property(property: 'bloqueo_id', description: 'Solo cuando `bloqueaste`: el id para `POST /api/bloqueos/{id}/desbloquear`.', type: 'integer', nullable: true),
+                new OA\Property(property: 'puede_bloquear', description: 'Muestra la acción «Bloquear» (`POST /api/solicitudes/{id}/bloquear`).', type: 'boolean'),
+                new OA\Property(property: 'puede_reportar', description: 'Muestra «Reportar conversación» (`POST /api/solicitudes/{id}/chat/reportar`). Cada mensaje trae su propio `puede_reportar`.', type: 'boolean'),
                 new OA\Property(property: 'cursor_antes', description: 'Solo con `antes`: el `antes` para pedir la página anterior; nulo si ya no hay mensajes más viejos.', type: 'integer', nullable: true),
             ], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
@@ -99,9 +107,10 @@ final class MensajesController
         }
 
         return response()->json([
-            'mensajes' => array_map(fn (Mensaje $m): array => Presentacion::mensaje($m, $this->usuarioId()), $pagina['mensajes']),
+            'mensajes' => array_map(fn (Mensaje $m): array => Presentacion::mensaje($m, $this->usuarioId(), $pagina['reportados']), $pagina['mensajes']),
             'cursor' => $pagina['cursor'],
             'solo_lectura' => $pagina['solo_lectura'],
+            ...$pagina['estado'],
             ...(array_key_exists('cursor_antes', $pagina) ? ['cursor_antes' => $pagina['cursor_antes']] : []),
         ]);
     }

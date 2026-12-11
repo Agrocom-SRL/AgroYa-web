@@ -638,6 +638,7 @@ paths:
                   - por_entidad
                   - peso_maximo_kb
                   - formatos_imagen
+                  - documentos
                 properties:
                   por_subida:
                     type: integer
@@ -665,6 +666,48 @@ paths:
                       - jpeg
                       - png
                       - webp
+                  documentos:
+                    description: 'Documentos de identidad (selfie, cédula, documento de la verificación; ADR 0070). Una petición lleva UN solo archivo de hasta `peso_maximo_kb`. La selfie acepta solo `formatos_imagen`; el resto de documentos, `formatos_documento` (imágenes y PDF). El servidor valida el contenido real del archivo, no solo la extensión, y genera la vista previa de HEIC, HEIF, AVIF y PDF.'
+                    required:
+                      - peso_maximo_kb
+                      - formatos_imagen
+                      - formatos_documento
+                      - una_por_peticion
+                    properties:
+                      peso_maximo_kb:
+                        type: integer
+                        example: 51200
+                      formatos_imagen:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                          - jpg
+                          - jpeg
+                          - png
+                          - webp
+                          - heic
+                          - heif
+                          - avif
+                          - gif
+                      formatos_documento:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                          - jpg
+                          - jpeg
+                          - png
+                          - webp
+                          - heic
+                          - heif
+                          - avif
+                          - gif
+                          - pdf
+                      una_por_peticion:
+                        type: boolean
+                        example: true
+                    type: object
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -1288,6 +1331,23 @@ paths:
                     type: integer
                     nullable: true
                   solo_lectura:
+                    description: 'Verdadero si el chat no admite escribir: venció el plazo o hay un bloqueo entre las partes.'
+                    type: boolean
+                  cerrado_por_bloqueo:
+                    description: 'Hay un bloqueo vigente entre las partes (lo hubiera hecho cualquiera). La app muestra «Este chat está cerrado» sin decir quién lo cerró.'
+                    type: boolean
+                  bloqueaste:
+                    description: 'El bloqueo lo hiciste tú: la app puede ofrecer «Desbloquear» con `bloqueo_id`.'
+                    type: boolean
+                  bloqueo_id:
+                    description: 'Solo cuando `bloqueaste`: el id para `POST /api/bloqueos/{id}/desbloquear`.'
+                    type: integer
+                    nullable: true
+                  puede_bloquear:
+                    description: 'Muestra la acción «Bloquear» (`POST /api/solicitudes/{id}/bloquear`).'
+                    type: boolean
+                  puede_reportar:
+                    description: 'Muestra «Reportar conversación» (`POST /api/solicitudes/{id}/chat/reportar`). Cada mensaje trae su propio `puede_reportar`.'
                     type: boolean
                   cursor_antes:
                     description: 'Solo con `antes`: el `antes` para pedir la página anterior; nulo si ya no hay mensajes más viejos.'
@@ -1647,7 +1707,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol no ve el mapa o el proveedor no está habilitado.'
+          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -1690,13 +1750,284 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol no ve el mapa o el proveedor no está habilitado.'
+          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         404:
           description: 'No existe o ya no está abierta.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/mensajes/{id}/reportar':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Reportar un mensaje o una foto'
+      description: 'Reporta un mensaje de texto o una foto del chat que escribió la otra parte, con un motivo del catálogo y un detalle opcional. `consentimiento` debe ser `true`: al reportar aceptas que soporte lea solo lo reportado y su contexto cercano; a quien reportas no se le dice quién fue. Crea un reporte de conducta para soporte (responde en 24 horas hábiles). Idempotente por tu cuenta y el mensaje: reportar de nuevo algo que sigue abierto responde 200 con el mismo reporte. Funciona aunque el chat esté cerrado o bloqueado. No reportas tus propios mensajes ni las líneas de sistema (422 `mensaje_no_reportable`). Un mensaje de otra conversación responde 404.'
+      operationId: reportarMensajeDelChat
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id del mensaje.'
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+                - consentimiento
+              properties:
+                motivo:
+                  type: string
+                  enum:
+                    - acoso_o_insultos
+                    - amenazas
+                    - contenido_sexual_o_violento
+                    - datos_de_terceros
+                    - estafa_o_pago_fuera
+                    - suplantacion
+                    - otro
+                detalle:
+                  type: string
+                  nullable: true
+                  maxLength: 280
+                consentimiento:
+                  description: 'Debe ser `true`.'
+                  type: boolean
+              type: object
+      responses:
+        201:
+          description: 'Reporte creado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        200:
+          description: 'Ya lo habías reportado y sigue abierto: el mismo reporte.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'El mensaje no existe o no es de un servicio de la cuenta.'
+        422:
+          description: 'Motivo fuera del catálogo, detalle de más de 280 caracteres, falta el consentimiento o el mensaje no se puede reportar (`mensaje_no_reportable`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/chat/reportar':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Reportar la conversación'
+      description: 'Reporta la conversación de un servicio, con un motivo del catálogo y un detalle opcional. `consentimiento` debe ser `true`: soporte podrá leer los últimos 50 mensajes mientras el reporte esté abierto. Idempotente por tu cuenta y la solicitud: reportar de nuevo la conversación que ya reportaste y sigue abierta responde 200 con el mismo reporte. Funciona aunque el chat esté cerrado o bloqueado. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      operationId: reportarConversacion
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id de la solicitud.'
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - motivo
+                - consentimiento
+              properties:
+                motivo:
+                  type: string
+                  enum:
+                    - acoso_o_insultos
+                    - amenazas
+                    - contenido_sexual_o_violento
+                    - datos_de_terceros
+                    - estafa_o_pago_fuera
+                    - suplantacion
+                    - otro
+                detalle:
+                  type: string
+                  nullable: true
+                  maxLength: 280
+                consentimiento:
+                  description: 'Debe ser `true`.'
+                  type: boolean
+              type: object
+      responses:
+        201:
+          description: 'Reporte creado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        200:
+          description: 'Ya la habías reportado y sigue abierto: el mismo reporte.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - reporte
+                properties:
+                  reporte:
+                    $ref: '#/components/schemas/ReporteDelChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'La solicitud no es de la cuenta.'
+        422:
+          description: 'Motivo fuera del catálogo, detalle de más de 280 caracteres o falta el consentimiento.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/bloquear':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Bloquear a la otra parte'
+      description: 'Bloquea a la otra parte del servicio, sin avisarle. El chat de esa solicitud se cierra para las dos partes (`solo_lectura` y `cerrado_por_bloqueo` en `GET /api/solicitudes/{id}/mensajes`) y, hacia adelante, dejan de verse entre ellos las solicitudes, las ofertas y los avisos: las negociaciones vigentes entre ambos se cierran sin aviso y el proveedor no ve ni puede ofertar las solicitudes del cliente. Un servicio ya adjudicado o en ejecución sigue: se cierra, se cancela o se abre un reclamo por la vía normal. Si bloquea el cliente se bloquea al proveedor entero (la empresa), no a un operador. Idempotente: bloquear a quien ya está bloqueado responde 200 con el bloqueo vigente. Solo las dos partes del servicio; otra cuenta recibe 404.'
+      operationId: bloquearContraparte
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id de la solicitud.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        201:
+          description: 'Bloqueo creado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueo
+                properties:
+                  bloqueo:
+                    $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        200:
+          description: 'Ya estaban bloqueados: el bloqueo vigente.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueo
+                properties:
+                  bloqueo:
+                    $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'La solicitud no es de la cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/bloqueos:
+    get:
+      tags:
+        - 'Moderación del chat'
+      summary: 'Mis bloqueos vigentes'
+      description: 'Las cuentas que bloqueaste y siguen bloqueadas («Cuentas bloqueadas»), de la más reciente a la más antigua. Solo ves los bloqueos que hiciste tú: quien fue bloqueado no tiene lista.'
+      operationId: listarBloqueos
+      responses:
+        200:
+          description: 'Bloqueos vigentes.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueos
+                properties:
+                  bloqueos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/bloqueos/{id}/desbloquear':
+    post:
+      tags:
+        - 'Moderación del chat'
+      summary: Desbloquear
+      description: 'Deshace un bloqueo que hiciste tú. Desbloquear no reabre las negociaciones cerradas ni los avisos que se perdieron; el chat de la solicitud vuelve a abrirse si su plazo sigue vigente. Idempotente: repetirlo responde 200 con el bloqueo ya deshecho. Un bloqueo que no es tuyo responde 404.'
+      operationId: desbloquearContraparte
+      parameters:
+        -
+          name: id
+          in: path
+          description: 'Id del bloqueo.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Bloqueo deshecho.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - bloqueo
+                properties:
+                  bloqueo:
+                    $ref: '#/components/schemas/BloqueoDeChat'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no usa el chat.'
+        404:
+          description: 'El bloqueo no existe o no es tuyo.'
       security:
         -
           tokenDispositivo: []
@@ -1900,7 +2231,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta).'
+          description: 'El rol no oferta, el proveedor no tiene un equipo apto (`proveedor_no_habilitado`) o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y ve sus pantallas, pero no oferta) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066: no oferta sobre solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -2467,7 +2798,7 @@ paths:
       tags:
         - Notificaciones
       summary: 'Registrar el token de push del aparato'
-      description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. El token queda ligado a la sesión del aparato (un aparato = una sesión): al cerrar sesión o revocar el dispositivo se borra. Los avisos salen por FCM (ADR 0059) con el `data` `tipo`, `recurso_tipo`, `recurso_id`, `carga` (`<recurso_tipo>:<recurso_id>`), `canal` y `aviso_id`, todos cadenas; sin credencial configurada no se envía y los avisos se consultan en `GET /api/notificaciones`. El token no se devuelve ni se registra en logs.'
+      description: 'La app registra el token de push de su aparato al iniciar sesión. Idempotente por token: repetirlo responde 200 y deja una sola fila activa. Si el token estaba registrado a otra cuenta (el aparato cambió de sesión sin retirarlo), pasa a la cuenta actual. El token queda ligado a la sesión del aparato (un aparato = una sesión): al cerrar sesión o revocar el dispositivo se borra. Los avisos salen por FCM (ADR 0059) con el `data` `tipo`, `recurso_tipo`, `recurso_id`, `carga` (`<recurso_tipo>:<recurso_id>`), `canal` (la categoría vieja y estable: `nuevas_solicitudes`, `ofertas`, `mensajes` o `cuenta`), `categoria` (la categoría fina que la persona enciende o apaga, ADR 0072: `nuevas_solicitudes`, `ofertas_recibidas`, `estado_de_mis_ofertas`, `cambios_de_solicitud`, `adjudicacion`, `cancelaciones`, `rescisiones`, `mensajes`, `trabajo`, `cuenta` o `soporte`; es también la categoría de iOS y tiene su canal de Android) y `aviso_id`, todos cadenas, más `alarma` (`"1"`) en una nueva solicitud; el canal de Android del sistema y su sonido propio van en la carga del mensaje (ADR 0068); sin credencial configurada no se envía y los avisos se consultan en `GET /api/notificaciones`. El token no se devuelve ni se registra en logs.'
       operationId: registrarDispositivoPush
       requestBody:
         required: true
@@ -2709,6 +3040,55 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/preferencias/avisos:
+    get:
+      tags:
+        - Preferencias
+      summary: 'Mis preferencias de avisos por categoría'
+      description: 'El catálogo de categorías de aviso del rol del token con su estado y el interruptor general. Sin nada guardado: todo activo. Apagar algo calla solo el push; el aviso sigue en `GET /api/notificaciones`.'
+      operationId: verPreferenciasDeAvisos
+      responses:
+        200:
+          description: 'Las preferencias.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenciasDeAvisos'
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no gestiona preferencias de avisos.'
+      security:
+        -
+          tokenDispositivo: []
+    put:
+      tags:
+        - Preferencias
+      summary: 'Guardar mis preferencias de avisos por categoría'
+      description: 'Cambia el interruptor general y/o el de categorías; lo que no se envía conserva su valor. Responde el catálogo completo ya actualizado.'
+      operationId: guardarPreferenciasDeAvisos
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardarPreferenciasDeAvisos'
+      responses:
+        200:
+          description: 'Las preferencias guardadas.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferenciasDeAvisos'
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no gestiona preferencias de avisos.'
+        422:
+          description: 'Una categoría no existe para el rol del token o un valor no es booleano.'
+      security:
+        -
+          tokenDispositivo: []
   /api/proveedores/documentos:
     get:
       tags:
@@ -2732,6 +3112,13 @@ paths:
           required: true
           schema:
             type: integer
+        -
+          name: historial
+          in: query
+          description: 'Con `1` incluye también las versiones `anulado` y `archivado`; por defecto no salen.'
+          required: false
+          schema:
+            type: boolean
       responses:
         200:
           description: Documentos.
@@ -2759,7 +3146,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Carga la foto de un documento (JPG, PNG o WebP, hasta 8 MB; no PDF) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` hasta que un administrador lo aprueba o lo rechaza con motivo. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
+      description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
       operationId: cargarDocumentoProveedor
       requestBody:
         required: true
@@ -2793,6 +3180,11 @@ paths:
                   type: string
                   format: date
                   nullable: true
+                pagina:
+                  type: integer
+                  example: 1
+                  nullable: true
+                  minimum: 1
               type: object
       responses:
         201:
@@ -2802,9 +3194,24 @@ paths:
               schema:
                 required:
                   - documento
+                  - siguiente_paso
+                  - documentos_por_subir
                 properties:
                   documento:
                     $ref: '#/components/schemas/DocumentoProveedor'
+                  siguiente_paso:
+                    description: '`inicio` (terminal) cuando al sujeto ya no le queda nada por subir; si no, `subir_documentos`.'
+                    type: string
+                    example: inicio
+                    enum:
+                      - inicio
+                      - subir_documentos
+                  documentos_por_subir:
+                    description: 'Tipos obligatorios que todavía faltan por subir (sin aprobar ni en revisión).'
+                    type: array
+                    items:
+                      type: string
+                    example: []
                 type: object
         401:
           description: 'Token ausente o revocado.'
@@ -2814,6 +3221,95 @@ paths:
           description: 'El sujeto no existe o no es de esta cuenta.'
         422:
           description: 'Archivo o datos inválidos, o el sujeto ya tiene el máximo de documentos en revisión (`GET /api/medios/limites`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/proveedores/documentos/resumen:
+    get:
+      tags:
+        - Proveedores
+      summary: 'Documentos por requisito con sus versiones'
+      description: 'Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia. Cada versión trae URL firmadas y de corta vida de vista previa y las `acciones` que el servidor permite. Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente.'
+      operationId: resumenDeDocumentosProveedor
+      parameters:
+        -
+          name: sujeto_tipo
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - proveedor
+              - operador
+        -
+          name: sujeto_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Un elemento por requisito y página.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequisitoDocumental'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no carga documentos.'
+        404:
+          description: 'El sujeto no existe o no es de esta cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/proveedores/documentos/{id}':
+    delete:
+      tags:
+        - Proveedores
+      summary: 'Anula una versión sin revisar'
+      description: 'Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría.'
+      operationId: anularDocumentoProveedor
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Versión anulada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequisitoDocumental'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no carga documentos.'
+        404:
+          description: 'El documento no existe o no es de esta cuenta.'
+        422:
+          description: 'La versión ya no se puede anular (ya fue revisada, es la vigente, o es una primera versión de una cuenta aprobada).'
           content:
             application/json:
               schema:
@@ -3006,6 +3502,7 @@ paths:
                 - nombre
                 - username
                 - password
+                - mayor_de_edad
                 - licencia_numero
                 - licencia_vence
                 - categoria_habilitacion
@@ -3026,6 +3523,10 @@ paths:
                 licencia_numero:
                   type: string
                   example: RPA-2291
+                mayor_de_edad:
+                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.'
+                  type: boolean
+                  example: true
                 telefono:
                   description: 'Teléfono del operador (E.164, único entre las cuentas de proveedor). Opcional por ahora.'
                   type: string
@@ -3047,10 +3548,6 @@ paths:
                   nullable: true
                 apellidos:
                   type: string
-                  nullable: true
-                fecha_nacimiento:
-                  type: string
-                  format: date
                   nullable: true
                 licencia_vence:
                   type: string
@@ -3204,7 +3701,6 @@ paths:
                 - nombres
                 - apellidos
                 - documento_identidad
-                - fecha_nacimiento
                 - mayor_de_edad
                 - acepta_terminos_version
                 - acepta_privacidad_version
@@ -3265,10 +3761,6 @@ paths:
                   type: string
                   example: '7845123 SC'
                   nullable: true
-                fecha_nacimiento:
-                  type: string
-                  format: date
-                  example: '1988-04-12'
                 documento_fiscal:
                   description: 'NIT o documento de identidad.'
                   type: string
@@ -3285,6 +3777,10 @@ paths:
                   description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
                   type: string
                   example: 2026-2
+                token_de_verificacion:
+                  description: 'Token que entregó `GET /api/registro/telefono/{verificacion_id}` al verificar el teléfono por WhatsApp (un solo uso, vence en 30 minutos). El teléfono de la cuenta sale del token y se ignora `telefono`; la cuenta nace con el teléfono verificado. Obligatorio si el servidor tiene `VERIFICACION_TELEFONO_OBLIGATORIA` en verdadero (sin él: `422 verificacion_de_telefono_requerida`); mientras sea falso, sin token la cuenta se crea sin verificar, como antes. Token inválido, vencido o usado: `422 token_de_verificacion_invalido`.'
+                  type: string
+                  nullable: true
                 uuid_dispositivo:
                   description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
                   type: string
@@ -3310,7 +3806,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos.'
+          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos. Con `codigo: verificacion_de_telefono_requerida` o `token_de_verificacion_invalido`, la app vuelve a verificar el teléfono (ADR 0071).'
           content:
             application/json:
               schema:
@@ -3328,6 +3824,53 @@ paths:
                 type: integer
                 example: 30
                 minimum: 1
+  '/api/documentos/{documento}/vista':
+    get:
+      tags:
+        - Proveedores
+      summary: 'Vista previa de un documento (URL firmada)'
+      description: 'Vista previa (miniatura o tamaño medio, WebP o JPEG) de una versión de documento, con URL firmada de corta vida. La URL la entrega el resumen de documentos (`url_miniatura`, `url_media`); no hace falta token porque la firma lo reemplaza. Un archivo sin vista previa en el servidor (por ejemplo, un HEIC sin conversión) responde 404: la app muestra un ícono.'
+      operationId: verVistaPreviaDeDocumento
+      parameters:
+        -
+          name: documento
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+        -
+          name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+        -
+          name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: 'La imagen.'
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        403:
+          description: 'Firma inválida o vencida.'
+        404:
+          description: 'El documento ya no existe o no tiene vista previa.'
   '/api/solicitudes/{id}/reclamos':
     post:
       tags:
@@ -3672,6 +4215,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/cuenta/aceptaciones:
+    post:
+      tags:
+        - Legal
+      summary: 'Acepta las versiones vigentes de los documentos legales'
+      description: 'La cuenta con sesión acepta las versiones vigentes de los términos y de la privacidad que la app le mostró (las de `legal_pendiente` o las de `GET /api/legal/vigentes`). Si las dos coinciden con las vigentes, guarda la constancia (una fila por documento pendiente, con fecha, app y dispositivo) y responde la cuenta al día; repetirlo no duplica nada. Si alguna no coincide, `422` con `codigo: version_legal_desactualizada` y las versiones vigentes: la app recarga los textos. No aplica a una cuenta con la eliminación pedida (`403 cuenta_en_eliminacion`). Límite de 10 por minuto.'
+      operationId: aceptarDocumentosLegales
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - terminos_version
+                - privacidad_version
+              properties:
+                terminos_version:
+                  description: 'Versión de los términos que la app mostró.'
+                  type: string
+                  example: 2026-6
+                privacidad_version:
+                  description: 'Versión de la política de privacidad que la app mostró.'
+                  type: string
+                  example: 2026-7
+              type: object
+      responses:
+        200:
+          description: 'Aceptación guardada; la cuenta quedó al día.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - legal_pendiente
+                properties:
+                  legal_pendiente:
+                    description: 'Siempre `null`: la cuenta está al día.'
+                    type: object
+                    example: null
+                    nullable: true
+                type: object
+        401:
+          description: 'Token ausente, revocado o caducado.'
+        422:
+          description: 'Faltan las versiones, o alguna no es la vigente (`codigo: version_legal_desactualizada`, con los campos en `errors` y las `vigentes`).'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/ErrorValidacion'
+                  -
+                    $ref: '#/components/schemas/VersionLegalDesactualizada'
+        429:
+          description: 'Más de 10 intentos por minuto; reintentar tras `Retry-After` segundos.'
       security:
         -
           tokenDispositivo: []
@@ -4221,7 +4821,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Editar mis datos'
-      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, fecha de nacimiento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
       operationId: editarMisDatos
       requestBody:
         required: true
@@ -4482,7 +5082,7 @@ paths:
                 - uuid_dispositivo
               properties:
                 username:
-                  description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: sin `app`, un teléfono que sirve a dos cuentas (cliente y proveedor) no entra.'
+                  description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: solo entra con el teléfono si está verificado (`telefono_verificado`) y, sin `app`, si no sirve a dos cuentas (cliente y proveedor).'
                   type: string
                   example: camila.rojas
                 password:
@@ -4547,6 +5147,11 @@ paths:
                         $ref: '#/components/schemas/Eliminacion'
                     nullable: true
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
                 type: object
         403:
           description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app AgroYa Operador»); no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.'
@@ -4647,6 +5252,11 @@ paths:
                         $ref: '#/components/schemas/Eliminacion'
                     nullable: true
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente, revocado o ya sin rol válido.'
@@ -4692,6 +5302,11 @@ paths:
                         $ref: '#/components/schemas/Eliminacion'
                     nullable: true
                     description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
                 type: object
         401:
           description: 'Token ausente, caducado o revocado, o la cuenta ya no puede entrar.'
@@ -4826,6 +5441,216 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/registro/telefono:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Empezar la verificación del teléfono por WhatsApp (registro)'
+      description: 'Primer paso del registro (ADR 0071): la persona escribe su celular y la app recibe un código para enviar por WhatsApp al número de la empresa. No dice si el teléfono ya tiene cuenta: la respuesta es la misma para cualquier número (el `409 cuenta_ya_registrada` aparece recién al registrar). Límites por IP y por teléfono. Pedir otra verificación para el mismo teléfono anula la anterior. Vigencia: 10 minutos.'
+      operationId: iniciarVerificacionDeTelefonoDelRegistro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - telefono
+              properties:
+                telefono:
+                  type: string
+                  example: '+591 70012345'
+              type: object
+      responses:
+        201:
+          description: 'Verificación iniciada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionDeTelefonoIniciada'
+        422:
+          description: 'Teléfono inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Demasiados intentos; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 30
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`: el número de la empresa no está configurado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+  '/api/registro/telefono/{verificacion_id}':
+    get:
+      tags:
+        - Seguridad
+      summary: 'Sondear la verificación del teléfono por WhatsApp (registro)'
+      description: 'Sondeo de la app cada 2 o 3 segundos mientras la persona envía el mensaje (ADR 0071). Con `estado: verificada` entrega el `token_de_verificacion` UNA sola vez.'
+      operationId: consultarVerificacionDeTelefonoDelRegistro
+      parameters:
+        -
+          name: verificacion_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: Estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeVerificacionDeTelefono'
+        404:
+          description: 'La verificación no existe.'
+        429:
+          description: 'Sondeo demasiado seguido; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 5
+                minimum: 1
+  /api/cuenta/telefono/verificacion/whatsapp:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Empezar la verificación por WhatsApp del teléfono de mi cuenta'
+      description: 'Verifica por WhatsApp «a la inversa» el teléfono de una cuenta que ya existe (ADR 0071), sin bloquear nada: la app la pide mientras `telefono_verificado` sea falso. Mismo flujo del registro, sobre el teléfono de la cuenta; al enviar el mensaje el servidor marca `telefono_verificado_en` y no hay token.'
+      operationId: iniciarVerificacionDeTelefonoDeLaCuenta
+      responses:
+        201:
+          description: 'Verificación iniciada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificacionDeTelefonoIniciada'
+        401:
+          description: 'Token ausente o revocado.'
+        409:
+          description: '`telefono_ya_verificado`.'
+        422:
+          description: '`sin_destino`: la cuenta no tiene teléfono.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+        429:
+          description: 'Demasiados intentos; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 30
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`: el número de la empresa no está configurado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/cuenta/telefono/verificacion/whatsapp/{verificacion_id}':
+    get:
+      tags:
+        - Seguridad
+      summary: 'Sondear la verificación por WhatsApp del teléfono de mi cuenta'
+      description: 'Sondeo de la verificación de MI cuenta (ADR 0071). Sin token: al verificarse, `GET /api/cuenta/mis-datos` ya trae `telefono_verificado: true`.'
+      operationId: consultarVerificacionDeTelefonoDeLaCuenta
+      parameters:
+        -
+          name: verificacion_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: Estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeVerificacionDeTelefono'
+        401:
+          description: 'Token ausente o revocado.'
+        404:
+          description: 'La verificación no existe o es de otra cuenta.'
+        429:
+          description: 'Sondeo demasiado seguido; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 5
+                minimum: 1
+      security:
+        -
+          tokenDispositivo: []
+  /api/webhooks/whatsapp:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Verificación del webhook de WhatsApp (Meta)'
+      description: 'Lo llama Meta al registrar el webhook (no la app): con `hub.mode=subscribe` y `hub.verify_token` igual a `WHATSAPP_VERIFY_TOKEN` devuelve `hub.challenge` como texto. Cualquier otro caso responde 403.'
+      operationId: verificarWebhookDeWhatsapp
+      parameters:
+        -
+          name: hub.mode
+          in: query
+          required: true
+          schema:
+            type: string
+            example: subscribe
+        -
+          name: hub.verify_token
+          in: query
+          required: true
+          schema:
+            type: string
+        -
+          name: hub.challenge
+          in: query
+          required: true
+          schema:
+            type: string
+            example: '1158201444'
+      responses:
+        200:
+          description: 'El `hub.challenge` en texto plano.'
+          content:
+            text/plain:
+              schema:
+                type: string
+        403:
+          description: 'Modo o token incorrectos.'
+    post:
+      tags:
+        - Seguridad
+      summary: 'Mensajes entrantes de WhatsApp (Meta)'
+      description: 'Lo llama Meta (no la app) con los mensajes que las personas envían al número de la empresa. Exige la firma `X-Hub-Signature-256` (HMAC SHA-256 del cuerpo con `WHATSAPP_APP_SECRET`); sin firma válida, 403. De cada mensaje de texto se toma el remitente y el código de 6 dígitos y se encola; el servidor comprueba que el remitente sea el número declarado. Idempotente por id de mensaje. No se guarda el texto.'
+      operationId: recibirMensajesDeWhatsapp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        200:
+          description: 'Recibido (se procesa aparte).'
+        403:
+          description: 'Firma ausente o inválida.'
   /api/catalogos/ubicaciones:
     get:
       tags:
@@ -5064,10 +5889,6 @@ paths:
                   type: string
                   example: 'Condori Vargas'
                   nullable: true
-                fecha_nacimiento:
-                  type: string
-                  format: date
-                  nullable: true
                 razon_social:
                   description: 'Obligatoria para una empresa; si falta, se usa el nombre.'
                   type: string
@@ -5088,6 +5909,10 @@ paths:
                   description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
                   type: string
                   example: 2026-2
+                token_de_verificacion:
+                  description: 'Token que entregó `GET /api/registro/telefono/{verificacion_id}` al verificar el teléfono por WhatsApp (un solo uso, vence en 30 minutos). El teléfono de la cuenta sale del token y se ignora `telefono`; la cuenta nace con el teléfono verificado. Obligatorio si el servidor tiene `VERIFICACION_TELEFONO_OBLIGATORIA` en verdadero (sin él: `422 verificacion_de_telefono_requerida`); mientras sea falso, sin token la cuenta se crea sin verificar, como antes. Token inválido, vencido o usado: `422 token_de_verificacion_invalido`.'
+                  type: string
+                  nullable: true
                 uuid_dispositivo:
                   description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
                   type: string
@@ -5119,7 +5944,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         422:
-          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos.'
+          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos. Con `codigo: verificacion_de_telefono_requerida` o `token_de_verificacion_invalido`, la app vuelve a verificar el teléfono (ADR 0071).'
           content:
             application/json:
               schema:
@@ -5671,6 +6496,150 @@ paths:
       security:
         -
           tokenDispositivo: []
+    patch:
+      tags:
+        - Solicitudes
+      summary: 'Editar una solicitud antes de adjudicar'
+      description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. **Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. **Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.'
+      operationId: editarSolicitud
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                terreno_id:
+                  type: integer
+                  example: 12
+                tipo_aplicacion:
+                  type: string
+                  enum:
+                    - herbicida
+                    - insecticida
+                    - fungicida
+                    - fertilizante_foliar
+                    - desecante
+                    - otro
+                hectareas_solicitadas:
+                  type: string
+                  example: '60'
+                cultivo:
+                  type: string
+                  example: Soya
+                  nullable: true
+                producto_indicado:
+                  type: string
+                  example: 'Glifosato 480 SL, 2 L/ha'
+                  nullable: true
+                tipo_insumo:
+                  type: string
+                  nullable: true
+                  enum:
+                    - liquido
+                    - solido
+                productos:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - insecticida
+                      - herbicida
+                      - fungicida
+                      - fertilizante
+                      - coadyuvante
+                      - antiespumante
+                      - semilla_pasto
+                  nullable: true
+                numero_aplicaciones:
+                  type: integer
+                  example: 2
+                  nullable: true
+                aporta_producto:
+                  type: string
+                  enum:
+                    - cliente
+                    - proveedor
+                ventana_desde:
+                  type: string
+                  format: date
+                  nullable: true
+                ventana_hasta:
+                  type: string
+                  format: date
+                  nullable: true
+                urgente:
+                  type: boolean
+                  nullable: true
+                fecha_limite:
+                  type: string
+                  format: date
+                  nullable: true
+                motivo_urgencia:
+                  type: string
+                  nullable: true
+                  enum:
+                    - plaga
+                    - siembra
+                    - cosecha
+                    - clima
+                    - otro
+                limpieza:
+                  type: string
+                  nullable: true
+                  enum:
+                    - limpio
+                    - algunos_obstaculos
+                    - muchos_obstaculos
+                observaciones:
+                  type: string
+                  nullable: true
+                precio_ha_propuesto:
+                  type: string
+                  example: '130'
+                justificacion_precio:
+                  type: string
+                  nullable: true
+              type: object
+      responses:
+        200:
+          description: 'La solicitud editada (o tal cual, si no había cambios reales), con terreno, contacto e historial.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Sin token de dispositivo.'
+        403:
+          description: 'La cuenta no puede gestionar solicitudes.'
+        404:
+          description: 'La solicitud no existe o no es del cliente de la cuenta, o el terreno nuevo no es suyo.'
+        409:
+          description: 'La solicitud ya está adjudicada o terminó: `codigo` es `estado_no_permite_edicion`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'Un valor no cumple las reglas (hectáreas mayores que las del terreno, fecha deseada vencida, urgencia sin fecha límite, precio fuera de rango, productos que no son del tipo de insumo).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
   '/api/solicitudes/{id}/estimacion':
     get:
       tags:
@@ -5735,7 +6704,7 @@ paths:
         401:
           description: 'Token ausente o revocado.'
         403:
-          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica).'
+          description: 'El rol del token no es de cliente, o la cuenta todavía no está aprobada (`cuenta_no_aprobada`, ADR 0046: entra y arma sus borradores, pero no publica) o un administrador la puso en espera (`cuenta_en_espera`, ADR 0066; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -5744,6 +6713,79 @@ paths:
           description: 'No existe o es de otro cliente.'
         422:
           description: 'Falta el precio o el teléfono, el terreno no tiene departamento o provincia (o no son coherentes), la solicitud no está en un estado que se pueda abrir o la fecha deseada ya pasó.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/republicar':
+    post:
+      tags:
+        - Solicitudes
+      summary: 'Volver a publicar una solicitud cancelada'
+      description: 'Vuelve a publicar una solicitud `cancelada` (cancelada por el cliente o rescindida por cualquiera de las partes) sin cargarla de nuevo (ADR 0064). La cancelada sigue como está, por auditoría y penalización: se crea una solicitud NUEVA que copia el terreno, las hectáreas, el cultivo, el tipo de aplicación, los productos, el insumo, las aplicaciones, quién aporta el producto, las observaciones, la limpieza y el precio con su justificación; la fecha deseada y la urgencia se conservan solo si siguen vigentes. No copia ofertas, adjudicación, rescisión ni historial, y la ubicación se recalcula al publicar. Con `publicar` en `true` (por defecto) la copia se abre al mercado con las mismas reglas de `POST /api/solicitudes/{id}/publicar` y se avisa a los operadores, salvo al proveedor que rescindió la original. Si publicar falla por una regla, la copia queda en `borrador` y la respuesta es ese error; repetir la llamada la publica sin crear otra. Con `publicar` en `false` queda en `borrador`. Es idempotente: si la cancelada ya se republicó, responde 200 con la misma solicitud nueva. El servidor dice si la acción está disponible en `acciones.puede_republicar`. Cuerpo opcional: se envía vacío, `{}` o `{"publicar": false}`.'
+      operationId: republicarSolicitud
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              properties:
+                publicar:
+                  description: 'Si es `false`, la copia queda en `borrador`. Por defecto `true`.'
+                  type: boolean
+                  default: true
+              type: object
+      responses:
+        200:
+          description: 'La cancelada ya se había republicado: la misma solicitud nueva de antes (en `borrador` se publica si se pidió).'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        201:
+          description: 'Solicitud nueva creada, `abierta` o en `borrador` según `publicar`.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - solicitud
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudServicio'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'El rol del token no es de cliente, o se pidió publicar y la cuenta todavía no está aprobada (`cuenta_no_aprobada`) o está en espera (`cuenta_en_espera`, ADR 0066: no republica y no se crea la copia); la copia de una cuenta no aprobada queda en `borrador`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaNoAprobada'
+        404:
+          description: 'No existe o es de otro cliente.'
+        409:
+          description: 'La solicitud no está cancelada (`codigo`: `estado_no_permite_republicar`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        422:
+          description: 'El terreno ya no existe o, al publicar, falla una regla de publicación (precio, teléfono, hectáreas, ubicación del terreno, publicación limitada); en ese caso la copia queda en `borrador`.'
           content:
             application/json:
               schema:
@@ -6740,7 +7782,7 @@ paths:
       tags:
         - Clientes
       summary: 'Subir la selfie de mi verificación'
-      description: 'Sube la selfie de la verificación (JPG, PNG o WebP, hasta 8 MB), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya está aprobada responde 422 y no la pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
+      description: 'Sube la selfie de la verificación (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, hasta 50 MB; no PDF), tomada con la cámara en el momento: la app no ofrece galería para ella y es distinta de la foto de perfil. `capturada_en` es el instante en que la tomó; el servidor no acepta una captura de hace más de 10 minutos ni del futuro (422). Va como `multipart/form-data` y queda `en_revision`. Reemplaza a la selfie que nadie revisó todavía; si ya hay una aprobada (vigente), la nueva queda pendiente de verificación y la vigente sigue valiendo, sin cambiar el estado de la cuenta (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propia selfie: no se reutiliza la de otra cuenta de la persona. La copia local de la app se borra al subirla.'
       operationId: subirSelfieDeVerificacion
       requestBody:
         required: true
@@ -6779,7 +7821,7 @@ paths:
         404:
           description: 'La cuenta no tiene ficha de cliente.'
         422:
-          description: 'Archivo inválido, selfie no reciente, selfie ya aprobada, cuenta ya verificada o cuenta suspendida o dada de baja.'
+          description: 'Archivo inválido, selfie no reciente o cuenta suspendida o dada de baja.'
           content:
             application/json:
               schema:
@@ -6792,7 +7834,7 @@ paths:
       tags:
         - Clientes
       summary: 'Subir el documento de mi verificación'
-      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; JPG, PNG o WebP, hasta 8 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya está aprobado responde 422 y no lo pisa. Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
+      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
       operationId: subirDocumentoDeVerificacion
       requestBody:
         required: true
@@ -6825,7 +7867,48 @@ paths:
         404:
           description: 'La cuenta no tiene ficha de cliente.'
         422:
-          description: 'Archivo inválido, documento ya aprobado, cuenta ya verificada o cuenta suspendida o dada de baja.'
+          description: 'Archivo inválido o cuenta suspendida o dada de baja.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/verificacion/documentos/{id}':
+    delete:
+      tags:
+        - Clientes
+      summary: 'Anula una foto sin revisar'
+      description: 'Anula (retira) una foto que nadie revisó todavía: un reemplazo pendiente siempre (cancela el pedido y la vigente sigue valiendo); una primera foto, solo mientras la cuenta no está aprobada. La foto vigente aprobada no se anula. Responde la verificación actualizada.'
+      operationId: anularDocumentoDeVerificacion
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Foto anulada.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - verificacion
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                type: object
+        401:
+          description: 'Token ausente o revocado.'
+        403:
+          description: 'La cuenta no es de cliente.'
+        404:
+          description: 'La foto no existe o no es de esta cuenta.'
+        422:
+          description: 'La foto ya no se puede anular.'
           content:
             application/json:
               schema:
@@ -7576,6 +8659,33 @@ components:
             type: string
           example: []
       type: object
+    CuentaEnEspera:
+      title: 'Cuenta en espera'
+      description: 'Respuesta 403 cuando un administrador puso la cuenta «en espera» (ADR 0066): el cliente no publica ni republica solicitudes nuevas y el proveedor u operador no ve el mercado ni oferta sobre solicitudes nuevas. No es un bloqueo: el trabajo en curso, el chat, finalizar, calificar, los reclamos y editar lo ya publicado siguen igual. Distinto de `cuenta_no_aprobada` y `cuenta_restringida`. La decide el servidor; la app deshabilita la acción y muestra el motivo. El estado también viaja en `GET /api/cuenta/mis-datos` (`en_espera`, `permisos`) y en vivo por `cuenta.actualizada`.'
+      required:
+        - message
+        - codigo
+        - desde
+        - motivo
+      properties:
+        message:
+          type: string
+          example: 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.'
+        codigo:
+          type: string
+          example: cuenta_en_espera
+          enum:
+            - cuenta_en_espera
+        desde:
+          description: 'Desde cuándo está en espera (ISO 8601).'
+          type: string
+          format: date-time
+          nullable: true
+        motivo:
+          description: 'Lo que escribió el administrador; se puede mostrar.'
+          type: string
+          nullable: true
+      type: object
     CuentaRestringida:
       title: 'Cuenta restringida'
       description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0058): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
@@ -7887,9 +8997,18 @@ components:
             - servicio_finalizado
             - precio_final_confirmado
         texto:
-          description: 'El texto, el pie de la foto (puede ir vacío) o la línea del evento, ya en español.'
+          description: 'El texto, el pie de la foto (puede ir vacío) o la línea del evento, ya en español. Si soporte ocultó el mensaje, el aviso «Mensaje oculto por moderación».'
           type: string
           example: 'Llego el lunes temprano.'
+        oculto:
+          description: 'Soporte ocultó este mensaje o foto al resolver un reporte (ADR 0047): `texto` es el aviso y no hay `url`.'
+          type: boolean
+        puede_reportar:
+          description: 'Verdadero si es un mensaje o una foto de la otra parte (no propio ni de sistema): la app muestra «Reportar» (`POST /api/mensajes/{id}/reportar`). En el evento en vivo sale verdadero también para el autor: combínalo con `propio`.'
+          type: boolean
+        reportado_por_mi:
+          description: 'Ya reportaste este mensaje y el reporte sigue abierto.'
+          type: boolean
         url:
           description: 'Solo en las fotos: ruta autenticada del archivo original.'
           type: string
@@ -8065,6 +9184,83 @@ components:
         terreno:
           description: 'Solo en el detalle: nombre, hectáreas, `geometria` GeoJSON de los lotes, referencias de acceso, colindantes sensibles, acceso difícil y `fotos` del estado del terreno con URL firmada de corta vida (se piden sin token).'
           type: object
+          nullable: true
+      type: object
+    ReporteDelChat:
+      title: 'Reporte del chat'
+      description: 'Lo que la persona que reportó ve de su reporte. Nunca incluye datos de la persona reportada. Los reportes los atiende soporte desde el panel; resolverlo no avisa por esta API.'
+      required:
+        - id
+        - solicitud_id
+        - objeto
+        - motivo
+        - estado
+        - creado_en
+      properties:
+        id:
+          description: "Reportar y bloquear en el chat (ADR 0047, puntos 15 a 18; política «Contenido de usuarios, conducta, reportes y bloqueos»).\nLo exigen Apple (1.2) y Google (contenido generado por usuarios). Solo las dos partes del servicio; otra cuenta recibe 404.\nRequiere red. El servidor decide: la app pinta lo que dicen `estado`, `puede_reportar` y `puede_bloquear` de\n`GET /api/solicitudes/{id}/mensajes` y no replica reglas."
+          type: integer
+          example: 12
+        solicitud_id:
+          type: integer
+        objeto:
+          description: 'Un mensaje (de texto o una foto) o la conversación.'
+          type: string
+          enum:
+            - mensaje
+            - conversacion
+        mensaje_id:
+          description: 'Solo si el objeto es `mensaje`.'
+          type: integer
+          nullable: true
+        motivo:
+          type: string
+          enum:
+            - acoso_o_insultos
+            - amenazas
+            - contenido_sexual_o_violento
+            - datos_de_terceros
+            - estafa_o_pago_fuera
+            - suplantacion
+            - otro
+        detalle:
+          type: string
+          nullable: true
+          maxLength: 280
+        estado:
+          type: string
+          enum:
+            - abierto
+            - resuelto
+        creado_en:
+          type: string
+          format: date-time
+      type: object
+    BloqueoDeChat:
+      title: Bloqueo
+      description: 'Un bloqueo vigente de la cuenta. `contraparte` es el nombre de la otra parte (el proveedor, o el cliente).'
+      required:
+        - id
+        - solicitud_id
+        - contraparte
+        - bloqueado_en
+      properties:
+        id:
+          type: integer
+          example: 4
+        solicitud_id:
+          description: 'La solicitud desde la que se bloqueó.'
+          type: integer
+        contraparte:
+          type: string
+          example: 'AgroFumiga SRL'
+        bloqueado_en:
+          type: string
+          format: date-time
+        desbloqueado_en:
+          description: 'Solo en la respuesta de desbloquear.'
+          type: string
+          format: date-time
           nullable: true
       type: object
     Oferta:
@@ -8278,6 +9474,62 @@ components:
           format: date-time
           nullable: true
       type: object
+    PreferenciasDeAvisos:
+      title: 'Preferencias de avisos por categoría'
+      required:
+        - general
+        - categorias
+      properties:
+        general:
+          description: 'Interruptor general: apagado, ningún aviso suena salvo las categorías con `ignora_general`.'
+          type: boolean
+          example: true
+        categorias:
+          description: 'Las categorías del rol del token, en el orden en que se muestran. Una categoría nueva nace `activo: true`.'
+          type: array
+          items:
+            required:
+              - id
+              - titulo
+              - descripcion
+              - activo
+              - ignora_general
+            properties:
+              id:
+                description: 'Id estable de la categoría; es también la categoría de iOS y `data.categoria` del push.'
+                type: string
+                example: mensajes
+              titulo:
+                type: string
+                example: Mensajes
+              descripcion:
+                type: string
+                example: 'Cuando la otra parte te escribe en la conversación de una solicitud.'
+              activo:
+                type: boolean
+                example: true
+              ignora_general:
+                description: 'Verdadero si el interruptor general apagado no la calla (solo su propio interruptor).'
+                type: boolean
+                example: false
+            type: object
+      type: object
+    GuardarPreferenciasDeAvisos:
+      title: 'Cambios a las preferencias de avisos'
+      description: 'Parcial: lo que no se envía conserva su valor.'
+      properties:
+        general:
+          type: boolean
+          example: false
+        categorias:
+          description: 'Mapa `id de categoría => activo`. Un id que no es de tu rol responde 422.'
+          type: object
+          example:
+            cancelaciones: false
+            mensajes: true
+          additionalProperties:
+            type: boolean
+      type: object
     Disponibilidad:
       title: Disponibilidad
       description: 'Interruptor manual de la cuenta (ADR 0045, punto 8). `ocupado` y `en_trabajo` dejan de recibir avisos de nuevas solicitudes y se distinguen solo por el texto; la cuenta sigue viendo el mapa y puede ofertar. Al volver a `disponible` no llegan avisos atrasados.'
@@ -8349,6 +9601,39 @@ components:
             - aprobado
             - rechazado
             - vencido
+            - anulado
+            - archivado
+        version:
+          description: 'El estado como versión (ADR 0073): `pendiente_verificacion` es `en_revision`.'
+          type: string
+          example: pendiente_verificacion
+          enum:
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+        pagina:
+          type: integer
+          example: 1
+        es_reemplazo:
+          description: 'Pide reemplazar a la versión vigente `reemplaza_a_id`, que sigue valiendo hasta que se apruebe.'
+          type: boolean
+        reemplaza_a_id:
+          type: integer
+          nullable: true
+        subido_por:
+          description: 'Quién la subió: `usuario` (la app) u `oficina` (el panel).'
+          type: string
+          example: usuario
+          enum:
+            - usuario
+            - oficina
+        verificado_en:
+          type: string
+          format: date-time
+          nullable: true
         vence_en:
           type: string
           format: date
@@ -8365,6 +9650,160 @@ components:
         subido_en:
           type: string
           format: date-time
+      type: object
+    AccionesDeVersion:
+      description: 'Lo que el servidor permite hacer con esta versión; la app muestra o esconde los botones según esto y no replica reglas.'
+      required:
+        - puede_reemplazar
+        - puede_anular
+      properties:
+        puede_reemplazar:
+          description: 'Se puede subir una versión nueva. Si ya hay una vigente aprobada, la nueva queda pendiente de verificación y no la reemplaza.'
+          type: boolean
+        puede_anular:
+          description: 'Se puede retirar. Una versión que pide reemplazar a la vigente siempre; una primera versión solo mientras la cuenta no está aprobada. Nunca la vigente.'
+          type: boolean
+      type: object
+    VersionDeDocumento:
+      description: 'Una versión (un archivo subido) de un requisito documental. `url_miniatura` y `url_media` son URL relativas y firmadas de corta vida (se unen a la base de la API y cargan sin token); el original nunca llega a la app.'
+      required:
+        - id
+        - estado
+        - version
+        - es_vigente
+        - es_reemplazo
+        - subido_en
+        - subido_por
+        - bytes
+        - tipo_archivo
+        - tiene_vista_previa
+        - acciones
+      properties:
+        id:
+          type: integer
+          example: 40
+        estado:
+          description: 'Estado del documento, compatible con la API anterior.'
+          type: string
+          enum:
+            - en_revision
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+        version:
+          description: '`pendiente_verificacion` (`en_revision`), `aprobado` (la vigente), `rechazado`, `vencido`, `anulado` o `archivado` (reemplazada por otra aprobada).'
+          type: string
+          enum:
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+        es_vigente:
+          type: boolean
+        es_reemplazo:
+          description: 'Pide reemplazar a `reemplaza_a_id`.'
+          type: boolean
+        reemplaza_a_id:
+          type: integer
+          nullable: true
+        motivo_rechazo:
+          type: string
+          nullable: true
+        vence_en:
+          type: string
+          format: date
+          nullable: true
+        subido_en:
+          type: string
+          format: date-time
+        subido_por:
+          description: 'Quién la subió: `usuario` (la app) u `oficina` (el panel).'
+          type: string
+          enum:
+            - usuario
+            - oficina
+        verificado_en:
+          type: string
+          format: date-time
+          nullable: true
+        bytes:
+          type: integer
+          example: 182044
+        tipo_archivo:
+          type: string
+          enum:
+            - imagen
+            - pdf
+            - otro
+        tiene_vista_previa:
+          description: 'Si hay miniatura que pintar; si es `false`, la app muestra un ícono del tipo de archivo.'
+          type: boolean
+        url_miniatura:
+          type: string
+          nullable: true
+        url_media:
+          type: string
+          nullable: true
+        acciones:
+          $ref: '#/components/schemas/AccionesDeVersion'
+      type: object
+    RequisitoDocumental:
+      description: 'Un requisito documental (tipo y página) con sus versiones: la vigente, el reemplazo que espera verificación y el último reemplazo rechazado. Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia.'
+      required:
+        - tipo
+        - pagina
+        - obligatorio
+        - estado
+        - vigente
+        - reemplazo_pendiente
+        - reemplazo_rechazado
+        - version_actual
+        - puede_subir
+      properties:
+        tipo:
+          type: string
+          example: cedula_anverso
+        pagina:
+          type: integer
+          example: 1
+        obligatorio:
+          type: boolean
+        estado:
+          description: 'Resumen del requisito: `aprobado` si hay vigente; si no, el de su versión actual; `sin_subir` si no hay nada.'
+          type: string
+          enum:
+            - sin_subir
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+        vigente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+        reemplazo_pendiente:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+        reemplazo_rechazado:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+        version_actual:
+          oneOf:
+            -
+              $ref: '#/components/schemas/VersionDeDocumento'
+          nullable: true
+          description: 'Lo que hay que mostrar: la vigente o, sin vigente, la versión sin revisar o la rechazada más reciente.'
+        puede_subir:
+          type: boolean
       type: object
     Operador:
       title: Operador
@@ -8613,6 +10052,40 @@ components:
                 format: date-time
             type: object
       type: object
+    LegalPendiente:
+      title: 'Documentos legales pendientes de aceptar'
+      description: 'Solo los documentos que la cuenta todavía no aceptó en su versión vigente (ADR 0077). En la sesión (`/api/auth/token`, `/api/auth/sesion`, `/api/auth/renovar`) el campo `legal_pendiente` es este objeto o `null` si la cuenta está al día; la API siempre lo envía.'
+      properties:
+        terminos:
+          description: 'Presente solo si los términos están pendientes.'
+          required:
+            - version
+            - url
+          properties:
+            version:
+              description: "Re-aceptación de los documentos legales por una cuenta con sesión (ADR 0077): cuando la versión vigente de los términos o\nde la privacidad es más nueva que la última que la cuenta aceptó (o nunca aceptó), la sesión trae `legal_pendiente` y la\napp pide aceptar antes de seguir. Adaptador delgado: la regla vive en {@see AceptacionesLegales}."
+              type: string
+              example: 2026-6
+            url:
+              type: string
+              format: uri
+              example: 'https://drones.agrocom.com.bo/terminos'
+          type: object
+        privacidad:
+          description: 'Presente solo si la privacidad está pendiente.'
+          required:
+            - version
+            - url
+          properties:
+            version:
+              type: string
+              example: 2026-7
+            url:
+              type: string
+              format: uri
+              example: 'https://drones.agrocom.com.bo/privacidad'
+          type: object
+      type: object
     DocumentoLegalVigente:
       title: 'Documento legal vigente'
       required:
@@ -8696,6 +10169,11 @@ components:
         - verificacion
         - cliente
         - proveedor
+        - estado
+        - documentos_faltantes
+        - verificada_por_oficina
+        - en_espera
+        - permisos
         - edicion
       properties:
         tipo_cuenta:
@@ -8792,7 +10270,7 @@ components:
                 - selfie
                 - documento_identidad
             verificada_por_oficina:
-              description: 'Solo en cuentas de cliente; `null` en proveedor.'
+              description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
               type: boolean
               nullable: true
           type: object
@@ -8838,6 +10316,54 @@ components:
               nullable: true
           type: object
           nullable: true
+        estado:
+          description: 'Estado de aprobación de la cuenta (el mismo de `aprobacion.estado`), a la mano para decidir la pantalla de inicio; `null` si la cuenta no tiene ficha. Entrar a la app no exige documentos completos.'
+          type: string
+          example: aprobado
+          nullable: true
+          enum:
+            - pendiente
+            - aprobado
+            - suspendido
+            - rechazado
+            - baja
+        documentos_faltantes:
+          description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.'
+          type: array
+          items:
+            type: string
+          example:
+            - selfie
+            - documento_identidad
+        verificada_por_oficina:
+          description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.'
+          type: boolean
+          example: false
+        en_espera:
+          description: 'Un administrador puso la cuenta «en espera» (ADR 0066); `null` si no lo está. No es un bloqueo: el cliente no publica solicitudes nuevas y el proveedor u operador no recibe ni ofrece sobre solicitudes nuevas; todo lo demás sigue igual.'
+          properties:
+            desde:
+              type: string
+              format: date-time
+            motivo:
+              description: 'Lo que escribió el administrador; se puede mostrar.'
+              type: string
+              nullable: true
+          type: object
+          nullable: true
+        permisos:
+          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes`, de proveedor u operador (aprobada, sin espera ni restricción). Cada uno es falso en el otro tipo de cuenta.'
+          required:
+            - puede_publicar
+            - recibe_solicitudes
+          properties:
+            puede_publicar:
+              type: boolean
+              example: true
+            recibe_solicitudes:
+              type: boolean
+              example: false
+          type: object
         edicion:
           description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) indica que el cambio exige la contraseña actual. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.'
           properties:
@@ -8881,6 +10407,57 @@ components:
           description: 'Texto en español listo para mostrar; `null` si es editable.'
           type: string
           example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'
+          nullable: true
+      type: object
+    VerificacionDeTelefonoIniciada:
+      required:
+        - verificacion_id
+        - codigo
+        - texto
+        - enlace_whatsapp
+        - numero_empresa
+        - expira_en
+      properties:
+        verificacion_id:
+          description: 'Para el sondeo.'
+          type: string
+          format: uuid
+        codigo:
+          description: 'Seis dígitos que la persona debe enviar.'
+          type: string
+          example: '482913'
+        texto:
+          description: 'El mensaje que debe enviar, con el código.'
+          type: string
+          example: 'Verifico mi número en AgroYa. Mi código es 482913'
+        enlace_whatsapp:
+          description: 'Abre WhatsApp con `texto` escrito hacia el número de la empresa (`https://wa.me/<numero>?text=...`).'
+          type: string
+        numero_empresa:
+          description: 'Número de la empresa (E.164), por si la app no puede abrir el enlace y debe mostrarlo.'
+          type: string
+          example: '+59177316593'
+        expira_en:
+          type: string
+          format: date-time
+      type: object
+    EstadoDeVerificacionDeTelefono:
+      required:
+        - estado
+      properties:
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - verificada
+            - vencida
+        token_de_verificacion:
+          description: 'Solo en el registro y solo en la PRIMERA consulta con `estado: verificada`: un solo uso, vence en 30 minutos (`token_vence_en`). Se envía en `POST /api/clientes/registro` o `/api/proveedores/registro`. Si la respuesta se pierde, hay que verificar de nuevo.'
+          type: string
+          nullable: true
+        token_vence_en:
+          type: string
+          format: date-time
           nullable: true
       type: object
     Dispositivo:
@@ -9521,6 +11098,7 @@ components:
         - siguiente_paso
         - documentos_faltantes
         - verificada_por_oficina
+        - requisitos
         - documentos
       properties:
         estado:
@@ -9538,7 +11116,7 @@ components:
           type: string
           nullable: true
         siguiente_paso:
-          description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada).'
+          description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada). `inicio` es terminal y solo lo responde la subida de una foto (`PUT /api/verificacion/selfie` y `/documento`) cuando la cuenta, pendiente o aprobada, ya no tiene nada más por subir: la app sigue al inicio sin esperar la revisión (entrar no exige documentos aprobados, ADR 0066).'
           type: string
           example: subir_documentos
           enum:
@@ -9548,6 +11126,7 @@ components:
             - corregir
             - suspendido
             - baja
+            - inicio
         documentos_faltantes:
           description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.'
           type: array
@@ -9563,8 +11142,13 @@ components:
           description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.'
           type: boolean
           example: false
+        requisitos:
+          description: 'La selfie y el documento con sus versiones (ADR 0073): la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.'
+          type: array
+          items:
+            $ref: '#/components/schemas/RequisitoDocumental'
         documentos:
-          description: 'Fotos subidas, la más reciente primero. Una foto nueva reemplaza a la que nadie revisó todavía.'
+          description: 'Fotos subidas, la más reciente primero (sin las anuladas ni archivadas). Una foto nueva reemplaza a la que nadie revisó todavía; si ya hay una vigente aprobada, queda pendiente de verificación.'
           type: array
           items:
             $ref: '#/components/schemas/DocumentoDeVerificacion'
@@ -9676,6 +11260,28 @@ components:
         ya_califico:
           type: boolean
           example: false
+      type: object
+    AccionesDeLaSolicitud:
+      title: 'Acciones disponibles sobre una solicitud'
+      description: 'Lo que el servidor deja hacer al cliente dueño ahora mismo. Solo viaja en las respuestas del cliente.'
+      required:
+        - puede_republicar
+        - puede_editar
+        - campos_editables
+      properties:
+        puede_republicar:
+          type: boolean
+          example: true
+        puede_editar:
+          description: 'La solicitud es del cliente que consulta y está en `borrador`, `abierta` o `con_ofertas` (`PATCH /api/solicitudes/{id}`, ADR 0065). Desde `adjudicada` es falso.'
+          type: boolean
+          example: true
+        campos_editables:
+          description: 'Los campos que el cliente puede enviar al editar, según el estado; vacía si `puede_editar` es falso. La app solo muestra editable lo que esta lista diga. Un cambio en `terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones` o `tipo_insumo` cierra las ofertas vigentes; los demás las dejan.'
+          type: array
+          items:
+            type: string
+            example: hectareas_solicitadas
       type: object
     SolicitudServicio:
       title: 'Solicitud de servicio'
@@ -9970,6 +11576,16 @@ components:
           nullable: true
         calificacion:
           $ref: '#/components/schemas/CalificacionDeLaSolicitud'
+        acciones:
+          $ref: '#/components/schemas/AccionesDeLaSolicitud'
+        republicada_de_id:
+          description: 'Si esta solicitud es la copia de una cancelada (`POST /api/solicitudes/{id}/republicar`), el id de la cancelada; si no, nulo.'
+          type: integer
+          nullable: true
+        republicada_en_id:
+          description: 'Si esta cancelada ya se republicó, el id de la solicitud nueva; si no, nulo.'
+          type: integer
+          nullable: true
         ofertas_vigentes:
           description: 'Solo en el listado: cuántas ofertas vigentes tiene la solicitud.'
           type: integer
@@ -10315,6 +11931,9 @@ tags:
   -
     name: Mercado
     description: 'El operador ve en un mapa las solicitudes abiertas para decidir a cuáles ofertar.'
+  -
+    name: 'Moderación del chat'
+    description: 'Reportar un mensaje, una foto o la conversación, y bloquear o desbloquear a la otra parte de un servicio.'
   -
     name: Ofertas
     description: 'El proveedor ofrece su precio por hectárea, cada parte contraoferta a la otra y el cliente elige: aceptar una oferta adjudica la solicitud.'

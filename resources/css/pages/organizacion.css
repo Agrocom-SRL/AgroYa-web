@@ -7,7 +7,7 @@
  * `molecules/tabs`, `organisms/form-actions-bar`, `molecules/file-field`,
  * `molecules/progress-meter`, `molecules/summary-card`) — acá solo queda el
  * layout de DOS columnas específico de esta pantalla (main + aside
- * pegajoso) y el grid de `plan-card`.
+ * pegajoso) y el grid de tarjetas.
  */
 
 .ag-organizacion {
@@ -70,12 +70,6 @@
     margin: 0 0 var(--ag-space-3);
     font-size: var(--ag-font-size-sm);
     color: var(--ag-color-text-muted);
-}
-
-.ag-organizacion__plan-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: var(--ag-space-4);
 }
 
 /* Tablet/móvil (breakpoint 1200 de la escala, §7.2 del sistema de diseño):

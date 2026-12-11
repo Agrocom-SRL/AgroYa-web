@@ -14,6 +14,8 @@ final readonly class ConstanciaDeRegistro
         public string $privacidadVersion,
         public TipoCuenta $app,
         public ?string $uuidDispositivo = null,
+        /** El token de la verificación del teléfono por WhatsApp (ADR 0071); la cuenta nace con el teléfono verificado. */
+        public ?string $tokenDeVerificacion = null,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class ConstanciaDeRegistro
             (string) $datos['acepta_privacidad_version'],
             $app,
             isset($datos['uuid_dispositivo']) ? (string) $datos['uuid_dispositivo'] : null,
+            isset($datos['token_de_verificacion']) ? (string) $datos['token_de_verificacion'] : null,
         );
     }
 }

@@ -27,18 +27,24 @@ return [
     'claves' => [
         // `tipo`/`valor_activado` (default 'texto' si se omiten): la pantalla
         // los usa para decidir qué control pintar (`ListarConfiguracionPorGrupo`,
-        // `configuracion/index.blade.php`) — este es hoy el único `switch` del
-        // catálogo porque es el único caso binario real (forzar Leaflet sí/no).
-        'mapas.proveedor_preferido' => [
-            'grupo' => 'mapas',
-            'es_secreto' => false,
-            'respaldo' => null,
-            'tipo' => 'switch',
-            'valor_activado' => 'leaflet',
-        ],
+        // `configuracion/index.blade.php`). Hoy ninguna clave es `switch`.
+        //
+        // `formato` (default 'normal'): el ancho y el control del campo en la pantalla.
+        // 'corto' ocupa media fila en escritorio (dos por fila) y la fila entera en móvil;
+        // 'normal' y 'largo' (un valor largo, un token) ocupan la fila entera. La vista lo lee
+        // de acá, nunca lo decide por clave.
+        //
+        // `enmascarar` (default = `es_secreto`): solo presentación. El formulario no muestra
+        // el valor (campo vacío, ojo, insignia «Configurada» y los últimos 4), pero la clave
+        // sigue sin ser secreta para quien la consume.
+        //
+        // Llave de navegador: queda a la vista en el HTML del mapa (ADR 0080, enmienda de la 0016),
+        // así que NO es secreta: `LecturaConfiguracion` la entrega igual al mapa. El formulario
+        // la muestra enmascarada (pedido del dueño, 10/12/2026). Se sigue guardando cifrada en reposo.
         'mapas.google_maps_api_key' => [
             'grupo' => 'mapas',
-            'es_secreto' => true,
+            'es_secreto' => false,
+            'enmascarar' => true,
             'respaldo' => null,
         ],
 
@@ -59,11 +65,13 @@ return [
         ],
         'correo.host' => [
             'grupo' => 'correo',
+            'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'mail.mailers.smtp.host',
         ],
         'correo.puerto' => [
             'grupo' => 'correo',
+            'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'mail.mailers.smtp.port',
         ],
@@ -97,10 +105,44 @@ return [
             'respaldo' => null,
             'predeterminado' => 'AgroYa',
         ],
+
+        // WhatsApp Business (verificación inversa del teléfono, ADR 0071). Sin fila en la base
+        // responde la variable `WHATSAPP_*` del `.env` (`config/verificacion.php`). Los secretos
+        // (token, secreto de la app y token de verificación del webhook) nunca se muestran.
+        'integraciones.whatsapp_numero' => [
+            'grupo' => 'integraciones',
+            'formato' => 'corto',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.numero_empresa',
+        ],
+        'integraciones.whatsapp_phone_number_id' => [
+            'grupo' => 'integraciones',
+            'formato' => 'corto',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.phone_number_id',
+        ],
+        'integraciones.whatsapp_token' => [
+            'grupo' => 'integraciones',
+            'formato' => 'largo',
+            'es_secreto' => true,
+            'respaldo' => 'verificacion.whatsapp.token',
+        ],
+        'integraciones.whatsapp_app_secret' => [
+            'grupo' => 'integraciones',
+            'formato' => 'largo',
+            'es_secreto' => true,
+            'respaldo' => 'verificacion.whatsapp.app_secret',
+        ],
+        'integraciones.whatsapp_verify_token' => [
+            'grupo' => 'integraciones',
+            'formato' => 'largo',
+            'es_secreto' => true,
+            'respaldo' => 'verificacion.whatsapp.verify_token',
+        ],
     ],
 
-    // Presets de proveedor de correo: la pantalla los vuelca en host, puerto y cifrado
-    // al elegir uno (`otro` deja los campos libres). Gmail usa contraseña de aplicación.
+    // Presets de proveedor de correo: con Gmail u Outlook el servidor, el puerto y el cifrado salen
+    // de acá y la persona no los ve; `otro` deja los campos libres. Gmail usa contraseña de aplicación.
     'proveedores_correo' => [
         'gmail' => ['host' => 'smtp.gmail.com', 'puerto' => '587', 'cifrado' => 'tls'],
         'outlook' => ['host' => 'smtp.office365.com', 'puerto' => '587', 'cifrado' => 'tls'],

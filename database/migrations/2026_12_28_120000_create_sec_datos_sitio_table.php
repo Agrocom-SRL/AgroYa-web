@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * `sec_datos_sitio` — lo que solo usa el sitio público y no existe en otra
  * tabla (Organización › pestaña «Sitio público»): WhatsApp de soporte, ciudad,
  * dominio público y las fichas de las dos apps en las tiendas. Razón social y
- * NIT viven en `sec_datos_fiscales`; nombre, correo, teléfono y dirección, en
+ * NIT viven en `sec_datos_empresa`; nombre, correo, teléfono y dirección, en
  * `sec_datos_empresa`: no se repiten aquí. Fila única, todo opcional.
  *
  * Solo Schema builder, sin SQL propio de un motor: corre igual en MariaDB y

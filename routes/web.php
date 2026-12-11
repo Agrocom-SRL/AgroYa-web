@@ -5,6 +5,7 @@ use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\SancionesCo
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController as DronesFlotaController;
 use App\Dominios\Metricas\Infraestructura\Http\Controllers\Web\MetricasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\IntervencionController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\ReportesDelChatController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\AvisosController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Web\NotificacionesController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\AprobacionController;
@@ -28,6 +29,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SesionController
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\InicioMapaController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController as SolicitudesPanelController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Web\TicketsController as TicketsDeSoporteController;
 use Illuminate\Http\Request;
@@ -246,18 +248,18 @@ Route::middleware('auth:interno')->group(function () {
         Route::put('/panel/roles/{rol}/permisos', [RolesController::class, 'actualizarPermisos'])
             ->name('panel.roles.permisos.update');
 
-        // "Registro de la compañía": el plan de suscripción y multi-sucursal
-        // siguen siendo mockup sin persistencia (visión multi-tenant futura,
-        // sin ADR todavía). "Datos de empresa"/"Datos de contacto" y
-        // "Facturación" (tarea 78, HU-55) SÍ persisten, vía los POST de abajo.
+        // "Registro de la compañía": datos de empresa, contacto, facturación y sitio.
         Route::get('/panel/organizacion', [OrganizacionController::class, 'index'])
             ->name('panel.organizacion.index');
 
+        // El logo se entrega por aquí y no por `public/storage`: ese enlace simbólico
+        // no se versiona (.gitignore) ni lo crea ningún despliegue, y sin él la imagen
+        // guardada daba 404 y el logo parecía no guardarse.
+        Route::get('/panel/organizacion/logo', [OrganizacionController::class, 'logo'])
+            ->name('panel.organizacion.logo');
+
         Route::post('/panel/organizacion/empresa', [OrganizacionController::class, 'actualizarEmpresa'])
             ->name('panel.organizacion.empresa.actualizar');
-
-        Route::post('/panel/organizacion/facturacion', [OrganizacionController::class, 'actualizarFacturacion'])
-            ->name('panel.organizacion.facturacion.actualizar');
 
         // Pestaña «Sitio público»: WhatsApp, ciudad, dominio y fichas de tienda. Lo demás
         // que muestra el sitio se lee de las otras dos pestañas (DatosPublicosDeLaEmpresa).
@@ -280,6 +282,12 @@ Route::middleware('auth:interno')->group(function () {
             ->where('grupo', 'mapas|correo|integraciones')
             ->name('panel.configuracion.actualizar');
 
+        // «Quitar» de un solo campo (con confirmación): el controlador valida que la clave sea del grupo.
+        Route::delete('/panel/configuracion/{grupo}/{clave}', [ConfiguracionController::class, 'eliminar'])
+            ->where('grupo', 'mapas|correo|integraciones')
+            ->where('clave', '[a-z0-9_.]+')
+            ->name('panel.configuracion.eliminar');
+
         // Solicitudes de servicio (ADR 0027): el administrador las consulta y, con
         // el permiso de cancelar, las cancela con motivo. El cliente las crea
         // desde la app; el panel no crea ni edita solicitudes.
@@ -290,9 +298,23 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('solicitud')
             ->name('panel.solicitudes.show');
 
+        // El chat de las partes (ADR 0047, enmienda del 2026-12-09): solo con un reclamo o un ticket abierto
+        // sobre ese servicio; cada lectura queda en la bitácora.
+        Route::get('/panel/solicitudes/{solicitud}/chat', [SolicitudesPanelController::class, 'chat'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes.chat');
+
         Route::post('/panel/solicitudes/{solicitud}/cancelar', [SolicitudesPanelController::class, 'cancelar'])
             ->whereNumber('solicitud')
             ->name('panel.solicitudes.cancelar');
+
+        // Inicio › Mapas (ADR 0080, reemplaza el mapa de la 0069): solicitudes y propiedades de todos los clientes.
+        // Mismo permiso del listado de solicitudes; el JSON es del panel, no de `/api`.
+        Route::get('/panel/inicio/mapa', [InicioMapaController::class, 'index'])
+            ->name('panel.inicio.mapa.index');
+
+        Route::get('/panel/inicio/mapa/datos', [InicioMapaController::class, 'datos'])
+            ->name('panel.inicio.mapa.datos');
 
         // Calificaciones (ADR 0031 y 0039): la cola de moderación; ocultar con causa y
         // motivo o dejar visible. Ocultar no borra: deja de contar para el promedio.
@@ -325,6 +347,10 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/clientes/{cliente}/suspender', [ClientesController::class, 'suspender'])
             ->whereNumber('cliente')
             ->name('panel.clientes.suspender');
+
+        Route::post('/panel/clientes/{cliente}/espera', [ClientesController::class, 'espera'])
+            ->whereNumber('cliente')
+            ->name('panel.clientes.espera');
 
         Route::post('/panel/clientes/{cliente}/reactivar', [ClientesController::class, 'reactivar'])
             ->whereNumber('cliente')
@@ -406,6 +432,22 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('reclamo')
             ->name('panel.reclamos.resolver');
 
+        // Reportes del chat (ADR 0047, puntos 15 a 17): la cola, la ficha con lo reportado, la foto y resolver.
+        Route::get('/panel/reportes-chat', [ReportesDelChatController::class, 'index'])
+            ->name('panel.reportes-chat.index');
+
+        Route::get('/panel/reportes-chat/{reporte}', [ReportesDelChatController::class, 'show'])
+            ->whereNumber('reporte')
+            ->name('panel.reportes-chat.show');
+
+        Route::get('/panel/reportes-chat/{reporte}/fotos/{mensaje}', [ReportesDelChatController::class, 'foto'])
+            ->whereNumber(['reporte', 'mensaje'])
+            ->name('panel.reportes-chat.foto');
+
+        Route::post('/panel/reportes-chat/{reporte}/resolver', [ReportesDelChatController::class, 'resolver'])
+            ->whereNumber('reporte')
+            ->name('panel.reportes-chat.resolver');
+
         // Tickets de soporte (ADR 0057): la bandeja, la ficha con el hilo y las capturas, atender,
         // responder, cerrar y reabrir. Las capturas se sirven del disco privado, nunca por una URL pública.
         Route::get('/panel/soporte', [TicketsDeSoporteController::class, 'index'])
@@ -460,6 +502,10 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('proveedor')
             ->name('panel.proveedores.show');
 
+        Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
+            ->whereNumber('id')
+            ->name('panel.proveedores.espera');
+
         Route::post('/panel/proveedores/{id}/resolver', [AprobacionController::class, 'proveedor'])
             ->whereNumber('id')
             ->name('panel.proveedores.resolver');
@@ -476,6 +522,10 @@ Route::middleware('auth:interno')->group(function () {
         Route::get('/panel/operadores/{operador}', [OperadoresPanelController::class, 'show'])
             ->whereNumber('operador')
             ->name('panel.operadores.show');
+
+        Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
+            ->whereNumber('id')
+            ->name('panel.operadores.espera');
 
         Route::post('/panel/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
             ->whereNumber('id')
@@ -521,6 +571,10 @@ Route::middleware('auth:interno')->group(function () {
         Route::delete('/panel/documentos/{documento}', [DocumentosPanelController::class, 'destroy'])
             ->whereNumber('documento')
             ->name('panel.documentos.destroy');
+
+        Route::post('/panel/documentos/subir', [DocumentosPanelController::class, 'subir'])
+            ->middleware('throttle:120,1')
+            ->name('panel.documentos.subir');
 
         Route::post('/panel/documentos/{documento}/revisar', [DocumentosPanelController::class, 'revisar'])
             ->whereNumber('documento')

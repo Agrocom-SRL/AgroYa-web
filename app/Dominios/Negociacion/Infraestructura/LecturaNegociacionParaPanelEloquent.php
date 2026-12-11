@@ -2,16 +2,16 @@
 
 namespace App\Dominios\Negociacion\Infraestructura;
 
+use App\Dominios\Negociacion\Aplicacion\LeerChatComoPersonal;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
-use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 
 /** @see LecturaNegociacionParaPanel */
 final class LecturaNegociacionParaPanelEloquent implements LecturaNegociacionParaPanel
 {
-    public function __construct(private readonly LecturaProveedores $proveedores) {}
+    public function __construct(private readonly LecturaProveedores $proveedores, private readonly LeerChatComoPersonal $chat) {}
 
     public function deLaSolicitud(int $solicitudId): array
     {
@@ -38,11 +38,16 @@ final class LecturaNegociacionParaPanelEloquent implements LecturaNegociacionPar
             ];
         })->values()->all();
 
-        return [
-            'negociaciones' => $negociaciones,
-            'mensajes' => Mensaje::query()->where('solicitud_id', $solicitudId)->orderBy('id')->get()
-                ->map(fn (Mensaje $mensaje): array => ['autor_rol' => $mensaje->autor_rol, 'texto' => $mensaje->texto, 'creado_en' => $mensaje->created_at])
-                ->all(),
-        ];
+        return ['negociaciones' => $negociaciones];
+    }
+
+    public function accesoAlChat(int $solicitudId): ?array
+    {
+        return $this->chat->acceso($solicitudId);
+    }
+
+    public function leerChat(int $solicitudId, int $lectorUsuarioId): ?array
+    {
+        return $this->chat->leer($solicitudId, $lectorUsuarioId);
     }
 }

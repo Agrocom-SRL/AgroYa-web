@@ -30,7 +30,7 @@
 @import './stat-card.css';
 @import './grafico.css';
 @import './lienzo.css';
-@import './plan-card.css';
+@import './option-card.css';
 @import './form-section.css';
 @import './alert-strip.css';
 @import './empty-state.css';
@@ -42,6 +42,7 @@
 @import './progress-meter.css';
 @import './file-field.css';
 @import './mapa-marcador.css';
+@import './mapa-punto.css';
 @import './table-search.css';
 @import './pagination.css';
 @import './index-table.css';
@@ -62,6 +63,7 @@
 @import './filter-panel.css';
 @import './row-actions.css';
 @import './cuadricula-medios.css';
+@import './carga-documentos.css';
 @import './modal-revision-medio.css';
 @import './tabs.css';
 

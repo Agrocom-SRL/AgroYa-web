@@ -1,0 +1,30 @@
+/*
+ * Molecule: mapa-punto (resources/views/components/molecules/mapa-punto.blade.php)
+ * Mapa de solo lectura con el punto (y el polígono) de un terreno.
+ */
+
+.ag-mapa-punto {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-2);
+}
+
+.ag-mapa-punto__lienzo {
+    width: 100%;
+    height: 280px;
+    border: 1px solid var(--ag-color-border);
+    border-radius: var(--ag-radius-md);
+    overflow: hidden;
+    background: var(--ag-color-surface-elevated, var(--ag-color-surface));
+}
+
+.ag-mapa-punto__enlace {
+    align-self: flex-start;
+    font-size: var(--ag-font-size-sm);
+}
+
+.ag-mapa-punto__vacio {
+    margin: 0;
+    font-size: var(--ag-font-size-sm);
+    color: var(--ag-color-text-muted);
+}

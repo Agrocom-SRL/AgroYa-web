@@ -4,21 +4,19 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosEmpresa;
-use App\Dominios\Seguridad\Aplicacion\GuardarDatosFiscales;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosSitio;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosFiscales;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosSitio;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosEmpresaRequest;
-use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosFiscalesRequest;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarDatosSitioRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * `GET /panel/organizacion` (`panel.organizacion.index`): pantalla de "Registro
@@ -27,33 +25,28 @@ use Illuminate\View\View;
  * (`page-header`, `tabs`, `form-section` evolucionado, `progress-meter`,
  * `summary-card`, `file-field`, `form-actions-bar`).
  *
- * De la pestaña "Organización", "Datos de empresa" y "Datos de contacto" (nombre,
+ * De la pestaña "Empresa", "Datos de empresa" y "Datos de contacto" (nombre,
  * rubro, email, teléfono, dirección) son reales desde el 11/9/2026: persisten en
  * {@see SecDatosEmpresa} vía {@see GuardarDatosEmpresa}, mismo criterio de fila
- * única que "Facturación". El logo TAMBIÉN es real (ADR 0019, excepción puntual
+ * única. El logo TAMBIÉN es real (ADR 0019, excepción puntual
  * a ADR 0009 categoría 3 — "assets de marca van en el repo"): se guarda en el
  * disco `public` bajo `logos/empresa/`, nunca en `r2` (reservado a evidencias
  * privadas con URL firmada) ni versionado en git como el resto de los assets de
  * marca (favicon, iconografía del panel, plantillas PDF, que NO cambian por
- * esta excepción). El resto de la pestaña (plan de suscripción, multi-sucursal)
- * SIGUE siendo mockup — es la conversación sobre un pivot SaaS multi-tenant que
- * todavía NO está decidida: sin ADR, sin tabla `tenant`, sin guard nuevo.
+ * esta excepción).
  *
- * La pestaña "Facturación" (tarea 78, HU-55) es la otra mitad real: pedido
- * explícito del dueño de separar los datos FISCALES de la empresa (con qué razón
- * social/NIT se factura) de la configuración de infraestructura
- * (`/panel/configuracion`, llaves y tokens). Tiene su propio formulario, su propio
- * botón "Guardar" y persiste en {@see SecDatosFiscales} vía {@see GuardarDatosFiscales}.
+ * Desde el ADR 0078 no hay pestaña de Facturación: razón social y NIT (y la
+ * jurisdicción de los textos legales) viven en `sec_datos_empresa`, en la pestaña «Empresa».
  *
  * La pestaña "Sitio público" guarda solo lo que el sitio necesita y no existe en
  * las otras dos ({@see SecDatosSitio}: WhatsApp, ciudad, dominio y fichas de
  * tienda) y muestra, en solo lectura y con enlace a su pestaña, los datos que el
- * sitio toma de Organización y Facturación. Cada dato vive en un solo lugar del
+ * sitio toma de Empresa. Cada dato vive en un solo lugar del
  * panel; el sitio los junta en {@see DatosPublicosDeLaEmpresa}.
  *
  * Autorización: `ver` gatea la pantalla completa (tarea 62, fuga 2: antes era visible
  * sin permiso propio para cualquier usuario autenticado). `editar` gatea el guardado
- * de "Datos de empresa"/"Datos de contacto", de "Facturación" y de "Sitio público" por igual (es la misma
+ * de "Datos de empresa"/"Datos de contacto", y de "Sitio público" por igual (es la misma
  * mutación de fondo: datos de presentación de la empresa) — mismo criterio de grano
  * fino que el resto del panel (ver/crear/editar separados). El ítem de menú en
  * `sec_menus` sigue gateado por `ver` ({@see Database\Seeders\Catalogo\SecMenuSeeder}).
@@ -65,11 +58,8 @@ use Illuminate\View\View;
  * de todos los roles del usuario, invariante 10 de `CLAUDE.md`) y datos de cáscara que
  * `templates/panel-layout` espera.
  *
- * MOCK, solo en la pestaña "Organización" (sin persistencia real):
- * - 3 plan-card (Básico/Profesional/Enterprise).
- * - Switch de "multi-sucursal".
- * - Completitud de perfil (aside, `progress-meter`) y resumen de suscripción
- *   (aside, `summary-card`): ilustrativos, no derivados de los campos de arriba.
+ * La completitud de perfil (aside, `progress-meter`) se calcula con los campos
+ * cargados de la empresa (nombre, rubro, logo, correo, teléfono, dirección, razón social y NIT; la jurisdicción no cuenta: es un dato legal opcional que tiene respaldo en el entorno).
  */
 final class OrganizacionController
 {
@@ -84,19 +74,20 @@ final class OrganizacionController
         /** @var SecUser $usuario */
         $usuario = $request->user('interno');
         $idRolActivo = (int) $request->session()->get('sec_rol_activo_id');
-        $tabActiva = in_array($request->query('tab'), ['facturacion', 'sitio'], true) ? (string) $request->query('tab') : 'organizacion';
+        $tabActiva = $request->query('tab') === 'sitio' ? 'sitio' : 'empresa';
 
         $datosEmpresa = SecDatosEmpresa::query()->first();
+        $logo = $this->logoArchivo($datosEmpresa);
 
         return view('seguridad::pages.organizacion.index', array_merge(
             $cascara->para($usuario, $idRolActivo),
-            $this->datosMock($tabActiva),
+            $this->pestanas($tabActiva),
+            ['progreso' => $this->progreso($datosEmpresa, $logo)],
             [
                 'datosEmpresa' => $datosEmpresa,
-                'datosFiscales' => SecDatosFiscales::query()->first(),
                 'datosSitio' => SecDatosSitio::query()->first(),
                 'puedeEditarOrganizacion' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
-                'logoArchivo' => $this->logoArchivo($datosEmpresa),
+                'logoArchivo' => $logo,
             ],
         ));
     }
@@ -113,7 +104,7 @@ final class OrganizacionController
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
 
         $guardar->ejecutar(
-            $request->safe()->only(['nombre', 'rubro', 'email', 'telefono', 'direccion']),
+            $request->safe()->only(['nombre', 'rubro', 'email', 'telefono', 'direccion', 'razon_social', 'nit', 'jurisdiccion']),
             $request->file('logo'),
             $request->boolean('logo_eliminar'),
         );
@@ -121,6 +112,22 @@ final class OrganizacionController
         return redirect()
             ->route('panel.organizacion.index')
             ->with('estado', __('seguridad.organizacion.empresa_guardada'));
+    }
+
+    /**
+     * `GET /panel/organizacion/logo` (`panel.organizacion.logo`): entrega el archivo
+     * del logo desde el disco `public` sin depender del enlace `public/storage`.
+     */
+    public function logo(Request $request, AutorizacionPanelWeb $autorizacion): StreamedResponse
+    {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+
+        $ruta = SecDatosEmpresa::query()->value('logo_path');
+        $disco = Storage::disk('public');
+
+        abort_if(! is_string($ruta) || ! $disco->exists($ruta), 404);
+
+        return $disco->response($ruta);
     }
 
     /**
@@ -147,7 +154,7 @@ final class OrganizacionController
         return [
             'nombre' => basename($datosEmpresa->logo_path),
             'peso' => $this->pesoLegible($disco->size($datosEmpresa->logo_path)),
-            'url' => $disco->url($datosEmpresa->logo_path),
+            'url' => route('panel.organizacion.logo', ['v' => $disco->lastModified($datosEmpresa->logo_path)]),
         ];
     }
 
@@ -158,24 +165,6 @@ final class OrganizacionController
         }
 
         return round($bytes / 1024).' KB';
-    }
-
-    /**
-     * `POST /panel/organizacion/facturacion` (`panel.organizacion.facturacion.actualizar`).
-     * Redirige a la propia pestaña (`?tab=facturacion`), nunca a la de "Organización".
-     */
-    public function actualizarFacturacion(
-        ActualizarDatosFiscalesRequest $request,
-        AutorizacionPanelWeb $autorizacion,
-        GuardarDatosFiscales $guardar,
-    ): RedirectResponse {
-        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
-
-        $guardar->ejecutar($request->validated());
-
-        return redirect()
-            ->route('panel.organizacion.index', ['tab' => 'facturacion'])
-            ->with('estado', __('seguridad.organizacion.facturacion_guardada'));
     }
 
     /**
@@ -197,37 +186,47 @@ final class OrganizacionController
     }
 
     /**
+     * Completitud real de «Organización»: cada campo cargado suma. El logo cuenta
+     * solo si el archivo existe en el disco, igual que lo que se muestra arriba.
+     *
+     * @param  array{nombre: string, peso: string, url: string}|null  $logo
+     * @return array{percent: int, summaryLabel: string, items: list<array{label: string, complete: bool}>}
+     */
+    private function progreso(?SecDatosEmpresa $datosEmpresa, ?array $logo): array
+    {
+        $lleno = fn (?string $valor): bool => $valor !== null && trim($valor) !== '';
+
+        $items = [
+            ['label' => __('seguridad.organizacion.aside_progreso_item_nombre'), 'complete' => $lleno($datosEmpresa?->nombre)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_rubro'), 'complete' => $lleno($datosEmpresa?->rubro)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_logo'), 'complete' => $logo !== null],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_email'), 'complete' => $lleno($datosEmpresa?->email)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_telefono'), 'complete' => $lleno($datosEmpresa?->telefono)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_direccion'), 'complete' => $lleno($datosEmpresa?->direccion)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_razon_social'), 'complete' => $lleno($datosEmpresa?->razon_social)],
+            ['label' => __('seguridad.organizacion.aside_progreso_item_nit'), 'complete' => $lleno($datosEmpresa?->nit)],
+        ];
+
+        $completos = count(array_filter($items, fn (array $item): bool => $item['complete']));
+        $total = count($items);
+
+        return [
+            'percent' => (int) round($completos / $total * 100),
+            'summaryLabel' => __('seguridad.organizacion.aside_progreso_resumen', ['completos' => $completos, 'total' => $total]),
+            'items' => $items,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function datosMock(string $tabActiva): array
+    private function pestanas(string $tabActiva): array
     {
-        $completos = 5;
-        $total = 6;
-
         return [
             'tabActiva' => $tabActiva,
             'tabs' => [
-                ['id' => 'ag-tab-organizacion', 'label' => __('seguridad.organizacion.tab_organizacion'), 'active' => $tabActiva === 'organizacion'],
-                ['id' => 'ag-tab-facturacion', 'label' => __('seguridad.organizacion.tab_facturacion'), 'active' => $tabActiva === 'facturacion'],
+                ['id' => 'ag-tab-empresa', 'label' => __('seguridad.organizacion.tab_empresa'), 'active' => $tabActiva === 'empresa'],
                 ['id' => 'ag-tab-sitio', 'label' => __('seguridad.organizacion.tab_sitio'), 'active' => $tabActiva === 'sitio'],
-            ],
-            'progreso' => [
-                'percent' => (int) round($completos / $total * 100),
-                'summaryLabel' => __('seguridad.organizacion.aside_progreso_resumen', ['completos' => $completos, 'total' => $total]),
-                'items' => [
-                    ['label' => __('seguridad.organizacion.aside_progreso_item_nombre'), 'complete' => true],
-                    ['label' => __('seguridad.organizacion.aside_progreso_item_rubro'), 'complete' => true],
-                    ['label' => __('seguridad.organizacion.aside_progreso_item_logo'), 'complete' => true],
-                    ['label' => __('seguridad.organizacion.aside_progreso_item_contacto'), 'complete' => true],
-                    ['label' => __('seguridad.organizacion.aside_progreso_item_domicilio_fiscal'), 'complete' => true],
-                    ['label' => __('seguridad.organizacion.aside_progreso_item_datos_bancarios'), 'complete' => false],
-                ],
-            ],
-            'suscripcion' => [
-                ['label' => __('seguridad.organizacion.aside_suscripcion_plan'), 'value' => __('seguridad.organizacion.aside_suscripcion_plan_valor')],
-                ['label' => __('seguridad.organizacion.aside_suscripcion_estado'), 'value' => __('seguridad.organizacion.aside_suscripcion_estado_valor'), 'badge' => true, 'variant' => 'success'],
-                ['label' => __('seguridad.organizacion.aside_suscripcion_renueva'), 'value' => __('seguridad.organizacion.mock_renueva_fecha'), 'mono' => true],
-                ['label' => __('seguridad.organizacion.aside_suscripcion_dispositivos'), 'value' => __('seguridad.organizacion.mock_dispositivos_valor'), 'mono' => true],
             ],
         ];
     }

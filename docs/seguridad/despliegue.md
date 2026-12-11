@@ -1,5 +1,7 @@
 # Despliegue a producción beta
 
+Para levantar el servidor desde cero o cambiar de hosting, el orden de ejecución está en [`puesta-en-marcha.md`](puesta-en-marcha.md); esta página es el detalle de cada paso del despliegue.
+
 GitHub no tiene ningún acceso a producción: no hay runner propio, ni SSH, ni secretos de despliegue (ADR 0056, riesgo SEC-5). El contenedor 119 **consulta** cada 5 minutos el último release publicado de este repositorio y despliega solo lo que viene firmado por `release.yml`.
 
 1. El dueño pushea un tag `vX.Y.Z` sobre un commit de `master`.
@@ -224,6 +226,17 @@ C="sudo -u agroya-despliegue -H env AGROYA_IMAGEN=$(cat /home/agroya-despliegue/
 $C logs -f app
 ```
 
+**Límite de subida.** Un documento o una foto de identidad puede pesar hasta **50 MB por archivo** (`proveedores.documento_max_kb`, ADR 0070); cada petición lleva un solo archivo. El tope de la petición lo fija `docker/nginx.conf` (`client_max_body_size 60m`, igual al `post_max_size` de `docker/uploads.ini`, que además fija `upload_max_filesize 50M` y `memory_limit 768M`); sin él nginx responde 413 en 1 MB antes de llegar a Laravel. Si se sube el límite de Laravel (`PROVEEDORES_DOCUMENTO_MAX_KB`), subir también PHP y nginx. **Si hay un proxy delante del contenedor** (el del dominio público: nginx, Cloudflare, el balanceador del Proxmox), revisar que su propio tope de cuerpo sea **60 MB o más** (`client_max_body_size 60m` en nginx; Cloudflare gratis corta en 100 MB, no hace falta cambiarlo) y que sus timeouts de lectura y envío sean de 120 s o más: una subida de 50 MB desde datos móviles tarda; si el proxy corta antes, la app ve el mismo 413 o un corte de conexión.
+
+**Imagick, HEIC y PDF.** La imagen (`Dockerfile.prod`) trae `imagick` con `libheif` (HEIC y HEIF), `libavif` y Ghostscript (miniatura de la primera página de un PDF), con la política restrictiva de `docker/imagemagick-policy.xml` (ADR 0070). Las miniaturas y el tamaño medio se generan en la cola `medios`, que el planificador vacía cada minuto. Comprobación tras desplegar, dentro del contenedor:
+
+```bash
+$C exec app php -r 'echo implode(",", array_intersect(Imagick::queryFormats(), ["HEIC","HEIF","AVIF","PDF","WEBP","GIF"])), PHP_EOL;'
+# HEIC,HEIF,AVIF,PDF,WEBP,GIF  -> si falta alguno, ese formato se guarda pero sin vista previa
+```
+
+Si Imagick o un formato faltan, no hay error para el usuario: el archivo se guarda, la ficha muestra el ícono con abrir y descargar, y el log tiene el aviso `medios.sin_imagick`. Para completar lo ya subido después de arreglarlo: `php artisan medios:regenerar --en-cola`.
+
 ## Base de datos
 
 La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), compartida con otros sistemas; no está en `docker-compose.prod.yml`. La base y su usuario se llaman `agroya`, el nombre del sistema. La app llega a ella por la red privada con las variables del `.env` (plantilla en [`produccion-variables.ejemplo`](produccion-variables.ejemplo)). Checklist, una sola vez, en el servidor de la base y como administrador:
@@ -283,6 +296,13 @@ Un respaldo contiene los datos de las cuentas que existían cuando se hizo, tamb
 - **Restaurar reaplica las eliminaciones.** Después de cargar el respaldo, y antes de abrir el servicio, se vuelve a ejecutar la anonimización de cada cuenta del registro que reaparezca con datos. Sin ese paso, una restauración revive a una cuenta eliminada. Pendiente: ni el registro ni `bin/reaplicar-eliminaciones` existen todavía (ADR 0047, «Parcial»).
 - **Archivos.** El almacenamiento de objetos de las evidencias no conserva versiones de lo borrado más allá de los 30 días (sin versionado, o con una regla de ciclo de vida que elimine las versiones antiguas).
 - **Prueba periódica.** La restauración mensual de esta página comprueba también que una cuenta eliminada después del respaldo queda anonimizada tras `bin/reaplicar-eliminaciones`.
+
+## Retención: planificador y logs (ADR 0047, enmienda del 2026-12-09)
+
+La política de privacidad promete plazos que solo se cumplen si corren las tareas diarias de `routes/console.php` y si el log rota:
+
+- **Planificador.** La imagen corre `php artisan schedule:work` como programa de `supervisord` (`scheduler`): ejecuta cada día `cuentas:ejecutar-eliminaciones`, `servicios:purgar-retencion` (chat y texto de reclamos a los 12 meses del cierre del servicio) y `cuentas:purgar-constancias` (constancias a los 36 meses de la eliminación), además de las tareas de negociación. Se comprueba con `docker exec agroya-web supervisorctl status scheduler` y `docker exec agroya-web php artisan schedule:list`. Si el servidor tuviera además un cron con `schedule:run`, se quita: las tareas no se duplican (`withoutOverlapping`, `onOneServer`), pero sobra.
+- **Logs.** En `~/agroya-web.env` (y en la copia de la versión en uso): `LOG_STACK=daily` y `LOG_DAILY_DAYS=14`; si había `LOG_STACK=single`, se reemplaza. El log pasa a `storage/logs/laravel-AAAA-MM-DD.log` y se borra a los 14 días. El `storage/logs/laravel.log` anterior, que no rota, se borra a mano una vez: `docker exec agroya-web rm -f /var/www/html/storage/logs/laravel.log`.
 
 ## Cuentas demo para la revisión de las tiendas
 

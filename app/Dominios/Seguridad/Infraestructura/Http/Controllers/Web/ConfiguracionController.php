@@ -85,11 +85,47 @@ final class ConfiguracionController
 
         $datos = $request->validated();
 
-        $guardar->ejecutar($grupo, $datos['valores'] ?? [], $datos['borrar'] ?? []);
+        // Cada clave se guarda por su cuenta: una clave inválida se descarta y se informa, sin frenar a las demás.
+        $errores = $request->erroresPorClave();
+        $valores = array_diff_key((array) ($datos['valores'] ?? []), $errores);
+
+        $guardar->ejecutar($grupo, $valores);
+
+        $respuesta = redirect()->route('panel.configuracion.index', ['grupo' => $grupo]);
+
+        if ($errores === []) {
+            return $respuesta->with('estado', __('configuracion.guardada'));
+        }
+
+        // Solo vuelve el texto de las claves inválidas (ninguna es secreta): nunca un secreto viaja a la sesión.
+        return $respuesta
+            ->withInput(['valores' => array_intersect_key((array) $request->input('valores', []), $errores)])
+            ->withErrors(collect($errores)->mapWithKeys(fn (string $mensaje, string $clave): array => ["valores.{$clave}" => $mensaje])->all());
+    }
+
+    /**
+     * `DELETE /panel/configuracion/{grupo}/{clave}`: el botón «Quitar» de un campo, con confirmación. Quita el valor
+     * guardado de ESA clave (la lectura vuelve al respaldo del servidor) y vuelve a la misma pestaña. Mismas guardas
+     * que {@see actualizar()}: permiso de edición, grupo del catálogo y clave de ese grupo.
+     */
+    public function eliminar(
+        Request $request,
+        string $grupo,
+        string $clave,
+        AutorizacionPanelWeb $autorizacion,
+        GuardarConfiguracion $guardar,
+    ): RedirectResponse {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_EDITAR), 403);
+        abort_unless(in_array($grupo, config('configuracion.grupos'), true), 404);
+
+        $meta = ((array) config('configuracion.claves'))[$clave] ?? null;
+        abort_unless(is_array($meta) && $meta['grupo'] === $grupo, 404);
+
+        $guardar->eliminar($clave);
 
         return redirect()
             ->route('panel.configuracion.index', ['grupo' => $grupo])
-            ->with('estado', __('configuracion.guardada'));
+            ->with('estado', __('configuracion.eliminada', ['campo' => trans('configuracion.claves')[$clave] ?? $clave]));
     }
 
     /**

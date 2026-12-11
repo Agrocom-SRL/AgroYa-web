@@ -108,7 +108,7 @@ function proveedorDelPanel(array $cambios = []): array
     return [
         'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'username' => 'rodrigo.suarez', 'password' => 'Clave1234',
         'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
-        'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'fecha_nacimiento' => '1990-05-01',
+        'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'mayor_de_edad' => '1',
         ...$cambios,
     ];
 }
@@ -201,13 +201,25 @@ test('el operador se suma a un proveedor tercero y no a un independiente', funct
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');
 
-    $operador = ['nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
+    $operador = ['nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
 
     $this->postJson('/panel/operadores', [...$operador, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
     $this->post('/panel/operadores', [...$operador, 'proveedor_id' => $tercero])->assertRedirect();
 
     $registrado = DB::table('prv_operadores')->where('proveedor_id', $tercero)->first();
     expect($registrado->estado)->toBe('pendiente')->and((int) $registrado->created_by)->toBe(ADMIN_OFICINA);
+});
+
+test('el operador no se registra desde el panel sin declarar que es mayor de edad', function () {
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
+    $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
+    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
+
+    $this->postJson('/panel/operadores', $operador)->assertJsonValidationErrors('mayor_de_edad');
+    expect(DB::table('prv_operadores')->count())->toBe(0);
+
+    $this->post('/panel/operadores', [...$operador, 'mayor_de_edad' => '1'])->assertRedirect();
+    expect(DB::table('prv_operadores')->count())->toBe(1);
 });
 
 test('el dron se registra pendiente para un proveedor y no admite una serie repetida', function () {

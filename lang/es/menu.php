@@ -20,7 +20,11 @@ return [
     // Acceso directo del riel al tablero: no es un módulo con ítems.
     'inicio' => [
         'label' => 'Inicio',
-        'descripcion' => 'El tablero del mercado: lo que pasa hoy y lo que espera una decisión.',
+        'descripcion' => 'El tablero del mercado, con lo que pasa hoy y lo que espera una decisión, y el mapa general de solicitudes y propiedades.',
+        'items' => [
+            'tablero' => 'Tablero',
+            'mapas' => 'Mapas',
+        ],
     ],
 
     // Marketplace (ADR 0027): la solicitud de servicio es la unidad de negocio.
@@ -56,6 +60,7 @@ return [
             'clientes' => 'Clientes',
             'reclamos' => 'Reclamos',
             'soporte' => 'Soporte',
+            'reportes_chat' => 'Reportes del chat',
         ],
     ],
 
@@ -73,10 +78,10 @@ return [
     // que son una herramienta de auditoría y no de gestión del mercado.
     'sistema' => [
         'label' => 'Sistema',
-        'descripcion' => 'Organización, avisos y configuración del sistema.',
+        'descripcion' => 'Organización, historial de notificaciones y configuración del sistema.',
         'items' => [
             'organizacion' => 'Organización',
-            'avisos' => 'Avisos del sistema',
+            'avisos' => 'Historial de notificaciones',
             'configuracion' => 'Configuración',
         ],
     ],

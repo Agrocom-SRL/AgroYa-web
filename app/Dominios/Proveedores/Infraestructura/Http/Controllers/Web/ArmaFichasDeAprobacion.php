@@ -117,4 +117,23 @@ trait ArmaFichasDeAprobacion
 
         return Carbon::instance($momento)->timezone($zonaHoraria ?: config('app.timezone'))->format('d/m/Y H:i');
     }
+
+    /**
+     * Lo que dibuja el recuadro «en espera» de la ficha (ADR 0066): si está en espera, desde cuándo, quién la puso y por qué, y si el rol activo
+     * puede ponerla o quitarla (el permiso de suspender del sujeto).
+     *
+     * @return array{desde: ?Carbon, motivo: ?string, por: ?string, puede: bool, url: string}
+     */
+    protected function datosDeEspera(Request $request, AutorizacionPanelWeb $autorizacion, LecturaCuentas $cuentas, object $ficha, string $permisoDeSuspender, string $url): array
+    {
+        $por = $ficha->en_espera_por;
+
+        return [
+            'desde' => $ficha->en_espera_desde,
+            'motivo' => $ficha->en_espera_motivo,
+            'por' => $por === null ? null : ($cuentas->porIds([$por])[$por]->nombre ?? "#{$por}"),
+            'puede' => $autorizacion->tienePermiso($request, $permisoDeSuspender),
+            'url' => $url,
+        ];
+    }
 }

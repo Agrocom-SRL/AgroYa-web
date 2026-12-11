@@ -48,4 +48,37 @@ return [
         'fallos_por_identificador' => 10,
         'fallos_por_ip' => 30,
     ],
+
+    /*
+     * Verificación inversa del teléfono por WhatsApp (ADR 0071): la persona envía un código desde su número al de la
+     * empresa y el webhook de la Cloud API de Meta comprueba el remitente. Recibir el mensaje no tiene costo; la
+     * respuesta por WhatsApp es opcional y Meta la cobra como mensaje de servicio por encima de 1.000 al mes. La
+     * puesta en marcha y los costos están en ese ADR.
+     */
+    'whatsapp' => [
+        // Número de la empresa que recibe el mensaje, en E.164 (`+591...`). Sin él la verificación responde 503.
+        'numero_empresa' => env('WHATSAPP_VERIFICACION_NUMERO'),
+        // Secreto de la app de Meta: firma (`X-Hub-Signature-256`) cada POST del webhook. Sin él se rechaza todo.
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
+        // Texto que se escribe en Meta al registrar el webhook (GET `hub.verify_token`).
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        // Para responder a la persona por la Graph API. Sin ellos no se responde (la verificación igual funciona).
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'token' => env('WHATSAPP_TOKEN'),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
+        'vigencia_minutos' => (int) env('VERIFICACION_WHATSAPP_VIGENCIA_MINUTOS', 10),
+        // Vida del token que la app entrega al registrar (un solo uso).
+        'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
+        // Mensajes con código que se atienden por remitente y hora; el resto se ignora sin responder.
+        'mensajes_por_remitente_hora' => 10,
+        // Dejar de ser útil: pasado este plazo desde que venció, la limpieza borra el teléfono y los hashes.
+        'retencion_horas' => 24,
+    ],
+
+    /*
+     * Si el registro (`POST /api/clientes/registro` y `/api/proveedores/registro`) exige `token_de_verificacion`. En
+     * falso (por defecto, mientras haya apps publicadas que no lo envían) sin token se crea la cuenta sin verificar,
+     * como antes. Pasar a verdadero al publicar la app nueva: ADR 0071.
+     */
+    'telefono_obligatoria_en_registro' => (bool) env('VERIFICACION_TELEFONO_OBLIGATORIA', false),
 ];

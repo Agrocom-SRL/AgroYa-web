@@ -87,7 +87,7 @@ final class MercadoController
         responses: [
             new OA\Response(response: 200, description: 'Solicitudes del mapa.', content: new OA\JsonContent(required: ['solicitudes', 'siguiente_cursor'], properties: [new OA\Property(property: 'solicitudes', type: 'array', items: new OA\Items(ref: '#/components/schemas/SolicitudAbierta')), new OA\Property(property: 'siguiente_cursor', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no ve el mapa o el proveedor no está habilitado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Encuadre inválido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -115,7 +115,7 @@ final class MercadoController
         responses: [
             new OA\Response(response: 200, description: 'La solicitud.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudAbierta')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no ve el mapa o el proveedor no está habilitado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 404, description: 'No existe o ya no está abierta.'),
         ],
     )]

@@ -115,13 +115,13 @@ it('la siembra trae los cultivos de Bolivia, es idempotente y respeta lo que el 
     (new CultivosSeeder)->run();
     (new CultivosSeeder)->run();
 
-    expect(Cultivo::query()->count())->toBe(14);
+    expect(Cultivo::query()->count())->toBe(15);
 
     cultivos()->eliminar(Cultivo::query()->where('nombre', 'Chía')->firstOrFail());
     (new CultivosSeeder)->run();
 
-    expect(Cultivo::query()->count())->toBe(13)
-        ->and(Cultivo::withTrashed()->count())->toBe(14);
+    expect(Cultivo::query()->count())->toBe(14)
+        ->and(Cultivo::withTrashed()->count())->toBe(15);
 });
 
 it('la siembra incluye pasto y potrero y la lectura del catálogo los entrega', function () {
@@ -197,4 +197,34 @@ it('cada categoría tiene su etiqueta visible en el idioma', function () {
 
     expect($textos['cultivos']['categorias'])->toBe(['cultivo' => 'Cultivos', 'pastura' => 'Pastos y potreros'])
         ->and(array_keys($textos['cultivos']['categorias']))->toBe(CategoriaDeCultivo::valores());
+});
+
+it('la migración de datos agrega Pasto, Potrero y Banana, no duplica y respeta lo borrado', function () {
+    Cultivo::query()->create(['nombre' => 'POTRERO', 'categoria' => CategoriaDeCultivo::Cultivo, 'activo' => false]);
+    $banana = Cultivo::query()->create(['nombre' => 'banana', 'activo' => true]);
+    $banana->delete();
+
+    Esquema::migrar(['completa_el_catalogo_de_cultivos']);
+    Esquema::migrar(['completa_el_catalogo_de_cultivos']);
+
+    $porNombre = Cultivo::withTrashed()->get()->keyBy(fn ($c) => mb_strtolower($c->nombre));
+
+    expect(Cultivo::withTrashed()->count())->toBe(3)
+        ->and($porNombre['pasto']->categoria)->toBe(CategoriaDeCultivo::Pastura)
+        ->and($porNombre['pasto']->activo)->toBeTrue()
+        ->and($porNombre['pasto']->created_at)->not->toBeNull()
+        ->and($porNombre['potrero']->activo)->toBeFalse()
+        ->and($porNombre['banana']->trashed())->toBeTrue();
+});
+
+it('la migración de datos en una base vacía deja Banana como cultivo y el endpoint la entrega', function () {
+    Esquema::migrar(['completa_el_catalogo_de_cultivos']);
+
+    $respuesta = $this->getJson('/api/catalogos/cultivos')->assertOk();
+    $datos = collect($respuesta->json('cultivos'));
+    $porNombre = $datos->pluck('categoria', 'nombre');
+
+    expect($porNombre['Banana'])->toBe('cultivo')
+        ->and($porNombre['Pasto'])->toBe('pastura')
+        ->and($porNombre['Potrero'])->toBe('pastura');
 });

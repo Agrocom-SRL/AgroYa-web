@@ -1,0 +1,19 @@
+{
+    "operationId": "aceptarDocumentosLegales",
+    "descripcion": "La cuenta con sesión acepta las versiones vigentes de los términos y la privacidad; responde la cuenta al día.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/cuenta/aceptaciones",
+        "autenticada": true,
+        "cuerpo": {
+            "terminos_version": "2026-6",
+            "privacidad_version": "2026-7"
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "legal_pendiente": null
+        }
+    }
+}

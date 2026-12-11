@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. La vigente es la `2026-3`, desde el 2026-11-30.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-6` y privacidad `2026-7`, ambos desde el 2026-12-10.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -43,16 +43,16 @@ Las apps leen lo vigente de `GET /api/legal/vigentes` (público, sin token): por
 - `acepta_terminos_version` y `acepta_privacidad_version`: las versiones que la app mostró y la persona aceptó. Si alguna no es la vigente, no se crea nada y la API responde `422` con `codigo: version_legal_desactualizada`, los campos en `errors` y las versiones en `vigentes`, para que la app recargue los textos.
 - `uuid_dispositivo` (opcional): el identificador del dispositivo, que se guarda con la aceptación.
 
-La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_usuarios.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del operador que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Ese paso, y pedir aceptar de nuevo cuando sube una versión (`legal_pendiente` en la sesión y `POST /api/cuenta/aceptaciones`), todavía no existen (`tiendas-y-privacidad.md`, T16).
+La constancia queda en la cuenta: una fila de `sec_aceptaciones` por documento (versión, fecha, app y dispositivo; solo se inserta, y aceptar una versión nueva es otra fila) y la fecha de la declaración en `sec_usuarios.mayoria_declarada_en`. Cada aceptación entra a la bitácora sin el identificador del dispositivo. Las altas de la oficina y la del operador que registra el encargado de una empresa no pasan por esta declaración: esas cuentas aceptan en su primer ingreso. Esas cuentas, y las que no aceptaron la versión vigente, reciben `legal_pendiente` en la sesión y aceptan con `POST /api/cuenta/aceptaciones` (ADR 0077).
 
 ## Cómo se actualiza un documento
 
 Los documentos se van actualizando versión a versión.
 
 1. Se cambia el texto en `lang/es/legal.php`.
-2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-2` pasa a `2026-3`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
+2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-6` pasa a `2026-7`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
 3. Se actualiza la política del repo que respalda el cambio (la tabla de abajo dice cuál) en el mismo PR. El texto legal no dice nada que una política o un ADR no diga.
-4. Los cambios se avisan dentro de la app (con la pantalla de aceptación si son de fondo, por `legal_pendiente`), en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
+4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Subir la versión obliga a aceptar de nuevo a las cuentas ya creadas: la sesión trae `legal_pendiente` y la app pide aceptar con `POST /api/cuenta/aceptaciones` antes de seguir (ADR 0077). Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
 5. Un abogado puede revisar y afinar el texto en cualquier momento; cada ajuste es una versión nueva.
 
 ## De dónde sale cada afirmación
@@ -62,7 +62,7 @@ Los documentos se van actualizando versión a versión.
 | Qué es Agrocom, nexo y registro, proveedores propios | `negociacion.md`, `marketplace.md`, ADR 0028 |
 | Dos apps, un tipo de cuenta por app, sin conversión, una persona con a lo sumo una cuenta de cada tipo | ADR 0046 §1 y §3 |
 | Verificación: selfie con cámara y documento (CI, licencia o pasaporte), cada cuenta sube lo suyo, aprobación previa para operar | ADR 0046 §3, §4 |
-| Proveedor: licencia, matrículas, seguros, fotos del dron, no ve el mapa ni oferta sin aprobación, fecha de nacimiento por mayoría de edad | `verificacion_proveedores.md`, ADR 0042, ADR 0046 §3 |
+| Proveedor: licencia, matrículas, seguros, fotos del dron, no ve el mapa ni oferta sin aprobación, declaración de mayoría de edad con una casilla (ADR 0075) | `verificacion_proveedores.md`, ADR 0042, ADR 0046 §3 |
 | Sin autocontratación ni autocalificación | ADR 0046 §3 punto 10 |
 | Negociación: precio por hectárea, rondas, máximo de ofertas, vigencia de 24 horas, adjudicación, precio congelado, nadie queda obligado | `negociacion.md`, `precio_y_pago.md` |
 | Negociar requiere red | `CLAUDE.md` de `agroya` (excepción documentada de la negociación con red) |
@@ -75,21 +75,30 @@ Los documentos se van actualizando versión a versión.
 | Reclamos: plazos, proceso, resultados, apelación, seguro | `reclamos.md` |
 | Suspensión, baja, apelación, alertas sin restricción automática | `verificacion_proveedores.md`, `calificacion.md`, `cancelacion.md`, ADR 0046 §4 punto 12 |
 | Datos que se recogen | ADR 0042, ADR 0043, ADR 0046, `seguimiento_y_privacidad.md`, `verificacion_proveedores.md` |
-| Quién ve qué y cuándo | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4 |
-| Ubicación: el servidor no recibe la del operador durante el servicio; solo guarda la de un SOS o una incidencia, 90 días tras cerrarla, sin historial ni logs | `seguimiento_y_privacidad.md`, ADR 0052, invariante 13 |
-| Conservación de mensajes y fotos, calificación inmutable, sin reescribir lo confirmado | `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
+| Quién ve qué y cuándo; el personal lee el chat solo con un reclamo abierto o un ticket de soporte sin cerrar sobre el trabajo, y cada lectura queda en la bitácora (acción `leido`) | `seguimiento_y_privacidad.md` (tabla «Quién ve qué»), ADR 0040 punto 6, ADR 0042 punto 4, ADR 0046 §4, `LeerChatComoPersonal`, ADR 0047 (enmienda del 2026-12-09, punto 8) |
+| Ubicación (privacidad 2026-5): la del teléfono se lee solo al tocar «Usar mi ubicación», para mostrar dónde estás y centrar el mapa; no se envía al servidor ni la guarda la app; el servidor guarda solo el punto de la propiedad que marca el cliente; no hay ubicación del operador ni botón de auxilio | `lib/nucleo/permisos/ubicacion_puntual.dart` de `agroya`, ADR 0052, `docs/tiendas/google-play.md` de `agroya` (§3.9) |
+| Conservación de mensajes y fotos: chat, fotos y texto de reclamos borrados 12 meses después del cierre del trabajo y del plazo de reclamo, nunca con un reclamo abierto (privacidad 2026-4, enmienda del ADR 0047 del 2026-12-09); calificación inmutable, sin reescribir lo confirmado | `PurgarRetencionDeServicios`, `config/retencion.php`, `seguimiento_y_privacidad.md`, `calificacion.md`, invariantes 2 y 8 |
 | Protección: acceso restringido, URL firmada, borrado de la copia local de la selfie | ADR 0026, ADR 0046 §4 punto 16 |
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |
 | Contenido de usuarios, reportar y bloquear, filtro y moderación | `seguimiento_y_privacidad.md`, ADR 0047 (puntos 15 a 19) |
-| Eliminación de cuenta, gracia, plazos, qué se conserva | `eliminacion_de_cuenta.md`, ADR 0047 |
-| Retención de la selfie y el documento (90 días o 12 meses), registro antifraude, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0046 §33, ADR 0047 |
+| Eliminación de cuenta, gracia, plazos, qué se borra y qué se conserva (privacidad 2026-4: lo que hacen hoy los participantes de la eliminación, `app/Dominios/*/Aplicacion/Eliminacion*.php` y `AnonimizarCuentaDeSeguridad`) | `eliminacion_de_cuenta.md`, ADR 0047 |
+| Tras eliminar la cuenta: selfie y documento borrados y persona anonimizada al ejecutar (sin registro antifraude), comentario de las calificaciones borrado, constancia de aceptación 36 meses, bitácora redactada, logs de 14 días, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0047 (enmienda del 2026-12-09), `AnonimizarCuentaDeSeguridad`, `EliminacionDeCalificaciones`, `PurgarConstanciasDeAceptacion`, `RedactarBitacora`, `config/logging.php` |
 | Ubicación de emergencia (90 días tras cerrar la incidencia) | `seguridad.md`, `seguimiento_y_privacidad.md`, ADR 0047 |
 | Edad mínima de 18 años | `tiendas-y-privacidad.md` (1.8) |
 | Sin costo por ahora; precios con aviso previo | `precio_y_pago.md`, ADR 0048 (exploratorio) |
 | Contraseñas y códigos con hash, token revocable de 30 días, límites de intentos, HTTPS | `docs/seguridad/autenticacion.md` |
-| Proveedores de infraestructura (correo SMTP, WhatsApp Business y SMS, almacenamiento S3, mapas) | `docs/seguridad/autenticacion.md`, ADR 0009, `tiendas-y-privacidad.md` (1.3, 1.12) |
+| Proveedores (correo SMTP, WhatsApp Business y SMS, almacenamiento S3/R2, Google Maps, Firebase Cloud Messaging) | `docs/seguridad/autenticacion.md`, ADR 0009, ADR 0059, `config/fcm.php`, `tiendas-y-privacidad.md` (1.3, 1.12), `docs/tiendas/google-play.md` de `agroya` (§3.9) |
+| Orden «Recomendado» de las ofertas (operadores de Agrocom primero) y otras formas de ordenar (menor precio, mejor calificación, más reciente), dichos con transparencia en los términos 2026-5; no hay cupo de conversaciones | ADR 0076, `negociacion.md`, `ofertasOrden*` de la app |
+| Cuenta «en espera», aprobación con documentos pendientes, recordatorios, reemplazo de un documento vigente | ADR 0066, ADR 0073 |
+| Verificación del teléfono por WhatsApp y Meta como tercero (privacidad 2026-7) | ADR 0071 |
+| Preferencias de notificaciones por categoría, guardadas en el servidor (privacidad 2026-7) | ADR 0072 |
+| Permisos de la alarma del operador en Android: pantalla completa, mostrar sobre otras apps y batería (privacidad 2026-7) | `android/app/src/operador/AndroidManifest.xml` de la app |
+| Editar y volver a publicar una solicitud; plazo del proveedor para reclamar (30 días) | ADR 0064, ADR 0065, `config/reclamos.php` |
+| Acceso y portabilidad: proceso manual por soporte o correo, respuesta en 30 días | ADR 0076, `derechos_de_datos.md` |
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
+
+Los términos `2026-6` y la privacidad `2026-7` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
@@ -100,3 +109,7 @@ Los dos documentos salen sin aviso de borrador por decisión del dueño. Un abog
 ## Pruebas
 
 `tests/Unit/Seguridad/RegistroConConstanciasTest.php` verifica que el autorregistro exige el correo, la mayoría de edad y las versiones vigentes, que guarda la constancia, que las altas de la oficina siguen sin esas exigencias, que la eliminación conserva la constancia sin el dispositivo y lo que entrega `GET /api/legal/vigentes`. `tests/Feature/Legal/PaginasLegalesTest.php` verifica que las dos rutas existen, responden sin sesión, muestran la versión y la vigencia, no llevan aviso de borrador ni marcas pendientes, resuelven todos los marcadores y omiten o muestran los datos de contacto según estén configurados. `ClavesDeIdiomaTest`, `RedaccionNeutraTest` y `TokensColorTest` cubren las claves de idioma, el tuteo y el uso de tokens.
+
+## Cambios de versión y aceptación hoy
+
+Cuando un texto cambia, se publica la versión nueva con su fecha. En las cuentas ya creadas, la app muestra «Actualizamos los términos» y no deja seguir hasta aceptar la versión nueva (ADR 0077; en la app, su ADR 0041), y así lo dicen los términos. El servidor guarda la constancia pero no bloquea otros endpoints.

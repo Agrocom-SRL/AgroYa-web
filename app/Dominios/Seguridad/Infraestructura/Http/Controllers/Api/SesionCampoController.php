@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\IniciarSesionPanel;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokenDispositivo;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
@@ -55,6 +56,7 @@ final class SesionCampoController
         private readonly EmitirTokenDispositivo $emitirToken,
         private readonly RevocarTokenDispositivo $revocarToken,
         private readonly EliminarMiCuenta $eliminacion,
+        private readonly AceptacionesLegales $legal,
     ) {}
 
     #[OA\Post(
@@ -72,7 +74,7 @@ final class SesionCampoController
             content: new OA\JsonContent(
                 required: ['username', 'password', 'uuid_dispositivo'],
                 properties: [
-                    new OA\Property(property: 'username', description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: sin `app`, un teléfono que sirve a dos cuentas (cliente y proveedor) no entra.', type: 'string', example: 'camila.rojas'),
+                    new OA\Property(property: 'username', description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: solo entra con el teléfono si está verificado (`telefono_verificado`) y, sin `app`, si no sirve a dos cuentas (cliente y proveedor).', type: 'string', example: 'camila.rojas'),
                     new OA\Property(property: 'password', description: 'Mínimo 4 caracteres, sin otras reglas de composición.', type: 'string', format: 'password', example: 'password'),
                     new OA\Property(property: 'uuid_dispositivo', description: 'UUID generado en el dispositivo.', type: 'string', format: 'uuid', example: '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31'),
                     new OA\Property(property: 'nombre_dispositivo', description: 'Nombre legible del equipo, para que el panel sepa cuál revoca.', type: 'string', example: 'Moto G84 — operador 2', nullable: true),
@@ -96,6 +98,7 @@ final class SesionCampoController
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -181,6 +184,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
+            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
         ], 201);
     }
 
@@ -204,6 +208,7 @@ final class SesionCampoController
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -221,6 +226,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
+            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
         ]);
     }
 
@@ -248,6 +254,7 @@ final class SesionCampoController
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -278,6 +285,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
+            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
         ], 201);
     }
 
@@ -377,7 +385,7 @@ final class SesionCampoController
     }
 
     /**
-     * El login acepta el teléfono de la cuenta en lugar del usuario (ADR 0046, punto 17), en
+     * El login acepta el teléfono VERIFICADO de la cuenta en lugar del usuario (ADR 0046, punto 17; ADR 0071), en
      * cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único POR TIPO de cuenta,
      * así que el mismo número puede estar en una cuenta de cliente y en una de proveedor: con
      * `app` se busca en ese tipo; sin ella, solo se acepta si identifica a una única cuenta, y
@@ -393,6 +401,8 @@ final class SesionCampoController
 
         $cuentas = SecUsuarioApp::query()
             ->where('telefono', $telefono)
+            // Solo un teléfono verificado identifica a una cuenta (ADR 0071): uno sin verificar lo pudo escribir cualquiera.
+            ->whereNotNull('telefono_verificado_en')
             ->when($tipoDeApp !== null, fn ($consulta) => $consulta->where('tipo_cuenta', $tipoDeApp?->value))
             ->limit(2)
             ->get();

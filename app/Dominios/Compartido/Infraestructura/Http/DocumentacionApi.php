@@ -105,6 +105,19 @@ use OpenApi\Attributes as OA;
     type: 'object',
 )]
 #[OA\Schema(
+    schema: 'CuentaEnEspera',
+    title: 'Cuenta en espera',
+    description: 'Respuesta 403 cuando un administrador puso la cuenta «en espera» (ADR 0066): el cliente no publica ni republica solicitudes nuevas y el proveedor u operador no ve el mercado ni oferta sobre solicitudes nuevas. No es un bloqueo: el trabajo en curso, el chat, finalizar, calificar, los reclamos y editar lo ya publicado siguen igual. Distinto de `cuenta_no_aprobada` y `cuenta_restringida`. La decide el servidor; la app deshabilita la acción y muestra el motivo. El estado también viaja en `GET /api/cuenta/mis-datos` (`en_espera`, `permisos`) y en vivo por `cuenta.actualizada`.',
+    required: ['message', 'codigo', 'desde', 'motivo'],
+    properties: [
+        new OA\Property(property: 'message', type: 'string', example: 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.'),
+        new OA\Property(property: 'codigo', type: 'string', enum: ['cuenta_en_espera'], example: 'cuenta_en_espera'),
+        new OA\Property(property: 'desde', description: 'Desde cuándo está en espera (ISO 8601).', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'motivo', description: 'Lo que escribió el administrador; se puede mostrar.', type: 'string', nullable: true),
+    ],
+    type: 'object',
+)]
+#[OA\Schema(
     schema: 'CuentaRestringida',
     title: 'Cuenta restringida',
     description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0058): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).',

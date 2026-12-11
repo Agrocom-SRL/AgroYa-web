@@ -59,6 +59,16 @@ final class RegistroInvalido extends RuntimeException
         return new self(Texto::de('proveedores.errores.limite_de_documentos', ['maximo' => $maximo]));
     }
 
+    public static function paginaInexistente(int $paginas): self
+    {
+        return new self(Texto::de('proveedores.errores.pagina_inexistente', ['paginas' => $paginas]));
+    }
+
+    public static function documentoNoSePuedeAnular(): self
+    {
+        return new self(Texto::de('proveedores.errores.documento_no_se_puede_anular'));
+    }
+
     public static function archivoNoDisponible(): self
     {
         return new self(Texto::de('proveedores.errores.archivo_no_disponible'));

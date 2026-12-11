@@ -7,12 +7,16 @@
 
     Datos esperados (ver SolicitudesController::show()): la cáscara de
     CascaraPanel, más $solicitud (con `terreno`, `cliente` e `historial`),
+    $ubicacion (nombres del catálogo, centroide, geometría y enlace de Google Maps),
     $puedeCancelar (bool, ya cruzado con que el estado admita cancelación),
     $puedeIntervenir (bool: permiso de intervenir y solicitud abierta a
     ofertas), $lineaDeTiempo (list<array{title, meta, tone}>), $contexto
-    (?DatosContextoSolicitud) y $negocia (forma de
+    (?DatosContextoSolicitud), $negocia (forma de
     LecturaNegociacionParaPanel::deLaSolicitud()): negociaciones con sus
-    rondas y chat.
+    rondas, $accesoAlChat (lo que abre el chat: un reclamo o un ticket, o
+    null) y $chat (el chat ya leído y registrado, solo en
+    panel.solicitudes.chat; si no, null). Sin reclamo ni ticket abierto el
+    chat no se lee: se muestra el bloqueo (ADR 0047).
 
     Gateada por `solicitudes.solicitud.ver`, verificado server-side en el
     controlador; cancelar exige además `solicitudes.solicitud.cancelar` y
@@ -39,8 +43,8 @@
     >
         <div class="ag-detalle">
             <x-organisms.page-header
-                :title="$titulo"
-                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['cliente' => $solicitud->cliente->razon_social, 'terreno' => $solicitud->terreno->nombre])"
+                :title="$solicitud->terreno->nombre"
+                :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->razon_social])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$solicitud->estado->tono()">{{ __('solicitudes.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
@@ -168,7 +172,7 @@
                     </div>
 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 4])">
+                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 7])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_terreno') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->terreno->nombre }}</p>
@@ -176,6 +180,29 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_hectareas_terreno') }}</p>
                         <p class="ag-detalle__campo-valor">{{ number_format((float) $solicitud->terreno->hectareas, 2, ',', '.') }} ha</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_municipio') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $ubicacion['municipio'] ?? '—' }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_provincia') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $ubicacion['provincia'] ?? '—' }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_departamento') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $ubicacion['departamento'] ?? '—' }}</p>
+                    </div>
+                    <div class="ag-form-section__field--full">
+                        <x-molecules.mapa-punto
+                            :latitud="$ubicacion['latitud']"
+                            :longitud="$ubicacion['longitud']"
+                            :geometria="$ubicacion['geometria']"
+                            :enlace="$ubicacion['enlace']"
+                            :label="__('solicitudes.panel.mapa_etiqueta')"
+                            :link-label="__('solicitudes.panel.ver_en_google_maps')"
+                            :empty-text="__('solicitudes.panel.mapa_sin_punto')"
+                        />
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_acceso') }}</p>
@@ -194,9 +221,27 @@
                 </x-molecules.form-section>
 
                 @if ($puedeVerSeguimiento)
-                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_chat')" :count="(string) count($negocia['mensajes'])">
+                <x-molecules.form-section id="chat" accent="info" :title="__('solicitudes.panel.seccion_chat')" :count="$chat === null ? null : (string) count($chat['mensajes'])">
                     <div class="ag-form-section__field--full">
-                        @include('solicitudes::pages.solicitudes._chat', ['mensajes' => $negocia['mensajes']])
+                        @if ($chat !== null)
+                            <x-molecules.alert-strip variant="info" icon="visibility">
+                                {{ __('solicitudes.panel.chat_leido_'.$chat['motivo'], ['id' => $chat['id']]) }}
+                            </x-molecules.alert-strip>
+                            @include('solicitudes::pages.solicitudes._chat', ['mensajes' => $chat['mensajes']])
+                        @elseif ($accesoAlChat !== null)
+                            <x-molecules.alert-strip variant="info" icon="lock_open">
+                                {{ __('solicitudes.panel.chat_disponible_'.$accesoAlChat['motivo'], ['id' => $accesoAlChat['id']]) }}
+                                <x-slot:action>
+                                    <x-atoms.button :href="route('panel.solicitudes.chat', $solicitud).'#chat'" variant="info-outline" icon="forum">
+                                        {{ __('solicitudes.panel.chat_leer') }}
+                                    </x-atoms.button>
+                                </x-slot:action>
+                            </x-molecules.alert-strip>
+                        @else
+                            <x-molecules.alert-strip variant="warning" icon="lock">
+                                {{ __('solicitudes.panel.chat_bloqueado') }}
+                            </x-molecules.alert-strip>
+                        @endif
                     </div>
                 </x-molecules.form-section>
                 @endif

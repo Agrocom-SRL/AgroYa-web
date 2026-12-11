@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
+use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitud;
@@ -36,14 +37,20 @@ final class PublicarSolicitud
     ) {}
 
     /**
+     * @param  int|null  $proveedorExcluidoId  proveedor que no recibe el aviso (el que rescindió la solicitud origen de una republicación).
+     *
      * @throws SolicitudInvalida
      * @throws CuentaNoAprobada si el cliente todavía no está aprobado.
+     * @throws CuentaEnEspera si un administrador puso la cuenta «en espera».
      * @throws TransicionSolicitudNoPermitida
      */
-    public function ejecutar(int $usuarioId, int $solicitudId): SolicitudServicio
+    public function ejecutar(int $usuarioId, int $solicitudId, ?int $proveedorExcluidoId = null): SolicitudServicio
     {
         // Solo un cliente aprobado publica (ADR 0046, punto 12): `403 cuenta_no_aprobada` con su estado.
         $cliente = $this->clientes->aprobado($usuarioId);
+
+        // Un administrador la puso «en espera» (ADR 0066): no publica solicitudes nuevas; lo que ya tiene en curso sigue.
+        $this->clientes->exigirSinEspera($cliente);
 
         if ($cliente->publicacion_limitada_en !== null) {
             throw SolicitudInvalida::publicacionLimitada();
@@ -96,6 +103,7 @@ final class PublicarSolicitud
             $abierta->hectareas_solicitadas,
             (string) $abierta->precio_ha_propuesto,
             $abierta->tipo_aplicacion->value,
+            proveedorExcluidoId: $proveedorExcluidoId,
         ));
 
         return $abierta->load(['terreno', 'historial']);

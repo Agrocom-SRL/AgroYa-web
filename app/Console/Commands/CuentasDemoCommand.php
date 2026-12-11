@@ -303,7 +303,7 @@ final class CuentasDemoCommand extends Command
      * El documento de la persona y el NIT son valores reservados de prueba (`DEMO` + los dígitos del teléfono):
      * no son de una persona real y no chocan con otro par de cuentas demo.
      *
-     * @return array{tipo: string, nombre: string, username: string, email: string, password: string, telefono: string, razon_social: string, nombres: string, apellidos: string, documento_tipo: string, documento_numero: string, documento_identidad: string, fecha_nacimiento: string, documento_fiscal: string, registrado_por: int}
+     * @return array{tipo: string, nombre: string, username: string, email: string, password: string, telefono: string, razon_social: string, nombres: string, apellidos: string, documento_tipo: string, documento_numero: string, documento_identidad: string, documento_fiscal: string, registrado_por: int}
      */
     private function datosProveedor(string $telefono, string $correo, int $adminId): array
     {
@@ -322,7 +322,6 @@ final class CuentasDemoCommand extends Command
             'documento_tipo' => 'ci',
             'documento_numero' => $reservado,
             'documento_identidad' => $reservado,
-            'fecha_nacimiento' => '1990-01-01',
             'documento_fiscal' => $reservado,
             'registrado_por' => $adminId,
         ];

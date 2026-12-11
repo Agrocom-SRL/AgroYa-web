@@ -75,7 +75,7 @@ final class LimpiarBaseCommand extends Command
         'sec_roles', 'sec_permisos', 'sec_menus', 'sec_rol_permisos', 'sec_usuario_preferencias',
 
         // Empresa y sitio público (Organización › pestaña «Sitio público»).
-        'sec_datos_empresa', 'sec_datos_fiscales', 'sec_datos_sitio',
+        'sec_datos_empresa', 'sec_datos_sitio',
 
         // Catálogos sembrados en todo entorno (incluida producción) y configuración de la plataforma.
         'sol_departamentos', 'sol_provincias', 'sol_cultivos', 'ope_categorias_insumo',

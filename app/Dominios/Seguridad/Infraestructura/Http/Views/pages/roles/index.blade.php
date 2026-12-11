@@ -11,7 +11,7 @@
 
     Datos esperados (ver RolesController::index()): la cáscara de CascaraPanel, más
     - $listadoRoles (LengthAwarePaginator<array{rol, nombre, pantallas, acciones, usuarios,
-      esRolActivo, esDelSistema}>): el administrador (id 1) primero.
+      esDelSistema}>): el administrador (id 1) primero.
     - $totales (array{pantallas: int, acciones: int}): denominadores de las métricas.
     - $filtros (array{q: string, estado: ?string}): filtros aplicados.
     - $puedeCrear, $puedeEditar, $puedeEliminar, $puedeAsignar (bool): presentación; el
@@ -133,9 +133,6 @@
                                     {{ $fila['nombre'] }}
                                     @if ($fila['esDelSistema'])
                                         <x-atoms.badge variant="info" icon="lock">{{ __('seguridad.roles.badge_sistema') }}</x-atoms.badge>
-                                    @endif
-                                    @if ($fila['esRolActivo'])
-                                        <x-atoms.badge variant="success">{{ __('seguridad.roles.badge_rol_activo') }}</x-atoms.badge>
                                     @endif
                                 </span>
                                 <span class="ag-proveedores__sub">{{ $rol->description }}</span>

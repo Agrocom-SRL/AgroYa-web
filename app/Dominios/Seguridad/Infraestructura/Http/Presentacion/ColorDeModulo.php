@@ -30,6 +30,7 @@ final class ColorDeModulo
 
     /** @var array<string, string> clave de etiqueta del módulo (`sec_menus.label`) → tono. */
     public const POR_MODULO = [
+        'menu.inicio.label' => 'distintivo-4',
         'menu.solicitudes.label' => 'success',
         'menu.proveedores.label' => 'info',
         'menu.atencion.label' => 'distintivo-2',

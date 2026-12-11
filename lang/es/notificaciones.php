@@ -18,10 +18,14 @@ return [
         'oferta_rechazada' => 'Rechazaron tu oferta en :referencia.',
         'oferta_retirada_por_autor' => 'La otra parte retiró su oferta en :referencia.',
         'solicitud_cancelada' => 'Se canceló :referencia. Tu negociación quedó cerrada.',
+        'cuenta_en_espera' => 'Pusimos tu cuenta en espera. :alcance Tus trabajos en curso siguen igual. Motivo: :motivo',
+        'cuenta_fuera_de_espera' => 'Quitamos tu cuenta de espera: ya puedes operar con normalidad. Motivo: :motivo',
+        'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
         'oferta_no_adjudicada' => ':Referencia se adjudicó a otro proveedor. Tu oferta quedó cerrada.',
         'oferta_retirada' => 'Se cerró la negociación de :referencia. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en :referencia. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de :referencia a :precio por hectárea. Tu oferta vigente no cambia.',
+        'solicitud_editada' => 'El cliente editó :referencia: cambió :campos. Tu oferta vigente no cambia.',
         'solicitud_adjudicada' => ':Referencia quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
         // Ya no se emiten (ADR 0052: la ejecución salió de la API): se conservan para leer los avisos ya entregados.
         'solicitud_reabierta' => 'El proveedor devolvió la solicitud #:solicitud: vuelve a estar abierta para recibir ofertas.',
@@ -76,6 +80,7 @@ return [
         'oferta_retirada' => 'Se cerró la negociación de la solicitud #:solicitud. Motivo: :motivo',
         'oferta_recibida' => '«:proveedor» ofrece :precio por hectárea en la solicitud #:solicitud. Acéptala, haz una contraoferta o recházala antes de que venza.',
         'precio_cambiado' => 'El cliente cambió el precio propuesto de la solicitud #:solicitud a :precio por hectárea. Tu oferta vigente no cambia.',
+        'solicitud_editada' => 'El cliente editó la solicitud #:solicitud: cambió :campos. Tu oferta vigente no cambia.',
         'solicitud_adjudicada' => 'La solicitud #:solicitud quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
         'solicitud_finalizada' => 'El servicio #:solicitud quedó finalizado. Monto a pagar al proveedor: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
         'mensaje_nuevo' => 'Tienes un mensaje nuevo en la solicitud #:solicitud.',
@@ -111,8 +116,8 @@ return [
 
     'panel' => [
         'filtro_busqueda_placeholder' => 'Buscar por el título del aviso',
-        'titulo' => 'Avisos del sistema',
-        'subtitulo' => 'Lo que el sistema avisó a clientes, proveedores y administradores, del más reciente al más antiguo.',
+        'titulo' => 'Historial de notificaciones',
+        'subtitulo' => 'Las notificaciones que el sistema envió a cada usuario, de la más reciente a la más antigua. Es solo una bitácora: la atención de las personas va por Soporte y Reclamos.',
         'vacio_titulo' => 'Todavía no hay avisos',
         'vacio_detalle' => 'Los avisos se generan con lo que ocurre en el mercado: una adjudicación, una aprobación, un reclamo. Cuando ocurra el primero, aparece aquí.',
         'filtro_vacio_titulo' => 'Sin resultados para este filtro',

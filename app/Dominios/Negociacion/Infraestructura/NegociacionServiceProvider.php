@@ -3,17 +3,21 @@
 namespace App\Dominios\Negociacion\Infraestructura;
 
 use App\Dominios\Negociacion\Aplicacion\AnunciadorDeCambios;
+use App\Dominios\Negociacion\Aplicacion\CerrarOfertasVigentes;
 use App\Dominios\Negociacion\Aplicacion\EliminacionDeNegociaciones;
 use App\Dominios\Negociacion\Contratos\AnunciarCambioDeSolicitud;
+use App\Dominios\Negociacion\Contratos\CerrarOfertasPorCambioDeSolicitud;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
+use App\Dominios\Negociacion\Infraestructura\Console\PurgarRetencionDeServiciosCommand;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacionPorCliente;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarSolicitudEditada;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\DifundirEnVivo;
@@ -21,9 +25,11 @@ use App\Dominios\Negociacion\Infraestructura\Oyentes\RegistrarEventoEnElChat;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudEditada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -41,6 +47,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeNegociaciones::class, 'eliminacion.participantes');
 
         $this->app->bind(AnunciarCambioDeSolicitud::class, AnunciadorDeCambios::class);
+        $this->app->bind(CerrarOfertasPorCambioDeSolicitud::class, CerrarOfertasVigentes::class);
         $this->app->bind(LecturaNegociacionParaPanel::class, LecturaNegociacionParaPanelEloquent::class);
         $this->app->bind(OfertasVigentesPorSolicitud::class, OfertasVigentesPorSolicitudEloquent::class);
     }
@@ -52,12 +59,15 @@ final class NegociacionServiceProvider extends ServiceProvider
         Event::listen(SolicitudRescindida::class, CerrarNegociacionPorRescision::class);
         Event::listen(SolicitudFinalizadaPorCliente::class, AvisarFinalizacionPorCliente::class);
         Event::listen(PrecioPropuestoCambiado::class, AvisarCambioDePrecio::class);
+        Event::listen(SolicitudEditada::class, AvisarSolicitudEditada::class);
         Event::listen(AvisoDeNegociacion::class, RegistrarEventoEnElChat::class);
         Event::listen(EstadoDeSolicitudCambio::class, [DifundirEnVivo::class, 'alCambiarLaSolicitud']);
         Event::listen(MensajeDelChatCreado::class, [DifundirEnVivo::class, 'alCrearseUnMensaje']);
 
+        View::addNamespace('negociacion', app_path('Dominios/Negociacion/Infraestructura/Http/Views'));
+
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcesarNegociacionCommand::class]);
+            $this->commands([ProcesarNegociacionCommand::class, PurgarRetencionDeServiciosCommand::class]);
         }
     }
 }

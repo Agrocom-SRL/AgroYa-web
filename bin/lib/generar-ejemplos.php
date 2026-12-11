@@ -278,7 +278,7 @@ try {
     registrar('proveedores-registro', 'registrarProveedor', 'Autorregistro de un proveedor independiente con correo de respaldo, mayoría de edad y las versiones legales vigentes: queda `pendiente` hasta que un administrador lo apruebe.', 'POST', '/api/proveedores/registro', [
         'tipo' => 'independiente', 'nombre' => 'Mario Vaca Suárez', 'username' => 'mario.vaca', 'email' => 'mario.vaca@correo.bo', 'password' => 'abcd',
         'telefono' => '+591 69954321', 'razon_social' => 'Mario Vaca Suárez', 'documento_fiscal' => '9954321019', 'nombres' => 'Mario', 'apellidos' => 'Vaca Suárez',
-        'documento_tipo' => 'ci', 'documento_identidad' => '9954321 SC', 'fecha_nacimiento' => '1990-05-14',
+        'documento_tipo' => 'ci', 'documento_identidad' => '9954321 SC',
         ...$aceptacion,
     ], null, 201);
     registrar('clientes-mi-calificaciones', 'resumenDeCalificacionesDelCliente', 'Cómo califican los proveedores al cliente: promedio, conteo, reparto por estrellas y sus reseñas con el nombre visible del autor, sin sus datos de contacto (ADR 0051).', 'GET', '/api/clientes/mi/calificaciones', null, $tokenCliente, 200);
@@ -311,7 +311,6 @@ try {
         'departamento_codigo' => '07',
         'provincia_codigo' => '0702',
         'municipio' => 'Warnes',
-        'comunidad' => 'Los Álamos',
     ], $tokenCliente, 201);
 
     registrar('terrenos-provincia-ajena', 'crearTerreno', 'Validación: la provincia debe ser del departamento elegido (Cercado, 0301, es de Cochabamba).', 'POST', '/api/terrenos', [

@@ -28,6 +28,13 @@ enum SiguientePasoDeVerificacion: string
     case Baja = 'baja';
 
     /**
+     * Valor terminal de la respuesta de subir una foto (ADR 0066): la persona ya subió todo lo que le tocaba y la app sigue al inicio sin esperar
+     * la revisión, porque entrar no exige documentos aprobados. Solo lo devuelven `PUT /api/verificacion/selfie` y `/documento`; `GET /api/verificacion`
+     * sigue diciendo `en_revision` o `listo`.
+     */
+    case Inicio = 'inicio';
+
+    /**
      * @param  list<string>  $sinSubir  Tipos obligatorios sin foto aprobada ni en revisión.
      */
     public static function de(EstadoAprobacion $estado, array $sinSubir): self
@@ -39,5 +46,20 @@ enum SiguientePasoDeVerificacion: string
             EstadoAprobacion::Suspendido => self::Suspendido,
             EstadoAprobacion::Baja => self::Baja,
         };
+    }
+
+    /**
+     * El paso que responde una subida: igual que {@see self::de()} salvo que, con la cuenta pendiente o aprobada y nada más por subir, es el
+     * terminal `inicio`.
+     *
+     * @param  list<string>  $sinSubir
+     */
+    public static function trasSubir(EstadoAprobacion $estado, array $sinSubir): self
+    {
+        if ($sinSubir === [] && ($estado === EstadoAprobacion::Pendiente || $estado === EstadoAprobacion::Aprobado)) {
+            return self::Inicio;
+        }
+
+        return self::de($estado, $sinSubir);
     }
 }

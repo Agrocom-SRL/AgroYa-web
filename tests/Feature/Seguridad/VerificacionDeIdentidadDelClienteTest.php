@@ -1,21 +1,29 @@
 <?php
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
+use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
+use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoRechazado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
+use App\Dominios\Solicitudes\Aplicacion\RecordarDocumentosDeClientes;
+use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -60,6 +68,7 @@ beforeEach(function () {
         'create_sol_solicitudes_servicio_table',
         'create_prv_documentos_table',
         'agrega_verificacion_de_cliente',
+        'agrega_cuenta_en_espera_a_sol_clientes',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -142,7 +151,7 @@ it('sube la selfie y el documento al disco privado, quedan en revisión y la res
 
     $respuesta = subirVerificacion($token, 'documento')
         ->assertOk()
-        ->assertJsonPath('verificacion.siguiente_paso', 'en_revision');
+        ->assertJsonPath('verificacion.siguiente_paso', 'inicio');
 
     expect($respuesta->getContent())->not->toContain('archivo_ref')->not->toContain('clientes/');
 
@@ -158,26 +167,97 @@ it('sube la selfie y el documento al disco privado, quedan en revisión y la res
     Storage::disk('local')->assertExists($documentos[1]->archivo_ref);
 });
 
-it('una foto nueva reemplaza a la que nadie revisó y borra su archivo', function () {
+it('una foto nueva reemplaza a la que nadie revisó: la anterior queda anulada y no sale en la lista', function () {
     $token = clienteConToken('luis.antelo', '70012345');
     subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
     $primera = Documento::query()->firstOrFail();
 
     subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonCount(1, 'verificacion.documentos');
 
-    expect(Documento::query()->count())->toBe(1)
-        ->and(Documento::query()->firstOrFail()->id)->not->toBe($primera->id);
-    Storage::disk('local')->assertMissing($primera->archivo_ref);
+    expect(Documento::query()->count())->toBe(2)
+        ->and($primera->refresh()->estado->value)->toBe('anulado')
+        ->and($primera->anulado_en)->not->toBeNull()
+        ->and(Documento::query()->where('estado', 'en_revision')->count())->toBe(1);
+    // El archivo anulado se conserva para la auditoría; se borra con la cuenta.
+    Storage::disk('local')->assertExists($primera->archivo_ref);
 });
 
-it('una foto ya aprobada no se pisa', function () {
+it('con una foto ya aprobada, la nueva queda pendiente de verificación y la vigente sigue valiendo', function () {
     $token = clienteConToken('luis.antelo', '70012345');
     subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
-    app(RevisarDocumento::class)->aprobar(Documento::query()->firstOrFail()->id, ADMIN_VERIFICACION);
+    $vigente = Documento::query()->firstOrFail();
+    app(RevisarDocumento::class)->aprobar($vigente->id, ADMIN_VERIFICACION);
 
-    subirVerificacion($token, 'selfie', selfieReciente())->assertStatus(422)->assertJsonValidationErrors('archivo');
+    $respuesta = subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $pendiente = Documento::query()->where('estado', 'en_revision')->firstOrFail();
 
-    expect(Documento::query()->count())->toBe(1);
+    expect($pendiente->reemplaza_a_id)->toBe($vigente->id)
+        ->and($vigente->refresh()->estado->value)->toBe('aprobado');
+
+    $selfie = collect($respuesta->json('verificacion.requisitos'))->firstWhere('tipo', 'selfie');
+
+    expect($selfie['estado'])->toBe('aprobado')
+        ->and($selfie['vigente']['id'])->toBe($vigente->id)
+        ->and($selfie['reemplazo_pendiente']['id'])->toBe($pendiente->id)
+        ->and($selfie['reemplazo_pendiente']['version'])->toBe('pendiente_verificacion')
+        ->and($selfie['reemplazo_pendiente']['acciones'])->toBe(['puede_reemplazar' => true, 'puede_anular' => true])
+        ->and($selfie['vigente']['acciones']['puede_anular'])->toBeFalse()
+        ->and($selfie['vigente']['url_miniatura'])->toContain('/api/documentos/'.$vigente->id.'/vista')->toContain('signature=');
+});
+
+it('al aprobar el reemplazo, la anterior pasa a archivada; al rechazarlo, la vigente se queda', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $vigente = Documento::query()->firstOrFail();
+    app(RevisarDocumento::class)->aprobar($vigente->id, ADMIN_VERIFICACION);
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $rechazado = Documento::query()->where('estado', 'en_revision')->firstOrFail();
+    app(RevisarDocumento::class)->rechazar($rechazado->id, ADMIN_VERIFICACION, 'Borrosa');
+
+    $selfie = collect(comoDispositivo($token)->getJson('/api/verificacion')->assertOk()->json('verificacion.requisitos'))->firstWhere('tipo', 'selfie');
+
+    expect($vigente->refresh()->estado->value)->toBe('aprobado')
+        ->and($selfie['reemplazo_pendiente'])->toBeNull()
+        ->and($selfie['reemplazo_rechazado']['motivo_rechazo'])->toBe('Borrosa');
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $nuevo = Documento::query()->where('estado', 'en_revision')->firstOrFail();
+    app(RevisarDocumento::class)->aprobar($nuevo->id, ADMIN_VERIFICACION);
+
+    expect($vigente->refresh()->estado->value)->toBe('archivado')
+        ->and($vigente->archivado_en)->not->toBeNull()
+        ->and($nuevo->refresh()->estado->value)->toBe('aprobado')
+        ->and($nuevo->revisado_por)->toBe(ADMIN_VERIFICACION);
+});
+
+it('anular: un reemplazo pendiente siempre; una primera foto solo con la cuenta sin aprobar; la vigente nunca', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $primera = Documento::query()->firstOrFail();
+
+    // Cuenta sin aprobar: se puede retirar la primera foto.
+    comoDispositivo($token)->deleteJson("/api/verificacion/documentos/{$primera->id}")->assertOk();
+    expect($primera->refresh()->estado->value)->toBe('anulado');
+
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $vigente = Documento::query()->where('estado', 'en_revision')->firstOrFail();
+    app(RevisarDocumento::class)->aprobar($vigente->id, ADMIN_VERIFICACION);
+    app(CambiarEstadoDeCliente::class)->aprobar($cliente->id, ADMIN_VERIFICACION, 'Verificado en la oficina');
+
+    // Cuenta aprobada: la vigente no se anula (422) y un documento ajeno es 404.
+    comoDispositivo($token)->deleteJson("/api/verificacion/documentos/{$vigente->id}")->assertStatus(422);
+    comoDispositivo($token)->deleteJson('/api/verificacion/documentos/999999')->assertNotFound();
+
+    // El reemplazo pendiente sí se retira, aunque la cuenta esté aprobada, y la vigente sigue.
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $reemplazo = Documento::query()->where('estado', 'en_revision')->firstOrFail();
+    comoDispositivo($token)->deleteJson("/api/verificacion/documentos/{$reemplazo->id}")->assertOk();
+
+    expect($reemplazo->refresh()->estado->value)->toBe('anulado')
+        ->and($vigente->refresh()->estado->value)->toBe('aprobado')
+        ->and($cliente->refresh()->estado)->toBe(EstadoAprobacion::Aprobado);
 });
 
 it('el rechazo de una foto avisa a la cuenta con el motivo y la foto se sube de nuevo', function () {
@@ -198,7 +278,7 @@ it('el rechazo de una foto avisa a la cuenta con el motivo y la foto se sube de 
         ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad'])
         ->assertJsonFragment(['tipo' => 'selfie', 'estado' => 'rechazado', 'motivo_rechazo' => 'La selfie sale borrosa']);
 
-    subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'en_revision');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'inicio');
 });
 
 it('una cuenta rechazada que completa lo observado vuelve sola a la cola de revisión', function () {
@@ -218,7 +298,7 @@ it('una cuenta rechazada que completa lo observado vuelve sola a la cola de revi
     subirVerificacion($token, 'selfie', selfieReciente())
         ->assertOk()
         ->assertJsonPath('verificacion.estado', 'pendiente')
-        ->assertJsonPath('verificacion.siguiente_paso', 'en_revision');
+        ->assertJsonPath('verificacion.siguiente_paso', 'inicio');
 
     expect($cliente->refresh()->estado)->toBe(EstadoAprobacion::Pendiente);
     Event::assertDispatched(EstadoDeAprobacionCambiado::class, fn (EstadoDeAprobacionCambiado $evento): bool => $evento->accion === AccionAprobacion::Reenviar);
@@ -288,8 +368,9 @@ it('con la verificación aprobada se aprueba al cliente sin marca de la oficina 
 
     expect($aprobado->estado)->toBe(EstadoAprobacion::Aprobado)->and($aprobado->verificada_por_oficina_en)->toBeNull();
 
-    subirVerificacion($token, 'selfie', selfieReciente())->assertStatus(422);
-    comoDispositivo($token)->getJson('/api/verificacion')->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'listo');
+    // Una foto nueva con la cuenta aprobada es un reemplazo pendiente: no cambia el estado de la cuenta ni lo que sigue.
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    comoDispositivo($token)->getJson('/api/verificacion')->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'listo')->assertJsonPath('verificacion.estado', 'aprobado');
 });
 
 it('una cuenta suspendida no sube fotos', function () {
@@ -329,4 +410,108 @@ it('el aviso de una foto rechazada lleva el documento y el motivo, y va a la cue
         ->and($armada->parametros['motivo'])->toBe('No se lee el número')
         ->and($armada->parametros['documento'])->toContain('documento de identidad')
         ->and($armada->recursoId)->toBe(41);
+});
+
+// ── Cuenta en espera, recordatorio de documentos y estado en vivo (ADR 0066) ────────────────────
+
+/** Una «restricciones» de mentira: estas pruebas no migran las tablas de calificaciones. */
+function sinRestricciones(): void
+{
+    app()->instance(RestriccionesDeCuenta::class, new class implements RestriccionesDeCuenta
+    {
+        public function exigirSinRestriccion(int $usuarioId): void {}
+
+        public function restriccionVigente(int $usuarioId): ?array
+        {
+            return null;
+        }
+
+        public function tienePrioridadBaja(int $usuarioId): bool
+        {
+            return false;
+        }
+
+        public function resumenDeLaCuenta(int $usuarioId): array
+        {
+            return ['puntos_90d' => 0, 'nivel' => 'ninguno', 'restriccion' => null];
+        }
+    });
+}
+
+it('al aprobar por la oficina sale el primer recordatorio, y el periódico es idempotente, cada tres días y se detiene al subir todo', function () {
+    Event::fake([AvisoDeSujeto::class, EstadoDeCuentaCambio::class, EstadoDeAprobacionCambiado::class, DocumentoRechazado::class]);
+    $token = clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    app(CambiarEstadoDeCliente::class)->aprobar($cliente->id, ADMIN_VERIFICACION, 'Verificado en la oficina');
+
+    Event::assertDispatched(AvisoDeSujeto::class, fn (AvisoDeSujeto $aviso) => $aviso->tipo === 'documentos_pendientes' && $aviso->claveEvento === "documentos_pendientes:cliente-{$cliente->id}:1" && $aviso->usuarios === [$cliente->usuario_id]);
+    Event::assertDispatched(EstadoDeCuentaCambio::class, fn (EstadoDeCuentaCambio $hecho) => $hecho->motivo === EstadoDeCuentaCambio::APROBACION && $hecho->estado === 'aprobado' && ! $hecho->documentosCompletos);
+
+    $inicio = Carbon::now();
+    $recordar = app(RecordarDocumentosDeClientes::class);
+
+    expect($recordar->ejecutar($inicio))->toBe(0)
+        ->and($recordar->ejecutar($inicio->copy()->addDays(3)))->toBe(1)
+        ->and($recordar->ejecutar($inicio->copy()->addDays(3)))->toBe(0);
+
+    // Sube todo lo que le faltaba: aunque esté en revisión, ya no hay nada que recordarle.
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    subirVerificacion($token, 'documento')->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'inicio');
+
+    expect($recordar->ejecutar($inicio->copy()->addDays(30)))->toBe(0);
+    Event::assertDispatched(EstadoDeCuentaCambio::class, fn (EstadoDeCuentaCambio $hecho) => $hecho->motivo === EstadoDeCuentaCambio::DOCUMENTOS && $hecho->documentosCompletos);
+});
+
+it('el recordatorio no llega a quien no lo necesita: aprobado sin marca de la oficina o pendiente', function () {
+    clienteConToken('luis.antelo', '70012345');
+    $recordar = app(RecordarDocumentosDeClientes::class);
+
+    expect($recordar->ejecutar(Carbon::now()->addDays(10)))->toBe(0);
+
+    DB::table('sol_clientes')->update(['estado' => 'aprobado']);
+
+    expect($recordar->ejecutar(Carbon::now()->addDays(10)))->toBe(0);
+});
+
+it('poner al cliente en espera exige motivo, avisa a la cuenta y a la app abierta, y no toca su aprobación', function () {
+    Event::fake([AvisoDeSujeto::class, EstadoDeCuentaCambio::class, EstadoDeAprobacionCambiado::class, DocumentoRechazado::class]);
+    clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    $cambiar = app(CambiarEsperaDeCliente::class);
+    app(CambiarEstadoDeCliente::class)->aprobar($cliente->id, ADMIN_VERIFICACION, 'Verificado en la oficina');
+
+    expect(fn () => $cambiar->poner($cliente->id, '  ', ADMIN_VERIFICACION))->toThrow(EsperaInvalida::class)
+        ->and(fn () => $cambiar->quitar($cliente->id, 'Motivo', ADMIN_VERIFICACION))->toThrow(EsperaInvalida::class);
+
+    $cambiar->poner($cliente->id, 'Pidió pausar sus pedidos', ADMIN_VERIFICACION);
+    $cliente->refresh();
+
+    expect($cliente->en_espera_desde)->not->toBeNull()
+        ->and($cliente->en_espera_por)->toBe(ADMIN_VERIFICACION)
+        ->and($cliente->en_espera_motivo)->toBe('Pidió pausar sus pedidos')
+        ->and($cliente->estado)->toBe(EstadoAprobacion::Aprobado)
+        ->and(fn () => $cambiar->poner($cliente->id, 'Otra vez', ADMIN_VERIFICACION))->toThrow(EsperaInvalida::class);
+    Event::assertDispatched(AvisoDeSujeto::class, fn (AvisoDeSujeto $aviso) => $aviso->tipo === 'cuenta_en_espera' && $aviso->usuarios === [$cliente->usuario_id]);
+    Event::assertDispatched(EstadoDeCuentaCambio::class, fn (EstadoDeCuentaCambio $hecho) => $hecho->motivo === EstadoDeCuentaCambio::EN_ESPERA && $hecho->enEspera);
+
+    $cambiar->quitar($cliente->id, 'Ya puede publicar', ADMIN_VERIFICACION);
+
+    expect($cliente->refresh()->en_espera_desde)->toBeNull()->and($cliente->en_espera_motivo)->toBeNull();
+    Event::assertDispatched(AvisoDeSujeto::class, fn (AvisoDeSujeto $aviso) => $aviso->tipo === 'cuenta_fuera_de_espera');
+});
+
+it('los datos propios del cliente dicen si está en espera y si puede publicar, calculado por el servidor', function () {
+    sinRestricciones();
+    clienteConToken('luis.antelo', '70012345');
+    $cliente = clienteDe('luis.antelo');
+    $lectura = app(LecturaDeDatosPropiosDelCliente::class);
+
+    expect($lectura->de($cliente->usuario_id)->puedePublicar)->toBeFalse();
+
+    app(CambiarEstadoDeCliente::class)->aprobar($cliente->id, ADMIN_VERIFICACION, 'Verificado en la oficina');
+    expect($lectura->de($cliente->usuario_id))->toMatchObject(['puedePublicar' => true, 'enEsperaDesde' => null, 'verificadaPorOficina' => true]);
+
+    app(CambiarEsperaDeCliente::class)->poner($cliente->id, 'Revisión', ADMIN_VERIFICACION);
+
+    expect($lectura->de($cliente->usuario_id))->toMatchObject(['puedePublicar' => false, 'enEsperaMotivo' => 'Revisión', 'estado' => 'aprobado']);
 });

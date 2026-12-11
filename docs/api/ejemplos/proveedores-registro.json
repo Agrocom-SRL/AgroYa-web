@@ -18,7 +18,6 @@
             "apellidos": "Vaca Suárez",
             "documento_tipo": "ci",
             "documento_identidad": "9954321 SC",
-            "fecha_nacimiento": "1990-05-14",
             "mayor_de_edad": true,
             "acepta_terminos_version": "2026-3",
             "acepta_privacidad_version": "2026-3",

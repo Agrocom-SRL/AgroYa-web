@@ -18,5 +18,12 @@ final readonly class DatosPropiosDelProveedor
         public ?string $motivoEstado,
         public ?string $aprobadoEn,
         public array $documentosFaltantes,
+        /** La oficina aprobó al operador sin todos sus documentos y todavía le faltan (ADR 0062); `false` para el titular, que no tiene la marca. */
+        public bool $verificadaPorOficina = false,
+        /** Desde cuándo un administrador la tiene «en espera» (ADR 0066), en ISO 8601; `null` si no lo está. */
+        public ?string $enEsperaDesde = null,
+        public ?string $enEsperaMotivo = null,
+        /** Si hoy recibe solicitudes nuevas: aprobada, sin espera y sin restricción. La decide el servidor. */
+        public bool $recibeSolicitudes = false,
     ) {}
 }

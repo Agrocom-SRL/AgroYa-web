@@ -19,6 +19,20 @@ Schedule::command('proveedores:vencimientos')
     ->onOneServer();
 
 /*
+ * Recordatorio de documentos (ADR 0066): a las cuentas que la oficina aprobó sin todos sus documentos les recuerda subirlos, un aviso
+ * cada `cuentas.recordatorio_documentos.cada_dias` días con tope, hasta que no les quede nada por subir. Una vez al día; idempotente.
+ */
+Schedule::command('solicitudes:recordar-documentos')
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('proveedores:recordar-documentos')
+    ->dailyAt('09:05')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Negociación (`negociacion-contrato.md` §1): cada minuto vence las ofertas sin respuesta, reevalúa
  * las solicitudes que se quedaron sin ofertas (la solicitud no vence). Idempotente;
  * sin solaparse consigo mismo. Cada hora avisa a las partes de un servicio en ejecución sin avance.
@@ -61,6 +75,21 @@ Schedule::command('cuentas:ejecutar-eliminaciones')
     ->onOneServer();
 
 /*
+ * Retención (ADR 0047, puntos 6 y 9, enmienda del 2026-12-09): una vez al día borra el chat (mensajes y fotos) y el texto
+ * de los reclamos de los servicios cerrados hace más de `retencion.servicio_meses` (12) y sin reclamo abierto, y la
+ * constancia de aceptación de las cuentas eliminadas hace más de `retencion.aceptaciones_meses` (36). Idempotentes.
+ */
+Schedule::command('servicios:purgar-retencion')
+    ->dailyAt('02:45')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('cuentas:purgar-constancias')
+    ->dailyAt('02:50')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Archivos multimedia: la miniatura y el tamaño medio de cada imagen subida se generan en la cola `medios`
  * para no frenar la subida. No hay un worker permanente en el despliegue, así que cada minuto se vacía esa
  * cola y se sale. Si algo se pierde, `php artisan medios:regenerar` completa lo que falte.
@@ -76,5 +105,14 @@ Schedule::command('queue:work --queue=medios --stop-when-empty --max-time=50 --t
  */
 Schedule::command('soporte:cerrar-sin-respuesta')
     ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
+ * Verificación del teléfono por WhatsApp (ADR 0071): cada hora borra el teléfono y los hashes de las verificaciones
+ * vencidas hace más de un día. Idempotente.
+ */
+Schedule::command('cuentas:limpiar-verificaciones-telefono')
+    ->hourly()
     ->withoutOverlapping()
     ->onOneServer();

@@ -8,8 +8,10 @@ use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
+use App\Dominios\Negociacion\Dominio\EstadoDeReporte;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
+use App\Dominios\Negociacion\Infraestructura\Eloquent\Reporte;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudNegociable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -47,6 +49,7 @@ final class Mensajeria
         private readonly Avisador $avisos,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly Bloqueos $bloqueos,
     ) {}
 
     /**
@@ -172,7 +175,7 @@ final class Mensajeria
      */
     public function archivoDeFoto(int $usuarioId, int $mensajeId, VarianteDeMedio $variante = VarianteDeMedio::Original): array
     {
-        $mensaje = Mensaje::query()->where('tipo', 'foto')->find($mensajeId) ?? throw NegociacionInvalida::ajeno('evidencia_ajena');
+        $mensaje = Mensaje::query()->where('tipo', 'foto')->whereNull('oculto_en')->find($mensajeId) ?? throw NegociacionInvalida::ajeno('evidencia_ajena');
         $this->participantes->lado($usuarioId, $mensaje->solicitud_id);
 
         $ruta = $this->almacen->rutaAbsoluta($mensaje->archivo, $variante);
@@ -228,13 +231,13 @@ final class Mensajeria
      * orden y la misma forma (de más viejo a más nuevo); `cursor_antes` es el id desde el que se pide la página
      * anterior, o nulo si ya no hay mensajes más viejos.
      *
-     * @return array{mensajes: list<Mensaje>, cursor: int|null, solo_lectura: bool, cursor_antes?: int|null}
+     * @return array{mensajes: list<Mensaje>, cursor: int|null, solo_lectura: bool, estado: array<string, mixed>, reportados: list<int>, cursor_antes?: int|null}
      *
      * @throws NegociacionInvalida
      */
     public function listar(int $usuarioId, int $solicitudId, ?int $despues, int $limite, ?int $antes = null): array
     {
-        [$solicitud] = $this->participantes->lado($usuarioId, $solicitudId);
+        [$solicitud, $lado] = $this->participantes->lado($usuarioId, $solicitudId);
         $limite = max(1, min($limite, 100));
 
         if ($antes !== null) {
@@ -252,6 +255,8 @@ final class Mensajeria
                 'mensajes' => $mensajes->all(),
                 'cursor' => $mensajes->isEmpty() ? null : $mensajes->last()->id,
                 'solo_lectura' => $this->soloLectura($solicitud),
+                'estado' => $this->estadoDelChat($usuarioId, $solicitud, $lado),
+                'reportados' => $this->reportadosPor($usuarioId, $mensajes->all()),
                 'cursor_antes' => $hayMasViejos ? $mensajes->first()->id : null,
             ];
         }
@@ -267,7 +272,46 @@ final class Mensajeria
             'mensajes' => $mensajes->all(),
             'cursor' => $mensajes->isEmpty() ? $despues : $mensajes->last()->id,
             'solo_lectura' => $this->soloLectura($solicitud),
+            'estado' => $this->estadoDelChat($usuarioId, $solicitud, $lado),
+            'reportados' => $this->reportadosPor($usuarioId, $mensajes->all()),
         ];
+    }
+
+    /**
+     * Lo que la app necesita para pintar el chat sin replicar reglas (ADR 0047, punto 18): si está cerrado por un bloqueo (sin
+     * decir a la otra parte quién lo cerró), si ESTA cuenta lo hizo y puede deshacerlo, y si puede bloquear y reportar.
+     *
+     * @return array{cerrado_por_bloqueo: bool, bloqueaste: bool, bloqueo_id: int|null, puede_bloquear: bool, puede_reportar: bool}
+     */
+    public function estadoDelChat(int $usuarioId, DatosSolicitudNegociable $solicitud, string $lado): array
+    {
+        $bloqueo = $this->bloqueos->vigenteEntre($solicitud->clienteUsuarioId, $solicitud->proveedorId);
+        $propio = $bloqueo !== null && $bloqueo->bloqueador_usuario_id === $usuarioId;
+
+        return [
+            'cerrado_por_bloqueo' => $bloqueo !== null,
+            'bloqueaste' => $propio,
+            'bloqueo_id' => $propio ? $bloqueo->id : null,
+            'puede_bloquear' => $bloqueo === null && $solicitud->proveedorId !== null,
+            'puede_reportar' => true,
+        ];
+    }
+
+    /**
+     * De estos mensajes, los que esta cuenta ya reportó y siguen abiertos.
+     *
+     * @param  list<Mensaje>  $mensajes
+     * @return list<int>
+     */
+    private function reportadosPor(int $usuarioId, array $mensajes): array
+    {
+        if ($mensajes === []) {
+            return [];
+        }
+
+        return Reporte::query()->where('reportante_usuario_id', $usuarioId)->where('estado', EstadoDeReporte::Abierto->value)
+            ->whereIn('mensaje_id', array_map(static fn (Mensaje $m): int => $m->id, $mensajes))
+            ->pluck('mensaje_id')->map(static fn (mixed $id): int => (int) $id)->all();
     }
 
     /** Marca como leídos los mensajes de la contraparte hasta el cursor. */
@@ -294,6 +338,11 @@ final class Mensajeria
 
     private function soloLectura(DatosSolicitudNegociable $solicitud): bool
     {
+        // Un bloqueo vigente entre las partes cierra el chat para las dos (ADR 0047, punto 18).
+        if ($this->bloqueos->hayEntre($solicitud->clienteUsuarioId, $solicitud->proveedorId)) {
+            return true;
+        }
+
         return match ($solicitud->estado) {
             'adjudicada', 'en_ejecucion', 'en_reclamo' => false,
             'finalizada', 'calificada' => $solicitud->finalizadaEn === null

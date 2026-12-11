@@ -384,3 +384,5 @@ El dueño corrigió el modelo de alcance del mercado. Sus palabras, resumidas: e
 ## Revisión (08/12/2026) — la ubicación no lleva comunidad
 
 El dueño decidió: «no es necesario que se agregue la comunidad; eso del 4.º nivel se lo puede omitir en todo el sistema». La ubicación de la propiedad es el departamento y la provincia del catálogo, el municipio como texto libre y las indicaciones de acceso; la comunidad (cuarto nivel) ya no se pide, no se valida, no se copia a la solicitud ni se devuelve en la API. Un cliente antiguo que todavía la envíe no recibe error: el servidor la ignora. Las columnas `sol_terrenos.comunidad` y `sol_solicitudes_servicio.comunidad` quedan sin uso y con sus datos antiguos; su respaldo y retiro son una tarea aparte.
+
+**Retiro definitivo planificado.** La API ya no recibe ni devuelve `comunidad` (se ignora sin error si llega). Cuando la app sin el campo esté publicada y la instalada ya no la envíe, se respalda y se elimina con una migración `DROP COLUMN` de `sol_terrenos.comunidad` y `sol_solicitudes_servicio.comunidad` (ambas ya admiten nulo), y se quita el `'comunidad' => null` de `EliminacionDeCliente`.

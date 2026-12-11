@@ -28,6 +28,8 @@ class SecMenuSeeder extends Seeder
 {
     /** Entradas de módulos y pantallas que el marketplace no tiene (hojas primero, raíces después). */
     private const RETIRADAS = [
+        // El mapa de Mercado (ADR 0069) lo reemplaza Inicio › Mapas (ADR 0080).
+        'menu.solicitudes.items.mapa',
         // Operación interna: trabajos, sesiones, pausas, cuadrillas.
         'menu.operacion.items.orden_trabajo',
         'menu.operacion.items.trabajos',
@@ -103,9 +105,10 @@ class SecMenuSeeder extends Seeder
 
     public function run(): void
     {
-        // Inicio no es un módulo con ítems: es un acceso directo del riel al
-        // tablero (un módulo sin hijos y con ruta propia).
-        $this->acceso('inicio', 'home', 0, ruta: 'panel.dashboard', codigoPermiso: 'seguridad.dashboard.ver');
+        // Inicio (ADR 0080): módulo con dos ítems, el tablero de siempre y el mapa general. Antes era un acceso directo
+        // (módulo sin hijos con ruta propia): se le quita esa ruta y ese permiso, que pasan al ítem Tablero.
+        $inicio = $this->modulo('inicio', 'home', 0);
+        $this->desconectarRutaDeModulo($inicio);
         $mercado = $this->modulo('solicitudes', 'storefront', 1);
         $proveedores = $this->modulo('proveedores', 'local_shipping', 2);
         $atencion = $this->modulo('atencion', 'support_agent', 3);
@@ -125,6 +128,10 @@ class SecMenuSeeder extends Seeder
         $this->mover('menu.solicitudes.items.avisos', 'menu.sistema.items.avisos', $sistema, 4);
         $this->retirarEntradas(self::RETIRADAS);
 
+        $this->item($inicio, 'inicio', 'tablero', 'dashboard', 1, ruta: 'panel.dashboard', codigoPermiso: 'seguridad.dashboard.ver');
+        // Mismo permiso del listado de solicitudes: el mapa es esa lista vista sobre el terreno (ADR 0069 y 0080).
+        $this->item($inicio, 'inicio', 'mapas', 'map', 2, ruta: 'panel.inicio.mapa.index', codigoPermiso: 'solicitudes.solicitud.ver');
+
         // Mercado (ADR 0027, 0031, 0033, 0039): el ciclo de la solicitud y su
         // medición. Cada ítem va gateado por el permiso de LISTADO (`ver`);
         // cancelar rige el botón de cada pantalla, no la visibilidad del ítem.
@@ -132,10 +139,10 @@ class SecMenuSeeder extends Seeder
         // final, lo que opinan los clientes y proveedores de cada servicio.
         $this->item($mercado, 'solicitudes', 'metricas', 'insights', 1, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
         $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 2, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
-        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 3, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
-        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 5, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
+        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 4, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
+        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 6, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
         // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
-        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 4, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
+        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 5, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
         // Proveedores (ADR 0032): el directorio de proveedores y, debajo, quienes
         // los operan (operadores y drones). Documentos va al final: es la cola de
@@ -153,6 +160,8 @@ class SecMenuSeeder extends Seeder
         $this->item($atencion, 'atencion', 'clientes', 'agriculture', 1, ruta: 'panel.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
         $this->item($atencion, 'atencion', 'reclamos', 'report', 2, ruta: 'panel.reclamos.index', codigoPermiso: 'reclamos.reclamo.ver');
         $this->item($atencion, 'atencion', 'soporte', 'support_agent', 3, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
+        // Reportes del chat (ADR 0047): lo que las personas reportan de una conversación, para moderar.
+        $this->item($atencion, 'atencion', 'reportes_chat', 'flag', 4, ruta: 'panel.reportes-chat.index', codigoPermiso: 'negociacion.reporte.ver');
 
         // Seguridad: quién es (usuarios), qué puede (permisos) y qué hizo (bitácora).
         $this->item($seguridad, 'seguridad', 'usuarios', 'group', 1, ruta: 'panel.usuarios.index', codigoPermiso: 'seguridad.usuario.ver');
@@ -181,34 +190,14 @@ class SecMenuSeeder extends Seeder
             ->each(fn (SecMenu $entrada) => $entrada->delete());
     }
 
-    /**
-     * Acceso directo del riel: un módulo raíz SIN hijos que enlaza a su propia
-     * ruta (Inicio → tablero). Es visible si el rol activo tiene su permiso.
-     */
-    private function acceso(string $clave, string $icono, int $orden, string $ruta, string $codigoPermiso): SecMenu
+    /** Inicio dejó de ser un acceso directo: su fila ya no lleva ruta ni permiso propios (los lleva cada ítem). */
+    private function desconectarRutaDeModulo(SecMenu $modulo): void
     {
-        $permissionId = SecPermission::query()->where('code', $codigoPermiso)->value('id');
-
-        $fila = SecMenu::query()->firstOrCreate(
-            ['label' => "menu.{$clave}.label", 'padre_id' => null],
-            [
-                'descripcion' => "menu.{$clave}.descripcion",
-                'icono' => $icono,
-                'ruta' => $ruta,
-                'orden' => $orden,
-                'permiso_id' => $permissionId,
-            ],
-        );
-
-        if ($fila->ruta !== $ruta || $fila->permiso_id !== $permissionId || $fila->orden !== $orden || $fila->icono !== $icono) {
-            $fila->ruta = $ruta;
-            $fila->permiso_id = $permissionId;
-            $fila->orden = $orden;
-            $fila->icono = $icono;
-            $fila->save();
+        if ($modulo->ruta !== null || $modulo->permiso_id !== null) {
+            $modulo->ruta = null;
+            $modulo->permiso_id = null;
+            $modulo->save();
         }
-
-        return $fila;
     }
 
     private function modulo(string $clave, string $icono, int $orden): SecMenu

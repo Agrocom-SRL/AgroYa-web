@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura;
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
 use App\Dominios\Solicitudes\Contratos\DatosPropiosDelCliente;
@@ -11,7 +12,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 /** Implementación Eloquent de {@see LecturaDeDatosPropiosDelCliente}. */
 final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPropiosDelCliente
 {
-    public function __construct(private readonly VerificacionDocumental $verificacion) {}
+    public function __construct(private readonly VerificacionDocumental $verificacion, private readonly RestriccionesDeCuenta $restricciones) {}
 
     public function de(int $usuarioId): ?DatosPropiosDelCliente
     {
@@ -33,6 +34,12 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
             aprobadoEn: $cliente->aprobado_en?->toIso8601String(),
             documentosFaltantes: $faltantes,
             verificadaPorOficina: $cliente->verificada_por_oficina_en !== null && $faltantes !== [],
+            enEsperaDesde: $cliente->en_espera_desde?->toIso8601String(),
+            enEsperaMotivo: $cliente->en_espera_desde === null ? null : $cliente->en_espera_motivo,
+            puedePublicar: $cliente->estado === EstadoAprobacion::Aprobado
+                && $cliente->en_espera_desde === null
+                && $cliente->publicacion_limitada_en === null
+                && $this->restricciones->restriccionVigente($cliente->usuario_id) === null,
         );
     }
 }

@@ -1,17 +1,12 @@
 {{--
     Page: organizacion/index (GET /panel/organizacion, panel.organizacion.index)
-    Pestaña "Organización": "Datos de empresa" y "Datos de contacto" son REALES desde
+    Pestaña "Empresa": "Datos de empresa" y "Datos de contacto" son REALES desde
     el 11/9/2026 — formulario propio, con su propio botón "Guardar", que persiste en
-    `sec_datos_empresa` vía `OrganizacionController::actualizarEmpresa()`. El resto de
-    la pestaña (logo, plan de suscripción, multi-sucursal) SIGUE siendo mockup sin
-    tabla ni ADR — es la conversación sobre un pivot SaaS multi-tenant que no está
-    decidida. Por eso esas secciones NO viven dentro del `<form>` real: son `<div>`s
-    con controles `disabled`, deliberadamente fuera de cualquier form (HTML no permite
-    forms anidados, y meterlas dentro del real sugeriría que se guardan con el resto).
+    `sec_datos_empresa` vía `OrganizacionController::actualizarEmpresa()`. El logo también es real.
+    Los cuadros de plan de suscripción y funcionalidades se retiraron: ya no son parte del alcance.
 
-    Pestaña "Facturación" (tarea 78, HU-55): REAL, mismo criterio. Formulario propio,
-    con su propio botón "Guardar", que persiste en `sec_datos_fiscales` vía
-    `OrganizacionController::actualizarFacturacion()`.
+    Pestaña "Empresa" (antes "Organización"): también guarda razón social, NIT y
+    jurisdicción (ADR 0078). Ya no hay pestaña de Facturación.
 
     Las dos pestañas reales comparten el mismo gate: `seguridad.organizacion.editar`
     ($puedeEditarOrganizacion) — sin ese permiso, los campos se muestran deshabilitados
@@ -33,7 +28,7 @@
 
     Datos esperados (ver OrganizacionController::index()): la cáscara completa de
     CascaraPanel (menu/roles/…/tema/zonaHoraria/version) + tabs/progreso/
-    suscripcion/logoArchivo/tabActiva/datosEmpresa/datosFiscales/puedeEditarOrganizacion.
+    logoArchivo/tabActiva/datosEmpresa/puedeEditarOrganizacion.
 
     NO tiene pestaña de "Usuarios y roles": usuarios internos y la asignación de
     sus roles ya son una pantalla REAL y propia — Seguridad › Usuarios
@@ -69,7 +64,7 @@
             <x-molecules.tabs :items="$tabs" :aria-label="__('seguridad.organizacion.tabs_aria')" />
 
             <div class="tab-content ag-organizacion__panes">
-                <div class="tab-pane fade {{ $tabActiva === 'organizacion' ? 'show active' : '' }}" id="ag-tab-organizacion" role="tabpanel" tabindex="0">
+                <div class="tab-pane fade {{ $tabActiva === 'empresa' ? 'show active' : '' }}" id="ag-tab-empresa" role="tabpanel" tabindex="0">
                     <div class="ag-organizacion__layout">
                         <div class="ag-organizacion__main">
                             <form
@@ -81,7 +76,7 @@
                                 @csrf
                                 <x-molecules.form-section
                                     :title="__('seguridad.organizacion.seccion_datos_empresa')"
-                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 3])"
+                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 6])"
                                 >
                                     <x-atoms.input
                                         type="text"
@@ -100,6 +95,36 @@
                                         :value="old('rubro', $datosEmpresa?->rubro)"
                                         :error="$errors->first('rubro')"
                                         required
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        type="text"
+                                        name="razon_social"
+                                        :label="__('seguridad.organizacion.campo_razon_social')"
+                                        :value="old('razon_social', $datosEmpresa?->razon_social)"
+                                        :error="$errors->first('razon_social')"
+                                        :help="__('seguridad.organizacion.campo_razon_social_ayuda')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        type="text"
+                                        name="nit"
+                                        :label="__('seguridad.organizacion.campo_nit')"
+                                        :value="old('nit', $datosEmpresa?->nit)"
+                                        :error="$errors->first('nit')"
+                                        :help="__('seguridad.organizacion.campo_nit_ayuda')"
+                                        :disabled="! $puedeEditarOrganizacion"
+                                    />
+
+                                    <x-atoms.input
+                                        type="text"
+                                        name="jurisdiccion"
+                                        :label="__('seguridad.organizacion.campo_jurisdiccion')"
+                                        :value="old('jurisdiccion', $datosEmpresa?->jurisdiccion)"
+                                        :error="$errors->first('jurisdiccion')"
+                                        :help="__('seguridad.organizacion.campo_jurisdiccion_ayuda')"
                                         :disabled="! $puedeEditarOrganizacion"
                                     />
 
@@ -166,80 +191,6 @@
                                     </x-organisms.form-actions-bar>
                                 @endif
                             </form>
-
-                            {{-- Plan de suscripción / funcionalidades: mockup sin persistencia
-                                 (pivot SaaS multi-tenant sin decidir, sin ADR) — a propósito
-                                 FUERA del <form> de arriba, HTML no permite forms anidados y
-                                 meterlas adentro sugeriría que se guardan con "Datos de empresa". --}}
-                            <div class="ag-organizacion__form">
-                                <x-molecules.form-section :title="__('seguridad.organizacion.seccion_plan')">
-                                    <div
-                                        role="radiogroup"
-                                        aria-label="{{ __('seguridad.organizacion.plan_group_label') }}"
-                                        class="ag-organizacion__plan-grid ag-form-section__field--full"
-                                    >
-                                        <x-molecules.plan-card
-                                            name="plan"
-                                            value="basico"
-                                            :plan-name="__('seguridad.organizacion.plan_basico_nombre')"
-                                            :price="__('seguridad.organizacion.plan_basico_precio')"
-                                            :period="__('seguridad.organizacion.plan_period')"
-                                            :features="[
-                                                __('seguridad.organizacion.plan_basico_feat_1'),
-                                                __('seguridad.organizacion.plan_basico_feat_2'),
-                                                __('seguridad.organizacion.plan_basico_feat_3'),
-                                            ]"
-                                            disabled
-                                        />
-
-                                        <x-molecules.plan-card
-                                            name="plan"
-                                            value="profesional"
-                                            :plan-name="__('seguridad.organizacion.plan_profesional_nombre')"
-                                            :price="__('seguridad.organizacion.plan_profesional_precio')"
-                                            :period="__('seguridad.organizacion.plan_period')"
-                                            :features="[
-                                                __('seguridad.organizacion.plan_profesional_feat_1'),
-                                                __('seguridad.organizacion.plan_profesional_feat_2'),
-                                                __('seguridad.organizacion.plan_profesional_feat_3'),
-                                                __('seguridad.organizacion.plan_profesional_feat_4'),
-                                            ]"
-                                            selected
-                                            disabled
-                                            :highlighted-label="__('seguridad.organizacion.plan_destacado')"
-                                        />
-
-                                        <x-molecules.plan-card
-                                            name="plan"
-                                            value="enterprise"
-                                            :plan-name="__('seguridad.organizacion.plan_enterprise_nombre')"
-                                            :price="__('seguridad.organizacion.plan_enterprise_precio')"
-                                            :period="__('seguridad.organizacion.plan_period')"
-                                            :features="[
-                                                __('seguridad.organizacion.plan_enterprise_feat_1'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_2'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_3'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_4'),
-                                                __('seguridad.organizacion.plan_enterprise_feat_5'),
-                                            ]"
-                                            disabled
-                                        />
-                                    </div>
-                                </x-molecules.form-section>
-
-                                <x-molecules.form-section
-                                    :title="__('seguridad.organizacion.seccion_funcionalidades')"
-                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 1])"
-                                >
-                                    <x-atoms.switch
-                                        name="multi_sucursal"
-                                        :label="__('seguridad.organizacion.switch_multi_sucursal')"
-                                        :checked="false"
-                                        :help="__('seguridad.organizacion.switch_multi_sucursal_help')"
-                                        disabled
-                                    />
-                                </x-molecules.form-section>
-                            </div>
                         </div>
 
                         <aside class="ag-organizacion__aside">
@@ -249,98 +200,12 @@
                                     :summary-label="$progreso['summaryLabel']"
                                     :items="$progreso['items']"
                                 />
-
-                                <x-molecules.summary-card
-                                    :title="__('seguridad.organizacion.aside_suscripcion_titulo')"
-                                    :items="$suscripcion"
-                                >
-                                    <x-slot:action>
-                                        <x-atoms.button type="button" variant="outline" block disabled>
-                                            {{ __('seguridad.organizacion.aside_suscripcion_accion') }}
-                                        </x-atoms.button>
-                                    </x-slot:action>
-                                </x-molecules.summary-card>
                         </aside>
                     </div>
                 </div>
 
-                <div class="tab-pane fade {{ $tabActiva === 'facturacion' ? 'show active' : '' }}" id="ag-tab-facturacion" role="tabpanel" tabindex="0">
-                    <form
-                        class="ag-organizacion__form"
-                        method="POST"
-                        action="{{ route('panel.organizacion.facturacion.actualizar') }}"
-                    >
-                        @csrf
-                        <x-molecules.form-section
-                            :title="__('seguridad.organizacion.seccion_facturacion')"
-                            :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 5])"
-                        >
-                            <x-atoms.input
-                                type="text"
-                                name="razon_social_fiscal"
-                                :label="__('seguridad.organizacion.campo_razon_social_fiscal')"
-                                :value="old('razon_social_fiscal', $datosFiscales?->razon_social_fiscal)"
-                                :error="$errors->first('razon_social_fiscal')"
-                                required
-                                :disabled="! $puedeEditarOrganizacion"
-                            />
-
-                            <x-atoms.input
-                                type="text"
-                                name="nit"
-                                :label="__('seguridad.organizacion.campo_nit')"
-                                :value="old('nit', $datosFiscales?->nit)"
-                                :error="$errors->first('nit')"
-                                required
-                                :disabled="! $puedeEditarOrganizacion"
-                            />
-
-                            <x-atoms.input
-                                class="ag-form-section__field--full"
-                                type="text"
-                                name="domicilio_fiscal"
-                                :label="__('seguridad.organizacion.campo_domicilio_fiscal')"
-                                :value="old('domicilio_fiscal', $datosFiscales?->domicilio_fiscal)"
-                                :error="$errors->first('domicilio_fiscal')"
-                                required
-                                :disabled="! $puedeEditarOrganizacion"
-                            />
-
-                            <x-atoms.input
-                                class="ag-form-section__field--full"
-                                type="text"
-                                name="actividad_economica"
-                                :label="__('seguridad.organizacion.campo_actividad_economica')"
-                                :value="old('actividad_economica', $datosFiscales?->actividad_economica)"
-                                :error="$errors->first('actividad_economica')"
-                                required
-                                :disabled="! $puedeEditarOrganizacion"
-                            />
-
-                            <x-atoms.textarea
-                                class="ag-form-section__field--full"
-                                name="leyenda_pie"
-                                :label="__('seguridad.organizacion.campo_leyenda_pie')"
-                                :value="old('leyenda_pie', $datosFiscales?->leyenda_pie)"
-                                :help="__('seguridad.organizacion.campo_leyenda_pie_ayuda')"
-                                :disabled="! $puedeEditarOrganizacion"
-                            />
-                        </x-molecules.form-section>
-
-                        @if ($puedeEditarOrganizacion)
-                            <x-organisms.form-actions-bar :status="__('seguridad.organizacion.facturacion_estado')">
-                                <x-slot:actions>
-                                    <x-atoms.button type="submit" variant="primary">
-                                        {{ __('ui.action.save') }}
-                                    </x-atoms.button>
-                                </x-slot:actions>
-                            </x-organisms.form-actions-bar>
-                        @endif
-                    </form>
-                </div>
-
                 {{-- Sitio público: solo lo que no existe en las otras pestañas. Lo
-                     demás que muestra el sitio se lee de Organización y Facturación
+                     demás que muestra el sitio se lee de la pestaña Empresa
                      (DatosPublicosDeLaEmpresa) y aquí se ve en solo lectura. --}}
                 <div class="tab-pane fade {{ $tabActiva === 'sitio' ? 'show active' : '' }}" id="ag-tab-sitio" role="tabpanel" tabindex="0">
                     <div class="ag-organizacion__layout">
@@ -456,8 +321,8 @@
                                     ['label' => __('seguridad.organizacion.campo_email'), 'value' => $datosEmpresa?->email ?: $sinDato],
                                     ['label' => __('seguridad.organizacion.campo_telefono'), 'value' => $datosEmpresa?->telefono ?: $sinDato, 'mono' => true],
                                     ['label' => __('seguridad.organizacion.campo_direccion'), 'value' => $datosEmpresa?->direccion ?: $sinDato],
-                                    ['label' => __('seguridad.organizacion.campo_razon_social_fiscal'), 'value' => $datosFiscales?->razon_social_fiscal ?: $sinDato],
-                                    ['label' => __('seguridad.organizacion.campo_nit'), 'value' => $datosFiscales?->nit ?: $sinDato, 'mono' => true],
+                                    ['label' => __('seguridad.organizacion.campo_razon_social'), 'value' => $datosEmpresa?->razon_social ?: $sinDato],
+                                    ['label' => __('seguridad.organizacion.campo_nit'), 'value' => $datosEmpresa?->nit ?: $sinDato, 'mono' => true],
                                 ];
                             @endphp
                             <x-molecules.summary-card
@@ -468,9 +333,6 @@
                                     <p class="ag-organizacion__nota">{{ __('seguridad.organizacion.sitio_origen_ayuda') }}</p>
                                     <x-atoms.button :href="route('panel.organizacion.index')" variant="outline" block>
                                         {{ __('seguridad.organizacion.sitio_editar_en_organizacion') }}
-                                    </x-atoms.button>
-                                    <x-atoms.button :href="route('panel.organizacion.index', ['tab' => 'facturacion'])" variant="outline" block>
-                                        {{ __('seguridad.organizacion.sitio_editar_en_facturacion') }}
                                     </x-atoms.button>
                                 </x-slot:action>
                             </x-molecules.summary-card>

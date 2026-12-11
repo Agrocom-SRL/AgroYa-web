@@ -105,7 +105,7 @@ return [
                 'para' => 'Para dueños de campo y encargados',
                 'items' => [
                     'Publica solicitudes con tu precio por hectárea y la fecha que necesitas.',
-                    'Recibe ofertas y conversa con hasta tres operadores a la vez.',
+                    'Recibe ofertas y conversa con los operadores que te interesen.',
                     'Marca una solicitud como urgente cuando el tiempo apremia.',
                     'Ve el trabajo con el operador, el dron, el precio y el monto acordado.',
                     'Marca el trabajo terminado y califica al operador.',
@@ -118,7 +118,7 @@ return [
                 'items' => [
                     'Mira en el mapa las solicitudes abiertas de los departamentos donde trabajas.',
                     'Acepta el precio o contraoferta, y explica por qué ese precio.',
-                    'Elige qué avisos recibir: hectáreas mínimas, tipos de aplicación y urgentes.',
+                    'Elige qué notificaciones recibir: hectáreas mínimas, tipos de aplicación y urgentes.',
                     'Indica si estás disponible, ocupado o en trabajo.',
                     'Sigue tus trabajos con el contacto del cliente y el chat.',
                 ],
@@ -178,7 +178,7 @@ return [
         'titulo' => 'Soporte',
         'texto' => 'Ayuda para las apps AgroYa (cliente) y AgroYa Operador, de :titular.',
         'contacto_titulo' => 'Escríbenos',
-        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud.',
+        'contacto_texto' => 'Indica qué app usas y, si se trata de un servicio, la fecha de la solicitud. Dentro de la app, en Ayuda y soporte puedes escribir a soporte y revisar Mis tickets; la respuesta te llega también en las notificaciones.',
         'preguntas_titulo' => 'Preguntas frecuentes',
         'atajos_aria' => 'Temas de ayuda',
         'ver_preguntas' => ':cantidad preguntas',
@@ -198,7 +198,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Por qué no puedo publicar ni ofertar todavía?',
-                        'respuesta' => 'Tu cuenta tiene que estar aprobada. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué falta.',
+                        'respuesta' => 'Tu cuenta tiene que estar aprobada y no estar en espera. Mientras tanto puedes entrar y mirar; la app te muestra el estado de tu verificación y qué documentos faltan. Si un administrador puso tu cuenta en espera, la app te muestra el motivo; los trabajos en curso y el chat siguen funcionando.',
                     ],
                     [
                         'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
@@ -206,7 +206,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Olvidaste tu usuario o tu contraseña?',
-                        'respuesta' => 'En la pantalla de ingreso de la app elige «¿Olvidaste tu contraseña?». Te enviamos un código a tu correo de respaldo para recuperar el acceso.',
+                        'respuesta' => 'En la pantalla de ingreso de la app toca «Olvidé mi contraseña». Te enviamos un código de 6 dígitos por correo, SMS o WhatsApp, según lo que esté disponible, para recuperar el acceso.',
                     ],
                     [
                         'pregunta' => '¿Cómo elimino mi cuenta?',
@@ -237,11 +237,38 @@ return [
                 'preguntas' => [
                     [
                         'pregunta' => '¿Qué pasa si una de las partes no cumple?',
-                        'respuesta' => 'Cualquiera de las dos puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización que cuenta como una calificación de una estrella.',
+                        'respuesta' => 'Cualquiera de las dos puede rescindir el trabajo con un motivo. A quien rescinde se le registra una penalización en su calificación que depende del momento: ninguna si pasaron menos de 2 horas desde la adjudicación o si las dos partes lo acuerdan, y de 1 a 3 calificaciones de una estrella según falten más o menos de 72 horas para el inicio o el trabajo ya haya empezado. Antes de adjudicar, cancelar o retirar una oferta no tiene consecuencias. Si el servicio ya se marcó como terminado y hay desacuerdo, abre un reclamo.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo cambio las notificaciones?',
+                        'respuesta' => 'En los ajustes de la app, entra a Notificaciones y elige qué categorías recibir. Las de tu cuenta (aprobación, documentos y seguridad) siempre te llegan.',
+                    ],
+                    [
+                        'pregunta' => '¿Puedo cambiar o volver a publicar mi solicitud?',
+                        'respuesta' => 'Hasta antes de adjudicar, toca «Editar solicitud» en el detalle. Si cambias algo que altera el trabajo (por ejemplo las hectáreas), las ofertas recibidas se cierran y avisamos a los operadores. Si la solicitud se canceló, toca «Volver a publicar» para crear una nueva con los mismos datos.',
                     ],
                     [
                         'pregunta' => '¿Funciona sin señal?',
                         'respuesta' => 'No. Publicar, ofertar, aceptar y calificar necesitan conexión. Sin señal la app te avisa y no envía nada hasta que vuelvas a tener red.',
+                    ],
+                ],
+            ],
+            [
+                'id' => 'ayuda',
+                'titulo' => 'Ayuda y reclamos',
+                'descripcion' => 'Soporte, reclamos y reportes en el chat.',
+                'preguntas' => [
+                    [
+                        'pregunta' => '¿Cómo hablo con soporte?',
+                        'respuesta' => 'En la app entra a Ayuda y soporte, toca «Escribir a soporte», elige el tipo de consulta y envía. Puedes tener hasta 5 tickets sin cerrar. Soporte responde en 24 horas hábiles y la respuesta aparece en Mis tickets y en tus notificaciones.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo hago un reclamo por un servicio?',
+                        'respuesta' => 'Dentro del trabajo toca «Reportar un problema». El cliente puede hacerlo hasta 72 horas después de que el servicio termina; el proveedor, hasta 30 días después.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo reporto o bloqueo a alguien en el chat?',
+                        'respuesta' => 'Dentro del chat toca «Reportar mensaje», «Reportar conversación» o «Bloquear». Soporte revisa lo que reportas y a la otra persona no se le dice quién fue. Un servicio ya adjudicado sigue su curso.',
                     ],
                 ],
             ],
@@ -269,7 +296,7 @@ return [
 
         'sin_acceso' => [
             'titulo' => 'Si no puedes entrar a la app',
-            'texto' => 'Primero recupera tu acceso desde la app con «¿Olvidaste tu contraseña?». Si ya no tienes acceso a tu correo de respaldo, acércate a la oficina con tu documento: el equipo compara tu identidad y registra la solicitud.',
+            'texto' => 'Primero recupera tu acceso desde la app con «Olvidé mi contraseña». Si ya no tienes acceso a tu correo de respaldo, acércate a la oficina con tu documento: el equipo compara tu identidad y registra la solicitud.',
             'correo' => 'También puedes escribirnos desde tu correo de respaldo a :correo indicando qué app usas.',
         ],
 
@@ -278,11 +305,10 @@ return [
             'texto' => 'La app te explica el motivo y qué hacer:',
             'items' => [
                 'Tienes un servicio adjudicado: finalízalo (si eres el cliente) o rescíndelo primero.',
-                'Tienes un reclamo abierto: espera a que se resuelva.',
-                'Tienes una incidencia grave o de emergencia abierta.',
+                'Tienes un reclamo abierto o en revisión: espera a que se resuelva.',
                 'Eres el encargado de una empresa con operadores vinculados: libéralos o pide el cambio de encargado.',
             ],
-            'nota' => 'Las cuentas que todavía no fueron aprobadas se eliminan sin condiciones.',
+            'nota' => 'Si después de pedirla se abre un reclamo, la eliminación espera a que se resuelva y se ejecuta luego.',
         ],
 
         'proceso' => [
@@ -290,7 +316,7 @@ return [
             'pasos' => [
                 [
                     'titulo' => 'Al pedirla',
-                    'texto' => 'Se cierran tus sesiones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Esto no se deshace.',
+                    'texto' => 'Se cierran tus sesiones, se borran tus tokens de notificaciones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Esto no se deshace.',
                     'peligro' => true,
                 ],
                 [
@@ -299,7 +325,7 @@ return [
                 ],
                 [
                     'titulo' => 'Eliminación',
-                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo. Como máximo, :plazo días desde tu pedido. Ya no se puede revertir.',
+                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo, normalmente antes de :plazo días desde tu pedido. Ya no se puede revertir.',
                     'peligro' => true,
                 ],
             ],
@@ -310,18 +336,23 @@ return [
             'columna_dato' => 'Dato',
             'columna_destino' => 'Qué pasa',
             'filas' => [
-                ['dato' => 'Nombre, usuario, teléfono, correo, contraseña, foto de perfil y logo', 'destino' => 'Se borran o se anonimizan. El teléfono y el correo quedan libres.'],
-                ['dato' => 'Datos de empresa, contactos, documentos y fotos del dron, integrantes del equipo y terrenos sin servicio vigente', 'destino' => 'Se borran.'],
-                ['dato' => 'Mensajes que escribiste', 'destino' => 'Se borra el texto.'],
-                ['dato' => 'Calificaciones', 'destino' => 'Se conservan el puntaje y las etiquetas, sin tu nombre. El comentario se borra.'],
-                ['dato' => 'Penalización por rescindir', 'destino' => 'Se conserva, porque cuenta en el promedio; tu motivo se reemplaza por un texto neutro.'],
-                ['dato' => 'Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada». Se borran los lotes, las fotos del terreno, los accesos y las observaciones.'],
-                ['dato' => 'Selfie y documento de identidad', 'destino' => 'Se guardan aislados y se destruyen a los :dias días; a los :meses meses si tu cuenta tuvo suspensiones, reclamos o incidencias graves.'],
-                ['dato' => 'Registro mínimo antifraude', 'destino' => 'Un código derivado de tu documento, el motivo y la fecha, sin imágenes ni nombre: 12 meses (36 con antecedentes).'],
-                ['dato' => 'Aceptación de términos y privacidad', 'destino' => 'Se conservan la versión, la fecha y la app de cada aceptación durante 36 meses, como prueba de lo aceptado.'],
-                ['dato' => 'Respaldos', 'destino' => 'Rotan en :respaldos días.'],
+                ['dato' => 'Nombre visible, usuario, teléfono, correo y contraseña', 'destino' => 'Se anonimizan. El teléfono y el correo quedan libres.'],
+                ['dato' => 'Foto de perfil, avisos, preferencias, códigos y sesiones', 'destino' => 'Se borran.'],
+                ['dato' => 'Selfie y foto del documento de la verificación', 'destino' => 'Se borran, con sus archivos.'],
+                ['dato' => 'Datos de empresa, contactos de referencia, documentos de proveedor, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
+                ['dato' => 'Propiedades', 'destino' => 'Las que no tuvieron trabajos se borran con sus fotos. En las que sí, se borran la ubicación, las fotos, los accesos, los colindantes, el municipio y la comunidad.'],
+                ['dato' => 'Mensajes y fotos del chat', 'destino' => 'Se borran el texto que escribiste y las fotos que enviaste. Los mensajes de la otra parte se borran 12 meses después de cerrado el trabajo y vencido el plazo de reclamo, salvo que haya un reclamo abierto.'],
+                ['dato' => 'Reclamos', 'destino' => 'Se borra el texto que escribiste. El resto del texto se borra con el chat, 12 meses después de cerrado el trabajo; el resultado del reclamo se conserva.'],
+                ['dato' => 'Tickets de soporte, motivos de rescisión y reprogramación, pruebas y apelaciones de una penalización', 'destino' => 'Se borra el texto que escribiste y las capturas de soporte.'],
+                ['dato' => 'Nombres y apellidos y número de documento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de proveedor), se conservan hasta que también la elimines.'],
+                ['dato' => 'Trabajos, ofertas, precio acordado, cierre o rescisión, puntaje y etiquetas de las calificaciones, penalizaciones y resultado de los reclamos', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada».'],
+                ['dato' => 'Comentarios de las calificaciones que diste o recibiste', 'destino' => 'Se borran.'],
+                ['dato' => 'Aceptación de términos y privacidad, y declaración de mayoría de edad', 'destino' => 'Se conservan la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, como prueba de lo aceptado, y se borran 36 meses después de eliminada la cuenta.'],
+                ['dato' => 'Bitácora de auditoría', 'destino' => 'Se conserva quién hizo qué y cuándo; los valores personales se reemplazan por «[eliminado]».'],
+                ['dato' => 'Registros de errores de la aplicación', 'destino' => 'Se borran a los 14 días.'],
+                ['dato' => 'Respaldos de la base de datos', 'destino' => 'Rotan en :respaldos días.'],
             ],
-            'nota' => 'Lo conservado no se usa para otro fin, no se vende ni se comparte, y solo lo ve personal autorizado, con registro de cada acceso.',
+            'nota' => 'Lo conservado no se usa para otro fin, no se vende ni se comparte, y solo lo ve el personal autorizado. Mientras se conserva, el personal lee el chat de un trabajo solo si hay un reclamo abierto o un ticket de soporte sin cerrar sobre él, y cada lectura queda registrada.',
         ],
 
         'volver' => [

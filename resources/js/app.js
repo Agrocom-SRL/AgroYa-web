@@ -98,6 +98,21 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./organisms/mapa-marcador.js');
     }
 
+    // organisms/mapa-punto (Leaflet): el punto de solo lectura de la ficha de una solicitud.
+    if (document.querySelector('[data-ag-mapa-punto]')) {
+        import('./organisms/mapa-punto.js');
+    }
+
+    // organisms/inicio-mapa (Google Maps o Leaflet): solo en Inicio › Mapas.
+    if (document.querySelector('[data-ag-inicio-mapa]')) {
+        import('./organisms/inicio-mapa.js');
+    }
+
+    // organisms/carga-documentos: solo en las fichas donde la oficina puede subir documentos.
+    if (document.querySelector('[data-ag-carga-docs]')) {
+        import('./organisms/carga-documentos.js');
+    }
+
     // molecules/grafico (Chart.js): solo en las páginas con una gráfica.
     if (document.querySelector('[data-ag-grafico]')) {
         import('./molecules/grafico.js');

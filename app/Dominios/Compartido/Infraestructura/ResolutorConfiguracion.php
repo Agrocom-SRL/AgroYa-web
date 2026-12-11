@@ -4,6 +4,7 @@ namespace App\Dominios\Compartido\Infraestructura;
 
 use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
+use Throwable;
 
 /**
  * Implementación de {@see LecturaConfiguracion} (tarea 78, HU-55): la base
@@ -17,9 +18,15 @@ final class ResolutorConfiguracion implements LecturaConfiguracion
 {
     public function valor(string $clave): ?string
     {
-        $configuracion = Configuracion::query()->where('clave', $clave)->first();
+        try {
+            $configuracion = Configuracion::query()->where('clave', $clave)->first();
+        } catch (Throwable) {
+            // Antes de migrar no existe la tabla: responde el respaldo.
+            $configuracion = null;
+        }
 
-        if ($configuracion !== null && $configuracion->valor !== null) {
+        // Un valor vacío en la base cuenta como "sin valor": responde el respaldo.
+        if ($configuracion !== null && $configuracion->valor !== null && trim($configuracion->valor) !== '') {
             return $configuracion->valor;
         }
 

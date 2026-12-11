@@ -23,11 +23,11 @@
                 "telefono": "+59176543210",
                 "telefono_verificado": false,
                 "correo_respaldo": "rosario.antelo@example.com",
-                "registrado_en": "2026-12-09T13:36:11+00:00",
+                "registrado_en": "2026-12-10T13:45:50+00:00",
                 "aprobacion": {
                     "estado": "aprobado",
                     "motivo": null,
-                    "aprobado_en": "2026-12-09T13:36:11+00:00"
+                    "aprobado_en": "2026-12-10T13:45:51+00:00"
                 },
                 "verificacion": {
                     "documentos_faltantes": [
@@ -42,6 +42,17 @@
                     "documento_fiscal": "1029384027"
                 },
                 "proveedor": null,
+                "en_espera": null,
+                "permisos": {
+                    "puede_publicar": true,
+                    "recibe_solicitudes": false
+                },
+                "estado": "aprobado",
+                "documentos_faltantes": [
+                    "selfie",
+                    "documento_identidad"
+                ],
+                "verificada_por_oficina": false,
                 "edicion": {
                     "nombres": {
                         "editable": false,

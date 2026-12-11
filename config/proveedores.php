@@ -23,11 +23,32 @@ return [
      */
     'disco_documentos' => env('PROVEEDORES_DISCO_DOCUMENTOS', 'local'),
 
-    /* Tamaño máximo de un documento, en kilobytes. */
-    'documento_max_kb' => (int) env('PROVEEDORES_DOCUMENTO_MAX_KB', 8192),
+    /*
+     * Tamaño máximo de UN archivo (una petición lleva un solo archivo), en kilobytes: 50 MB por defecto
+     * (ADR 0070), para no cortar a los teléfonos de gama alta ni a un PDF escaneado. Tiene que caber en
+     * `upload_max_filesize` y `post_max_size` de `docker/uploads.ini` y en `client_max_body_size` de nginx.
+     */
+    'documento_max_kb' => (int) env('PROVEEDORES_DOCUMENTO_MAX_KB', 51200),
 
-    /* Extensiones aceptadas para un documento (fotos; no PDF, ADR 0053). */
-    'documento_extensiones' => ['jpg', 'jpeg', 'png', 'webp'],
+    /* Formatos de imagen aceptados (también la selfie, que es solo imagen). Se valida el contenido real, no solo la extensión. */
+    'imagen_extensiones' => ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif'],
+
+    /* Extensiones aceptadas para un documento: las imágenes y el PDF (ADR 0070, que sustituye al 0053 en esto). */
+    'documento_extensiones' => ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif', 'pdf'],
+
+    /* Vida de las URL firmadas de vista previa de un documento que recibe la app (minutos). */
+    'vista_previa_url_minutos' => (int) env('PROVEEDORES_VISTA_PREVIA_MINUTOS', 15),
+
+    /*
+     * Páginas que admite cada requisito documental (ADR 0073). Hoy anverso y reverso de la cédula son dos tipos de una
+     * página; un requisito de varias páginas se declara aquí. Lo obligatorio se cumple con la página 1 aprobada.
+     */
+    'paginas_por_requisito' => [
+        'selfie' => 1,
+        'cedula_anverso' => 1,
+        'cedula_reverso' => 1,
+        'documento_identidad' => 1,
+    ],
 
     /*
      * Documentos obligatorios por sujeto. Solo se aprueba a un sujeto que
