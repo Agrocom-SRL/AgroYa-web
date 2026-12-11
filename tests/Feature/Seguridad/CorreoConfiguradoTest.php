@@ -237,7 +237,7 @@ it('la pestaña Correo ya no trae la guía de Gmail', function () {
         ->and(file_get_contents(base_path('app/Dominios/Seguridad/Infraestructura/Http/Views/pages/configuracion/_correo.blade.php')))->not->toContain('guia');
 });
 
-it('WhatsApp en Integraciones: la base manda sobre el .env y los secretos no se muestran', function () {
+it('WhatsApp: la base manda sobre el .env y el secreto guardado en el panel vuelve al campo, el del .env no', function () {
     config(['verificacion.whatsapp.verify_token' => 'del-env']);
     $lectura = app(LecturaConfiguracion::class);
 
@@ -252,8 +252,8 @@ it('WhatsApp en Integraciones: la base manda sobre el .env y los secretos no se 
 
     $filas = collect(app(ListarConfiguracionPorGrupo::class)->ejecutar('integraciones'))->keyBy('clave');
     expect($filas['integraciones.whatsapp_verify_token']['configurada'])->toBeTrue()
-        ->and($filas['integraciones.whatsapp_verify_token']['valorVisible'])->toBeNull()
-        ->and(json_encode($filas))->not->toContain('secreto-de-la-base');
+        ->and($filas['integraciones.whatsapp_verify_token']['valorVisible'])->toBe('secreto-de-la-base')
+        ->and(json_encode($filas))->not->toContain('del-env');
 
     $this->post('/panel/configuracion/integraciones', ['valores' => ['integraciones.whatsapp_numero' => '12345']])->assertRedirect();
     expect(session('errors')->keys())->toContain('valores.integraciones.whatsapp_numero');
