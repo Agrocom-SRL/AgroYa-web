@@ -12,7 +12,7 @@ Columna **«¿En el servidor nuevo?»**: *se repite* (hay que hacerlo otra vez),
 
 ## v2.2.0 — 2026-12-11, servidor actual (LXC 119 «Drones»)
 
-**Release.** Tag `v2.2.0` sobre `master` `7eb40cb4c7`; `release.yml` en verde. Borrador con el informe de Trivy: 4 CRITICAL y 268 HIGH, todas sin versión con arreglo (0 arreglables). La versión que corría antes era `v2.1.0` ([`puesta-en-marcha.md`](puesta-en-marcha.md), «Verificado en el servidor el 2026-12-11»).
+**Release.** Tag `v2.2.0` sobre `master` `7eb40cb4c7`, creado por el dueño el 2026-12-11; `release.yml` en verde; borrador publicado el 2026-12-11 a las 16:02 UTC (paso c). Borrador con el informe de Trivy: 4 CRITICAL y 268 HIGH, todas sin versión con arreglo (0 arreglables). La versión que corría antes era `v2.1.0` ([`puesta-en-marcha.md`](puesta-en-marcha.md), «Verificado en el servidor el 2026-12-11»).
 
 **Decisiones del dueño para este despliegue:**
 
@@ -24,9 +24,9 @@ Comandos en la consola del servidor, como `root`, salvo que se indique otra cosa
 
 | Paso | Qué | ¿En el servidor nuevo? |
 |---|---|---|
-| a | Variables nuevas en `~/agroya-web.env`, antes de publicar | **Viaja** con la copia de `~/agroya-web.env` (misma `APP_KEY`, [`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)); se comprueba que estén |
-| b | Credencial FCM de `agroya-b37c8` en el volumen | **Viaja** si se copia el volumen de `storage`; si no, **se repite** |
-| c | Publicar el borrador `v2.2.0` | **No aplica**: el nuevo arranca con `--version` del tag que corra en ese momento |
+| a | **Hecho.** Variables nuevas en `~/agroya-web.env`, antes de publicar | **Viaja** con la copia de `~/agroya-web.env` (misma `APP_KEY`, [`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)); se comprueba que estén |
+| b | **Hecho.** Credencial FCM de `agroya-b37c8` en el volumen, por consola en pedazos; clave rotada por exposición | **Viaja** si se copia el volumen de `storage`; si no, **se repite** ([`puesta-en-marcha.md` § 4.1](puesta-en-marcha.md#41-copiarla-por-la-consola-de-proxmox-xtermjs-en-pedazos--vía-recomendada)); la rotación no |
+| c | **Hecho.** Publicar el borrador `v2.2.0` (16:02 UTC) | **No aplica**: el nuevo arranca con `--version` del tag que corra en ese momento |
 | d | Verificar el despliegue | **Se repite** completo ([`puesta-en-marcha.md` § 8](puesta-en-marcha.md#8-verificación-final)) |
 | e | `CatalogoSeeder` a mano | **No aplica**: en un traslado no se siembra, se restaura la base |
 | f | Configuración en el panel (WhatsApp, correo, Maps) y webhook de Meta | **Viaja** con la base (`plt_configuraciones`, cifrada con `APP_KEY`); el webhook de Meta no cambia si el dominio sigue siendo el mismo; se comprueba |
@@ -34,69 +34,77 @@ Comandos en la consola del servidor, como `root`, salvo que se indique otra cosa
 
 ### a. Variables nuevas en `~/agroya-web.env`
 
-Se editan en `/home/agroya-despliegue/agroya-web.env` y **no** en el `.env` de la versión vigente: `desplegar` copia ese archivo a `versiones/v2.2.0/.env` al desplegar ([`despliegue.md`, trampa 4](despliegue.md#checklist-pre-release-y-trampas-conocidas)). Por eso no hace falta recrear el contenedor ahora.
+**Hecho el 2026-12-11.**
 
-- [ ] Respaldo del archivo antes de editarlo (el nombre de la copia es libre; anota el que uses):
+Se editan en `/home/agroya-despliegue/agroya-web.env` y **no** en el `.env` de la versión vigente: `desplegar` copia ese archivo a `versiones/v2.2.0/.env` al desplegar ([`despliegue.md`, trampa 4](despliegue.md#checklist-pre-release-y-trampas-conocidas)). Por eso no hizo falta recrear el contenedor.
+
+- [x] Comprobado antes de editar: `agroya-web.env` existía, dueño `agroya-despliegue`, permisos `600`, e igual a `trabajo/.env` de `v2.1.0` (comandos de [`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción), «Paso manual, una vez»). Con eso se cerró ese `<POR COMPLETAR>`.
+
+- [x] Respaldo del archivo y función para fijar variables sin abrir el editor ni mostrar valores (agrega la línea si falta, la reemplaza si existe):
 
   ```bash
-  H=/home/agroya-despliegue
-  cp -p $H/agroya-web.env $H/agroya-web.env.antes-v2.2.0
-  ls -l $H/agroya-web.env       # dueño agroya-despliegue, permisos 600
+  E=/home/agroya-despliegue/agroya-web.env
+  cp -p $E $E.antes-v2.2.0
+  fijar() { if grep -q "^$1=" "$E"; then sed -i "s|^$1=.*|$1=$2|" "$E"; else printf '%s=%s\n' "$1" "$2" >> "$E"; fi; }
+  fijar FIREBASE_PROJECT_ID agroya-b37c8
+  fijar FIREBASE_CREDENTIALS storage/app/firebase/agroya-firebase-credenciales.json
+  fijar LOG_STACK daily
+  fijar LOG_DAILY_DAYS 14
+  ls -l $E                      # sigue con dueño agroya-despliegue y permisos 600 (sed -i los conserva)
   ```
 
-- [ ] Dejar estas líneas (agregarlas o corregirlas):
+  Fuentes de los valores: [`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción) (filas `FIREBASE_*`, `LOG_STACK` y `LOG_DAILY_DAYS`) y [§ 4.4](puesta-en-marcha.md#44-variables).
 
+- [x] Verificación **sin mostrar valores** (solo número de línea y nombre):
+
+  ```bash
+  grep -nE '^(FIREBASE_[A-Z_]+|LOG_STACK|LOG_DAILY_DAYS|APP_URL)=' $E | cut -d= -f1
   ```
-  FIREBASE_PROJECT_ID=agroya-b37c8
-  FIREBASE_CREDENTIALS=storage/app/firebase/agroya-firebase-credenciales.json
-  LOG_STACK=daily
-  LOG_DAILY_DAYS=14
-  ```
 
-  Fuentes: [`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción) (filas `FIREBASE_*`, `LOG_STACK` y `LOG_DAILY_DAYS`) y § 4, punto 4.
+  Tienen que aparecer `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS`, `LOG_STACK`, `LOG_DAILY_DAYS` y `APP_URL`, una vez cada una. **Trampa:** un patrón como `^(FIREBASE_|LOG_STACK)=` no encuentra nada, porque exige el `=` justo después de `FIREBASE_`; hace falta `FIREBASE_[A-Z_]+`.
 
-- [ ] Comprobar los nombres sin mostrar valores: `cut -d= -f1 $H/agroya-web.env | grep -v '^#' | sort`.
-
-**En el servidor nuevo:** la copia de `~/agroya-web.env` ya trae estas líneas. Se comprueba con el mismo `cut` y se compara con el viejo.
+**¿Se repite en el servidor nuevo?** No: **viaja** con la copia de `~/agroya-web.env`. Se comprueba con el mismo `grep … | cut` y con `cut -d= -f1 $E | grep -v '^#' | sort` comparado contra el viejo. Si alguna faltara, se usa la misma función `fijar`.
 
 ### b. Credencial FCM del proyecto `agroya-b37c8`
 
-Variante base64 + SHA-256 sin archivo temporal, de [`puesta-en-marcha.md` § 4](puesta-en-marcha.md#4-credencial-de-firebase-cuenta-de-servicio), punto 3. Escribe en el volumen `agroya-web_agroya-storage-prod` a través del contenedor `agroya-web` (el de `v2.1.0`, corriendo); el archivo sobrevive al despliegue de `v2.2.0`.
+**Hecho el 2026-12-11, con incidente.**
 
-- [ ] En la máquina con el JSON descargado de Firebase:
+**Lo planificado falló.** Se intentó la variante «de una vez» (pegar todo el base64 en un heredoc). La consola del servidor es solo la de Proxmox (xterm.js/noVNC/SPICE, **sin SSH**): xterm.js cortó el pegado largo (unos 2,7 KB), salió `base64: invalid input` y el hash no coincidía. Además, copiar el comando siguiente desde la guía reemplazaba el portapapeles. Esa vía quedó como no recomendada ([`puesta-en-marcha.md` § 4.3](puesta-en-marcha.md#43-pegar-todo-el-base64-de-una-vez--no-recomendada-con-xtermjs)).
 
-  ```bash
-  shasum -a 256 agroya-firebase-credenciales.json      # anota el hash
-  base64 -i agroya-firebase-credenciales.json | fold -w 76   # copia todas las líneas
-  ```
+**Incidente: clave expuesta y rotada.** Al pedir ayuda se pegó la salida del servidor (con contenido de la credencial) en un chat. Se rotó la clave el mismo día ([`puesta-en-marcha.md` § 4.6](puesta-en-marcha.md#46-rotar-la-clave-si-se-expuso)):
 
-- [ ] En la consola del servidor:
+- [x] Clave nueva: consola de Firebase > Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada.
+- [x] Clave vieja borrada: Google Cloud > IAM y administración > Cuentas de servicio > `firebase-adminsdk-fbsvc` > Claves.
+- **Regla desde entonces:** nunca se pega base64 ni JSON de la credencial en chats ni tickets; solo hashes, conteos de líneas y resultados.
 
-  ```bash
-  docker exec -i agroya-web sh -c 'umask 077 && mkdir -p storage/app/firebase && base64 -d > storage/app/firebase/agroya-firebase-credenciales.json' <<'FIN'
-  <pega aquí las líneas de base64>
-  FIN
-  docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json   # igual al anotado
-  docker exec agroya-web chown -R www-data:www-data storage/app/firebase
-  docker exec agroya-web chmod 700 storage/app/firebase
-  docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json
-  ```
+**Lo que funcionó**, con la clave nueva: [`puesta-en-marcha.md` § 4.1](puesta-en-marcha.md#41-copiarla-por-la-consola-de-proxmox-xtermjs-en-pedazos--vía-recomendada), pasos 1 a 7, resumidos:
 
-**En el servidor nuevo:** viaja con el volumen si se copia (el procedimiento de copia del volumen sigue `<POR COMPLETAR>` en [`puesta-en-marcha.md` § 7](puesta-en-marcha.md#7-respaldos-y-restauración)). Si no se copia, se repite este paso con el mismo JSON. En los dos casos se corre la comprobación del paso d.
+- [x] Mac: `shasum -a 256 "$F"`; `D=$(mktemp -d); base64 -i "$F" | fold -w 76 | split -l 10 - "$D/p"` → pedazos `paa pab pac pad pae`.
+- [x] Servidor, pegado **antes** de copiar pedazos: `umask 077; T=/root/fcm-tmp; mkdir -p $T; cat > $T/fcm.b64`.
+- [x] Cada pedazo con `pbcopy < "$D/paa"` (…`pae`), pegado en xterm.js + Enter; al final Enter y `Ctrl+D`.
+- [x] Verificación: `wc -l` dio **42** líneas, `sha256sum` **igual** al de la Mac y `jq -e` devolvió `true`.
+- [x] Instalación con la línea única del paso 6 (`docker cp` + `chown` + `chmod` + `sha256sum` + `ls -l` + `shred`): mismo hash, `-rw------- www-data www-data` y `LISTO`. La carpeta `storage/app/firebase` ya existía en el volumen.
+- [x] Mac: `rm -rf "$D"; pbcopy < /dev/null`; JSON al gestor de contraseñas y borrado de Downloads.
+
+**¿Se repite en el servidor nuevo?** **Viaja** si se copia el volumen de `storage` (el procedimiento de copia sigue `<POR COMPLETAR>` en [`puesta-en-marcha.md` § 7](puesta-en-marcha.md#7-respaldos-y-restauración)); se comprueba con [§ 4.5](puesta-en-marcha.md#45-comprobación). Si no se copia, **se repite** § 4.1 completo con el JSON del gestor de contraseñas, **incluido** el `install -d` del paso 6 (en un volumen nuevo la carpeta no existe). Si hubiera SSH al host Proxmox, § 4.2. La rotación **no** se repite.
 
 ### c. Publicar el borrador `v2.2.0`
 
-[`despliegue.md` § Aprobar un despliegue](despliegue.md#aprobar-un-despliegue-publicar-el-release). Solo después de los pasos a y b.
+**Hecho el 2026-12-11.**
 
-- [ ] En GitHub, **Releases** > borrador `v2.2.0` > **Edit**: revisar `trivy.txt` y que estén `imagen.txt`, `docker-compose.prod.yml`, `SHA256SUMS` y `SHA256SUMS.sigstore.json`. **Set as the latest release** marcado, **Set as a pre-release** sin marcar, **Publish release**. Desde la terminal:
+[`despliegue.md` § Aprobar un despliegue](despliegue.md#aprobar-un-despliegue-publicar-el-release). Después de los pasos a y b.
+
+- [x] Tag `v2.2.0` creado por el dueño el 2026-12-11; `release.yml` en verde.
+- [x] Borrador revisado (`trivy.txt`, `imagen.txt`, `docker-compose.prod.yml`, `SHA256SUMS`, `SHA256SUMS.sigstore.json`) y **publicado el 2026-12-11 a las 16:02 UTC**, como *latest* y sin *pre-release*. Equivale a:
 
   ```bash
   gh release edit v2.2.0 --repo Agrocom-SRL/agroya-web --draft=false --latest
   ```
 
-- [ ] `agroya-desplegar.timer` lo despliega en el siguiente ciclo (consulta cada 5 minutos; [`despliegue.md`](despliegue.md) habla de 5 a 6 minutos). El respaldo previo (paso 12), la migración con la app detenida (paso 14) y el arranque con `/up` (paso 15) los hace `desplegar`.
+- [x] **Sin respaldo manual adicional**, por decisión del dueño: solo el respaldo previo que hace `desplegar` (paso 12 de la [secuencia](despliegue.md#secuencia-en-el-servidor)).
+- `agroya-desplegar.timer` lo despliega en el siguiente ciclo (cada 5 minutos). El respaldo previo, la migración con la app detenida y el arranque con `/up` los hace `desplegar`.
 
-**En el servidor nuevo:** no se publica nada. El primer despliegue se hace con el mismo tag que corre en el viejo: `sudo -u agroya-despliegue -H /opt/agroya/despliegue/desplegar --version vX.Y.Z` ([`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano)).
+**¿Se repite en el servidor nuevo?** No: no se crea tag ni se publica nada. El primer despliegue se hace con el mismo tag que corre en el viejo: `sudo -u agroya-despliegue -H /opt/agroya/despliegue/desplegar --version vX.Y.Z` ([`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano)).
 
 ### d. Verificar el despliegue
 

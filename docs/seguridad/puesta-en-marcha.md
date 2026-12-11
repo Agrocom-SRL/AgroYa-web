@@ -67,7 +67,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
   install -m 600 -o agroya-despliegue -g agroya-despliegue $H/agroya-despliegues/trabajo/.env $H/agroya-web.env
   ```
 
-  `<POR COMPLETAR: confirmar en el servidor si /home/agroya-despliegue/agroya-web.env existe y coincide con versiones/v2.1.0/.env>`.
+  **Confirmado el 2026-12-11** en el servidor actual: `agroya-web.env` existía (dueño `agroya-despliegue`, permisos `600`) y era igual a `trabajo/.env` de `v2.1.0` ([bitácora v2.2.0, paso a](bitacora-despliegues.md#a-variables-nuevas-en-agroya-webenv)). En el servidor nuevo se crea con la copia de este archivo.
 
 **Cambiar una variable.** Editar `~/agroya-web.env` no toca la versión que corre. Se edita también `~/agroya-despliegues/trabajo/.env` (o se copia encima) y se recrea el contenedor con `$C up -d app`, con `$C` como en [`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano). Un `restart` no relee el `env_file`.
 
@@ -152,55 +152,118 @@ Para compararlas sin mostrar valores: `cut -d= -f1 ~/agroya-web.env | grep -v '^
 
 **Permisos.** `600` (ADR 0059, «Lo que se cuida»), dueño `www-data`: lo leen PHP-FPM, el worker y el planificador, que corren como `www-data` (`docker/supervisord.conf` 34, 46, 59). Carpeta `firebase/` en `700`, mismo dueño.
 
-**Copiarla cuando solo hay consola de Proxmox (xterm.js), sin SSH ni portapapeles de archivos.** El JSON tiene varias líneas y comillas que la consola puede alterar; se pasa en base64 y se verifica con SHA-256.
+**Regla de seguridad.** El base64 y el JSON de la credencial **nunca** se pegan en un chat, un ticket, un correo ni un documento: base64 no cifra, quien lo lee tiene la clave privada. Para pedir ayuda se comparten solo hashes (`sha256sum`), conteos de líneas (`wc -l`) y resultados (`true`, `LISTO`, mensajes de error). Si la clave se expuso, se rota (4.6). Así pasó el 2026-12-11 ([bitácora v2.2.0, paso b](bitacora-despliegues.md#b-credencial-fcm-del-proyecto-agroya-b37c8)).
 
-1. En la máquina donde está el JSON descargado de Firebase (consola de Firebase > Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada):
+### 4.1 Copiarla por la consola de Proxmox (xterm.js), en pedazos — vía recomendada
 
-   ```bash
-   shasum -a 256 agroya-firebase-credenciales.json      # anota el hash
-   base64 -i agroya-firebase-credenciales.json | fold -w 76   # copia todas las líneas
-   ```
+Es la vía que funcionó el 2026-12-11 en el servidor actual, donde la única consola es la web de Proxmox (xterm.js, noVNC o SPICE) y **no hay SSH**. Por qué en pedazos:
 
-2. En la consola del servidor, como `root`:
+- xterm.js **corta los pegados largos** (alrededor de 2,7 KB). Pegar todo el base64 de una vez dejó el archivo incompleto: `base64: invalid input` y un hash distinto.
+- Copiar el comando siguiente desde esta guía **reemplaza el portapapeles**. Por eso el comando del servidor se pega **antes** de empezar a copiar pedazos, y los pedazos se copian desde la terminal de la Mac con `pbcopy`.
 
-   ```bash
-   umask 077
-   T=$(mktemp -d)
-   cat > "$T/fcm.b64" <<'FIN'
-   <pega aquí las líneas de base64>
-   FIN
-   base64 -d "$T/fcm.b64" > "$T/fcm.json"
-   sha256sum "$T/fcm.json"          # tiene que ser idéntico al del paso 1; si no, repetir el pegado
-   jq -e '.type == "service_account" and (.client_email|type=="string") and (.private_key|type=="string")' "$T/fcm.json"
-   ```
+Necesitas dos ventanas abiertas a la vez: una **terminal de la Mac** (no la cierres hasta el final: ahí vive la variable `$D` con los pedazos) y la **consola del servidor** en el navegador, como `root`.
 
-3. Al volumen, con el contenedor `agroya-web` corriendo:
+**Paso 1. Descargar la clave (Mac).** Consola de Firebase > proyecto `agroya-b37c8` > ⚙ Configuración del proyecto > **Cuentas de servicio** > **Generar nueva clave privada**. Se descarga un `.json` (normalmente en `~/Downloads`).
 
-   ```bash
-   docker exec agroya-web install -d -m 700 -o www-data -g www-data /var/www/html/storage/app/firebase
-   docker cp "$T/fcm.json" agroya-web:/var/www/html/storage/app/firebase/agroya-firebase-credenciales.json
-   docker exec agroya-web chown www-data:www-data /var/www/html/storage/app/firebase/agroya-firebase-credenciales.json
-   docker exec agroya-web chmod 600 /var/www/html/storage/app/firebase/agroya-firebase-credenciales.json
-   shred -u "$T/fcm.json" "$T/fcm.b64" && rmdir "$T"
-   ```
+**Paso 2. Preparar los pedazos (terminal de la Mac).** Cambia la ruta de la primera línea por la del JSON descargado y pega las tres líneas:
 
-   **Variante sin archivo temporal en el servidor** (escribe directo en el volumen, sin depender de la ruta del volumen en el host; el directorio de trabajo del contenedor es `/var/www/html`, `docker-compose.prod.yml` línea 39):
+```bash
+F=/ruta/al/json-descargado.json
+shasum -a 256 "$F"        # anota el hash (64 caracteres)
+D=$(mktemp -d); base64 -i "$F" | fold -w 76 | split -l 10 - "$D/p"; ls "$D"; cat "$D"/p* | wc -l
+```
 
-   ```bash
-   docker exec -i agroya-web sh -c 'umask 077 && mkdir -p storage/app/firebase && base64 -d > storage/app/firebase/agroya-firebase-credenciales.json' <<'FIN'
-   <pega aquí las líneas de base64>
-   FIN
-   docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json   # igual al del paso 1
-   docker exec agroya-web chown -R www-data:www-data storage/app/firebase
-   docker exec agroya-web chmod 700 storage/app/firebase
-   docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json
-   ```
+`ls` muestra los pedazos en orden (`paa pab pac pad pae`; pueden ser más o menos) y `wc -l` el total de líneas (el 2026-12-11 fueron 42). Anota los dos.
 
-4. En `~/agroya-web.env` y en `~/agroya-despliegues/trabajo/.env`: `FIREBASE_CREDENTIALS=storage/app/firebase/agroya-firebase-credenciales.json`, y `$C up -d app` (paso 3).
+**Paso 3. Dejar el servidor esperando (consola del servidor).** Copia y pega **este** comando y pulsa Enter, **antes** de copiar ningún pedazo:
 
-**Alternativa: el JSON en la variable.** `CredencialFcm` acepta el propio JSON si el valor empieza con `{` (línea 29). Se compacta en una línea con `jq -c . agroya-firebase-credenciales.json` y se escribe en el `.env` entre comillas simples (`FIREBASE_CREDENTIALS='{"type":"service_account",...}'`), pegado con el mismo método base64 de arriba para no romper los `\n` de `private_key`. Desventaja: el secreto queda también en cada copia del `.env` y en `docker inspect agroya-web`. Se prefiere el archivo.
+```bash
+umask 077; T=/root/fcm-tmp; mkdir -p $T; cat > $T/fcm.b64
+```
 
-**Comprobación** (como `www-data`, para probar también los permisos):
+La consola queda esperando, **sin prompt**. Es lo esperado: todo lo que pegues ahora va al archivo. No escribas nada más.
+
+**Paso 4. Pasar los pedazos, uno por uno y en orden.** Para cada pedazo, empezando por `paa`:
+
+1. En la terminal de la Mac: `pbcopy < "$D/paa"` (después `pab`, `pac`… con el nombre que mostró `ls`).
+2. En la consola del servidor: pegar (clic derecho > **Paste**, o `Ctrl+Shift+V`) y pulsar **Enter**.
+
+Tras el último pedazo: un **Enter** más y después **`Ctrl+D`**. Vuelve el prompt.
+
+**Paso 5. Verificar (consola del servidor).**
+
+```bash
+wc -l $T/fcm.b64; base64 -d $T/fcm.b64 > $T/fcm.json && sha256sum $T/fcm.json && jq -e '.type=="service_account" and .project_id=="agroya-b37c8"' $T/fcm.json
+```
+
+Tiene que mostrar, en este orden: el mismo número de líneas que anotaste en el paso 2, **el mismo hash** que en el paso 2 y `true`. Si algo no coincide (o sale `base64: invalid input`): compara `wc -l` con el de la Mac para ver si faltó o se repitió un pedazo, y **repite desde el paso 3** (el `cat >` sobrescribe el archivo). No sigas al paso 6 sin hash igual y `true`.
+
+**Paso 6. Instalar en el volumen (consola del servidor).** Solo si es un servidor nuevo y la carpeta todavía no existe en el volumen, antes:
+
+```bash
+docker exec agroya-web install -d -m 700 -o www-data -g www-data /var/www/html/storage/app/firebase
+```
+
+Después, siempre, en una sola línea:
+
+```bash
+docker cp $T/fcm.json agroya-web:/var/www/html/storage/app/firebase/agroya-firebase-credenciales.json && docker exec agroya-web chown -R www-data:www-data storage/app/firebase && docker exec agroya-web chmod 700 storage/app/firebase && docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json && docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json && docker exec agroya-web ls -l storage/app/firebase && shred -u $T/* && rmdir $T && echo LISTO
+```
+
+Salida esperada: el **mismo hash** del paso 2, una línea `-rw------- … www-data www-data … agroya-firebase-credenciales.json` y `LISTO`. Si no sale `LISTO`, el último comando que falló es el que está antes del error; los archivos temporales siguen en `/root/fcm-tmp` hasta que se borren con `shred -u /root/fcm-tmp/* && rmdir /root/fcm-tmp`.
+
+**Paso 7. Limpiar la Mac (terminal de la Mac).**
+
+```bash
+rm -rf "$D"; pbcopy < /dev/null
+```
+
+Guarda el JSON en el gestor de contraseñas y bórralo de `~/Downloads` (y de la papelera).
+
+**Paso 8.** Variables (4.4) y comprobación (4.5).
+
+### 4.2 Con SSH al host Proxmox (si existiera)
+
+**En el servidor actual no hay SSH**: se usa 4.1. Si el servidor nuevo es un LXC de Proxmox y hay SSH al host, se evita el pegado:
+
+```bash
+# Mac
+scp /ruta/al/json-descargado.json root@<host-proxmox>:/root/fcm.json
+# host Proxmox (<id> = número del LXC)
+pct exec <id> -- sh -c 'umask 077; mkdir -p /root/fcm-tmp'
+pct push <id> /root/fcm.json /root/fcm-tmp/fcm.json --perms 600
+shred -u /root/fcm.json
+```
+
+Después, dentro del LXC, `T=/root/fcm-tmp` y los pasos 5 (sin el `wc -l` ni el `base64 -d`: `sha256sum $T/fcm.json && jq -e '.type=="service_account" and .project_id=="agroya-b37c8"' $T/fcm.json`), 6 y 7 de 4.1. Si hay SSH directo al servidor de la app, basta `scp` a `/root/fcm-tmp/fcm.json` y los mismos pasos.
+
+### 4.3 Pegar todo el base64 de una vez — no recomendada con xterm.js
+
+Era el procedimiento documentado hasta el 2026-12-11 y **falló** con la consola de Proxmox (pegado cortado, `base64: invalid input`, hash distinto). Solo sirve en una terminal que no corte pegados largos (SSH desde una terminal normal). Se deja como referencia:
+
+```bash
+# Mac
+shasum -a 256 agroya-firebase-credenciales.json
+base64 -i agroya-firebase-credenciales.json | fold -w 76   # copiar todas las líneas
+# servidor, root
+docker exec -i agroya-web sh -c 'umask 077 && mkdir -p storage/app/firebase && base64 -d > storage/app/firebase/agroya-firebase-credenciales.json' <<'FIN'
+<pega aquí las líneas de base64>
+FIN
+docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json   # igual al de la Mac
+docker exec agroya-web chown -R www-data:www-data storage/app/firebase
+docker exec agroya-web chmod 700 storage/app/firebase
+docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json
+```
+
+### 4.4 Variables
+
+En `~/agroya-web.env` (y, si la versión ya corre, también en `~/agroya-despliegues/trabajo/.env`): `FIREBASE_CREDENTIALS=storage/app/firebase/agroya-firebase-credenciales.json` y `FIREBASE_PROJECT_ID=agroya-b37c8`; después `$C up -d app` (paso 3). La forma de editarlas sin abrir el archivo ni mostrar valores está en la [bitácora v2.2.0, paso a](bitacora-despliegues.md#a-variables-nuevas-en-agroya-webenv).
+
+**Alternativa a 4.4: el JSON en la variable.** `CredencialFcm` acepta el propio JSON si el valor empieza con `{` (línea 29). Se compacta en una línea con `jq -c . agroya-firebase-credenciales.json` y se escribe en el `.env` entre comillas simples (`FIREBASE_CREDENTIALS='{"type":"service_account",...}'`), pegado con el mismo método base64 en pedazos de 4.1 para no romper los `\n` de `private_key`. Desventaja: el secreto queda también en cada copia del `.env` y en `docker inspect agroya-web`. Se prefiere el archivo.
+
+### 4.5 Comprobación
+
+Como `www-data`, para probar también los permisos:
 
 ```bash
 docker exec -u www-data agroya-web php artisan tinker --execute='echo get_class(app(App\Dominios\Notificaciones\Contratos\EnviadorDePush::class)), PHP_EOL;'
@@ -209,6 +272,15 @@ docker exec -u www-data agroya-web php artisan tinker --execute='echo get_class(
 ```
 
 Una credencial mal formada no tumba la API: se reporta en el log y el push queda apagado (ADR 0059 §2).
+
+### 4.6 Rotar la clave si se expuso
+
+Si el base64 o el JSON se pegó en un chat, ticket o cualquier lugar fuera del servidor y del gestor de contraseñas:
+
+1. Consola de Firebase > Configuración del proyecto > **Cuentas de servicio** > **Generar nueva clave privada** (descarga el JSON nuevo).
+2. Instalar el JSON nuevo con 4.1 (sobrescribe el archivo; mismos permisos) y correr la comprobación de 4.5.
+3. Borrar la clave vieja: Google Cloud Console, proyecto `agroya-b37c8` > **IAM y administración** > **Cuentas de servicio** > `firebase-adminsdk-fbsvc@…` > pestaña **Claves** > borrar la clave cuyo ID **no** es el `private_key_id` del JSON nuevo (`jq -r .private_key_id` sobre el JSON nuevo, en la Mac).
+4. Borrar el mensaje expuesto donde se pueda.
 
 ## 5. Exposición a internet
 
@@ -283,4 +355,4 @@ Cada `<POR COMPLETAR>` de arriba, en una lista:
 8. Si se quiere `config:cache`/`route:cache` en producción, y cómo se resuelve `public/storage` (el ADR 0026 lo da por versionado y no lo está).
 9. Destino externo de `rclone`, y dónde se guardan la clave `age`, la copia del `.env` y la `APP_KEY`.
 10. Cómo se respalda y traslada el volumen `agroya-web_agroya-storage-prod`.
-11. Si `/home/agroya-despliegue/agroya-web.env` existe en el servidor actual y es igual a `versiones/v2.1.0/.env` (si no, el próximo despliegue falla con salida `3`).
+11. ~~Si `/home/agroya-despliegue/agroya-web.env` existe en el servidor actual y es igual a `versiones/v2.1.0/.env`.~~ Resuelto el 2026-12-11: existe, `600`, igual a `trabajo/.env` (paso 3).
