@@ -37,6 +37,7 @@ Este `docs/` contiene la documentación vigente de Agrocom, un marketplace de se
 - **`diseno/`**: sistema de diseño del panel (tokens CSS, catálogo Atomic Design), guía de construcción de pantallas y `guia_redaccion_panel.md` (cómo se escriben los textos visibles: español neutro, etiquetas con el sustantivo primero, una palabra por concepto).
 - **`api/openapi.yaml`**: contrato de API generado desde el código (ADR 0014); no se edita a mano.
 - **`api/ejemplos/`**: intercambios reales de la API (petición y respuesta) que las apps usan como fixtures de contrato; se regeneran con `bin/generar-ejemplos`.
+- **`seguridad/`**: controles de seguridad, despliegue y respaldos; `seguridad/puesta-en-marcha.md` es el runbook en orden para levantar el servidor de producción o cambiar de hosting.
 - **`glosario.md`**: vocabulario de negocio y técnico.
 
 ## Cómo leer

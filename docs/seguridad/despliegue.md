@@ -1,5 +1,7 @@
 # Despliegue a producción beta
 
+Para levantar el servidor desde cero o cambiar de hosting, el orden de ejecución está en [`puesta-en-marcha.md`](puesta-en-marcha.md); esta página es el detalle de cada paso del despliegue.
+
 GitHub no tiene ningún acceso a producción: no hay runner propio, ni SSH, ni secretos de despliegue (ADR 0056, riesgo SEC-5). El contenedor 119 **consulta** cada 5 minutos el último release publicado de este repositorio y despliega solo lo que viene firmado por `release.yml`.
 
 1. El dueño pushea un tag `vX.Y.Z` sobre un commit de `master`.
