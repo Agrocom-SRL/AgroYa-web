@@ -19,6 +19,44 @@ GitHub no tiene ningún acceso a producción: no hay runner propio, ni SSH, ni s
 
 Para no desplegar una versión, se deja en borrador o se borra el borrador. Un release publicado no se edita: con **Release immutability** activo ([`rulesets.md`](rulesets.md)), GitHub impide cambiar sus archivos, y `release.yml` se niega a reemplazarlos.
 
+## Checklist pre-release y trampas conocidas
+
+Lecciones del release v2.2.0 (2026-12-11). Se revisan **antes** de abrir el PR `develop` → `master` y antes de publicar el borrador.
+
+### Checklist pre-release
+
+- [ ] **Historia común entre `master` y `develop`** (trampa 2): si el PR de release sale `CONFLICTING`, se resuelve con el procedimiento de abajo, nunca editando `master`.
+- [ ] **Variables nuevas del `.env`** (trampa 4): cada variable que agrega el release ya está en `/home/agroya-despliegue/agroya-web.env`, no solo en el `.env` de la versión vigente.
+- [ ] **Migraciones destructivas** (trampa 5): el PR de release las lista una por una, el dueño aprobó la pérdida de datos o se rescataron, y se hizo un respaldo manual.
+- [ ] **Seeders** (trampa 6): se anota en el PR qué seeders hay que correr a mano después de desplegar.
+- [ ] **Tag**: lo crea el dueño con la cuenta admin (trampa 3).
+- [ ] **Rutas y datos del servidor** (trampa 8): todo comando del PR o de las notas sale de este runbook o de [`puesta-en-marcha.md`](puesta-en-marcha.md), o se verificó en el servidor.
+
+### Trampas conocidas
+
+1. **PR de release `BLOCKED` sin ningún check.** El PR `develop` → `master` tiene como head `develop`. Cuando el auto-merge fusiona otro PR en `develop`, ese push lo hace el `GITHUB_TOKEN` (`.github/workflows/auto-merge.yml`: `GH_TOKEN: ${{ github.token }}` y `gh pr merge $MERGE_STRATEGY $DELETE_FLAG "$PR_URL"`), y GitHub no dispara workflows por pushes hechos con el `GITHUB_TOKEN`. El PR queda con el head nuevo y sin checks, bloqueado para siempre. Remedio: `gh pr close N && gh pr reopen N` (el `reopened` sí dispara los workflows).
+2. **`master` y `develop` sin historia común.** El auto-merge fusiona hacia `master` con `--merge` justamente para conservar la cadena (comentario en `auto-merge.yml`), pero un release fusionado a `master` por squash (a mano, desde la web) deja las dos ramas sin ancestro común: el siguiente PR de release sale `CONFLICTING` aunque `master` no tenga nada propio. Procedimiento:
+   1. Comprobar que el árbol de `master` es idéntico al de algún commit de `develop`:
+
+      ```bash
+      git fetch origin
+      git log --format='%H %T' origin/develop | grep "$(git rev-parse 'origin/master^{tree}')"
+      ```
+
+   2. **Si aparece**, `master` no tiene nada propio: desde `develop`, en una rama `release/vX.Y.Z`, `git merge -s ours origin/master` (registra la historia de `master` sin tomar nada de su contenido), push, y abrir el PR de release **desde esa rama** hacia `master`.
+   3. **Si no aparece**, `master` tiene un hotfix: se integra primero a `develop` (PR a `develop`) y se vuelve a empezar.
+3. **Tags `vX.Y.Z` protegidos.** El ruleset `tags-de-version` ([`rulesets.md` § 3](rulesets.md#3-tags-de-versión-y-releases)) solo deja crear o borrar tags `v*` al rol admin. La cuenta `Angello-27` no es admin; la admin es `agrocom-developer` (`gh auth switch -u agrocom-developer`). Los agentes no pueden crear ni borrar tags (los bloquean el hook y el clasificador): el comando `git tag`/`git push origin vX.Y.Z` lo ejecuta el dueño.
+4. **El `.env` que vale es `/home/agroya-despliegue/agroya-web.env`** (`ENV_ARCHIVO` en `deploy/servidor/desplegar`, línea 46). En cada despliegue se copia a `versiones/vX.Y.Z/.env` y el `.env` de la versión anterior se borra ([`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)). Editar solo el `.env` de la versión vigente (o `trabajo/.env`) se pierde en el próximo despliegue. Toda variable nueva se agrega en `agroya-web.env` **antes** de publicar el Release.
+5. **Migraciones destructivas.** El invariante 15 de `CLAUDE.md` pide mover a tablas `respaldo_*` los datos que dejan de usarse en vez de hacer `DROP`. v2.2.0 trajo migraciones que no lo cumplieron:
+   - `2027_01_08_100000_elimina_fecha_nacimiento`: `dropColumn('fecha_nacimiento')` (invoca la excepción permanente de datos personales, ADR 0047).
+   - `2027_01_09_100000_unifica_datos_fiscales_en_datos_empresa`: `Schema::drop('sec_datos_fiscales')` y borra columnas; se pierden `domicilio_fiscal`, `actividad_economica` y `leyenda_pie`.
+   - `2027_01_10_100000_retira_proveedor_preferido_de_mapas`: `DELETE` de `mapas.proveedor_preferido` en `plt_configuraciones`.
+
+   Regla: toda migración con `DROP` de columna o tabla o `DELETE` de configuración (`grep -nE 'dropColumn|Schema::drop|->delete\(' database/migrations/<nuevas>`) se lista explícitamente en el PR de release; el dueño aprueba la pérdida de datos o se rescatan antes, y se hace un **respaldo manual** además del previo de `desplegar` (paso 12), por ejemplo con el servicio `cliente`/`respaldo` de [§ Uso a mano](#uso-a-mano) o `sudo systemctl start agroya-respaldo.service` ([`respaldos.md`](respaldos.md)).
+6. **`desplegar` solo corre `migrate`.** Los seeders (por ejemplo `CatalogoSeeder` para permisos y menús) no se corren solos: tras desplegar, `docker exec agroya-web php artisan db:seed --class=<Seeder> --force`.
+7. **Credencial FCM.** Vive en el volumen `agroya-web_agroya-storage-prod` (`storage/app/firebase/agroya-firebase-credenciales.json`, dueño `www-data`, `600`); detalle en [`puesta-en-marcha.md` § 4](puesta-en-marcha.md#4-credencial-de-firebase-cuenta-de-servicio). Al cambiar de proyecto Firebase se reemplaza ese archivo y se cambia `FIREBASE_PROJECT_ID` en `agroya-web.env` (trampa 4).
+8. **No inventar rutas de producción.** Todo dato del servidor (rutas, usuarios, nombres de contenedor o volumen) sale de este runbook o de [`puesta-en-marcha.md`](puesta-en-marcha.md), o se verifica en el servidor antes de escribirlo en un PR, unas notas o una instrucción al dueño.
+
 ## Secuencia en el servidor
 
 `deploy/servidor/desplegar`, en orden. Cualquier fallo antes del paso 13 deja la app como estaba.
