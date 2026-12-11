@@ -5,13 +5,13 @@
 
     - Ancho: `formato` del catálogo (`config/configuracion.php`): 'corto' ocupa media fila
       (dos por fila en escritorio, una en móvil); los demás, la fila entera.
-    - Enmascarada (un secreto o la llave de Google Maps): llega SIEMPRE vacía (nunca su
-      valor) en el `atoms/input` `type="password"` del panel (con su ojo), con
+    - Enmascarada (un secreto o la llave de Google Maps): un secreto llega vacío; la llave
+      de Maps, con su valor oculto tras el ojo. Va en el `atoms/input` `type="password"` del panel (con su ojo), con
       `autocomplete="new-password"` para que el navegador no ofrezca la contraseña del
       panel (bug real: llenó «Phone number ID» con el usuario y un token con la clave).
     - Ningún campo se autocompleta: `autocomplete="off"` en los de texto, `id` neutro (no
       `usuario` ni `telefono`) y las marcas que ignoran los gestores de contraseñas.
-    - «Quitar» (solo si hay un valor guardado en el panel): confirma con `molecules/confirm-button`
+    - «Eliminar» (solo si hay un valor guardado en el panel): confirma con `molecules/confirm-button`
       y envía el formulario `DELETE` de esa clave, que vive FUERA del formulario de guardar
       (`_quitar.blade.php`, sin formularios anidados).
 --}}
@@ -33,7 +33,7 @@
             :name="'valores['.$clave.']'"
             :id="$idCampo"
             :label="$etiqueta"
-            value=""
+            :value="$fila['valorVisible'] ?? ''"
             :help="$ayuda ?? __('configuracion.ayuda_secreto')"
             :error="$error"
             :disabled="! $puedeEditar"
@@ -88,7 +88,7 @@
                 :title="__('configuracion.quitar_titulo')"
                 :message="__('configuracion.quitar_mensaje', ['campo' => $etiqueta])"
                 :confirm-label="__('configuracion.quitar_confirmar')"
-                variant="text"
+                variant="danger-outline"
                 icon="delete"
                 class="ag-configuracion__quitar"
                 data-ag-config-quitar="{{ $clave }}"

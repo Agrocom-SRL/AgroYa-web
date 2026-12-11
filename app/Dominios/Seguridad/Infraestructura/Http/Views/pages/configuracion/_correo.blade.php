@@ -4,7 +4,7 @@
     ya hay un servidor guardado en la base), $presetsCorreo, $puedeEditar.
 
     Contraseña de aplicación: la pinta `_campo.blade.php` (área enmascarada que llega SIEMPRE
-    vacía, sin el final del valor; solo el estado, y «Quitar» con confirmación). Dejarla vacía
+    vacía, sin el final del valor; solo el estado, y «Eliminar» con confirmación). Dejarla vacía
     conserva lo guardado. Ningún campo se autocompleta (bug real: el navegador ponía el usuario
     y la contraseña del panel).
 

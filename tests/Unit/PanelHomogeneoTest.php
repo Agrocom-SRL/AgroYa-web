@@ -1265,8 +1265,11 @@ test('en el panel real, solo Eliminar usa variant danger-outline y ninguna trans
         $contenido = (string) file_get_contents($archivo);
         $sinComentarios = preg_replace('/\{\{--.*?--\}\}/s', '', $contenido) ?? $contenido;
 
-        // Única excepción: «Vaciar» las propias notificaciones, que sí es una eliminación (botón del encabezado).
-        if (preg_match('/variant="danger-outline"/', $sinComentarios) === 1 && ! str_contains($archivo, 'pages/notificaciones/index.blade.php')) {
+        // Fuera de row-action, el rojo vino solo va en botones que sí eliminan: «Vaciar» las propias
+        // notificaciones (encabezado) y «Eliminar» el valor guardado de una clave de configuración (DELETE).
+        $eliminanFueraDeFila = ['pages/notificaciones/index.blade.php', 'pages/configuracion/_campo.blade.php'];
+        $esEliminacion = array_filter($eliminanFueraDeFila, fn (string $ruta): bool => str_contains($archivo, $ruta)) !== [];
+        if (preg_match('/variant="danger-outline"/', $sinComentarios) === 1 && ! $esEliminacion) {
             $infractores[] = basename($archivo).': danger-outline';
         }
 

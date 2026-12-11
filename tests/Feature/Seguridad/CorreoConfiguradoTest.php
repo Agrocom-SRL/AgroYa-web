@@ -125,7 +125,7 @@ it('cifrado ssl usa smtps y ninguno desactiva STARTTLS', function () {
     expect(config('mail.mailers.smtp.auto_tls'))->toBeFalse()->and(config('mail.mailers.smtp.require_tls'))->toBeFalse();
 });
 
-it('dejar la contraseña vacía conserva la guardada y «Quitar» la elimina', function () {
+it('dejar la contraseña vacía conserva la guardada y «Eliminar» la elimina', function () {
     $this->post('/panel/configuracion/correo', guardarCorreo())->assertRedirect();
     $this->post('/panel/configuracion/correo', guardarCorreo(['correo.password' => '']))->assertRedirect();
 
