@@ -840,4 +840,40 @@ return [
         'badge_pausas_mes' => ':cantidad este mes',
     ],
 
+    'informe_telefonos' => [
+        'titulo' => 'Cuentas sin teléfono verificado',
+        'subtitulo' => 'Cuentas de las apps que impedirían encender la entrada por celular: sin teléfono, sin verificar o con el teléfono repetido en otra cuenta del mismo tipo.',
+
+        'resumen_cliente' => 'Clientes con problemas',
+        'resumen_proveedor' => 'Proveedores con problemas',
+        'resumen_pie' => ':sin_telefono sin teléfono · :sin_verificar sin verificar · :conflicto en conflicto',
+
+        'filtro_aria' => 'Filtrar por problema',
+        'filtro_todos' => 'Todos',
+        'filtro_sin_telefono' => 'Sin teléfono',
+        'filtro_sin_verificar' => 'Sin verificar',
+        'filtro_conflicto' => 'En conflicto',
+        'filtro_vacio_titulo' => 'No hay cuentas con este problema',
+        'filtro_vacio_detalle' => 'Elige otro filtro para ver las demás cuentas.',
+
+        'vacio_titulo' => 'No hay cuentas con problemas',
+        'vacio_detalle' => 'Todas las cuentas de las apps tienen un teléfono verificado y sin repetir.',
+
+        'columna_cuenta' => 'Cuenta',
+        'columna_tipo' => 'Tipo',
+        'columna_telefono' => 'Teléfono',
+        'columna_problemas' => 'Problemas',
+        'columna_ficha' => 'Ficha',
+
+        'tipo_cliente' => 'Cliente',
+        'tipo_proveedor' => 'Proveedor',
+
+        'problema_sin_telefono' => 'Sin teléfono',
+        'problema_sin_verificar' => 'Sin verificar',
+        'problema_conflicto' => 'Teléfono repetido',
+
+        'ver_ficha' => 'Ver ficha',
+        'paginacion_aria' => 'Paginación del informe de cuentas',
+    ],
+
 ];
