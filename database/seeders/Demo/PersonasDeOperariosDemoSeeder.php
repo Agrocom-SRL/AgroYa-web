@@ -5,6 +5,7 @@ namespace Database\Seeders\Demo;
 use App\Dominios\Personal\Aplicacion\CrearPersona;
 use App\Dominios\Personal\Aplicacion\DatosPersona;
 use App\Dominios\Personal\Dominio\RolOperativoPersona;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -39,8 +40,10 @@ class PersonasDeOperariosDemoSeeder extends Seeder
 
     public function run(): void
     {
+        CuentasDemo::exigirEntornoDeDemostracion();
+
         foreach (self::OPERARIOS as $indice => [$username, $nombres, $paterno, $materno, $celular, $rol]) {
-            $usuario = $this->usuarioPorUsername($username);
+            $usuario = ($usuarioId = CuentasDemo::id($username)) === null ? null : SecUser::query()->find($usuarioId);
 
             if ($usuario === null || $usuario->persona_legada_id !== null) {
                 continue;

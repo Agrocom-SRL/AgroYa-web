@@ -24,7 +24,7 @@ use OpenApi\Attributes as OA;
     required: ['tipo_cuenta', 'username', 'nombre_completo', 'nombres', 'apellidos', 'documento_identidad', 'telefono', 'telefono_verificado', 'correo_respaldo', 'registrado_en', 'aprobacion', 'verificacion', 'cliente', 'proveedor', 'estado', 'documentos_faltantes', 'verificada_por_oficina', 'en_espera', 'permisos', 'edicion'],
     properties: [
         new OA\Property(property: 'tipo_cuenta', type: 'string', enum: ['cliente', 'proveedor'], example: 'cliente'),
-        new OA\Property(property: 'username', description: 'Usuario con el que entra.', type: 'string', example: 'camila.rojas'),
+        new OA\Property(property: 'username', description: 'Usuario con el que entra; `null` en las cuentas creadas por celular verificado (ADR 0082).', type: 'string', nullable: true, example: 'camila.rojas'),
         new OA\Property(property: 'nombre_completo', description: 'Nombre para mostrar (`name` de la cuenta); es lo que hay si la persona no tiene nombres y apellidos separados.', type: 'string', example: 'Camila Rojas Pinto'),
         new OA\Property(property: 'nombres', description: 'Nombres de la persona de la cuenta; `null` si la cuenta no tiene persona enlazada.', type: 'string', nullable: true, example: 'Camila'),
         new OA\Property(property: 'apellidos', description: 'Apellidos de la persona de la cuenta; `null` si la cuenta no tiene persona enlazada.', type: 'string', nullable: true, example: 'Rojas Pinto'),
