@@ -83,6 +83,7 @@ return [
             'organizacion' => 'Organización',
             'avisos' => 'Historial de notificaciones',
             'configuracion' => 'Configuración',
+            'informe_cuentas_sin_telefono' => 'Cuentas sin celular verificado',
         ],
     ],
 

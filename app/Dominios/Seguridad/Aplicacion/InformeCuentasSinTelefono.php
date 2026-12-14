@@ -32,7 +32,7 @@ final class InformeCuentasSinTelefono
      *     cuentas: LengthAwarePaginator<int, object>
      * }
      */
-    public function ejecutar(?string $problema = null, int $porPagina = 20): array
+    public function ejecutar(?string $problema = null, int $porPagina = 20, ?string $busqueda = null): array
     {
         $problema = in_array($problema, self::PROBLEMAS, true) ? $problema : null;
 
@@ -64,6 +64,12 @@ final class InformeCuentasSinTelefono
                 self::SIN_TELEFONO => $this->sinTelefono(),
                 self::SIN_VERIFICAR => $this->sinVerificar(),
                 default => $this->enConflicto(),
+            })
+            ->when($busqueda !== null && trim($busqueda) !== '', function (Builder $q) use ($busqueda): void {
+                $patron = '%'.addcslashes(trim($busqueda), '%_\\').'%';
+                $q->where(fn (Builder $w) => $w->where('u.name', 'like', $patron)
+                    ->orWhere('u.username', 'like', $patron)
+                    ->orWhere('u.telefono', 'like', $patron));
             })
             ->select('u.id', 'u.name', 'u.username', 'u.tipo_cuenta', 'u.telefono', 'u.telefono_verificado_en')
             ->selectRaw($this->sinTelefono().' as sin_telefono')

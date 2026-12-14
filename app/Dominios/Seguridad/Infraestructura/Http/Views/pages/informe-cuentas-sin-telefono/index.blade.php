@@ -9,6 +9,7 @@
     - $cuentas (LengthAwarePaginator): id, name, username, tipo_cuenta, telefono, sin_telefono, sin_verificar,
       conflicto (bool), cliente_id, proveedor_id.
     - $problema (?string): filtro activo.
+    - $busqueda (?string): texto buscado en nombre, usuario o celular.
 
     Gateada por `seguridad.configuracion.ver`, verificado server-side en el controlador.
 --}}
@@ -70,6 +71,14 @@
                         >{{ __('seguridad.informe_telefonos.filtro_'.$clave) }}</a>
                     @endforeach
                 </nav>
+
+                <x-molecules.table-search
+                    :action="route('panel.informe-cuentas-sin-telefono.index')"
+                    :value="$busqueda"
+                    :preserve="['problema' => $problema]"
+                    :placeholder="__('seguridad.informe_telefonos.buscador_placeholder')"
+                    :clear-label="__('ui.tabla.buscador_limpiar')"
+                />
 
                 @if ($cuentas->isEmpty())
                     <x-molecules.empty-state

@@ -854,7 +854,8 @@ return [
         'filtro_sin_verificar' => 'Sin verificar',
         'filtro_conflicto' => 'En conflicto',
         'filtro_vacio_titulo' => 'No hay cuentas con este problema',
-        'filtro_vacio_detalle' => 'Elige otro filtro para ver las demás cuentas.',
+        'filtro_vacio_detalle' => 'Prueba con otro término de búsqueda o elige otro filtro para ver las demás cuentas.',
+        'buscador_placeholder' => 'Buscar por nombre, usuario o celular',
 
         'vacio_titulo' => 'No hay cuentas con problemas',
         'vacio_detalle' => 'Todas las cuentas de las apps tienen un teléfono verificado y sin repetir.',

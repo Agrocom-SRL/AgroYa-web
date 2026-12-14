@@ -29,10 +29,13 @@ final class InformeCuentasSinTelefonoController
             $problema = null;
         }
 
+        $busqueda = $request->filled('q') ? TextoDeFiltro::de($request, 'q') : null;
+
         return view('seguridad::pages.informe-cuentas-sin-telefono.index', [
             ...$this->autorizacion->cascara($request),
-            ...$informe->ejecutar($problema),
+            ...$informe->ejecutar($problema, busqueda: $busqueda),
             'problema' => $problema,
+            'busqueda' => $busqueda,
         ]);
     }
 }
