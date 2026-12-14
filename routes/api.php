@@ -21,6 +21,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosCont
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
@@ -128,6 +129,11 @@ Route::post('/clientes/registro', [ClientesController::class, 'store'])
 Route::post('/clientes/registro-por-celular', [RegistroClientePorCelularController::class, 'store'])
     ->middleware('throttle:registro-publico')
     ->name('api.clientes.registro-por-celular');
+
+// Registro del proveedor por celular verificado, sin usuario ni contraseña (ADR 0082): mismo criterio que el del cliente.
+Route::post('/proveedores/registro-por-celular', [RegistroProveedorPorCelularController::class, 'store'])
+    ->middleware('throttle:registro-publico')
+    ->name('api.proveedores.registro-por-celular');
 
 Route::post('/proveedores/registro', [RegistroProveedorController::class, 'store'])
     ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])

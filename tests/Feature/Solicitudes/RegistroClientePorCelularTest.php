@@ -205,7 +205,7 @@ it('es atómico: si falla la creación, el token no queda gastado', function () 
             $this->real->marcarTelefonoVerificado($usuarioId);
         }
 
-        public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo): array
+        public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array
         {
             throw new RuntimeException('falla');
         }

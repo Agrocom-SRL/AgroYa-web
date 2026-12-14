@@ -56,7 +56,7 @@ it('no bloquea a otra IP', function (string $ruta) {
 it('rechaza sin token cada ruta de gestión del proveedor', function () {
     $rutas = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($ruta) => str_starts_with($ruta->uri(), 'api/proveedores/') || $ruta->uri() === 'api/clientes/mi')
-        ->reject(fn ($ruta) => $ruta->uri() === 'api/proveedores/registro');
+        ->reject(fn ($ruta) => in_array($ruta->uri(), ['api/proveedores/registro', 'api/proveedores/registro-por-celular'], true));
 
     expect($rutas)->not->toBeEmpty();
 
