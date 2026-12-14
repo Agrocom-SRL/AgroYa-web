@@ -141,3 +141,12 @@ it('no deja el código ni el token en las respuestas ni en los logs', function (
     Log::shouldNotHaveReceived('error');
     Log::shouldNotHaveReceived('warning');
 });
+
+it('responde 422 y nunca 500 si los campos llegan como arreglo o número', function () {
+    foreach ([['x'], 123] as $valor) {
+        iniciarCelular(['telefono' => $valor])->assertStatus(422)->assertJsonValidationErrors('telefono');
+        iniciarCelular(['app' => $valor])->assertStatus(422)->assertJsonValidationErrors('app');
+        $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => $valor, 'codigo' => '123456'])->assertStatus(422)->assertJsonValidationErrors('verificacion_id');
+        $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => 'x', 'codigo' => $valor])->assertStatus(422)->assertJsonValidationErrors('codigo');
+    }
+});
