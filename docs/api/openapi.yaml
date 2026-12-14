@@ -9182,7 +9182,7 @@ components:
           type: string
           nullable: true
         terreno:
-          description: 'Solo en el detalle: nombre, hectáreas, `geometria` GeoJSON de los lotes, referencias de acceso, colindantes sensibles, acceso difícil y `fotos` del estado del terreno con URL firmada de corta vida (se piden sin token).'
+          description: 'En la lista, solo `{nombre}` (nombre de la propiedad, que el proveedor ya ve antes de ofertar). En el detalle: nombre, hectáreas, `geometria` GeoJSON de los lotes, referencias de acceso, colindantes sensibles, acceso difícil y `fotos` del estado del terreno con URL firmada de corta vida (se piden sin token).'
           type: object
           nullable: true
       type: object

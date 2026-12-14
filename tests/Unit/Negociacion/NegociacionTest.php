@@ -281,6 +281,7 @@ test('el mapa muestra lotes, precio y estado sin ningún dato privado del client
         ->and($lista['items'][0]['provincia_codigo'])->toBe(Ubicaciones::PROVINCIA)
         ->and($lista['items'][0])->not->toHaveKeys(['zona', 'zona_id', 'macrorregion'])
         ->and($lista['items'][0]['centro'])->not->toBeNull()
+        ->and($lista['items'][0]['terreno'])->toBe(['nombre' => $detalle['terreno']['nombre']])
         ->and($detalle['terreno']['geometria']['type'])->toBe('Polygon')
         ->and($publico)->not->toContain('Cliente Ana')->not->toContain('70011122')->not->toContain('usuario_id');
 });

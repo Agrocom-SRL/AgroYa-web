@@ -50,7 +50,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'limpieza', description: 'Solo en el detalle: limpieza del terreno congelada en la solicitud.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
         new OA\Property(property: 'observaciones', description: 'Solo en el detalle.', type: 'string', nullable: true),
         new OA\Property(property: 'justificacion_precio', description: 'Solo en el detalle: texto del cliente (hasta 500 caracteres) que explica el precio que propone; nulo si no escribió nada.', type: 'string', nullable: true),
-        new OA\Property(property: 'terreno', description: 'Solo en el detalle: nombre, hectáreas, `geometria` GeoJSON de los lotes, referencias de acceso, colindantes sensibles, acceso difícil y `fotos` del estado del terreno con URL firmada de corta vida (se piden sin token).', type: 'object', nullable: true),
+        new OA\Property(property: 'terreno', description: 'En la lista, solo `{nombre}` (nombre de la propiedad, que el proveedor ya ve antes de ofertar). En el detalle: nombre, hectáreas, `geometria` GeoJSON de los lotes, referencias de acceso, colindantes sensibles, acceso difícil y `fotos` del estado del terreno con URL firmada de corta vida (se piden sin token).', type: 'object', nullable: true),
     ],
     type: 'object',
 )]
