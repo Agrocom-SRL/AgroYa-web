@@ -26,6 +26,7 @@ beforeEach(function () {
 function verificacionDeCelular(array $extra = []): SecVerificacionDeTelefono
 {
     $uuid = (string) Str::uuid();
+    $app = $extra['app'] ?? 'cliente';
 
     return SecVerificacionDeTelefono::query()->create(array_merge([
         'uuid' => $uuid,
@@ -33,7 +34,7 @@ function verificacionDeCelular(array $extra = []): SecVerificacionDeTelefono
         'app' => 'cliente',
         'canal' => 'whatsapp',
         'intentos' => 0,
-        'codigo_hash' => ConfirmarVerificacionDeCelular::hashDelCodigo($uuid, '123456'),
+        'codigo_hash' => ConfirmarVerificacionDeCelular::hashDelCodigo($app, '+59170012345', '123456'),
         'vence_en' => now()->addMinutes(10),
     ], $extra));
 }
@@ -107,4 +108,13 @@ it('acepta 000000 solo en modo desarrollo', function () {
 
     config(['verificacion.modo_desarrollo' => true]);
     expect(confirmarCelular($v->uuid, '000000')['token_de_verificacion'])->toHaveLength(40);
+});
+
+it('fija la fórmula del hash del código con un valor conocido (igual a la de IniciarVerificacionDeCelular)', function () {
+    config(['app.key' => 'clave-de-prueba']);
+
+    expect(ConfirmarVerificacionDeCelular::hashDelCodigo('cliente', '+59170012345', ' 123456 '))
+        ->toBe(hash_hmac('sha256', 'celular|cliente|+59170012345|123456', 'clave-de-prueba'))
+        ->and(ConfirmarVerificacionDeCelular::hashDelCodigo('cliente', '+59170012345', '123456'))
+        ->toBe('LITERAL');
 });
