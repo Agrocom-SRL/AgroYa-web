@@ -8,7 +8,8 @@ final readonly class DatosCuenta
     public function __construct(
         public int $id,
         public string $nombre,
-        public string $username,
+        /** Nulo en una cuenta de app registrada por celular (ADR 0082). */
+        public ?string $username,
         public ?string $email,
         public bool $activa,
         public TipoCuenta $tipoCuenta = TipoCuenta::Panel,
