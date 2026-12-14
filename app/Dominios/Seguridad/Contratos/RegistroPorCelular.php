@@ -30,8 +30,9 @@ interface RegistroPorCelular
     /**
      * Abre la sesión de la cuenta recién creada y devuelve el cuerpo igual al de `POST /api/auth/token`
      * (`token`, `token_type`, `usuario`, `rol`, `dispositivo`, `eliminacion`, `legal_pendiente`).
+     * Con un único rol vivo no hace falta `$rol`; si la cuenta nace con varios, `$rol` (nombre) es con el que opera el dispositivo.
      *
      * @return array<string, mixed>
      */
-    public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo): array;
+    public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array;
 }

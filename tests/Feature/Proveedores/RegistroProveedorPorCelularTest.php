@@ -1,0 +1,256 @@
+<?php
+
+use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
+use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Tests\Soporte\Autorregistro;
+use Tests\Soporte\Esquema;
+
+/*
+ * Registro del proveedor por celular, sin usuario ni contraseña (ADR 0082, A9): el token de la verificación fija el
+ * teléfono, se gasta en la misma transacción que crea la cuenta y la respuesta trae el token de dispositivo.
+ */
+
+beforeEach(function () {
+    RateLimiter::for('registro-publico', fn () => Limit::none());
+    Cache::flush();
+    config(['verificacion.celular.activo' => true]);
+
+    Esquema::migrar([
+        'create_plt_bitacoras_table',
+        'create_sec_eliminaciones_table',
+        'create_sec_usuarios_table',
+        'hace_opcionales_username_y_password_de_sec_usuarios',
+        'create_sec_personas_table',
+        'create_sec_roles_table',
+        'create_sec_permisos_table',
+        'create_sec_rol_permisos_table',
+        'create_sec_usuario_roles_table',
+        'create_sec_tokens_dispositivo_table',
+        'create_ntf_dispositivos_table',
+        'agrega_app_y_sesion_a_ntf_dispositivos',
+        'create_sol_clientes_table',
+        'create_sol_terrenos_table',
+        'create_sol_solicitudes_servicio_table',
+        'create_sol_cliente_cambios_estado_table',
+        'create_sol_cliente_contactos_table',
+        'create_prv_proveedores_table',
+        'create_prv_documentos_table',
+        'agrega_versiones_a_prv_documentos',
+        'create_prv_operadores_table',
+        'create_flo_drones_table',
+        'create_sec_verificaciones_telefono_table',
+        'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        ...Autorregistro::MIGRACIONES,
+    ]);
+
+    foreach (['sec_tokens_dispositivo', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
+        DB::table($tabla)->delete();
+    }
+
+    foreach (['cliente', 'proveedor', 'operador'] as $rol) {
+        DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+    }
+});
+
+/** Una verificación confirmada: devuelve el token en claro (solo existe aquí) y la fila. */
+function tokenDeCelularProveedor(string $app = 'proveedor', string $telefono = '+59170012345', array $extra = []): array
+{
+    $token = Str::random(40);
+    SecVerificacionDeTelefono::query()->create(array_merge([
+        'uuid' => (string) Str::uuid(),
+        'telefono' => $telefono,
+        'app' => $app,
+        'canal' => 'whatsapp',
+        'intentos' => 0,
+        'codigo_hash' => str_repeat('a', 64),
+        'vence_en' => now()->addMinutes(10),
+        'verificada_en' => now(),
+        'token_hash' => TokensDeVerificacionDeTelefono::hash($token),
+        'token_vence_en' => now()->addMinutes(30),
+    ], $extra));
+
+    return [$token, $telefono];
+}
+
+function cuerpoPorCelularProveedor(string $token, array $extra = []): array
+{
+    return array_merge([
+        'token_de_verificacion' => $token,
+        'nombre' => 'Carlos',
+        'apellido' => 'Mamani',
+        'mayor_de_edad' => true,
+        'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
+        'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
+        'uuid_dispositivo' => (string) Str::uuid(),
+        'nombre_dispositivo' => 'Moto G84',
+    ], $extra);
+}
+
+function registrarProveedorPorCelular(array $cuerpo)
+{
+    return test()->postJson('/api/proveedores/registro-por-celular', $cuerpo);
+}
+
+it('crea la cuenta sin usuario ni contraseña, con el teléfono verificado, y entrega el token de dispositivo', function () {
+    [$token] = tokenDeCelularProveedor();
+
+    $r = registrarProveedorPorCelular(cuerpoPorCelularProveedor($token));
+
+    $r->assertCreated()
+        ->assertJsonPath('token_type', 'Bearer')
+        ->assertJsonPath('usuario.telefono_verificado', true)
+        ->assertJsonPath('usuario.username', null)
+        ->assertJsonPath('rol.name', 'proveedor')
+        ->assertJsonPath('proveedor.estado', 'pendiente')
+        ->assertJsonPath('proveedor.tipo', 'independiente')
+        ->assertJsonPath('siguiente_paso', 'subir_documentos');
+    expect($r->json('token'))->toBeString()->toContain('|');
+
+    $usuario = SecUser::query()->firstOrFail();
+    expect($usuario->username)->toBeNull()
+        ->and($usuario->password)->toBeNull()
+        ->and($usuario->email)->toBeNull()
+        ->and($usuario->telefono)->toBe('+59170012345')
+        ->and($usuario->telefono_verificado_en)->not->toBeNull()
+        ->and($usuario->name)->toBe('Carlos Mamani')
+        ->and(DB::table('prv_proveedores')->where('usuario_titular_id', $usuario->id)->value('estado'))->toBe('pendiente')
+        ->and(DB::table('prv_operadores')->where('usuario_id', $usuario->id)->count())->toBe(1)
+        ->and(DB::table('sec_usuario_roles')->where('usuario_id', $usuario->id)->count())->toBe(2)
+        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuario->id)->count())->toBeGreaterThanOrEqual(2)
+        ->and(DB::table('sec_tokens_dispositivo')->where('usuario_id', $usuario->id)->count())->toBe(1)
+        ->and(SecVerificacionDeTelefono::query()->whereNotNull('token_usado_en')->count())->toBe(1);
+});
+
+it('el tercero nace solo con el rol proveedor y sin operador propio', function () {
+    [$token] = tokenDeCelularProveedor();
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['tipo' => 'tercero']))
+        ->assertCreated()->assertJsonPath('proveedor.tipo', 'tercero');
+
+    expect(DB::table('sec_usuario_roles')->count())->toBe(1)->and(DB::table('prv_operadores')->count())->toBe(0);
+});
+
+it('rechaza el tipo propio', function () {
+    [$token] = tokenDeCelularProveedor();
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['tipo' => 'propio']))->assertStatus(422)->assertJsonValidationErrors(['tipo']);
+});
+
+it('no sirve de nuevo el mismo token', function () {
+    [$token] = tokenDeCelularProveedor();
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertCreated();
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
+    expect(SecUser::query()->count())->toBe(1);
+});
+
+it('rechaza el token inexistente, de la app cliente y vencido', function (string $caso) {
+    [$token] = match ($caso) {
+        'cliente' => tokenDeCelularProveedor('cliente'),
+        'vencido' => tokenDeCelularProveedor('proveedor', '+59170012345', ['token_vence_en' => now()->subMinute()]),
+        default => ['no-existe-'.Str::random(20)],
+    };
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
+    expect(SecUser::query()->count())->toBe(0);
+})->with(['inexistente', 'cliente', 'vencido']);
+
+it('responde 409 si el teléfono ya tiene cuenta de proveedor y no gasta el token', function () {
+    [$primero] = tokenDeCelularProveedor();
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($primero))->assertCreated();
+
+    [$segundo] = tokenDeCelularProveedor();
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($segundo))->assertStatus(409)->assertJsonPath('codigo', 'cuenta_ya_registrada');
+
+    expect(SecUser::query()->count())->toBe(1)
+        ->and(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1);
+});
+
+it('traduce la carrera del índice único del teléfono a 409 sin gastar el token', function () {
+    [$token] = tokenDeCelularProveedor();
+    // Otra petición con otro token del mismo teléfono gana la carrera justo antes de guardar la cuenta.
+    SecUser::creating(function (SecUser $cuenta): void {
+        static $una = false;
+        if (! $una) {
+            $una = true;
+            DB::table('sec_usuarios')->insert(['name' => 'Otra', 'tipo_cuenta' => 'proveedor', 'telefono' => $cuenta->telefono, 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
+        }
+    });
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertStatus(409)->assertJsonPath('codigo', 'cuenta_ya_registrada');
+
+    expect(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1)
+        ->and(DB::table('prv_proveedores')->count())->toBe(0);
+});
+
+it('permite el mismo teléfono con una cuenta de cliente', function () {
+    SecUser::query()->create(['name' => 'Cli', 'username' => 'cli.uno', 'password' => 'secreto', 'tipo_cuenta' => 'cliente', 'telefono' => '+59170012345']);
+
+    [$token] = tokenDeCelularProveedor();
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertCreated();
+    expect(SecUser::query()->count())->toBe(2);
+});
+
+it('rechaza las versiones legales que no son las vigentes', function () {
+    [$token] = tokenDeCelularProveedor();
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['acepta_terminos_version' => '1999-1']))
+        ->assertStatus(422)->assertJsonPath('codigo', 'version_legal_desactualizada');
+    expect(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1);
+});
+
+it('valida los campos obligatorios', function () {
+    registrarProveedorPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'uuid_dispositivo']);
+});
+
+it('responde 503 con el acceso por celular apagado', function () {
+    config(['verificacion.celular.activo' => false]);
+    [$token] = tokenDeCelularProveedor();
+
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
+    expect(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1);
+});
+
+it('es atómico: si falla la apertura de la sesión, el token no queda gastado', function () {
+    [$token] = tokenDeCelularProveedor();
+    $real = app(RegistroPorCelular::class);
+    $this->app->instance(RegistroPorCelular::class, new class($real) implements RegistroPorCelular
+    {
+        public function __construct(private readonly RegistroPorCelular $real) {}
+
+        public function activo(): bool
+        {
+            return $this->real->activo();
+        }
+
+        public function canjear(?string $token, TipoCuenta $app): string
+        {
+            return $this->real->canjear($token, $app);
+        }
+
+        public function marcarTelefonoVerificado(int $usuarioId): void
+        {
+            $this->real->marcarTelefonoVerificado($usuarioId);
+        }
+
+        public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array
+        {
+            throw new RuntimeException('falla');
+        }
+    });
+    $this->withoutExceptionHandling();
+
+    expect(fn () => registrarProveedorPorCelular(cuerpoPorCelularProveedor($token)))->toThrow(RuntimeException::class);
+
+    expect(SecUser::query()->count())->toBe(0)
+        ->and(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1)
+        ->and(DB::table('prv_proveedores')->count())->toBe(0);
+});
