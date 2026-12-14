@@ -110,6 +110,17 @@ final class PublicarSolicitud
     }
 
     /**
+     * La fecha de hoy en la zona de negocio (`penalizaciones.zona_horaria`, America/La_Paz), como medianoche sin zona
+     * para compararla con las fechas del contrato. `Carbon::today()` usa UTC y desde las 20:00 de Bolivia ya es mañana.
+     */
+    public static function hoyDeNegocio(): Carbon
+    {
+        $zona = (string) config('penalizaciones.zona_horaria', 'America/La_Paz');
+
+        return Carbon::parse(Carbon::now($zona)->toDateString())->startOfDay();
+    }
+
+    /**
      * La fecha deseada es opcional y no vence nada: solo se pide que no haya pasado y que no caiga más allá de la
      * anticipación máxima (`negociacion.anticipacion_maxima_dias`, validación de sanidad).
      *
@@ -123,13 +134,13 @@ final class PublicarSolicitud
 
         $fecha = Carbon::parse($hasta)->startOfDay();
 
-        if ($fecha->lt(Carbon::today())) {
+        if ($fecha->lt(self::hoyDeNegocio())) {
             throw SolicitudInvalida::ventanaVencida();
         }
 
         $maximo = (int) config('negociacion.anticipacion_maxima_dias', 365);
 
-        if ($fecha->gt(Carbon::today()->addDays($maximo))) {
+        if ($fecha->gt(self::hoyDeNegocio()->addDays($maximo))) {
             throw SolicitudInvalida::ventanaFueraDeRango($maximo);
         }
     }
