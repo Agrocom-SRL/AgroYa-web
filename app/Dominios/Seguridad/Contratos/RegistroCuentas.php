@@ -7,8 +7,8 @@ use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 /**
  * Alta de cuentas del marketplace (ADR 0036 y 0046): clientes, proveedores y operadores
  * se registran por sí mismos o los registra su proveedor. Cada cuenta es de UN tipo
- * ({@see TipoCuenta}: `cliente` o `proveedor`) para siempre, con su propio usuario y
- * contraseña. Los módulos `Proveedores` y `Solicitudes` piden la cuenta por este
+ * ({@see TipoCuenta}: `cliente` o `proveedor`) para siempre, con su propio celular
+ * verificado y, en las cuentas anteriores al ADR 0082, usuario y contraseña (las nuevas pueden no llevarlos). Los módulos `Proveedores` y `Solicitudes` piden la cuenta por este
  * contrato y nunca tocan `sec_usuarios`.
  *
  * TRANSITORIO hasta la fase A5 (contrato del token): la cuenta además lleva los roles
@@ -21,6 +21,8 @@ interface RegistroCuentas
      * Crea la cuenta del tipo pedido y le asigna los roles de app.
      *
      * @param  TipoCuenta  $tipoCuenta  `cliente` o `proveedor`: una cuenta de panel no se crea por acá.
+     * @param  string|null  $username  Nulo en una cuenta de app registrada por celular (ADR 0082).
+     * @param  string|null  $password  Nulo en una cuenta de app registrada por celular: no podrá entrar con contraseña.
      * @param  list<string>  $roles  Nombres de rol de `sec_roles` (`cliente`, `proveedor`, `operador`); transitorio hasta A5.
      * @param  string|null  $telefono  Teléfono de la cuenta, en cualquier formato que {@see NumeroDeTelefono}
      *                                 entienda; se guarda en E.164 y es único por tipo de cuenta.
@@ -34,9 +36,9 @@ interface RegistroCuentas
      */
     public function crear(
         string $nombre,
-        string $username,
+        ?string $username,
         ?string $email,
-        string $password,
+        ?string $password,
         TipoCuenta $tipoCuenta,
         array $roles,
         ?string $telefono = null,

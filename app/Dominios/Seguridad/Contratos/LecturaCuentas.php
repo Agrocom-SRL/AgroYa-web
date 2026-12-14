@@ -14,6 +14,6 @@ interface LecturaCuentas
      */
     public function porIds(array $ids): array;
 
-    /** Id de la cuenta viva con ese `username`, o `null` si no existe. */
+    /** Id de la cuenta viva con ese `username` (las cuentas sin usuario no se encuentran por acá), o `null` si no existe. */
     public function idPorUsername(string $username): ?int;
 }

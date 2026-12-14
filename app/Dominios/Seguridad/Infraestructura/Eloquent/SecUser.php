@@ -55,9 +55,9 @@ use Laravel\Sanctum\HasApiTokens;
  *
  * @property int $id
  * @property string $name
- * @property string $username
+ * @property string|null $username
  * @property string|null $email
- * @property string $password
+ * @property string|null $password
  * @property TipoUsuario $type Heredado (`interno` | `cliente`): sin uso desde `tipo_cuenta`; se elimina en la reconsolidación.
  * @property TipoCuenta $tipo_cuenta `panel`, `cliente` o `proveedor` (ADR 0046): una cuenta tiene un solo tipo para siempre.
  * @property string|null $telefono Teléfono de la cuenta en E.164: único por tipo de cuenta (ADR 0046). No prueba posesión mientras `telefono_verificado_en` sea nulo.
