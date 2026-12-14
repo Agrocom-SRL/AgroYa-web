@@ -6293,6 +6293,139 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/clientes/registro-por-celular:
+    post:
+      tags:
+        - Clientes
+      summary: 'Registro del cliente por celular verificado'
+      description: 'Crea la cuenta de cliente con el celular ya verificado por WhatsApp, sin usuario ni contraseña (ADR 0082). El teléfono sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. No reemplaza `POST /api/clientes/registro`, que sigue para las apps ya publicadas.'
+      operationId: registrarClientePorCelular
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - token_de_verificacion
+                - nombre
+                - apellido
+                - mayor_de_edad
+                - acepta_terminos_version
+                - acepta_privacidad_version
+                - uuid_dispositivo
+              properties:
+                token_de_verificacion:
+                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: cliente`.'
+                  type: string
+                nombre:
+                  type: string
+                  example: Rosa
+                apellido:
+                  type: string
+                  example: Condori
+                mayor_de_edad:
+                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.'
+                  type: boolean
+                  example: true
+                acepta_terminos_version:
+                  description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).'
+                  type: string
+                  example: 2026-2
+                acepta_privacidad_version:
+                  description: 'Versión de la privacidad aceptada; debe ser la vigente.'
+                  type: string
+                  example: 2026-2
+                uuid_dispositivo:
+                  description: 'UUID del dispositivo, el mismo que usará `POST /api/auth/token`.'
+                  type: string
+                  format: uuid
+                nombre_dispositivo:
+                  type: string
+                  example: 'Moto G84'
+                  nullable: true
+              type: object
+      responses:
+        201:
+          description: 'Cuenta creada y sesión abierta: lo mismo que `POST /api/auth/token` más `cliente` y `falta`.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - token
+                  - token_type
+                  - usuario
+                  - rol
+                  - dispositivo
+                  - cliente
+                  - falta
+                properties:
+                  token:
+                    description: 'Credencial del dispositivo, solo en esta respuesta.'
+                    type: string
+                    example: 12|aB3cD4...
+                  token_type:
+                    type: string
+                    example: Bearer
+                  usuario:
+                    $ref: '#/components/schemas/UsuarioCampo'
+                  rol:
+                    $ref: '#/components/schemas/RolActivo'
+                  dispositivo:
+                    $ref: '#/components/schemas/Dispositivo'
+                  eliminacion:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/Eliminacion'
+                    nullable: true
+                  legal_pendiente:
+                    oneOf:
+                      -
+                        $ref: '#/components/schemas/LegalPendiente'
+                    nullable: true
+                  cliente:
+                    $ref: '#/components/schemas/Cliente'
+                  falta:
+                    description: 'Lo que la persona completa con la sesión abierta: `documento`, `correo`.'
+                    type: array
+                    items:
+                      type: string
+                    example:
+                      - documento
+                      - correo
+                type: object
+        409:
+          description: 'Ese teléfono ya tiene una cuenta de cliente: `codigo: cuenta_ya_registrada`. No gasta el token; la persona inicia sesión.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaYaRegistrada'
+        422:
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado o de otra app: la app vuelve a verificar el celular) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/ErrorValidacion'
+                  -
+                    $ref: '#/components/schemas/VersionLegalDesactualizada'
+                  -
+                    $ref: '#/components/schemas/ErrorDeCodigo'
+        429:
+          description: 'Demasiados registros desde la misma IP; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              description: 'Segundos para reintentar.'
+              schema:
+                type: integer
+                example: 30
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`: el acceso por celular está apagado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
   /api/proveedores/mi/servicios:
     get:
       tags:

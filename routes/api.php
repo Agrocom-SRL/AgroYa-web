@@ -39,6 +39,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\WebhookDeWhatsap
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\RegistroClientePorCelularController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
@@ -121,6 +122,12 @@ Route::post('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'recibir'
 Route::post('/clientes/registro', [ClientesController::class, 'store'])
     ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
     ->name('api.clientes.registro');
+
+// Registro del cliente por celular verificado, sin usuario ni contraseña (ADR 0082): mismo límite por IP; el 409 no
+// necesita `sondeo.cuentas` porque el teléfono ya lo probó la persona con el código de WhatsApp.
+Route::post('/clientes/registro-por-celular', [RegistroClientePorCelularController::class, 'store'])
+    ->middleware('throttle:registro-publico')
+    ->name('api.clientes.registro-por-celular');
 
 Route::post('/proveedores/registro', [RegistroProveedorController::class, 'store'])
     ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
