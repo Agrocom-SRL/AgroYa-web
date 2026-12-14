@@ -176,6 +176,20 @@ final class SeguridadServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('verificacion-celular-inicio', function (Request $request): array {
+            $telefono = NumeroDeTelefono::normalizar(trim((string) $request->input('telefono'))) ?? mb_strtolower(trim((string) $request->input('telefono')));
+
+            return [
+                Limit::perMinute(5)->by('verificacion-celular-inicio|minuto|'.$request->ip()),
+                Limit::perHour(20)->by('verificacion-celular-inicio|hora|'.$request->ip()),
+                Limit::perHour(5)->by('verificacion-celular-inicio|telefono|'.sha1($telefono)),
+            ];
+        });
+
+        RateLimiter::for('verificacion-celular-confirmar', function (Request $request): array {
+            return [Limit::perHour(30)->by('verificacion-celular-confirmar|hora|'.$request->ip())];
+        });
+
         RateLimiter::for('verificacion-telefono-cuenta', function (Request $request): array {
             $cuenta = (string) (Auth::guard('sanctum')->id() ?? $request->ip());
 

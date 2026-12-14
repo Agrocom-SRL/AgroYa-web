@@ -32,6 +32,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoPorWhatsappController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\WebhookDeWhatsappController;
@@ -93,6 +94,15 @@ Route::get('/registro/telefono/{verificacion_id}', [VerificacionDeTelefonoPorWha
     ->whereUuid('verificacion_id')
     ->middleware('throttle:verificacion-telefono-sondeo')
     ->name('api.registro.telefono.consultar');
+
+// Verificar el celular con un código de WhatsApp antes de crear la cuenta (ADR 0082): sin token. El inicio lleva el límite
+// `verificacion-celular-inicio` (por IP y por teléfono) y la confirmación `verificacion-celular-confirmar` (por IP).
+Route::post('/verificacion-celular/iniciar', [VerificacionDeCelularController::class, 'iniciar'])
+    ->middleware('throttle:verificacion-celular-inicio')
+    ->name('api.verificacion-celular.iniciar');
+Route::post('/verificacion-celular/confirmar', [VerificacionDeCelularController::class, 'confirmar'])
+    ->middleware('throttle:verificacion-celular-confirmar')
+    ->name('api.verificacion-celular.confirmar');
 
 // Webhook de la Cloud API de WhatsApp (ADR 0072): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
 // y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.
