@@ -70,6 +70,34 @@ final class TokensDeVerificacionDeTelefono implements VerificacionPreviaDeTelefo
         });
     }
 
+    /**
+     * Canjea el token de la verificación por código (ADR 0082): vale una sola vez, solo para la app con la que se
+     * verificó el celular, y devuelve el teléfono (E.164) al que quedó atado. Cualquier otro caso es inválido.
+     *
+     * @throws TokenDeVerificacionInvalido
+     */
+    public function canjear(?string $token, string $app): string
+    {
+        if ($token === null || trim($token) === '') {
+            throw new TokenDeVerificacionInvalido(TokenDeVerificacionInvalido::REQUERIDO);
+        }
+
+        return DB::transaction(function () use ($token, $app): string {
+            $registro = SecVerificacionDeTelefono::query()
+                ->where('token_hash', self::hash($token))
+                ->where('app', $app)
+                ->whereNull('token_usado_en')
+                ->where('token_vence_en', '>', now())
+                ->lockForUpdate()
+                ->first() ?? throw new TokenDeVerificacionInvalido;
+
+            $registro->token_usado_en = now();
+            $registro->save();
+
+            return (string) $registro->telefono;
+        });
+    }
+
     private function vigente(?string $token): ?SecVerificacionDeTelefono
     {
         if ($token === null || trim($token) === '') {
