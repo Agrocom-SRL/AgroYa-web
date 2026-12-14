@@ -173,6 +173,7 @@ class SecMenuSeeder extends Seeder
         $this->item($sistema, 'sistema', 'organizacion', 'apartment', 1, ruta: 'panel.organizacion.index', codigoPermiso: 'seguridad.organizacion.ver');
         $this->item($sistema, 'sistema', 'avisos', 'notifications_active', 2, ruta: 'panel.avisos.index', codigoPermiso: 'notificaciones.aviso.ver');
         $this->item($sistema, 'sistema', 'configuracion', 'tune', 3, ruta: 'panel.configuracion.index', codigoPermiso: 'seguridad.configuracion.ver');
+        $this->item($sistema, 'sistema', 'informe_cuentas_sin_telefono', 'phone_iphone', 4, ruta: 'panel.informe-cuentas-sin-telefono.index', codigoPermiso: 'seguridad.configuracion.ver');
     }
 
     /**
