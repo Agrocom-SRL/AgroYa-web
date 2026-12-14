@@ -10597,9 +10597,10 @@ components:
             - cliente
             - proveedor
         username:
-          description: 'Usuario con el que entra.'
+          description: 'Usuario con el que entra; `null` en las cuentas creadas por celular verificado (ADR 0082).'
           type: string
           example: camila.rojas
+          nullable: true
         nombre_completo:
           description: 'Nombre para mostrar (`name` de la cuenta); es lo que hay si la persona no tiene nombres y apellidos separados.'
           type: string
@@ -10955,9 +10956,10 @@ components:
           type: string
           example: 'Camila Rojas'
         username:
-          description: 'Identificador de login (nunca un correo).'
+          description: 'Identificador de login (nunca un correo); `null` en las cuentas creadas por celular verificado, que no tienen usuario (ADR 0082).'
           type: string
           example: camila.rojas
+          nullable: true
         persona_id:
           description: 'Persona operativa enlazada (módulo Personal, solo ID).'
           type: integer

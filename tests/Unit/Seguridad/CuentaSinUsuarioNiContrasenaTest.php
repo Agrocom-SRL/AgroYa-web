@@ -108,3 +108,21 @@ test('una cuenta de panel sigue autenticando con usuario y contraseña', functio
 
     expect(DB::table('sec_usuarios')->whereNull('username')->count())->toBe(0);
 });
+
+test('la fábrica crea cuentas por celular sin usuario ni contraseña y con teléfono verificado', function () {
+    $a = SecUser::factory()->porCelular()->create(['name' => 'Ana']);
+    $b = SecUser::factory()->porCelular(TipoCuenta::Proveedor)->create(['name' => 'Beto']);
+
+    expect($a->username)->toBeNull()
+        ->and($a->getRawOriginal('password'))->toBeNull()
+        ->and($a->telefono_verificado_en)->not->toBeNull()
+        ->and($a->telefono)->toStartWith('+591')
+        ->and($b->tipo_cuenta)->toBe(TipoCuenta::Proveedor);
+});
+
+test('la fábrica conserva el estado explícito de cuenta con usuario y contraseña', function () {
+    $cuenta = SecUser::factory()->conUsuarioYContrasena('antiguo.uno', 'Clave1234')->create();
+
+    expect($cuenta->username)->toBe('antiguo.uno')
+        ->and(Hash::check('Clave1234', $cuenta->password))->toBeTrue();
+});
