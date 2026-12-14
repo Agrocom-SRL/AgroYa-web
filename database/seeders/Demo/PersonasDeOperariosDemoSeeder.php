@@ -40,6 +40,8 @@ class PersonasDeOperariosDemoSeeder extends Seeder
 
     public function run(): void
     {
+        CuentasDemo::exigirEntornoDeDemostracion();
+
         foreach (self::OPERARIOS as $indice => [$username, $nombres, $paterno, $materno, $celular, $rol]) {
             $usuario = ($usuarioId = CuentasDemo::id($username)) === null ? null : SecUser::query()->find($usuarioId);
 

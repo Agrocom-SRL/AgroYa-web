@@ -129,6 +129,8 @@ class HistorialAnualDemoSeeder extends Seeder
 
     public function run(): void
     {
+        CuentasDemo::exigirEntornoDeDemostracion();
+
         if (CuentasDemo::id('luis.antelo') === null) {
             $this->command?->warn('Faltan las cuentas de la demo: corre primero ProveedoresDemoSeeder y NegociacionDemoSeeder.');
 
@@ -514,10 +516,9 @@ class HistorialAnualDemoSeeder extends Seeder
         }
 
         foreach (self::CLIENTES as [$tipo, $nombre, $username, $razonSocial, $documento, $telefono, $cargo]) {
-            if (CuentasDemo::id($username) === null) {
-                $contactos = $cargo === null ? [] : [['nombre' => $nombre, 'telefono' => $telefono, 'cargo' => $cargo, 'es_principal' => true]];
-                $alta->clienteAprobado($tipo, $nombre, $username, $razonSocial, $documento, $telefono, $contactos);
-            }
+            // `clienteAprobado` es idempotente y normaliza siempre la cuenta, exista o no.
+            $contactos = $cargo === null ? [] : [['nombre' => $nombre, 'telefono' => $telefono, 'cargo' => $cargo, 'es_principal' => true]];
+            $alta->clienteAprobado($tipo, $nombre, $username, $razonSocial, $documento, $telefono, $contactos);
         }
 
         Carbon::setTestNow();

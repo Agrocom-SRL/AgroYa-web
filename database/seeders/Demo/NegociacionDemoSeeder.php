@@ -87,6 +87,8 @@ class NegociacionDemoSeeder extends Seeder
 
     public function run(): void
     {
+        CuentasDemo::exigirEntornoDeDemostracion();
+
         foreach (['agro.sanrafael', 'luis.antelo', 'coop.valle.grande'] as $username) {
             $cliente = Cliente::query()->where('usuario_id', CuentasDemo::id($username))->first();
 

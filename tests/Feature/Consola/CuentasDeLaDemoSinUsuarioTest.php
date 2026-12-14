@@ -65,3 +65,50 @@ it('siembra clientes y proveedores sin usuario ni contraseña, con teléfono ver
     expect(SecUser::query()->whereIn('tipo_cuenta', ['cliente', 'proveedor'])->count())->toBe($total)
         ->and(DB::table('sec_usuarios')->whereIn('tipo_cuenta', ['cliente', 'proveedor'])->whereNotNull('username')->count())->toBe(count(CuentasDemo::CON_USUARIO));
 });
+
+it('repara en la corrida siguiente una cuenta que quedó con usuario temporal', function () {
+    $this->seed(DemoSeeder::class);
+
+    foreach (['hacienda.chane' => 'cliente', 'jorge.vaca' => 'proveedor'] as $clave => $tipo) {
+        DB::table('sec_usuarios')->where('id', CuentasDemo::id($clave))->update([
+            'username' => 'demo-abcdefghijklmnop', 'password' => 'x', 'telefono_verificado_en' => null,
+        ]);
+
+        $this->seed(DemoSeeder::class);
+
+        $cuenta = SecUser::query()->findOrFail(CuentasDemo::id($clave));
+        expect($cuenta->username)->toBeNull()
+            ->and($cuenta->getRawOriginal('password'))->toBeNull()
+            ->and($cuenta->telefono_verificado_en)->not->toBeNull();
+    }
+});
+
+it('la guarda de entorno lanza fuera de local, staging y testing', function () {
+    foreach (['local', 'staging', 'testing'] as $entorno) {
+        app()->detectEnvironment(fn () => $entorno);
+        CuentasDemo::exigirEntornoDeDemostracion();
+    }
+
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(fn () => CuentasDemo::exigirEntornoDeDemostracion())->toThrow(RuntimeException::class)
+        ->and(fn () => CuentasDemo::id('luis.antelo'))->toThrow(RuntimeException::class)
+        ->and(fn () => CuentasDemo::normalizar('luis.antelo', 1))->toThrow(RuntimeException::class)
+        ->and(fn () => CuentasDemo::credenciales('luis.antelo'))->toThrow(RuntimeException::class);
+
+    app()->detectEnvironment(fn () => 'testing');
+});
+
+it('normalizar se niega a tocar una cuenta ajena con el mismo teléfono', function () {
+    $real = SecUser::query()->create([
+        'name' => 'Persona real', 'username' => 'persona.real', 'email' => null, 'password' => 'Clave1234',
+        'type' => TipoUsuario::Interno, 'tipo_cuenta' => TipoCuenta::Cliente, 'telefono' => CuentasDemo::telefono('luis.antelo'),
+    ]);
+
+    expect(fn () => CuentasDemo::normalizar('luis.antelo', $real->id))->toThrow(RuntimeException::class);
+
+    $real->refresh();
+    expect($real->username)->toBe('persona.real')
+        ->and($real->getRawOriginal('password'))->not->toBeNull()
+        ->and($real->telefono_verificado_en)->toBeNull();
+});

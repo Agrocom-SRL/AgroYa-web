@@ -78,6 +78,8 @@ class ProveedoresDemoSeeder extends Seeder
 
     public function run(): void
     {
+        CuentasDemo::exigirEntornoDeDemostracion();
+
         $this->admin = (int) Auth::guard('interno')->id();
 
         if ($this->admin === 0 || Proveedor::query()->whereHas('operadores')->where('razon_social', 'Fumigaciones del Oriente SRL')->exists()) {
@@ -118,19 +120,23 @@ class ProveedoresDemoSeeder extends Seeder
 
         $this->documentosYAprobacion(TipoSujeto::Proveedor, $propio->id);
 
-        $rodrigo = $this->registrarOperador->ejecutar($this->admin, [
-            'nombre' => 'Rodrigo Suárez Peña', 'username' => 'rodrigo.suarez', 'email' => 'rodrigo.suarez@agrocom.example',
-            'telefono' => CuentasDemo::telefono('rodrigo.suarez'), 'password' => self::PASSWORD, 'licencia_numero' => 'RPA-1180', 'licencia_vence' => now()->addMonths(14)->toDateString(),
-            'categoria_habilitacion' => 'RPAS agrícola',
-        ]);
-        $valeria = $this->registrarOperador->ejecutar($this->admin, [
-            'nombre' => 'Valeria Montaño Roca', 'username' => 'valeria.montano', 'email' => null,
-            'telefono' => CuentasDemo::telefono('valeria.montano'), 'password' => self::PASSWORD, 'licencia_numero' => 'RPA-1204', 'licencia_vence' => now()->addMonths(11)->toDateString(),
-            'categoria_habilitacion' => 'RPAS agrícola',
-        ]);
+        [$rodrigo, $valeria] = DB::transaction(function (): array {
+            $rodrigo = $this->registrarOperador->ejecutar($this->admin, [
+                'nombre' => 'Rodrigo Suárez Peña', ...CuentasDemo::credenciales('rodrigo.suarez'), 'email' => 'rodrigo.suarez@agrocom.example',
+                'telefono' => CuentasDemo::telefono('rodrigo.suarez'), 'licencia_numero' => 'RPA-1180', 'licencia_vence' => now()->addMonths(14)->toDateString(),
+                'categoria_habilitacion' => 'RPAS agrícola',
+            ]);
+            $valeria = $this->registrarOperador->ejecutar($this->admin, [
+                'nombre' => 'Valeria Montaño Roca', ...CuentasDemo::credenciales('valeria.montano'), 'email' => null,
+                'telefono' => CuentasDemo::telefono('valeria.montano'), 'licencia_numero' => 'RPA-1204', 'licencia_vence' => now()->addMonths(11)->toDateString(),
+                'categoria_habilitacion' => 'RPAS agrícola',
+            ]);
 
-        CuentasDemo::normalizar('rodrigo.suarez', $rodrigo->usuario_id);
-        CuentasDemo::normalizar('valeria.montano', $valeria->usuario_id);
+            CuentasDemo::normalizar('rodrigo.suarez', $rodrigo->usuario_id);
+            CuentasDemo::normalizar('valeria.montano', $valeria->usuario_id);
+
+            return [$rodrigo, $valeria];
+        });
 
         foreach ([$rodrigo, $valeria] as $operador) {
             $this->documentosYAprobacion(TipoSujeto::Operador, $operador->id);
@@ -188,12 +194,18 @@ class ProveedoresDemoSeeder extends Seeder
         $this->admin = (int) Auth::guard('interno')->id();
 
         // Reanudable: si una siembra anterior se cortó a mitad del alta, completa lo que falta.
-        $usuarioId = CuentasDemo::id($datos['username']);
-        $proveedor = $usuarioId === null
-            ? $this->registrarProveedor->ejecutar(['tipo' => 'independiente', 'password' => self::PASSWORD, 'categoria_habilitacion' => 'RPAS agrícola', ...$datos, 'telefono' => CuentasDemo::telefono($datos['username'])])
-            : Proveedor::query()->where('usuario_titular_id', $usuarioId)->firstOrFail();
+        $clave = $datos['username'];
+        $proveedor = DB::transaction(function () use ($clave, $datos): Proveedor {
+            $usuarioId = CuentasDemo::id($clave);
+            $proveedor = $usuarioId === null
+                ? $this->registrarProveedor->ejecutar(['tipo' => 'independiente', 'categoria_habilitacion' => 'RPAS agrícola', ...$datos, ...CuentasDemo::credenciales($clave), 'telefono' => CuentasDemo::telefono($clave)])
+                : Proveedor::query()->where('usuario_titular_id', $usuarioId)->firstOrFail();
 
-        CuentasDemo::normalizar($datos['username'], $proveedor->usuario_titular_id);
+            // Siempre, exista o no la cuenta: repara una que hubiera quedado con el usuario temporal.
+            CuentasDemo::normalizar($clave, $proveedor->usuario_titular_id);
+
+            return $proveedor;
+        });
 
         $operador = $proveedor->operadores()->firstOrFail();
 
@@ -221,26 +233,34 @@ class ProveedoresDemoSeeder extends Seeder
 
     private function terceroAprobado(): void
     {
-        $proveedor = $this->registrarProveedor->ejecutar([
-            'tipo' => 'tercero', 'nombre' => 'Jhonny Salvatierra Rivero', 'username' => self::CENTINELA_TERCERO,
-            'email' => 'gerencia@fumigacionesoriente.example', 'password' => self::PASSWORD, 'telefono' => CuentasDemo::telefono(self::CENTINELA_TERCERO),
-            'razon_social' => 'Fumigaciones del Oriente SRL', 'documento_fiscal' => '1023456028',
-        ]);
+        $proveedor = DB::transaction(function (): Proveedor {
+            $proveedor = $this->registrarProveedor->ejecutar([
+                'tipo' => 'tercero', 'nombre' => 'Jhonny Salvatierra Rivero', ...CuentasDemo::credenciales(self::CENTINELA_TERCERO),
+                'email' => 'gerencia@fumigacionesoriente.example', 'telefono' => CuentasDemo::telefono(self::CENTINELA_TERCERO),
+                'razon_social' => 'Fumigaciones del Oriente SRL', 'documento_fiscal' => '1023456028',
+            ]);
+            CuentasDemo::normalizar(self::CENTINELA_TERCERO, (int) $proveedor->usuario_titular_id);
+
+            return $proveedor;
+        });
         $titular = (int) $proveedor->usuario_titular_id;
-        CuentasDemo::normalizar(self::CENTINELA_TERCERO, $titular);
 
         $this->documentosYAprobacion(TipoSujeto::Proveedor, $proveedor->id);
 
-        $marcelo = $this->registrarOperador->ejecutar($titular, [
-            'nombre' => 'Marcelo Terrazas Aguilera', 'username' => 'marcelo.terrazas', 'email' => null, 'password' => self::PASSWORD, 'telefono' => CuentasDemo::telefono('marcelo.terrazas'),
-            'licencia_numero' => 'RPA-1977', 'licencia_vence' => now()->addMonths(9)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
-        ]);
-        $ivan = $this->registrarOperador->ejecutar($titular, [
-            'nombre' => 'Iván Cuéllar Soliz', 'username' => 'ivan.cuellar', 'email' => null, 'password' => self::PASSWORD, 'telefono' => CuentasDemo::telefono('ivan.cuellar'),
-            'licencia_numero' => 'RPA-2350', 'licencia_vence' => now()->addMonths(20)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
-        ]);
-        CuentasDemo::normalizar('marcelo.terrazas', $marcelo->usuario_id);
-        CuentasDemo::normalizar('ivan.cuellar', $ivan->usuario_id);
+        [$marcelo, $ivan] = DB::transaction(function () use ($titular): array {
+            $marcelo = $this->registrarOperador->ejecutar($titular, [
+                'nombre' => 'Marcelo Terrazas Aguilera', ...CuentasDemo::credenciales('marcelo.terrazas'), 'email' => null, 'telefono' => CuentasDemo::telefono('marcelo.terrazas'),
+                'licencia_numero' => 'RPA-1977', 'licencia_vence' => now()->addMonths(9)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
+            ]);
+            $ivan = $this->registrarOperador->ejecutar($titular, [
+                'nombre' => 'Iván Cuéllar Soliz', ...CuentasDemo::credenciales('ivan.cuellar'), 'email' => null, 'telefono' => CuentasDemo::telefono('ivan.cuellar'),
+                'licencia_numero' => 'RPA-2350', 'licencia_vence' => now()->addMonths(20)->toDateString(), 'categoria_habilitacion' => 'RPAS agrícola',
+            ]);
+            CuentasDemo::normalizar('marcelo.terrazas', $marcelo->usuario_id);
+            CuentasDemo::normalizar('ivan.cuellar', $ivan->usuario_id);
+
+            return [$marcelo, $ivan];
+        });
         $this->documentosYAprobacion(TipoSujeto::Operador, $marcelo->id);
         // Iván todavía no cargó la cédula completa: queda pendiente con la selfie que ya subió, en revisión.
         $this->subirDocumentos(TipoSujeto::Operador, $ivan->id, ['selfie']);
@@ -269,14 +289,18 @@ class ProveedoresDemoSeeder extends Seeder
 
     private function independientePendiente(): void
     {
-        $proveedor = $this->registrarProveedor->ejecutar([
-            'tipo' => 'independiente', 'nombre' => 'Rosa Condori Vargas', 'username' => 'rosa.condori',
-            'email' => null, 'password' => self::PASSWORD, 'telefono' => CuentasDemo::telefono('rosa.condori'),
-            'razon_social' => 'Condori Drones Agrícolas', 'documento_fiscal' => '6718342015',
-            'licencia_numero' => 'RPA-2488', 'licencia_vence' => now()->addMonths(16)->toDateString(),
-            'categoria_habilitacion' => 'RPAS agrícola',
-        ]);
-        CuentasDemo::normalizar('rosa.condori', $proveedor->usuario_titular_id);
+        $proveedor = DB::transaction(function (): Proveedor {
+            $proveedor = $this->registrarProveedor->ejecutar([
+                'tipo' => 'independiente', 'nombre' => 'Rosa Condori Vargas', ...CuentasDemo::credenciales('rosa.condori'),
+                'email' => null, 'telefono' => CuentasDemo::telefono('rosa.condori'),
+                'razon_social' => 'Condori Drones Agrícolas', 'documento_fiscal' => '6718342015',
+                'licencia_numero' => 'RPA-2488', 'licencia_vence' => now()->addMonths(16)->toDateString(),
+                'categoria_habilitacion' => 'RPAS agrícola',
+            ]);
+            CuentasDemo::normalizar('rosa.condori', $proveedor->usuario_titular_id);
+
+            return $proveedor;
+        });
 
         $this->subirDocumentos(TipoSujeto::Proveedor, $proveedor->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
         $this->subirDocumentos(TipoSujeto::Operador, $proveedor->operadores()->firstOrFail()->id, ['selfie', 'cedula_anverso', 'cedula_reverso']);
@@ -284,12 +308,16 @@ class ProveedoresDemoSeeder extends Seeder
 
     private function terceroRechazado(): void
     {
-        $proveedor = $this->registrarProveedor->ejecutar([
-            'tipo' => 'tercero', 'nombre' => 'Alberto Hurtado Cruz', 'username' => 'alberto.hurtado',
-            'email' => null, 'password' => self::PASSWORD, 'telefono' => CuentasDemo::telefono('alberto.hurtado'),
-            'razon_social' => 'Servicios Aéreos Chiquitano', 'documento_fiscal' => '1029384027',
-        ]);
-        CuentasDemo::normalizar('alberto.hurtado', $proveedor->usuario_titular_id);
+        $proveedor = DB::transaction(function (): Proveedor {
+            $proveedor = $this->registrarProveedor->ejecutar([
+                'tipo' => 'tercero', 'nombre' => 'Alberto Hurtado Cruz', ...CuentasDemo::credenciales('alberto.hurtado'),
+                'email' => null, 'telefono' => CuentasDemo::telefono('alberto.hurtado'),
+                'razon_social' => 'Servicios Aéreos Chiquitano', 'documento_fiscal' => '1029384027',
+            ]);
+            CuentasDemo::normalizar('alberto.hurtado', $proveedor->usuario_titular_id);
+
+            return $proveedor;
+        });
 
         $this->resolverAprobacion->ejecutar(
             TipoSujeto::Proveedor,
@@ -329,14 +357,21 @@ class ProveedoresDemoSeeder extends Seeder
         $existente = Cliente::query()->where('razon_social', $razonSocial ?? $nombre)->first();
 
         if ($existente !== null) {
+            // Siempre normaliza: repara una cuenta que hubiera quedado con el usuario temporal.
+            CuentasDemo::normalizar($username, $existente->usuario_id);
+
             return $existente;
         }
 
-        $cliente = $this->registrarCliente->ejecutar([
-            'tipo' => $tipo, 'nombre' => $nombre, 'username' => $username, 'email' => null, 'password' => self::PASSWORD,
-            'razon_social' => $razonSocial, 'documento_fiscal' => $documento, 'telefono' => CuentasDemo::telefono($username), 'contactos' => $contactos,
-        ]);
-        CuentasDemo::normalizar($username, $cliente->usuario_id);
+        $cliente = DB::transaction(function () use ($tipo, $nombre, $username, $razonSocial, $documento, $contactos): Cliente {
+            $cliente = $this->registrarCliente->ejecutar([
+                'tipo' => $tipo, 'nombre' => $nombre, ...CuentasDemo::credenciales($username), 'email' => null,
+                'razon_social' => $razonSocial, 'documento_fiscal' => $documento, 'telefono' => CuentasDemo::telefono($username), 'contactos' => $contactos,
+            ]);
+            CuentasDemo::normalizar($username, $cliente->usuario_id);
+
+            return $cliente;
+        });
 
         // Un cliente nace pendiente (ADR 0046): los de la demo ya están aprobados, para recorrer la negociación.
         $this->cambiarEstadoDeCliente->ejecutar($cliente->id, AccionAprobacion::Aprobar, null, $this->admin);
