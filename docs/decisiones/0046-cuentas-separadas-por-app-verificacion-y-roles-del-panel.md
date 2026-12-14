@@ -2,6 +2,8 @@
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-11-26 (con las decisiones del dueño sobre teléfono, recuperación, retención y operadores de empresa, del mismo día) · **Decide:** el dueño · **Sustituye:** ADR 0004 en lo que dice del multi-rol y el rol activo por sesión, del portal del cliente con guard propio y de «ver como» sobre cuentas de app; ADR 0036 punto 4 (roles `cliente` y `proveedor` con rol en el token); ADR 0044 punto 2 (el cliente nace activo) y punto 3 («quien registra no aprueba»). Complementa los ADR 0028, 0032 y 0042. Revisado el 27/11/2026 (ver «Revisión (27/11/2026)»: retención de la selfie y el documento, eliminación de cuenta y quién ofrece en una empresa; ADR 0047).
 
+> **Nota (2026-12-14):** la verificación del teléfono, el registro y el acceso de las cuentas de app los fija ahora el [ADR 0082](0082-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md): el servidor envía el código por WhatsApp con una plantilla de autenticación, la cuenta se crea recién con el celular verificado y sin usuario ni contraseña, y por etapas se retiran el login con usuario y contraseña y su recuperación (puntos 1, 24, 27, 29 y 31 de este ADR). La unicidad del teléfono por tipo de cuenta (punto 25) sigue igual.
+
 ## Contexto
 
 El sistema mezcla dos mundos en `sec_usuarios`: el personal de Agrocom que usa el panel y las personas que usan las apps. Las cuentas de app son `sec_usuarios` de tipo `interno` con un rol (`cliente`, `proveedor`, `operador`, `auxiliar`) y entran al panel con el menú vacío; el rol viaja en el token del dispositivo y las apps lo leen, con un selector de rol y un `409`. Hay nueve roles de panel heredados de la operación interna, de los cuales hoy se usan dos.

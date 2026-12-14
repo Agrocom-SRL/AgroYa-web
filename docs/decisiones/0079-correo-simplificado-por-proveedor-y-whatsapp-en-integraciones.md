@@ -2,6 +2,8 @@
 
 **Estado:** Aceptada · **Fecha:** 10/12/2026 · **Amplía:** [ADR 0016](0016-configuracion-sistema-y-secretos.md) · **Origen:** decisión del dueño del 10/12/2026.
 
+> **Nota (2026-12-14):** el [ADR 0082](0082-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md) reemplaza la verificación inversa del ADR 0071: el número de la empresa solo envía el código con una plantilla de autenticación, así que el secreto de la app y el token de verificación del webhook dejan de hacer falta para verificar al implementarse; el número, el Phone number ID y el token de acceso siguen en Integraciones.
+
 ## Contexto
 
 La pestaña Correo de `/panel/configuracion` pedía servidor, puerto y cifrado aunque con Gmail u Outlook son siempre los mismos, y traía una guía larga de Gmail. La verificación del teléfono por WhatsApp (ADR 0071) solo se podía configurar en `.env`, contra la cascada del ADR 0016.
