@@ -26,7 +26,7 @@ it('declara las tres claves en Integraciones, no secretas y con su respaldo', fu
         expect($definicion['grupo'])->toBe('integraciones')
             ->and($definicion['es_secreto'])->toBeFalse()
             ->and($definicion['respaldo'])->toBe($respaldo)
-            ->and(__('configuracion.claves')[$clave] ?? '')->not->toBe('');
+            ->and((require base_path('lang/es/configuracion.php'))['claves'][$clave] ?? '')->not->toBe('');
     }
 });
 
