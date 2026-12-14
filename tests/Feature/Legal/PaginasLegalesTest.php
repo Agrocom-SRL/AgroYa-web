@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-6', '2026-12-10'],
-    'privacidad' => ['privacidad', '2026-7', '2026-12-10'],
+    'términos' => ['terminos', '2026-7', '2026-12-14'],
+    'privacidad' => ['privacidad', '2026-8', '2026-12-14'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {

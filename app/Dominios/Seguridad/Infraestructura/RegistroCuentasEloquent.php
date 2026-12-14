@@ -34,9 +34,9 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
 {
     public function crear(
         string $nombre,
-        string $username,
+        ?string $username,
         ?string $email,
-        string $password,
+        ?string $password,
         TipoCuenta $tipoCuenta,
         array $roles,
         ?string $telefono = null,
@@ -207,11 +207,11 @@ final class RegistroCuentasEloquent implements LecturaCuentas, RegistroCuentas
      * motor de los tests, nombra tabla.columna. Se revisan ambos. Una carrera entre dos
      * registros iguales cae acá porque el índice único es la última defensa.
      */
-    private function relanzarComoDuplicada(QueryException $excepcion, string $username, ?string $email, TipoCuenta $tipoCuenta): never
+    private function relanzarComoDuplicada(QueryException $excepcion, ?string $username, ?string $email, TipoCuenta $tipoCuenta): never
     {
         $mensaje = $excepcion->getMessage();
 
-        if (IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_USERNAME)) {
+        if ($username !== null && IndiceUnico::violado($mensaje, IndiceUnico::SEC_USUARIOS_USERNAME)) {
             throw CuentaDuplicada::porUsername($username);
         }
 

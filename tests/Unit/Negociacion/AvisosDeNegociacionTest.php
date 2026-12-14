@@ -10,6 +10,7 @@ use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Aplicacion\ProcesarNegociacion;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancelacion;
 use App\Dominios\Proveedores\Contratos\DatosOperador;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
@@ -18,6 +19,7 @@ use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\RepublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
@@ -287,4 +289,44 @@ test('vencer una oferta avisa a las dos partes una sola vez', function () {
     expect($avisos)->toHaveCount(1)
         ->and($avisos[0][0])->toBe("oferta_vencida:{$oferta->id}")
         ->and($avisos[0][1])->toContain(AVS_TITULAR_7)->toContain(AVS_CLIENTE);
+});
+
+/* Cancelar y volver a solicitar (ADR 0064): la copia emite el mismo `SolicitudAbierta` que publicar y su aviso llega a los elegibles, salvo a quien rescindió la de origen. */
+
+/** Cancela la solicitud (como lo deja la máquina de estados) y la republica; devuelve el id de la copia y entrega su `SolicitudAbierta`. */
+function arpRepublicar(int $origenId, array $cancelacion = []): int
+{
+    DB::table('sol_solicitudes_servicio')->where('id', $origenId)->update(['estado' => 'cancelada', 'cancelada_por' => 'cliente', 'motivo_cancelacion' => 'prueba', ...$cancelacion]);
+    [$copia] = app(RepublicarSolicitud::class)->ejecutar(AVS_CLIENTE, $origenId);
+
+    $evento = Event::dispatched(SolicitudAbierta::class)->map(fn (array $llamada): SolicitudAbierta => $llamada[0])->last(fn (SolicitudAbierta $e): bool => $e->solicitudId === $copia->id);
+    expect($evento)->not->toBeNull();
+    app(AvisarNuevaSolicitud::class)->handle($evento);
+
+    return $copia->id;
+}
+
+test('al republicar una cancelada, los proveedores elegibles reciben el aviso de la solicitud nueva, también el que ya había ofertado', function () {
+    avsMundo();
+    Esquema::migrar(['agrega_republicacion_a_sol_solicitudes_servicio']);
+    $origen = avsAbierta();
+    avsOfertar(AVS_TITULAR_7, $origen);
+
+    $copia = arpRepublicar($origen);
+
+    $avisos = collect(avsAvisos('nueva_solicitud_abierta'))->firstWhere(0, "nueva_solicitud_abierta:{$copia}");
+    expect($copia)->not->toBe($origen)
+        ->and($avisos)->not->toBeNull()
+        ->and($avisos[1])->toContain(AVS_TITULAR_7)->toContain(AVS_TITULAR_8)->not->toContain(AVS_CLIENTE);
+});
+
+test('el proveedor que rescindió la solicitud de origen no recibe el aviso de la copia y el otro sí', function () {
+    avsMundo();
+    Esquema::migrar(['agrega_republicacion_a_sol_solicitudes_servicio']);
+    $origen = avsAbierta();
+
+    $copia = arpRepublicar($origen, ['rescindida_por' => 'proveedor', 'rescindida_en' => now(), 'proveedor_id' => 7]);
+
+    $avisos = collect(avsAvisos('nueva_solicitud_abierta'))->firstWhere(0, "nueva_solicitud_abierta:{$copia}");
+    expect($avisos[1])->toContain(AVS_TITULAR_8)->not->toContain(AVS_TITULAR_7);
 });

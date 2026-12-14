@@ -20,13 +20,18 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $token_vence_en
  * @property Carbon|null $token_entregado_en
  * @property Carbon|null $token_usado_en
+ * @property string|null $app `cliente` o `proveedor` (verificación por código, ADR 0082); nula en el flujo inverso.
+ * @property int $intentos
+ * @property Carbon|null $enviada_en
+ * @property Carbon|null $reenviar_en
+ * @property string|null $canal
  */
 class SecVerificacionDeTelefono extends ModeloDominio
 {
     protected $table = 'sec_verificaciones_telefono';
 
     /** @var list<string> */
-    protected $fillable = ['uuid', 'usuario_id', 'telefono', 'codigo_hash', 'vence_en', 'verificada_en', 'token_hash', 'token_vence_en', 'token_entregado_en', 'token_usado_en'];
+    protected $fillable = ['uuid', 'usuario_id', 'telefono', 'codigo_hash', 'vence_en', 'verificada_en', 'token_hash', 'token_vence_en', 'token_entregado_en', 'token_usado_en', 'app', 'intentos', 'enviada_en', 'reenviar_en', 'canal'];
 
     /** @var list<string> */
     protected $hidden = ['codigo_hash', 'token_hash'];
@@ -40,6 +45,9 @@ class SecVerificacionDeTelefono extends ModeloDominio
             'token_vence_en' => 'datetime',
             'token_entregado_en' => 'datetime',
             'token_usado_en' => 'datetime',
+            'intentos' => 'integer',
+            'enviada_en' => 'datetime',
+            'reenviar_en' => 'datetime',
         ];
     }
 }

@@ -65,6 +65,11 @@ return [
         // Para responder a la persona por la Graph API. Sin ellos no se responde (la verificación igual funciona).
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
         'token' => env('WHATSAPP_TOKEN'),
+        // Plantilla de autenticación aprobada por Meta que lleva el código de 6 dígitos (ADR 0082). El nombre y
+        // el id de la cuenta de WhatsApp Business (WABA) los da el administrador de WhatsApp de Meta.
+        'waba_id' => env('WHATSAPP_WABA_ID'),
+        'plantilla_nombre' => env('WHATSAPP_PLANTILLA_NOMBRE'),
+        'plantilla_idioma' => env('WHATSAPP_PLANTILLA_IDIOMA', 'es'),
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
         'vigencia_minutos' => (int) env('VERIFICACION_WHATSAPP_VIGENCIA_MINUTOS', 10),
         // Vida del token que la app entrega al registrar (un solo uso).
@@ -80,5 +85,13 @@ return [
      * falso (por defecto, mientras haya apps publicadas que no lo envían) sin token se crea la cuenta sin verificar,
      * como antes. Pasar a verdadero al publicar la app nueva: ADR 0071.
      */
+    /*
+     * Interruptor del acceso por celular con código de WhatsApp (ADR 0082). Apagado por defecto: mientras lo esté,
+     * el registro y el ingreso siguen como hoy. Lo lee `AccesoPorCelularActivo`.
+     */
+    'celular' => [
+        'activo' => (bool) env('VERIFICACION_CELULAR_ACTIVO', false),
+    ],
+
     'telefono_obligatoria_en_registro' => (bool) env('VERIFICACION_TELEFONO_OBLIGATORIA', false),
 ];
