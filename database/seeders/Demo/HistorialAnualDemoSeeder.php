@@ -129,7 +129,7 @@ class HistorialAnualDemoSeeder extends Seeder
 
     public function run(): void
     {
-        if (SecUser::query()->where('username', 'luis.antelo')->doesntExist()) {
+        if (CuentasDemo::id('luis.antelo') === null) {
             $this->command?->warn('Faltan las cuentas de la demo: corre primero ProveedoresDemoSeeder y NegociacionDemoSeeder.');
 
             return;
@@ -514,7 +514,7 @@ class HistorialAnualDemoSeeder extends Seeder
         }
 
         foreach (self::CLIENTES as [$tipo, $nombre, $username, $razonSocial, $documento, $telefono, $cargo]) {
-            if (SecUser::query()->where('username', $username)->doesntExist()) {
+            if (CuentasDemo::id($username) === null) {
                 $contactos = $cargo === null ? [] : [['nombre' => $nombre, 'telefono' => $telefono, 'cargo' => $cargo, 'es_principal' => true]];
                 $alta->clienteAprobado($tipo, $nombre, $username, $razonSocial, $documento, $telefono, $contactos);
             }
@@ -528,7 +528,7 @@ class HistorialAnualDemoSeeder extends Seeder
         $logins = [...self::ROTACION, 'luis.antelo', ...array_column(self::CLIENTES_DEL_ANIO, 0)];
 
         foreach (array_unique($logins) as $username) {
-            $this->usuarios[$username] = (int) SecUser::query()->where('username', $username)->value('id');
+            $this->usuarios[$username] = (int) CuentasDemo::id($username);
         }
 
         // Los terrenos de los clientes de NegociacionDemoSeeder ya existen: se toman tal cual.

@@ -210,7 +210,7 @@ API de demo lista.
   MariaDB:                                    127.0.0.1:${DB_PUERTO} (${DB_USUARIO}/${DB_CLAVE}, base ${DB_NOMBRE})
   Log:                                        ${LOG_API}
 
-Usuarios (contraseña 0000): ver docs/gestion/demo-local.md
+Cuentas (sin usuario ni contraseña, por teléfono; con usuario y 0000 solo rodrigo.suarez, agro.sanrafael y carlos.mamani): ver docs/gestion/demo-local.md
   cliente   agro.sanrafael · luis.antelo · coop.valle.grande
   operador    rodrigo.suarez · valeria.montano
   proveedor carlos.mamani

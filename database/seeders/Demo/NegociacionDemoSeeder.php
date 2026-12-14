@@ -12,7 +12,6 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Reclamos\Aplicacion\AbrirReclamo;
 use App\Dominios\Reclamos\Aplicacion\AgregarMensajeDeReclamo;
 use App\Dominios\Reclamos\Dominio\ParteDeReclamo;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
@@ -89,7 +88,7 @@ class NegociacionDemoSeeder extends Seeder
     public function run(): void
     {
         foreach (['agro.sanrafael', 'luis.antelo', 'coop.valle.grande'] as $username) {
-            $cliente = Cliente::query()->where('usuario_id', SecUser::query()->where('username', $username)->value('id'))->first();
+            $cliente = Cliente::query()->where('usuario_id', CuentasDemo::id($username))->first();
 
             if ($cliente === null) {
                 $this->command?->warn("No existe el cliente {$username}: corre primero ProveedoresDemoSeeder.");
@@ -101,7 +100,7 @@ class NegociacionDemoSeeder extends Seeder
         }
 
         foreach (['rodrigo.suarez', 'valeria.montano', 'carlos.mamani', 'marcelo.terrazas', 'fumigaciones.oriente', 'agro.sanrafael', 'luis.antelo', 'coop.valle.grande'] as $username) {
-            $this->usuarios[$username] = (int) SecUser::query()->where('username', $username)->value('id');
+            $this->usuarios[$username] = (int) CuentasDemo::id($username);
         }
 
         $this->proveedores = [
