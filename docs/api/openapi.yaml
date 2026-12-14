@@ -5322,6 +5322,140 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/verificacion-celular/iniciar:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Iniciar la verificación del celular por código de WhatsApp'
+      description: 'Envía por WhatsApp un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). Responde igual para cualquier número, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. `503 canal_no_disponible` si el envío por WhatsApp no está disponible (sin configurar, apagado o rechazado por Meta).'
+      operationId: iniciarVerificacionDeCelular
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - telefono
+                - app
+              properties:
+                telefono:
+                  description: 'Celular en E.164 o celular de Bolivia.'
+                  type: string
+                  example: '70012345'
+                app:
+                  type: string
+                  example: cliente
+                  enum:
+                    - cliente
+                    - proveedor
+              type: object
+      responses:
+        202:
+          description: 'Código enviado (siempre igual).'
+          content:
+            application/json:
+              schema:
+                required:
+                  - verificacion_id
+                  - expira_en
+                  - reenviar_en
+                properties:
+                  verificacion_id:
+                    type: string
+                    format: uuid
+                  expira_en:
+                    description: 'Fecha ISO 8601 en que vence el código.'
+                    type: string
+                    format: date-time
+                  reenviar_en:
+                    description: 'Fecha ISO 8601 desde la que se puede pedir otro código.'
+                    type: string
+                    format: date-time
+                type: object
+        422:
+          description: 'Datos inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+        429:
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por teléfono: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              description: 'Segundos para reintentar.'
+              schema:
+                type: integer
+                example: 30
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+  /api/verificacion-celular/confirmar:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Confirmar el código de WhatsApp del celular'
+      description: 'Confirma el código de 6 dígitos y entrega el `token_de_verificacion` (40 caracteres, un solo uso, atado al teléfono y a la app) que el registro canjea. Cualquier fallo (código errado, vencido, ya usado, sin intentos o verificación inexistente) responde igual: `422 codigo_invalido`.'
+      operationId: confirmarVerificacionDeCelular
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              required:
+                - verificacion_id
+                - codigo
+              properties:
+                verificacion_id:
+                  type: string
+                  format: uuid
+                codigo:
+                  description: 'Seis dígitos.'
+                  type: string
+                  example: '123456'
+              type: object
+      responses:
+        200:
+          description: 'Celular verificado.'
+          content:
+            application/json:
+              schema:
+                required:
+                  - token_de_verificacion
+                  - token_vence_en
+                properties:
+                  token_de_verificacion:
+                    type: string
+                    example: x7Kq...
+                  token_vence_en:
+                    description: 'Fecha ISO 8601 en que vence el token.'
+                    type: string
+                    format: date-time
+                type: object
+        422:
+          description: '`codigo_invalido` o datos inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+        429:
+          description: 'Demasiadas solicitudes por IP (30 por hora); reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              description: 'Segundos para reintentar.'
+              schema:
+                type: integer
+                example: 60
+                minimum: 1
+        503:
+          description: '`canal_no_disponible`: el acceso por celular está apagado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
   /api/cuenta/telefono/verificacion:
     post:
       tags:
