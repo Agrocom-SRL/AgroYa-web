@@ -116,5 +116,5 @@ it('fija la fórmula del hash del código con un valor conocido (igual a la de I
     expect(ConfirmarVerificacionDeCelular::hashDelCodigo('cliente', '+59170012345', ' 123456 '))
         ->toBe(hash_hmac('sha256', 'celular|cliente|+59170012345|123456', 'clave-de-prueba'))
         ->and(ConfirmarVerificacionDeCelular::hashDelCodigo('cliente', '+59170012345', '123456'))
-        ->toBe('LITERAL');
+        ->toBe('05718312f55ac7a42c4b985e7b5c05247d63240a7a790dff36e856d979166f7d');
 });
