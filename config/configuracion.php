@@ -121,6 +121,24 @@ return [
             'es_secreto' => false,
             'respaldo' => 'verificacion.whatsapp.phone_number_id',
         ],
+        'integraciones.whatsapp_waba_id' => [
+            'grupo' => 'integraciones',
+            'formato' => 'corto',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.waba_id',
+        ],
+        'integraciones.whatsapp_plantilla_nombre' => [
+            'grupo' => 'integraciones',
+            'formato' => 'corto',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.plantilla_nombre',
+        ],
+        'integraciones.whatsapp_plantilla_idioma' => [
+            'grupo' => 'integraciones',
+            'formato' => 'corto',
+            'es_secreto' => false,
+            'respaldo' => 'verificacion.whatsapp.plantilla_idioma',
+        ],
         'integraciones.whatsapp_token' => [
             'grupo' => 'integraciones',
             'formato' => 'largo',
