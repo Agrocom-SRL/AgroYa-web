@@ -96,7 +96,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
                     'descripcion' => $foto->descripcion,
                     ...GestionarFotosDeTerreno::urls($foto->id),
                 ])->all(),
-            ] : null,
+            ] : ['nombre' => $terreno->nombre],
         );
     }
 }

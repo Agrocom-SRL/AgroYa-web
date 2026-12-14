@@ -35,7 +35,7 @@ El tráfico `http` a `localhost` en iOS necesita la excepción de transporte sol
 
 ## Usuarios
 
-Contraseña de todos: `0000`. El login es por `username` y pide `uuid_dispositivo`; si la cuenta tiene más de un rol, la respuesta lista los roles y se repite el pedido con `role_id`.
+Las cuentas de cliente y proveedor de la demo no tienen usuario ni contraseña: se identifican por un teléfono E.164 de ejemplo, ya verificado, que fija `database/seeders/Demo/CuentasDemo.php` (la columna «Usuario» de la tabla es el nombre interno de cada cuenta). Solo tres conservan usuario y contraseña `0000` para entrar por `/auth/token` mientras no exista el ingreso por celular: `rodrigo.suarez`, `agro.sanrafael` y `carlos.mamani` (las usa `bin/generar-ejemplos`). El administrador del panel (`miguelo` / `0000`) también conserva los suyos. El login pide `uuid_dispositivo`; si la cuenta tiene más de un rol, la respuesta lista los roles y se repite el pedido con `role_id`.
 
 | Usuario | Rol | Qué muestra |
 |---|---|---|
@@ -121,4 +121,4 @@ La respuesta trae `token`; las demás peticiones llevan `Authorization: Bearer <
 
 - No envía notificaciones push del sistema operativo: los avisos viven en la campana de la app (`GET /api/notificaciones`).
 - Las fotos se guardan en el disco local, no en el almacenamiento de objetos.
-- Las contraseñas de las cuentas demo (`0000`) no cumplen la política de registro público (8 caracteres y una letra): se siembran por los casos de uso, no por el endpoint de registro.
+- Las contraseñas de las tres cuentas demo que aún la tienen (`0000`) no cumplen la política de registro público (8 caracteres y una letra): se siembran por los casos de uso, no por el endpoint de registro.

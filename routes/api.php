@@ -21,6 +21,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosCont
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
@@ -32,12 +33,14 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoPorWhatsappController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\WebhookDeWhatsappController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\RegistroClientePorCelularController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ServiciosDelProveedorController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosController;
@@ -94,6 +97,15 @@ Route::get('/registro/telefono/{verificacion_id}', [VerificacionDeTelefonoPorWha
     ->middleware('throttle:verificacion-telefono-sondeo')
     ->name('api.registro.telefono.consultar');
 
+// Verificar el celular con un código de WhatsApp antes de crear la cuenta (ADR 0082): sin token. El inicio lleva el límite
+// `verificacion-celular-inicio` (por IP y por teléfono) y la confirmación `verificacion-celular-confirmar` (por IP).
+Route::post('/verificacion-celular/iniciar', [VerificacionDeCelularController::class, 'iniciar'])
+    ->middleware('throttle:verificacion-celular-inicio')
+    ->name('api.verificacion-celular.iniciar');
+Route::post('/verificacion-celular/confirmar', [VerificacionDeCelularController::class, 'confirmar'])
+    ->middleware('throttle:verificacion-celular-confirmar')
+    ->name('api.verificacion-celular.confirmar');
+
 // Webhook de la Cloud API de WhatsApp (ADR 0072): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
 // y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.
 Route::get('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'verificar'])
@@ -111,6 +123,17 @@ Route::post('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'recibir'
 Route::post('/clientes/registro', [ClientesController::class, 'store'])
     ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
     ->name('api.clientes.registro');
+
+// Registro del cliente por celular verificado, sin usuario ni contraseña (ADR 0082): mismo límite por IP; el 409 no
+// necesita `sondeo.cuentas` porque el teléfono ya lo probó la persona con el código de WhatsApp.
+Route::post('/clientes/registro-por-celular', [RegistroClientePorCelularController::class, 'store'])
+    ->middleware('throttle:registro-publico')
+    ->name('api.clientes.registro-por-celular');
+
+// Registro del proveedor por celular verificado, sin usuario ni contraseña (ADR 0082): mismo criterio que el del cliente.
+Route::post('/proveedores/registro-por-celular', [RegistroProveedorPorCelularController::class, 'store'])
+    ->middleware('throttle:registro-publico')
+    ->name('api.proveedores.registro-por-celular');
 
 Route::post('/proveedores/registro', [RegistroProveedorController::class, 'store'])
     ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])

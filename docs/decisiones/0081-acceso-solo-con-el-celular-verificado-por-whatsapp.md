@@ -1,6 +1,6 @@
 # ADR 0081 — Acceso a las apps solo con el celular verificado por WhatsApp
 
-**Estado:** propuesta, pendiente de decisiones · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0071 (verificación del teléfono por WhatsApp «a la inversa»), ADR 0046 (cuentas separadas por app, códigos y verificación), ADR 0079 (WhatsApp Business en Integraciones), ADR 0004 (acceso del panel). Puesta en marcha y costos de WhatsApp: ADR 0071 (secciones «Puesta en marcha» y «Enmienda 2026-12-10: costos»). Contraparte en la app: ADR 0044 de `AgroYa` (`docs/decisiones/0044-acceso-solo-con-el-celular-verificado-por-whatsapp.md`).
+**Estado:** Reemplazada por el [ADR 0082](0082-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md) el 2026-12-14, que absorbe esta propuesta con el envío normal del código por WhatsApp, el registro sin usuario ni contraseña y las etapas que fijó el dueño · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0071 (verificación del teléfono por WhatsApp «a la inversa»), ADR 0046 (cuentas separadas por app, códigos y verificación), ADR 0079 (WhatsApp Business en Integraciones), ADR 0004 (acceso del panel). Puesta en marcha y costos de WhatsApp: ADR 0071 (secciones «Puesta en marcha» y «Enmienda 2026-12-10: costos»). Contraparte en la app: ADR 0044 de `AgroYa` (`docs/decisiones/0044-acceso-solo-con-el-celular-verificado-por-whatsapp.md`).
 
 ## Contexto
 

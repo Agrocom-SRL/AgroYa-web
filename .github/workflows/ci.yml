@@ -24,7 +24,10 @@ name: CI
 on:
   pull_request:
     branches: [develop, master]
-    # labeled/unlabeled: poner o sacar `full-ci` re-evalúa el modo.
+    # labeled/unlabeled: poner o sacar `full-ci` re-evalúa el modo. Cualquier otra
+    # etiqueta (Dependabot pone varias a los segundos de abrir el PR) es ruido: su
+    # corrida va a un grupo de concurrencia propio y omite todos los jobs, así no
+    # cancela ni relanza la corrida principal del mismo SHA.
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   workflow_dispatch: {}
   schedule:
@@ -32,8 +35,9 @@ on:
     - cron: '0 7 * * *'
 
 # Una corrida nueva del mismo PR cancela la anterior; las nocturnas y manuales no se pisan.
+# Una etiqueta que no es `full-ci` usa un grupo único por corrida (run_id) y no cancela nada.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'pull_request' && (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'full-ci') && format('-etiqueta-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Permisos mínimos por defecto: cada job que necesite más los declara él.
@@ -43,6 +47,7 @@ permissions:
 jobs:
   detect-laravel:
     name: detect-laravel
+    if: ${{ !(github.event_name == 'pull_request' && (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     outputs:
       exists: ${{ steps.check.outputs.exists }}
@@ -190,7 +195,7 @@ jobs:
 
       - name: Setup Node
         if: needs.detectar.outputs.assets == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -332,7 +337,9 @@ jobs:
   laravel-tests:
     name: laravel-tests
     needs: [detect-laravel, detectar, laravel-calidad, esquema-mariadb, laravel-tests-afectados, laravel-tests-completo, seguridad]
-    if: always()
+    # Con una etiqueta ajena a `full-ci` queda `skipped` (ver la nota de arriba);
+    # auto-merge.yml ignora ese `skipped` al elegir el check requerido.
+    if: ${{ always() && !(github.event_name == 'pull_request' && (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     steps:
       - name: Agregar resultados
@@ -409,6 +416,7 @@ jobs:
   # no corre; un workflow llamado no puede pedir más permisos que su llamador.
   seguridad:
     name: seguridad
+    if: ${{ !(github.event_name == 'pull_request' && (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'full-ci') }}
     uses: ./.github/workflows/seguridad.yml
     permissions:
       contents: read

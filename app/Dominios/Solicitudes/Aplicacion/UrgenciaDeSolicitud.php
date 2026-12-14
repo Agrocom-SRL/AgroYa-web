@@ -31,13 +31,13 @@ final class UrgenciaDeSolicitud
 
         $limite = Carbon::parse($fechaLimite)->startOfDay();
 
-        if ($limite->lt(Carbon::today())) {
+        if ($limite->lt(PublicarSolicitud::hoyDeNegocio())) {
             throw SolicitudInvalida::fechaLimitePasada();
         }
 
         $maximo = (int) config('negociacion.urgencia.dias_maximos', 14);
 
-        if ($limite->gt(Carbon::today()->addDays($maximo))) {
+        if ($limite->gt(PublicarSolicitud::hoyDeNegocio()->addDays($maximo))) {
             throw SolicitudInvalida::fechaLimiteFueraDeRango($maximo);
         }
 

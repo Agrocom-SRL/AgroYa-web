@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-6` y privacidad `2026-7`, ambos desde el 2026-12-10.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-7` y privacidad `2026-8`, ambos desde el 2026-12-14.
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -90,7 +90,7 @@ Los documentos se van actualizando versión a versión.
 | Proveedores (correo SMTP, WhatsApp Business y SMS, almacenamiento S3/R2, Google Maps, Firebase Cloud Messaging) | `docs/seguridad/autenticacion.md`, ADR 0009, ADR 0059, `config/fcm.php`, `tiendas-y-privacidad.md` (1.3, 1.12), `docs/tiendas/google-play.md` de `agroya` (§3.9) |
 | Orden «Recomendado» de las ofertas (operadores de Agrocom primero) y otras formas de ordenar (menor precio, mejor calificación, más reciente), dichos con transparencia en los términos 2026-5; no hay cupo de conversaciones | ADR 0076, `negociacion.md`, `ofertasOrden*` de la app |
 | Cuenta «en espera», aprobación con documentos pendientes, recordatorios, reemplazo de un documento vigente | ADR 0066, ADR 0073 |
-| Verificación del teléfono por WhatsApp y Meta como tercero (privacidad 2026-7) | ADR 0071 |
+| Verificación del teléfono por WhatsApp y Meta como proveedor de envío (términos 2026-7, privacidad 2026-8): el servidor envía un código de 6 dígitos por WhatsApp al celular de la persona, y para entregarlo su número y el mensaje con el código pasan por Meta; el celular verificado identifica la cuenta y las cuentas nuevas se registran sin usuario ni contraseña, que el texto menciona solo «si tu cuenta los tiene»; nombre y apellido quedan en el teléfono hasta verificar el código, y antes solo se guarda la verificación en curso (teléfono y huella del código), que se borra a las 24 horas de vencida | ADR 0082 (reemplaza al ADR 0071). El retiro del usuario y la contraseña del texto llega con la etapa 3 |
 | Preferencias de notificaciones por categoría, guardadas en el servidor (privacidad 2026-7) | ADR 0072 |
 | Permisos de la alarma del operador en Android: pantalla completa, mostrar sobre otras apps y batería (privacidad 2026-7) | `android/app/src/operador/AndroidManifest.xml` de la app |
 | Editar y volver a publicar una solicitud; plazo del proveedor para reclamar (30 días) | ADR 0064, ADR 0065, `config/reclamos.php` |
@@ -98,7 +98,7 @@ Los documentos se van actualizando versión a versión.
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-Los términos `2026-6` y la privacidad `2026-7` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+Los términos `2026-7` y la privacidad `2026-8` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 

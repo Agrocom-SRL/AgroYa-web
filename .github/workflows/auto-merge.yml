@@ -9,10 +9,12 @@ name: Auto-merge
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     branches: [develop, master]
 
-# Un solo run vigente por PR: cada push nuevo cancela el run del SHA anterior.
+# Un solo run vigente por PR: cada push nuevo cancela el run del SHA anterior,
+# y pasar el PR a borrador (converted_to_draft) cancela el sondeo en curso; el
+# run nuevo queda omitido por la guarda de draft del job.
 # Sin esto, un run viejo que sigue sondeando su SHA superado puede terminar
 # mergeando el PR con un head más nuevo cuyos checks aún no pasaron.
 concurrency:
@@ -129,24 +131,43 @@ jobs:
           REQUIRED=("laravel-tests")
 
           for i in $(seq 1 40); do
-            if ! JSON=$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '.check_runs' 2>&1); then
+            if ! JSON=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '.check_runs' 2>&1); then
               echo "gh api check-runs falló (intento $i), reintentando en 15s:"
               echo "$JSON"
               sleep 15
               continue
             fi
+            # Corridas de workflow del SHA: un check-run de una corrida CANCELADA
+            # (otra corrida del mismo SHA la superó, p. ej. por etiquetas) puede
+            # terminar en `failure` sin que signifique nada.
+            if ! RUNS=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '[.workflow_runs[] | {check_suite_id, status, conclusion}]' 2>&1); then
+              echo "gh api actions/runs falló (intento $i), reintentando en 15s:"
+              echo "$RUNS"
+              sleep 15
+              continue
+            fi
 
             echo "--- intento $i ---"
-            echo "$JSON" | jq -c '.[] | {name, status, conclusion}'
+            echo "$JSON" | jq -c '.[] | {name, status, conclusion, suite: .check_suite.id}'
+            echo "$RUNS" | jq -c '.[]'
 
             ALL_DONE=true
             ANY_FAILED=false
 
             for name in "${REQUIRED[@]}"; do
-              RUN=$(echo "$JSON" | jq -c --arg n "$name" \
-                '[.[] | select(.name == $n)] | sort_by(.started_at) | last')
+              # Se descartan los check-runs `skipped` (el agregador nunca se omite
+              # cuando debe correr: solo lo hace en corridas por etiquetas ajenas)
+              # y los de corridas canceladas o que no se encuentran.
+              RUN=$(echo "$JSON" | jq -c --arg n "$name" --argjson runs "$RUNS" '
+                ($runs | map({key: (.check_suite_id | tostring), value: .}) | from_entries) as $r
+                | [.[] | select(.name == $n and .conclusion != "skipped")
+                    | . + {corrida: $r[(.check_suite.id | tostring)]}
+                    | select(.corrida != null and .corrida.conclusion != "cancelled")]
+                | sort_by(.started_at) | last')
               STATUS=$(echo "$RUN" | jq -r '.status // "missing"')
               CONCLUSION=$(echo "$RUN" | jq -r '.conclusion // "null"')
+              # Si la corrida aún no terminó, su conclusión puede cambiar a cancelada.
+              [ "$(echo "$RUN" | jq -r '.corrida.status // "completed"')" = "completed" ] || STATUS=pending
 
               if [ "$STATUS" != "completed" ]; then
                 ALL_DONE=false
@@ -192,6 +213,13 @@ jobs:
               MERGE_STRATEGY="--squash"
               if [ "$BASE_REF" = "master" ]; then
                 MERGE_STRATEGY="--merge"
+              fi
+              # El PR pudo pasar a borrador o cerrarse durante el sondeo: se lee
+              # el estado actual justo antes de mergear.
+              ESTADO=$(gh pr view "$PR_URL" --json state,isDraft --jq '.state + " " + (.isDraft|tostring)')
+              if [ "$ESTADO" != "OPEN false" ]; then
+                echo "::notice::El PR ya no es mergeable por este flujo (estado: $ESTADO); no se mergea."
+                exit 0
               fi
               # shellcheck disable=SC2086
               gh pr merge $MERGE_STRATEGY $DELETE_FLAG "$PR_URL"

@@ -1,6 +1,6 @@
 # Puesta en marcha del servidor de producción (runbook)
 
-Esta página es el orden de ejecución para levantar producción desde cero, también al cambiar de hosting. No repite lo que ya explican [`despliegue.md`](despliegue.md) y [`respaldos.md`](respaldos.md): enlaza a la sección de cada paso y agrega lo que no está escrito en otro lado (el `.env` completo, la credencial de Firebase, la exposición a internet y el traslado de datos).
+Esta página es el orden de ejecución para levantar producción desde cero, también al cambiar de hosting. No repite lo que ya explican [`despliegue.md`](despliegue.md) y [`respaldos.md`](respaldos.md): enlaza a la sección de cada paso y agrega lo que no está escrito en otro lado (el `.env` completo, la credencial de Firebase, la exposición a internet y el traslado de datos). Lo que se hizo en cada despliegue real, paso por paso, está en [`bitacora-despliegues.md`](bitacora-despliegues.md).
 
 **Regla de esta página:** cada dato sale del repositorio y dice de dónde. Lo que el repositorio no decide figura como `<POR COMPLETAR: …>` y en la lista del final. No completes un `<POR COMPLETAR>` con un valor supuesto: pregúntalo al dueño y, si es una decisión, deja constancia en un ADR o en esta página por PR.
 
@@ -56,6 +56,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 
 - **La fuente es `~/agroya-web.env`.** Una variable que solo se cambió en `trabajo/.env` (o en `versiones/v2.1.0/.env`) se pierde en el próximo despliegue.
 - Si `~/agroya-web.env` no existe, el próximo despliegue falla con salida `3` y no toca nada (líneas 278 y 279).
+- **Toda variable nueva de un release se agrega en `~/agroya-web.env` antes de publicar el Release** ([`despliegue.md` § Checklist pre-release y trampas conocidas](despliegue.md#checklist-pre-release-y-trampas-conocidas), trampa 4).
 - **Paso manual, una vez, en el servidor actual:** comprobar que `~/agroya-web.env` existe y es igual al `.env` vigente; si no existe, crearlo a partir de él:
 
   ```bash
@@ -66,7 +67,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
   install -m 600 -o agroya-despliegue -g agroya-despliegue $H/agroya-despliegues/trabajo/.env $H/agroya-web.env
   ```
 
-  `<POR COMPLETAR: confirmar en el servidor si /home/agroya-despliegue/agroya-web.env existe y coincide con versiones/v2.1.0/.env>`.
+  **Confirmado el 2026-12-11** en el servidor actual: `agroya-web.env` existía (dueño `agroya-despliegue`, permisos `600`) y era igual a `trabajo/.env` de `v2.1.0` ([bitácora v2.2.0, paso a](bitacora-despliegues.md#a-variables-nuevas-en-agroya-webenv)). En el servidor nuevo se crea con la copia de este archivo.
 
 **Cambiar una variable.** Editar `~/agroya-web.env` no toca la versión que corre. Se edita también `~/agroya-despliegues/trabajo/.env` (o se copia encima) y se recrea el contenedor con `$C up -d app`, con `$C` como en [`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano). Un `restart` no relee el `env_file`.
 
@@ -83,7 +84,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `APP_KEY` | `base64:` de 32 bytes, generada una vez (`php artisan key:generate --show` en un `run --rm` de la imagen) | Sí: sin ella Laravel no cifra sesiones ni lee `plt_configuraciones` (ADR 0016 §4) | `config/app.php` 113 |
 | `APP_ENV` | `production` (`AdminPlataformaSeeder` no corre fuera de `local`/`staging`) | Sí | `database/seeders/DatabaseSeeder.php` 28; [`despliegue.md`](despliegue.md) § 7 |
 | `APP_DEBUG` | `false` | Sí | [`entornos.md`](../gestion/entornos.md) línea 23 |
-| `APP_URL` | `https://drones.agrocom.com.bo` (ver la contradicción en el paso 5) | Sí | `.env.example` 10 |
+| `APP_URL` | `https://drones.agrocom.com.bo` (dominio de producción, decisión del dueño del 2026-12-11; paso 5) | Sí | `.env.example` 10 |
 | `APP_VERSION` | el tag desplegado, opcional (pie del panel) | No | `.env.example` 5-6 |
 | `LOG_STACK`, `LOG_DAILY_DAYS` | `daily`, `14` | Sí (lo promete la política de privacidad) | `produccion-variables.ejemplo` 30-31 |
 | `LOG_LEVEL` | `<POR COMPLETAR: nivel de log en producción>` (`.env.example` trae `debug`, que es de desarrollo) | No | `.env.example` |
@@ -94,13 +95,13 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `REVERB_APP_SECRET` | `openssl rand -hex 24` | Con Reverb | `produccion-variables.ejemplo` 20 |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | `127.0.0.1`, `8080`, `http` (PHP publica dentro del contenedor) | Con Reverb | `.env.example`; `docker/supervisord.conf` 32 |
 | `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` | `0.0.0.0`, `8080` (el programa de `supervisord` fuerza `--host=127.0.0.1 --port=8080`) | Con Reverb | `produccion-variables.ejemplo` 24-25; `docker/supervisord.conf` 32 |
-| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `<POR COMPLETAR: host de la API>` | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
+| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `drones.agrocom.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
 | `REVERB_MAX_CONNECTIONS` | `500` | No | `produccion-variables.ejemplo` 27 |
 | `FIREBASE_CREDENTIALS` | `storage/app/firebase/agroya-firebase-credenciales.json` (paso 4) o el JSON en una línea | Para que haya push; vacía o sin archivo, el push queda apagado y la API sigue | `.env.example` 140-141; ADR 0059 §2 |
-| `FIREBASE_PROJECT_ID` | vacío (se toma `project_id` de la credencial); el proyecto registrado es `agroya-b37c8` | No | `.env.example` 143; ADR 0059 §Contexto |
+| `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://drones.agrocom.com.bo` por defecto | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
-| `WHATSAPP_*`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacías y `false` hasta poner en marcha el ADR 0071 | No | `.env.example` 145-157 |
+| `WHATSAPP_*`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacías y `false` hasta poner en marcha la verificación por WhatsApp (en el código, la inversa del ADR 0071; el ADR 0082 la reemplaza por el envío del código con una plantilla de autenticación y cambia estas variables al implementarse) | No | `.env.example` 145-157 |
 | `R2_*`, `SENTRY_LARAVEL_DSN` | `<POR COMPLETAR: si producción usa R2 y Sentry>` | No (`FILESYSTEM_DISK=local` por defecto) | `.env.example` |
 
 `APP_KEY` es tan crítica como la clave de la base: cifra cada `valor` de `plt_configuraciones` ([`correo.md`](correo.md), «Todo `valor` de `plt_configuraciones` va cifrado en reposo con `APP_KEY`»). **Al cambiar de hosting se lleva la misma `APP_KEY`**; con otra, las claves guardadas desde el panel (correo, mapas) no se pueden leer y hay que cargarlas de nuevo. Guarda una copia de `~/agroya-web.env` fuera del servidor: `<POR COMPLETAR: dónde guarda el dueño la copia del .env (gestor de contraseñas u otro)>`.
@@ -147,57 +148,122 @@ Para compararlas sin mostrar valores: `cut -d= -f1 ~/agroya-web.env | grep -v '^
 
 `/var/www/html/storage` es el volumen nombrado `agroya-web_agroya-storage-prod` (`docker-compose.prod.yml` 47), así que el archivo **sobrevive a los despliegues** sin tocar la imagen ni el compose. No va en el servidor fuera del volumen: el contenedor no lo vería, porque `storage/` es lo único montado.
 
+**Cambiar de proyecto Firebase.** Se reemplaza este archivo en el volumen (mismos permisos) y se cambia `FIREBASE_PROJECT_ID` en `~/agroya-web.env` (paso 3), no en el `.env` de la versión ([`despliegue.md`, trampa 7](despliegue.md#checklist-pre-release-y-trampas-conocidas)).
+
 **Permisos.** `600` (ADR 0059, «Lo que se cuida»), dueño `www-data`: lo leen PHP-FPM, el worker y el planificador, que corren como `www-data` (`docker/supervisord.conf` 34, 46, 59). Carpeta `firebase/` en `700`, mismo dueño.
 
-**Copiarla cuando solo hay consola de Proxmox (xterm.js), sin SSH ni portapapeles de archivos.** El JSON tiene varias líneas y comillas que la consola puede alterar; se pasa en base64 y se verifica con SHA-256.
+**Regla de seguridad.** El base64 y el JSON de la credencial **nunca** se pegan en un chat, un ticket, un correo ni un documento: base64 no cifra, quien lo lee tiene la clave privada. Para pedir ayuda se comparten solo hashes (`sha256sum`), conteos de líneas (`wc -l`) y resultados (`true`, `LISTO`, mensajes de error). Si la clave se expuso, se rota (4.6). Así pasó el 2026-12-11 ([bitácora v2.2.0, paso b](bitacora-despliegues.md#b-credencial-fcm-del-proyecto-agroya-b37c8)).
 
-1. En la máquina donde está el JSON descargado de Firebase (consola de Firebase > Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada):
+### 4.1 Copiarla por la consola de Proxmox (xterm.js), en pedazos — vía recomendada
 
-   ```bash
-   shasum -a 256 agroya-firebase-credenciales.json      # anota el hash
-   base64 -i agroya-firebase-credenciales.json | fold -w 76   # copia todas las líneas
-   ```
+Es la vía que funcionó el 2026-12-11 en el servidor actual, donde la única consola es la web de Proxmox (xterm.js, noVNC o SPICE) y **no hay SSH**. Por qué en pedazos:
 
-2. En la consola del servidor, como `root`:
+- xterm.js **corta los pegados largos** (alrededor de 2,7 KB). Pegar todo el base64 de una vez dejó el archivo incompleto: `base64: invalid input` y un hash distinto.
+- Copiar el comando siguiente desde esta guía **reemplaza el portapapeles**. Por eso el comando del servidor se pega **antes** de empezar a copiar pedazos, y los pedazos se copian desde la terminal de la Mac con `pbcopy`.
 
-   ```bash
-   umask 077
-   T=$(mktemp -d)
-   cat > "$T/fcm.b64" <<'FIN'
-   <pega aquí las líneas de base64>
-   FIN
-   base64 -d "$T/fcm.b64" > "$T/fcm.json"
-   sha256sum "$T/fcm.json"          # tiene que ser idéntico al del paso 1; si no, repetir el pegado
-   jq -e '.type == "service_account" and (.client_email|type=="string") and (.private_key|type=="string")' "$T/fcm.json"
-   ```
+Necesitas dos ventanas abiertas a la vez: una **terminal de la Mac** (no la cierres hasta el final: ahí vive la variable `$D` con los pedazos) y la **consola del servidor** en el navegador, como `root`.
 
-3. Al volumen, con el contenedor `agroya-web` corriendo:
+**Paso 1. Descargar la clave (Mac).** Consola de Firebase > proyecto `agroya-b37c8` > ⚙ Configuración del proyecto > **Cuentas de servicio** > **Generar nueva clave privada**. Se descarga un `.json` (normalmente en `~/Downloads`).
 
-   ```bash
-   docker exec agroya-web install -d -m 700 -o www-data -g www-data /var/www/html/storage/app/firebase
-   docker cp "$T/fcm.json" agroya-web:/var/www/html/storage/app/firebase/agroya-firebase-credenciales.json
-   docker exec agroya-web chown www-data:www-data /var/www/html/storage/app/firebase/agroya-firebase-credenciales.json
-   docker exec agroya-web chmod 600 /var/www/html/storage/app/firebase/agroya-firebase-credenciales.json
-   shred -u "$T/fcm.json" "$T/fcm.b64" && rmdir "$T"
-   ```
+**Paso 2. Preparar los pedazos (terminal de la Mac).** Cambia la ruta de la primera línea por la del JSON descargado y pega las tres líneas:
 
-   **Variante sin archivo temporal en el servidor** (escribe directo en el volumen, sin depender de la ruta del volumen en el host; el directorio de trabajo del contenedor es `/var/www/html`, `docker-compose.prod.yml` línea 39):
+```bash
+F=/ruta/al/json-descargado.json
+shasum -a 256 "$F"        # anota el hash (64 caracteres)
+D=$(mktemp -d); base64 -i "$F" | fold -w 76 | split -l 10 - "$D/p"; ls "$D"; cat "$D"/p* | wc -l
+```
 
-   ```bash
-   docker exec -i agroya-web sh -c 'umask 077 && mkdir -p storage/app/firebase && base64 -d > storage/app/firebase/agroya-firebase-credenciales.json' <<'FIN'
-   <pega aquí las líneas de base64>
-   FIN
-   docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json   # igual al del paso 1
-   docker exec agroya-web chown -R www-data:www-data storage/app/firebase
-   docker exec agroya-web chmod 700 storage/app/firebase
-   docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json
-   ```
+`ls` muestra los pedazos en orden (`paa pab pac pad pae`; pueden ser más o menos) y `wc -l` el total de líneas (el 2026-12-11 fueron 42). Anota los dos.
 
-4. En `~/agroya-web.env` y en `~/agroya-despliegues/trabajo/.env`: `FIREBASE_CREDENTIALS=storage/app/firebase/agroya-firebase-credenciales.json`, y `$C up -d app` (paso 3).
+**Paso 3. Dejar el servidor esperando (consola del servidor).** Copia y pega **este** comando y pulsa Enter, **antes** de copiar ningún pedazo:
 
-**Alternativa: el JSON en la variable.** `CredencialFcm` acepta el propio JSON si el valor empieza con `{` (línea 29). Se compacta en una línea con `jq -c . agroya-firebase-credenciales.json` y se escribe en el `.env` entre comillas simples (`FIREBASE_CREDENTIALS='{"type":"service_account",...}'`), pegado con el mismo método base64 de arriba para no romper los `\n` de `private_key`. Desventaja: el secreto queda también en cada copia del `.env` y en `docker inspect agroya-web`. Se prefiere el archivo.
+```bash
+umask 077; T=/root/fcm-tmp; mkdir -p $T; cat > $T/fcm.b64
+```
 
-**Comprobación** (como `www-data`, para probar también los permisos):
+La consola queda esperando, **sin prompt**. Es lo esperado: todo lo que pegues ahora va al archivo. No escribas nada más.
+
+**Paso 4. Pasar los pedazos, uno por uno y en orden.** Para cada pedazo, empezando por `paa`:
+
+1. En la terminal de la Mac: `pbcopy < "$D/paa"` (después `pab`, `pac`… con el nombre que mostró `ls`).
+2. En la consola del servidor: pegar (clic derecho > **Paste**, o `Ctrl+Shift+V`) y pulsar **Enter**.
+
+Tras el último pedazo: un **Enter** más y después **`Ctrl+D`**. Vuelve el prompt.
+
+**Paso 5. Verificar (consola del servidor).**
+
+```bash
+wc -l $T/fcm.b64; base64 -d $T/fcm.b64 > $T/fcm.json && sha256sum $T/fcm.json && jq -e '.type=="service_account" and .project_id=="agroya-b37c8"' $T/fcm.json
+```
+
+Tiene que mostrar, en este orden: el mismo número de líneas que anotaste en el paso 2, **el mismo hash** que en el paso 2 y `true`. Si algo no coincide (o sale `base64: invalid input`): compara `wc -l` con el de la Mac para ver si faltó o se repitió un pedazo, y **repite desde el paso 3** (el `cat >` sobrescribe el archivo). No sigas al paso 6 sin hash igual y `true`.
+
+**Paso 6. Instalar en el volumen (consola del servidor).** Solo si es un servidor nuevo y la carpeta todavía no existe en el volumen, antes:
+
+```bash
+docker exec agroya-web install -d -m 700 -o www-data -g www-data /var/www/html/storage/app/firebase
+```
+
+Después, siempre, en una sola línea:
+
+```bash
+docker cp $T/fcm.json agroya-web:/var/www/html/storage/app/firebase/agroya-firebase-credenciales.json && docker exec agroya-web chown -R www-data:www-data storage/app/firebase && docker exec agroya-web chmod 700 storage/app/firebase && docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json && docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json && docker exec agroya-web ls -l storage/app/firebase && shred -u $T/* && rmdir $T && echo LISTO
+```
+
+Salida esperada: el **mismo hash** del paso 2, una línea `-rw------- … www-data www-data … agroya-firebase-credenciales.json` y `LISTO`. Si no sale `LISTO`, el último comando que falló es el que está antes del error; los archivos temporales siguen en `/root/fcm-tmp` hasta que se borren con `shred -u /root/fcm-tmp/* && rmdir /root/fcm-tmp`.
+
+**Paso 7. Limpiar la Mac (terminal de la Mac).**
+
+```bash
+rm -rf "$D"; pbcopy < /dev/null
+```
+
+Guarda el JSON en el gestor de contraseñas y bórralo de `~/Downloads` (y de la papelera).
+
+**Paso 8.** Variables (4.4) y comprobación (4.5).
+
+### 4.2 Con SSH al host Proxmox (si existiera)
+
+**En el servidor actual no hay SSH**: se usa 4.1. Si el servidor nuevo es un LXC de Proxmox y hay SSH al host, se evita el pegado:
+
+```bash
+# Mac
+scp /ruta/al/json-descargado.json root@<host-proxmox>:/root/fcm.json
+# host Proxmox (<id> = número del LXC)
+pct exec <id> -- sh -c 'umask 077; mkdir -p /root/fcm-tmp'
+pct push <id> /root/fcm.json /root/fcm-tmp/fcm.json --perms 600
+shred -u /root/fcm.json
+```
+
+Después, dentro del LXC, `T=/root/fcm-tmp` y los pasos 5 (sin el `wc -l` ni el `base64 -d`: `sha256sum $T/fcm.json && jq -e '.type=="service_account" and .project_id=="agroya-b37c8"' $T/fcm.json`), 6 y 7 de 4.1. Si hay SSH directo al servidor de la app, basta `scp` a `/root/fcm-tmp/fcm.json` y los mismos pasos.
+
+### 4.3 Pegar todo el base64 de una vez — no recomendada con xterm.js
+
+Era el procedimiento documentado hasta el 2026-12-11 y **falló** con la consola de Proxmox (pegado cortado, `base64: invalid input`, hash distinto). Solo sirve en una terminal que no corte pegados largos (SSH desde una terminal normal). Se deja como referencia:
+
+```bash
+# Mac
+shasum -a 256 agroya-firebase-credenciales.json
+base64 -i agroya-firebase-credenciales.json | fold -w 76   # copiar todas las líneas
+# servidor, root
+docker exec -i agroya-web sh -c 'umask 077 && mkdir -p storage/app/firebase && base64 -d > storage/app/firebase/agroya-firebase-credenciales.json' <<'FIN'
+<pega aquí las líneas de base64>
+FIN
+docker exec agroya-web sha256sum storage/app/firebase/agroya-firebase-credenciales.json   # igual al de la Mac
+docker exec agroya-web chown -R www-data:www-data storage/app/firebase
+docker exec agroya-web chmod 700 storage/app/firebase
+docker exec agroya-web chmod 600 storage/app/firebase/agroya-firebase-credenciales.json
+```
+
+### 4.4 Variables
+
+En `~/agroya-web.env` (y, si la versión ya corre, también en `~/agroya-despliegues/trabajo/.env`): `FIREBASE_CREDENTIALS=storage/app/firebase/agroya-firebase-credenciales.json` y `FIREBASE_PROJECT_ID=agroya-b37c8`; después `$C up -d app` (paso 3). La forma de editarlas sin abrir el archivo ni mostrar valores está en la [bitácora v2.2.0, paso a](bitacora-despliegues.md#a-variables-nuevas-en-agroya-webenv).
+
+**Alternativa a 4.4: el JSON en la variable.** `CredencialFcm` acepta el propio JSON si el valor empieza con `{` (línea 29). Se compacta en una línea con `jq -c . agroya-firebase-credenciales.json` y se escribe en el `.env` entre comillas simples (`FIREBASE_CREDENTIALS='{"type":"service_account",...}'`), pegado con el mismo método base64 en pedazos de 4.1 para no romper los `\n` de `private_key`. Desventaja: el secreto queda también en cada copia del `.env` y en `docker inspect agroya-web`. Se prefiere el archivo.
+
+### 4.5 Comprobación
+
+Como `www-data`, para probar también los permisos:
 
 ```bash
 docker exec -u www-data agroya-web php artisan tinker --execute='echo get_class(app(App\Dominios\Notificaciones\Contratos\EnviadorDePush::class)), PHP_EOL;'
@@ -207,6 +273,15 @@ docker exec -u www-data agroya-web php artisan tinker --execute='echo get_class(
 
 Una credencial mal formada no tumba la API: se reporta en el log y el push queda apagado (ADR 0059 §2).
 
+### 4.6 Rotar la clave si se expuso
+
+Si el base64 o el JSON se pegó en un chat, ticket o cualquier lugar fuera del servidor y del gestor de contraseñas:
+
+1. Consola de Firebase > Configuración del proyecto > **Cuentas de servicio** > **Generar nueva clave privada** (descarga el JSON nuevo).
+2. Instalar el JSON nuevo con 4.1 (sobrescribe el archivo; mismos permisos) y correr la comprobación de 4.5.
+3. Borrar la clave vieja: Google Cloud Console, proyecto `agroya-b37c8` > **IAM y administración** > **Cuentas de servicio** > `firebase-adminsdk-fbsvc@…` > pestaña **Claves** > borrar la clave cuyo ID **no** es el `private_key_id` del JSON nuevo (`jq -r .private_key_id` sobre el JSON nuevo, en la Mac).
+4. Borrar el mensaje expuesto donde se pueda.
+
 ## 5. Exposición a internet
 
 Lo que dice el repositorio:
@@ -214,13 +289,15 @@ Lo que dice el repositorio:
 - El contenedor `app` publica solo el puerto **80** del servidor (`docker-compose.prod.yml` 37-38), sin TLS. Dentro, Nginx sirve la app y reenvía `/app` y `/apps` a Reverb en `127.0.0.1:8080` (`docker/nginx.conf` 33-34); el 8080 nunca se expone.
 - ADR 0017 §5: la beta del equipo se sirve por IP y puerto, sin dominio ni HTTPS. **Su revisión del 27/11/2026** dice que eso no vale para publicar: las tiendas exigen HTTPS, y dominio, certificado y páginas públicas son trabajo del dueño antes del primer envío. Nginx Proxy Manager del Proxmox es «una vía» para el certificado, no una decisión tomada.
 - El dominio del servicio es `https://drones.agrocom.com.bo` ([`politicas/legal.md`](../politicas/legal.md) línea 22; `.env.example` 10; `config/legal.php` 89).
+- **Decisión del dueño (2026-12-11): `drones.agrocom.com.bo` es el dominio de producción**, también el host público de la API (no hay subdominio `api.`). Las apps usan `API_BASE_URL=https://drones.agrocom.com.bo`, **sin sufijo**: la app arma cada ruta con el prefijo `/api/` (por ejemplo `'/api/proveedores/drones'`, `lib/operador/dron/data/drones_red.dart` línea 28 del repositorio `AgroYa`), toma `API_BASE_URL` tal cual (`lib/nucleo/entorno/api_base_url.dart` líneas 7 a 10) y deriva de él el `Origin` del socket (`lib/nucleo/entorno/config_reverb.dart` líneas 21 y 60 a 64). Mismo valor en `config/env.produccion.json.example` línea 2 y en `docs/seguridad/configurar-tiendas.md` línea 97 de ese repositorio, rama `develop`, con `REVERB_HOST=drones.agrocom.com.bo` y `REVERB_PORT=443`.
+- **El Cloudflare Tunnel que se usó fue temporal**, solo para pruebas internas de la oficina. **No es la vía de producción** y no se replica en el servidor nuevo.
+- **Producción se muda a otro servidor** (hosting nuevo, sin definir al 2026-12-11): ver [Mudanza al servidor nuevo](#mudanza-al-servidor-nuevo).
 - La app exige `API_BASE_URL` con `https://` en producción, y el socket entra por `wss` en el 443 ([`despliegue.md` § Tiempo real](despliegue.md#tiempo-real-reverb), «Proxy externo»).
 - Laravel confía en cualquier proxy (`bootstrap/app.php` 32, `trustProxies(at: '*')`), así que respeta `X-Forwarded-Proto` del proxy con TLS.
 
 **Pendiente explícito (sin decisión en el repositorio):**
 
-- `<POR COMPLETAR: dónde termina el TLS (Nginx Proxy Manager del Proxmox, proxy del hosting nuevo, Cloudflare u otro)>`.
-- `<POR COMPLETAR: host público de la API (¿el mismo drones.agrocom.com.bo o un subdominio api.?) y valor de API_BASE_URL de las apps>`.
+- `<POR COMPLETAR: dónde termina el TLS de drones.agrocom.com.bo en el servidor actual y en el nuevo (Nginx Proxy Manager del Proxmox, proxy del hosting nuevo u otro; el Cloudflare Tunnel de pruebas no cuenta)>`.
 - `<POR COMPLETAR: IP pública o NAT hacia la IP privada del servidor y quién administra el DNS de agrocom.com.bo>`.
 
 Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despliegue.md), «Límite de subida» y «Proxy externo»): reenviar 443 al puerto 80 del servidor; tope de cuerpo de **60 MB** o más; timeouts de lectura y envío de **120 s** o más; en `/app` y `/apps`, `Upgrade` y `Connection` propagados, `proxy_http_version 1.1`, `Host` original y `proxy_read_timeout` de 120 s o más; redirección de HTTP a HTTPS y HSTS (`politicas/tiendas-y-privacidad.md`).
@@ -228,7 +305,7 @@ Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despl
 ## 6. Migraciones, seeders, caches y procesos
 
 - **Migraciones**: las corre `desplegar` en cada versión (`php artisan migrate --force` con la app detenida y respaldo previo; paso 14 de la secuencia). No se corren a mano.
-- **Seeders**: una sola vez, tras el primer despliegue, `db:seed --force` (catálogo, roles, permisos, menú), y la primera cuenta del panel con `agroya:crear-admin` ([`despliegue.md` § 7](despliegue.md#7-simular-y-activar)). `plt_configuraciones` no se siembra con datos de producción: sus valores se cargan desde el panel (correo, mapas; ADR 0016). En un traslado de hosting **no** se siembra: se restaura la base (paso 7).
+- **Seeders**: una sola vez, tras el primer despliegue, `db:seed --force` (catálogo, roles, permisos, menú), y la primera cuenta del panel con `agroya:crear-admin` ([`despliegue.md` § 7](despliegue.md#7-simular-y-activar)). `plt_configuraciones` no se siembra con datos de producción: sus valores se cargan desde el panel (correo, mapas; ADR 0016). En un traslado de hosting **no** se siembra: se restaura la base (paso 7). `desplegar` solo corre `migrate`: si un release trae cambios de seeders (por ejemplo `CatalogoSeeder` para permisos y menús), se corren a mano tras desplegar con `docker exec agroya-web php artisan db:seed --class=<Seeder> --force` ([`despliegue.md`, trampa 6](despliegue.md#checklist-pre-release-y-trampas-conocidas)).
 - **Caches**: `desplegar` no corre `config:cache` ni `optimize`, y el repositorio no lo exige; la imagen solo trae el autoloader optimizado (`Dockerfile.prod` 86). Como cada despliegue es una imagen nueva, no queda caché vieja de configuración. Si se agrega una caché a mano y luego se cambia el `.env`, se limpia con `$C exec app php artisan optimize:clear`. `<POR COMPLETAR: si el dueño quiere config:cache/route:cache en producción; hoy no está decidido>`.
 - **Procesos dentro de `app`** (`docker/supervisord.conf`): `php-fpm`, `nginx`, `reverb`, `queue-envivo` (`queue:work --queue=envivo,default`) y `scheduler` (`schedule:work`). No hace falta cron en el servidor; si existe uno con `schedule:run`, se quita ([`despliegue.md` § Retención](despliegue.md#retención-planificador-y-logs-adr-0047-enmienda-del-2026-12-09)). Estado: `docker exec agroya-web supervisorctl status`.
 - **`public/storage`**: el ADR 0026 dice que es un symlink versionado hacia `/var/www/html/storage/app/public`, pero hoy no está en el repositorio. `<POR COMPLETAR: si el disco public (logo de empresa, ADR 0019) necesita storage:link en producción y cómo se mantiene con cada imagen nueva>`.
@@ -239,6 +316,12 @@ Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despl
 - **Programado**: cada 6 h, cifrado con `age`, en `/var/backups/agrocom/` y replicado con `rclone` fuera del servidor; RPO 6 h, RTO 2 h; prueba de restauración mensual ([`respaldos.md`](respaldos.md)). Destino externo: `<POR COMPLETAR: remoto de rclone configurado>`. Clave privada `age`: fuera del servidor, `<POR COMPLETAR: dónde guarda el dueño respaldo.key y su segunda copia>`.
 - **`plt_configuraciones`** viaja dentro del volcado de la base (es una tabla más), pero sus valores están cifrados con `APP_KEY`: un respaldo restaurado con otra `APP_KEY` pierde esas claves (paso 3).
 - **Archivos subidos** (documentos, selfies, fotos, credencial de Firebase) viven en el volumen `agroya-web_agroya-storage-prod`, **no** en el respaldo de la base. El repositorio no tiene respaldo programado ni procedimiento de traslado de ese volumen: `<POR COMPLETAR: cómo se respalda y se traslada el volumen de storage al cambiar de hosting>`. Si se copia, la copia también rota a los 30 días (ADR 0047).
+
+## Mudanza al servidor nuevo
+
+**Planificada** (decisión del dueño, 2026-12-11): producción deja el LXC 119 «Drones» y pasa a otro servidor, `<POR COMPLETAR: hosting nuevo, tipo de máquina e identificador>` (paso 1). El dominio no cambia: `drones.agrocom.com.bo` (paso 5); lo que cambia es adónde apunta.
+
+La guía para montarlo es esta página, en el orden de los pasos 1 a 8, más la [bitácora de despliegues](bitacora-despliegues.md): registra cada paso manual que se hizo en el servidor actual (variables agregadas al `.env`, credencial FCM, seeders, configuración del panel, proxy) y, para cada uno, si se repite en el servidor nuevo o viaja con la copia del `.env`, la base y el volumen. Antes de montar el nuevo se revisan todas sus entradas, no solo la última.
 
 **Traslado a un hosting nuevo**, en orden: (1) servidor nuevo con los pasos 1 a 3 y la misma `APP_KEY`; (2) detener la app vieja (`$C stop app`) para que no haya escrituras; (3) volcado final de la base y carga en la base nueva ([`despliegue.md` § Rollback](despliegue.md#rollback), «Datos»); (4) copiar el volumen de storage (pendiente arriba); (5) primer despliegue en el nuevo con el mismo tag que corría ([`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano), `--version`); (6) credencial de Firebase si no vino con el volumen (paso 4); (7) cambiar el DNS o el proxy (paso 5); (8) verificación (paso 8); (9) respaldo programado y timers en el nuevo, y apagarlos en el viejo.
 
@@ -265,11 +348,11 @@ Cada `<POR COMPLETAR>` de arriba, en una lista:
 1. Hosting nuevo: proveedor, tipo de máquina, identificador, distribución y versión del sistema operativo.
 2. Si es LXC de Proxmox: opciones del contenedor para Docker (nesting, keyctl, privilegiado o no).
 3. IP privada del servidor de la app y de la MariaDB; dónde corre la base en el hosting nuevo.
-4. Terminación del TLS (proxy), host público de la API, `API_BASE_URL` de las apps, IP pública o NAT y quién administra el DNS de `agrocom.com.bo`.
-5. `REVERB_APP_KEY` vigente y `REVERB_ALLOWED_ORIGINS`.
+4. Terminación del TLS (proxy) en el servidor actual y en el nuevo, IP pública o NAT y quién administra el DNS de `agrocom.com.bo`. (Host público y `API_BASE_URL`: resueltos el 2026-12-11, `drones.agrocom.com.bo`, paso 5.)
+5. `REVERB_APP_KEY` vigente. (`REVERB_ALLOWED_ORIGINS`: `drones.agrocom.com.bo`, paso 3.)
 6. `LOG_LEVEL` de producción; si se usan R2 y Sentry.
 7. URL de términos y privacidad y datos de contacto legales.
 8. Si se quiere `config:cache`/`route:cache` en producción, y cómo se resuelve `public/storage` (el ADR 0026 lo da por versionado y no lo está).
 9. Destino externo de `rclone`, y dónde se guardan la clave `age`, la copia del `.env` y la `APP_KEY`.
 10. Cómo se respalda y traslada el volumen `agroya-web_agroya-storage-prod`.
-11. Si `/home/agroya-despliegue/agroya-web.env` existe en el servidor actual y es igual a `versiones/v2.1.0/.env` (si no, el próximo despliegue falla con salida `3`).
+11. ~~Si `/home/agroya-despliegue/agroya-web.env` existe en el servidor actual y es igual a `versiones/v2.1.0/.env`.~~ Resuelto el 2026-12-11: existe, `600`, igual a `trabajo/.env` (paso 3).

@@ -3,7 +3,6 @@
 namespace Database\Seeders\Demo;
 
 use App\Dominios\Personal\Infraestructura\Eloquent\PerPersona;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 
 /**
  * Utilidades compartidas por la familia demo.
@@ -37,10 +36,5 @@ trait SoporteDemo
     protected function personaIdPorCi(string $ci): int
     {
         return (int) PerPersona::query()->where('ci', $ci)->value('id');
-    }
-
-    protected function usuarioPorUsername(string $username): ?SecUser
-    {
-        return SecUser::query()->where('username', $username)->first();
     }
 }
