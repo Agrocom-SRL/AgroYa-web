@@ -15,7 +15,7 @@ Al mismo tiempo, el dueño decidió que el celular verificado sea el identificad
 ### 1. El servidor envía el código por WhatsApp
 
 1. **Plantilla de autenticación.** El código sale por la WhatsApp Cloud API (`POST /{phone_number_id}/messages`) con una plantilla de categoría *authentication* aprobada por Meta, en español. La plantilla lleva:
-   - **Android:** el botón de autocompletado (*zero-tap* o *one-tap*) con el nombre del paquete de cada app (`com.agrocom.agroya.cliente` y el del operador) y el hash de su firma. WhatsApp entrega el código a la app y la app lo envía sola al servidor, sin que la persona escriba.
+   - **Android:** el botón de autocompletado (*zero-tap* o *one-tap*) con el nombre del paquete de cada app (`com.agrocom.agroya.cliente` y el del operador) y el hash de su firma. Ese hash es el de la **clave de firma de Play (Play App Signing)** de cada app, con la que Google Play firma lo que instala la persona, **no el de la clave de subida**. WhatsApp entrega el código a la app y la app lo envía sola al servidor, sin que la persona escriba.
    - **iOS:** el botón «Copiar código»; la persona lo copia en WhatsApp y la app lo pega.
    - En las dos plataformas la app conserva el campo para escribir el código a mano como respaldo.
 2. **El código.** 6 dígitos, vence a los 10 minutos, un solo uso, 5 intentos y un solo código vigente por teléfono y app (pedir otro anula el anterior). Se guarda solo su hash: nunca en claro en la base, los logs, la bitácora, las colas ni las respuestas de la API. El trabajo que llama a Meta lleva el id de la verificación, no el código; el código existe en claro solo en memoria durante el envío.
@@ -44,6 +44,7 @@ La verificación inversa del ADR 0071 (inicio con código para enviar, sondeo, w
 
 - **El registro no pide usuario ni contraseña.** El celular es el identificador de todas las cuentas de las apps.
 - **Un número por plataforma.** El teléfono es único por tipo de cuenta (ADR 0046, punto 25): el mismo número puede tener una cuenta de cliente y una de proveedor, nunca dos de cliente ni dos de proveedor. El documento sigue siendo único por persona y tipo de cuenta.
+- **Eliminar la cuenta sin contraseña.** Una cuenta que nació sin contraseña confirma la eliminación (ADR 0047, punto 2) **solo con el código** que envía el servidor; la contraseña sirve solo a las cuentas que la tienen.
 - **Edición única del perfil** (del ADR 0081, se conserva): la persona carga sus datos en el registro y después puede editarlos **una sola vez**, esté aprobada o no. Usada esa edición, el perfil queda bloqueado; para volver a editarlo abre un ticket de soporte y el administrador le habilita una nueva edición única desde el panel. El servidor guarda y aplica el estado; la app solo lo muestra.
 
 ### 4. Etapas
@@ -62,6 +63,7 @@ El orden lo fijó el dueño:
 Cada punto lleva entre paréntesis la recomendación.
 
 - **Cuentas nuevas sin contraseña entre la etapa 1 y la 2.** Una cuenta creada en la etapa 1 no tiene contraseña: si pierde su token (desinstala la app, cambia de teléfono o caduca), no puede entrar hasta la etapa 2. (Recomendado: que desde la etapa 1 la confirmación del código inicie sesión si el número ya tiene cuenta del tipo de la app, es decir, publicar las etapas 1 y 2 juntas.)
+- **Canal del código para eliminar una cuenta sin contraseña.** (Recomendado: el código por WhatsApp al celular de la cuenta, que es el canal con el que la persona entra, y el correo de respaldo verificado como alternativa si lo tiene. Alternativa: solo el correo verificado.)
 - **Documento repetido al completar el registro.** Ahora la cuenta nace antes de pedir el documento, así que el `409 cuenta_ya_registrada` por documento aparece al completarlo. (Recomendado: responder el `409` en ese paso, dejar la cuenta nueva incompleta sin operar y que la app ofrezca «¿No fuiste tú? Escríbenos».)
 - **Cambio de número si se perdió el chip, y el papel del correo.** Sin el número viejo no llega ningún código y aceptar el número nuevo sin más permitiría robar cuentas. (Recomendado: correo obligatorio al completar el registro y verificado con un código; el cambio de número se habilita con un código al correo verificado, después se verifica el número nuevo por WhatsApp, se cierran las sesiones anteriores y se avisa al correo. Alternativa: sin correo, ticket con el documento revisado por el administrador.)
 - **Reciclaje de números por las operadoras** (Entel, Tigo, Viva): un número reasignado puede dar acceso a la cuenta anterior. (Recomendado: si la cuenta lleva mucho tiempo sin uso o entra desde un dispositivo nuevo, pedir además el código del correo; aviso al correo en cada ingreso desde un dispositivo nuevo.)
@@ -74,7 +76,7 @@ Cada punto lleva entre paréntesis la recomendación.
 ## Consecuencias
 
 - **Costo por mensaje.** Meta cobra cada mensaje de autenticación entregado, con tarifa por país; el presupuesto está aprobado. El método de pago de la cuenta definitiva es requisito para enviar. Conviene vigilar el gasto (envíos por día) desde el panel y los límites por teléfono e IP lo acotan.
-- **Plantillas aprobadas.** Sin una plantilla de autenticación aprobada no sale ningún código; un cambio de texto, de paquete o de firma de la app exige actualizar la plantilla. El hash de la firma debe ser el de la firma con que Google Play entrega la app.
+- **Plantillas aprobadas.** Sin una plantilla de autenticación aprobada no sale ningún código; un cambio de texto, de paquete o de firma de la app exige actualizar la plantilla. El hash declarado es el de la clave de firma de Play (Play App Signing) de cada app, no el de la clave de subida; una compilación firmada con otra clave (por ejemplo, la de depuración) no recibe el autocompletado y usa el campo manual.
 - **Dependencia de Meta.** Registrarse, y desde la etapa 2 entrar, depende de la Cloud API; el respaldo queda en «Pendiente de decidir».
 - **El número de la empresa ya no necesita recibir mensajes.** Solo envía: no hace falta el webhook de mensajes entrantes, las respuestas automáticas ni el filtro por remitente. El número de atención sigue aparte, en WhatsApp Business del celular.
 - **Privacidad.** Para enviar el código, el número de la persona y el mensaje con el código pasan por Meta (WhatsApp) como proveedor de envío. La política de privacidad lo declara.
