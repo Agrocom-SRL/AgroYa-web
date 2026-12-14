@@ -9,10 +9,12 @@ name: Auto-merge
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     branches: [develop, master]
 
-# Un solo run vigente por PR: cada push nuevo cancela el run del SHA anterior.
+# Un solo run vigente por PR: cada push nuevo cancela el run del SHA anterior,
+# y pasar el PR a borrador (converted_to_draft) cancela el sondeo en curso; el
+# run nuevo queda omitido por la guarda de draft del job.
 # Sin esto, un run viejo que sigue sondeando su SHA superado puede terminar
 # mergeando el PR con un head más nuevo cuyos checks aún no pasaron.
 concurrency:
@@ -192,6 +194,13 @@ jobs:
               MERGE_STRATEGY="--squash"
               if [ "$BASE_REF" = "master" ]; then
                 MERGE_STRATEGY="--merge"
+              fi
+              # El PR pudo pasar a borrador o cerrarse durante el sondeo: se lee
+              # el estado actual justo antes de mergear.
+              ESTADO=$(gh pr view "$PR_URL" --json state,isDraft --jq '.state + " " + (.isDraft|tostring)')
+              if [ "$ESTADO" != "OPEN false" ]; then
+                echo "::notice::El PR ya no es mergeable por este flujo (estado: $ESTADO); no se mergea."
+                exit 0
               fi
               # shellcheck disable=SC2086
               gh pr merge $MERGE_STRATEGY $DELETE_FLAG "$PR_URL"
