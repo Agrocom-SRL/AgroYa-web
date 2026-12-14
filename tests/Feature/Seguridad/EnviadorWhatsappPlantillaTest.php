@@ -1,11 +1,14 @@
 <?php
 
+use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\FalloDeEnvioDeCodigo;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecCodigoVerificacion;
+use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Whatsapp\EnviadorWhatsappPlantilla;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -17,7 +20,7 @@ use Tests\Soporte\Esquema;
  */
 
 beforeEach(function () {
-    Esquema::migrar(['create_plt_configuraciones_table']);
+    Esquema::migrar(['create_plt_configuraciones_table', 'create_sec_codigos_verificacion_table']);
     config([
         'verificacion.modo_desarrollo' => false,
         'verificacion.whatsapp.phone_number_id' => '109876543210',
@@ -115,4 +118,26 @@ it('el enrutador usa este adaptador por defecto para el canal whatsapp', functio
     app(EnviadorEnrutado::class)->enviar(destinoWhatsapp(), '482913', PropositoDeCodigo::VerificarTelefono);
 
     Http::assertSentCount(1);
+});
+
+it('con el adaptador por defecto y sin credenciales, WhatsApp no se ofrece ni se crea ningún código', function () {
+    config([
+        'verificacion.whatsapp.token' => '',
+        'verificacion.whatsapp.phone_number_id' => '',
+        'verificacion.whatsapp.plantilla_nombre' => '',
+        'verificacion.canales.whatsapp.adaptador' => EnviadorWhatsappPlantilla::class,
+    ]);
+    Esquema::migrar(['create_sec_codigos_verificacion_table']);
+    $codigos = app(CodigosDeVerificacion::class);
+
+    expect($codigos->canalesDisponibles())->not->toContain(CanalDeCodigo::Whatsapp)
+        ->and(fn () => $codigos->exigirCanalDisponible(CanalDeCodigo::Whatsapp))->toThrow(CanalNoDisponible::class)
+        ->and(fn () => $codigos->emitir(new SecUser(['telefono' => '+59171234567']), PropositoDeCodigo::VerificarTelefono, CanalDeCodigo::Whatsapp))->toThrow(CanalNoDisponible::class);
+    expect(SecCodigoVerificacion::query()->count())->toBe(0);
+});
+
+it('con credenciales el canal WhatsApp se ofrece', function () {
+    config(['verificacion.canales.whatsapp.adaptador' => EnviadorWhatsappPlantilla::class]);
+
+    expect(app(CodigosDeVerificacion::class)->canalesDisponibles())->toContain(CanalDeCodigo::Whatsapp);
 });

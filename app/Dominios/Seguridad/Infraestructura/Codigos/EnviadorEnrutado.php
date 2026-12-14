@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Notification;
  *
  * - `correo`: `Notification` sobre el correo de respaldo, con el mailer configurado.
  * - `whatsapp` y `sms`: el adaptador que `config/verificacion.php` declara para el canal, otra implementación de
- *   {@see EnviadorDeCodigo} que enchufa la función de envío que ya usa el panel. Sin adaptador, el canal no está
- *   disponible. En modo de desarrollo no se envía nada y el canal queda disponible (el código es fijo).
+ *   {@see EnviadorDeCodigo} que enchufa la función de envío que ya usa el panel. Sin adaptador, o si el adaptador
+ *   dice no estar disponible (sin credenciales), el canal no está disponible. En modo de desarrollo no se envía nada y el canal queda disponible (el código es fijo).
  */
 final class EnviadorEnrutado implements EnviadorDeCodigo
 {
@@ -29,7 +29,7 @@ final class EnviadorEnrutado implements EnviadorDeCodigo
             return $this->correo->estaConfigurado();
         }
 
-        return $this->enModoDeDesarrollo() || $this->adaptador($canal) !== null;
+        return $this->enModoDeDesarrollo() || ($this->adaptador($canal)?->disponible($canal) ?? false);
     }
 
     public function enviar(DestinoDeCodigo $destino, string $codigo, PropositoDeCodigo $proposito): void
