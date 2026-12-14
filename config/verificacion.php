@@ -1,5 +1,7 @@
 <?php
 
+use App\Dominios\Seguridad\Infraestructura\Whatsapp\EnviadorWhatsappPlantilla;
+
 /*
  * Códigos de un solo uso de las cuentas de app (ADR 0046, puntos 27 a 31): verificar el teléfono,
  * recuperar el acceso, cambiar la contraseña o el teléfono y eliminar la cuenta.
@@ -27,7 +29,7 @@ return [
      * panel (WhatsApp Business). Sin adaptador, el canal responde `503 canal_no_disponible`.
      */
     'canales' => [
-        'whatsapp' => ['adaptador' => env('VERIFICACION_WHATSAPP_ADAPTADOR')],
+        'whatsapp' => ['adaptador' => env('VERIFICACION_WHATSAPP_ADAPTADOR', EnviadorWhatsappPlantilla::class)],
         'sms' => ['adaptador' => env('VERIFICACION_SMS_ADAPTADOR')],
     ],
 
