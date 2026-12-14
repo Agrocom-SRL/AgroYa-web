@@ -177,13 +177,19 @@ final class SeguridadServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('verificacion-celular-inicio', function (Request $request): array {
-            $telefono = NumeroDeTelefono::normalizar(trim((string) $request->input('telefono'))) ?? mb_strtolower(trim((string) $request->input('telefono')));
-
-            return [
+            $limites = [
                 Limit::perMinute(5)->by('verificacion-celular-inicio|minuto|'.$request->ip()),
                 Limit::perHour(20)->by('verificacion-celular-inicio|hora|'.$request->ip()),
-                Limit::perHour(5)->by('verificacion-celular-inicio|telefono|'.sha1($telefono)),
             ];
+
+            // Un teléfono que no es cadena (arreglo, número) no se cuenta aquí: la validación responde 422.
+            $crudo = $request->input('telefono');
+            if (is_string($crudo)) {
+                $telefono = NumeroDeTelefono::normalizar(trim($crudo)) ?? mb_strtolower(trim($crudo));
+                $limites[] = Limit::perHour(5)->by('verificacion-celular-inicio|telefono|'.sha1($telefono));
+            }
+
+            return $limites;
         });
 
         RateLimiter::for('verificacion-celular-confirmar', function (Request $request): array {
