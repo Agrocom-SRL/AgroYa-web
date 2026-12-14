@@ -30,6 +30,15 @@ final class CodigosDeVerificacion
 
     public function __construct(private readonly EnviadorDeCodigo $enviador) {}
 
+    /**
+     * HMAC del código de verificación del celular, atado a la app y al teléfono (el mismo código no sirve para otro número
+     * ni para la otra app). Única fórmula: la usan al iniciar y al confirmar.
+     */
+    public static function hashDeCelular(string $app, string $telefonoE164, string $codigo): string
+    {
+        return hash_hmac('sha256', 'celular|'.$app.'|'.$telefonoE164.'|'.trim($codigo), (string) config('app.key'));
+    }
+
     /** El código fijo solo vale con `VERIFICACION_MODO_DESARROLLO` en `local` o `testing`: en otro entorno se ignora. */
     public function modoDeDesarrollo(): bool
     {

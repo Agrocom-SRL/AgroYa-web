@@ -11,7 +11,9 @@ use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -31,6 +33,9 @@ use Throwable;
 final class IniciarVerificacionDeCelular
 {
     public const APPS = ['cliente', 'proveedor'];
+
+    /** Segundos que se pide esperar si otra petición del mismo teléfono y app tiene el candado. */
+    private const ESPERA_POR_CANDADO = 3;
 
     public function __construct(private readonly EnviadorDeCodigo $enviador) {}
 
@@ -56,14 +61,58 @@ final class IniciarVerificacionDeCelular
         $desarrollo = $this->modoDeDesarrollo();
         $codigo = $desarrollo ? CodigosDeVerificacion::CODIGO_DE_DESARROLLO : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-        $registro = DB::transaction(function () use ($e164, $app, $codigo): SecVerificacionDeTelefono {
-            $previas = SecVerificacionDeTelefono::query()
+        // Un solo código vigente por teléfono y app aun con dos peticiones simultáneas: el candado serializa el caso de uso.
+        // La clave lleva el teléfono y la app, nunca el código.
+        $candado = Cache::lock('verificacion-celular:'.$app.'|'.$e164, 30);
+
+        try {
+            $candado->block(3);
+        } catch (LockTimeoutException) {
+            throw new DemasiadosCodigos(self::ESPERA_POR_CANDADO, DemasiadosCodigos::INTERVALO);
+        }
+
+        try {
+            $registro = $this->crear($e164, $app, $codigo);
+
+            if (! $desarrollo) {
+                try {
+                    $this->enviador->enviar(new DestinoDeCodigo(CanalDeCodigo::Whatsapp, $e164, ''), $codigo, PropositoDeCodigo::VerificarTelefono);
+                } catch (Throwable $falla) {
+                    // Un envío que falló deja todo como estaba: los códigos previos siguen vigentes y el nuevo no existe.
+                    try {
+                        $registro->delete();
+                    } catch (Throwable) {
+                        // No enmascara la excepción original del envío.
+                    }
+
+                    throw $falla;
+                }
+            }
+
+            // Recién con el envío hecho se anulan los previos.
+            SecVerificacionDeTelefono::query()
                 ->where('telefono', $e164)
                 ->where('app', $app)
                 ->whereNull('verificada_en')
-                ->lockForUpdate();
+                ->where('id', '!=', $registro->id)
+                ->where('vence_en', '>', now())
+                ->update(['vence_en' => now()]);
+        } finally {
+            $candado->release();
+        }
 
-            $ultimo = (clone $previas)->max('reenviar_en');
+        return new VerificacionDeCelularIniciada($registro->uuid, $registro->vence_en, $registro->reenviar_en);
+    }
+
+    private function crear(string $e164, string $app, string $codigo): SecVerificacionDeTelefono
+    {
+        return DB::transaction(function () use ($e164, $app, $codigo): SecVerificacionDeTelefono {
+            $ultimo = SecVerificacionDeTelefono::query()
+                ->where('telefono', $e164)
+                ->where('app', $app)
+                ->whereNull('verificada_en')
+                ->lockForUpdate()
+                ->max('reenviar_en');
 
             if ($ultimo !== null) {
                 $faltan = (int) ceil(now()->diffInSeconds(Carbon::parse($ultimo), false));
@@ -73,13 +122,11 @@ final class IniciarVerificacionDeCelular
                 }
             }
 
-            $previas->where('vence_en', '>', now())->update(['vence_en' => now()]);
-
             return SecVerificacionDeTelefono::query()->create([
                 'uuid' => (string) Str::uuid(),
                 'telefono' => $e164,
                 'app' => $app,
-                'codigo_hash' => self::hash($app, $e164, $codigo),
+                'codigo_hash' => CodigosDeVerificacion::hashDeCelular($app, $e164, $codigo),
                 'intentos' => 0,
                 'canal' => CanalDeCodigo::Whatsapp->value,
                 'enviada_en' => now(),
@@ -87,25 +134,6 @@ final class IniciarVerificacionDeCelular
                 'vence_en' => now()->addMinutes((int) config('verificacion.whatsapp.vigencia_minutos', 10)),
             ]);
         });
-
-        if (! $desarrollo) {
-            try {
-                $this->enviador->enviar(new DestinoDeCodigo(CanalDeCodigo::Whatsapp, $e164, ''), $codigo, PropositoDeCodigo::VerificarTelefono);
-            } catch (Throwable $falla) {
-                // Un envío que falló no deja un código que nadie recibió ni gasta la espera.
-                $registro->delete();
-
-                throw $falla;
-            }
-        }
-
-        return new VerificacionDeCelularIniciada($registro->uuid, $registro->vence_en, $registro->reenviar_en);
-    }
-
-    /** HMAC del código atado a la app y al teléfono: el mismo código no sirve para otro número ni para la otra app. */
-    public static function hash(string $app, string $telefonoE164, string $codigo): string
-    {
-        return hash_hmac('sha256', 'celular|'.$app.'|'.$telefonoE164.'|'.trim($codigo), (string) config('app.key'));
     }
 
     public function modoDeDesarrollo(): bool

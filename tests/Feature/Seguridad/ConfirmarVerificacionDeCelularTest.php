@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
 use App\Dominios\Seguridad\Aplicacion\ConfirmarVerificacionDeCelular;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
@@ -34,7 +35,7 @@ function verificacionDeCelular(array $extra = []): SecVerificacionDeTelefono
         'app' => 'cliente',
         'canal' => 'whatsapp',
         'intentos' => 0,
-        'codigo_hash' => ConfirmarVerificacionDeCelular::hashDelCodigo($app, '+59170012345', '123456'),
+        'codigo_hash' => CodigosDeVerificacion::hashDeCelular($app, '+59170012345', '123456'),
         'vence_en' => now()->addMinutes(10),
     ], $extra));
 }
@@ -113,8 +114,8 @@ it('acepta 000000 solo en modo desarrollo', function () {
 it('fija la fórmula del hash del código con un valor conocido (igual a la de IniciarVerificacionDeCelular)', function () {
     config(['app.key' => 'clave-de-prueba']);
 
-    expect(ConfirmarVerificacionDeCelular::hashDelCodigo('cliente', '+59170012345', ' 123456 '))
+    expect(CodigosDeVerificacion::hashDeCelular('cliente', '+59170012345', ' 123456 '))
         ->toBe(hash_hmac('sha256', 'celular|cliente|+59170012345|123456', 'clave-de-prueba'))
-        ->and(ConfirmarVerificacionDeCelular::hashDelCodigo('cliente', '+59170012345', '123456'))
+        ->and(CodigosDeVerificacion::hashDeCelular('cliente', '+59170012345', '123456'))
         ->toBe('05718312f55ac7a42c4b985e7b5c05247d63240a7a790dff36e856d979166f7d');
 });
