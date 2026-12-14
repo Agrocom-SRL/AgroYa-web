@@ -251,6 +251,8 @@ final class MercadoDeSolicitudes
             // Lo que necesita la alerta de «Nueva solicitud»: los días los cuenta el servidor y la portada es una sola foto.
             'dias_restantes' => $this->diasRestantes($s),
             'foto_portada_url' => $s->fotoPortadaUrl,
+            // En la lista, solo el nombre de la propiedad (lo mismo que ya ve en el detalle antes de ofertar); el detalle trae el terreno completo.
+            'terreno' => $s->terreno === null ? null : ['nombre' => $s->terreno['nombre'] ?? null],
         ];
     }
 
