@@ -2,6 +2,8 @@
 
 **Estado:** aceptada, revisable (pendiente de revisión legal) · **Parcial:** el registro de eliminaciones fuera de la base y `bin/reaplicar-eliminaciones` (punto 12) no existen todavía; hasta entonces una restauración puede revivir una cuenta eliminada (`.github/afirmaciones-adr.tsv`) · **Fecha:** 2026-11-27 · **Enmienda:** 2026-12-09 (al final: plazos que el código aplica y lectura del chat por el personal) · **Decide:** el dueño: «todas esas cosas aplícalas; si son restricción de las tiendas, nos tenemos que ajustar a ellas» · **Fuente:** `docs/politicas/tiendas-y-privacidad.md` (requisitos de Google Play y App Store consultados el 2026-11-26) · **Modifica:** ADR 0046 (puntos 33 y 38), ADR 0040 (puntos 4 y 5) y los invariantes 8, 13 y 15 de `CLAUDE.md`. Complementa los ADR 0007, 0017 y 0033. En `agroya` lo acompaña el ADR 0025.
 
+> **Nota (2026-12-14):** las cuentas creadas con el registro sin contraseña del [ADR 0082](0082-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md) confirman la eliminación solo con el código (punto 2).
+
 ## Contexto
 
 Para publicar las dos apps hay que cumplir lo que las tiendas piden a toda app con cuentas y contenido de usuarios. La investigación (`tiendas-y-privacidad.md`) encontró cinco huecos del diseño:
