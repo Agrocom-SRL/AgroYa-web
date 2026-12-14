@@ -24,15 +24,6 @@ final class ConfirmarVerificacionDeCelular
     public function __construct(private readonly CodigosDeVerificacion $codigos) {}
 
     /**
-     * HMAC del código atado a la app y al teléfono. Debe ser IDÉNTICO a `IniciarVerificacionDeCelular::hash` (A4); A7 las
-     * unifica en una sola.
-     */
-    public static function hashDelCodigo(string $app, string $telefonoE164, string $codigo): string
-    {
-        return hash_hmac('sha256', 'celular|'.$app.'|'.$telefonoE164.'|'.trim($codigo), (string) config('app.key'));
-    }
-
-    /**
      * @return array{token_de_verificacion: string, token_vence_en: CarbonInterface, app: string}
      *
      * @throws CodigoInvalido
@@ -54,7 +45,7 @@ final class ConfirmarVerificacionDeCelular
 
             $registro->intentos++;
 
-            $acierta = hash_equals($registro->codigo_hash, self::hashDelCodigo((string) $registro->app, (string) $registro->telefono, $codigo))
+            $acierta = hash_equals($registro->codigo_hash, CodigosDeVerificacion::hashDeCelular((string) $registro->app, (string) $registro->telefono, $codigo))
                 || ($this->codigos->modoDeDesarrollo() && hash_equals(CodigosDeVerificacion::CODIGO_DE_DESARROLLO, trim($codigo)));
 
             if (! $acierta) {
