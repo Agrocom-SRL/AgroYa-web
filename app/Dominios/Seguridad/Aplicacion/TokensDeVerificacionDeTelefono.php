@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * El token de verificación de teléfono del registro (ADR 0071): un solo uso, vence a los 30 minutos y se guarda con hash.
- * Lo entrega {@see ConsultarVerificacionDeTelefono} una única vez y lo gasta el alta de la cuenta.
+ * Lo entrega {@see ConfirmarVerificacionDeCelular} una única vez y lo gasta el alta de la cuenta.
  */
 final class TokensDeVerificacionDeTelefono implements VerificacionPreviaDeTelefono
 {

@@ -148,9 +148,9 @@ Con la cuenta de administrador, en `/panel/configuracion` (ADR 0016; ADR 0079):
 - [ ] **Integraciones > WhatsApp Business**: número de la empresa (con `+591`), secreto de la app, token de verificación del webhook, Phone number ID y token de acceso (ADR 0071, «Datos en el panel»).
 - [ ] **Correo**: proveedor, cuenta y contraseña de aplicación; enviar el correo de prueba ([`correo.md`](correo.md), «Configurar el correo (panel)» y «Correo de prueba»).
 - [ ] **Mapas**: la clave de Google Maps del sector `mapas`.
-- [ ] **Webhook en Meta for Developers**: WhatsApp > Configuración, URL `https://drones.agrocom.com.bo/api/webhooks/whatsapp` (ruta en `routes/api.php` líneas 99 y 102) y el mismo token de verificación del panel; en Campos del webhook, suscribirse a `messages` (ADR 0071). Meta exige HTTPS válido: depende del paso g.
+- [ ] **WhatsApp**: identificador del número, token de acceso, nombre e idioma de la plantilla de autenticación en Configuración > Integraciones (ADR 0082). El webhook de Meta ya no se usa: la verificación inversa del ADR 0071 se retiró.
 
-**En el servidor nuevo:** los valores viajan en la base (`plt_configuraciones`), cifrados con `APP_KEY`; con la misma `APP_KEY` no se cargan de nuevo ([`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)). El webhook no se toca si el dominio sigue siendo `drones.agrocom.com.bo`; tras cambiar el DNS o el proxy se comprueba que Meta lo siga verificando. Se envía otra vez el correo de prueba.
+**En el servidor nuevo:** los valores viajan en la base (`plt_configuraciones`), cifrados con `APP_KEY`; con la misma `APP_KEY` no se cargan de nuevo ([`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)). Se envía otra vez el correo de prueba.
 
 ### g. Proxy con TLS: límite de subida
 

@@ -87,7 +87,7 @@
                                             'fila' => $fila,
                                             'grupo' => $grupo['clave'],
                                             'antiguos' => $antiguos,
-                                            'ayuda' => $fila['clave'] === 'integraciones.whatsapp_numero' ? __('configuracion.integraciones.ayuda_numero') : null,
+                                            'ayuda' => null,
                                         ])
                                     @endforeach
                                 </x-molecules.form-section>
