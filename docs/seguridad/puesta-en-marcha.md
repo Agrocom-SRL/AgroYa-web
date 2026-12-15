@@ -27,7 +27,7 @@ El ADR 0017 describía un runner self-hosted de GitHub dentro del contenedor. **
 
 ## 1. Requisitos del servidor
 
-1. **Un contenedor o máquina dedicado al proyecto**, sin alcance sobre el host ni sobre otros servicios (ADR 0017 §1). En el hosting actual es el LXC 119; en uno nuevo: `<POR COMPLETAR: hosting, tipo de máquina (LXC, VM, VPS) e identificador>`.
+1. **Un contenedor o máquina dedicado al proyecto**, sin alcance sobre el host ni sobre otros servicios (ADR 0017 §1). En el hosting actual es el LXC 119; el servidor nuevo es equivalente, otro contenedor de Proxmox (dato del dueño, 2026-12-15): `<POR COMPLETAR: Proxmox que lo aloja, número y nombre del contenedor>`.
 2. **Sistema operativo** con `apt` y systemd (los pasos de `despliegue.md` usan `apt-get`, `useradd`, `systemctl`). Distribución y versión: `<POR COMPLETAR: distribución y versión del sistema operativo>`. Arquitectura **amd64**: el cosign fijado es `cosign-linux-amd64` ([`despliegue.md` § 2](despliegue.md#2-paquetes-y-cosign)).
 3. **Docker Engine con el plugin de Compose** (instalación oficial; ADR 0017 §2 lo deja como paso manual del dueño). Si es un LXC de Proxmox, Docker dentro del LXC necesita las opciones de anidamiento del contenedor: `<POR COMPLETAR: opciones del LXC (nesting, keyctl, privilegiado o no) que usa el 119>`; el repositorio no las registra.
 4. **Paquetes**: `curl jq ca-certificates util-linux` y cosign v3.1.6 con su SHA-256 ([`despliegue.md` § 2](despliegue.md#2-paquetes-y-cosign)); `age` y `rclone` para el respaldo ([`respaldos.md` § Instalación](respaldos.md#instalación-una-vez-en-el-contenedor-119)).
@@ -84,7 +84,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `APP_KEY` | `base64:` de 32 bytes, generada una vez (`php artisan key:generate --show` en un `run --rm` de la imagen) | Sí: sin ella Laravel no cifra sesiones ni lee `plt_configuraciones` (ADR 0016 §4) | `config/app.php` 113 |
 | `APP_ENV` | `production` (`AdminPlataformaSeeder` no corre fuera de `local`/`staging`) | Sí | `database/seeders/DatabaseSeeder.php` 28; [`despliegue.md`](despliegue.md) § 7 |
 | `APP_DEBUG` | `false` | Sí | [`entornos.md`](../gestion/entornos.md) línea 23 |
-| `APP_URL` | `https://drones.agrocom.com.bo` (dominio de producción, decisión del dueño del 2026-12-11; paso 5) | Sí | `.env.example` 10 |
+| `APP_URL` | `https://agroya.com.bo` (dominio oficial de producción, decisión del dueño del 2026-12-15, ADR 0084; paso 5) | Sí | `.env.example` 10 |
 | `APP_VERSION` | el tag desplegado, opcional (pie del panel) | No | `.env.example` 5-6 |
 | `LOG_STACK`, `LOG_DAILY_DAYS` | `daily`, `14` | Sí (lo promete la política de privacidad) | `produccion-variables.ejemplo` 30-31 |
 | `LOG_LEVEL` | `<POR COMPLETAR: nivel de log en producción>` (`.env.example` trae `debug`, que es de desarrollo) | No | `.env.example` |
@@ -95,12 +95,12 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `REVERB_APP_SECRET` | `openssl rand -hex 24` | Con Reverb | `produccion-variables.ejemplo` 20 |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | `127.0.0.1`, `8080`, `http` (PHP publica dentro del contenedor) | Con Reverb | `.env.example`; `docker/supervisord.conf` 32 |
 | `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` | `0.0.0.0`, `8080` (el programa de `supervisord` fuerza `--host=127.0.0.1 --port=8080`) | Con Reverb | `produccion-variables.ejemplo` 24-25; `docker/supervisord.conf` 32 |
-| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `drones.agrocom.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
+| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `agroya.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
 | `REVERB_MAX_CONNECTIONS` | `500` | No | `produccion-variables.ejemplo` 27 |
 | `FIREBASE_CREDENTIALS` | `storage/app/firebase/agroya-firebase-credenciales.json` (paso 4) o el JSON en una línea | Para que haya push; vacía o sin archivo, el push queda apagado y la API sigue | `.env.example` 140-141; ADR 0059 §2 |
 | `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
-| `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://drones.agrocom.com.bo` por defecto | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
+| `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://agroya.com.bo` por defecto (ADR 0084) | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
 | `WHATSAPP_*`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacías y `false` hasta poner en marcha la verificación por WhatsApp (en el código, la inversa del ADR 0071; el ADR 0082 la reemplaza por el envío del código con una plantilla de autenticación y cambia estas variables al implementarse) | No | `.env.example` 145-157 |
 | `R2_*`, `SENTRY_LARAVEL_DSN` | `<POR COMPLETAR: si producción usa R2 y Sentry>` | No (`FILESYSTEM_DISK=local` por defecto) | `.env.example` |
 
@@ -288,17 +288,21 @@ Lo que dice el repositorio:
 
 - El contenedor `app` publica solo el puerto **80** del servidor (`docker-compose.prod.yml` 37-38), sin TLS. Dentro, Nginx sirve la app y reenvía `/app` y `/apps` a Reverb en `127.0.0.1:8080` (`docker/nginx.conf` 33-34); el 8080 nunca se expone.
 - ADR 0017 §5: la beta del equipo se sirve por IP y puerto, sin dominio ni HTTPS. **Su revisión del 27/11/2026** dice que eso no vale para publicar: las tiendas exigen HTTPS, y dominio, certificado y páginas públicas son trabajo del dueño antes del primer envío. Nginx Proxy Manager del Proxmox es «una vía» para el certificado, no una decisión tomada.
-- El dominio del servicio es `https://drones.agrocom.com.bo` ([`politicas/legal.md`](../politicas/legal.md) línea 22; `.env.example` 10; `config/legal.php` 89).
-- **Decisión del dueño (2026-12-11): `drones.agrocom.com.bo` es el dominio de producción**, también el host público de la API (no hay subdominio `api.`). Las apps usan `API_BASE_URL=https://drones.agrocom.com.bo`, **sin sufijo**: la app arma cada ruta con el prefijo `/api/` (por ejemplo `'/api/proveedores/drones'`, `lib/operador/dron/data/drones_red.dart` línea 28 del repositorio `AgroYa`), toma `API_BASE_URL` tal cual (`lib/nucleo/entorno/api_base_url.dart` líneas 7 a 10) y deriva de él el `Origin` del socket (`lib/nucleo/entorno/config_reverb.dart` líneas 21 y 60 a 64). Mismo valor en `config/env.produccion.json.example` línea 2 y en `docs/seguridad/configurar-tiendas.md` línea 97 de ese repositorio, rama `develop`, con `REVERB_HOST=drones.agrocom.com.bo` y `REVERB_PORT=443`.
+- El dominio del servicio es `https://agroya.com.bo` ([`politicas/legal.md`](../politicas/legal.md) línea 22; `.env.example` 10; `config/legal.php` 89). El sitio de la empresa sigue siendo `https://agrocom.com.bo` (`config/legal.php` 90).
+- **Decisión del dueño (2026-12-15, [ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)): `agroya.com.bo` es el dominio oficial de producción**: panel, API y socket en el mismo host, sin subdominio `api.`. Sustituye a `drones.agrocom.com.bo`, que fue el dominio de producción entre el 2026-12-11 y el 2026-12-15 y con el que no se pudo habilitar el código de autenticación por WhatsApp. Las apps usan `API_BASE_URL=https://agroya.com.bo`, **sin sufijo**: la app arma cada ruta con el prefijo `/api/`, toma `API_BASE_URL` tal cual y deriva de él el `Origin` del socket (repositorio `AgroYa`: `lib/nucleo/entorno/api_base_url.dart` y `lib/nucleo/entorno/config_reverb.dart`), con `REVERB_HOST=agroya.com.bo` y `REVERB_PORT=443`. El cambio en ese repositorio (`config/env.produccion.json.example`, `docs/seguridad/configurar-tiendas.md`) va en su propio PR.
+- **DNS (verificado el 2026-12-15):** la zona `agroya.com.bo` está en Cloudflare y su registro A apunta hoy a un hosting compartido de Hostinger (`82.112.247.17`), **no** al servidor nuevo. Hasta que se cambie, `https://agroya.com.bo` no llega a esta aplicación.
+- **Acceso del equipo al servidor nuevo:** por una VPN WireGuard. Cómo entra el tráfico público (el servidor no se alcanza desde internet sin la VPN) está sin definir: ver los pendientes de abajo.
 - **El Cloudflare Tunnel que se usó fue temporal**, solo para pruebas internas de la oficina. **No es la vía de producción** y no se replica en el servidor nuevo.
-- **Producción se muda a otro servidor** (hosting nuevo, sin definir al 2026-12-11): ver [Mudanza al servidor nuevo](#mudanza-al-servidor-nuevo).
+- **Producción se muda a otro servidor** (otro contenedor de Proxmox, equivalente al actual; sus datos siguen sin definir al 2026-12-15): ver [Mudanza al servidor nuevo](#mudanza-al-servidor-nuevo).
 - La app exige `API_BASE_URL` con `https://` en producción, y el socket entra por `wss` en el 443 ([`despliegue.md` § Tiempo real](despliegue.md#tiempo-real-reverb), «Proxy externo»).
 - Laravel confía en cualquier proxy (`bootstrap/app.php` 32, `trustProxies(at: '*')`), así que respeta `X-Forwarded-Proto` del proxy con TLS.
 
 **Pendiente explícito (sin decisión en el repositorio):**
 
-- `<POR COMPLETAR: dónde termina el TLS de drones.agrocom.com.bo en el servidor actual y en el nuevo (Nginx Proxy Manager del Proxmox, proxy del hosting nuevo u otro; el Cloudflare Tunnel de pruebas no cuenta)>`.
-- `<POR COMPLETAR: IP pública o NAT hacia la IP privada del servidor y quién administra el DNS de agrocom.com.bo>`.
+- `<POR COMPLETAR: dónde termina el TLS de agroya.com.bo en el servidor nuevo (Nginx Proxy Manager del Proxmox, proxy propio, Cloudflare u otro; el Cloudflare Tunnel de pruebas de la oficina no cuenta)>`.
+- `<POR COMPLETAR: cómo llega el tráfico público al servidor nuevo, que el equipo alcanza por WireGuard (IP pública o NAT hacia su IP privada, u otra vía)>`.
+- `<POR COMPLETAR: registro DNS de agroya.com.bo en Cloudflare: a qué IP apunta y si va con el proxy de Cloudflare o solo DNS>`. Hoy apunta a Hostinger (`82.112.247.17`). Con el proxy de Cloudflare activo hay que comprobar, en la documentación vigente de Cloudflare y con la prueba del paso 8, que su tope de subida y su tiempo máximo de respuesta no quedan por debajo de los 60 MB y 120 s de abajo, y que deja pasar el socket.
+- Qué hay hoy en el hosting de Hostinger bajo `agroya.com.bo` (sitio o correo) y qué pasa con eso al mover el registro: `<POR COMPLETAR: contenido actual de agroya.com.bo en Hostinger y su destino>`.
 
 Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despliegue.md), «Límite de subida» y «Proxy externo»): reenviar 443 al puerto 80 del servidor; tope de cuerpo de **60 MB** o más; timeouts de lectura y envío de **120 s** o más; en `/app` y `/apps`, `Upgrade` y `Connection` propagados, `proxy_http_version 1.1`, `Host` original y `proxy_read_timeout` de 120 s o más; redirección de HTTP a HTTPS y HSTS (`politicas/tiendas-y-privacidad.md`).
 
@@ -319,11 +323,58 @@ Lo que el proxy con TLS tiene que cumplir, sea cual sea ([`despliegue.md`](despl
 
 ## Mudanza al servidor nuevo
 
-**Planificada** (decisión del dueño, 2026-12-11): producción deja el LXC 119 «Drones» y pasa a otro servidor, `<POR COMPLETAR: hosting nuevo, tipo de máquina e identificador>` (paso 1). El dominio no cambia: `drones.agrocom.com.bo` (paso 5); lo que cambia es adónde apunta.
+**Decisión vigente** (dueño, 2026-12-15, [ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)): producción deja el LXC 119 «Drones» y pasa a otro servidor físico, al que el equipo llega por una **VPN WireGuard**. El dominio **cambia**: de `drones.agrocom.com.bo` a **`https://agroya.com.bo`** (panel, API y socket en el mismo host; paso 5). La numeración de versiones se reinicia: el primer release del servidor nuevo es **`v1.0.0`** ([`despliegue.md` § Reinicio de la numeración](despliegue.md#reinicio-de-la-numeración-en-v100-2026-12-15)).
+
+Nota del 2026-12-15: esta sección decía desde el 2026-12-11 que la mudanza estaba planificada y que «el dominio no cambia: `drones.agrocom.com.bo`». Eso quedó sustituido por el ADR 0084.
+
+**Lo que se sabe del servidor nuevo** (dato del dueño, 2026-12-15): es equivalente al actual, un contenedor de Proxmox con la MariaDB en otro contenedor de Proxmox, y el despliegue es casi el mismo (timer que consulta los releases firmados). **Lo que no se sabe** y no se supone: `<POR COMPLETAR: IP del servidor nuevo>`, `<POR COMPLETAR: distribución y versión del sistema operativo>`, `<POR COMPLETAR: dónde termina el TLS>`, `<POR COMPLETAR: cómo entra el tráfico público a un servidor que se alcanza por WireGuard>`. El registro A de `agroya.com.bo` está en Cloudflare y apunta hoy a Hostinger (`82.112.247.17`): está **pendiente cambiarlo**.
 
 La guía para montarlo es esta página, en el orden de los pasos 1 a 8, más la [bitácora de despliegues](bitacora-despliegues.md): registra cada paso manual que se hizo en el servidor actual (variables agregadas al `.env`, credencial FCM, seeders, configuración del panel, proxy) y, para cada uno, si se repite en el servidor nuevo o viaja con la copia del `.env`, la base y el volumen. Antes de montar el nuevo se revisan todas sus entradas, no solo la última.
 
-**Traslado a un hosting nuevo**, en orden: (1) servidor nuevo con los pasos 1 a 3 y la misma `APP_KEY`; (2) detener la app vieja (`$C stop app`) para que no haya escrituras; (3) volcado final de la base y carga en la base nueva ([`despliegue.md` § Rollback](despliegue.md#rollback), «Datos»); (4) copiar el volumen de storage (pendiente arriba); (5) primer despliegue en el nuevo con el mismo tag que corría ([`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano), `--version`); (6) credencial de Firebase si no vino con el volumen (paso 4); (7) cambiar el DNS o el proxy (paso 5); (8) verificación (paso 8); (9) respaldo programado y timers en el nuevo, y apagarlos en el viejo.
+### Configuración del servidor nuevo para `agroya.com.bo`, en orden
+
+Columna «Respecto del actual»: **igual** (mismo procedimiento que en el LXC 119), **cambia** (valor o paso distinto por el dominio o por el servidor) o **nuevo** (no existía).
+
+| # | Qué debe tener | Detalle y fuente | Respecto del actual |
+|---|---|---|---|
+| 1 | **Acceso por WireGuard** | El equipo entra al servidor por la VPN. Claves y configuración fuera del repositorio. `<POR COMPLETAR: quién administra la VPN y por qué vía se entra al contenedor (SSH por la VPN o consola de Proxmox)>` | Nuevo |
+| 2 | **Contenedor LXC de Proxmox dedicado**, amd64, con systemd y `apt` | Paso 1, puntos 1 a 3. `<POR COMPLETAR: Proxmox, número y nombre del contenedor, IP>`; `<POR COMPLETAR: distribución y versión>`; opciones del LXC para Docker `<POR COMPLETAR: nesting, keyctl, privilegiado o no>` | Igual en tipo; identificador, IP y sistema por completar |
+| 3 | **Docker Engine con el plugin de Compose** | Paso 1, punto 3 (instalación oficial) | Igual |
+| 4 | **Paquetes**: `curl jq ca-certificates util-linux`, cosign v3.1.6 con su SHA-256, `age` y `rclone` | [`despliegue.md` § 2](despliegue.md#2-paquetes-y-cosign); [`respaldos.md` § Instalación](respaldos.md#instalación-una-vez-en-el-contenedor-119) | Igual |
+| 5 | **Sin runner de GitHub** | Paso 0: en un servidor nuevo no se instala | Igual (nada que retirar) |
+| 6 | **Usuario `agroya-despliegue`** (de sistema, sin shell, grupo `docker`) y carpetas `~/agroya-despliegues/`, `~/agroya-backups/`, `/opt/agroya/`, `/etc/agroya/`, `/var/backups/agrocom/` | [`despliegue.md` § 3](despliegue.md#3-usuario-dedicado-env-y-carpetas) | Igual. `~/agroya-despliegues/` nace vacío: sin `actual-tag`, `fijada`, `fallido` ni `versiones/` de v2.x |
+| 7 | **Red saliente** a `api.github.com`, `github.com`, `ghcr.io`, Google (FCM) y la API de WhatsApp de Meta; **red privada** al 3306 de la MariaDB | Paso 1, punto 6; ADR 0082. Hay que comprobar que la salida a internet funciona con la VPN levantada: `<POR COMPLETAR: si el tráfico saliente del contenedor sale directo o por la VPN>` | Igual en destinos; la ruta de salida por completar |
+| 8 | **MariaDB 10.11 en otro contenedor de Proxmox**: base y usuario `agroya`, con el usuario creado **para la IP del servidor nuevo** | [`despliegue.md` § Base de datos](despliegue.md#base-de-datos): mismo `CREATE USER`/`GRANT`, con la IP nueva en lugar de la del LXC 119. `<POR COMPLETAR: IP privada de la MariaDB>`; `<POR COMPLETAR: IP privada del servidor nuevo (va en el GRANT)>`; `<POR COMPLETAR: si es la misma MariaDB del servidor actual o una nueva>`. Si es la misma, se agrega el usuario para la IP nueva y, al terminar la mudanza, se retira el de la IP vieja | Cambia: la IP del `GRANT` |
+| 9 | **Datos de la base** | `<POR COMPLETAR: si el servidor nuevo arranca con la base vacía o con el volcado de la actual>`. La beta se vació una vez el 2026-12-15 ([`despliegue.md`](despliegue.md#vaciado-único-de-la-beta-2026-12-15)). Vacía: `db:seed --force` y `agroya:crear-admin` tras el primer despliegue (paso 6). Con volcado: se restaura y **no** se siembra | Cambia según la decisión |
+| 10 | **`/home/agroya-despliegue/agroya-web.env`**, dueño `agroya-despliegue`, permisos `600` | Paso 3. Se parte de la copia del `.env` actual (misma `APP_KEY` si se trae la base o el volumen) y se cambian las variables de la tabla de abajo | Cambia: ver tabla |
+| 11 | **Volumen `agroya-web_agroya-storage-prod`** y credencial de Firebase | Paso 4 (credencial) y paso 7 (archivos subidos). `<POR COMPLETAR: si se copia el volumen del servidor actual>` | Se repite: la credencial se vuelve a copiar si no viaja el volumen |
+| 12 | **Proxy con TLS para `agroya.com.bo`**: 443 hacia el puerto 80 del servidor, cuerpo de 60 MB o más, timeouts de 120 s o más, `Upgrade`/`Connection` en `/app` y `/apps`, HTTP a HTTPS y HSTS | Paso 5 y [bitácora v2.2.0](bitacora-despliegues.md) (lista del proxy). `<POR COMPLETAR: dónde termina el TLS y quién emite el certificado de agroya.com.bo>`; `<POR COMPLETAR: cómo llega el tráfico público al proxy>` | Cambia: host nuevo, certificado nuevo |
+| 13 | **DNS en Cloudflare**: registro A (o el que corresponda) de `agroya.com.bo` hacia la entrada pública del servidor nuevo | Hoy apunta a Hostinger (`82.112.247.17`). `<POR COMPLETAR: IP de destino y si va con el proxy de Cloudflare o solo DNS>`. Se cambia **después** de que el servidor responda en local (`curl -f http://localhost/up`) y el proxy esté listo | Nuevo |
+| 14 | **Scripts y unidades de despliegue**: `/opt/agroya/despliegue/desplegar`, `/etc/agroya/desplegar.conf`, `agroya-desplegar.service`, `.timer` y `agroya-desplegar-fallo.service`, tomados del release `v1.0.0` y verificados | [`despliegue.md` §§ 5 a 7](despliegue.md#5-descargar-y-verificar-los-archivos-del-servidor): `--simular` antes de activar el timer | Igual, con el tag `v1.0.0` |
+| 15 | **Respaldos**: `respaldar-base`, `probar-restauracion`, `/etc/agroya/respaldo.conf`, `agroya-respaldo.timer` (cada 6 h, cifrado con `age`, réplica con `rclone`) y `agroya-prueba-restauracion.timer` (mensual) | [`respaldos.md`](respaldos.md). `<POR COMPLETAR: remoto de rclone>`; la clave privada `age` no se copia al servidor | Igual |
+| 16 | **Configuración que vive en la base o en servicios externos y depende del dominio** | Panel: correo y mapas (`plt_configuraciones`; viajan con la base si se lleva la misma `APP_KEY`, si no se cargan de nuevo). Clave de Google Maps: si está restringida por referente HTTP, agregar `https://agroya.com.bo/*`. WhatsApp (Meta): `<POR COMPLETAR: qué se registra en Meta con el dominio agroya.com.bo para habilitar la plantilla de autenticación>` | Cambia |
+| 17 | **Verificación final** | Paso 8 completo con `<host público>` = `agroya.com.bo` | Igual, con el host nuevo |
+
+**Variables de `~/agroya-web.env` que cambian por el dominio o por el servidor** (el resto se copia tal cual; tabla completa en el paso 3):
+
+| Variable | Valor en el servidor nuevo | Antes |
+|---|---|---|
+| `APP_URL` | `https://agroya.com.bo` | `https://drones.agrocom.com.bo` |
+| `REVERB_ALLOWED_ORIGINS` | `agroya.com.bo` | `drones.agrocom.com.bo` |
+| `LEGAL_SITIO` | sin definir (el valor por defecto ya es `https://agroya.com.bo`), o ese mismo valor | sin definir o `https://drones.agrocom.com.bo` |
+| `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL` | si están definidas, con el host nuevo: `https://agroya.com.bo/terminos` y `https://agroya.com.bo/privacidad`; `<POR COMPLETAR: si se definen o se dejan por defecto>` | con el host anterior, si estaban definidas |
+| `LEGAL_CONTACTO_*` | `<POR COMPLETAR: datos de contacto legales>` (no dependen del dominio salvo que el correo use `@agroya.com.bo`) | igual |
+| `DB_HOST` | `<POR COMPLETAR: IP privada de la MariaDB>` | IP de la MariaDB actual |
+| `DB_PASSWORD` | la del usuario `agroya` creado para la IP nueva | la actual |
+| `APP_VERSION` | vacía o `v1.0.0` (opcional, pie del panel; `desplegar` no la escribe) | vacía o un `v2.x` puesto a mano |
+| `APP_KEY` | **la misma** si se trae la base o el volumen; nueva solo si todo arranca vacío | — |
+| `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `FIREBASE_*`, `WHATSAPP_*` | sin cambio por el dominio (la `REVERB_APP_KEY` tiene que ser la de las apps) | igual |
+
+En las apps (repositorio `AgroYa`, PR aparte): `API_BASE_URL=https://agroya.com.bo`, `REVERB_HOST=agroya.com.bo`, `REVERB_PORT=443`.
+
+### Orden del traslado
+
+(1) servidor nuevo con los puntos 1 a 12 de la lista; (2) si se trasladan datos: detener la app vieja (`$C stop app`) para que no haya escrituras, volcado final de la base y carga en la base nueva ([`despliegue.md` § Rollback](despliegue.md#rollback), «Datos») y copia del volumen de storage; (3) en el servidor actual, detener `agroya-desplegar.timer` **antes** de borrar los releases y de publicar `v1.0.0`, para que no despliegue `v1.0.0` por su cuenta ni falle cada 5 minutos ([`despliegue.md` § Reinicio de la numeración](despliegue.md#reinicio-de-la-numeración-en-v100-2026-12-15)); (4) release `v1.0.0` publicado y primer despliegue en el nuevo (punto 14); (5) seeders y administrador, o comprobación de los datos restaurados (punto 9); (6) credencial de Firebase si no vino con el volumen; (7) cambiar el DNS en Cloudflare (punto 13); (8) verificación (paso 8); (9) respaldo programado y timers en el nuevo, y apagarlos en el viejo.
 
 ## 8. Verificación final
 
@@ -345,14 +396,18 @@ Con `$C` como en [`despliegue.md` § Uso a mano](despliegue.md#uso-a-mano):
 
 Cada `<POR COMPLETAR>` de arriba, en una lista:
 
-1. Hosting nuevo: proveedor, tipo de máquina, identificador, distribución y versión del sistema operativo.
+1. Servidor nuevo (contenedor de Proxmox, dato del 2026-12-15): Proxmox que lo aloja, número y nombre del contenedor, distribución y versión del sistema operativo.
 2. Si es LXC de Proxmox: opciones del contenedor para Docker (nesting, keyctl, privilegiado o no).
-3. IP privada del servidor de la app y de la MariaDB; dónde corre la base en el hosting nuevo.
-4. Terminación del TLS (proxy) en el servidor actual y en el nuevo, IP pública o NAT y quién administra el DNS de `agrocom.com.bo`. (Host público y `API_BASE_URL`: resueltos el 2026-12-11, `drones.agrocom.com.bo`, paso 5.)
-5. `REVERB_APP_KEY` vigente. (`REVERB_ALLOWED_ORIGINS`: `drones.agrocom.com.bo`, paso 3.)
+3. IP privada del servidor de la app y de la MariaDB. (Dónde corre la base: resuelto el 2026-12-15, en otro contenedor de Proxmox, como hoy; falta saber si es la misma MariaDB del servidor actual o una nueva.)
+4. Terminación del TLS (proxy) de `agroya.com.bo` en el servidor nuevo y cómo llega el tráfico público a un servidor que el equipo alcanza por WireGuard (IP pública, NAT u otra vía). (Host público y `API_BASE_URL`: `agroya.com.bo` desde el 2026-12-15, ADR 0084; antes, del 2026-12-11 al 2026-12-15, `drones.agrocom.com.bo`. DNS: en Cloudflare, resuelto.)
+5. `REVERB_APP_KEY` vigente. (`REVERB_ALLOWED_ORIGINS`: `agroya.com.bo`, paso 3.)
 6. `LOG_LEVEL` de producción; si se usan R2 y Sentry.
 7. URL de términos y privacidad y datos de contacto legales.
 8. Si se quiere `config:cache`/`route:cache` en producción, y cómo se resuelve `public/storage` (el ADR 0026 lo da por versionado y no lo está).
 9. Destino externo de `rclone`, y dónde se guardan la clave `age`, la copia del `.env` y la `APP_KEY`.
 10. Cómo se respalda y traslada el volumen `agroya-web_agroya-storage-prod`.
 11. ~~Si `/home/agroya-despliegue/agroya-web.env` existe en el servidor actual y es igual a `versiones/v2.1.0/.env`.~~ Resuelto el 2026-12-11: existe, `600`, igual a `trabajo/.env` (paso 3).
+12. Registro A de `agroya.com.bo` en Cloudflare: hoy apunta a Hostinger (`82.112.247.17`); a qué IP se cambia, si va con el proxy de Cloudflare o solo DNS, y qué se hace con lo que hoy sirve Hostinger en ese dominio.
+13. Datos de la VPN WireGuard (quién la administra y quién tiene acceso). Las claves y el archivo de configuración no se escriben en el repositorio.
+14. Qué pasa con el servidor actual (LXC 119) y con `drones.agrocom.com.bo` después de la mudanza: si se apaga, y si el dominio viejo redirige al nuevo o se da de baja.
+15. Si la base del servidor nuevo arranca vacía o con el volcado de la actual ([Mudanza](#mudanza-al-servidor-nuevo), punto 9).

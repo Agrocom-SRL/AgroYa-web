@@ -309,6 +309,18 @@ El primer despliegue que incluya la migración `2027_01_13_100100_vacia_los_dato
 - El despliegue deja antes su respaldo en `~/agroya-backups/pre-<versión>-<fecha>.sql`. **Si se quiere conservar algo, respaldar la base aparte antes de publicar ese release** (los `pre-*.sql` se rotan: 14 copias, 30 días).
 - Los archivos subidos de las cuentas borradas no se tocan: quedan huérfanos en el disco de la app. No hay un borrado automático porque en el mismo disco viven el logo de la organización y los APK publicados, que se conservan. Para limpiarlos a mano, tras comprobar el despliegue, listar primero las carpetas desde el contenedor 119 (`$C exec app ls storage/app/private storage/app/public`, o el bucket si el `.env` usa R2) y borrar solo las de documentos, fotos y adjuntos de cuentas.
 
+## Reinicio de la numeración en v1.0.0 (2026-12-15)
+
+Decisión del dueño ([ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)): se borran los tags `v1.6.0` a `v2.2.1` y sus releases, y el primer release en `agroya.com.bo` es `v1.0.0`. Lo ejecuta el dueño con la cuenta admin. El ADR tiene la revisión completa; lo operativo:
+
+- `desplegar` no ordena versiones: compara el tag objetivo con `~/agroya-despliegues/actual-tag` por igualdad. Un `v1.0.0` después de un `v2.2.1` se despliega como cualquier tag nuevo. No hubo que cambiar código.
+- **En el servidor actual, detener el timer antes de borrar nada**: `systemctl disable --now agroya-desplegar.timer`. Si no, sin fijación desplegaría `v1.0.0` por su cuenta en cuanto se publique, y con `~/agroya-despliegues/fijada` en un `v2.x` fallaría cada 5 minutos con salida `4`.
+- **Orden**: (1) lo que forma `v1.0.0` ya está en `master`; (2) timer detenido en el servidor actual; (3) borrar los releases `v2.0.0` a `v2.2.1` y después los tags `v1.6.0` a `v2.2.1` del remoto y de cada clon; (4) pushear `v1.0.0` sobre `master`; (5) publicar el borrador con `--latest`. Los releases viejos se borran antes de publicar `v1.0.0` para que `releases/latest` no siga dando un `v2.x`.
+- Borrados los releases, `desplegar --version v2.x` ya no funciona: no hay rollback a esas versiones.
+- GHCR conserva las imágenes `v2.0.0` a `v2.2.1`; no hay ninguna `v1.x`, así que `v1.0.0` no choca. Borrarlas es opcional.
+- Estado en GitHub consultado el 2026-12-15: no hay ruleset de tags activo (solo el de ramas `protected-branches`) y la inmutabilidad de releases está desactivada, a diferencia de lo que pide [`rulesets.md` § 3](rulesets.md#3-tags-de-versión-y-releases). Nada impide el borrado. Si se activan, que sea **después** de borrar los tags viejos.
+- `APP_VERSION` en `~/agroya-web.env`, si está puesta a mano con un `v2.x`, se cambia o se vacía.
+
 ## Rollback
 
 1. **Código**: desplegar la versión anterior y fijarla, para que el timer no vuelva a subir:
