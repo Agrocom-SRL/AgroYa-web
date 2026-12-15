@@ -3677,153 +3677,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/proveedores/registro:
-    post:
-      tags:
-        - Proveedores
-      summary: 'Registro público de un proveedor'
-      description: 'Alta pública de un proveedor independiente o tercero. Crea la cuenta (rol `proveedor`, más `operador` si es independiente) y deja al proveedor `pendiente`: nadie opera sin aprobación de un administrador. El independiente es su propio operador; no se pide licencia de conducir. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
-      operationId: registrarProveedor
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - tipo
-                - nombre
-                - username
-                - email
-                - password
-                - telefono
-                - razon_social
-                - documento_fiscal
-                - nombres
-                - apellidos
-                - documento_identidad
-                - mayor_de_edad
-                - acepta_terminos_version
-                - acepta_privacidad_version
-              properties:
-                tipo:
-                  type: string
-                  example: independiente
-                  enum:
-                    - independiente
-                    - tercero
-                nombre:
-                  description: 'Nombre del titular.'
-                  type: string
-                  example: 'Carlos Mamani Quispe'
-                username:
-                  description: 'Login (nunca un correo): letras, números, punto, guion.'
-                  type: string
-                  example: carlos.mamani
-                email:
-                  description: 'Correo de respaldo, obligatorio: ahí llega el código para recuperar el acceso o cambiar el teléfono. Único entre las cuentas de proveedor.'
-                  type: string
-                  format: email
-                  example: carlos.mamani@correo.bo
-                password:
-                  description: 'Mínimo 4 caracteres, sin otras reglas.'
-                  type: string
-                  format: password
-                telefono:
-                  description: 'Teléfono de la cuenta: un celular de Bolivia de 8 dígitos o un número con su código de país. Se guarda en E.164 y es único entre las cuentas de proveedor.'
-                  type: string
-                  example: '+591 70012345'
-                razon_social:
-                  type: string
-                  example: 'Mamani Agroservicios'
-                nombres:
-                  description: 'Datos de la persona (operador o titular); el administrador los revisa al aprobar.'
-                  type: string
-                  example: Carlos
-                apellidos:
-                  type: string
-                  example: 'Mamani Quispe'
-                documento_tipo:
-                  description: 'Tipo del documento de la persona (por defecto `ci`).'
-                  type: string
-                  example: ci
-                  nullable: true
-                  enum:
-                    - ci
-                    - pasaporte
-                    - licencia_conducir
-                documento_numero:
-                  description: 'Número del documento. Es el nombre nuevo de `documento_identidad`: si llegan los dos, manda este. La persona es única por tipo y número normalizado (mayúsculas, sin espacios ni puntos).'
-                  type: string
-                  example: '7845123 SC'
-                  nullable: true
-                documento_identidad:
-                  description: 'Número del documento (nombre histórico de `documento_numero`; obligatorio si no se envía `documento_numero`).'
-                  type: string
-                  example: '7845123 SC'
-                  nullable: true
-                documento_fiscal:
-                  description: 'NIT o documento de identidad.'
-                  type: string
-                  example: '4521897012'
-                mayor_de_edad:
-                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`. Se guarda la fecha y hora de la declaración.'
-                  type: boolean
-                  example: true
-                acepta_terminos_version:
-                  description: 'Versión de los términos que la app mostró y la persona aceptó; debe ser la vigente (`GET /api/legal/vigentes`).'
-                  type: string
-                  example: 2026-2
-                acepta_privacidad_version:
-                  description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
-                  type: string
-                  example: 2026-2
-                token_de_verificacion:
-                  description: 'Token que entregó `GET /api/registro/telefono/{verificacion_id}` al verificar el teléfono por WhatsApp (un solo uso, vence en 30 minutos). El teléfono de la cuenta sale del token y se ignora `telefono`; la cuenta nace con el teléfono verificado. Obligatorio si el servidor tiene `VERIFICACION_TELEFONO_OBLIGATORIA` en verdadero (sin él: `422 verificacion_de_telefono_requerida`); mientras sea falso, sin token la cuenta se crea sin verificar, como antes. Token inválido, vencido o usado: `422 token_de_verificacion_invalido`.'
-                  type: string
-                  nullable: true
-                uuid_dispositivo:
-                  description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
-                  type: string
-                  format: uuid
-                  nullable: true
-              type: object
-      responses:
-        201:
-          description: 'Proveedor creado en estado `pendiente`.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - proveedor
-                properties:
-                  proveedor:
-                    $ref: '#/components/schemas/Proveedor'
-                type: object
-        409:
-          description: 'Ese teléfono o esa persona (documento) ya tiene una cuenta de proveedor: `codigo: cuenta_ya_registrada`. No crea nada ni dice cuál de los dos datos chocó; la persona inicia sesión o recupera su acceso.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CuentaYaRegistrada'
-        422:
-          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos. Con `codigo: verificacion_de_telefono_requerida` o `token_de_verificacion_invalido`, la app vuelve a verificar el teléfono (ADR 0071).'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  -
-                    $ref: '#/components/schemas/ErrorValidacion'
-                  -
-                    $ref: '#/components/schemas/VersionLegalDesactualizada'
-        429:
-          description: 'Demasiados registros desde la misma IP, o demasiados `409` seguidos para esa IP, ese teléfono o ese documento; reintentar tras `Retry-After` segundos.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                example: 30
-                minimum: 1
   /api/proveedores/registro-por-celular:
     post:
       tags:
@@ -4421,125 +4274,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/cuenta/contrasena/codigo:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Pedir un código para cambiar mi contraseña'
-      description: 'La cuenta del token pide un código de 6 dígitos para cambiar su contraseña, por el canal que elige: `whatsapp` o `sms` (al teléfono de la cuenta) o `correo` (al correo de respaldo). El código vence a los 10 minutos, se usa una vez y admite 5 intentos; pedir otro anula el anterior. Cada cuenta puede pedir 3 códigos por hora y 10 por día (entre todos los propósitos).'
-      operationId: pedirCodigoParaCambiarContrasena
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - canal
-              properties:
-                canal:
-                  type: string
-                  example: whatsapp
-                  enum:
-                    - whatsapp
-                    - sms
-                    - correo
-              type: object
-      responses:
-        202:
-          description: 'Código enviado.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - message
-                  - destino
-                properties:
-                  message:
-                    type: string
-                    example: 'Te enviamos un código. Revisa el medio que elegiste.'
-                  destino:
-                    description: 'Adónde fue, enmascarado.'
-                    type: string
-                    example: '+591 ••••• 45'
-                type: object
-        401:
-          description: 'Token ausente o revocado.'
-        422:
-          description: '`sin_destino` (la cuenta no tiene teléfono o correo para ese canal) o canal inválido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        429:
-          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 3 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 30 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                example: 30
-                minimum: 1
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        503:
-          description: '`canal_no_disponible`: ese medio no está configurado; ofrecer otro.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-      security:
-        -
-          tokenDispositivo: []
-  /api/cuenta/contrasena:
-    put:
-      tags:
-        - Seguridad
-      summary: 'Cambiar mi contraseña con un código'
-      description: 'Cambia la contraseña de la cuenta del token con el código recibido (mínimo 4 caracteres, sin otras reglas). Revoca los tokens de los demás dispositivos y conserva el actual. Confirmar el código prueba la posesión del canal.'
-      operationId: cambiarMiContrasena
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - codigo
-                - password_nueva
-              properties:
-                codigo:
-                  type: string
-                  example: '482913'
-                password_nueva:
-                  type: string
-                  format: password
-                  example: abcd
-              type: object
-      responses:
-        200:
-          description: 'Contraseña cambiada; los demás dispositivos quedaron sin sesión.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - message
-                properties:
-                  message:
-                    type: string
-                    example: 'Tu contraseña se cambió. Tus otros dispositivos deberán iniciar sesión de nuevo.'
-                type: object
-        401:
-          description: 'Token ausente o revocado.'
-        422:
-          description: '`codigo_invalido` o datos inválidos (`errors`).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-      security:
-        -
-          tokenDispositivo: []
   '/api/dispositivos/{id}':
     get:
       tags:
@@ -4616,24 +4350,20 @@ paths:
       tags:
         - Seguridad
       summary: 'Eliminar mi cuenta'
-      description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con la `password` o con un `codigo` (basta uno). Si algo la impide responde `409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días (`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). Vencida la gracia, una tarea diaria anonimiza los datos personales. Es idempotente: si ya hay una vigente, la devuelve.'
+      description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0082, etapa 3). Si algo la impide responde `409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días (`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). Vencida la gracia, una tarea diaria anonimiza los datos personales. Es idempotente: si ya hay una vigente, la devuelve.'
       operationId: eliminarMiCuenta
       requestBody:
         required: true
         content:
           application/json:
             schema:
+              required:
+                - codigo
               properties:
-                password:
-                  description: 'La contraseña de la cuenta. Obligatoria si no se envía `codigo`.'
-                  type: string
-                  format: password
-                  nullable: true
                 codigo:
-                  description: 'El código de `POST /api/cuenta/eliminacion/codigo`. Obligatorio si no se envía `password`.'
+                  description: 'El código de `POST /api/cuenta/eliminacion/codigo`.'
                   type: string
                   example: '482913'
-                  nullable: true
               type: object
       responses:
         202:
@@ -4679,7 +4409,7 @@ paths:
                       - servicio_en_curso
                 type: object
         422:
-          description: '`contrasena_incorrecta`, `codigo_invalido` o datos inválidos (sin contraseña ni código).'
+          description: '`codigo_invalido` o datos inválidos (sin código).'
           content:
             application/json:
               schema:
@@ -5040,334 +4770,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/auth/recuperar/metodos:
-    get:
-      tags:
-        - Seguridad
-      summary: 'Métodos de recuperación de acceso disponibles'
-      description: 'Los canales por los que el servidor puede enviar hoy un código de recuperación, en el orden en que la app los ofrece. Sale de la configuración del sistema (correo configurado; WhatsApp y SMS solo con proveedor), nunca de una cuenta: no revela si un usuario existe. La lista puede quedar vacía; entonces la app dirige a soporte. Cada valor es el `canal` que acepta `POST /api/auth/recuperar`.'
-      operationId: metodosDeRecuperacionDeAcceso
-      responses:
-        200:
-          description: 'Canales habilitados hoy.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - metodos
-                properties:
-                  metodos:
-                    type: array
-                    items:
-                      type: string
-                      enum:
-                        - correo
-                        - whatsapp
-                        - sms
-                    example:
-                      - correo
-                type: object
-        429:
-          description: 'Demasiadas solicitudes; reintentar tras `Retry-After` segundos.'
-  /api/auth/recuperar:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Pedir un código para recuperar el acceso'
-      description: 'La persona que olvidó su usuario o su contraseña da su usuario, teléfono o correo, la app desde la que escribe y el canal por el que quiere recibir un código de 6 dígitos: `whatsapp` o `sms` (al teléfono de la cuenta) o `correo` (al correo de respaldo). Responde siempre `202` con el mismo mensaje, exista o no la cuenta, esté o no bloqueada. Solo `503 canal_no_disponible` (el medio no está configurado en el sistema, independiente de la cuenta) lo distingue. El código vence a los 10 minutos, se usa una vez y admite 5 intentos; hay un solo código vigente por cuenta y propósito.'
-      operationId: solicitarRecuperacionDeAcceso
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - identificador
-                - app
-                - canal
-              properties:
-                identificador:
-                  description: 'Usuario, teléfono (en cualquier formato) o correo de respaldo.'
-                  type: string
-                  example: '70012345'
-                app:
-                  description: 'App desde la que escribe; el mismo teléfono puede estar en una cuenta de cada tipo. `operador` es alias de `proveedor`.'
-                  type: string
-                  example: cliente
-                  enum:
-                    - cliente
-                    - proveedor
-                    - operador
-                canal:
-                  description: 'Por dónde recibe el código.'
-                  type: string
-                  example: whatsapp
-                  enum:
-                    - whatsapp
-                    - sms
-                    - correo
-              type: object
-      responses:
-        202:
-          description: 'Solicitud recibida (siempre igual).'
-          content:
-            application/json:
-              schema:
-                required:
-                  - message
-                properties:
-                  message:
-                    type: string
-                    example: 'Si existe una cuenta con esos datos, enviamos un código. Revisa el medio que elegiste.'
-                type: object
-        422:
-          description: 'Datos inválidos.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-        429:
-          description: 'Demasiadas solicitudes desde la misma IP o para el mismo usuario (5 por minuto y 30 por hora por IP, 10 cada 15 minutos por usuario); reintentar tras `Retry-After` segundos. El cupo de códigos de la cuenta (3 por hora, 10 por día) y la espera de 30 segundos entre dos códigos por el mismo canal NO responden 429 acá: se callan para no revelar si la cuenta existe, y la app espera 30 segundos antes de ofrecer «Reenviar».'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                example: 30
-                minimum: 1
-        503:
-          description: '`canal_no_disponible`: ese medio no está configurado; la app ofrece otro.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-  /api/auth/recuperar/confirmar:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Fijar una contraseña nueva con el código de recuperación'
-      description: 'Con el código recibido fija una contraseña nueva (mínimo 4 caracteres, sin otras reglas) y devuelve el usuario de la cuenta, para que la app se lo muestre. Confirmar el código prueba la posesión del canal (marca el teléfono o el correo como verificado). Al cambiarla se cierran las sesiones y se revocan todos los tokens de dispositivo; la app inicia sesión con `POST /api/auth/token`. Cualquier falla del código responde el mismo `422 codigo_invalido`.'
-      operationId: confirmarRecuperacionDeAcceso
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - identificador
-                - app
-                - codigo
-                - password_nueva
-              properties:
-                identificador:
-                  type: string
-                  example: '70012345'
-                app:
-                  type: string
-                  example: cliente
-                  enum:
-                    - cliente
-                    - proveedor
-                    - operador
-                codigo:
-                  type: string
-                  example: '482913'
-                password_nueva:
-                  type: string
-                  format: password
-                  example: abcd
-              type: object
-      responses:
-        200:
-          description: 'Contraseña cambiada.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - message
-                  - username
-                properties:
-                  message:
-                    type: string
-                    example: 'Tu contraseña se cambió. Ya puedes iniciar sesión con tu usuario.'
-                  username:
-                    description: 'El usuario de la cuenta, para que la persona lo recuerde.'
-                    type: string
-                    example: camila.rojas
-                type: object
-        422:
-          description: '`codigo_invalido` (el mismo cuerpo para cuenta inexistente, código errado, vencido, usado o con los intentos agotados) o datos inválidos (`errors`, por ejemplo una contraseña de menos de 4 caracteres).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        429:
-          description: 'Demasiados intentos desde la misma IP; reintentar tras `Retry-After` segundos.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                example: 30
-                minimum: 1
-  /api/auth/token:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Emite el token de un dispositivo de campo'
-      description: 'Autentica al operario y emite el token con el que ese dispositivo opera sin volver a loguearse. El token caduca a los 30 días por defecto (configurable) y deja de valer antes si se lo revoca desde el panel. Limita los intentos por usuario e IP: superado el límite responde 429. Reintentar desde el mismo `uuid_dispositivo` revoca el token anterior y emite uno nuevo — nunca acumula credenciales vivas. El valor en claro se devuelve UNA sola vez.'
-      operationId: emitirTokenDispositivo
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - username
-                - password
-                - uuid_dispositivo
-              properties:
-                username:
-                  description: 'Usuario de la cuenta (nunca un correo) o su teléfono, en cualquier formato (`70012345`, `+591 700-12345`). El teléfono es único por tipo de cuenta: solo entra con el teléfono si está verificado (`telefono_verificado`) y, sin `app`, si no sirve a dos cuentas (cliente y proveedor).'
-                  type: string
-                  example: camila.rojas
-                password:
-                  description: 'Mínimo 4 caracteres, sin otras reglas de composición.'
-                  type: string
-                  format: password
-                  example: password
-                uuid_dispositivo:
-                  description: 'UUID generado en el dispositivo.'
-                  type: string
-                  format: uuid
-                  example: 6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31
-                nombre_dispositivo:
-                  description: 'Nombre legible del equipo, para que el panel sepa cuál revoca.'
-                  type: string
-                  example: 'Moto G84 — operador 2'
-                  nullable: true
-                role_id:
-                  description: 'Rol con el que se quiere operar. Opcional si el usuario tiene un único rol vivo.'
-                  type: integer
-                  example: 1
-                  nullable: true
-                app:
-                  description: 'App desde la que se ingresa (ADR 0046): `cliente` o `proveedor`; `operador` se acepta como alias de `proveedor` (es el nombre del flavor). Si no coincide con el tipo de la cuenta, responde `403 tipo_de_cuenta_incorrecto` y no emite token. TRANSITORIO: si falta, el tipo se deduce de la cuenta.'
-                  type: string
-                  example: proveedor
-                  nullable: true
-                  enum:
-                    - cliente
-                    - proveedor
-                    - operador
-              type: object
-      responses:
-        201:
-          description: 'Token emitido. `token` es el único momento en que la credencial existe en claro.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - token
-                  - token_type
-                  - usuario
-                  - rol
-                  - dispositivo
-                properties:
-                  token:
-                    description: 'Credencial completa, para el header `Authorization: Bearer`.'
-                    type: string
-                    example: 12|aB3cD4...
-                  token_type:
-                    type: string
-                    example: Bearer
-                  usuario:
-                    $ref: '#/components/schemas/UsuarioCampo'
-                  rol:
-                    $ref: '#/components/schemas/RolActivo'
-                  dispositivo:
-                    $ref: '#/components/schemas/Dispositivo'
-                  eliminacion:
-                    oneOf:
-                      -
-                        $ref: '#/components/schemas/Eliminacion'
-                    nullable: true
-                    description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
-                  legal_pendiente:
-                    oneOf:
-                      -
-                        $ref: '#/components/schemas/LegalPendiente'
-                    nullable: true
-                type: object
-        403:
-          description: 'Dos casos. Con `codigo: tipo_de_cuenta_incorrecto`: la cuenta es del otro tipo que la app (ADR 0046: «Esta cuenta es de proveedor: ingresa en la app AgroYa Operador»); no se emite token. Sin `codigo`: el `role_id` pedido no está entre los roles vivos del usuario.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - message
-                properties:
-                  message:
-                    type: string
-                  codigo:
-                    description: 'Presente solo en `tipo_de_cuenta_incorrecto`.'
-                    type: string
-                    example: tipo_de_cuenta_incorrecto
-                    nullable: true
-                  tipo_cuenta:
-                    description: 'Tipo de la cuenta que ingresó, para decirle a qué app ir.'
-                    type: string
-                    example: proveedor
-                    nullable: true
-                    enum:
-                      - cliente
-                      - proveedor
-                type: object
-        409:
-          description: 'El usuario tiene más de un rol vivo (o ninguno) y no indicó `role_id`: hay que elegir con cuál entra. Mismo contrato que el 409 del panel.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - message
-                  - roles
-                properties:
-                  message:
-                    type: string
-                  roles:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/RolActivo'
-                type: object
-        422:
-          description: 'Credenciales incorrectas, cuenta deshabilitada, o payload inválido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-        429:
-          description: 'Demasiados intentos (límite por minuto) o bloqueo temporal por fallos (10 fallos en 15 minutos por usuario o teléfono, 30 por IP; el mismo mensaje exista o no la cuenta); reintentar tras `Retry-After` segundos.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                example: 30
-                minimum: 1
-    delete:
-      tags:
-        - Seguridad
-      summary: 'Cierra la sesión del dispositivo actual'
-      description: 'Cierra la sesión de ESTE dispositivo revocando el token con el que se hizo el request. Un dispositivo nunca puede cerrar la sesión de otro: para eso está la pantalla de revocación del panel.'
-      operationId: cerrarSesionCampo
-      responses:
-        204:
-          description: 'Sesión cerrada; el token deja de valer de inmediato.'
-        401:
-          description: 'Token ausente o ya revocado.'
-      security:
-        -
-          tokenDispositivo: []
   /api/auth/sesion:
     get:
       tags:
@@ -5465,6 +4867,21 @@ paths:
                 type: integer
                 example: 30
                 minimum: 1
+      security:
+        -
+          tokenDispositivo: []
+  /api/auth/token:
+    delete:
+      tags:
+        - Seguridad
+      summary: 'Cierra la sesión del dispositivo actual'
+      description: 'Cierra la sesión de ESTE dispositivo revocando el token con el que se hizo el request. Un dispositivo nunca puede cerrar la sesión de otro: para eso está la pantalla de revocación del panel.'
+      operationId: cerrarSesionCampo
+      responses:
+        204:
+          description: 'Sesión cerrada; el token deja de valer de inmediato.'
+        401:
+          description: 'Token ausente o ya revocado.'
       security:
         -
           tokenDispositivo: []
@@ -5568,7 +4985,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         409:
-          description: 'No gasta el token. `codigo: telefono_en_conflicto`: hay una cuenta con ese teléfono sin verificar o más de una (va al informe del panel). `codigo: rol_dispositivo_requerido`: la cuenta tiene más de un rol vivo; se reintenta con el mismo token y `role_id`.'
+          description: 'No gasta el token. `codigo: telefono_en_conflicto`: hay más de una cuenta de esa app con ese teléfono (va al informe del panel). Una sola cuenta con el teléfono sin verificar entra y queda verificada. `codigo: rol_dispositivo_requerido`: la cuenta tiene más de un rol vivo; se reintenta con el mismo token y `role_id`.'
           content:
             application/json:
               schema:
@@ -6242,151 +5659,6 @@ paths:
                             - pastura
                       type: object
                 type: object
-  /api/clientes/registro:
-    post:
-      tags:
-        - Clientes
-      summary: 'Registro público de un cliente'
-      description: 'Alta pública de un cliente: crea la cuenta (rol `cliente`) y su ficha. El cliente no pasa por aprobación: puede pedir servicios desde el primer momento. Una empresa debe enviar razón social y NIT. No devuelve token: la persona ingresa luego por `POST /api/auth/token`. Limita los intentos por IP: superado el límite responde 429. Exige el correo de respaldo, la declaración de mayoría de edad y las versiones de los términos y la privacidad que la app mostró (las vigentes salen de `GET /api/legal/vigentes`); guarda en la cuenta la constancia de la aceptación y de la declaración.'
-      operationId: registrarCliente
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              required:
-                - tipo
-                - nombre
-                - username
-                - email
-                - password
-                - telefono
-                - mayor_de_edad
-                - acepta_terminos_version
-                - acepta_privacidad_version
-              properties:
-                tipo:
-                  type: string
-                  example: empresa
-                  enum:
-                    - persona
-                    - empresa
-                nombre:
-                  description: 'Nombre de quien usa la cuenta.'
-                  type: string
-                  example: 'Rosa Condori Vargas'
-                username:
-                  description: 'Login (nunca un correo): letras, números, punto, guion.'
-                  type: string
-                  example: rosa.condori
-                email:
-                  description: 'Correo de respaldo, obligatorio: ahí llega el código para recuperar el acceso o cambiar el teléfono. Único entre las cuentas de cliente.'
-                  type: string
-                  format: email
-                  example: rosa.condori@correo.bo
-                password:
-                  description: 'Mínimo 4 caracteres, sin otras reglas.'
-                  type: string
-                  format: password
-                telefono:
-                  description: 'Teléfono de la cuenta: un celular de Bolivia de 8 dígitos o un número con su código de país. Se guarda en E.164 y es único entre las cuentas de cliente (el mismo teléfono puede ser además de una cuenta de proveedor).'
-                  type: string
-                  example: '+591 76543210'
-                documento_tipo:
-                  description: 'Tipo del documento de la persona (por defecto `ci`). TRANSITORIO: el documento es opcional hasta que la app lo envíe; con él, `nombres` y `apellidos` son obligatorios.'
-                  type: string
-                  example: ci
-                  nullable: true
-                  enum:
-                    - ci
-                    - pasaporte
-                    - licencia_conducir
-                documento_numero:
-                  description: 'Número del documento: la persona es única por tipo y número normalizado (mayúsculas, sin espacios ni puntos) y tiene a lo sumo una cuenta de cliente.'
-                  type: string
-                  example: '7845123 SC'
-                  nullable: true
-                nombres:
-                  type: string
-                  example: Rosa
-                  nullable: true
-                apellidos:
-                  type: string
-                  example: 'Condori Vargas'
-                  nullable: true
-                razon_social:
-                  description: 'Obligatoria para una empresa; si falta, se usa el nombre.'
-                  type: string
-                  nullable: true
-                documento_fiscal:
-                  description: 'Obligatorio para una empresa (NIT).'
-                  type: string
-                  nullable: true
-                mayor_de_edad:
-                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`. Se guarda la fecha y hora de la declaración.'
-                  type: boolean
-                  example: true
-                acepta_terminos_version:
-                  description: 'Versión de los términos que la app mostró y la persona aceptó; debe ser la vigente (`GET /api/legal/vigentes`).'
-                  type: string
-                  example: 2026-2
-                acepta_privacidad_version:
-                  description: 'Versión de la política de privacidad que la app mostró y la persona aceptó; debe ser la vigente.'
-                  type: string
-                  example: 2026-2
-                token_de_verificacion:
-                  description: 'Token que entregó `GET /api/registro/telefono/{verificacion_id}` al verificar el teléfono por WhatsApp (un solo uso, vence en 30 minutos). El teléfono de la cuenta sale del token y se ignora `telefono`; la cuenta nace con el teléfono verificado. Obligatorio si el servidor tiene `VERIFICACION_TELEFONO_OBLIGATORIA` en verdadero (sin él: `422 verificacion_de_telefono_requerida`); mientras sea falso, sin token la cuenta se crea sin verificar, como antes. Token inválido, vencido o usado: `422 token_de_verificacion_invalido`.'
-                  type: string
-                  nullable: true
-                uuid_dispositivo:
-                  description: 'Identificador del dispositivo (el mismo de `POST /api/auth/token`), opcional: se guarda con la aceptación.'
-                  type: string
-                  format: uuid
-                  nullable: true
-                contactos:
-                  description: 'Contactos de referencia. Una empresa que no los envía queda con quien registra la cuenta (`nombre` y `telefono`) como contacto principal.'
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/ContactoEntrada'
-                  nullable: true
-              type: object
-      responses:
-        201:
-          description: 'Cliente creado y activo.'
-          content:
-            application/json:
-              schema:
-                required:
-                  - cliente
-                properties:
-                  cliente:
-                    $ref: '#/components/schemas/Cliente'
-                type: object
-        409:
-          description: 'Ese teléfono o esa persona (documento) ya tiene una cuenta de cliente: `codigo: cuenta_ya_registrada`. No crea nada ni dice cuál de los dos datos chocó; la persona inicia sesión o recupera su acceso.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CuentaYaRegistrada'
-        422:
-          description: 'Datos inválidos (falta el correo, la declaración de mayoría de edad o una versión aceptada) o login, correo o documento ya registrados. Si una versión aceptada no es la vigente: `codigo: version_legal_desactualizada`, con las vigentes, para que la app recargue los textos. Con `codigo: verificacion_de_telefono_requerida` o `token_de_verificacion_invalido`, la app vuelve a verificar el teléfono (ADR 0071).'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  -
-                    $ref: '#/components/schemas/ErrorValidacion'
-                  -
-                    $ref: '#/components/schemas/VersionLegalDesactualizada'
-        429:
-          description: 'Demasiados registros desde la misma IP, o demasiados `409` seguidos para esa IP, ese teléfono o ese documento; reintentar tras `Retry-After` segundos.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                example: 30
-                minimum: 1
   /api/clientes/mi:
     get:
       tags:
@@ -12480,7 +11752,7 @@ components:
   securitySchemes:
     tokenDispositivo:
       type: http
-      description: 'Token por dispositivo emitido por `POST /api/auth/token` (HU-03). Se envía como `Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido (30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con el que se emitió dejan de estar vigentes.'
+      description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0082). Se envía como `Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido (30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con el que se emitió dejan de estar vigentes.'
       scheme: bearer
 tags:
   -
@@ -12510,9 +11782,6 @@ tags:
   -
     name: Notificaciones
     description: 'Avisos in-app de la cuenta (ADR 0025): el panel los ve en la campana; las apps, por esta API.'
-  -
-    name: Proveedores
-    description: 'Registro, personal, documentos y reenvío a revisión de proveedores del marketplace (ADR 0028, 0032).'
   -
     name: Reclamos
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
@@ -12546,3 +11815,6 @@ tags:
   -
     name: 'Tiempo real'
     description: 'Tiempo real'
+  -
+    name: Proveedores
+    description: Proveedores

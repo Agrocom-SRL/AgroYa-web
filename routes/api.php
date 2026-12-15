@@ -20,18 +20,15 @@ use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\Preferencia
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContrasenaDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
@@ -67,27 +64,6 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Emisión del token: es el login de la app, así que va sin autenticación —
-// pero con throttle, porque un endpoint de credenciales sin límite es un
-// oráculo de fuerza bruta. Limitador `login-campo` (SeguridadServiceProvider):
-// 6 intentos por minuto por usuario + IP y 60 por IP. No es solo por IP porque
-// los dispositivos del lote comparten la IP del enlace satelital.
-Route::post('/auth/token', [SesionCampoController::class, 'store'])
-    ->middleware('throttle:login-campo')
-    ->name('api.auth.token.emitir');
-
-// Recuperar el acceso desde la app (ADR 0046, punto 27): sin token, con un código por WhatsApp, SMS o correo. El limitador
-// `codigos-publicos` cuenta por IP y por identificador, exista o no la cuenta, y la respuesta es siempre igual.
-Route::get('/auth/recuperar/metodos', [RecuperarAccesoController::class, 'metodos'])
-    ->middleware('throttle:60,1')
-    ->name('api.auth.recuperar.metodos');
-Route::post('/auth/recuperar', [RecuperarAccesoController::class, 'solicitar'])
-    ->middleware('throttle:codigos-publicos')
-    ->name('api.auth.recuperar');
-Route::post('/auth/recuperar/confirmar', [RecuperarAccesoController::class, 'confirmar'])
-    ->middleware('throttle:codigos-publicos')
-    ->name('api.auth.recuperar.confirmar');
-
 // Verificar el teléfono por WhatsApp «a la inversa» antes de crear la cuenta (ADR 0072): sin token. El inicio lleva
 // el límite `verificacion-telefono` (por IP y por teléfono) y el sondeo de la app, `verificacion-telefono-sondeo`.
 Route::post('/registro/telefono', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarRegistro'])
@@ -122,15 +98,8 @@ Route::post('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'recibir'
     ->middleware('throttle:600,1')
     ->name('api.webhooks.whatsapp.recibir');
 
-// Marketplace (ADR 0036): registro público de clientes y proveedores. Crean
-// cuentas sin autenticación, así que llevan el límite `registro-publico`
-// (SeguridadServiceProvider): 5 por minuto y 20 por hora por IP. `sondeo.cuentas`
-// corta además el sondeo de teléfonos y documentos por el `409 cuenta_ya_registrada`
-// (5 por hora por IP, por teléfono y por documento consultados).
-Route::post('/clientes/registro', [ClientesController::class, 'store'])
-    ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
-    ->name('api.clientes.registro');
-
+// Marketplace (ADR 0036): registro público de clientes y proveedores, solo por celular verificado desde la etapa 3 del
+// ADR 0082 (el registro con usuario y contraseña se retiró). Límite `registro-publico` (SeguridadServiceProvider).
 // Registro del cliente por celular verificado, sin usuario ni contraseña (ADR 0082): mismo límite por IP; el 409 no
 // necesita `sondeo.cuentas` porque el teléfono ya lo probó la persona con el código de WhatsApp.
 Route::post('/clientes/registro-por-celular', [RegistroClientePorCelularController::class, 'store'])
@@ -141,10 +110,6 @@ Route::post('/clientes/registro-por-celular', [RegistroClientePorCelularControll
 Route::post('/proveedores/registro-por-celular', [RegistroProveedorPorCelularController::class, 'store'])
     ->middleware('throttle:registro-publico')
     ->name('api.proveedores.registro-por-celular');
-
-Route::post('/proveedores/registro', [RegistroProveedorController::class, 'store'])
-    ->middleware(['throttle:registro-publico', 'sondeo.cuentas'])
-    ->name('api.proveedores.registro');
 
 // Versiones vigentes de los términos y la privacidad, con sus páginas (ADR 0046, punto 31): la app las muestra en el
 // registro y envía las que la persona aceptó. Solo lectura y sin token.
@@ -208,9 +173,7 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // request). Revocar el de otro es cosa del panel, con permiso propio.
     Route::delete('/auth/token', [SesionCampoController::class, 'destroy'])->name('api.auth.token.revocar');
 
-    // Códigos de un solo uso con la sesión iniciada (ADR 0046, puntos 27 y 29): cambiar la contraseña y verificar el teléfono.
-    Route::post('/cuenta/contrasena/codigo', [ContrasenaDeCuentaController::class, 'codigo'])->name('api.cuenta.contrasena.codigo');
-    Route::put('/cuenta/contrasena', [ContrasenaDeCuentaController::class, 'update'])->name('api.cuenta.contrasena.update');
+    // Códigos de un solo uso con la sesión iniciada (ADR 0046, punto 29): verificar el teléfono. Sin contraseña desde la etapa 3 del ADR 0082.
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
     // La misma verificación por WhatsApp «a la inversa» del registro, para la cuenta que ya existe (ADR 0072).

@@ -153,7 +153,6 @@ final class SeguridadServiceProvider extends ServiceProvider
         }
 
         $this->configurarTokensDeDispositivo();
-        $this->configurarLimitesDeLogin();
         $this->configurarLimiteDeRegistroPublico();
         $this->configurarLimiteDeCodigosPublicos();
         $this->configurarLimitesDeVerificacionDeTelefono();
@@ -254,32 +253,6 @@ final class SeguridadServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(5)->by('registro-publico|minuto|'.$request->ip()),
                 Limit::perHour(20)->by('registro-publico|hora|'.$request->ip()),
-            ];
-        });
-    }
-
-    /**
-     * Límite del login de la app de campo (`POST /api/auth/token`).
-     *
-     * Dos cubos, no uno. Los dispositivos del lote comparten una sola IP
-     * (el enlace satelital), así que limitar solo por IP bloquearía a todo el
-     * equipo por los errores de uno. Y limitar solo por usuario permitiría
-     * probar miles de usuarios distintos desde una sola IP:
-     * - por usuario + IP: 6 intentos por minuto. Frena la fuerza bruta contra
-     *   una cuenta sin afectar a los compañeros de la misma IP.
-     * - por IP: 60 intentos por minuto. Techo amplio contra el barrido de
-     *   usuarios; un lote real con decenas de dispositivos no lo alcanza.
-     */
-    private function configurarLimitesDeLogin(): void
-    {
-        RateLimiter::for('login-campo', function (Request $request): array {
-            // El teléfono se normaliza igual que en el login: `70012345` y `+591 700-12345` son el mismo cubo.
-            $crudo = trim((string) $request->input('username'));
-            $usuario = NumeroDeTelefono::normalizar($crudo) ?? mb_strtolower($crudo);
-
-            return [
-                Limit::perMinute(6)->by('login-campo|usuario|'.sha1($usuario).'|'.$request->ip()),
-                Limit::perMinute(60)->by('login-campo|ip|'.$request->ip()),
             ];
         });
     }

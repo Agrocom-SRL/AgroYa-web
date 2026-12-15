@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * Re-aceptación de los documentos legales (ADR 0077): la sesión trae `legal_pendiente` con lo que la cuenta no aceptó en su
@@ -52,16 +53,16 @@ beforeEach(function () {
 
     DB::table('sec_roles')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
-    $this->postJson('/api/clientes/registro', [...Autorregistro::campos('luis.antelo@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
+    Autorregistro::cliente(['email' => 'luis.antelo@correo.test', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '+59170012345']);
 });
 
 function entrarLegal(): string
 {
-    return test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_LEGAL, 'app' => 'cliente'])->assertCreated()->json('token');
+    return SesionDeApp::token('luis.antelo', UUID_LEGAL);
 }
 
 it('una cuenta al día recibe legal_pendiente nulo', function () {
-    $respuesta = test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_LEGAL, 'app' => 'cliente'])->assertCreated();
+    $respuesta = test()->getJson('/api/auth/sesion', ['Authorization' => 'Bearer '.entrarLegal()])->assertOk();
 
     expect($respuesta->json())->toHaveKey('legal_pendiente')
         ->and($respuesta->json('legal_pendiente'))->toBeNull();

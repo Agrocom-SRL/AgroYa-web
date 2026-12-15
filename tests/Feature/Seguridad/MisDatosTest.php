@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * «Mis datos» (`GET /api/cuenta/mis-datos`): lo que la cuenta con sesión declaró al registrarse y el estado de su ficha, contra el
@@ -64,23 +65,24 @@ function registrarParaMisDatos(string $ruta, string $usuario, string $telefono, 
         ? ['tipo' => 'persona', 'documento_tipo' => 'ci', 'documento_numero' => $documento]
         : ['tipo' => 'independiente', 'razon_social' => "Drones {$usuario}", 'documento_fiscal' => (string) (1000000 + abs(crc32($usuario)) % 8000000), 'documento_identidad' => $documento];
 
-    test()->postJson($ruta, [
-        ...Autorregistro::campos("{$usuario}@correo.test"),
+    $datos = [
+        'email' => "{$usuario}@correo.test",
         ...$propios,
         'nombre' => 'Rosa Condori Vargas', 'username' => $usuario, 'password' => 'Clave1234', 'telefono' => $telefono,
         'nombres' => 'Rosa', 'apellidos' => 'Condori Vargas',
         ...$extra,
-    ])->assertCreated();
+    ];
+
+    // El registro público con usuario y contraseña se retiró (ADR 0082, etapa 3): la cuenta se crea con el caso de uso.
+    $ruta === '/api/clientes/registro' ? Autorregistro::cliente($datos) : Autorregistro::proveedor($datos);
 }
 
 function entrarParaMisDatos(string $usuario, string $app): string
 {
     // El titular independiente lleva dos roles de app (transitorio): se elige el de su app.
     $rol = (int) DB::table('sec_roles')->where('name', $app)->value('id');
-    $respuesta = test()->postJson('/api/auth/token', ['username' => $usuario, 'password' => 'Clave1234', 'uuid_dispositivo' => UUID_MIS_DATOS, 'app' => $app, 'role_id' => $rol]);
-    $respuesta->assertCreated();
 
-    return (string) $respuesta->json('token');
+    return SesionDeApp::token($usuario, UUID_MIS_DATOS, $rol);
 }
 
 it('rechaza sin token con 401', function () {

@@ -73,7 +73,7 @@ final class SesionPorCelularController
             new OA\Response(response: 404, description: '`sin_cuenta`: el teléfono no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
             new OA\Response(
                 response: 409,
-                description: 'No gasta el token. `codigo: telefono_en_conflicto`: hay una cuenta con ese teléfono sin verificar o más de una (va al informe del panel). '
+                description: 'No gasta el token. `codigo: telefono_en_conflicto`: hay más de una cuenta de esa app con ese teléfono (va al informe del panel). Una sola cuenta con el teléfono sin verificar entra y queda verificada. '
                     .'`codigo: rol_dispositivo_requerido`: la cuenta tiene más de un rol vivo; se reintenta con el mismo token y `role_id`.',
                 content: new OA\JsonContent(
                     required: ['message', 'codigo'],

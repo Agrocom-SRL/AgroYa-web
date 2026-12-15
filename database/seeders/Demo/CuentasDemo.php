@@ -19,12 +19,12 @@ use Illuminate\Support\Str;
  * Todo pasa por {@see self::exigirEntornoDeDemostracion()}: fuera de `local`, `staging` y `testing` lanza una
  * excepción, para que la siembra nunca toque cuentas reales por teléfono.
  *
- * Las claves de {@see self::CON_USUARIO} conservan usuario (la clave) y contraseña `0000` porque
- * `bin/lib/generar-ejemplos.php` entra con ellas por `/auth/token`: no se convierten hasta que exista el ingreso por celular.
+ * Desde la etapa 3 del ADR 0082 (2026-12-15) ninguna cuenta de app conserva usuario ni contraseña: todas entran con su
+ * celular por `POST /api/sesion/por-celular`. El administrador del panel (`miguelo`) no pasa por acá.
  */
 final class CuentasDemo
 {
-    /** Clave => [teléfono E.164 de ejemplo, tipo de cuenta]. El mismo número puede repetirse solo entre tipos distintos. */
+    /** Clave => [teléfono E.164 de ejemplo, tipo de cuenta]. Cada número es único en la demo. */
     public const CUENTAS = [
         'rodrigo.suarez' => ['+59170811001', 'proveedor'],
         'valeria.montano' => ['+59170811002', 'proveedor'],
@@ -32,7 +32,7 @@ final class CuentasDemo
         'marcelo.terrazas' => ['+59170811006', 'proveedor'],
         'ivan.cuellar' => ['+59170811007', 'proveedor'],
         'fumigaciones.oriente' => ['+59133461122', 'proveedor'],
-        'rosa.condori' => ['+59176543210', 'proveedor'],
+        'rosa.condori' => ['+59170811008', 'proveedor'],
         'alberto.hurtado' => ['+59139462210', 'proveedor'],
         'jorge.vaca' => ['+59171567890', 'proveedor'],
         'daniel.rojas' => ['+59169012345', 'proveedor'],
@@ -44,9 +44,6 @@ final class CuentasDemo
         'agricola.guarayos' => ['+59139671180', 'cliente'],
         'pedro.justiniano' => ['+59175512098', 'cliente'],
     ];
-
-    /** Cuentas con las que un script entra hoy con usuario y contraseña. */
-    public const CON_USUARIO = ['rodrigo.suarez', 'agro.sanrafael', 'carlos.mamani'];
 
     private const PREFIJO_TEMPORAL = 'demo-';
 
@@ -60,7 +57,7 @@ final class CuentasDemo
 
     /**
      * Usuario y contraseña con los que los casos de uso antiguos crean la cuenta: al azar (el usuario con el prefijo
-     * `demo-`), salvo en las de {@see self::CON_USUARIO}, que conservan los suyos.
+     * `demo-`); {@see self::normalizar()} los borra en la misma transacción.
      *
      * @return array{username: string, password: string}
      */
@@ -69,9 +66,7 @@ final class CuentasDemo
         self::exigirEntornoDeDemostracion();
         self::definicion($clave);
 
-        return in_array($clave, self::CON_USUARIO, true)
-            ? ['username' => $clave, 'password' => '0000']
-            : ['username' => self::PREFIJO_TEMPORAL.Str::random(16), 'password' => Str::random(32)];
+        return ['username' => self::PREFIJO_TEMPORAL.Str::random(16), 'password' => Str::random(32)];
     }
 
     public static function telefono(string $clave): string
@@ -90,9 +85,9 @@ final class CuentasDemo
     }
 
     /**
-     * Deja la cuenta sin usuario ni contraseña (salvo las de {@see self::CON_USUARIO}) y con el teléfono verificado,
-     * en una sola sentencia. Solo toca una cuenta que la siembra creó: con el teléfono y el tipo de la clave y con
-     * usuario temporal `demo-…`, sin usuario (ya normalizada) o, en las de CON_USUARIO, con la clave como usuario.
+     * Deja la cuenta sin usuario ni contraseña y con el teléfono verificado, en una sola sentencia. Solo toca una cuenta
+     * que la siembra creó: con el teléfono y el tipo de la clave y con usuario temporal `demo-…`, sin usuario (ya
+     * normalizada) o con la clave como usuario (las que antes de la etapa 3 del ADR 0082 lo conservaban).
      *
      * @throws \RuntimeException si la cuenta no es de la demostración.
      */
@@ -100,26 +95,22 @@ final class CuentasDemo
     {
         self::exigirEntornoDeDemostracion();
         [$telefono, $tipo] = self::definicion($clave);
-        $conUsuario = in_array($clave, self::CON_USUARIO, true);
 
         $cuenta = DB::table('sec_usuarios')->where('id', $usuarioId)->first(['telefono', 'tipo_cuenta', 'username', 'telefono_verificado_en']);
         $usuario = $cuenta?->username;
 
         $esDeLaDemo = $cuenta !== null && $cuenta->telefono === $telefono && $cuenta->tipo_cuenta === $tipo
-            && ($usuario === null || $usuario === ($conUsuario ? $clave : null)
-                || (! $conUsuario && str_starts_with($usuario, self::PREFIJO_TEMPORAL)));
+            && ($usuario === null || $usuario === $clave || str_starts_with($usuario, self::PREFIJO_TEMPORAL));
 
         if (! $esDeLaDemo) {
             throw new \RuntimeException("La cuenta {$usuarioId} no es la cuenta de demostración {$clave}: no se modifica.");
         }
 
-        $cambios = ['telefono_verificado_en' => $cuenta->telefono_verificado_en ?? now()];
-
-        if (! $conUsuario) {
-            $cambios += ['username' => null, 'password' => null];
-        }
-
-        DB::table('sec_usuarios')->where('id', $usuarioId)->update($cambios);
+        DB::table('sec_usuarios')->where('id', $usuarioId)->update([
+            'telefono_verificado_en' => $cuenta->telefono_verificado_en ?? now(),
+            'username' => null,
+            'password' => null,
+        ]);
     }
 
     /** @return array{0: string, 1: string} */

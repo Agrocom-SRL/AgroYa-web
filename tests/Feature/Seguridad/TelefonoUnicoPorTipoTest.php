@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\QueryException;
@@ -22,7 +23,6 @@ use Tests\Soporte\Esquema;
 beforeEach(function () {
     // Acá se prueba el tope del `409`, no el límite general del registro (que tiene su propia prueba).
     RateLimiter::for('registro-publico', fn () => Limit::none());
-    RateLimiter::clear('login-campo');
     Cache::flush();
     Event::fake([ProveedorRegistrado::class]);
 
@@ -100,63 +100,34 @@ it('normaliza el teléfono a E.164, con Bolivia por defecto', function (string $
     'sin dígitos' => ['+++', null],
 ]);
 
-it('un teléfono mal escrito se rechaza con un mensaje claro', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '12'))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['telefono']);
-});
+// --- Unicidad por tipo (con el caso de uso del alta: el registro con usuario y contraseña se retiró, ADR 0082 etapa 3) ---
 
-// --- Unicidad por tipo ---------------------------------------------------------------------
+it('dos clientes con el mismo teléfono: el segundo choca con cuenta_ya_registrada', function () {
+    Autorregistro::cliente(clienteSimple('luis.uno', '+59170012345'));
 
-it('dos clientes con el mismo teléfono: el segundo recibe 409 cuenta_ya_registrada', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', '70012345'))
-        ->assertStatus(409)
-        ->assertJsonPath('codigo', 'cuenta_ya_registrada')
-        ->assertJsonPath('tipo_cuenta', 'cliente');
-
+    expect(fn () => Autorregistro::cliente(clienteSimple('luis.dos', '+59170012345')))->toThrow(CuentaYaRegistrada::class);
     expect(DB::table('sec_usuarios')->count())->toBe(1);
 });
 
 it('un cliente y un proveedor pueden compartir el teléfono', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
+    Autorregistro::cliente(clienteSimple('luis.cliente', '+59170012345'));
+    Autorregistro::proveedor(proveedorSimple('luis.operador', '+59170012345'));
 
     expect(DB::table('sec_usuarios')->where('telefono', '+59170012345')->pluck('tipo_cuenta')->sort()->values()->all())->toBe(['cliente', 'proveedor']);
 });
 
-it('dos proveedores con el mismo teléfono: el segundo recibe 409', function () {
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.uno', '70012345'))->assertCreated();
+it('dos proveedores con el mismo teléfono: el segundo choca con cuenta_ya_registrada', function () {
+    Autorregistro::proveedor(proveedorSimple('luis.uno', '+59170012345'));
 
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.dos', '70012345'))
-        ->assertStatus(409)
-        ->assertJsonPath('tipo_cuenta', 'proveedor');
-});
-
-it('los formatos equivalentes del mismo número colisionan', function (string $variante) {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', $variante))->assertStatus(409);
-
-    expect(DB::table('sec_usuarios')->count())->toBe(1);
-})->with(['+591 70012345', '591-700-12345', '00591 700 12345', '(591) 70012345']);
-
-it('el teléfono queda guardado en E.164 y no se presenta como verificado', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '700 123-45'))->assertCreated();
-
-    $cuenta = DB::table('sec_usuarios')->first();
-
-    expect($cuenta->telefono)->toBe('+59170012345')
-        ->and($cuenta->telefono_verificado_en)->toBeNull()
-        ->and($cuenta->telefono_verificado_por)->toBeNull();
+    expect(fn () => Autorregistro::proveedor(proveedorSimple('luis.dos', '+59170012345')))->toThrow(CuentaYaRegistrada::class);
 });
 
 it('una cuenta dada de baja libera su teléfono', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
+    Autorregistro::cliente(clienteSimple('luis.uno', '+59170012345'));
     DB::table('sec_usuarios')->update(['deleted_at' => now()]);
 
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', '70012345'))->assertCreated();
+    Autorregistro::cliente(clienteSimple('luis.dos', '+59170012345'));
+    expect(DB::table('sec_usuarios')->whereNull('deleted_at')->count())->toBe(1);
 });
 
 it('el índice único de la base frena el mismo teléfono en dos cuentas del mismo tipo', function () {
@@ -169,88 +140,4 @@ it('el índice único de la base frena el mismo teléfono en dos cuentas del mis
     DB::table('sec_usuarios')->insert($fila('dos', 'proveedor'));
 
     expect(fn () => DB::table('sec_usuarios')->insert($fila('tres', 'cliente')))->toThrow(QueryException::class);
-});
-
-// --- Correo de respaldo por tipo --------------------------------------------------------------
-
-it('el correo es único por tipo: se comparte entre una cuenta de cliente y una de proveedor', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345', ['email' => 'luis@correo.test']))->assertCreated();
-
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.dos', '70012346', ['email' => 'luis@correo.test']))
-        ->assertStatus(422)->assertJsonValidationErrors(['email']);
-
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012347', ['email' => 'luis@correo.test']))->assertCreated();
-});
-
-// --- Tope del 409 (sondeo) --------------------------------------------------------------------
-
-it('tras cinco 409 por hora desde una IP, el registro responde 429 aunque el dato sea nuevo', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-
-    foreach (range(1, 5) as $i) {
-        $this->postJson('/api/clientes/registro', clienteSimple("sonda.{$i}", '70012345'))->assertStatus(409);
-    }
-
-    // Un teléfono que no existe: igual 429, así el sondeo no distingue nada.
-    $this->postJson('/api/clientes/registro', clienteSimple('sonda.9', '70099999'))->assertStatus(429);
-});
-
-it('un teléfono consultado de más es 429 aunque las consultas vengan de IP distintas', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-
-    foreach (range(1, 5) as $i) {
-        $this->withServerVariables(['REMOTE_ADDR' => "198.51.100.{$i}"])->postJson('/api/clientes/registro', clienteSimple("sonda.{$i}", '70012345'))->assertStatus(409);
-    }
-
-    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.99'])->postJson('/api/clientes/registro', clienteSimple('sonda.9', '70012345'))->assertStatus(429);
-
-    // Otro teléfono, desde otra IP: sigue funcionando.
-    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.98'])->postJson('/api/clientes/registro', clienteSimple('luis.libre', '70055555'))->assertCreated();
-});
-
-it('un registro que sale bien o falla por validación no consume el tope', function () {
-    foreach (range(1, 4) as $i) {
-        $this->postJson('/api/clientes/registro', clienteSimple("ok.{$i}", '7001234'.$i))->assertCreated();
-    }
-
-    $this->postJson('/api/clientes/registro', ['tipo' => 'persona'])->assertStatus(422);
-});
-
-// --- Login por teléfono -------------------------------------------------------------------------
-
-it('el login acepta el teléfono verificado, en cualquier formato', function (string $formato) {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
-
-    $this->postJson('/api/auth/token', ['username' => $formato, 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => 'cliente'])
-        ->assertCreated();
-})->with(['70012345', '+591 700-12345', '00591 70012345']);
-
-it('con el mismo teléfono en un cliente y un proveedor, la app decide a cuál entra', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.cliente', '70012345'))->assertCreated();
-    $this->postJson('/api/proveedores/registro', proveedorSimple('luis.operador', '70012345'))->assertCreated();
-    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
-    // El proveedor independiente lleva dos roles de app (transitorio hasta A5): se elige `proveedor`.
-    $rolProveedor = (int) DB::table('sec_roles')->where('name', 'proveedor')->value('id');
-    $entrar = fn (?string $app) => $this->postJson('/api/auth/token', array_filter([
-        'username' => '70012345', 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => $app,
-        'role_id' => $app === 'operador' ? $rolProveedor : null,
-    ]));
-
-    expect($entrar('cliente')->assertCreated()->json('rol.name'))->toBe('cliente')
-        ->and($entrar('operador')->assertCreated()->json('rol.name'))->toBe('proveedor');
-
-    // Sin `app` no se adivina de cuál es: mismo rechazo que una credencial inválida.
-    $entrar(null)->assertStatus(422);
-});
-
-it('el login por teléfono comparte el límite con el mismo usuario en otro formato', function () {
-    $this->postJson('/api/clientes/registro', clienteSimple('luis.uno', '70012345'))->assertCreated();
-    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
-
-    foreach (['70012345', '+591 70012345', '591-700-12345', '00591 70012345', '(591) 70012345', '700 123 45'] as $formato) {
-        $this->postJson('/api/auth/token', ['username' => $formato, 'password' => 'mal', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => 'cliente'])->assertStatus(422);
-    }
-
-    $this->postJson('/api/auth/token', ['username' => '+59170012345', 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => 'cliente'])->assertStatus(429);
 });

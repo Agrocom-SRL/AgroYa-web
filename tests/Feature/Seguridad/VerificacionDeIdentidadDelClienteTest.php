@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * Verificación de identidad del cliente desde la app (ADR 0046, puntos 13 a 16): estado, selfie con la cámara y documento,
@@ -79,15 +80,12 @@ beforeEach(function () {
     (new SeguridadSeeder)->run();
 });
 
-/** Registra un cliente por la API y devuelve su token de dispositivo. */
+/** Registra un cliente con el caso de uso del alta y devuelve su token de dispositivo. */
 function clienteConToken(string $usuario, string $telefono): string
 {
-    test()->postJson('/api/clientes/registro', [...Autorregistro::campos("{$usuario}@correo.test"), 'tipo' => 'persona', 'nombre' => ucfirst($usuario), 'username' => $usuario, 'password' => 'abcd', 'telefono' => $telefono])->assertCreated();
+    Autorregistro::cliente(['email' => "{$usuario}@correo.test", 'nombre' => ucfirst($usuario), 'username' => $usuario, 'password' => 'abcd', 'telefono' => '+591'.$telefono]);
 
-    $respuesta = test()->postJson('/api/auth/token', ['username' => $usuario, 'password' => 'abcd', 'uuid_dispositivo' => UUID_VERIFICACION, 'app' => 'cliente']);
-    $respuesta->assertCreated();
-
-    return (string) $respuesta->json('token');
+    return SesionDeApp::token($usuario, UUID_VERIFICACION);
 }
 
 function fotoDeVerificacion(): UploadedFile

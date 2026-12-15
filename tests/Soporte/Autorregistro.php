@@ -2,11 +2,18 @@
 
 namespace Tests\Soporte;
 
+use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
+use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
+use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+
 /**
  * Lo que el autorregistro desde la app exige además de los datos de la cuenta (ADR 0046, punto 31): el correo de
- * respaldo, la declaración de mayoría de edad y las versiones vigentes de los términos y la privacidad. Las pruebas que
- * registran por `POST /api/clientes/registro` o `POST /api/proveedores/registro` lo suman a su cuerpo y migran
- * {@see self::MIGRACIONES}, donde queda la constancia.
+ * respaldo, la declaración de mayoría de edad y las versiones vigentes de los términos y la privacidad. Las pruebas lo
+ * suman a los datos de la cuenta y migran {@see self::MIGRACIONES}, donde queda la constancia. El registro público con
+ * usuario y contraseña se retiró (ADR 0082, etapa 3): {@see self::cliente()} crea la cuenta con el mismo caso de uso.
  */
 final class Autorregistro
 {
@@ -22,5 +29,29 @@ final class Autorregistro
             'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
             'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
         ];
+    }
+
+    /**
+     * Crea un cliente con el caso de uso del alta (el mismo que usaba el registro público retirado).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public static function cliente(array $datos): Cliente
+    {
+        $datos = [...self::campos((string) ($datos['email'] ?? 'cliente@correo.test')), 'tipo' => 'persona', ...$datos];
+
+        return app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
+    }
+
+    /**
+     * Crea un proveedor con el caso de uso del alta (el mismo que usaba el registro público retirado).
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    public static function proveedor(array $datos): Proveedor
+    {
+        $datos = [...self::campos((string) ($datos['email'] ?? 'proveedor@correo.test')), 'tipo' => 'independiente', ...$datos];
+
+        return app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor));
     }
 }

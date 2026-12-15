@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * Sesión por biometría (ADR 0046, punto 32): el servidor no recibe biometría; solo valida, renueva y revoca el token del
@@ -51,14 +52,16 @@ beforeEach(function () {
 
     DB::table('sec_roles')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
-    $this->postJson('/api/clientes/registro', [...Autorregistro::campos('luis.antelo@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
+    Autorregistro::cliente(['email' => 'luis.antelo@correo.test', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '+59170012345']);
 });
 
 function entrarEnBio(): array
 {
-    $respuesta = test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_BIO, 'nombre_dispositivo' => 'Moto G', 'app' => 'cliente'])->assertCreated();
+    $token = SesionDeApp::token('luis.antelo', UUID_BIO, null, 'Moto G');
+    $respuesta = test()->getJson('/api/auth/sesion', ['Authorization' => 'Bearer '.$token])->assertOk();
+    app('auth')->forgetGuards();
 
-    return [$respuesta->json('token'), $respuesta];
+    return [$token, $respuesta];
 }
 
 it('el dispositivo informa cuándo caduca su token', function () {

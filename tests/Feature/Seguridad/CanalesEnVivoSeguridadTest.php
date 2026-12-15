@@ -3,10 +3,10 @@
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 use Tests\Soporte\Ubicaciones;
 
 /*
@@ -19,7 +19,6 @@ beforeEach(function () {
     // Clave y secreto generados en cada prueba: ningún valor con forma de secreto vive en el repo.
     $this->claveDelSocket = 'k'.bin2hex(random_bytes(12));
 
-    RateLimiter::clear('login-campo');
     Cache::flush();
 
     config([
@@ -77,9 +76,7 @@ function cuentaConToken(string $username, string $tipo): array
         'usuario_id' => $id, 'rol_id' => DB::table('sec_roles')->where('name', $tipo)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
-    $token = test()->postJson('/api/auth/token', [
-        'username' => $username, 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'app' => $tipo,
-    ])->assertCreated()->json('token');
+    $token = SesionDeApp::token($id);
 
     return [$id, $token];
 }

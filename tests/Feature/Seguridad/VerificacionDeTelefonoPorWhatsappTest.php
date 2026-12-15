@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071): inicio, webhook de Meta (firma, remitente, código vencido,
@@ -101,10 +102,12 @@ function verificarWa(string $telefono = '70012345', string $de = '59170012345'):
     return (string) sondearWa($inicio['verificacion_id'])['token_de_verificacion'];
 }
 
-/** @param  array<string, mixed>  $cambios */
-function altaCliente(string $username, string $telefono, array $cambios = []): TestResponse
+/** Alta del cliente con el caso de uso (el registro público con usuario y contraseña se retiró, ADR 0082 etapa 3) y su token. */
+function altaClienteConToken(string $username, string $telefono): string
 {
-    return test()->postJson('/api/clientes/registro', [...Autorregistro::campos("{$username}@correo.test"), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'abcd', 'telefono' => $telefono, ...$cambios]);
+    Autorregistro::cliente(['email' => "{$username}@correo.test", 'nombre' => 'Luis Antelo', 'username' => $username, 'password' => 'abcd', 'telefono' => '+591'.$telefono]);
+
+    return SesionDeApp::token($username, UUID_WA);
 }
 
 // --- Inicio --------------------------------------------------------------------------------------
@@ -137,7 +140,7 @@ it('rechaza un teléfono inválido', function () {
 });
 
 it('responde igual haya o no una cuenta con ese teléfono (no sirve para sondear cuentas)', function () {
-    altaCliente('luis.uno', '70012345')->assertCreated();
+    altaClienteConToken('luis.uno', '70012345');
 
     $existe = iniciarWa('70012345');
     $noExiste = iniciarWa('70099999');
@@ -319,89 +322,14 @@ it('un token vencido ya no sirve y el sondeo lo informa como vencida', function 
     $token = sondearWa($inicio['verificacion_id'])['token_de_verificacion'];
     DB::table('sec_verificaciones_telefono')->update(['token_vence_en' => now()->subMinute()]);
 
-    expect(sondearWa($inicio['verificacion_id'])['estado'])->toBe('vencida');
-    altaCliente('luis.uno', '70012345', ['token_de_verificacion' => $token])->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
-});
-
-// --- Registro con token --------------------------------------------------------------------------
-
-it('registra al cliente con token: el teléfono sale del token y la cuenta nace verificada', function () {
-    $token = verificarWa('70012345');
-
-    // El teléfono del cuerpo se ignora: manda el del token.
-    altaCliente('luis.uno', '70077777', ['token_de_verificacion' => $token])->assertCreated();
-
-    $cuenta = DB::table('sec_usuarios')->where('username', 'luis.uno')->first();
-    expect($cuenta->telefono)->toBe('+59170012345')->and($cuenta->telefono_verificado_en)->not->toBeNull();
-});
-
-it('registra al proveedor con token y la cuenta nace verificada', function () {
-    $token = verificarWa('70012345');
-
-    $this->postJson('/api/proveedores/registro', [
-        ...Autorregistro::campos('prov@correo.test'),
-        'tipo' => 'independiente', 'nombre' => 'Carlos Mamani', 'username' => 'carlos.mamani', 'password' => 'abcd', 'telefono' => '70012345',
-        'razon_social' => 'Carlos Mamani', 'documento_fiscal' => '1234567', 'nombres' => 'Carlos', 'apellidos' => 'Mamani',
-        'documento_identidad' => '1234567', 'token_de_verificacion' => $token,
-    ])->assertCreated();
-
-    expect(DB::table('sec_usuarios')->where('username', 'carlos.mamani')->value('telefono_verificado_en'))->not->toBeNull();
-});
-
-it('el token sirve una sola vez', function () {
-    $token = verificarWa('70012345');
-
-    altaCliente('luis.uno', '70012345', ['token_de_verificacion' => $token])->assertCreated();
-    altaCliente('luis.dos', '70012345', ['token_de_verificacion' => $token])->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
-});
-
-it('un token inventado se rechaza y no gasta nada', function () {
-    altaCliente('luis.uno', '70012345', ['token_de_verificacion' => 'inventado'])->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
-
-    expect(DB::table('sec_usuarios')->count())->toBe(0);
-});
-
-it('un registro que falla por un dato repetido no gasta el token', function () {
-    altaCliente('luis.uno', '70012345')->assertCreated();
-    $token = verificarWa('70099999', '59170099999');
-
-    altaCliente('luis.uno', '70099999', ['token_de_verificacion' => $token])->assertStatus(422);
-    altaCliente('luis.dos', '70099999', ['token_de_verificacion' => $token])->assertCreated();
-});
-
-it('sin token crea la cuenta sin verificar mientras la bandera esté apagada', function () {
-    altaCliente('luis.uno', '70012345')->assertCreated();
-
-    expect(DB::table('sec_usuarios')->where('username', 'luis.uno')->value('telefono_verificado_en'))->toBeNull();
-});
-
-it('sin token responde 422 verificacion_de_telefono_requerida con la bandera encendida', function () {
-    config(['verificacion.telefono_obligatoria_en_registro' => true]);
-
-    altaCliente('luis.uno', '70012345')->assertStatus(422)->assertJsonPath('codigo', 'verificacion_de_telefono_requerida');
-    expect(DB::table('sec_usuarios')->count())->toBe(0);
-
-    altaCliente('luis.uno', '70012345', ['token_de_verificacion' => verificarWa('70012345')])->assertCreated();
-});
-
-// --- Login por teléfono --------------------------------------------------------------------------
-
-it('el login acepta el teléfono solo si está verificado', function () {
-    altaCliente('luis.uno', '70012345')->assertCreated();
-    $entrar = fn (string $id) => $this->postJson('/api/auth/token', ['username' => $id, 'password' => 'abcd', 'uuid_dispositivo' => UUID_WA, 'app' => 'cliente']);
-
-    $entrar('70012345')->assertStatus(422);
-    $entrar('luis.uno')->assertCreated();
-
-    DB::table('sec_usuarios')->update(['telefono_verificado_en' => now()]);
-    $entrar('+591 700-12345')->assertCreated()->assertJsonPath('usuario.telefono_verificado', true);
+    expect(sondearWa($inicio['verificacion_id'])['estado'])->toBe('vencida')
+        ->and($token)->toBeString();
 });
 
 // --- Cuenta existente ----------------------------------------------------------------------------
 
 it('verifica el teléfono de una cuenta que ya existe sin token y la marca verificada', function () {
-    altaCliente('luis.uno', '70012345')->assertCreated();
-    $token = $this->postJson('/api/auth/token', ['username' => 'luis.uno', 'password' => 'abcd', 'uuid_dispositivo' => UUID_WA, 'app' => 'cliente'])->json('token');
+    $token = altaClienteConToken('luis.uno', '70012345');
 
     $inicio = comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/whatsapp')->assertCreated()->json();
     comoDispositivo($token)->getJson("/api/cuenta/telefono/verificacion/whatsapp/{$inicio['verificacion_id']}")->assertOk()->assertJsonPath('estado', 'pendiente');
@@ -418,8 +346,7 @@ it('verifica el teléfono de una cuenta que ya existe sin token y la marca verif
 });
 
 it('una cuenta no puede sondear la verificación de otra ni la del registro', function () {
-    altaCliente('luis.uno', '70012345')->assertCreated();
-    $token = $this->postJson('/api/auth/token', ['username' => 'luis.uno', 'password' => 'abcd', 'uuid_dispositivo' => UUID_WA, 'app' => 'cliente'])->json('token');
+    $token = altaClienteConToken('luis.uno', '70012345');
     $delRegistro = iniciarWa('70088888');
 
     comoDispositivo($token)->getJson("/api/cuenta/telefono/verificacion/whatsapp/{$delRegistro['verificacion_id']}")->assertNotFound();
