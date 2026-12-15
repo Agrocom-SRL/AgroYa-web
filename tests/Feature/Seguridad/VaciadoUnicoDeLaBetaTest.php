@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /*
- * Vaciado único de la beta (migración 2027_01_13_100000): borra cuentas y datos de negocio, conserva catálogo y
+ * Vaciado único de la beta (migración 2027_01_13_100100): borra cuentas y datos de negocio, conserva catálogo y
  * configuración del panel, y deja solo `admin` / `0000` con el rol administrador.
  *
  * Migra la SQLite en memoria de la prueba sin envolverla en una transacción: SQLite no deja desactivar las claves
@@ -51,7 +51,7 @@ it('borra las cuentas y los datos de negocio y deja solo admin con catálogo y c
     ];
     expect(array_filter($antes))->toHaveCount(count($antes));
 
-    (include database_path('migrations/2027_01_13_100000_vacia_los_datos_de_la_beta.php'))->up();
+    (include database_path('migrations/2027_01_13_100100_vacia_los_datos_de_la_beta.php'))->up();
 
     expect(DB::table('sol_solicitudes_servicio')->count())->toBe(0)
         ->and(DB::table('sol_clientes')->count())->toBe(0)
