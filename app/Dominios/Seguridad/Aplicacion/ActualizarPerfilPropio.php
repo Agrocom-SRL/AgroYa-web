@@ -63,6 +63,8 @@ final class ActualizarPerfilPropio
 
         if ($passwordNueva !== null) {
             $usuario->password = $passwordNueva;
+            // Elegir la contraseña desde el perfil también cumple el cambio del primer ingreso (ADR 0083).
+            $usuario->contrasena_cambiada_en = now();
         }
 
         $usuario->updated_by = $usuario->id;

@@ -92,6 +92,21 @@ return [
     // Pantalla de "elegir contraseña nueva" (tarea 66), llegada desde el
     // enlace del correo de recuperar acceso — panel y portal comparten
     // este mismo copy.
+    // Cambio obligatorio de contraseña en el primer ingreso al panel (ADR 0083).
+    'cambiar_contrasena' => [
+        'titulo' => 'Cambia tu contraseña',
+        'subtitulo' => 'Es tu primer ingreso al panel. Elige una contraseña propia para continuar.',
+        'campo_password_actual' => 'Contraseña actual',
+        'campo_password' => 'Contraseña nueva',
+        'campo_password_ayuda' => 'Mínimo 8 caracteres, distinta de la actual.',
+        'campo_password_confirmacion' => 'Confirmar contraseña nueva',
+        'boton_confirmar' => 'Guardar y continuar',
+        'actualizada' => 'Tu contraseña se actualizó. Ya puedes usar el panel.',
+        'requerido' => 'Debes cambiar tu contraseña antes de continuar.',
+        'igual_a_la_actual' => 'La contraseña nueva debe ser distinta de la actual.',
+        'contrasena_de_carga' => 'Elige una contraseña distinta de la inicial.',
+    ],
+
     'restablecer' => [
         'titulo' => 'Elegir contraseña nueva',
         'subtitulo' => 'Podrás ingresar con esta contraseña en cuanto la confirmes.',

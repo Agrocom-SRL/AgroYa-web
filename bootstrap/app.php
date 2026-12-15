@@ -5,6 +5,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Http\ErroresHttpEnEspanol;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaSinEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\LimitarSondeoDeCuentas;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'origen.navegacion' => RecordarOrigenNavegacion::class,
             'sondeo.cuentas' => LimitarSondeoDeCuentas::class,
             'cuenta.sin-eliminacion' => ExigirCuentaSinEliminacion::class,
+            'contrasena.cambiada' => ExigirCambioDeContrasena::class,
         ]);
 
         // Sin sesión, el panel va al formulario de ingreso.
