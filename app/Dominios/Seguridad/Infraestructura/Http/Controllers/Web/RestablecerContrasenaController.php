@@ -40,6 +40,8 @@ final class RestablecerContrasenaController
             [...$datos, 'state' => true],
             function (SecUser $usuario, string $password) use ($cerrarOtrasSesiones, $request): void {
                 $usuario->password = $password;
+                // Quien la elige por el enlace del correo ya no debe cambiarla al ingresar (ADR 0083).
+                $usuario->contrasena_cambiada_en = now();
                 $usuario->updated_by = $usuario->id;
                 $usuario->save();
 
