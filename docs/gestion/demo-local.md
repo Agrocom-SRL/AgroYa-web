@@ -39,6 +39,17 @@ La beta no trae cuentas de las apps (decisión del dueño del 2026-12-15): `Demo
 
 La única cuenta sembrada es la del panel: `admin` / `0000` (la crea `DatabaseSeeder` con `AdminPlataformaSeeder`; hasta el 2026-12-15 se llamaba `miguelo`). No se siembra ningún otro usuario del panel.
 
+## Ver el código del celular en Mailpit
+
+Si WhatsApp no está configurado en tu entorno local, el código de 6 dígitos del registro y el ingreso por celular llega por correo a Mailpit en lugar de responder `503 canal_no_disponible`:
+
+1. En el `.env` de la API: `APP_ENV=local`, `VERIFICACION_CELULAR_ACTIVO=true` y `VERIFICACION_CODIGO_POR_CORREO_LOCAL=true` (destino opcional: `VERIFICACION_CODIGO_CORREO_LOCAL_DESTINATARIO`, por defecto `codigos@agroya.local`). Con Docker, `MAIL_HOST=mail` y `MAIL_PORT=1025`.
+2. Limpia la configuración en caché: `docker compose exec -T app php artisan optimize:clear`.
+3. Pide el código desde la app con tu número.
+4. Abre `http://localhost:8025`: llega «Código AgroYa para +591…» con el código y el teléfono. Escríbelo en la app.
+
+Solo actúa con `APP_ENV=local` y sin WhatsApp configurado: en `production`, `staging` o `testing` se ignora aunque la variable esté en `true`, y si cargas las credenciales de WhatsApp (variables `WHATSAPP_*` o el panel) el código sale por WhatsApp. El código sigue sin escribirse en logs ni en respuestas de la API.
+
 ## Qué hay sembrado
 
 - `DatabaseSeeder`: catálogos (roles, permisos, ubicaciones…) y el administrador del panel.
