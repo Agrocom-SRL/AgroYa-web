@@ -301,6 +301,14 @@ La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), comparti
 - **TLS**: el tráfico va por la red privada de Proxmox. Para cifrarlo, el servidor publica un certificado, el usuario se crea con `REQUIRE SSL`, `MYSQL_ATTR_SSL_CA` apunta a la CA en el `.env` y los servicios `cliente` y `respaldo` agregan `--ssl`.
 - **Comprobación** desde el contenedor 119 (el despliegue la hace en cada versión, en el paso 11): `$C --profile herramientas run --rm -T cliente -e "SELECT VERSION(), CURRENT_USER()"`, con `$C` como en «Uso a mano».
 
+### Vaciado único de la beta (2026-12-15)
+
+El primer despliegue que incluya la migración `2027_01_13_100000_vacia_los_datos_de_la_beta` **borra una sola vez todos los datos de cuentas y de negocio** (cuentas de las apps y del panel, clientes, proveedores, operadores, drones, terrenos, solicitudes, ofertas, chat, operaciones, notificaciones, documentos, tokens, verificaciones, bitácora, colas). Lo decidió el dueño para pasar la beta a pruebas con datos reales. Conserva el esquema, el catálogo (roles, permisos, menú, categorías de insumo, departamentos, provincias, cultivos, productos), `plt_configuraciones`, los datos de la organización y del sitio (`sec_datos_empresa`, `sec_datos_sitio`) y `dis_versiones_apk`; vuelve a sembrar el proveedor propio (Agrocom, sin drones) y crea la única cuenta del panel, `admin` con contraseña `0000` y rol `administrador`. Hay que cambiar esa contraseña en el primer ingreso.
+
+- Corre con el `migrate --force` de siempre; una vez registrada en `migrations` no vuelve a correr. No se puede deshacer con `migrate:rollback`.
+- El despliegue deja antes su respaldo en `~/agroya-backups/pre-<versión>-<fecha>.sql`. **Si se quiere conservar algo, respaldar la base aparte antes de publicar ese release** (los `pre-*.sql` se rotan: 14 copias, 30 días).
+- Los archivos subidos de las cuentas borradas no se tocan: quedan huérfanos en el disco de la app. No hay un borrado automático porque en el mismo disco viven el logo de la organización y los APK publicados, que se conservan. Para limpiarlos a mano, tras comprobar el despliegue, listar primero las carpetas desde el contenedor 119 (`$C exec app ls storage/app/private storage/app/public`, o el bucket si el `.env` usa R2) y borrar solo las de documentos, fotos y adjuntos de cuentas.
+
 ## Rollback
 
 1. **Código**: desplegar la versión anterior y fijarla, para que el timer no vuelva a subir:
