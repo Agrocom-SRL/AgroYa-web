@@ -33,6 +33,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\RecuperarAccesoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoPorWhatsappController;
@@ -105,6 +106,12 @@ Route::post('/verificacion-celular/iniciar', [VerificacionDeCelularController::c
 Route::post('/verificacion-celular/confirmar', [VerificacionDeCelularController::class, 'confirmar'])
     ->middleware('throttle:verificacion-celular-confirmar')
     ->name('api.verificacion-celular.confirmar');
+
+// Entrar a una cuenta existente con el celular verificado, sin usuario ni contraseña (ADR 0082, etapa 2). Sin cuenta
+// responde `404 sin_cuenta` y no gasta el token, para que la app siga al registro con el mismo. Límite `sesion-por-celular`.
+Route::post('/sesion/por-celular', [SesionPorCelularController::class, 'store'])
+    ->middleware('throttle:sesion-por-celular')
+    ->name('api.sesion.por-celular');
 
 // Webhook de la Cloud API de WhatsApp (ADR 0072): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
 // y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.

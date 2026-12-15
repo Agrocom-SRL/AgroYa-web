@@ -196,6 +196,15 @@ final class SeguridadServiceProvider extends ServiceProvider
             return [Limit::perHour(30)->by('verificacion-celular-confirmar|hora|'.$request->ip())];
         });
 
+        // Entrar con el celular verificado (ADR 0082, etapa 2): el token ya prueba el teléfono; el límite por IP solo corta
+        // el sondeo de tokens. Holgado porque los dispositivos de un lote comparten la IP del enlace satelital.
+        RateLimiter::for('sesion-por-celular', function (Request $request): array {
+            return [
+                Limit::perMinute(10)->by('sesion-por-celular|minuto|'.$request->ip()),
+                Limit::perHour(60)->by('sesion-por-celular|hora|'.$request->ip()),
+            ];
+        });
+
         RateLimiter::for('verificacion-telefono-cuenta', function (Request $request): array {
             $cuenta = (string) (Auth::guard('sanctum')->id() ?? $request->ip());
 
