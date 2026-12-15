@@ -32,6 +32,7 @@ return [
     'integraciones' => [
         'whatsapp_titulo' => 'WhatsApp Business',
         'whatsapp_ayuda' => 'Envío del código de verificación con la plantilla de autenticación de WhatsApp. Si dejas un valor vacío se usa el configurado en el servidor.',
+        'phone_number_id_invalido' => 'El identificador del número lleva solo dígitos. Cópialo de la configuración de la API de WhatsApp en Meta.',
     ],
 
     'vacio_integraciones' => 'Todavía no hay integraciones configurables. Se agregan a medida que el sistema las necesite.',
