@@ -199,7 +199,7 @@ rama, y hace esto en orden:
    `docs/diseno/panel_homogeneo_pendientes.txt` y correr `./bin/verify`
    (`PanelHomogeneoTest` deja de perdonarlas). `ArquitecturaModulosTest` se corre
    temprano si se tocó un `Contratos/`.
-7. **Prueba en navegador** contra el compose (`localhost:8000`, `miguelo` /
+7. **Prueba en navegador** contra el compose (`localhost:8000`, `admin` /
    `0000`): Playwright headless, cada pantalla tocada en tema claro y oscuro,
    capturas a **ruta absoluta** `runs/NN-capturas/`; se comprueba que
    `.ag-panel__content` no desborde, que cada modal abra (también desde el menú

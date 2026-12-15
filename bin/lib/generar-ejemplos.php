@@ -16,7 +16,6 @@
  * credencial viva.
  */
 
-use Database\Seeders\Demo\ProveedoresDemoSeeder;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -40,7 +39,9 @@ if (! app()->environment(['local', 'testing'])) {
 const MARCADOR_TOKEN = '12|<token-del-dispositivo>';
 const UUID_DISPOSITIVO = '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31';
 
-$clave = ProveedoresDemoSeeder::PASSWORD;
+// PENDIENTE: la demo ya no siembra cuentas de las apps (2026-12-15); este recorrido entra con
+// `agro.sanrafael` y `rodrigo.suarez`, que hay que crear antes (o migrar el script al registro por celular).
+$clave = '0000';
 
 if (! is_dir($salida)) {
     mkdir($salida, 0775, true);

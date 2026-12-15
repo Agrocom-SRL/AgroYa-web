@@ -226,7 +226,7 @@ sudo -u agroya-despliegue -H env AGROYA_IMAGEN="$(cat /home/agroya-despliegue/ag
   docker compose -p agroya-web -f docker-compose.prod.yml run --rm app php artisan db:seed --force
 ```
 
-`db:seed` siembra el catálogo (roles, permisos, menú) pero ninguna cuenta: `DatabaseSeeder` solo carga la cuenta de arranque (`AdminPlataformaSeeder`, usuario `miguelo`) en `local`/`staging`, nunca en producción. La primera cuenta de administrador del panel se crea una sola vez con `agroya:crear-admin`, mismo patrón que arriba pero con `-it` (sin `-T`) porque el comando pide la contraseña de forma interactiva y oculta, dos veces — nunca por opción ni argumento:
+`db:seed` siembra el catálogo (roles, permisos, menú) pero ninguna cuenta: `DatabaseSeeder` solo carga la cuenta de arranque (`AdminPlataformaSeeder`, usuario `admin`) en `local`/`staging`, nunca en producción. La primera cuenta de administrador del panel se crea una sola vez con `agroya:crear-admin`, mismo patrón que arriba pero con `-it` (sin `-T`) porque el comando pide la contraseña de forma interactiva y oculta, dos veces — nunca por opción ni argumento:
 
 ```bash
 cd /home/agroya-despliegue/agroya-despliegues/trabajo
