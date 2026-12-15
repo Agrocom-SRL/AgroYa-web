@@ -33,8 +33,6 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoContr
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoPorWhatsappController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\WebhookDeWhatsappController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -64,16 +62,6 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Verificar el teléfono por WhatsApp «a la inversa» antes de crear la cuenta (ADR 0072): sin token. El inicio lleva
-// el límite `verificacion-telefono` (por IP y por teléfono) y el sondeo de la app, `verificacion-telefono-sondeo`.
-Route::post('/registro/telefono', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarRegistro'])
-    ->middleware('throttle:verificacion-telefono')
-    ->name('api.registro.telefono.iniciar');
-Route::get('/registro/telefono/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarRegistro'])
-    ->whereUuid('verificacion_id')
-    ->middleware('throttle:verificacion-telefono-sondeo')
-    ->name('api.registro.telefono.consultar');
-
 // Verificar el celular con un código de WhatsApp antes de crear la cuenta (ADR 0082): sin token. El inicio lleva el límite
 // `verificacion-celular-inicio` (por IP y por teléfono) y la confirmación `verificacion-celular-confirmar` (por IP).
 Route::post('/verificacion-celular/iniciar', [VerificacionDeCelularController::class, 'iniciar'])
@@ -88,15 +76,6 @@ Route::post('/verificacion-celular/confirmar', [VerificacionDeCelularController:
 Route::post('/sesion/por-celular', [SesionPorCelularController::class, 'store'])
     ->middleware('throttle:sesion-por-celular')
     ->name('api.sesion.por-celular');
-
-// Webhook de la Cloud API de WhatsApp (ADR 0072): lo llama Meta, no la app. El GET verifica el webhook con `hub.verify_token`
-// y el POST exige la firma `X-Hub-Signature-256`; encola y responde 200.
-Route::get('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'verificar'])
-    ->middleware('throttle:60,1')
-    ->name('api.webhooks.whatsapp.verificar');
-Route::post('/webhooks/whatsapp', [WebhookDeWhatsappController::class, 'recibir'])
-    ->middleware('throttle:600,1')
-    ->name('api.webhooks.whatsapp.recibir');
 
 // Marketplace (ADR 0036): registro público de clientes y proveedores, solo por celular verificado desde la etapa 3 del
 // ADR 0082 (el registro con usuario y contraseña se retiró). Límite `registro-publico` (SeguridadServiceProvider).
@@ -176,9 +155,6 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // Códigos de un solo uso con la sesión iniciada (ADR 0046, punto 29): verificar el teléfono. Sin contraseña desde la etapa 3 del ADR 0082.
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
-    // La misma verificación por WhatsApp «a la inversa» del registro, para la cuenta que ya existe (ADR 0072).
-    Route::post('/cuenta/telefono/verificacion/whatsapp', [VerificacionDeTelefonoPorWhatsappController::class, 'iniciarCuenta'])->middleware('throttle:verificacion-telefono-cuenta')->name('api.cuenta.telefono.verificacion.whatsapp');
-    Route::get('/cuenta/telefono/verificacion/whatsapp/{verificacion_id}', [VerificacionDeTelefonoPorWhatsappController::class, 'consultarCuenta'])->whereUuid('verificacion_id')->middleware('throttle:verificacion-telefono-sondeo')->name('api.cuenta.telefono.verificacion.whatsapp.consultar');
 
     // Re-aceptación de los términos y la privacidad cuando cambia su versión (ADR 0077); la sesión trae `legal_pendiente`.
     Route::post('/cuenta/aceptaciones', [AceptacionesDeCuentaController::class, 'store'])->middleware('throttle:10,1')->name('api.cuenta.aceptaciones');
