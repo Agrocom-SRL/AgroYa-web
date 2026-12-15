@@ -141,10 +141,11 @@ test('hectáreas, litros y montos viajan como decimal exacto en string, nunca co
 test('los ejemplos cubren las operaciones que las apps necesitan', function () {
     $cubiertas = array_unique(array_column(ejemplosDeApi(), 'operationId'));
     $necesarias = [
-        // Acceso y sesión de las tres apps.
-        'emitirTokenDispositivo', 'verSesionCampo', 'cerrarSesionCampo',
-        // Autorregistro con correo, mayoría de edad y versiones legales (ADR 0046, punto 31).
-        'verVersionesLegales', 'registrarCliente', 'registrarProveedor',
+        // Sesión de las apps. El login con usuario y contraseña y el registro viejo se retiraron (ADR 0082, etapa 3); los
+        // ejemplos de la entrada y el registro por celular quedan pendientes de `bin/generar-ejemplos`.
+        'verSesionCampo', 'cerrarSesionCampo',
+        // Versiones legales que la app muestra en el registro (ADR 0046, punto 31).
+        'verVersionesLegales',
         // Negociación: mapa de abiertas, ofertas y contraofertas (requieren red).
         'listarSolicitudesAbiertas', 'verSolicitudAbierta', 'ofertarSolicitud', 'compararOfertas',
         'listarOfertas', 'verOferta', 'contraofertarOferta', 'aceptarOferta', 'verReputacion', 'cambiarPrecioSolicitud',

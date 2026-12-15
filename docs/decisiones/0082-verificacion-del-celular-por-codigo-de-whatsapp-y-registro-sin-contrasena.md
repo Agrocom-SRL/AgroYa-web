@@ -58,6 +58,14 @@ El orden lo fijó el dueño:
 - Las cuentas del **panel** siguen con usuario y contraseña (ADR 0004); este cambio es solo para las apps.
 - Hasta la etapa 3, las cuentas que ya tienen usuario y contraseña siguen entrando así.
 
+**Nota (2026-12-15): etapa 3 aplicada por decisión del dueño.** La API retira el login con usuario y contraseña de las
+apps (`POST /api/auth/token`), la recuperación del acceso (`/api/auth/recuperar*`), el cambio de contraseña
+(`/api/cuenta/contrasena*`) y el registro con usuario y contraseña (`POST /api/clientes/registro`, `POST /api/proveedores/registro`);
+la eliminación de la cuenta se confirma solo con el código. Es una beta con datos de demostración: no se migran cuentas, la
+demo se resiembra y sus cuentas de app quedan sin usuario ni contraseña, cada una con un celular único y verificado. Además,
+`POST /api/sesion/por-celular` ya no responde `409 telefono_en_conflicto` a una única cuenta con el teléfono sin verificar:
+entra y la deja verificada; el 409 queda solo para más de una cuenta de la app con ese teléfono. El login del panel no cambia.
+
 ## Pendiente de decidir
 
 Cada punto lleva entre paréntesis la recomendación.

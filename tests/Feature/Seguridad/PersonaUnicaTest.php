@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -76,21 +77,37 @@ function datosDeProveedor(string $username, string $telefono, array $cambios = [
     ];
 }
 
+/**
+ * El cuerpo del `409 cuenta_ya_registrada` que el alta lanza al chocar (el registro con usuario y contraseña se retiró,
+ * ADR 0082 etapa 3; el registro por celular responde el mismo cuerpo).
+ *
+ * @return array<string, mixed>
+ */
+function cuerpoDelChoque(Closure $alta): array
+{
+    try {
+        $alta();
+    } catch (CuentaYaRegistrada $choque) {
+        return $choque->cuerpo();
+    }
+
+    throw new RuntimeException('El alta no chocó.');
+}
+
 it('una persona con su documento tiene una sola cuenta de cliente: otro teléfono no abre otra', function () {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001'))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.uno', '+59170000001'));
 
-    $segunda = $this->postJson('/api/clientes/registro', datosDeCliente('rosa.dos', '+59170000002'));
+    $segunda = cuerpoDelChoque(fn () => Autorregistro::cliente(datosDeCliente('rosa.dos', '+59170000002')));
 
-    $segunda->assertStatus(409);
-    expect($segunda->json('codigo'))->toBe('cuenta_ya_registrada')
-        ->and($segunda->json('tipo_cuenta'))->toBe('cliente')
+    expect($segunda['codigo'])->toBe('cuenta_ya_registrada')
+        ->and($segunda['tipo_cuenta'])->toBe('cliente')
         ->and(DB::table('sec_usuarios')->where('tipo_cuenta', 'cliente')->count())->toBe(1)
         ->and(DB::table('sec_personas')->count())->toBe(1)
         ->and(DB::table('sol_clientes')->count())->toBe(1);
 });
 
 it('el registro ignora la fecha de nacimiento si la app vieja la envía y no la guarda (ADR 0075)', function () {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001', ['fecha_nacimiento' => '1985-03-02']))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.uno', '+59170000001', ['fecha_nacimiento' => '1985-03-02']));
 
     expect(Schema::hasColumn('sec_personas', 'fecha_nacimiento'))->toBeFalse()
         ->and(Schema::hasColumn('prv_proveedores', 'fecha_nacimiento'))->toBeFalse()
@@ -98,26 +115,26 @@ it('el registro ignora la fecha de nacimiento si la app vieja la envía y no la 
 });
 
 it('el documento se compara normalizado: mayúsculas, sin espacios ni puntos', function (string $variante) {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001', ['documento_numero' => '7845123 SC']))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.uno', '+59170000001', ['documento_numero' => '7845123 SC']));
 
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.dos', '+59170000002', ['documento_numero' => $variante]))->assertStatus(409);
+    expect(fn () => Autorregistro::cliente(datosDeCliente('rosa.dos', '+59170000002', ['documento_numero' => $variante])))->toThrow(CuentaYaRegistrada::class);
 
     expect(DB::table('sec_personas')->count())->toBe(1)
         ->and(DB::table('sec_personas')->value('documento_numero'))->toBe('7845123SC');
 })->with(['7845123sc', '7.845.123 SC', ' 7845123  Sc ']);
 
 it('el mismo número con otro tipo de documento es otra persona', function () {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001'))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.uno', '+59170000001'));
 
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.dos', '+59170000002', ['documento_tipo' => 'pasaporte']))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.dos', '+59170000002', ['documento_tipo' => 'pasaporte']));
 
     expect(DB::table('sec_personas')->count())->toBe(2);
 });
 
 it('una persona que ya es cliente puede registrarse como proveedor: misma persona, otra cuenta, sin sobrescribir sus datos', function () {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.cliente', '+59170000001'))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.cliente', '+59170000001'));
 
-    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.operador', '+59170000009', ['nombres' => 'Rosa María', 'apellidos' => 'Condori']))->assertCreated();
+    Autorregistro::proveedor(datosDeProveedor('rosa.operador', '+59170000009', ['nombres' => 'Rosa María', 'apellidos' => 'Condori']));
 
     $cuentas = DB::table('sec_usuarios')->orderBy('id')->get(['tipo_cuenta', 'persona_id', 'persona_datos_difieren']);
 
@@ -133,54 +150,46 @@ it('una persona que ya es cliente puede registrarse como proveedor: misma person
 });
 
 it('una persona con una cuenta de proveedor no abre otra, pero sí una de cliente', function () {
-    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.uno', '+59170000001'))->assertCreated();
+    Autorregistro::proveedor(datosDeProveedor('rosa.uno', '+59170000001'));
 
-    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.dos', '+59170000002'))->assertStatus(409)->assertJsonPath('tipo_cuenta', 'proveedor');
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.cliente', '+59170000003'))->assertCreated();
+    expect(cuerpoDelChoque(fn () => Autorregistro::proveedor(datosDeProveedor('rosa.dos', '+59170000002')))['tipo_cuenta'])->toBe('proveedor');
+    Autorregistro::cliente(datosDeCliente('rosa.cliente', '+59170000003'));
 
     expect(DB::table('sec_usuarios')->where('tipo_cuenta', 'proveedor')->count())->toBe(1)
         ->and(DB::table('sec_personas')->count())->toBe(1);
 });
 
 it('el 409 no revela datos de nadie ni cuál de los dos datos chocó', function (string $quien) {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001'))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.uno', '+59170000001'));
 
     $cambios = $quien === 'telefono'
         ? ['documento_numero' => '9999999']
         : [];
     $telefono = $quien === 'telefono' ? '+59170000001' : '+59170000077';
 
-    $respuesta = $this->postJson('/api/clientes/registro', datosDeCliente('otra.cuenta', $telefono, $cambios))->assertStatus(409);
-    $cuerpo = $respuesta->json();
+    $cuerpo = cuerpoDelChoque(fn () => Autorregistro::cliente(datosDeCliente('otra.cuenta', $telefono, $cambios)));
 
     expect(array_keys($cuerpo))->toEqualCanonicalizing(['message', 'codigo', 'tipo_cuenta'])
         ->and(json_encode($cuerpo))->not->toContain('Rosa')->not->toContain('7845123')->not->toContain('70000001')->not->toContain('rosa.uno');
 })->with(['teléfono', 'documento']);
 
 it('el mismo mensaje responde la persona repetida y el teléfono repetido', function () {
-    $this->postJson('/api/clientes/registro', datosDeCliente('rosa.uno', '+59170000001'))->assertCreated();
+    Autorregistro::cliente(datosDeCliente('rosa.uno', '+59170000001'));
 
-    $porTelefono = $this->postJson('/api/clientes/registro', datosDeCliente('a.b', '+59170000001', ['documento_numero' => '1111111']));
-    $porDocumento = $this->postJson('/api/clientes/registro', datosDeCliente('c.d', '+59170000055'));
+    $porTelefono = cuerpoDelChoque(fn () => Autorregistro::cliente(datosDeCliente('a.b', '+59170000001', ['documento_numero' => '1111111'])));
+    $porDocumento = cuerpoDelChoque(fn () => Autorregistro::cliente(datosDeCliente('c.d', '+59170000055')));
 
-    expect($porTelefono->json())->toBe($porDocumento->json());
+    expect($porTelefono)->toBe($porDocumento);
 });
 
 it('mientras la app del cliente no envía documento, la cuenta se crea sin persona (transitorio)', function () {
     $datos = datosDeCliente('rosa.uno', '+59170000001');
     unset($datos['documento_tipo'], $datos['documento_numero'], $datos['nombres'], $datos['apellidos']);
 
-    $this->postJson('/api/clientes/registro', $datos)->assertCreated();
+    Autorregistro::cliente($datos);
 
     expect(DB::table('sec_usuarios')->value('persona_id'))->toBeNull()
         ->and(DB::table('sec_personas')->count())->toBe(0);
-});
-
-it('con documento, el nombre y los apellidos son obligatorios', function () {
-    $datos = datosDeCliente('rosa.uno', '+59170000001');
-    unset($datos['nombres'], $datos['apellidos']);
-
-    $this->postJson('/api/clientes/registro', $datos)->assertStatus(422)->assertJsonValidationErrors(['nombres', 'apellidos']);
 });
 
 it('el índice único de la base es la última defensa: la misma persona no tiene dos cuentas del mismo tipo', function () {
@@ -224,8 +233,8 @@ it('el número de documento se normaliza igual en un solo lugar', function () {
         ->and(TipoDocumento::normalizarNombre('  Rosa   MARÍA '))->toBe('rosa maría');
 });
 
-it('el independiente se registra sin licencia: 201 y su operador queda sin ella', function () {
-    $this->postJson('/api/proveedores/registro', datosDeProveedor('rosa.sinlicencia', '+59170000011'))->assertCreated();
+it('el independiente se registra sin licencia y su operador queda sin ella', function () {
+    Autorregistro::proveedor(datosDeProveedor('rosa.sinlicencia', '+59170000011'));
 
     $operador = DB::table('prv_operadores')->first();
 
@@ -239,7 +248,7 @@ it('los datos de licencia que envíe una app anterior no se guardan (ADR 0054)',
         'licencia_numero' => 'L-100', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
     ]);
 
-    $this->postJson('/api/proveedores/registro', $datos)->assertCreated();
+    Autorregistro::proveedor($datos);
 
     $operador = DB::table('prv_operadores')->first();
 

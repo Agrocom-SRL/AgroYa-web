@@ -111,7 +111,7 @@ function tokensSinGastar(): int
     return SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count();
 }
 
-it('abre la sesión de la cuenta de cliente existente con la forma de /api/auth/token y gasta el token', function () {
+it('abre la sesión de la cuenta de cliente existente con su token de dispositivo y gasta el token', function () {
     $usuario = cuentaPorCelular();
     $token = tokenParaEntrar();
 
@@ -190,15 +190,16 @@ it('no abre sesión en una cuenta deshabilitada y no gasta el token', function (
     expect(tokensSinGastar())->toBe(1);
 });
 
-it('no adivina la cuenta si el teléfono no está verificado en ella', function () {
+it('entra a la única cuenta con el teléfono sin verificar y la deja verificada', function () {
     $usuario = cuentaPorCelular();
     SecUser::query()->whereKey($usuario->id)->update(['telefono_verificado_en' => null]);
 
-    entrarPorCelular(tokenParaEntrar())->assertStatus(409)->assertJsonPath('codigo', 'telefono_en_conflicto');
-    expect(tokensSinGastar())->toBe(1);
+    entrarPorCelular(tokenParaEntrar())->assertOk()->assertJsonPath('usuario.id', $usuario->id);
+    expect(tokensSinGastar())->toBe(0)
+        ->and(SecUser::query()->findOrFail($usuario->id)->telefono_verificado_en)->not->toBeNull();
 });
 
-it('entra a una cuenta en eliminación y avisa la eliminación vigente, igual que /api/auth/token', function () {
+it('entra a una cuenta en eliminación y avisa la eliminación vigente, como en cualquier sesión de la app', function () {
     $usuario = cuentaPorCelular();
     DB::table('sec_eliminaciones')->insert([
         'usuario_id' => $usuario->id,

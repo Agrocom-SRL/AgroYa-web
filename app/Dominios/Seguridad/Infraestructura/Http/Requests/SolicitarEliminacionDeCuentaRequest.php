@@ -11,8 +11,7 @@ final class SolicitarEliminacionDeCuentaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'password' => ['nullable', 'string', 'required_without:codigo'],
-            'codigo' => ['nullable', 'string', 'max:10', 'required_without:password'],
+            'codigo' => ['required', 'string', 'max:10'],
         ];
     }
 }

@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * Eliminar mi cuenta desde la app (ADR 0047, puntos 1 a 6): pedirla con la contraseña o con un código, lo que la impide, lo que
@@ -115,15 +117,21 @@ beforeEach(function () {
     app()->bind(EliminarMiCuenta::class, fn ($app) => new EliminarMiCuenta($app->make(CodigosDeVerificacion::class), $app->make(RevocarTokensDeCuenta::class), $app->make(MaquinaEstadosEliminacion::class), [new ParticipanteDePrueba]));
     app()->bind(EjecutarEliminacionesDeCuenta::class, fn ($app) => new EjecutarEliminacionesDeCuenta([new ParticipanteDePrueba], $app->make(AnonimizarCuentaDeSeguridad::class), $app->make(MaquinaEstadosEliminacion::class)));
 
-    test()->postJson('/api/clientes/registro', [...Autorregistro::campos('luis@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
+    Autorregistro::cliente(['email' => 'luis@correo.test', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '+59170012345']);
 });
 
-function entrarParaEliminar(string $password = 'abcd'): string
+function entrarParaEliminar(): string
 {
-    $respuesta = test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => $password, 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente']);
-    $respuesta->assertCreated();
+    return SesionDeApp::token('luis.antelo', UUID_ELIM);
+}
 
-    return (string) $respuesta->json('token');
+/** Pide la eliminación con el código por WhatsApp: las cuentas de app ya no tienen contraseña (ADR 0082, etapa 3). */
+function pedirEliminacion(string $token): TestResponse
+{
+    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'whatsapp']);
+    $codigo = end(WhatsappDePruebaEliminacion::$codigos);
+
+    return comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['codigo' => (string) $codigo]);
 }
 
 it('informa que no hay eliminación pedida y lo que la impediría', function () {
@@ -134,11 +142,11 @@ it('informa que no hay eliminación pedida y lo que la impediría', function () 
         ->assertOk()->assertJsonPath('eliminacion', null)->assertJsonPath('impedimentos', ['reclamo_abierto']);
 });
 
-it('sin contraseña ni código no acepta nada, y con una contraseña incorrecta tampoco', function () {
+it('sin código no acepta nada, y una contraseña ya no sirve', function () {
     $token = entrarParaEliminar();
 
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', [])->assertStatus(422)->assertJsonValidationErrors(['password', 'codigo']);
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'incorrecta'])->assertStatus(422)->assertJsonPath('codigo', 'contrasena_incorrecta');
+    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', [])->assertStatus(422)->assertJsonValidationErrors(['codigo']);
+    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(422)->assertJsonValidationErrors(['codigo']);
 
     expect(DB::table('sec_eliminaciones')->count())->toBe(0)->and(ParticipanteDePrueba::$llamadas)->toBe([]);
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
@@ -148,17 +156,17 @@ it('algo que la impide responde 409 con los motivos y no cambia nada', function 
     $token = entrarParaEliminar();
     ParticipanteDePrueba::$impedimentos = ['servicio_en_curso', 'operadores_vinculados'];
 
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])
+    pedirEliminacion($token)
         ->assertStatus(409)->assertJsonPath('codigo', 'eliminacion_bloqueada')->assertJsonPath('motivos', ['servicio_en_curso', 'operadores_vinculados']);
 
     expect(DB::table('sec_eliminaciones')->count())->toBe(0);
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
 });
 
-it('con la contraseña: solicita, cierra todas las sesiones, deshace lo abierto y da 7 días de gracia', function () {
+it('con el código: solicita, cierra todas las sesiones, deshace lo abierto y da 7 días de gracia', function () {
     $token = entrarParaEliminar();
 
-    $respuesta = comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    $respuesta = pedirEliminacion($token)->assertStatus(202);
 
     expect($respuesta->json('eliminacion.estado'))->toBe('solicitada');
     expect(now()->diffInDays($respuesta->json('eliminacion.ejecutar_desde'), false))->toBeGreaterThan(6.9)->toBeLessThan(7.1);
@@ -177,18 +185,18 @@ it('con el código por WhatsApp en lugar de la contraseña', function () {
 });
 
 it('la sesión de una cuenta en eliminación solo ve el estado, cancela y cierra sesión', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    pedirEliminacion(entrarParaEliminar())->assertStatus(202);
     $token = entrarParaEliminar();
 
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
     comoDispositivo($token)->getJson('/api/cuenta/eliminacion')->assertOk()->assertJsonPath('eliminacion.estado', 'solicitada');
     comoDispositivo($token)->getJson('/api/dispositivos')->assertStatus(403)->assertJsonPath('codigo', 'cuenta_en_eliminacion');
-    comoDispositivo($token)->postJson('/api/cuenta/contrasena/codigo', ['canal' => 'whatsapp'])->assertStatus(403)->assertJsonPath('codigo', 'cuenta_en_eliminacion');
+    comoDispositivo($token)->getJson('/api/cuenta/mis-datos')->assertStatus(403)->assertJsonPath('codigo', 'cuenta_en_eliminacion');
     comoDispositivo($token)->deleteJson('/api/auth/token')->assertNoContent();
 });
 
 it('dentro de la gracia la persona conserva su cuenta y vuelve a operar', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd']);
+    pedirEliminacion(entrarParaEliminar());
     $token = entrarParaEliminar();
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/cancelar')->assertOk()->assertJsonPath('eliminacion.estado', 'cancelada');
@@ -200,16 +208,16 @@ it('dentro de la gracia la persona conserva su cuenta y vuelve a operar', functi
 });
 
 it('pedirla otra vez no crea otra solicitud', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    pedirEliminacion(entrarParaEliminar())->assertStatus(202);
     $token = entrarParaEliminar();
 
-    expect(fn () => comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd']))->not->toThrow(Throwable::class);
+    expect(fn () => pedirEliminacion($token))->not->toThrow(Throwable::class);
     expect(DB::table('sec_eliminaciones')->count())->toBe(1);
 });
 
 it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono y el correo y es idempotente', function () {
     $token = entrarParaEliminar();
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    pedirEliminacion($token)->assertStatus(202);
     $id = DB::table('sec_usuarios')->value('id');
 
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
@@ -228,8 +236,7 @@ it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono 
         ->and(DB::table('sec_tokens_dispositivo')->where('usuario_id', $id)->count())->toBe(0)
         ->and(in_array("anonimizar:{$id}", ParticipanteDePrueba::$llamadas, true))->toBeTrue();
 
-    $this->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertStatus(422);
-    $this->postJson('/api/clientes/registro', [...Autorregistro::campos('luis@correo.test'), 'tipo' => 'persona', 'nombre' => 'Luis Otra Vez', 'username' => 'luis.nuevo', 'password' => 'abcd', 'telefono' => '70012345'])->assertCreated();
+    Autorregistro::cliente(['email' => 'luis@correo.test', 'nombre' => 'Luis Otra Vez', 'username' => 'luis.nuevo', 'password' => 'abcd', 'telefono' => '+59170012345']);
 
     ParticipanteDePrueba::$llamadas = [];
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
@@ -237,7 +244,7 @@ it('vencida la gracia, la tarea diaria anonimiza la cuenta, libera el teléfono 
 });
 
 it('si algo la impide al vencer la gracia queda pospuesta y se ejecuta cuando se libera', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    pedirEliminacion(entrarParaEliminar())->assertStatus(202);
     ParticipanteDePrueba::$impedimentos = ['reclamo_abierto'];
 
     $this->travel(8)->days();
@@ -261,11 +268,8 @@ it('eliminar la cuenta exige sesión', function () {
 
 // --- La eliminación viaja en la sesión ---------------------------------------------------------------------
 
-it('la sesión de una cuenta sin solicitud trae eliminacion en null al entrar, al consultarla y al renovarla', function () {
-    $respuesta = test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertCreated();
-    expect($respuesta->json())->toHaveKey('eliminacion')->and($respuesta->json('eliminacion'))->toBeNull();
-
-    $token = (string) $respuesta->json('token');
+it('la sesión de una cuenta sin solicitud trae eliminacion en null al consultarla y al renovarla', function () {
+    $token = entrarParaEliminar();
     $sesion = comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
     expect($sesion->json())->toHaveKey('eliminacion')->and($sesion->json('eliminacion'))->toBeNull();
 
@@ -273,16 +277,14 @@ it('la sesión de una cuenta sin solicitud trae eliminacion en null al entrar, a
     expect($renovada->json())->toHaveKey('eliminacion')->and($renovada->json('eliminacion'))->toBeNull();
 });
 
-it('con una solicitud en gracia la sesión trae el objeto eliminacion al entrar, al consultarla y al renovar, con la sesión restringida', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+it('con una solicitud en gracia la sesión trae el objeto eliminacion al consultarla y al renovar, con la sesión restringida', function () {
+    pedirEliminacion(entrarParaEliminar())->assertStatus(202);
 
-    $respuesta = test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertCreated();
-    $token = (string) $respuesta->json('token');
+    $token = entrarParaEliminar();
 
     $esperada = comoDispositivo($token)->getJson('/api/cuenta/eliminacion')->assertOk()->json('eliminacion');
     expect($esperada['estado'])->toBe('solicitada');
 
-    expect($respuesta->json('eliminacion'))->toBe($esperada);
     expect(comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk()->json('eliminacion'))->toBe($esperada);
     expect(array_keys($esperada))->toBe(['estado', 'solicitada_en', 'ejecutar_desde', 'cancelada_en', 'motivo_posposicion']);
 
@@ -293,7 +295,7 @@ it('con una solicitud en gracia la sesión trae el objeto eliminacion al entrar,
 });
 
 it('una solicitud pospuesta sigue viajando en la sesión', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    pedirEliminacion(entrarParaEliminar())->assertStatus(202);
     DB::table('sec_eliminaciones')->update(['estado' => 'pospuesta', 'motivo_posposicion' => 'servicio_en_curso']);
 
     $token = entrarParaEliminar();
@@ -303,12 +305,11 @@ it('una solicitud pospuesta sigue viajando en la sesión', function () {
 });
 
 it('cancelada la eliminación, la sesión vuelve a traer eliminacion en null', function () {
-    comoDispositivo(entrarParaEliminar())->postJson('/api/cuenta/eliminacion', ['password' => 'abcd'])->assertStatus(202);
+    pedirEliminacion(entrarParaEliminar())->assertStatus(202);
     $token = entrarParaEliminar();
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/cancelar')->assertOk();
 
     expect(comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk()->json('eliminacion'))->toBeNull();
     expect(comoDispositivo($token)->postJson('/api/auth/renovar')->assertCreated()->json('eliminacion'))->toBeNull();
-    expect(test()->postJson('/api/auth/token', ['username' => 'luis.antelo', 'password' => 'abcd', 'uuid_dispositivo' => UUID_ELIM, 'app' => 'cliente'])->assertCreated()->json('eliminacion'))->toBeNull();
 });

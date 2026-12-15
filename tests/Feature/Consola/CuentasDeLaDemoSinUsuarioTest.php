@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 /*
  * Las cuentas de cliente y proveedor que siembra la demo nacen sin usuario ni contraseña y con el teléfono verificado
- * (ADR 0082); el administrador del panel conserva los suyos. Las únicas con usuario son las que un script usa para
- * entrar hasta que exista el ingreso por celular (`CuentasDemo::CON_USUARIO`).
+ * (ADR 0082, etapa 3: ninguna conserva usuario); el administrador del panel conserva los suyos. Cada celular es único.
  */
 
 uses(RefreshDatabase::class);
@@ -46,13 +45,12 @@ it('siembra clientes y proveedores sin usuario ni contraseña, con teléfono ver
         expect($cuenta->telefono)->not->toBeNull()
             ->and($cuenta->telefono_verificado_en)->not->toBeNull();
 
-        $conUsuario = in_array($cuenta->username, CuentasDemo::CON_USUARIO, true);
-        expect($cuenta->username === null || $conUsuario)->toBeTrue("{$cuenta->username} no debería tener usuario");
-
-        if (! $conUsuario) {
-            expect($cuenta->getRawOriginal('password'))->toBeNull();
-        }
+        expect($cuenta->username)->toBeNull()
+            ->and($cuenta->getRawOriginal('password'))->toBeNull();
     }
+
+    $telefonos = array_column(CuentasDemo::CUENTAS, 0);
+    expect(array_unique($telefonos))->toHaveCount(count($telefonos));
 
     foreach (array_keys(CuentasDemo::CUENTAS) as $clave) {
         expect(CuentasDemo::id($clave))->not->toBeNull("falta la cuenta {$clave}");
@@ -63,7 +61,7 @@ it('siembra clientes y proveedores sin usuario ni contraseña, con teléfono ver
 
     $this->seed(DemoSeeder::class);
     expect(SecUser::query()->whereIn('tipo_cuenta', ['cliente', 'proveedor'])->count())->toBe($total)
-        ->and(DB::table('sec_usuarios')->whereIn('tipo_cuenta', ['cliente', 'proveedor'])->whereNotNull('username')->count())->toBe(count(CuentasDemo::CON_USUARIO));
+        ->and(DB::table('sec_usuarios')->whereIn('tipo_cuenta', ['cliente', 'proveedor'])->whereNotNull('username')->count())->toBe(0);
 });
 
 it('repara en la corrida siguiente una cuenta que quedó con usuario temporal', function () {
