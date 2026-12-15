@@ -10,7 +10,6 @@ use Tests\Soporte\Esquema;
  */
 
 const CLAVES_PLANTILLA = [
-    'integraciones.whatsapp_waba_id' => 'verificacion.whatsapp.waba_id',
     'integraciones.whatsapp_plantilla_nombre' => 'verificacion.whatsapp.plantilla_nombre',
     'integraciones.whatsapp_plantilla_idioma' => 'verificacion.whatsapp.plantilla_idioma',
 ];
@@ -19,7 +18,7 @@ beforeEach(function () {
     Esquema::migrar(['create_plt_configuraciones_table']);
 });
 
-it('declara las tres claves en Integraciones, no secretas y con su respaldo', function () {
+it('declara las dos claves en Integraciones, no secretas y con su respaldo', function () {
     foreach (CLAVES_PLANTILLA as $clave => $respaldo) {
         $definicion = config('configuracion.claves')[$clave];
 
@@ -32,14 +31,23 @@ it('declara las tres claves en Integraciones, no secretas y con su respaldo', fu
 
 it('sin fila responde el respaldo del entorno y el idioma es es por defecto', function () {
     config([
-        'verificacion.whatsapp.waba_id' => '111222333',
         'verificacion.whatsapp.plantilla_nombre' => 'codigo_de_acceso',
     ]);
     $lectura = app(LecturaConfiguracion::class);
 
-    expect($lectura->valor('integraciones.whatsapp_waba_id'))->toBe('111222333')
-        ->and($lectura->valor('integraciones.whatsapp_plantilla_nombre'))->toBe('codigo_de_acceso')
+    expect($lectura->valor('integraciones.whatsapp_plantilla_nombre'))->toBe('codigo_de_acceso')
         ->and(config('verificacion.whatsapp.plantilla_idioma'))->toBe('es');
+});
+
+it('el catálogo de WhatsApp solo trae las claves del envío por plantilla (sin la verificación inversa)', function () {
+    $claves = array_values(array_filter(array_keys(config('configuracion.claves')), fn (string $clave): bool => str_starts_with($clave, 'integraciones.whatsapp_')));
+
+    expect($claves)->toEqualCanonicalizing([
+        'integraciones.whatsapp_phone_number_id',
+        'integraciones.whatsapp_plantilla_nombre',
+        'integraciones.whatsapp_plantilla_idioma',
+        'integraciones.whatsapp_token',
+    ]);
 });
 
 it('el interruptor del acceso por celular está apagado por defecto y se enciende por configuración', function () {

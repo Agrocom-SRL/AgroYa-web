@@ -106,26 +106,14 @@ return [
             'predeterminado' => 'AgroYa',
         ],
 
-        // WhatsApp Business (verificación inversa del teléfono, ADR 0071). Sin fila en la base
-        // responde la variable `WHATSAPP_*` del `.env` (`config/verificacion.php`). Los secretos
-        // (token, secreto de la app y token de verificación del webhook) nunca se muestran.
-        'integraciones.whatsapp_numero' => [
-            'grupo' => 'integraciones',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'verificacion.whatsapp.numero_empresa',
-        ],
+        // WhatsApp Business: envío del código con la plantilla de autenticación (ADR 0082). Sin fila en
+        // la base responde la variable `WHATSAPP_*` del `.env` (`config/verificacion.php`). El token
+        // nunca se muestra.
         'integraciones.whatsapp_phone_number_id' => [
             'grupo' => 'integraciones',
             'formato' => 'corto',
             'es_secreto' => false,
             'respaldo' => 'verificacion.whatsapp.phone_number_id',
-        ],
-        'integraciones.whatsapp_waba_id' => [
-            'grupo' => 'integraciones',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'verificacion.whatsapp.waba_id',
         ],
         'integraciones.whatsapp_plantilla_nombre' => [
             'grupo' => 'integraciones',
@@ -144,18 +132,6 @@ return [
             'formato' => 'largo',
             'es_secreto' => true,
             'respaldo' => 'verificacion.whatsapp.token',
-        ],
-        'integraciones.whatsapp_app_secret' => [
-            'grupo' => 'integraciones',
-            'formato' => 'largo',
-            'es_secreto' => true,
-            'respaldo' => 'verificacion.whatsapp.app_secret',
-        ],
-        'integraciones.whatsapp_verify_token' => [
-            'grupo' => 'integraciones',
-            'formato' => 'largo',
-            'es_secreto' => true,
-            'respaldo' => 'verificacion.whatsapp.verify_token',
         ],
     ],
 
