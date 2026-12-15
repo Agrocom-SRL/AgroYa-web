@@ -36,22 +36,20 @@
                 :subtitle="__('seguridad.informe_telefonos.subtitulo')"
             />
 
-            <div class="row g-3">
+            <div class="ag-informe-telefonos__kpis">
                 @foreach ($resumen as $tipo => $datos)
-                    <div class="col-12 col-lg-6">
-                        <x-molecules.stat-card
-                            :label="__('seguridad.informe_telefonos.resumen_'.$tipo)"
-                            icon="phone_iphone"
-                            :value="$datos['con_problemas']"
-                            :value-suffix="'/ '.$datos['total']"
-                            :state="$datos['con_problemas'] > 0 ? 'warning' : 'success'"
-                            :foot="__('seguridad.informe_telefonos.resumen_pie', [
-                                'sin_telefono' => $datos['sin_telefono'],
-                                'sin_verificar' => $datos['sin_verificar'],
-                                'conflicto' => $datos['conflicto'],
-                            ])"
-                        />
-                    </div>
+                    <x-molecules.stat-card
+                        :label="__('seguridad.informe_telefonos.resumen_'.$tipo)"
+                        icon="phone_iphone"
+                        :value="$datos['con_problemas']"
+                        :value-suffix="'/ '.$datos['total']"
+                        :state="$datos['con_problemas'] > 0 ? 'warning' : 'success'"
+                        :foot="__('seguridad.informe_telefonos.resumen_pie', [
+                            'sin_telefono' => $datos['sin_telefono'],
+                            'sin_verificar' => $datos['sin_verificar'],
+                            'conflicto' => $datos['conflicto'],
+                        ])"
+                    />
                 @endforeach
             </div>
 

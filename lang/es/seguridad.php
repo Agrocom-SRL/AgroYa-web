@@ -859,7 +859,7 @@ return [
     ],
 
     'informe_telefonos' => [
-        'titulo' => 'Cuentas sin teléfono verificado',
+        'titulo' => 'Cuentas sin celular verificado',
         'subtitulo' => 'Cuentas de las apps que impedirían encender la entrada por celular: sin teléfono, sin verificar o con el teléfono repetido en otra cuenta del mismo tipo.',
 
         'resumen_cliente' => 'Clientes con problemas',

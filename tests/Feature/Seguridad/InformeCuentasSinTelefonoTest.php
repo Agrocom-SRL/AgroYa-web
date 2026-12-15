@@ -87,7 +87,7 @@ it('cuenta los tres problemas y excluye las cuentas del panel, las dadas de baja
         ->and($informe['cuentas']->pluck('username')->all())->toBe(['sin_tel', 'sin_ver', 'dup_a', 'dup_b']);
 
     $respuesta = $this->get('/panel/informe-cuentas-sin-telefono');
-    $respuesta->assertOk()->assertSee('Cuentas sin teléfono verificado')->assertSee('Teléfono repetido')
+    $respuesta->assertOk()->assertSee('Cuentas sin celular verificado')->assertSee('Teléfono repetido')
         ->assertDontSee('Del_panel')->assertDontSee('Sana');
 });
 
