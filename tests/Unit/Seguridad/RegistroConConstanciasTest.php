@@ -35,7 +35,7 @@ beforeEach(function () {
     config([
         'legal.documentos.terminos.version' => '2026-2',
         'legal.documentos.privacidad.version' => '2026-2',
-        'legal.urls.terminos' => 'https://drones.agrocom.com.bo/terminos',
+        'legal.urls.terminos' => 'https://agroya.com.bo/terminos',
         'legal.urls.privacidad' => null,
     ]);
 
@@ -251,7 +251,7 @@ test('al eliminar la cuenta la constancia se conserva sin el identificador del d
 test('las versiones vigentes salen de config/legal.php, con la página configurada o la ruta propia', function () {
     $cuerpo = app(LegalController::class)->vigentes()->getData(true);
 
-    expect($cuerpo['terminos'])->toBe(['version' => '2026-2', 'vigente_desde' => config('legal.documentos.terminos.vigente_desde'), 'url' => 'https://drones.agrocom.com.bo/terminos'])
+    expect($cuerpo['terminos'])->toBe(['version' => '2026-2', 'vigente_desde' => config('legal.documentos.terminos.vigente_desde'), 'url' => 'https://agroya.com.bo/terminos'])
         ->and($cuerpo['privacidad']['url'])->toBe(route('legal.privacidad'))
         ->and($cuerpo['edad_minima'])->toBe(18)
         ->and(array_keys($cuerpo['contacto']))->toBe(['correo', 'telefono', 'whatsapp']);

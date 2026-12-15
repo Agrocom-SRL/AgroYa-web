@@ -10,6 +10,15 @@ Registro de lo que se hizo a mano en cada despliegue real, en orden, con los com
 
 Columna **«¿En el servidor nuevo?»**: *se repite* (hay que hacerlo otra vez), *viaja* (llega con la copia de `~/agroya-web.env`, con la base restaurada o con el volumen `agroya-web_agroya-storage-prod`, y solo se comprueba) o *no aplica*.
 
+## Nota del 2026-12-15 — dominio `agroya.com.bo`, servidor nuevo y reinicio en v1.0.0
+
+No es un despliegue. Decisión del dueño ([ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)):
+
+- El dominio oficial de producción pasa a ser `https://agroya.com.bo`. Sustituye a `drones.agrocom.com.bo`, que figura en la entrada v2.2.0 de abajo: con él no se pudo habilitar el código de autenticación por WhatsApp. La entrada v2.2.0 no se modifica.
+- Producción se muda a otro contenedor de Proxmox, al que el equipo llega por WireGuard. La lista de lo que debe tener está en [`puesta-en-marcha.md` § Mudanza al servidor nuevo](puesta-en-marcha.md#mudanza-al-servidor-nuevo). Verificado hoy: el DNS de `agroya.com.bo` está en Cloudflare y su registro A apunta a Hostinger (`82.112.247.17`); está pendiente cambiarlo.
+- Se borran los tags y releases `v1.6.0` a `v2.2.1` y la numeración se reinicia en `v1.0.0`. Los `v2.x` de esta página son los de entonces y no se renumeran. La próxima entrada será la de `v1.0.0` en el servidor nuevo. Orden y riesgos: [`despliegue.md` § Reinicio de la numeración](despliegue.md#reinicio-de-la-numeración-en-v100-2026-12-15).
+- En las entradas de abajo, la columna «¿En el servidor nuevo?» se lee con el dominio nuevo: donde un paso use el host público, es `agroya.com.bo`.
+
 ## v2.2.0 — 2026-12-11, servidor actual (LXC 119 «Drones»)
 
 **Release.** Tag `v2.2.0` sobre `master` `7eb40cb4c7`, creado por el dueño el 2026-12-11; `release.yml` en verde; borrador publicado el 2026-12-11 a las 16:02 UTC (paso c). Borrador con el informe de Trivy: 4 CRITICAL y 268 HIGH, todas sin versión con arreglo (0 arreglables). La versión que corría antes era `v2.1.0` ([`puesta-en-marcha.md`](puesta-en-marcha.md), «Verificado en el servidor el 2026-12-11»).

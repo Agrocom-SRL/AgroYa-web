@@ -1,6 +1,6 @@
 # ADR 0017 — Despliegue en Proxmox: contenedor LXC dedicado + runner self-hosted disparado por tag
 
-**Estado:** Aceptada · **Modificada por:** [ADR 0056](0056-seguridad-del-pipeline.md) en el punto 6 (la imagen la construye y firma `release.yml` en un runner de GitHub; el servidor despliega por digest) y **sustituida en el punto 2**: no hay runner propio; el contenedor 119 consulta el último release publicado y despliega solo lo firmado (`deploy/servidor/desplegar`, riesgo SEC-5) · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
+**Estado:** Aceptada · **Modificada por:** [ADR 0056](0056-seguridad-del-pipeline.md) en el punto 6 (la imagen la construye y firma `release.yml` en un runner de GitHub; el servidor despliega por digest) y **sustituida en el punto 2**: no hay runner propio; el contenedor 119 consulta el último release publicado y despliega solo lo firmado (`deploy/servidor/desplegar`, riesgo SEC-5) · **Modificada por:** [ADR 0084](0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md) (2026-12-15): producción se muda a otro contenedor de Proxmox al que se llega por WireGuard, con el dominio oficial `agroya.com.bo`, y la numeración de versiones se reinicia en `v1.0.0` · **Origen:** decisión del dueño del proyecto, formalizada en esta sesión (9/9/2026). **Cierra el alcance abierto** por ADR 0010 ("la decisión de cómo se despliega en el servidor... queda abierta... se crea uno nuevo cuando corresponda"). **Modifica** la cláusula de disparo de despliegue de ADR 0006 (ver nota al final de "Decisión").
 
 ## Contexto
 
@@ -50,6 +50,8 @@ on:
 **Nota sobre ADR 0006:** ADR 0006 dice, heredado de la definición técnica inicial, que "cada merge a `master` dispara el deploy continuo (staging → producción)". Esa cláusula queda **reemplazada** por el trigger de tag descrito acá: el merge a `master` sigue siendo la integración estable del código, pero ya no dispara despliegue por sí solo. El resto de ADR 0006 (ramas, PRs, convención de commits) no cambia.
 
 ### 5. Sin dominio ni HTTPS por ahora
+
+> **Nota del 2026-12-15.** El dominio de producción es `agroya.com.bo` ([ADR 0084](0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)), que sustituye a `drones.agrocom.com.bo`, fijado el 2026-12-11 en `docs/seguridad/puesta-en-marcha.md`. Dónde termina el TLS sigue sin decidir.
 
 La beta es accesible por la IP pública del contenedor 119 y un puerto expuesto directamente, sin certificado ni dominio propio. Agregar dominio + HTTPS vía el Nginx Proxy Manager que ya corre en ese mismo Proxmox para otros servicios es una mejora futura, fuera de alcance de este ADR.
 

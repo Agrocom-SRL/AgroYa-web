@@ -70,11 +70,11 @@ it('una cuenta al día recibe legal_pendiente nulo', function () {
 
 it('al subir la versión de los términos queda pendiente solo ese documento', function () {
     $token = entrarLegal();
-    config(['legal.documentos.terminos.version' => '2099-1', 'legal.urls.terminos' => 'https://drones.agrocom.com.bo/terminos']);
+    config(['legal.documentos.terminos.version' => '2099-1', 'legal.urls.terminos' => 'https://agroya.com.bo/terminos']);
 
     $sesion = comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
 
-    expect($sesion->json('legal_pendiente'))->toBe(['terminos' => ['version' => '2099-1', 'url' => 'https://drones.agrocom.com.bo/terminos']]);
+    expect($sesion->json('legal_pendiente'))->toBe(['terminos' => ['version' => '2099-1', 'url' => 'https://agroya.com.bo/terminos']]);
 });
 
 it('una cuenta sin ninguna aceptación recibe los dos documentos pendientes', function () {

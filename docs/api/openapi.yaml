@@ -9693,7 +9693,7 @@ components:
             url:
               type: string
               format: uri
-              example: 'https://drones.agrocom.com.bo/terminos'
+              example: 'https://agroya.com.bo/terminos'
           type: object
         privacidad:
           description: 'Presente solo si la privacidad está pendiente.'
@@ -9707,7 +9707,7 @@ components:
             url:
               type: string
               format: uri
-              example: 'https://drones.agrocom.com.bo/privacidad'
+              example: 'https://agroya.com.bo/privacidad'
           type: object
       type: object
     DocumentoLegalVigente:
@@ -9729,7 +9729,7 @@ components:
           description: 'Página pública del documento, sin sesión.'
           type: string
           format: uri
-          example: 'https://drones.agrocom.com.bo/terminos'
+          example: 'https://agroya.com.bo/terminos'
       type: object
     VersionesLegales:
       title: 'Versiones legales vigentes'
