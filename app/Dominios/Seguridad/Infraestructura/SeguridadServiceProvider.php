@@ -22,6 +22,7 @@ use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
+use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorDeCodigoPorCorreoLocal;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
@@ -96,7 +97,9 @@ final class SeguridadServiceProvider extends ServiceProvider
 
         // Códigos de un solo uso (ADR 0046, punto 29): el dominio pide `EnviadorDeCodigo`; el correo sale por `Notification` y
         // WhatsApp y SMS por el adaptador de `config/verificacion.php`.
-        $this->app->bind(EnviadorDeCodigo::class, EnviadorEnrutado::class);
+        // En local, sin WhatsApp configurado y con `VERIFICACION_CODIGO_POR_CORREO_LOCAL`, el código sale a Mailpit (la guarda
+        // de entorno se evalúa en cada envío: fuera de `local` delega siempre en el enrutado).
+        $this->app->bind(EnviadorDeCodigo::class, fn ($app): EnviadorDeCodigo => new EnviadorDeCodigoPorCorreoLocal($app->make(EnviadorEnrutado::class)));
 
         // Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071): el registro pide el token por el contrato y el
         // webhook responde por la Graph API.

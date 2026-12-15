@@ -83,5 +83,14 @@ return [
         'activo' => (bool) env('VERIFICACION_CELULAR_ACTIVO', false),
     ],
 
+    /*
+     * Solo desarrollo: con APP_ENV `local` y WhatsApp (o SMS) sin configurar, el código va por correo a `destinatario` con
+     * el mailer configurado (Mailpit en Docker: http://localhost:8025). Fuera de `local` se ignora aunque esté en verdadero.
+     */
+    'correo_local' => [
+        'activo' => (bool) env('VERIFICACION_CODIGO_POR_CORREO_LOCAL', false),
+        'destinatario' => env('VERIFICACION_CODIGO_CORREO_LOCAL_DESTINATARIO', 'codigos@agroya.local'),
+    ],
+
     'telefono_obligatoria_en_registro' => (bool) env('VERIFICACION_TELEFONO_OBLIGATORIA', false),
 ];
