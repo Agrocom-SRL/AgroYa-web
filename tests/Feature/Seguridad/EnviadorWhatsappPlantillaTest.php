@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
 use App\Dominios\Seguridad\Aplicacion\CodigosDeVerificacion;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
@@ -11,6 +12,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecCodigoVerificacion;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Whatsapp\EnviadorWhatsappPlantilla;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Tests\Soporte\Esquema;
@@ -140,4 +142,17 @@ it('con credenciales el canal WhatsApp se ofrece', function () {
     config(['verificacion.canales.whatsapp.adaptador' => EnviadorWhatsappPlantilla::class]);
 
     expect(app(CodigosDeVerificacion::class)->canalesDisponibles())->toContain(CanalDeCodigo::Whatsapp);
+});
+
+it('limpia al leer los caracteres invisibles de un valor ya guardado sucio y arma la URL limpia', function () {
+    Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.1']]], 200)]);
+    Esquema::migrar(['create_plt_bitacoras_table']);
+    DB::table('plt_configuraciones')->delete();
+    Configuracion::query()->create(['clave' => 'integraciones.whatsapp_phone_number_id', 'grupo' => 'integraciones', 'valor' => "1527528640441183\u{2069}", 'es_secreto' => false]);
+    Configuracion::query()->create(['clave' => 'integraciones.whatsapp_plantilla_nombre', 'grupo' => 'integraciones', 'valor' => "\u{FEFF}codigo_de_acceso\u{00A0}", 'es_secreto' => false]);
+
+    (new EnviadorWhatsappPlantilla)->enviar(destinoWhatsapp(), '482913', PropositoDeCodigo::VerificarTelefono);
+
+    Http::assertSent(fn (Request $peticion) => $peticion->url() === 'https://graph.facebook.com/v21.0/1527528640441183/messages'
+        && $peticion->data()['template']['name'] === 'codigo_de_acceso');
 });

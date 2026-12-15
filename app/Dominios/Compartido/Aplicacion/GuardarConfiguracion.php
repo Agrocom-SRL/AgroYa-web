@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Compartido\Aplicacion;
 
+use App\Dominios\Compartido\Dominio\ValorDeConfiguracion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
 
 /**
@@ -21,6 +22,9 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  *   de cada campo, con su propia ruta y confirmación.
  * - Un valor enmascarado (un token) se pega en un área de texto: se le quitan
  *   los saltos de línea que pudo traer al copiarlo.
+ * - Todo valor se guarda sin caracteres invisibles de formato ni espacios en los
+ *   extremos ({@see ValorDeConfiguracion}), como el U+2069 que trae el Phone
+ *   Number ID copiado de la web de Meta.
  */
 final class GuardarConfiguracion
 {
@@ -40,7 +44,13 @@ final class GuardarConfiguracion
                 $valor = str_replace(["\r", "\n"], '', $valor);
             }
 
-            if ($valor === null || trim($valor) === '') {
+            if ($valor === null) {
+                continue;
+            }
+
+            $valor = ValorDeConfiguracion::limpiar($valor);
+
+            if ($valor === '') {
                 continue;
             }
 
@@ -50,7 +60,7 @@ final class GuardarConfiguracion
                 'es_secreto' => (bool) $meta['es_secreto'],
             ]);
 
-            $fila->valor = trim($valor);
+            $fila->valor = $valor;
             $fila->save();
         }
     }

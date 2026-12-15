@@ -280,3 +280,34 @@ it('«Eliminar» rechaza una clave fuera del catálogo o de otro grupo', functio
 
     expect(valorConfigurado('mapas.google_maps_api_key'))->toBe('AIzaLlaveDePrueba1234');
 });
+
+it('guarda el Phone Number ID copiado de Meta sin los caracteres invisibles que trae', function () {
+    $this->post('/panel/configuracion/integraciones', formularioIntegraciones([
+        'integraciones.whatsapp_phone_number_id' => "\u{2068}1527528640441183\u{2069}\u{00A0}",
+        'integraciones.whatsapp_plantilla_nombre' => "\u{FEFF}codigo_de_acceso\u{200B} ",
+    ]))->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(valorConfigurado('integraciones.whatsapp_phone_number_id'))->toBe('1527528640441183')
+        ->and(valorConfigurado('integraciones.whatsapp_plantilla_nombre'))->toBe('codigo_de_acceso');
+});
+
+it('un valor hecho solo de caracteres invisibles cuenta como vacío y no borra lo guardado', function () {
+    $this->post('/panel/configuracion/integraciones', formularioIntegraciones(['integraciones.whatsapp_phone_number_id' => '555']));
+    $this->post('/panel/configuracion/integraciones', formularioIntegraciones([
+        'integraciones.whatsapp_phone_number_id' => "\u{2069}\u{00A0}\u{200E}",
+    ]))->assertSessionHasNoErrors();
+
+    expect(valorConfigurado('integraciones.whatsapp_phone_number_id'))->toBe('555');
+});
+
+it('rechaza un Phone Number ID con letras sin frenar las demás claves', function () {
+    $this->post('/panel/configuracion/integraciones', formularioIntegraciones([
+        'integraciones.whatsapp_phone_number_id' => '15275abc',
+        'integraciones.whatsapp_plantilla_nombre' => 'codigo_de_acceso',
+    ]))->assertRedirect('/panel/configuracion?grupo=integraciones');
+
+    // `assertSessionHasErrors` lee los puntos como niveles; la clave del catálogo es plana.
+    expect(session('errors')->first('valores.integraciones.whatsapp_phone_number_id'))->toBe(__('configuracion.integraciones.phone_number_id_invalido'))
+        ->and(DB::table('plt_configuraciones')->where('clave', 'integraciones.whatsapp_phone_number_id')->exists())->toBeFalse()
+        ->and(valorConfigurado('integraciones.whatsapp_plantilla_nombre'))->toBe('codigo_de_acceso');
+});
