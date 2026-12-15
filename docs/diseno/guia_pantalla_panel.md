@@ -10,7 +10,7 @@ Este documento es la **receta reproducible** para construir una pantalla nueva d
 | `diseno-laravel.md` | Checklist genérico de gobernanza importado de otro proyecto. Sus valores son de ejemplo y **no** son los de este panel | Como checklist de proceso, nunca como fuente de valores |
 | **este archivo** | Receta: dónde va cada archivo, en qué nivel de Atomic Design entra cada pieza, cómo se aplican SOLID y clean code en Blade, con qué se arma cada arquetipo de pantalla, y qué verificar antes de cerrar | **Cada vez que construís una pantalla** |
 
-Ya no quedan pantallas del menú por construir: el menú de `miguelo` (administrador de plataforma) trae un acceso directo (Inicio) y cinco módulos —Mercado, Proveedores, Atención, Seguridad y Sistema— con 17 ítems (contando Inicio), todos con ruta; `tests/Unit/MenuDelPanelTest.php` fija el árbol y el orden (el reparto y su motivo, en `docs/especificacion/marketplace.md` §10.4). Desde ese día cada listado y cada formulario se lleva al mismo patrón y `tests/Unit/PanelHomogeneoTest.php` lo exige (alcance y reglas en `docs/gestion/plan_homogeneizacion_panel.md`; lo que todavía falta, en `docs/diseno/panel_homogeneo_pendientes.txt`). Esta guía existe para que las pantallas nuevas —y las que se corrijan— salgan iguales sin revisarlas una por una.
+Ya no quedan pantallas del menú por construir: el menú de `admin` (administrador de plataforma) trae un acceso directo (Inicio) y cinco módulos —Mercado, Proveedores, Atención, Seguridad y Sistema— con 17 ítems (contando Inicio), todos con ruta; `tests/Unit/MenuDelPanelTest.php` fija el árbol y el orden (el reparto y su motivo, en `docs/especificacion/marketplace.md` §10.4). Desde ese día cada listado y cada formulario se lleva al mismo patrón y `tests/Unit/PanelHomogeneoTest.php` lo exige (alcance y reglas en `docs/gestion/plan_homogeneizacion_panel.md`; lo que todavía falta, en `docs/diseno/panel_homogeneo_pendientes.txt`). Esta guía existe para que las pantallas nuevas —y las que se corrijan— salgan iguales sin revisarlas una por una.
 
 ---
 
@@ -537,7 +537,7 @@ Y el aviso que ya cobró dos veces: un canvas es un mockup, no la implementació
 - [ ] Se ve bien en los tres breakpoints: ≥1200, 768–1199, <768.
 
 **Verificación visual** (obligatoria, el cálculo en papel no alcanza)
-- [ ] Vista en navegador real, **en tema claro y en tema oscuro**, logueado con `miguelo` / `0000` (el único usuario que siembra `AdminPlataformaSeeder`; los datos demo de la base del compose no se borran).
+- [ ] Vista en navegador real, **en tema claro y en tema oscuro**, logueado con `admin` / `0000` (el único usuario que siembra `AdminPlataformaSeeder`; los datos demo de la base del compose no se borran).
 - [ ] Contraste AA (4.5:1) verificado en las combinaciones nuevas, y anotado en `sistema_diseno_panel.md` §1.3 si el par no estaba.
 - [ ] `bin/verify` en verde (ver skill `verificacion`).
 
