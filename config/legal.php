@@ -86,7 +86,7 @@ return [
      */
     'producto' => env('LEGAL_PRODUCTO', 'AgroYa'),
     'titular' => env('LEGAL_TITULAR', 'Agrocom'),
-    'sitio' => env('LEGAL_SITIO', 'https://drones.agrocom.com.bo'),
+    'sitio' => env('LEGAL_SITIO', 'https://agroya.com.bo'),
     'sitio_empresa' => env('LEGAL_SITIO_EMPRESA', 'https://agrocom.com.bo'),
 
     /* Domicilio del titular. */
