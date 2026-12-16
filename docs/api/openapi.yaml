@@ -3674,7 +3674,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registro del proveedor por celular verificado'
-      description: 'Crea la cuenta de proveedor con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). El teléfono sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
+      description: 'Crea la cuenta de proveedor con el celular o el correo ya verificado, sin usuario ni contraseña (ADR 0086 y 0087). El contacto verificado sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con ese contacto verificado y, si se envía, el otro (`telefono` o `correo`) sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
       operationId: registrarProveedorPorCelular
       requestBody:
         content:
@@ -3684,7 +3684,20 @@ paths:
               properties:
                 token_de_verificacion:
                   type: string
-                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: proveedor`.'
+                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` (correo) o `POST /api/verificacion-celular/firebase` (celular) con `app: proveedor`.'
+                telefono:
+                  type: string
+                  description: 'Celular opcional (E.164), sin verificar, cuando el token es de un correo. Si el token es de un celular se ignora: manda el del token.'
+                  nullable: true
+                  maxLength: 30
+                  example: '+59171234567'
+                correo:
+                  type: string
+                  format: email
+                  description: 'Correo opcional, sin verificar, cuando el token es de un celular. Si el token es de un correo se ignora: manda el del token.'
+                  nullable: true
+                  maxLength: 255
+                  example: rosa@correo.com
                 nombre:
                   type: string
                   example: Carlos
@@ -3783,7 +3796,7 @@ paths:
                   - proveedor
                   - siguiente_paso
         '409':
-          description: 'Ese teléfono ya tiene una cuenta de proveedor: `codigo: cuenta_ya_registrada`. No gasta el token; la persona inicia sesión.'
+          description: 'El celular o el correo ya tiene una cuenta de proveedor (también el contacto opcional sin verificar): `codigo: cuenta_ya_registrada`, sin decir cuál chocó. No gasta el token; la persona inicia sesión.'
           content:
             application/json:
               schema:
@@ -5952,7 +5965,7 @@ paths:
       tags:
         - Clientes
       summary: 'Registro del cliente por celular verificado'
-      description: 'Crea la cuenta de cliente con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). El teléfono sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
+      description: 'Crea la cuenta de cliente con el celular o el correo ya verificado, sin usuario ni contraseña (ADR 0086 y 0087). El contacto verificado sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con ese contacto verificado y, si se envía, el otro (`telefono` o `correo`) sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
       operationId: registrarClientePorCelular
       requestBody:
         content:
@@ -5962,7 +5975,20 @@ paths:
               properties:
                 token_de_verificacion:
                   type: string
-                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: cliente`.'
+                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` (correo) o `POST /api/verificacion-celular/firebase` (celular) con `app: cliente`.'
+                telefono:
+                  type: string
+                  description: 'Celular opcional (E.164), sin verificar, cuando el token es de un correo. Si el token es de un celular se ignora: manda el del token.'
+                  nullable: true
+                  maxLength: 30
+                  example: '+59171234567'
+                correo:
+                  type: string
+                  format: email
+                  description: 'Correo opcional, sin verificar, cuando el token es de un celular. Si el token es de un correo se ignora: manda el del token.'
+                  nullable: true
+                  maxLength: 255
+                  example: rosa@correo.com
                 nombre:
                   type: string
                   example: Rosa
@@ -6048,7 +6074,7 @@ paths:
                   - cliente
                   - falta
         '409':
-          description: 'Ese teléfono ya tiene una cuenta de cliente: `codigo: cuenta_ya_registrada`. No gasta el token; la persona inicia sesión.'
+          description: 'El celular o el correo ya tiene una cuenta de cliente (también el contacto opcional sin verificar): `codigo: cuenta_ya_registrada`, sin decir cuál chocó. No gasta el token; la persona inicia sesión.'
           content:
             application/json:
               schema:
