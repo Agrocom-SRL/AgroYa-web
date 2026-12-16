@@ -771,13 +771,9 @@ return [
         'codigo_invalido' => 'El código no es válido o venció. Pide uno nuevo.',
         'demasiados' => 'Pediste demasiados códigos. Espera un rato e inténtalo de nuevo.',
         'reenvio_pronto' => 'Acabas de pedir un código por ese medio. Espera unos segundos para pedir otro.',
-        'solicitud_recibida' => 'Si existe una cuenta con esos datos, enviamos un código. Revisa el medio que elegiste.',
         'codigo_enviado' => 'Te enviamos un código. Revisa el medio que elegiste.',
         'sin_destino' => 'Tu cuenta no tiene un :medio registrado. Elige otro medio para recibir el código.',
-        'contrasena_cambiada' => 'Tu contraseña se cambió. Tus otros dispositivos deberán iniciar sesión de nuevo.',
-        'acceso_recuperado' => 'Tu contraseña se cambió. Ya puedes iniciar sesión con tu usuario.',
         'telefono_verificado' => 'Tu teléfono quedó verificado.',
-        'login_bloqueado' => 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
         'correo_asunto' => 'Tu código de AgroYa',
         'correo_saludo' => 'Hola, :nombre.',
         'correo_motivo' => [
@@ -825,7 +821,6 @@ return [
 
     'eliminacion' => [
         'bloqueada' => 'No puedes eliminar tu cuenta todavía. Resuelve lo pendiente y vuelve a intentarlo.',
-        'contrasena_incorrecta' => 'La contraseña no es correcta.',
         'cuenta_en_eliminacion' => 'Tu cuenta está en proceso de eliminación. Puedes conservarla o cerrar sesión.',
         'sin_solicitud' => 'No hay una eliminación pendiente.',
         'nombre_anonimo' => 'Cuenta eliminada',

@@ -17,8 +17,8 @@ use Throwable;
 
 /**
  * Códigos de un solo uso de las cuentas de app (ADR 0046, puntos 27 a 30): los emite por el canal que la persona elige y
- * los confirma. Un mismo mecanismo sirve a la verificación del teléfono, la recuperación del acceso, el cambio de
- * contraseña y de teléfono y la eliminación de la cuenta.
+ * los confirma. Un mismo mecanismo sirve a la verificación del teléfono y a la eliminación de la cuenta (la recuperación
+ * del acceso y el cambio de contraseña se retiraron con la etapa 3 del ADR 0082).
  *
  * El código tiene 6 dígitos, se guarda con HMAC (nunca en claro), vence a los 10 minutos, se usa una vez y admite 5
  * intentos. Hay un solo código vigente por cuenta y propósito: pedir otro anula el anterior. Cada cuenta puede pedir 3 por
