@@ -42,7 +42,13 @@ final class EnviadorDeCodigoPorCorreoLocal implements EnviadorDeCodigo
         try {
             Mail::mailer(self::MAILER)
                 ->to((string) config('verificacion.correo_local.destinatario', 'codigos@agroya.local'))
-                ->send(new CorreoDeCodigoLocal($destino->valor, $codigo, $destino->canal->value));
+                ->send(new CorreoDeCodigoLocal(
+                    $destino->valor,
+                    $codigo,
+                    $destino->canal->value,
+                    $proposito,
+                    (int) config('verificacion.celular.vigencia_minutos', 10),
+                ));
         } catch (Throwable $falla) {
             // Sin el código ni el teléfono: solo el motivo, para saber que Mailpit está apagado.
             Log::warning('No se pudo enviar el código de desarrollo a Mailpit.', [
