@@ -808,13 +808,10 @@ return [
     'mis_datos' => [
         'nombre_verificado' => 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.',
         'nombre_sin_persona' => 'Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre.',
-        'correo_requiere_password' => 'Para cambiar tu correo de respaldo escribe tu contraseña actual.',
         'documento' => 'Tu documento de identidad no se cambia desde la app. Si hay un error, escribe a soporte.',
         'username' => 'Tu usuario no se puede cambiar.',
         'telefono' => 'El teléfono se cambia desde «Cambiar teléfono».',
         'no_editable' => 'Este dato no se puede cambiar desde la app.',
-        'password_incorrecta' => 'La contraseña no es correcta.',
-        'demasiados_intentos' => 'Fallaste varias veces. Espera unos minutos e inténtalo de nuevo.',
         'sin_cambios' => 'Envía al menos un dato para cambiar: nombres, apellidos o correo_respaldo.',
         'correo_cambiado_asunto' => 'Cambiaron tu correo de respaldo',
         'correo_cambiado_saludo' => 'Hola, :nombre',

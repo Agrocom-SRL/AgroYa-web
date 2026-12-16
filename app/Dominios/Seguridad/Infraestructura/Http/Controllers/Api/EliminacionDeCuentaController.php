@@ -63,8 +63,8 @@ final class EliminacionDeCuentaController
     #[OA\Post(
         path: '/api/cuenta/eliminacion/codigo',
         operationId: 'pedirCodigoParaEliminarMiCuenta',
-        description: 'Para quien olvidó su contraseña: envía un código de 6 dígitos por el canal que la persona elige (`whatsapp`, `sms` o `correo`). '
-            .'Con ese código, en lugar de la contraseña, se pide la eliminación. Mismos límites que la recuperación del acceso.',
+        description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`whatsapp`, `sms` o `correo`). '
+            .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0082).',
         summary: 'Pedir un código para eliminar mi cuenta',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
