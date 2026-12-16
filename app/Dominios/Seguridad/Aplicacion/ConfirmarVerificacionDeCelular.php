@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Confirma el código de 6 dígitos que llegó al celular por WhatsApp (ADR 0082) y entrega el token de verificación.
+ * Confirma el código de 6 dígitos que llegó al celular por SMS (ADR 0086) y entrega el token de verificación.
  *
  * Un solo uso, 5 intentos por verificación, vigente según `vence_en` (10 minutos desde el envío). Cualquier fallo (id
  * inexistente, código errado, vencida, gastada o sin intentos) lanza la misma {@see CodigoInvalido}: no se distingue el
@@ -45,7 +45,7 @@ final class ConfirmarVerificacionDeCelular
 
             $registro->intentos++;
 
-            $acierta = hash_equals($registro->codigo_hash, CodigosDeVerificacion::hashDeCelular((string) $registro->app, (string) $registro->telefono, $codigo))
+            $acierta = hash_equals($registro->codigo_hash, CodigosDeVerificacion::hashDeCelular((string) $registro->app, (string) ($registro->telefono ?? $registro->correo), $codigo))
                 || ($this->codigos->modoDeDesarrollo() && hash_equals(CodigosDeVerificacion::CODIGO_DE_DESARROLLO, trim($codigo)));
 
             if (! $acierta) {
@@ -57,7 +57,7 @@ final class ConfirmarVerificacionDeCelular
             $token = Str::random(40);
             $registro->verificada_en = now();
             $registro->token_hash = TokensDeVerificacionDeTelefono::hash($token);
-            $registro->token_vence_en = now()->addMinutes((int) config('verificacion.whatsapp.token_vigencia_minutos', 30));
+            $registro->token_vence_en = now()->addMinutes((int) config('verificacion.celular.token_vigencia_minutos', 30));
             $registro->token_entregado_en = now();
             $registro->save();
 

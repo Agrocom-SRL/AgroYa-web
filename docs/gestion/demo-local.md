@@ -41,14 +41,14 @@ La única cuenta sembrada es la del panel: `admin` / `0000` (la crea `DatabaseSe
 
 ## Ver el código del celular en Mailpit
 
-Si WhatsApp no está configurado en tu entorno local, el código de 6 dígitos del registro y el ingreso por celular llega por correo a Mailpit en lugar de responder `503 canal_no_disponible`:
+Si el SMS no está configurado en tu entorno local, el código de 6 dígitos del registro y el ingreso por celular llega por correo a Mailpit en lugar de responder `503 canal_no_disponible`:
 
 1. En el `.env` de la API: `APP_ENV=local`, `VERIFICACION_CELULAR_ACTIVO=true` y `VERIFICACION_CODIGO_POR_CORREO_LOCAL=true` (destino opcional: `VERIFICACION_CODIGO_CORREO_LOCAL_DESTINATARIO`, por defecto `codigos@agroya.local`). El correo sale siempre por el mailer `codigo_local` hacia el Mailpit de Docker (`mail:1025`, sin cifrado ni usuario), aunque en el panel (Configuración > Correo) haya un SMTP real cargado; fuera de Docker se cambia con `VERIFICACION_CODIGO_CORREO_LOCAL_HOST` y `VERIFICACION_CODIGO_CORREO_LOCAL_PORT`.
 2. Limpia la configuración en caché: `docker compose exec -T app php artisan optimize:clear`.
 3. Pide el código desde la app con tu número.
 4. Abre `http://localhost:8025`: llega «Código AgroYa para +591…» con el código y el teléfono. Escríbelo en la app.
 
-Solo actúa con `APP_ENV=local` y sin WhatsApp configurado: en `production`, `staging` o `testing` se ignora aunque la variable esté en `true`, y si cargas las credenciales de WhatsApp (variables `WHATSAPP_*` o el panel) el código sale por WhatsApp. El código sigue sin escribirse en logs ni en respuestas de la API. Si Mailpit está apagado, la API responde `503 canal_no_disponible` (no un 500) y el log deja un aviso sin el código.
+Solo actúa con `APP_ENV=local` y sin adaptador de SMS: en `production`, `staging` o `testing` se ignora aunque la variable esté en `true`. El acceso por celular de las apps ya no pasa por aquí: usa Firebase Phone Auth (en simulador, números de prueba de Firebase o `FIREBASE_VERIFICADOR_FALSO=true` con el token `prueba:+591XXXXXXXX`, ADR 0087 paso 3). El código sigue sin escribirse en logs ni en respuestas de la API. Si Mailpit está apagado, la API responde `503 canal_no_disponible` (no un 500) y el log deja un aviso sin el código.
 
 ## Qué hay sembrado
 

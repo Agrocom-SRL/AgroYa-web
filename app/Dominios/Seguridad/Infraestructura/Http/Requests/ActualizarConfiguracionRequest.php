@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
 
-use App\Dominios\Compartido\Dominio\ValorDeConfiguracion;
 use Illuminate\Contracts\Validation\Validator as ValidadorContrato;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
@@ -57,24 +56,15 @@ final class ActualizarConfiguracionRequest extends FormRequest
     }
 
     /**
-     * Errores de las claves que se validan una por una. Una clave inválida no se guarda, pero tampoco impide que se
-     * guarden las demás del mismo formulario. Hoy, el Phone Number ID de WhatsApp: solo dígitos, después de quitarle
-     * los caracteres invisibles que trae al copiarlo de Meta ({@see ValorDeConfiguracion}), igual que al guardarlo.
+     * Errores de las claves que se validan una por una: una clave inválida no se guarda, pero tampoco impide que se
+     * guarden las demás del mismo formulario. Hoy ninguna clave lo necesita (el Phone Number ID de WhatsApp se retiró
+     * con el ADR 0086); el punto de extensión queda para la próxima integración.
      *
      * @return array<string, string> clave del catálogo => mensaje
      */
     public function erroresPorClave(): array
     {
-        if ($this->route('grupo') !== 'integraciones') {
-            return [];
-        }
-
-        $valores = (array) $this->input('valores', []);
-        $idNumero = ValorDeConfiguracion::limpiar((string) ($valores['integraciones.whatsapp_phone_number_id'] ?? ''));
-
-        return $idNumero !== '' && preg_match('/^\d+$/', $idNumero) !== 1
-            ? ['integraciones.whatsapp_phone_number_id' => __('configuracion.integraciones.phone_number_id_invalido')]
-            : [];
+        return [];
     }
 
     /** Si la validación falla, vuelve a la pestaña del grupo que se envió (y no a la primera). */

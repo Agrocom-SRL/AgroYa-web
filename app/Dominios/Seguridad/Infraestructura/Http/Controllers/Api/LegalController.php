@@ -79,11 +79,10 @@ final class LegalController
                         new OA\Property(
                             property: 'contacto',
                             description: 'Canales de soporte del titular; cada uno es nulo mientras no está configurado.',
-                            required: ['correo', 'telefono', 'whatsapp'],
+                            required: ['correo', 'telefono'],
                             properties: [
                                 new OA\Property(property: 'correo', type: 'string', format: 'email', nullable: true),
                                 new OA\Property(property: 'telefono', type: 'string', nullable: true),
-                                new OA\Property(property: 'whatsapp', type: 'string', nullable: true),
                             ],
                             type: 'object',
                         ),
@@ -101,7 +100,6 @@ final class LegalController
             'contacto' => [
                 'correo' => config('legal.contacto.correo'),
                 'telefono' => config('legal.contacto.telefono'),
-                'whatsapp' => config('legal.contacto.whatsapp'),
             ],
         ]);
     }

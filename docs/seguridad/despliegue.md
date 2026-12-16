@@ -65,7 +65,7 @@ Lecciones del release v2.2.0 (2026-12-11). Se revisan **antes** de abrir el PR `
 2. **cosign**: el binario `/usr/local/bin/cosign` tiene que tener el SHA-256 de la v3.1.6 fijada (la misma de `release.yml`) e informar esa versión.
 3. **Qué versión**: `--version vX.Y.Z` si se pidió; si no, la **fijación** (`~/agroya-despliegues/fijada`), y si no hay fijación, el último release publicado (`GET /repos/Agrocom-SRL/agroya-web/releases/latest`, sin token: el repositorio es público). Si coincide con `~/agroya-despliegues/actual-tag`, sale `0` sin hacer nada. Sin ningún release publicado, sale `0` con «sin release firmado publicado». Un borrador nunca se despliega; un prerelease, solo con `--version`.
 4. **Descarga** de `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `imagen.txt` y `docker-compose.prod.yml` a un directorio temporal, solo por HTTPS.
-5. **Firma de la lista**: `cosign verify-blob` con identidad `https://github.com/Agrocom-SRL/agroya-web/.github/workflows/release.yml@refs/tags/<tag>` y emisor `https://token.actions.githubusercontent.com`. Un archivo firmado por otro workflow, otra rama, otro tag u otro repositorio se rechaza (salida `5`).
+5. **Firma de la lista**: `cosign verify-blob` con identidad `https://github.com/Agrocom-SRL/AgroYa-web/.github/workflows/release.yml@refs/tags/<tag>` y emisor `https://token.actions.githubusercontent.com`. Un archivo firmado por otro workflow, otra rama, otro tag u otro repositorio se rechaza (salida `5`). La comparación distingue mayúsculas: `REPO` debe ser el nombre actual exacto del repositorio (`Agrocom-SRL/AgroYa-web`), que es el que GitHub pone en el certificado.
 6. **Archivos**: cada archivo que se usa tiene que figurar en `SHA256SUMS` y pasar `sha256sum --check --strict`. Avisa si el `desplegar` instalado difiere del de ese release (ver «Actualizar los scripts del servidor»).
 7. **Imagen**: `imagen.txt` tiene que ser `ghcr.io/agrocom-srl/agroya-web@sha256:<64 hex>`, y `cosign verify` de esa referencia con la misma identidad y el repositorio. La imagen se firma después de pasar el escaneo.
 8. **`.env`**: se exige `~/agroya-web.env` con `DB_CONNECTION=mariadb`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD`. Con `--simular`, el script termina aquí: dice qué haría y no toca nada.
@@ -182,7 +182,7 @@ for f in SHA256SUMS SHA256SUMS.sigstore.json desplegar desplegar.conf.ejemplo \
   curl -fsSLO --proto '=https' "https://github.com/Agrocom-SRL/agroya-web/releases/download/$TAG/$f"
 done
 cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity "https://github.com/Agrocom-SRL/agroya-web/.github/workflows/release.yml@refs/tags/$TAG" \
+  --certificate-identity "https://github.com/Agrocom-SRL/AgroYa-web/.github/workflows/release.yml@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com          # Verified OK
 sha256sum --check --strict --ignore-missing SHA256SUMS                           # cada archivo: OK
 ```

@@ -74,7 +74,7 @@ final class OperadoresController
         operationId: 'registrarOperador',
         description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador '
             .'queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no '
-            .'suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de WhatsApp '
+            .'suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de un solo uso '
             .'(`POST /api/sesion/por-celular`), por eso el teléfono es obligatorio. Un `username` o `password` enviado se ignora.',
         summary: 'Registra un operador de mi proveedor',
         security: [['tokenDispositivo' => []]],

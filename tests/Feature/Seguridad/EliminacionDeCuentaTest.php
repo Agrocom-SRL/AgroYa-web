@@ -54,7 +54,7 @@ final class ParticipanteDePrueba implements ParticipanteDeEliminacion
     }
 }
 
-/** WhatsApp de mentira. */
+/** SMS de mentira. */
 final class WhatsappDePruebaEliminacion implements EnviadorDeCodigo
 {
     /** @var list<string> */
@@ -80,7 +80,7 @@ beforeEach(function () {
     ParticipanteDePrueba::$impedimentos = [];
     ParticipanteDePrueba::$llamadas = [];
     WhatsappDePruebaEliminacion::$codigos = [];
-    config(['verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.whatsapp.adaptador' => WhatsappDePruebaEliminacion::class]);
+    config(['verificacion.celular.activo' => false, 'verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.sms.adaptador' => WhatsappDePruebaEliminacion::class]);
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
@@ -125,10 +125,10 @@ function entrarParaEliminar(): string
     return SesionDeApp::token('luis.antelo', UUID_ELIM);
 }
 
-/** Pide la eliminación con el código por WhatsApp: las cuentas de app ya no tienen contraseña (ADR 0082, etapa 3). */
+/** Pide la eliminación con el código por SMS: las cuentas de app ya no tienen contraseña (ADR 0086, etapa 3). */
 function pedirEliminacion(string $token): TestResponse
 {
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'whatsapp']);
+    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'sms']);
     $codigo = end(WhatsappDePruebaEliminacion::$codigos);
 
     return comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['codigo' => (string) $codigo]);
@@ -174,10 +174,10 @@ it('con el código: solicita, cierra todas las sesiones, deshace lo abierto y da
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertStatus(401);
 });
 
-it('con el código por WhatsApp en lugar de la contraseña', function () {
+it('con el código por SMS en lugar de la contraseña', function () {
     $token = entrarParaEliminar();
 
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'whatsapp'])->assertStatus(202)->assertJsonStructure(['destino']);
+    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'sms'])->assertStatus(202)->assertJsonStructure(['destino']);
     $codigo = WhatsappDePruebaEliminacion::$codigos[0];
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['codigo' => $codigo === '111111' ? '222222' : '111111'])->assertStatus(422)->assertJsonPath('codigo', 'codigo_invalido');

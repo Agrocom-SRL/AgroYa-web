@@ -102,7 +102,8 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://agroya.com.bo` por defecto (ADR 0084) | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
-| `WHATSAPP_*`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacías y `false` hasta poner en marcha la verificación por WhatsApp (en el código, la inversa del ADR 0071; el ADR 0082 la reemplaza por el envío del código con una plantilla de autenticación y cambia estas variables al implementarse) | No | `.env.example` 145-157 |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_ANTIGUEDAD_MAXIMA_MINUTOS`, `FIREBASE_VERIFICADOR_FALSO` | `agroya-b37c8`, `10` y `false`: el celular se verifica con Firebase Phone Auth y la API solo valida el ID token con las claves públicas de Google (necesita salida HTTPS a `www.googleapis.com`; sin credencial de servicio). En la consola de Firebase: activar el proveedor Teléfono, registrar las apps (SHA-256 de Android, APNs de iOS) y cargar los números de prueba. El verificador falso solo vale en `local`/`testing` (ADR 0087, paso 3) | No | `.env.example` |
+| `VERIFICACION_SMS_ADAPTADOR`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacía y `false`: la API no envía SMS propios | No | `.env.example` |
 | `R2_*`, `SENTRY_LARAVEL_DSN` | `<POR COMPLETAR: si producción usa R2 y Sentry>` | No (`FILESYSTEM_DISK=local` por defecto) | `.env.example` |
 
 `APP_KEY` es tan crítica como la clave de la base: cifra cada `valor` de `plt_configuraciones` ([`correo.md`](correo.md), «Todo `valor` de `plt_configuraciones` va cifrado en reposo con `APP_KEY`»). **Al cambiar de hosting se lleva la misma `APP_KEY`**; con otra, las claves guardadas desde el panel (correo, mapas) no se pueden leer y hay que cargarlas de nuevo. Guarda una copia de `~/agroya-web.env` fuera del servidor: `<POR COMPLETAR: dónde guarda el dueño la copia del .env (gestor de contraseñas u otro)>`.
@@ -130,8 +131,8 @@ MAIL_MAILER MAIL_SCHEME MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FRO
 LEGAL_CONTACTO_CORREO LEGAL_CONTACTO_TELEFONO LEGAL_CONTACTO_WHATSAPP LEGAL_TERMINOS_URL LEGAL_PRIVACIDAD_URL LEGAL_SITIO
 # Push (FCM)
 FIREBASE_CREDENTIALS FIREBASE_PROJECT_ID
-# Código de verificación por WhatsApp con plantilla (ADR 0082)
-WHATSAPP_PHONE_NUMBER_ID WHATSAPP_TOKEN WHATSAPP_PLANTILLA_NOMBRE WHATSAPP_PLANTILLA_IDIOMA
+# Código de verificación por SMS o correo (ADR 0086)
+VERIFICACION_SMS_ADAPTADOR FIREBASE_ANTIGUEDAD_MAXIMA_MINUTOS FIREBASE_VERIFICADOR_FALSO
 VERIFICACION_TELEFONO_OBLIGATORIA
 # Otras
 L5_SWAGGER_GENERATE_ALWAYS OPERACIONES_TOLERANCIA_SOLAPE_HECTAREAS SENTRY_LARAVEL_DSN VITE_APP_NAME
@@ -344,7 +345,7 @@ Columna «Respecto del actual»: **igual** (mismo procedimiento que en el LXC 11
 | 4 | **Paquetes**: `curl jq ca-certificates util-linux`, cosign v3.1.6 con su SHA-256, `age` y `rclone` | [`despliegue.md` § 2](despliegue.md#2-paquetes-y-cosign); [`respaldos.md` § Instalación](respaldos.md#instalación-una-vez-en-el-contenedor-119) | Igual |
 | 5 | **Sin runner de GitHub** | Paso 0: en un servidor nuevo no se instala | Igual (nada que retirar) |
 | 6 | **Usuario `agroya-despliegue`** (de sistema, sin shell, grupo `docker`) y carpetas `~/agroya-despliegues/`, `~/agroya-backups/`, `/opt/agroya/`, `/etc/agroya/`, `/var/backups/agrocom/` | [`despliegue.md` § 3](despliegue.md#3-usuario-dedicado-env-y-carpetas) | Igual. `~/agroya-despliegues/` nace vacío: sin `actual-tag`, `fijada`, `fallido` ni `versiones/` de v2.x |
-| 7 | **Red saliente** a `api.github.com`, `github.com`, `ghcr.io`, Google (FCM) y la API de WhatsApp de Meta; **red privada** al 3306 de la MariaDB | Paso 1, punto 6; ADR 0082. Hay que comprobar que la salida a internet funciona con la VPN levantada: `<POR COMPLETAR: si el tráfico saliente del contenedor sale directo o por la VPN>` | Igual en destinos; la ruta de salida por completar |
+| 7 | **Red saliente** a `api.github.com`, `github.com`, `ghcr.io`, Google (FCM); **red privada** al 3306 de la MariaDB | Paso 1, punto 6; ADR 0082. Hay que comprobar que la salida a internet funciona con la VPN levantada: `<POR COMPLETAR: si el tráfico saliente del contenedor sale directo o por la VPN>` | Igual en destinos; la ruta de salida por completar |
 | 8 | **MariaDB 10.11 en otro contenedor de Proxmox**: base y usuario `agroya`, con el usuario creado **para la IP del servidor nuevo** | [`despliegue.md` § Base de datos](despliegue.md#base-de-datos): mismo `CREATE USER`/`GRANT`, con la IP nueva en lugar de la del LXC 119. `<POR COMPLETAR: IP privada de la MariaDB>`; `<POR COMPLETAR: IP privada del servidor nuevo (va en el GRANT)>`; `<POR COMPLETAR: si es la misma MariaDB del servidor actual o una nueva>`. Si es la misma, se agrega el usuario para la IP nueva y, al terminar la mudanza, se retira el de la IP vieja | Cambia: la IP del `GRANT` |
 | 9 | **Datos de la base** | `<POR COMPLETAR: si el servidor nuevo arranca con la base vacía o con el volcado de la actual>`. La beta se vació una vez el 2026-12-15 ([`despliegue.md`](despliegue.md#vaciado-único-de-la-beta-2026-12-15)). Vacía: `db:seed --force` y `agroya:crear-admin` tras el primer despliegue (paso 6). Con volcado: se restaura y **no** se siembra | Cambia según la decisión |
 | 10 | **`/home/agroya-despliegue/agroya-web.env`**, dueño `agroya-despliegue`, permisos `600` | Paso 3. Se parte de la copia del `.env` actual (misma `APP_KEY` si se trae la base o el volumen) y se cambian las variables de la tabla de abajo | Cambia: ver tabla |
@@ -370,7 +371,7 @@ Columna «Respecto del actual»: **igual** (mismo procedimiento que en el LXC 11
 | `DB_PASSWORD` | la del usuario `agroya` creado para la IP nueva | la actual |
 | `APP_VERSION` | vacía o `v1.0.0` (opcional, pie del panel; `desplegar` no la escribe) | vacía o un `v2.x` puesto a mano |
 | `APP_KEY` | **la misma** si se trae la base o el volumen; nueva solo si todo arranca vacío | — |
-| `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `FIREBASE_*`, `WHATSAPP_*` | sin cambio por el dominio (la `REVERB_APP_KEY` tiene que ser la de las apps) | igual |
+| `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `FIREBASE_*` | sin cambio por el dominio (la `REVERB_APP_KEY` tiene que ser la de las apps) | igual |
 
 En las apps (repositorio `AgroYa`, PR aparte): `API_BASE_URL=https://agroya.com.bo`, `REVERB_HOST=agroya.com.bo`, `REVERB_PORT=443`.
 

@@ -14,9 +14,9 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Alta de un operador sin usuario ni contraseña (ADR 0082, enmienda del 2026-12-16): el titular de un proveedor tercero
+ * Alta de un operador sin usuario ni contraseña (ADR 0086, enmienda del 2026-12-16): el titular de un proveedor tercero
  * lo registra con su celular, obligatorio; el operador queda `pendiente` y entra a su app con el celular y el código de
- * WhatsApp (`POST /api/sesion/por-celular`). Un `username` o `password` que aún llegue se ignora.
+ * SMS (`POST /api/sesion/por-celular`). Un `username` o `password` que aún llegue se ignora.
  */
 
 beforeEach(function () {
@@ -46,6 +46,8 @@ beforeEach(function () {
         'create_flo_drones_table',
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
+        'agrega_correo_verificado_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -80,7 +82,7 @@ function aocTokenDeVerificacion(string $telefono): string
         'uuid' => (string) Str::uuid(),
         'telefono' => $telefono,
         'app' => 'proveedor',
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -167,7 +169,7 @@ it('registra al operador pendiente, sin usuario ni contraseña, e ignora los que
         ->and(DB::table('prv_operadores')->where('usuario_id', $cuenta->id)->value('estado'))->toBe('pendiente');
 });
 
-it('el operador registrado entra a su app con el celular y el código de WhatsApp', function () {
+it('el operador registrado entra a su app con el celular y el código de SMS', function () {
     $token = aocTitularTercero();
     test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador())->assertCreated();
     app('auth')->forgetGuards();

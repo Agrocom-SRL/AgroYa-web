@@ -24,7 +24,7 @@ ya está implementado y las trampas conocidas; donde diga «rol activo», «guar
 - El teléfono (`sec_usuarios.telefono`, único por `tipo_cuenta`) es la referencia de
   autenticación y el correo es el respaldo para recuperar el acceso desde la app
   con un código (`sec_codigos_verificacion`); el teléfono no prueba posesión hasta
-  que exista un código por SMS o WhatsApp.
+  que exista un código por SMS (ADR 0086).
 - Una persona (`sec_personas`, documento único) tiene a lo sumo una cuenta de
   cada tipo, y cada cuenta sube su propia verificación; nadie aprueba su propia cuenta y el administrador sí aprueba lo que
   dio de alta. Una persona no ofrece sobre solicitudes suyas (invariantes 10 y 16).

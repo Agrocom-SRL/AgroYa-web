@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
+use App\Dominios\Seguridad\Contratos\ContactoVerificado;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -14,7 +15,7 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Registro del cliente por celular, sin usuario ni contraseña (ADR 0082, A8): el token de la verificación fija el
+ * Registro del cliente por celular, sin usuario ni contraseña (ADR 0086, A8): el token de la verificación fija el
  * teléfono, se gasta en la misma transacción que crea la cuenta y la respuesta trae el token de dispositivo.
  */
 
@@ -46,6 +47,8 @@ beforeEach(function () {
         'create_flo_drones_table',
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
+        'agrega_correo_verificado_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -66,7 +69,7 @@ function tokenDeCelular(string $app = 'cliente', string $telefono = '+5917001234
         'uuid' => (string) Str::uuid(),
         'telefono' => $telefono,
         'app' => $app,
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -195,14 +198,14 @@ it('es atómico: si falla la creación, el token no queda gastado', function () 
             return $this->real->activo();
         }
 
-        public function canjear(?string $token, TipoCuenta $app): string
+        public function canjear(?string $token, TipoCuenta $app): ContactoVerificado
         {
             return $this->real->canjear($token, $app);
         }
 
-        public function marcarTelefonoVerificado(int $usuarioId): void
+        public function marcarContactoVerificado(int $usuarioId, ContactoVerificado $contacto): void
         {
-            $this->real->marcarTelefonoVerificado($usuarioId);
+            $this->real->marcarContactoVerificado($usuarioId, $contacto);
         }
 
         public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array

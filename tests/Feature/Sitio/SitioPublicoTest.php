@@ -131,6 +131,14 @@ it('responde sin sesión, con su título y sin marcadores sin resolver', functio
     expect($autenticacion)->toBeEmpty();
 })->with('páginas del sitio');
 
+it('ofrece el acceso al panel en la cabecera además del pie', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $enlace = '<a class="s-cabecera__acceso" href="'.route('login.form').'">'.e(__('sitio.comun.pie.acceso_equipo')).'</a>';
+
+    expect(str($html)->between('<header class="s-cabecera">', '</header>')->toString())->toContain($enlace)
+        ->and(str($html)->between('<footer class="s-pie">', '</footer>')->toString())->toContain(route('login.form'));
+});
+
 it('explica la eliminación desde la app con los días de arrepentimiento', function () {
     $this->get('/eliminar-cuenta')
         ->assertOk()
@@ -172,9 +180,9 @@ it('el sitio toma cada dato de su única pestaña y lo muestra al instante', fun
 it('no repite en la tabla del sitio los datos de la empresa', function () {
     $columnas = Schema::getColumnListing('sec_datos_sitio');
 
-    expect($columnas)->not->toContain('razon_social', 'nit', 'correo_soporte', 'telefono_soporte', 'direccion', 'nombre', 'email', 'telefono')
+    expect($columnas)->not->toContain('razon_social', 'nit', 'correo_soporte', 'telefono_soporte', 'whatsapp_soporte', 'direccion', 'nombre', 'email', 'telefono')
         ->and(SecDatosSitio::CAMPOS)->toBe([
-            'whatsapp_soporte', 'ciudad', 'url_publica',
+            'ciudad', 'url_publica',
             'play_cliente_url', 'play_operador_url', 'appstore_cliente_url', 'appstore_operador_url',
         ]);
 });
@@ -182,13 +190,13 @@ it('no repite en la tabla del sitio los datos de la empresa', function () {
 it('oculta un dato que se vació en vez de mostrar un marcador', function () {
     comoAdministradorDelPanel();
 
-    $this->post('/panel/organizacion/sitio', ['whatsapp_soporte' => '+591 71111111'])->assertRedirect();
-    $this->get('/soporte')->assertSee('+591 71111111');
+    $this->post('/panel/organizacion/sitio', ['ciudad' => 'Montero de Prueba'])->assertRedirect();
+    $this->get('/soporte')->assertSee('Montero de Prueba');
 
-    $this->post('/panel/organizacion/sitio', ['whatsapp_soporte' => ''])->assertRedirect();
+    $this->post('/panel/organizacion/sitio', ['ciudad' => ''])->assertRedirect();
 
-    expect(SecDatosSitio::query()->value('whatsapp_soporte'))->toBeNull();
-    $this->get('/soporte')->assertOk()->assertDontSee('+591 71111111');
+    expect(SecDatosSitio::query()->value('ciudad'))->toBeNull();
+    $this->get('/soporte')->assertOk()->assertDontSee('Montero de Prueba');
 });
 
 it('abre la pestaña «Sitio público» con sus campos y el origen de lo demás, sin guardar si solo puede ver', function () {
@@ -196,7 +204,8 @@ it('abre la pestaña «Sitio público» con sus campos y el origen de lo demás,
 
     $pantalla = $this->get('/panel/organizacion?tab=sitio')->assertOk()
         ->assertSee(__('seguridad.organizacion.tab_sitio'))
-        ->assertSee('name="whatsapp_soporte"', false)
+        ->assertDontSee('name="whatsapp_soporte"', false)
+        ->assertSee('name="ciudad"', false)
         ->assertSee('name="play_operador_url"', false)
         ->assertDontSee('name="correo_soporte"', false)
         ->assertSee(__('seguridad.organizacion.sitio_editar_en_organizacion'))

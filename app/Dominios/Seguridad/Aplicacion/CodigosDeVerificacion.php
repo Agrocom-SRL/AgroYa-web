@@ -52,14 +52,14 @@ final class CodigosDeVerificacion
      * @throws CanalNoDisponible
      */
     /**
-     * Los canales que el sistema puede usar hoy, en orden de oferta (`correo`, `whatsapp`, `sms`). No depende de ninguna cuenta.
+     * Los canales que el sistema puede usar hoy, en orden de oferta (`correo`, `sms`). No depende de ninguna cuenta.
      *
      * @return list<CanalDeCodigo>
      */
     public function canalesDisponibles(): array
     {
         return array_values(array_filter(
-            [CanalDeCodigo::Correo, CanalDeCodigo::Whatsapp, CanalDeCodigo::Sms],
+            [CanalDeCodigo::Correo, CanalDeCodigo::Sms],
             fn (CanalDeCodigo $canal): bool => $this->enviador->disponible($canal),
         ));
     }
@@ -98,7 +98,7 @@ final class CodigosDeVerificacion
             ? self::CODIGO_DE_DESARROLLO
             : str_pad((string) random_int(0, 999999), (int) config('verificacion.codigo.longitud', 6), '0', STR_PAD_LEFT);
 
-        $registro = DB::transaction(function () use ($usuario, $proposito, $canal, $valor, $codigo): SecCodigoVerificacion {
+        $registro = DB::transaction(function () use ($usuario, $proposito, $canal, $valor, $codigo, $destinoAlterno): SecCodigoVerificacion {
             SecCodigoVerificacion::query()
                 ->where('usuario_id', $usuario->id)
                 ->where('proposito', $proposito->value)
@@ -110,7 +110,7 @@ final class CodigosDeVerificacion
                 'proposito' => $proposito->value,
                 'canal' => $canal->value,
                 'destino_enmascarado' => $this->enmascarar($canal, $valor),
-                'codigo_hash' => $this->hash($usuario->id, $proposito, $codigo),
+                'codigo_hash' => $this->hash($usuario->id, $proposito, $codigo, $destinoAlterno),
                 'intentos' => 0,
                 'vence_en' => now()->addMinutes((int) config('verificacion.codigo.vigencia_minutos', 10)),
             ]);
@@ -131,13 +131,15 @@ final class CodigosDeVerificacion
     /**
      * Confirma el código vigente del propósito. Gasta un intento por cada confirmación fallida y lo usa al acertar.
      *
+     * @param  string|null  $destino  El destino alterno con el que se emitió, si se emitió con uno: el código queda atado a él y
+     *                                no sirve para otro (el correo nuevo que se verifica desde el perfil).
      * @return CanalDeCodigo el canal por el que se había enviado: confirmarlo prueba la posesión de ese teléfono o correo.
      *
      * @throws CodigoInvalido
      */
-    public function confirmar(SecUser $usuario, PropositoDeCodigo $proposito, string $codigo): CanalDeCodigo
+    public function confirmar(SecUser $usuario, PropositoDeCodigo $proposito, string $codigo, ?string $destino = null): CanalDeCodigo
     {
-        $resultado = DB::transaction(function () use ($usuario, $proposito, $codigo): ?CanalDeCodigo {
+        $resultado = DB::transaction(function () use ($usuario, $proposito, $codigo, $destino): ?CanalDeCodigo {
             $registro = SecCodigoVerificacion::query()
                 ->where('usuario_id', $usuario->id)
                 ->where('proposito', $proposito->value)
@@ -153,7 +155,7 @@ final class CodigosDeVerificacion
 
             $registro->intentos++;
 
-            if (! hash_equals($registro->codigo_hash, $this->hash($usuario->id, $proposito, $codigo))) {
+            if (! hash_equals($registro->codigo_hash, $this->hash($usuario->id, $proposito, $codigo, $destino))) {
                 $registro->save();
 
                 return null;
@@ -220,9 +222,11 @@ final class CodigosDeVerificacion
         return max(1, (int) now()->diffInSeconds(Carbon::parse($primero)->addSeconds($ventana), false));
     }
 
-    private function hash(int $usuarioId, PropositoDeCodigo $proposito, string $codigo): string
+    private function hash(int $usuarioId, PropositoDeCodigo $proposito, string $codigo, ?string $destino = null): string
     {
-        return hash_hmac('sha256', $usuarioId.'|'.$proposito->value.'|'.trim($codigo), (string) config('app.key'));
+        $vinculo = $destino === null ? '' : '|'.mb_strtolower(trim($destino));
+
+        return hash_hmac('sha256', $usuarioId.'|'.$proposito->value.'|'.trim($codigo).$vinculo, (string) config('app.key'));
     }
 
     /** `+591 ••••• 45` o `ca•••@correo.com`: lo justo para que la persona reconozca adónde fue, sin guardar el dato. */

@@ -32,7 +32,7 @@ env:
 jobs:
   imagen:
     name: imagen
-    if: github.repository == 'Agrocom-SRL/agroya-web'
+    if: github.repository == 'Agrocom-SRL/AgroYa-web'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -100,7 +100,17 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Las imágenes base (FROM y COPY --from con digest) se toman del espejo ECR
+          # Public de Docker Hub con el MISMO digest: los runners reciben 401/429 de
+          # Docker Hub al bajar anónimo. Dockerfile.prod no cambia.
+          CONTEXTOS=()
+          while read -r BASE; do
+            CONTEXTOS+=(--build-context "${BASE}=docker-image://public.ecr.aws/docker/library/${BASE%%:*}@${BASE#*@}")
+          done < <(grep -oE '^(FROM |COPY --from=)[a-z0-9._-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' Dockerfile.prod \
+            | sed -E 's/^(FROM |COPY --from=)//' | sort -u)
+          [ "${#CONTEXTOS[@]}" -ge 6 ] || { echo "::error::no se encontraron las imágenes base de Dockerfile.prod"; exit 1; }
           docker buildx build \
+            "${CONTEXTOS[@]}" \
             --file Dockerfile.prod \
             --platform linux/amd64 \
             --provenance=false --sbom=false \

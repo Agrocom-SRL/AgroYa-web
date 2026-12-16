@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Canal de desarrollo: en APP_ENV `local`, con `VERIFICACION_CODIGO_POR_CORREO_LOCAL` y sin WhatsApp (o SMS) configurado,
+ * Canal de desarrollo: en APP_ENV `local`, con `VERIFICACION_CODIGO_POR_CORREO_LOCAL` y sin SMS configurado,
  * el código sale por correo a una dirección fija que atrapa Mailpit. En cualquier otro entorno se comporta igual que el
  * enviador que envuelve, aunque la variable esté en verdadero. Con el canal configurado, siempre usa el canal real.
  *
@@ -42,7 +42,13 @@ final class EnviadorDeCodigoPorCorreoLocal implements EnviadorDeCodigo
         try {
             Mail::mailer(self::MAILER)
                 ->to((string) config('verificacion.correo_local.destinatario', 'codigos@agroya.local'))
-                ->send(new CorreoDeCodigoLocal($destino->valor, $codigo, $destino->canal->value));
+                ->send(new CorreoDeCodigoLocal(
+                    $destino->valor,
+                    $codigo,
+                    $destino->canal->value,
+                    $proposito,
+                    (int) config('verificacion.celular.vigencia_minutos', 10),
+                ));
         } catch (Throwable $falla) {
             // Sin el código ni el teléfono: solo el motivo, para saber que Mailpit está apagado.
             Log::warning('No se pudo enviar el código de desarrollo a Mailpit.', [

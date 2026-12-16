@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Notification;
  * El {@see EnviadorDeCodigo} de la aplicación: enruta cada canal a su salida (ADR 0046, punto 29).
  *
  * - `correo`: `Notification` sobre el correo de respaldo, con el mailer configurado.
- * - `whatsapp` y `sms`: el adaptador que `config/verificacion.php` declara para el canal, otra implementación de
- *   {@see EnviadorDeCodigo} que enchufa la función de envío que ya usa el panel. Sin adaptador, o si el adaptador
- *   dice no estar disponible (sin credenciales), el canal no está disponible. En modo de desarrollo no se envía nada y el canal queda disponible (el código es fijo).
+ * - `sms`: la API no envía SMS (ADR 0087, enmienda del paso 3): el celular se verifica con Firebase Phone Auth y la API
+ *   canjea el ID token. Queda el punto de extensión `verificacion.canales.sms.adaptador` (otra implementación de
+ *   {@see EnviadorDeCodigo}); sin él el canal no está disponible (`503 canal_no_disponible`). En modo de desarrollo no
+ *   se envía nada y el canal queda disponible (el código es fijo).
  */
 final class EnviadorEnrutado implements EnviadorDeCodigo
 {

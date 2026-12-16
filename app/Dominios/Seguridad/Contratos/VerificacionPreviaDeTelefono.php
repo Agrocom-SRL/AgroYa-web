@@ -4,7 +4,7 @@ namespace App\Dominios\Seguridad\Contratos;
 
 /**
  * La verificación del teléfono que precede al registro (ADR 0071). `Proveedores` y `Solicitudes` la piden por acá y nunca
- * tocan las tablas de Seguridad: el token que entregó la verificación por WhatsApp fija el teléfono de la cuenta y se
+ * tocan las tablas de Seguridad: el token que entregó la verificación con el código fija el teléfono de la cuenta y se
  * gasta una sola vez al crearla.
  */
 interface VerificacionPreviaDeTelefono

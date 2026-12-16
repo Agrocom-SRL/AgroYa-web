@@ -8,7 +8,7 @@ Las cinco páginas públicas (inicio, soporte, eliminar cuenta, términos y priv
 
 - **Tema**: el mismo claro/oscuro del panel y del acceso (`data-bs-theme`, `localStorage['ag-theme']`, `atoms/tema-inicial` y `molecules/theme-toggle.js` vía `resources/js/sitio/comun.js`); cambiarlo en cualquier página vale para todo el sistema.
 - **Alertas de peligro** (`sitio/_alerta-peligro`, `.s-alerta-peligro`): título rojo sobre fondo rojo suave, solo para lo que no se deshace (en eliminar cuenta: pedirla, la eliminación final y que al volver se empieza de cero).
-- **Pie**: el logo de Agrocom va en una placa cuadrada clara en los dos temas; el enlace al panel dice solo «Administración».
+- **Pie**: el logo de Agrocom va en una placa cuadrada clara en los dos temas; el enlace al panel dice solo «Administración» y se repite en la cabecera, fuera del menú, para que se vea también en móvil.
 
 ## Rendimiento y accesibilidad
 
@@ -25,7 +25,7 @@ Cada dato que muestra el sitio vive en un solo lugar del panel, todo en Sistema 
 |---|---|---|
 | Razón social y NIT | Facturación | `sec_datos_fiscales` (`razon_social_fiscal`, `nit`) |
 | Nombre, correo, teléfono y dirección | Organización | `sec_datos_empresa` (`nombre`, `email`, `telefono`, `direccion`) |
-| WhatsApp de soporte, ciudad, dominio público y las 4 fichas de tienda | Sitio público | `sec_datos_sitio` (fila única, todo opcional) |
+| Ciudad, dominio público y las 4 fichas de tienda | Sitio público | `sec_datos_sitio` (fila única, todo opcional) |
 
 `sec_datos_sitio` guarda solo lo que no existe en otra tabla. No hay «correo de soporte» ni «teléfono de soporte» propios: el sitio usa el correo y el teléfono de la empresa, para no tener dos campos que digan casi lo mismo. Organización no tiene ciudad, por eso la ciudad está en «Sitio público». La pestaña «Sitio público» muestra, en solo lectura y con enlace a su pestaña, lo que el sitio toma de las otras dos.
 

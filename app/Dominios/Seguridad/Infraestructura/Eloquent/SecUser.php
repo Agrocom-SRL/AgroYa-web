@@ -61,7 +61,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property TipoUsuario $type Heredado (`interno` | `cliente`): sin uso desde `tipo_cuenta`; se elimina en la reconsolidación.
  * @property TipoCuenta $tipo_cuenta `panel`, `cliente` o `proveedor` (ADR 0046): una cuenta tiene un solo tipo para siempre.
  * @property string|null $telefono Teléfono de la cuenta en E.164: único por tipo de cuenta (ADR 0046). No prueba posesión mientras `telefono_verificado_en` sea nulo.
- * @property Carbon|null $telefono_verificado_en Cuándo se probó la posesión del teléfono (código por WhatsApp o SMS, o el administrador); nulo mientras no.
+ * @property Carbon|null $telefono_verificado_en Cuándo se probó la posesión del teléfono (código por SMS, o el administrador); nulo mientras no.
+ * @property Carbon|null $correo_verificado_en Cuándo se probó la posesión del correo con un código (ADR 0087); nulo mientras no.
  * @property Carbon|null $email_verificado_en Cuándo se probó la posesión del correo de respaldo.
  * @property Carbon|null $mayoria_declarada_en Cuándo declaró ser mayor de 18 años al registrarse desde la app; nulo en las altas de la oficina.
  * @property Carbon|null $contrasena_cambiada_en Cuándo la cuenta del panel eligió su propia contraseña; nulo obliga a cambiarla en el primer ingreso (ADR 0083).
@@ -157,6 +158,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
             'persona_id' => 'integer',
             'persona_datos_difieren' => 'boolean',
             'telefono_verificado_en' => 'datetime',
+            'correo_verificado_en' => 'datetime',
             'email_verificado_en' => 'datetime',
             'mayoria_declarada_en' => 'datetime',
             'contrasena_cambiada_en' => 'datetime',

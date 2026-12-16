@@ -10,6 +10,17 @@ Registro de lo que se hizo a mano en cada despliegue real, en orden, con los com
 
 Columna **«¿En el servidor nuevo?»**: *se repite* (hay que hacerlo otra vez), *viaja* (llega con la copia de `~/agroya-web.env`, con la base restaurada o con el volumen `agroya-web_agroya-storage-prod`, y solo se comprueba) o *no aplica*.
 
+## v1.0.0 — 2026-12-16, servidor nuevo
+
+**Release.** Tag `v1.0.0`, primero tras el reinicio de la numeración (nota del 2026-12-15, abajo). <POR COMPLETAR: commit de `master`, hora de publicación del borrador y resultado de Trivy>
+
+**Nombre del repositorio en la identidad de la firma.** El certificado de `SHA256SUMS.sigstore.json` de `v1.0.0` tiene la identidad `https://github.com/Agrocom-SRL/AgroYa-web/.github/workflows/release.yml@refs/tags/v1.0.0`, con el nombre actual del repositorio (`AgroYa-web`). `desplegar` traía por defecto `REPO=Agrocom-SRL/agroya-web`, y `cosign verify-blob --certificate-identity` compara el texto exacto, así que con ese valor el despliegue habría salido con `5` («la firma de SHA256SUMS … no es de …»). En el servidor nuevo se fijó `REPO=Agrocom-SRL/AgroYa-web` en `/etc/agroya/desplegar.conf`. El valor por defecto del script, el ejemplo de configuración y las identidades de [`despliegue.md`](despliegue.md) se corrigieron al nombre exacto; la imagen sigue derivándose en minúsculas (`ghcr.io/agrocom-srl/agroya-web`).
+
+| Paso | Qué | ¿En el servidor nuevo? |
+|---|---|---|
+| a | `REPO=Agrocom-SRL/AgroYa-web` en `/etc/agroya/desplegar.conf` | **Hecho** en el servidor nuevo; deja de hacer falta con un `desplegar` que ya traiga el valor corregido, pero no estorba |
+| b | <POR COMPLETAR: resto de los pasos del despliegue> | <POR COMPLETAR> |
+
 ## Nota del 2026-12-15 — dominio `agroya.com.bo`, servidor nuevo y reinicio en v1.0.0
 
 No es un despliegue. Decisión del dueño ([ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)):

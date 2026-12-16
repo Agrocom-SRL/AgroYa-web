@@ -167,7 +167,6 @@ return [
             'enlace_soporte' => 'Ver soporte y preguntas frecuentes',
             'correo' => 'Correo',
             'telefono' => 'Teléfono',
-            'whatsapp' => 'WhatsApp',
             'oficina' => 'Oficina',
         ],
     ],
@@ -183,7 +182,7 @@ return [
         'atajos_aria' => 'Temas de ayuda',
         'ver_preguntas' => ':cantidad preguntas',
         'seguridad_titulo' => 'Cuida tu cuenta',
-        'seguridad_texto' => 'Nadie de :titular te va a pedir tu contraseña ni un código de verificación, ni por teléfono ni por WhatsApp. Si alguien lo hace, no lo compartas y escríbenos.',
+        'seguridad_texto' => 'Nadie de :titular te va a pedir el código de verificación que recibes por SMS o por correo, ni por teléfono ni por mensaje. Si alguien lo hace, no lo compartas y escríbenos.',
         'enlaces_titulo' => 'También te puede servir',
         'sin_canales' => 'Pronto publicaremos aquí nuestros canales de contacto.',
         'grupos' => [
@@ -192,6 +191,22 @@ return [
                 'titulo' => 'Cuenta y verificación',
                 'descripcion' => 'Ingreso, aprobación de tu cuenta y tus datos.',
                 'preguntas' => [
+                    [
+                        'pregunta' => '¿Cómo entro a la app?',
+                        'respuesta' => 'Las apps no usan contraseña. Escribe tu celular o tu correo, elige si quieres recibir el código por SMS o por correo e ingresa el código en la app. La primera vez, con ese código se crea tu cuenta. Después, la sesión queda abierta en tu celular hasta que cierres sesión o elimines tu cuenta.',
+                    ],
+                    [
+                        'pregunta' => 'No me llegó el código, ¿qué hago?',
+                        'respuesta' => 'Revisa que el celular o el correo estén bien escritos. Si recibes el código por correo, busca también en la carpeta de spam o de correo no deseado. Espera unos segundos y toca «Reenviar código», o elige el otro medio (SMS o correo) si registraste los dos. Si sigue sin llegar, escríbenos.',
+                    ],
+                    [
+                        'pregunta' => 'Si ya no tengo mi número o mi correo, ¿cómo recupero mi cuenta?',
+                        'respuesta' => 'Entra con el otro medio que registraste (tu correo o tu celular) y, desde tu perfil, agrega y verifica el nuevo. Por eso te recomendamos registrar los dos. Si perdiste el acceso a ambos, escríbenos: verificamos tu identidad antes de ayudarte.',
+                    ],
+                    [
+                        'pregunta' => '¿Cómo cierro sesión?',
+                        'respuesta' => 'En la app entra a tu Perfil y toca «Cerrar sesión». La próxima vez que entres te pediremos un código nuevo por SMS o por correo.',
+                    ],
                     [
                         'pregunta' => '¿Por qué me piden una selfie y mi documento?',
                         'respuesta' => 'Para que cada cuenta sea de una persona real. El equipo de :titular compara la selfie con el documento antes de aprobar la cuenta. Las otras personas solo ven la insignia «Verificado», nunca tus imágenes.',
@@ -202,11 +217,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
-                        'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con contraseña y verificación propias, y pueden tener el mismo teléfono.',
-                    ],
-                    [
-                        'pregunta' => '¿Olvidaste tu usuario o tu contraseña?',
-                        'respuesta' => 'En la pantalla de ingreso de la app toca «Olvidé mi contraseña». Te enviamos un código de 6 dígitos por correo, SMS o WhatsApp, según lo que esté disponible, para recuperar el acceso.',
+                        'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con su propio acceso y su propia verificación, y pueden usar el mismo celular o el mismo correo.',
                     ],
                     [
                         'pregunta' => '¿Cómo elimino mi cuenta?',
@@ -288,7 +299,7 @@ return [
                 'Abre la app (AgroYa o AgroYa Operador) e inicia sesión.',
                 'Entra a Perfil › Privacidad y datos › Eliminar mi cuenta.',
                 'Lee qué se borra y qué se conserva, y toca Continuar.',
-                'Confirma con tu contraseña. Si la olvidaste, toca «Olvidé mi contraseña: usar un código» y elige dónde recibir un código de 6 dígitos (correo, SMS o WhatsApp, según lo que esté disponible).',
+                'Elige dónde recibir el código de verificación, por SMS a tu celular o por correo, e ingrésalo en la app para confirmar.',
                 'Tu cuenta se cierra en todos tus dispositivos y queda :gracia días en espera antes de borrarse. Si te arrepientes, inicia sesión en ese plazo y toca «Conservar mi cuenta».',
             ],
             'nota' => 'Si tienes algo pendiente (por ejemplo, un servicio en curso), la app te dirá qué es y no podrás eliminar la cuenta hasta resolverlo.',
@@ -296,8 +307,8 @@ return [
 
         'sin_acceso' => [
             'titulo' => 'Si no puedes entrar a la app',
-            'texto' => 'Primero recupera tu acceso desde la app con «Olvidé mi contraseña». Si ya no tienes acceso a tu correo de respaldo, acércate a la oficina con tu documento: el equipo compara tu identidad y registra la solicitud.',
-            'correo' => 'También puedes escribirnos desde tu correo de respaldo a :correo indicando qué app usas.',
+            'texto' => 'Primero intenta entrar con el otro medio que registraste: tu celular o tu correo. Si ya no tienes acceso a ninguno de los dos, acércate a la oficina con tu documento: el equipo verifica tu identidad y registra la solicitud.',
+            'correo' => 'También puedes escribirnos a :correo desde el correo registrado en tu cuenta, indicando qué app usas.',
         ],
 
         'impedimentos' => [
@@ -325,7 +336,7 @@ return [
                 ],
                 [
                     'titulo' => 'Eliminación',
-                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo, normalmente antes de :plazo días desde tu pedido. Ya no se puede revertir.',
+                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo, normalmente antes de :plazo días desde tu solicitud. Ya no se puede revertir.',
                     'peligro' => true,
                 ],
             ],
@@ -336,7 +347,7 @@ return [
             'columna_dato' => 'Dato',
             'columna_destino' => 'Qué pasa',
             'filas' => [
-                ['dato' => 'Nombre visible, usuario, teléfono, correo y contraseña', 'destino' => 'Se anonimizan. El teléfono y el correo quedan libres.'],
+                ['dato' => 'Nombre visible, celular y correo', 'destino' => 'Se anonimizan. El celular y el correo quedan libres.'],
                 ['dato' => 'Foto de perfil, avisos, preferencias, códigos y sesiones', 'destino' => 'Se borran.'],
                 ['dato' => 'Selfie y foto del documento de la verificación', 'destino' => 'Se borran, con sus archivos.'],
                 ['dato' => 'Datos de empresa, contactos de referencia, documentos de proveedor, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],

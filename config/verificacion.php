@@ -1,7 +1,5 @@
 <?php
 
-use App\Dominios\Seguridad\Infraestructura\Whatsapp\EnviadorWhatsappPlantilla;
-
 /*
  * Códigos de un solo uso de las cuentas de app (ADR 0046, puntos 27 a 31): verificar el teléfono,
  * recuperar el acceso, cambiar la contraseña o el teléfono y eliminar la cuenta.
@@ -24,12 +22,23 @@ return [
     'modo_desarrollo' => (bool) env('VERIFICACION_MODO_DESARROLLO', false),
 
     /*
-     * Adaptadores de los canales que salen por un proveedor externo. Cada uno es una clase que implementa
-     * `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo` y enchufa la función de envío que ya usa el
-     * panel (WhatsApp Business). Sin adaptador, el canal responde `503 canal_no_disponible`.
+     * SMS por Firebase Phone Auth (ADR 0087, enmienda del paso 3): la app envía y valida el SMS con Firebase y la API solo
+     * verifica el ID token (`POST /api/verificacion-celular/firebase`). El id del proyecto no es secreto y no hace falta
+     * credencial de servicio. `antiguedad_maxima_minutos`: cuánto puede tener el ingreso a Firebase (`auth_time`).
+     * `verificador_falso`: solo `local` y `testing`, acepta `prueba:+591XXXXXXXX` sin red; fuera de ahí se ignora.
+     */
+    'firebase' => [
+        'proyecto' => env('FIREBASE_PROJECT_ID') ?: 'agroya-b37c8',
+        'antiguedad_maxima_minutos' => (int) env('FIREBASE_ANTIGUEDAD_MAXIMA_MINUTOS', 10),
+        'verificador_falso' => (bool) env('FIREBASE_VERIFICADOR_FALSO', false),
+    ],
+
+    /*
+     * Punto de extensión del SMS de un código propio: una clase que implementa
+     * `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo`. Sin uso desde que el celular se verifica con Firebase
+     * (ADR 0087, paso 3): sin adaptador, un código por SMS responde `503 canal_no_disponible`.
      */
     'canales' => [
-        'whatsapp' => ['adaptador' => env('VERIFICACION_WHATSAPP_ADAPTADOR', EnviadorWhatsappPlantilla::class)],
         'sms' => ['adaptador' => env('VERIFICACION_SMS_ADAPTADOR')],
     ],
 
@@ -52,39 +61,25 @@ return [
     ],
 
     /*
-     * WhatsApp Business: el código de verificación se envía con una plantilla de autenticación por la Cloud API de
-     * Meta (ADR 0082). La verificación «a la inversa» del ADR 0071 se retiró: el webhook de Meta no se usa.
-     */
-    'whatsapp' => [
-        // Identificador del número que envía y token de acceso de la Graph API. Sin ellos el canal responde 503.
-        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
-        'token' => env('WHATSAPP_TOKEN'),
-        // Plantilla de autenticación aprobada por Meta que lleva el código de 6 dígitos (ADR 0082).
-        'plantilla_nombre' => env('WHATSAPP_PLANTILLA_NOMBRE'),
-        'plantilla_idioma' => env('WHATSAPP_PLANTILLA_IDIOMA', 'es'),
-        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
-        'vigencia_minutos' => (int) env('VERIFICACION_WHATSAPP_VIGENCIA_MINUTOS', 10),
-        // Vida del token que la app entrega al registrar (un solo uso).
-        'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
-        // Dejar de ser útil: pasado este plazo desde que venció, la limpieza borra el teléfono y los hashes.
-        'retencion_horas' => 24,
-    ],
-
-    /*
      * Si el registro (`POST /api/clientes/registro` y `/api/proveedores/registro`) exige `token_de_verificacion`. En
      * falso (por defecto, mientras haya apps publicadas que no lo envían) sin token se crea la cuenta sin verificar,
      * como antes. Pasar a verdadero al publicar la app nueva: ADR 0071.
      */
     /*
-     * Interruptor del acceso por celular con código de WhatsApp (ADR 0082). Apagado por defecto: mientras lo esté,
-     * el registro y el ingreso siguen como hoy. Lo lee `AccesoPorCelularActivo`.
+     * Acceso sin contraseña con código de un solo uso (ADR 0086, que reemplaza al 0082). `activo` es el interruptor
+     * que lee `AccesoPorCelularActivo`: apagado, las rutas responden `503 canal_no_disponible`.
      */
     'celular' => [
         'activo' => (bool) env('VERIFICACION_CELULAR_ACTIVO', false),
+        'vigencia_minutos' => (int) env('VERIFICACION_CELULAR_VIGENCIA_MINUTOS', 10),
+        // Vida del token que la app entrega al registrar o entrar (un solo uso).
+        'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
+        // Pasado este plazo desde que venció, la limpieza borra el destino y los hashes.
+        'retencion_horas' => 24,
     ],
 
     /*
-     * Solo desarrollo: con APP_ENV `local` y WhatsApp (o SMS) sin configurar, el código va por correo a `destinatario` con
+     * Solo desarrollo: con APP_ENV `local` y el SMS sin configurar, el código va por correo a `destinatario` con
      * el mailer `codigo_local` de `config/mail.php`, siempre a Mailpit (http://localhost:8025) aunque el panel tenga un
      * SMTP real cargado. Fuera de `local` se ignora aunque esté en verdadero.
      */

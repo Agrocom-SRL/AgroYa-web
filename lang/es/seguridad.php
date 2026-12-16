@@ -449,8 +449,6 @@ return [
         'sitio_editar_en_organizacion' => 'Editar en Empresa',
         'sitio_seccion_soporte' => 'Soporte y ubicación',
         'sitio_seccion_tiendas' => 'Apps en las tiendas',
-        'sitio_campo_whatsapp_soporte' => 'WhatsApp de soporte',
-        'sitio_campo_whatsapp_soporte_ayuda' => 'Opcional. Con código de país, por ejemplo +591 7…',
         'sitio_campo_ciudad' => 'Ciudad',
         'sitio_campo_ciudad_ayuda' => 'Por ejemplo, Santa Cruz de la Sierra.',
         'sitio_campo_url_publica' => 'Dirección web pública',
@@ -769,38 +767,40 @@ return [
     'codigos' => [
         'canal_no_disponible' => 'Ese medio no está disponible por ahora. Elige otro para recibir tu código.',
         'codigo_invalido' => 'El código no es válido o venció. Pide uno nuevo.',
+        'firebase_token_invalido' => 'No pudimos confirmar tu celular. Pide un nuevo SMS e inténtalo de nuevo.',
         'demasiados' => 'Pediste demasiados códigos. Espera un rato e inténtalo de nuevo.',
         'reenvio_pronto' => 'Acabas de pedir un código por ese medio. Espera unos segundos para pedir otro.',
         'codigo_enviado' => 'Te enviamos un código. Revisa el medio que elegiste.',
         'sin_destino' => 'Tu cuenta no tiene un :medio registrado. Elige otro medio para recibir el código.',
         'telefono_verificado' => 'Tu teléfono quedó verificado.',
-        'correo_asunto' => 'Tu código de AgroYa',
+        // Correo del código (vistas correos.codigo y correos.codigo-texto). El código va primero en el asunto y en la
+        // primera línea para que Gmail ofrezca copiarlo y iOS/macOS lo sugieran en la app.
+        'correo_asunto' => ':codigo es tu código de AgroYa',
+        'correo_asunto_local' => ':codigo es tu código de AgroYa (:telefono)',
+        'correo_primera_linea' => ':codigo es tu código de AgroYa.',
         'correo_saludo' => 'Hola, :nombre.',
+        'correo_saludo_sin_nombre' => 'Hola.',
         'correo_motivo' => [
-            'verificar_telefono' => 'Usa este código para verificar tu teléfono.',
+            'verificar_telefono' => 'Usa este código para continuar con tu ingreso o registro en AgroYa.',
             'recuperar_acceso' => 'Usa este código para recuperar el acceso a tu cuenta.',
             'cambiar_contrasena' => 'Usa este código para cambiar tu contraseña.',
             'cambiar_telefono' => 'Usa este código para confirmar el cambio de teléfono.',
-            'eliminar_cuenta' => 'Usa este código para confirmar que quieres eliminar tu cuenta.',
+            'eliminar_cuenta' => 'Usa este código para confirmar la solicitud de eliminación de tu cuenta.',
+            'verificar_correo' => 'Usa este código para verificar este correo en tu cuenta de AgroYa. Te servirá para recuperar tu acceso.',
         ],
-        'correo_codigo' => 'Tu código es :codigo',
+        'correo_etiqueta' => 'Tu código',
+        'correo_copiar' => 'Mantén presionado el código para copiarlo.',
         'correo_vigencia' => 'Vence en :minutos minutos y sirve una sola vez.',
-        'correo_ignorar' => 'Si no lo pediste tú, ignora este correo: tu cuenta sigue segura.',
+        'correo_ignorar' => 'Si no lo pediste, ignora este correo. Nunca compartas este código.',
+        'correo_pie' => 'AgroYa es un servicio de :titular.',
+        'correo_local' => 'Entorno local: este correo reemplaza el envío por :canal al :telefono, que no está configurado.',
         'correo_despedida' => 'Saludos, AgroYa.',
     ],
 
-    // Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071).
-    'verificacion_whatsapp' => [
-        'texto' => 'Verifico mi número en AgroYa. Mi código es :codigo',
-        'respuestas' => [
-            'verificada' => 'Tu número quedó verificado. Vuelve a la app AgroYa.',
-            'otro_numero' => 'Este código es para otro número. Envía el mensaje desde el número que escribiste en la app.',
-            'vencida' => 'Este código no es válido o venció. Vuelve a la app AgroYa y pide uno nuevo.',
-        ],
+    // Verificación del celular con código de un solo uso antes de registrar o entrar (ADR 0086).
+    'verificacion_celular' => [
         'requerida' => 'Verifica tu número de celular antes de crear tu cuenta.',
         'token_invalido' => 'La verificación de tu número no es válida o venció. Verifica tu número de nuevo.',
-        'firma_invalida' => 'Firma inválida.',
-        'no_existe' => 'No encontramos esa verificación.',
     ],
 
     // Eliminar mi cuenta (ADR 0047).
@@ -817,6 +817,16 @@ return [
         'correo_cambiado_saludo' => 'Hola, :nombre',
         'correo_cambiado_linea' => 'El correo de respaldo de tu cuenta de AgroYa se cambió por otro. Los códigos para recuperar tu acceso ya no llegarán a este correo.',
         'correo_cambiado_alerta' => 'Si no fuiste tú, escribe a soporte cuanto antes.',
+    ],
+
+    // Contactos de recuperación desde el perfil (ADR 0087, paso 4).
+    'contacto' => [
+        'correo_verificado' => 'Tu correo quedó verificado.',
+        'telefono_verificado' => 'Tu celular quedó verificado.',
+        'correo_ya_verificado' => 'Ese correo ya está verificado en tu cuenta.',
+        'correo_en_uso' => 'Ese correo ya está registrado en otra cuenta. Usa otro.',
+        'telefono_en_uso' => 'Ese celular ya está registrado en otra cuenta. Usa otro.',
+        'ultimo_contacto_verificado' => 'Es el único contacto verificado de tu cuenta. Verifica primero tu celular o el correo nuevo desde tu perfil.',
     ],
 
     'eliminacion' => [

@@ -2,7 +2,6 @@
 
 use App\Dominios\Compartido\Aplicacion\ConfiguracionDeCorreo;
 use App\Dominios\Compartido\Aplicacion\ListarConfiguracionPorGrupo;
-use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
 use App\Dominios\Compartido\Infraestructura\Notificaciones\CorreoDePrueba;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -235,25 +234,6 @@ it('con Outlook aplica el preset aunque en la base no haya servidor', function (
 it('la pestaña Correo ya no trae la guía de Gmail', function () {
     expect(trans('configuracion.correo'))->not->toHaveKey('guia_titulo')
         ->and(file_get_contents(base_path('app/Dominios/Seguridad/Infraestructura/Http/Views/pages/configuracion/_correo.blade.php')))->not->toContain('guia');
-});
-
-it('WhatsApp: la base manda sobre el .env y el secreto guardado en el panel vuelve al campo, el del .env no', function () {
-    config(['verificacion.whatsapp.token' => 'del-env']);
-    $lectura = app(LecturaConfiguracion::class);
-
-    expect($lectura->valor('integraciones.whatsapp_token'))->toBe('del-env');
-
-    $this->post('/panel/configuracion/integraciones', ['valores' => [
-        'integraciones.whatsapp_plantilla_nombre' => 'codigo_de_acceso',
-        'integraciones.whatsapp_token' => 'secreto-de-la-base',
-    ]])->assertRedirect();
-
-    expect($lectura->valor('integraciones.whatsapp_token'))->toBe('secreto-de-la-base');
-
-    $filas = collect(app(ListarConfiguracionPorGrupo::class)->ejecutar('integraciones'))->keyBy('clave');
-    expect($filas['integraciones.whatsapp_token']['configurada'])->toBeTrue()
-        ->and($filas['integraciones.whatsapp_token']['valorVisible'])->toBe('secreto-de-la-base')
-        ->and(json_encode($filas))->not->toContain('del-env');
 });
 
 it('distingue guardado en el panel, tomado del servidor y sin configurar sin exponer el respaldo', function () {
