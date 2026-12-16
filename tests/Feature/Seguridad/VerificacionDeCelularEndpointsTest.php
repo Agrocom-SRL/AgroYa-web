@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Log;
 use Tests\Soporte\Esquema;
 
 /*
- * Endpoints públicos de la verificación del celular por código de SMS (ADR 0086, A7).
+ * Endpoints públicos de la verificación por código (ADR 0086, A7, y 0087). Con celular, `iniciar` responde `modo: firebase`
+ * (ver VerificacionPorFirebaseTest); el código propio, por correo.
  */
 
 final class EnviadorDeEndpointsDePrueba implements EnviadorDeCodigo
@@ -47,14 +48,17 @@ beforeEach(function () {
     config(['verificacion.celular.activo' => true, 'verificacion.modo_desarrollo' => true]);
 });
 
+/** El código propio va solo por correo: el celular se verifica con Firebase (ADR 0087, paso 3). */
+const POR_CORREO = ['telefono' => null, 'correo' => 'ana@example.com'];
+
 function iniciarCelular(array $extra = [], string $ip = '10.0.0.1')
 {
     return test()->withServerVariables(['REMOTE_ADDR' => $ip])
         ->postJson('/api/verificacion-celular/iniciar', array_merge(['telefono' => '71234567', 'app' => 'cliente'], $extra));
 }
 
-it('va de iniciar a confirmar en modo desarrollo', function () {
-    $i = iniciarCelular()->assertStatus(202)->assertJsonStructure(['verificacion_id', 'expira_en', 'reenviar_en']);
+it('va de iniciar a confirmar por correo en modo desarrollo', function () {
+    $i = iniciarCelular(POR_CORREO)->assertStatus(202)->assertJsonStructure(['verificacion_id', 'expira_en', 'reenviar_en']);
 
     $c = $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => $i->json('verificacion_id'), 'codigo' => '000000'])
         ->assertOk()->assertJsonStructure(['token_de_verificacion', 'token_vence_en']);
@@ -70,7 +74,7 @@ it('valida los datos con 422', function () {
 
 it('responde codigo_invalido igual para un id inexistente y un código errado', function () {
     config(['verificacion.modo_desarrollo' => false]);
-    $id = iniciarCelular()->json('verificacion_id');
+    $id = iniciarCelular(POR_CORREO)->json('verificacion_id');
 
     $a = $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => $id, 'codigo' => '111111'])->assertStatus(422)->assertJsonPath('codigo', 'codigo_invalido');
     $b = $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31', 'codigo' => '111111'])->assertStatus(422);
@@ -79,9 +83,9 @@ it('responde codigo_invalido igual para un id inexistente y un código errado', 
 });
 
 it('responde 429 con Retry-After al reenviar antes de 30 segundos', function () {
-    iniciarCelular()->assertStatus(202);
+    iniciarCelular(POR_CORREO)->assertStatus(202);
 
-    $r = iniciarCelular()->assertStatus(429);
+    $r = iniciarCelular(POR_CORREO)->assertStatus(429);
 
     expect((int) $r->headers->get('Retry-After'))->toBeGreaterThan(0);
 });
@@ -89,11 +93,11 @@ it('responde 429 con Retry-After al reenviar antes de 30 segundos', function () 
 it('responde 503 canal_no_disponible si el canal no está disponible o Meta falla', function () {
     config(['verificacion.modo_desarrollo' => false]);
     EnviadorDeEndpointsDePrueba::$disponible = false;
-    iniciarCelular()->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
+    iniciarCelular(POR_CORREO)->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
 
     EnviadorDeEndpointsDePrueba::$disponible = true;
     EnviadorDeEndpointsDePrueba::$falla = true;
-    $r = iniciarCelular()->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
+    $r = iniciarCelular(POR_CORREO)->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
     expect(json_encode($r->json()))->not->toContain('131000');
 });
 
@@ -135,7 +139,7 @@ it('no deja el código ni el token en las respuestas ni en los logs', function (
     config(['verificacion.modo_desarrollo' => false]);
     Log::spy();
 
-    $i = iniciarCelular();
+    $i = iniciarCelular(POR_CORREO);
     $c = $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => $i->json('verificacion_id'), 'codigo' => '654321']);
 
     expect($i->getContent().$c->getContent())->not->toContain('654321');

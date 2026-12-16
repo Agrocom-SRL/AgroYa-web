@@ -102,7 +102,8 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`, `LEGAL_SITIO`, `LEGAL_CONTACTO_*` | `<POR COMPLETAR: URL de términos, de privacidad y datos de contacto>`; `LEGAL_SITIO` vale `https://agroya.com.bo` por defecto (ADR 0084) | Antes de publicar en las tiendas | `config/legal.php` 46-47, 89, 111-113; `politicas/tiendas-y-privacidad.md` «Antes de publicar en las tiendas» |
-| `VERIFICACION_SMS_ADAPTADOR`, `VERIFICACION_SMS_FALSO`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacía, `false` y `false`: el SMS responde `503 canal_no_disponible` hasta integrar el proveedor (Firebase Phone Auth, ADR 0086); el SMS falso solo vale en `local`/`testing` | No | `.env.example` |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_ANTIGUEDAD_MAXIMA_MINUTOS`, `FIREBASE_VERIFICADOR_FALSO` | `agroya-b37c8`, `10` y `false`: el celular se verifica con Firebase Phone Auth y la API solo valida el ID token con las claves públicas de Google (necesita salida HTTPS a `www.googleapis.com`; sin credencial de servicio). En la consola de Firebase: activar el proveedor Teléfono, registrar las apps (SHA-256 de Android, APNs de iOS) y cargar los números de prueba. El verificador falso solo vale en `local`/`testing` (ADR 0087, paso 3) | No | `.env.example` |
+| `VERIFICACION_SMS_ADAPTADOR`, `VERIFICACION_TELEFONO_OBLIGATORIA` | vacía y `false`: la API no envía SMS propios | No | `.env.example` |
 | `R2_*`, `SENTRY_LARAVEL_DSN` | `<POR COMPLETAR: si producción usa R2 y Sentry>` | No (`FILESYSTEM_DISK=local` por defecto) | `.env.example` |
 
 `APP_KEY` es tan crítica como la clave de la base: cifra cada `valor` de `plt_configuraciones` ([`correo.md`](correo.md), «Todo `valor` de `plt_configuraciones` va cifrado en reposo con `APP_KEY`»). **Al cambiar de hosting se lleva la misma `APP_KEY`**; con otra, las claves guardadas desde el panel (correo, mapas) no se pueden leer y hay que cargarlas de nuevo. Guarda una copia de `~/agroya-web.env` fuera del servidor: `<POR COMPLETAR: dónde guarda el dueño la copia del .env (gestor de contraseñas u otro)>`.
@@ -131,7 +132,7 @@ LEGAL_CONTACTO_CORREO LEGAL_CONTACTO_TELEFONO LEGAL_CONTACTO_WHATSAPP LEGAL_TERM
 # Push (FCM)
 FIREBASE_CREDENTIALS FIREBASE_PROJECT_ID
 # Código de verificación por SMS o correo (ADR 0086)
-VERIFICACION_SMS_ADAPTADOR VERIFICACION_SMS_FALSO
+VERIFICACION_SMS_ADAPTADOR FIREBASE_ANTIGUEDAD_MAXIMA_MINUTOS FIREBASE_VERIFICADOR_FALSO
 VERIFICACION_TELEFONO_OBLIGATORIA
 # Otras
 L5_SWAGGER_GENERATE_ALWAYS OPERACIONES_TOLERANCIA_SOLAPE_HECTAREAS SENTRY_LARAVEL_DSN VITE_APP_NAME

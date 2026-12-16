@@ -23,6 +23,7 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
+use App\Dominios\Seguridad\Contratos\VerificadorDeTokenDeFirebase;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorDeCodigoPorCorreoLocal;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
@@ -31,6 +32,8 @@ use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefo
 use App\Dominios\Seguridad\Infraestructura\Console\PurgarConstanciasDeAceptacionCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
+use App\Dominios\Seguridad\Infraestructura\Firebase\VerificadorDeTokenDeFirebaseConGoogle;
+use App\Dominios\Seguridad\Infraestructura\Firebase\VerificadorDeTokenDeFirebaseFalso;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
 use App\Dominios\Seguridad\Infraestructura\Http\IdentidadOperarioTokenSanctum;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
@@ -104,6 +107,12 @@ final class SeguridadServiceProvider extends ServiceProvider
         // En local, sin SMS configurado y con `VERIFICACION_CODIGO_POR_CORREO_LOCAL`, el código sale a Mailpit (la guarda
         // de entorno se evalúa en cada envío: fuera de `local` delega siempre en el enrutado).
         $this->app->bind(EnviadorDeCodigo::class, fn ($app): EnviadorDeCodigo => new EnviadorDeCodigoPorCorreoLocal($app->make(EnviadorEnrutado::class)));
+
+        // SMS por Firebase Phone Auth (ADR 0087, enmienda del paso 3): la API solo verifica el ID token. El falso, que acepta
+        // `prueba:+591...`, solo en `local`/`testing` con `FIREBASE_VERIFICADOR_FALSO`.
+        $this->app->bind(VerificadorDeTokenDeFirebase::class, fn ($app): VerificadorDeTokenDeFirebase => VerificadorDeTokenDeFirebaseFalso::activo()
+            ? new VerificadorDeTokenDeFirebaseFalso
+            : $app->make(VerificadorDeTokenDeFirebaseConGoogle::class));
 
         // Verificación del teléfono «a la inversa» (retirada) (ADR 0071): el registro pide el token por el contrato y el
         // webhook responde por la Graph API.
@@ -188,6 +197,15 @@ final class SeguridadServiceProvider extends ServiceProvider
             }
 
             return $limites;
+        });
+
+        // Canje del ID token de Firebase (ADR 0087, paso 3): por IP. El límite por teléfono (5 por hora) lo aplica el
+        // controlador después de verificar el token, porque recién ahí se conoce el celular.
+        RateLimiter::for('verificacion-celular-firebase', function (Request $request): array {
+            return [
+                Limit::perMinute(5)->by('verificacion-celular-firebase|minuto|'.$request->ip()),
+                Limit::perHour(20)->by('verificacion-celular-firebase|hora|'.$request->ip()),
+            ];
         });
 
         RateLimiter::for('verificacion-celular-confirmar', function (Request $request): array {
