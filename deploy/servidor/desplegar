@@ -36,9 +36,11 @@ if [ -r "$CONFIG" ]; then
     . "$CONFIG"
 fi
 
-REPO="${REPO:-Agrocom-SRL/agroya-web}"
-# GitHub conserva el dueño con mayúsculas (Agrocom-SRL) en la identidad de cosign; GHCR exige
-# minúsculas, así que la imagen se deriva de REPO en minúsculas.
+REPO="${REPO:-Agrocom-SRL/AgroYa-web}"
+# Nombre exacto del repositorio, con sus mayúsculas: cosign compara la identidad del certificado
+# (https://github.com/<REPO>/.github/workflows/release.yml@refs/tags/<tag>) texto a texto, y
+# GitHub la emite con el nombre actual (Agrocom-SRL/AgroYa-web). GHCR exige minúsculas, así que
+# la imagen se deriva de REPO en minúsculas.
 IMAGEN_BASE="${IMAGEN_BASE:-ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')}"
 GITHUB_API="${GITHUB_API:-https://api.github.com}"
 GITHUB_WEB="${GITHUB_WEB:-https://github.com}"
