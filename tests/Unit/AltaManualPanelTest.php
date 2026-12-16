@@ -41,6 +41,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
+        'hace_opcionales_username_y_password_de_sec_usuarios',
         'create_sec_personas_table',
         'create_sec_usuario_preferencias_table',
         'create_sec_roles_table',
@@ -201,19 +202,32 @@ test('el operador se suma a un proveedor tercero y no a un independiente', funct
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');
 
-    $operador = ['nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
+    // Sin usuario ni contraseña (ADR 0082, enmienda del 2026-12-16): los que aún lleguen se ignoran.
+    $operador = ['nombre' => 'Carla Rojas', 'telefono' => '70099887', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
 
     $this->postJson('/panel/operadores', [...$operador, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
     $this->post('/panel/operadores', [...$operador, 'proveedor_id' => $tercero])->assertRedirect();
 
     $registrado = DB::table('prv_operadores')->where('proveedor_id', $tercero)->first();
     expect($registrado->estado)->toBe('pendiente')->and((int) $registrado->created_by)->toBe(ADMIN_OFICINA);
+
+    $cuenta = DB::table('sec_usuarios')->where('id', $registrado->usuario_id)->first();
+    expect($cuenta->telefono)->toBe('+59170099887')->and($cuenta->username)->toBeNull()->and($cuenta->password)->toBeNull();
+});
+
+test('el operador no se registra desde el panel sin celular', function () {
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
+    $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
+    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
+
+    $this->postJson('/panel/operadores', $operador)->assertJsonValidationErrors('telefono');
+    expect(DB::table('prv_operadores')->count())->toBe(0);
 });
 
 test('el operador no se registra desde el panel sin declarar que es mayor de edad', function () {
     $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
-    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
+    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'telefono' => '70099887', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
 
     $this->postJson('/panel/operadores', $operador)->assertJsonValidationErrors('mayor_de_edad');
     expect(DB::table('prv_operadores')->count())->toBe(0);

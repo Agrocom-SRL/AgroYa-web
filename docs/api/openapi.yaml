@@ -3491,7 +3491,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registra un operador de mi proveedor'
-      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros.'
+      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de WhatsApp (`POST /api/sesion/por-celular`), por eso el teléfono es obligatorio. Un `username` o `password` enviado se ignora.'
       operationId: registrarOperador
       requestBody:
         content:
@@ -3502,16 +3502,10 @@ paths:
                 nombre:
                   type: string
                   example: 'Marcelo Terrazas'
-                username:
-                  type: string
-                  example: marcelo.terrazas
                 email:
                   type: string
                   format: email
                   nullable: true
-                password:
-                  type: string
-                  format: password
                 licencia_numero:
                   type: string
                   example: RPA-2291
@@ -3521,8 +3515,7 @@ paths:
                   example: true
                 telefono:
                   type: string
-                  description: 'Teléfono del operador (E.164, único entre las cuentas de proveedor). Opcional por ahora.'
-                  nullable: true
+                  description: 'Celular del operador, con el que entra a su app. Se guarda en E.164 y es único entre las cuentas de proveedor.'
                   example: '+591 70012345'
                 documento_tipo:
                   type: string
@@ -3550,8 +3543,7 @@ paths:
                   example: 'RPAS agrícola'
               required:
                 - nombre
-                - username
-                - password
+                - telefono
                 - mayor_de_edad
                 - licencia_numero
                 - licencia_vence
@@ -3580,7 +3572,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos, login o correo ya registrados, o el proveedor no admite operadores.'
+          description: 'Datos inválidos (falta el teléfono o no es válido), correo ya registrado, o el proveedor no admite operadores.'
           content:
             application/json:
               schema:
