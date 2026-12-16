@@ -130,16 +130,10 @@ return [
              * @link https://zircote.github.io/swagger-php/reference/processors.html
              */
             'default_processors_configuration' => [
-            /** Example */
-            /**
-             * 'operationId.hash' => true,
-             * 'pathFilter' => [
-             * 'tags' => [
-             * '/pets/',
-             * '/store/',
-             * ],
-             * ],.
-             */
+                // swagger-php 7 (modo hybrid) borra los esquemas que ningún `$ref` usa. Las respuestas de
+                // error que se documentan por nombre (`CuentaEnEspera`, `CuentaRestringida`) y los de
+                // paginación son parte del contrato aunque nadie los referencie: se conservan.
+                'cleanup' => ['enabled' => false],
             ],
 
             /**

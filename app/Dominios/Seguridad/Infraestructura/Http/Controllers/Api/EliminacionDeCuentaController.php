@@ -40,7 +40,7 @@ final class EliminacionDeCuentaController
                 content: new OA\JsonContent(
                     required: ['eliminacion', 'impedimentos'],
                     properties: [
-                        new OA\Property(property: 'eliminacion', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
                         new OA\Property(property: 'impedimentos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'operadores_vinculados']), example: []),
                     ],
                     type: 'object',
