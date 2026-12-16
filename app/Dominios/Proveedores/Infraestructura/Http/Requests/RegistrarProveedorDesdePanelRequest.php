@@ -8,7 +8,10 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Cuerpo de `POST /panel/proveedores`: la oficina registra a mano a un
  * proveedor independiente o tercero. Las reglas son las del registro público
- * ({@see RegistrarProveedorRequest::reglasDeRegistro()}), más la casilla de mayoría de edad.
+ * ({@see RegistrarProveedorRequest::reglasDeRegistro()}) sin usuario ni contraseña, más la casilla de mayoría de
+ * edad. La cuenta nace solo con el celular, obligatorio: el titular entra a su app con el código de WhatsApp
+ * (`POST /api/sesion/por-celular`, ADR 0082, enmienda del 2026-12-16). Un `username` o `password` que aún llegue
+ * no se valida y se ignora.
  */
 final class RegistrarProveedorDesdePanelRequest extends FormRequest
 {
@@ -22,8 +25,11 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        $reglas = RegistrarProveedorRequest::reglasDeRegistro();
+        unset($reglas['username'], $reglas['password']);
+
         return [
-            ...RegistrarProveedorRequest::reglasDeRegistro(),
+            ...$reglas,
             // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
             'mayor_de_edad' => ['required', 'accepted'],
         ];

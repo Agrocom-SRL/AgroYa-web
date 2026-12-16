@@ -11,7 +11,10 @@ use Illuminate\Foundation\Http\FormRequest;
  * registro público ({@see RegistrarClienteRequest::reglasDeRegistro()}); acá
  * solo se suma lo propio del formulario: una empresa exige al menos un
  * contacto de referencia, y el formulario manda tres filas de contacto y cuál
- * es el principal, no una lista.
+ * es el principal, no una lista. Sin usuario ni contraseña: la cuenta nace solo con
+ * el celular, obligatorio, y el cliente entra a su app con el código de WhatsApp
+ * (`POST /api/sesion/por-celular`, ADR 0082, enmienda del 2026-12-16). Un
+ * `username` o `password` que aún llegue no se valida y se ignora.
  */
 final class RegistrarClienteDesdePanelRequest extends FormRequest
 {
@@ -57,8 +60,11 @@ final class RegistrarClienteDesdePanelRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        $reglas = RegistrarClienteRequest::reglasDeRegistro();
+        unset($reglas['username'], $reglas['password']);
+
         return [
-            ...RegistrarClienteRequest::reglasDeRegistro(),
+            ...$reglas,
             'contactos' => ['required_if:tipo,empresa', 'nullable', 'array', 'max:'.self::FILAS_DE_CONTACTO],
         ];
     }

@@ -113,8 +113,11 @@ final class ClientesController
 
         try {
             $cliente = $registrar->ejecutar($datos);
-        } catch (CuentaYaRegistrada|CuentaDuplicada|ClienteDuplicado|SolicitudInvalida $excepcion) {
-            return redirect()->back()->withInput($request->except('password'))->withErrors(['estado' => $excepcion->getMessage()]);
+        } catch (CuentaYaRegistrada) {
+            // El mensaje de la excepción le habla a quien se registra en la app; la oficina lee el suyo.
+            return redirect()->back()->withInput()->withErrors(['estado' => __('solicitudes.clientes.ya_registrado')]);
+        } catch (CuentaDuplicada|ClienteDuplicado|SolicitudInvalida $excepcion) {
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.registrado'));

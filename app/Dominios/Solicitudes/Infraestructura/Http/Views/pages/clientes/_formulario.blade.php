@@ -6,7 +6,8 @@
 
     Espera: $tipos (list<TipoCliente>) y $filasDeContacto (int, las filas de
     contacto que ofrece el formulario). Tras un error de validación, `old()`
-    repuebla los campos; `password` nunca.
+    repuebla los campos. La cuenta no lleva usuario ni contraseña: el cliente
+    entra a su app con el celular y el código de WhatsApp (ADR 0082).
 
     Las filas de contacto son fijas (sin JS): las vacías se descartan al guardar.
     Una empresa necesita al menos una; cuál es la principal se elige con un
@@ -82,6 +83,7 @@
                 name="telefono"
                 :label="__('solicitudes.clientes.campo_telefono_form')"
                 :value="old('telefono', '')"
+                :help="__('solicitudes.clientes.campo_telefono_ayuda')"
                 :error="$errors->first('telefono')"
                 maxlength="30"
                 required
@@ -92,7 +94,7 @@
         <x-molecules.form-section
             accent="info"
             :title="__('solicitudes.clientes.seccion_cuenta')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 4])"
+            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 2])"
         >
             <x-atoms.input
                 type="text"
@@ -105,17 +107,6 @@
                 autocomplete="off"
             />
             <x-atoms.input
-                type="text"
-                name="username"
-                :label="__('solicitudes.clientes.campo_usuario')"
-                :value="old('username', '')"
-                :help="__('solicitudes.clientes.campo_usuario_ayuda')"
-                :error="$errors->first('username')"
-                maxlength="50"
-                required
-                autocomplete="off"
-            />
-            <x-atoms.input
                 type="email"
                 name="email"
                 :label="__('solicitudes.clientes.campo_correo')"
@@ -123,15 +114,6 @@
                 :error="$errors->first('email')"
                 maxlength="150"
                 autocomplete="off"
-            />
-            <x-atoms.input
-                type="password"
-                name="password"
-                :label="__('solicitudes.clientes.campo_password')"
-                :help="__('solicitudes.clientes.campo_password_ayuda')"
-                :error="$errors->first('password')"
-                required
-                autocomplete="new-password"
             />
         </x-molecules.form-section>
 

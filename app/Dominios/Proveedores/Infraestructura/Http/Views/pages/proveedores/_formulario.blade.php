@@ -3,8 +3,9 @@
     Arquetipo Formulario, §6.3 de docs/diseno/guia_pantalla_panel.md. Solo alta.
 
     Espera: $tipos (list<TipoProveedor>). Los datos de la persona los pide el mismo registro
-    que la app. Tras un error de validación, `old()`
-    repuebla los campos; `password` nunca.
+    que la app. Tras un error de validación, `old()` repuebla los campos. La cuenta
+    no lleva usuario ni contraseña: el titular entra a su app con el celular y el
+    código de WhatsApp (ADR 0082).
 --}}
 @php
     $opcionesTipo = collect($tipos)->mapWithKeys(fn ($tipo) => [$tipo->value => __('proveedores.tipo.'.$tipo->value)])->all();
@@ -52,7 +53,7 @@
             />
             <x-atoms.input type="text" name="razon_social" :label="__('proveedores.alta_manual.campo_razon_social')" :value="old('razon_social', '')" :error="$errors->first('razon_social')" maxlength="150" required autocomplete="off" />
             <x-atoms.input type="text" name="documento_fiscal" :label="__('proveedores.alta_manual.campo_documento_fiscal')" :value="old('documento_fiscal', '')" :error="$errors->first('documento_fiscal')" maxlength="30" required autocomplete="off" />
-            <x-atoms.input type="tel" name="telefono" :label="__('proveedores.alta_manual.campo_telefono')" :value="old('telefono', '')" :error="$errors->first('telefono')" maxlength="30" required autocomplete="off" />
+            <x-atoms.input type="tel" name="telefono" :label="__('proveedores.alta_manual.campo_telefono')" :value="old('telefono', '')" :help="__('proveedores.alta_manual.campo_telefono_ayuda')" :error="$errors->first('telefono')" maxlength="30" required autocomplete="off" />
         </x-molecules.form-section>
 
         <x-molecules.form-section
@@ -69,12 +70,10 @@
         <x-molecules.form-section
             accent="info"
             :title="__('proveedores.alta_manual.seccion_cuenta')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 4])"
+            :count="__('proveedores.campos_contador', ['cantidad' => 2])"
         >
             <x-atoms.input type="text" name="nombre" :label="__('proveedores.alta_manual.campo_nombre')" :value="old('nombre', '')" :error="$errors->first('nombre')" maxlength="150" required autocomplete="off" />
-            <x-atoms.input type="text" name="username" :label="__('proveedores.alta_manual.campo_usuario')" :value="old('username', '')" :help="__('proveedores.alta_manual.campo_usuario_ayuda')" :error="$errors->first('username')" maxlength="50" required autocomplete="off" />
             <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :error="$errors->first('email')" maxlength="150" autocomplete="off" />
-            <x-atoms.input type="password" name="password" :label="__('proveedores.alta_manual.campo_password')" :help="__('proveedores.alta_manual.campo_password_ayuda')" :error="$errors->first('password')" required autocomplete="new-password" />
         </x-molecules.form-section>
 
         <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">

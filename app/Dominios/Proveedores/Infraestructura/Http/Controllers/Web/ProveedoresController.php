@@ -101,8 +101,11 @@ final class ProveedoresController
 
         try {
             $proveedor = $registrar->ejecutar($datos);
-        } catch (CuentaYaRegistrada|CuentaDuplicada|RegistroDuplicado $excepcion) {
-            return redirect()->back()->withInput($request->except('password'))->withErrors(['estado' => $excepcion->getMessage()]);
+        } catch (CuentaYaRegistrada) {
+            // El mensaje de la excepción le habla a quien se registra en la app; la oficina lee el suyo.
+            return redirect()->back()->withInput()->withErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
+        } catch (CuentaDuplicada|RegistroDuplicado $excepcion) {
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
         return redirect()->route('panel.proveedores.show', $proveedor)->with('estado', __('proveedores.alta_manual.registrado'));

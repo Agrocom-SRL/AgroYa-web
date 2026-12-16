@@ -46,7 +46,10 @@ final class RegistrarProveedor
     ) {}
 
     /**
-     * @param  array{tipo: string, nombre: string, username: string, email: ?string, password: string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * Sin `username` ni `password` (alta desde el panel, ADR 0082, enmienda del 2026-12-16) la cuenta nace solo con
+     * el celular y entra con el código de WhatsApp (`POST /api/sesion/por-celular`).
+     *
+     * @param  array{tipo: string, nombre: string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
@@ -83,7 +86,7 @@ final class RegistrarProveedor
                 $this->verificacionDeTelefono->exigirParaRegistro($constancia->tokenDeVerificacion, $telefono);
             }
 
-            $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, $roles, $telefono, $persona);
+            $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'] ?? null, $datos['email'] ?? null, $datos['password'] ?? null, TipoCuenta::Proveedor, $roles, $telefono, $persona);
 
             if ($constancia !== null) {
                 $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
