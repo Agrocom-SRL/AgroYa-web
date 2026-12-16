@@ -7,7 +7,7 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * Esquema de la verificación del celular por código (ADR 0082): las columnas nuevas conviven con las filas del flujo inverso (ADR 0071).
+ * Esquema de la verificación del celular por código (ADR 0086): las columnas nuevas conviven con las filas del flujo inverso (ADR 0071).
  */
 
 uses(TestCase::class);
@@ -45,12 +45,12 @@ it('guarda la app, el canal y los tiempos del envío', function () {
 
     $fila = SecVerificacionDeTelefono::create([
         'uuid' => (string) str()->uuid(), 'telefono' => '+59170000001', 'codigo_hash' => str_repeat('b', 64), 'vence_en' => now()->addMinutes(10),
-        'app' => 'proveedor', 'intentos' => 2, 'enviada_en' => now(), 'reenviar_en' => now()->addSeconds(30), 'canal' => 'whatsapp',
+        'app' => 'proveedor', 'intentos' => 2, 'enviada_en' => now(), 'reenviar_en' => now()->addSeconds(30), 'canal' => 'sms',
     ])->refresh();
 
     expect($fila->app)->toBe('proveedor')
         ->and($fila->intentos)->toBe(2)
         ->and($fila->enviada_en)->not->toBeNull()
         ->and($fila->reenviar_en->greaterThan($fila->enviada_en))->toBeTrue()
-        ->and($fila->canal)->toBe('whatsapp');
+        ->and($fila->canal)->toBe('sms');
 });

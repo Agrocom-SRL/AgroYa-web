@@ -70,7 +70,7 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
-        // Solo desarrollo: el código del celular que reemplaza a WhatsApp en APP_ENV `local` sale siempre por aquí, a
+        // Solo desarrollo: el código del celular que reemplaza al SMS en APP_ENV `local` sale siempre por aquí, a
         // Mailpit sin cifrado ni usuario. `ConfiguracionDeCorreo::aplicar()` solo reescribe `smtp`, así que el correo
         // del panel no lo toca (ver `EnviadorDeCodigoPorCorreoLocal`).
         'codigo_local' => [

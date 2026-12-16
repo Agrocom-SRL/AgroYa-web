@@ -20,7 +20,7 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Inicia la verificación del celular por código de WhatsApp (ADR 0082, sección 1): genera un código de 6 dígitos, guarda
+ * Inicia la verificación del celular por código de un solo uso (ADR 0086, sección 1): genera un código de 6 dígitos, guarda
  * solo su HMAC, lo envía por la plantilla de autenticación y devuelve el identificador y los plazos.
  *
  * - Vence a los 10 minutos; hay un solo código vigente por teléfono y app (pedir otro anula el anterior).
@@ -43,7 +43,7 @@ final class IniciarVerificacionDeCelular
      * @param  string  $app  `cliente` o `proveedor`.
      *
      * @throws InvalidArgumentException si el teléfono o la app no son válidos.
-     * @throws CanalNoDisponible si WhatsApp no está configurado.
+     * @throws CanalNoDisponible si el SMS no está disponible (sin proveedor, ADR 0086).
      * @throws DemasiadosCodigos si pasaron menos de 30 segundos desde el último envío (`segundos` = lo que falta).
      */
     public function ejecutar(string $telefono, string $app): VerificacionDeCelularIniciada
@@ -54,8 +54,8 @@ final class IniciarVerificacionDeCelular
             throw new InvalidArgumentException('App inválida.');
         }
 
-        if (! $this->enviador->disponible(CanalDeCodigo::Whatsapp)) {
-            throw new CanalNoDisponible(CanalDeCodigo::Whatsapp);
+        if (! $this->enviador->disponible(CanalDeCodigo::Sms)) {
+            throw new CanalNoDisponible(CanalDeCodigo::Sms);
         }
 
         $desarrollo = $this->modoDeDesarrollo();
@@ -76,7 +76,7 @@ final class IniciarVerificacionDeCelular
 
             if (! $desarrollo) {
                 try {
-                    $this->enviador->enviar(new DestinoDeCodigo(CanalDeCodigo::Whatsapp, $e164, ''), $codigo, PropositoDeCodigo::VerificarTelefono);
+                    $this->enviador->enviar(new DestinoDeCodigo(CanalDeCodigo::Sms, $e164, ''), $codigo, PropositoDeCodigo::VerificarTelefono);
                 } catch (Throwable $falla) {
                     // Un envío que falló deja todo como estaba: los códigos previos siguen vigentes y el nuevo no existe.
                     try {
@@ -128,10 +128,10 @@ final class IniciarVerificacionDeCelular
                 'app' => $app,
                 'codigo_hash' => CodigosDeVerificacion::hashDeCelular($app, $e164, $codigo),
                 'intentos' => 0,
-                'canal' => CanalDeCodigo::Whatsapp->value,
+                'canal' => CanalDeCodigo::Sms->value,
                 'enviada_en' => now(),
                 'reenviar_en' => now()->addSeconds((int) config('verificacion.codigo.intervalo_reenvio_segundos', 30)),
-                'vence_en' => now()->addMinutes((int) config('verificacion.whatsapp.vigencia_minutos', 10)),
+                'vence_en' => now()->addMinutes((int) config('verificacion.celular.vigencia_minutos', 10)),
             ]);
         });
     }

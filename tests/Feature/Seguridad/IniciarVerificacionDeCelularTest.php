@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Tests\Soporte\Esquema;
 
 /*
- * Iniciar la verificación del celular por código de WhatsApp (ADR 0082, A4). El enviador es un doble que recuerda lo que
+ * Iniciar la verificación del celular por código de SMS (ADR 0086, A4). El enviador es un doble que recuerda lo que
  * se le pidió enviar.
  */
 
@@ -50,7 +50,7 @@ beforeEach(function () {
     app()->instance(EnviadorDeCodigo::class, new EnviadorDeCelularDePrueba);
 });
 
-it('guarda solo el hash del código y lo envía por WhatsApp', function () {
+it('guarda solo el hash del código y lo envía por SMS', function () {
     $r = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
 
     expect(EnviadorDeCelularDePrueba::$enviados)->toHaveCount(1);
@@ -59,7 +59,7 @@ it('guarda solo el hash del código y lo envía por WhatsApp', function () {
 
     $fila = SecVerificacionDeTelefono::query()->where('uuid', $r->verificacionId)->firstOrFail();
     expect($fila->codigo_hash)->toBe(CodigosDeVerificacion::hashDeCelular('cliente', '+59171234567', $enviado['codigo']))
-        ->and($fila->app)->toBe('cliente')->and($fila->canal)->toBe('whatsapp')->and($fila->intentos)->toBe(0);
+        ->and($fila->app)->toBe('cliente')->and($fila->canal)->toBe('sms')->and($fila->intentos)->toBe(0);
 
     $volcado = json_encode(DB::table('sec_verificaciones_telefono')->get());
     expect($volcado)->not->toContain('"'.$enviado['codigo'].'"');

@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Notification;
  * El {@see EnviadorDeCodigo} de la aplicación: enruta cada canal a su salida (ADR 0046, punto 29).
  *
  * - `correo`: `Notification` sobre el correo de respaldo, con el mailer configurado.
- * - `whatsapp` y `sms`: el adaptador que `config/verificacion.php` declara para el canal, otra implementación de
- *   {@see EnviadorDeCodigo} que enchufa la función de envío que ya usa el panel. Sin adaptador, o si el adaptador
- *   dice no estar disponible (sin credenciales), el canal no está disponible. En modo de desarrollo no se envía nada y el canal queda disponible (el código es fijo).
+ * - `sms`: el adaptador que `verificacion.canales.sms.adaptador` declara, otra implementación de {@see EnviadorDeCodigo}
+ *   (ADR 0086: proveedor pendiente de elección del dueño). Sin adaptador, o si el adaptador dice no estar disponible,
+ *   el canal no está disponible (`503 canal_no_disponible`), salvo en `local`/`testing` con {@see EnviadorDeSmsFalso},
+ *   que deja el código en el log. En modo de desarrollo no se envía nada y el canal queda disponible (el código es fijo).
  */
 final class EnviadorEnrutado implements EnviadorDeCodigo
 {
@@ -63,7 +64,7 @@ final class EnviadorEnrutado implements EnviadorDeCodigo
         $clase = config('verificacion.canales.'.$canal->value.'.adaptador');
 
         if (! is_string($clase) || $clase === '' || ! class_exists($clase)) {
-            return null;
+            return $canal === CanalDeCodigo::Sms && EnviadorDeSmsFalso::activo() ? new EnviadorDeSmsFalso : null;
         }
 
         $adaptador = app($clase);

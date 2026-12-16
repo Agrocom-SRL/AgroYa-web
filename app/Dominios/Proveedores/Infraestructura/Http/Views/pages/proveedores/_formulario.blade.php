@@ -5,7 +5,7 @@
     Espera: $tipos (list<TipoProveedor>). Los datos de la persona los pide el mismo registro
     que la app. Tras un error de validación, `old()` repuebla los campos. La cuenta
     no lleva usuario ni contraseña: el titular entra a su app con el celular y el
-    código de WhatsApp (ADR 0082).
+    código de un solo uso (ADR 0086).
 --}}
 @php
     $opcionesTipo = collect($tipos)->mapWithKeys(fn ($tipo) => [$tipo->value => __('proveedores.tipo.'.$tipo->value)])->all();

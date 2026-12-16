@@ -6,7 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use Illuminate\Support\Carbon;
 
 /**
- * Una verificación inversa del teléfono por WhatsApp (ADR 0071). Guarda el hash del código y del token de verificación,
+ * Una verificación inversa del teléfono (ADR 0071). Guarda el hash del código y del token de verificación,
  * nunca el valor; el teléfono solo vive mientras la verificación puede usarse y la limpieza lo anula.
  *
  * @property int $id
@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $token_vence_en
  * @property Carbon|null $token_entregado_en
  * @property Carbon|null $token_usado_en
- * @property string|null $app `cliente` o `proveedor` (verificación por código, ADR 0082); nula en el flujo inverso.
+ * @property string|null $app `cliente` o `proveedor` (verificación por código, ADR 0086); nula en el flujo inverso.
  * @property int $intentos
  * @property Carbon|null $enviada_en
  * @property Carbon|null $reenviar_en

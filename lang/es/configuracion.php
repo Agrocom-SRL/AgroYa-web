@@ -11,7 +11,6 @@ return [
 
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
-    'grupo_integraciones' => 'WhatsApp',
 
     'guardada' => 'Configuración actualizada.',
     'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',
@@ -29,14 +28,6 @@ return [
     'ayuda_texto' => 'Déjalo vacío para conservarlo. Para eliminarlo, usa «Eliminar».',
     'ayuda_secreto' => 'Déjalo vacío para conservarlo. Para reemplazarlo, escribe el valor nuevo completo.',
 
-    'integraciones' => [
-        'whatsapp_titulo' => 'WhatsApp Business',
-        'whatsapp_ayuda' => 'Envío del código de verificación con la plantilla de autenticación de WhatsApp. Si dejas un valor vacío se usa el configurado en el servidor.',
-        'phone_number_id_invalido' => 'El identificador del número lleva solo dígitos. Cópialo de la configuración de la API de WhatsApp en Meta.',
-    ],
-
-    'vacio_integraciones' => 'Todavía no hay integraciones configurables. Se agregan a medida que el sistema las necesite.',
-
     // Descripciones de cada clave del catálogo (config/configuracion.php).
     // Búsqueda por llave LITERAL (`$descripciones[$clave]`), nunca
     // `__("configuracion.claves.{$clave}")`: ver el docblock de
@@ -51,10 +42,6 @@ return [
         'correo.password' => 'Contraseña de aplicación',
         'correo.remitente' => 'Correo del remitente',
         'correo.remitente_nombre' => 'Nombre visible del remitente',
-        'integraciones.whatsapp_phone_number_id' => 'WhatsApp: identificador del número (Phone number ID)',
-        'integraciones.whatsapp_plantilla_nombre' => 'WhatsApp: nombre de la plantilla de autenticación',
-        'integraciones.whatsapp_plantilla_idioma' => 'WhatsApp: idioma de la plantilla (por ejemplo es)',
-        'integraciones.whatsapp_token' => 'WhatsApp: token de acceso',
     ],
 
     // Nombres de los campos del correo en los mensajes de validación (ver ActualizarConfiguracionRequest).

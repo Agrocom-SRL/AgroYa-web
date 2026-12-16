@@ -223,7 +223,7 @@ Route::middleware('auth:interno')->group(function () {
         Route::get('/panel/bitacora', [BitacoraController::class, 'index'])
             ->name('panel.bitacora.index');
 
-        // P1 del ADR 0082: informe de solo lectura de las cuentas de las apps sin teléfono verificado o con
+        // P1 del ADR 0086: informe de solo lectura de las cuentas de las apps sin teléfono verificado o con
         // el teléfono repetido. Permiso `seguridad.configuracion.ver`, verificado en el controlador.
         Route::get('/panel/informe-cuentas-sin-telefono', [InformeCuentasSinTelefonoController::class, 'index'])
             ->name('panel.informe-cuentas-sin-telefono.index');
@@ -296,12 +296,12 @@ Route::middleware('auth:interno')->group(function () {
             ->name('panel.configuracion.correo.prueba');
 
         Route::post('/panel/configuracion/{grupo}', [ConfiguracionController::class, 'actualizar'])
-            ->where('grupo', 'mapas|correo|integraciones')
+            ->where('grupo', 'mapas|correo')
             ->name('panel.configuracion.actualizar');
 
         // «Quitar» de un solo campo (con confirmación): el controlador valida que la clave sea del grupo.
         Route::delete('/panel/configuracion/{grupo}/{clave}', [ConfiguracionController::class, 'eliminar'])
-            ->where('grupo', 'mapas|correo|integraciones')
+            ->where('grupo', 'mapas|correo')
             ->where('clave', '[a-z0-9_.]+')
             ->name('panel.configuracion.eliminar');
 
@@ -373,7 +373,7 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('cliente')
             ->name('panel.clientes.reactivar');
 
-        // La oficina carga o corrige el celular con el que el cliente entra a su app (ADR 0082, enmienda del 2026-12-16).
+        // La oficina carga o corrige el celular con el que el cliente entra a su app (ADR 0086, enmienda del 2026-12-16).
         Route::post('/panel/clientes/{cliente}/celular', [ClientesController::class, 'cambiarCelular'])
             ->whereNumber('cliente')
             ->name('panel.clientes.celular');

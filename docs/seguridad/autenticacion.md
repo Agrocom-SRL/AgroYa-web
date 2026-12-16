@@ -1,7 +1,7 @@
 # Autenticación de las apps y del panel
 
 > **Etapa 3 del ADR 0082 aplicada (2026-12-15).** Las cuentas de las apps (cliente y proveedor) ya no tienen usuario ni
-> contraseña: entran solo con el celular verificado por un código de WhatsApp (`POST /api/sesion/por-celular`) y se
+> contraseña: entran solo con el celular verificado por un código por SMS (`POST /api/sesion/por-celular`) y se
 > registran con `POST /api/clientes/registro-por-celular` y `POST /api/proveedores/registro-por-celular`. Se retiraron
 > `POST /api/auth/token` (el login con usuario o teléfono y contraseña, con su limitador `login-campo` y el bloqueo
 > temporal), `GET /api/auth/recuperar/metodos`, `POST /api/auth/recuperar` y `/confirmar`, `POST /api/cuenta/contrasena/codigo`,
@@ -9,6 +9,10 @@
 > se confirma solo con el `codigo`. Siguen `GET /api/auth/sesion`, `POST /api/auth/renovar` y `DELETE /api/auth/token`. El
 > login del panel (usuario y contraseña de las cuentas `panel`) no cambia. Las menciones de los endpoints retirados en las
 > secciones de abajo quedan como historia hasta que se reescriban.
+>
+> **ADR 0086 (2026-12-16), que reemplaza al 0082:** WhatsApp salió del producto. El código de un solo uso sale por SMS
+> (al celular) o por correo; sin proveedor de SMS el canal responde `503 canal_no_disponible`. El SMS llegará con Firebase
+> Phone Auth y el ingreso y registro por correo en PR siguientes.
 
 ## Tres tipos de cuenta
 
@@ -16,20 +20,20 @@
 
 ## Teléfono, correo de respaldo y una cuenta de cada tipo
 
-Toda cuenta de app se identifica por su **celular** (en formato internacional), verificado por un código por WhatsApp antes de crear la cuenta, y registra un **correo de respaldo** al completar su información (ADR 0082). Las cuentas que ya tienen usuario y contraseña siguen entrando con el usuario o el teléfono hasta la etapa 3 del ADR 0082. `sec_usuarios` tiene índices únicos parciales `(telefono, tipo_cuenta)` y `(email, tipo_cuenta)`, y `sec_personas` uno por `(documento_tipo, documento_numero)` con `sec_usuarios` por `(persona_id, tipo_cuenta)`: no hay dos cuentas de cliente con el mismo teléfono ni dos de proveedor; el mismo teléfono sí sirve a una cuenta de cada tipo. Registrarse otra vez en un tipo que ya tiene cuenta con ese teléfono o ese documento responde `409 cuenta_ya_registrada` con el tipo, sin crear nada ni devolver datos: la app dice «Ya tienes una cuenta, inicia sesión» y, si le falta completar algo (selfie, documentos), la guía el `falta` de la sesión.
+Toda cuenta de app se identifica por su **celular** (en formato internacional), verificado por un código por SMS (o por correo) antes de crear la cuenta, y registra un **correo de respaldo** al completar su información (ADR 0082 y ADR 0086). Las cuentas que ya tienen usuario y contraseña siguen entrando con el usuario o el teléfono hasta la etapa 3 del ADR 0082. `sec_usuarios` tiene índices únicos parciales `(telefono, tipo_cuenta)` y `(email, tipo_cuenta)`, y `sec_personas` uno por `(documento_tipo, documento_numero)` con `sec_usuarios` por `(persona_id, tipo_cuenta)`: no hay dos cuentas de cliente con el mismo teléfono ni dos de proveedor; el mismo teléfono sí sirve a una cuenta de cada tipo. Registrarse otra vez en un tipo que ya tiene cuenta con ese teléfono o ese documento responde `409 cuenta_ya_registrada` con el tipo, sin crear nada ni devolver datos: la app dice «Ya tienes una cuenta, inicia sesión» y, si le falta completar algo (selfie, documentos), la guía el `falta` de la sesión.
 
 ## Registro y verificación del celular (ADR 0082)
 
 El registro de las dos apps no pide usuario ni contraseña:
 
 1. La app pide nombre y apellido y los guarda solo en las preferencias del teléfono.
-2. La persona escribe su celular; el servidor le envía un código de 6 dígitos por WhatsApp con una **plantilla de autenticación** de la WhatsApp Cloud API. En Android la plantilla trae el autocompletado de Meta (paquete de la app y hash de su clave de firma de Play, no de la de subida) y el código llega a la app solo; en iOS trae el botón «Copiar código» y la app lo pega. El campo para escribirlo a mano queda como respaldo.
+2. La persona escribe su celular (o su correo); el servidor le envía un código de 6 dígitos por SMS o por correo (ADR 0086). Sin proveedor de SMS el canal responde `503 canal_no_disponible`; en `local` y `testing`, con `VERIFICACION_SMS_FALSO=true`, el código queda en el log.
 3. Con el código confirmado el servidor entrega un `token_de_verificacion` (un solo uso, 30 minutos, atado al teléfono y a la app) y, con él, crea la cuenta con nombre, apellido, teléfono verificado y el tipo que fija la app. Antes de verificar no se guarda nada de la persona en el servidor, salvo la verificación en curso (teléfono y hash del código), que se limpia a las 24 horas de vencida.
 4. Después la persona completa su documento, su correo y, en el cliente, los datos de su empresa si corresponde; el proveedor sigue con la selfie, el documento, el dron y sus documentos.
 
 El código vence a los 10 minutos, se usa una vez, admite 5 intentos y se guarda solo su hash (nunca en claro en la base, los logs, la bitácora ni las colas). El inicio responde igual para cualquier número y se limita por IP (5 por minuto, 20 por hora) y por teléfono (5 por hora, 30 segundos entre envíos). Por etapas, la entrada a las apps pasa a ser solo el celular con el código (etapa 2) y se retiran el usuario, la contraseña y su recuperación (etapa 3); el panel conserva usuario y contraseña (ADR 0004). Lo que falta decidir está en el ADR 0082, «Pendiente de decidir».
 
-**Entrar con el celular (etapa 2).** `POST /api/sesion/por-celular` recibe el `token_de_verificacion`, la `app` y el dispositivo (`uuid_dispositivo`, `nombre_dispositivo`, `role_id` opcional). Si el teléfono tiene una cuenta del tipo de la app, gasta el token (si esa única cuenta tenía el teléfono sin verificar, queda verificada: el código que llegó por WhatsApp a ese número ya lo prueba; decisión del dueño, 2026-12-15) en la misma transacción y responde `200` con la misma sesión que `POST /api/auth/token` (incluida `eliminacion`) más `falta` (hoy solo `correo`; el documento de la ficha queda pendiente). Sin cuenta responde `404 sin_cuenta` sin gastar el token, y la app sigue al registro por celular con el mismo. Tampoco lo gastan `403 cuenta_deshabilitada`, `409 telefono_en_conflicto` (más de una cuenta de esa app con ese teléfono: va al informe del panel) ni `409 rol_dispositivo_requerido` (se reintenta con `role_id`). Un token inexistente, vencido, usado o de otra app responde el `422 token_de_verificacion_invalido` del registro. Límite `sesion-por-celular`: 10 por minuto y 60 por hora por IP.
+**Entrar con el celular (etapa 2).** `POST /api/sesion/por-celular` recibe el `token_de_verificacion`, la `app` y el dispositivo (`uuid_dispositivo`, `nombre_dispositivo`, `role_id` opcional). Si el teléfono tiene una cuenta del tipo de la app, gasta el token (si esa única cuenta tenía el teléfono sin verificar, queda verificada: el código que llegó por SMS a ese número ya lo prueba; decisión del dueño, 2026-12-15) en la misma transacción y responde `200` con la misma sesión que `POST /api/auth/token` (incluida `eliminacion`) más `falta` (hoy solo `correo`; el documento de la ficha queda pendiente). Sin cuenta responde `404 sin_cuenta` sin gastar el token, y la app sigue al registro por celular con el mismo. Tampoco lo gastan `403 cuenta_deshabilitada`, `409 telefono_en_conflicto` (más de una cuenta de esa app con ese teléfono: va al informe del panel) ni `409 rol_dispositivo_requerido` (se reintenta con `role_id`). Un token inexistente, vencido, usado o de otra app responde el `422 token_de_verificacion_invalido` del registro. Límite `sesion-por-celular`: 10 por minuto y 60 por hora por IP.
 
 La verificación «a la inversa» del ADR 0071 (la persona enviaba el código al número de la empresa y un webhook lo comprobaba) está reemplazada y se retira del código al implementar la etapa 1.
 
@@ -39,9 +43,9 @@ Solo las cuentas creadas antes del registro sin contraseña la tienen, hasta la 
 
 ### Qué prueba el teléfono y qué no
 
-Un teléfono único **no prueba que quien se registra sea su dueño**: un impostor podría registrar primero el de otra persona. La prueba de posesión es el **código enviado por WhatsApp** al número (ADR 0082), con SMS como alternativa de pago pendiente de decidir. En el registro nuevo la cuenta nace con el teléfono verificado; en una cuenta anterior, mientras la persona no lo confirma, `telefono_verificado_en` es nulo, el teléfono es dato de contacto y el control real de identidad es la aprobación de un administrador con selfie en cámara y documento; sin ella nadie opera en el mercado. Controles:
+Un teléfono único **no prueba que quien se registra sea su dueño**: un impostor podría registrar primero el de otra persona. La prueba de posesión es el **código enviado por SMS** al número (ADR 0086, que reemplaza al 0082; el proveedor es Firebase Phone Auth, pendiente de implementar). En el registro nuevo la cuenta nace con el teléfono verificado; en una cuenta anterior, mientras la persona no lo confirma, `telefono_verificado_en` es nulo, el teléfono es dato de contacto y el control real de identidad es la aprobación de un administrador con selfie en cámara y documento; sin ella nadie opera en el mercado. Controles:
 
-- **Verificar el teléfono**: `POST /api/cuenta/telefono/verificacion` (`canal`: `whatsapp` o `sms`) envía el código al teléfono de la cuenta y `POST /api/cuenta/telefono/verificacion/confirmar` (`codigo`) lo confirma y marca `telefono_verificado_en`. `POST /api/auth/token` y `GET /api/auth/sesion` devuelven `usuario.telefono_verificado` para que la app lo pida mientras sea `false`. `verificacion.telefono.exigido_para_aprobar` (falso por defecto) impide aprobar una cuenta con el teléfono sin verificar.
+- **Verificar el teléfono**: `POST /api/cuenta/telefono/verificacion` (`canal`: `sms`) envía el código al teléfono de la cuenta y `POST /api/cuenta/telefono/verificacion/confirmar` (`codigo`) lo confirma y marca `telefono_verificado_en`. `POST /api/auth/token` y `GET /api/auth/sesion` devuelven `usuario.telefono_verificado` para que la app lo pida mientras sea `false`. `verificacion.telefono.exigido_para_aprobar` (falso por defecto) impide aprobar una cuenta con el teléfono sin verificar.
 - **Frecuencia**: `registro-publico` (5 por minuto y 20 por hora por IP), un tope de `409` por IP (5 por hora, luego `429`) y límites por teléfono y documento consultados, también en el cambio de teléfono.
 - **No revelar de más**: mensajes iguales y sin datos. **Riesgo aceptado y mitigado**: «ya tienes una cuenta» confirma que un teléfono o documento está registrado en Agrocom; es un dato de poco valor y está limitado por frecuencia.
 - **Comprobación manual**: la ficha muestra «Teléfono sin verificar» y el administrador puede llamar o escribir al número antes de aprobar y marcarlo verificado (con su nombre y motivo).
@@ -53,19 +57,18 @@ Un mismo mecanismo sirve a la verificación del teléfono y a la eliminación de
 
 | Canal | Destino | Cómo sale |
 |---|---|---|
-| `whatsapp` | teléfono de la cuenta | adaptador de `EnviadorDeCodigo` configurado en `config/verificacion.php` (`canales.whatsapp.adaptador`); es el canal principal |
-| `sms` | teléfono de la cuenta | adaptador de `EnviadorDeCodigo` (`canales.sms.adaptador`) |
+| `sms` | teléfono de la cuenta | adaptador de `EnviadorDeCodigo` configurado en `config/verificacion.php` (`canales.sms.adaptador`); sin adaptador, `503 canal_no_disponible` (en `local`/`testing`, `EnviadorDeSmsFalso` con `VERIFICACION_SMS_FALSO`) |
 | `correo` | correo de respaldo | `Notification` con el correo configurado en el panel (`plt_configuraciones`, grupo `correo`) o, sin él, el del `.env`; en local y en la demo es Mailpit (`http://localhost:8025`). Ver `docs/seguridad/correo.md` |
 
-`EnviadorDeCodigo` es la interfaz de dominio; el dominio no conoce a ningún proveedor. Un canal sin adaptador responde `503 canal_no_disponible` (sin tocar la cuenta) y la app ofrece otro. La persona elige el canal; la verificación del teléfono solo admite `whatsapp` y `sms`.
+`EnviadorDeCodigo` es la interfaz de dominio; el dominio no conoce a ningún proveedor. Un canal sin adaptador responde `503 canal_no_disponible` (sin tocar la cuenta) y la app ofrece otro. La persona elige el canal; la verificación del teléfono solo admite `sms` (WhatsApp se retiró, ADR 0086).
 
 - **El código**: 6 dígitos, guardado con hash, vence a los 10 minutos (`verificacion.codigo.vigencia_minutos`), un solo uso, 5 intentos, un código vigente por cuenta y propósito (pedir otro anula el anterior), máximo 3 envíos por hora y 10 por día por cuenta, más el límite por IP. No se escribe en logs, bitácora ni respuestas; la fila guarda cuándo se pidió y cuándo se confirmó, y los cambios de la cuenta que provoca (contraseña, teléfono verificado) quedan en la bitácora sin valores.
-- **Canal probado**: confirmar un código por WhatsApp o SMS marca `telefono_verificado_en`; por correo, `email_verificado_en`.
-- **Modo de desarrollo**: `VERIFICACION_MODO_DESARROLLO=true` fija el código en `000000`, hace que `whatsapp` y `sms` no envíen nada, y solo se respeta con `APP_ENV` en `local` o `testing`. Sin correo configurado (mailer `log` y sin servidor en el panel) el canal `correo` responde `503 canal_no_disponible`.
+- **Canal probado**: confirmar un código por SMS marca `telefono_verificado_en`; por correo, `email_verificado_en`.
+- **Modo de desarrollo**: `VERIFICACION_MODO_DESARROLLO=true` fija el código en `000000`, hace que `sms` no envíe nada, y solo se respeta con `APP_ENV` en `local` o `testing`. Sin correo configurado (mailer `log` y sin servidor en el panel) el canal `correo` responde `503 canal_no_disponible`.
 
 ## Recuperar el acceso y cambiar el teléfono desde la app
 
-No hay página web ni enlace de restablecimiento para las cuentas de app (el del ADR 0004 queda solo para el panel), y tampoco recuperación ni cambio de contraseña: las cuentas de app no la tienen (ADR 0082, etapa 3). Quien pierde la sesión vuelve a entrar con su celular y el código de WhatsApp (`POST /api/verificacion-celular/iniciar` y `/confirmar`, luego `POST /api/sesion/por-celular`). Los casos de uso `RecuperarAcceso` y `CambiarContrasenaDeCuenta` se borraron del código; los valores `recuperar_acceso`, `cambiar_contrasena` y `cambiar_telefono` de `sec_codigos_verificacion.proposito` siguen en el enum `PropositoDeCodigo` solo porque puede haber filas guardadas con ellos: nadie los emite.
+No hay página web ni enlace de restablecimiento para las cuentas de app (el del ADR 0004 queda solo para el panel), y tampoco recuperación ni cambio de contraseña: las cuentas de app no la tienen (ADR 0082, etapa 3). Quien pierde la sesión vuelve a entrar con su celular y el código por SMS (`POST /api/verificacion-celular/iniciar` y `/confirmar`, luego `POST /api/sesion/por-celular`). Los casos de uso `RecuperarAcceso` y `CambiarContrasenaDeCuenta` se borraron del código; los valores `recuperar_acceso`, `cambiar_contrasena` y `cambiar_telefono` de `sec_codigos_verificacion.proposito` siguen en el enum `PropositoDeCodigo` solo porque puede haber filas guardadas con ellos: nadie los emite.
 
 - **Límites de los códigos y `Retry-After`.** Cada cuenta puede pedir 3 códigos por hora y 10 por día, y entre dos códigos por el mismo canal pasan al menos 30 segundos (`verificacion.codigo.intervalo_reenvio_segundos`). Pasarse responde `429` (`demasiados_codigos` o `reenvio_demasiado_pronto`). **Todo `429` de la API lleva `Retry-After` en segundos**, calculados con la ventana real (la hora o el día del cupo, el intervalo, el bloqueo temporal del login o el límite por IP); el manejador de errores conserva el encabezado.
 - **Cambiar el teléfono**: no existe en la API (no hay `POST /api/cuenta/telefono`). Lo único que hay sobre el teléfono con la sesión iniciada es verificarlo (`POST /api/cuenta/telefono/verificacion` y `/confirmar`), con un código y sin contraseña.
@@ -113,7 +116,7 @@ Las pruebas están en `tests/Feature/Seguridad/LoginCampoSeguridadTest.php`.
 La huella o el rostro **nunca llegan al servidor**: la app los usa solo para desbloquear el almacenamiento seguro del dispositivo (Keychain/Keystore) donde guarda su token. Lo que el servidor garantiza para que eso funcione:
 
 - **Validar**: `GET /api/auth/sesion` con el token guardado dice si sigue vigente (`401` si caducó, se revocó o la cuenta ya no puede entrar); la app la consulta tras el desbloqueo local cuando hay red y, sin red, opera con lo ya capturado.
-- **Renovar**: `POST /api/auth/renovar` (con el token vigente) emite un token nuevo para el mismo dispositivo, con vigencia completa, y revoca el anterior; la app lo llama antes de que caduque (por ejemplo, cuando le quedan menos de 7 días: `dispositivo.expira_en`). Un token ya caducado no se renueva: la persona vuelve a entrar con su celular y el código de WhatsApp.
+- **Renovar**: `POST /api/auth/renovar` (con el token vigente) emite un token nuevo para el mismo dispositivo, con vigencia completa, y revoca el anterior; la app lo llama antes de que caduque (por ejemplo, cuando le quedan menos de 7 días: `dispositivo.expira_en`). Un token ya caducado no se renueva: la persona vuelve a entrar con su celular y el código por SMS.
 - **Revocar**: `DELETE /api/auth/token` cierra el dispositivo actual; el panel revoca los demás (`/api/dispositivos` lista los propios). Pedir la eliminación de la cuenta revoca todos los dispositivos. Si la persona desactiva la biometría en la app, la app borra el token y pide la contraseña.
 - **Un solo token vivo por dispositivo** (`uuid_dispositivo`): iniciar sesión o renovar en el mismo dispositivo revoca el token anterior.
 

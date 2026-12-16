@@ -19,9 +19,6 @@ return [
     | funcionando sin ese dato (p. ej. sin llave de Google Maps, el sistema
     | sigue con Leaflet + Esri).
     |
-    | El sector `integraciones` nace vacío a propósito (ver abajo): no se
-    | inventan integraciones que nadie pidió.
-    |
     */
 
     'claves' => [
@@ -105,34 +102,6 @@ return [
             'respaldo' => null,
             'predeterminado' => 'AgroYa',
         ],
-
-        // WhatsApp Business: envío del código con la plantilla de autenticación (ADR 0082). Sin fila en
-        // la base responde la variable `WHATSAPP_*` del `.env` (`config/verificacion.php`). El token
-        // nunca se muestra.
-        'integraciones.whatsapp_phone_number_id' => [
-            'grupo' => 'integraciones',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'verificacion.whatsapp.phone_number_id',
-        ],
-        'integraciones.whatsapp_plantilla_nombre' => [
-            'grupo' => 'integraciones',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'verificacion.whatsapp.plantilla_nombre',
-        ],
-        'integraciones.whatsapp_plantilla_idioma' => [
-            'grupo' => 'integraciones',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'verificacion.whatsapp.plantilla_idioma',
-        ],
-        'integraciones.whatsapp_token' => [
-            'grupo' => 'integraciones',
-            'formato' => 'largo',
-            'es_secreto' => true,
-            'respaldo' => 'verificacion.whatsapp.token',
-        ],
     ],
 
     // Presets de proveedor de correo: con Gmail u Outlook el servidor, el puerto y el cifrado salen
@@ -143,9 +112,8 @@ return [
         'otro' => ['host' => '', 'puerto' => '', 'cifrado' => 'tls'],
     ],
 
-    // Sectores de la pantalla, en el orden en que se pintan. `integraciones`
-    // sin ninguna clave en el catálogo de arriba: la pantalla lo muestra
-    // vacío, "listo para crecer" (pedido explícito de la tarea 78).
-    'grupos' => ['mapas', 'correo', 'integraciones'],
+    // Sectores de la pantalla, en el orden en que se pintan. El sector `integraciones` se retiró junto con WhatsApp
+    // (ADR 0086): un sector nuevo se agrega aquí cuando tenga claves en el catálogo.
+    'grupos' => ['mapas', 'correo'],
 
 ];

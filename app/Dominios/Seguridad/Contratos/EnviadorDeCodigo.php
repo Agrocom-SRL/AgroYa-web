@@ -5,9 +5,9 @@ namespace App\Dominios\Seguridad\Contratos;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 
 /**
- * Envía un código de un solo uso por un canal (ADR 0046, punto 29). El dominio solo conoce esta interfaz: el correo sale
- * por `Notification`, y WhatsApp y SMS por el adaptador que el dueño enchufa en `config/verificacion.php`
- * (`canales.whatsapp.adaptador`, `canales.sms.adaptador`), con la función de envío que ya usa el panel.
+ * Envía un código de un solo uso por un canal (ADR 0046, punto 29, y ADR 0086). El dominio solo conoce esta interfaz: el
+ * correo sale por `Notification` con el SMTP del panel, y el SMS por el adaptador que se enchufa en
+ * `config/verificacion.php` (`canales.sms.adaptador`) cuando el dueño elija el proveedor.
  */
 interface EnviadorDeCodigo
 {

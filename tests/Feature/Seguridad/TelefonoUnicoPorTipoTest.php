@@ -17,7 +17,7 @@ use Tests\Soporte\Esquema;
  * fase A3). El mismo teléfono puede estar en una cuenta de cliente y en una de proveedor, nunca
  * en dos del mismo tipo; los formatos equivalentes del mismo número colisionan; el `409` tiene un
  * tope por IP, teléfono y documento; el login acepta el teléfono. El código de verificación por
- * SMS o WhatsApp NO se construye acá (no hay proveedor): el teléfono no se presenta como verificado.
+ * SMS NO se construye acá (no hay proveedor): el teléfono no se presenta como verificado.
  */
 
 beforeEach(function () {
@@ -100,7 +100,7 @@ it('normaliza el teléfono a E.164, con Bolivia por defecto', function (string $
     'sin dígitos' => ['+++', null],
 ]);
 
-// --- Unicidad por tipo (con el caso de uso del alta: el registro con usuario y contraseña se retiró, ADR 0082 etapa 3) ---
+// --- Unicidad por tipo (con el caso de uso del alta: el registro con usuario y contraseña se retiró, ADR 0086 etapa 3) ---
 
 it('dos clientes con el mismo teléfono: el segundo choca con cuenta_ya_registrada', function () {
     Autorregistro::cliente(clienteSimple('luis.uno', '+59170012345'));

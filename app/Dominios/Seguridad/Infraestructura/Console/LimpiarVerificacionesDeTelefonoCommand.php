@@ -10,7 +10,7 @@ final class LimpiarVerificacionesDeTelefonoCommand extends Command
 {
     protected $signature = 'cuentas:limpiar-verificaciones-telefono';
 
-    protected $description = 'Borra el teléfono y los hashes de las verificaciones de teléfono por WhatsApp ya vencidas';
+    protected $description = 'Borra el teléfono y los hashes de las verificaciones de teléfono ya vencidas';
 
     public function handle(LimpiarVerificacionesDeTelefono $limpiar): int
     {

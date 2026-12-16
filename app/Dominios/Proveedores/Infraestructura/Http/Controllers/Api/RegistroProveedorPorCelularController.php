@@ -17,7 +17,7 @@ use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
 /**
- * Registro público del proveedor por celular, sin usuario ni contraseña (ADR 0082). Adaptador delgado: la regla vive en
+ * Registro público del proveedor por celular, sin usuario ni contraseña (ADR 0086). Adaptador delgado: la regla vive en
  * {@see RegistrarProveedorPorCelular}. Con el interruptor del acceso por celular apagado responde `503 canal_no_disponible`.
  */
 final class RegistroProveedorPorCelularController
@@ -27,12 +27,12 @@ final class RegistroProveedorPorCelularController
     #[OA\Post(
         path: '/api/proveedores/registro-por-celular',
         operationId: 'registrarProveedorPorCelular',
-        description: 'Crea la cuenta de proveedor con el celular ya verificado por WhatsApp, sin usuario ni contraseña (ADR 0082). '
+        description: 'Crea la cuenta de proveedor con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). '
             .'El teléfono sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, '
             .'se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. '
             .'Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue '
             .'con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. '
-            .'Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0082, etapa 3).',
+            .'Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).',
         summary: 'Registro del proveedor por celular verificado',
         requestBody: new OA\RequestBody(
             required: true,
@@ -85,7 +85,7 @@ final class RegistroProveedorPorCelularController
             return response()->json([
                 'message' => __('seguridad.codigos.canal_no_disponible'),
                 'codigo' => 'canal_no_disponible',
-                'canal' => CanalDeCodigo::Whatsapp->value,
+                'canal' => CanalDeCodigo::Sms->value,
             ], 503);
         }
 
