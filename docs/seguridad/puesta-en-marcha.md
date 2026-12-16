@@ -97,6 +97,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` | `0.0.0.0`, `8080` (el programa de `supervisord` fuerza `--host=127.0.0.1 --port=8080`) | Con Reverb | `produccion-variables.ejemplo` 24-25; `docker/supervisord.conf` 32 |
 | `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `agroya.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
 | `REVERB_MAX_CONNECTIONS` | `500` | No | `produccion-variables.ejemplo` 27 |
+| `CORS_ALLOWED_ORIGINS` | `https://agroya.com.bo`, con esquema (ADR 0085); vacía toma el origen de `APP_URL`. Nunca `*` | No: vacía ya restringe al origen de `APP_URL` | `config/cors.php`; `produccion-variables.ejemplo`, al final |
 | `FIREBASE_CREDENTIALS` | `storage/app/firebase/agroya-firebase-credenciales.json` (paso 4) o el JSON en una línea | Para que haya push; vacía o sin archivo, el push queda apagado y la API sigue | `.env.example` 140-141; ADR 0059 §2 |
 | `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
@@ -110,7 +111,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 
 ```
 # Aplicación
-APP_NAME APP_VERSION APP_ENV APP_KEY APP_DEBUG APP_URL APP_LOCALE APP_FALLBACK_LOCALE APP_FAKER_LOCALE
+APP_NAME APP_VERSION APP_ENV APP_KEY APP_DEBUG APP_URL CORS_ALLOWED_ORIGINS APP_LOCALE APP_FALLBACK_LOCALE APP_FAKER_LOCALE
 APP_MAINTENANCE_DRIVER BCRYPT_ROUNDS
 # Logs
 LOG_CHANNEL LOG_STACK LOG_DAILY_DAYS LOG_DEPRECATIONS_CHANNEL LOG_LEVEL
@@ -361,6 +362,7 @@ Columna «Respecto del actual»: **igual** (mismo procedimiento que en el LXC 11
 |---|---|---|
 | `APP_URL` | `https://agroya.com.bo` | `https://drones.agrocom.com.bo` |
 | `REVERB_ALLOWED_ORIGINS` | `agroya.com.bo` | `drones.agrocom.com.bo` |
+| `CORS_ALLOWED_ORIGINS` | `https://agroya.com.bo` (nueva, ADR 0085) | no existía: CORS abierto a cualquier origen |
 | `LEGAL_SITIO` | sin definir (el valor por defecto ya es `https://agroya.com.bo`), o ese mismo valor | sin definir o `https://drones.agrocom.com.bo` |
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL` | si están definidas, con el host nuevo: `https://agroya.com.bo/terminos` y `https://agroya.com.bo/privacidad`; `<POR COMPLETAR: si se definen o se dejan por defecto>` | con el host anterior, si estaban definidas |
 | `LEGAL_CONTACTO_*` | `<POR COMPLETAR: datos de contacto legales>` (no dependen del dominio salvo que el correo use `@agroya.com.bo`) | igual |
