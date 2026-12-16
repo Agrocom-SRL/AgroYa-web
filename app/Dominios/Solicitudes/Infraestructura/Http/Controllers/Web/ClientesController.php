@@ -15,9 +15,12 @@ use App\Dominios\Proveedores\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
 use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
 use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Solicitudes\Aplicacion\CambiarCelularDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
@@ -44,7 +47,8 @@ use Illuminate\View\View;
  * ({@see RegistrarCliente}); el panel no lo edita.
  *
  * Gateada por `solicitudes.cliente.ver`; suspender y reactivar exigen además
- * `solicitudes.cliente.suspender` y el alta a mano `solicitudes.cliente.crear`,
+ * `solicitudes.cliente.suspender`, el alta a mano `solicitudes.cliente.crear` y el cambio
+ * de celular `solicitudes.cliente.cambiar_celular` (ADR 0082, enmienda del 2026-12-16),
  * verificados DENTRO del controlador contra el ROL ACTIVO (invariante 10).
  */
 final class ClientesController
@@ -56,6 +60,8 @@ final class ClientesController
     private const PERMISO_APROBAR = 'solicitudes.cliente.aprobar';
 
     private const PERMISO_CREAR = RegistrarClienteDesdePanelRequest::PERMISO;
+
+    private const PERMISO_CAMBIAR_CELULAR = 'solicitudes.cliente.cambiar_celular';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
@@ -130,6 +136,7 @@ final class ClientesController
         LecturaDocumentos $lecturaDocumentos,
         VerificacionDocumental $verificacion,
         ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
+        CambioDeCelular $celular,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -170,6 +177,9 @@ final class ClientesController
                 'puede' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
                 'url' => route('panel.clientes.espera', $cliente),
             ],
+            'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
+                ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.clientes.celular', $cliente)]
+                : null,
         ]);
     }
 
@@ -250,6 +260,28 @@ final class ClientesController
         }
 
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.espera.'.$datos['accion']));
+    }
+
+    /**
+     * `POST /panel/clientes/{cliente}/celular`: la oficina carga o corrige el celular con el que el cliente entra a su
+     * app (ADR 0082, enmienda del 2026-12-16). Queda sin verificar y se cierran sus sesiones abiertas.
+     */
+    public function cambiarCelular(Request $request, Cliente $cliente, CambiarCelularDeCliente $cambiar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR), 403);
+
+        $telefono = (string) $request->validate([
+            'telefono' => ['required', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
+        ])['telefono'];
+
+        try {
+            $cambio = $cambiar->ejecutar($cliente->id, $telefono);
+        } catch (CuentaYaRegistrada) {
+            return redirect()->route('panel.clientes.show', $cliente)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_cliente')]);
+        }
+
+        return redirect()->route('panel.clientes.show', $cliente)
+            ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
     }
 
     /** Desde una fila del listado se vuelve al listado, con sus filtros; desde la ficha, a la ficha. */

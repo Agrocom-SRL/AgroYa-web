@@ -373,6 +373,11 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('cliente')
             ->name('panel.clientes.reactivar');
 
+        // La oficina carga o corrige el celular con el que el cliente entra a su app (ADR 0082, enmienda del 2026-12-16).
+        Route::post('/panel/clientes/{cliente}/celular', [ClientesController::class, 'cambiarCelular'])
+            ->whereNumber('cliente')
+            ->name('panel.clientes.celular');
+
         // Avisos que el sistema envió a clientes, proveedores y administradores
         // (`notificaciones.aviso.ver`). Solo lectura.
         Route::get('/panel/avisos', [AvisosController::class, 'index'])
@@ -519,6 +524,10 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('proveedor')
             ->name('panel.proveedores.show');
 
+        Route::post('/panel/proveedores/{proveedor}/celular', [ProveedoresController::class, 'cambiarCelular'])
+            ->whereNumber('proveedor')
+            ->name('panel.proveedores.celular');
+
         Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
             ->whereNumber('id')
             ->name('panel.proveedores.espera');
@@ -539,6 +548,10 @@ Route::middleware('auth:interno')->group(function () {
         Route::get('/panel/operadores/{operador}', [OperadoresPanelController::class, 'show'])
             ->whereNumber('operador')
             ->name('panel.operadores.show');
+
+        Route::post('/panel/operadores/{operador}/celular', [OperadoresPanelController::class, 'cambiarCelular'])
+            ->whereNumber('operador')
+            ->name('panel.operadores.celular');
 
         Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
             ->whereNumber('id')
