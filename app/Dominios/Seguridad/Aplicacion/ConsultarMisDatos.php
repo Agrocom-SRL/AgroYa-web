@@ -98,7 +98,8 @@ final class ConsultarMisDatos
         return [
             'nombres' => $nombre,
             'apellidos' => $nombre,
-            'correo_respaldo' => ['editable' => true, 'motivo' => null, 'requiere_password' => true],
+            // `requiere_password` se conserva en `false` por las apps ya instaladas: las cuentas de app no tienen contraseña (ADR 0082).
+            'correo_respaldo' => ['editable' => true, 'motivo' => null, 'requiere_password' => false],
             'documento_identidad' => $cerrado('documento'),
             'username' => $cerrado('username'),
             'telefono' => $cerrado('telefono'),

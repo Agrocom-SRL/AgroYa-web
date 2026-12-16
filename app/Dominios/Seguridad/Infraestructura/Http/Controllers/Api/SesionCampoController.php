@@ -91,10 +91,10 @@ final class SesionCampoController
         path: '/api/auth/renovar',
         operationId: 'renovarTokenDispositivo',
         description: 'Emite un token nuevo, con la vigencia completa, para el MISMO dispositivo y revoca el token con el que se hizo el '
-            .'request. La app lo usa para que la sesión por biometría no pida la contraseña cada 30 días: tras el desbloqueo local '
+            .'request. La app lo usa para que la sesión por biometría no pida un código nuevo cada 30 días: tras el desbloqueo local '
             .'(la biometría nunca llega al servidor) reutiliza el token guardado y, cuando le quedan pocos días (`dispositivo.expira_en`), '
-            .'lo renueva. Un token ya caducado o revocado no se renueva (`401`): la persona vuelve a entrar con su contraseña o con el código '
-            .'de recuperación. La cuenta debe seguir habilitada. El valor en claro se devuelve UNA sola vez.',
+            .'lo renueva. Un token ya caducado o revocado no se renueva (`401`): la persona vuelve a entrar con su celular y el código '
+            .'de WhatsApp (`POST /api/sesion/por-celular`). La cuenta debe seguir habilitada. El valor en claro se devuelve UNA sola vez.',
         summary: 'Renueva el token del dispositivo actual',
         security: [['tokenDispositivo' => []]],
         tags: ['Seguridad'],
