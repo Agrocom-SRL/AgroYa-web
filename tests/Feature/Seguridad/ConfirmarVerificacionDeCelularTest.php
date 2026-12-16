@@ -19,6 +19,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
     ]);
     DB::table('sec_verificaciones_telefono')->delete();
     config(['verificacion.modo_desarrollo' => false]);
@@ -59,7 +60,7 @@ it('entrega un token de 40 caracteres, guardado con hash y atado al teléfono y 
 
     $tokens = app(TokensDeVerificacionDeTelefono::class);
     expect(fn () => $tokens->canjear($r['token_de_verificacion'], 'cliente'))->toThrow(TokenDeVerificacionInvalido::class);
-    expect($tokens->canjear($r['token_de_verificacion'], 'proveedor'))->toBe('+59170012345');
+    expect($tokens->canjear($r['token_de_verificacion'], 'proveedor')->telefono)->toBe('+59170012345');
     expect(fn () => $tokens->canjear($r['token_de_verificacion'], 'proveedor'))->toThrow(TokenDeVerificacionInvalido::class);
 });
 

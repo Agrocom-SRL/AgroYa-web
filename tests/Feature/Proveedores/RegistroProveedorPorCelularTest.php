@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
+use App\Dominios\Seguridad\Contratos\ContactoVerificado;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -48,6 +49,8 @@ beforeEach(function () {
         'create_flo_drones_table',
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
+        'agrega_correo_verificado_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -231,14 +234,14 @@ it('es atómico: si falla la apertura de la sesión, el token no queda gastado',
             return $this->real->activo();
         }
 
-        public function canjear(?string $token, TipoCuenta $app): string
+        public function canjear(?string $token, TipoCuenta $app): ContactoVerificado
         {
             return $this->real->canjear($token, $app);
         }
 
-        public function marcarTelefonoVerificado(int $usuarioId): void
+        public function marcarContactoVerificado(int $usuarioId, ContactoVerificado $contacto): void
         {
-            $this->real->marcarTelefonoVerificado($usuarioId);
+            $this->real->marcarContactoVerificado($usuarioId, $contacto);
         }
 
         public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array

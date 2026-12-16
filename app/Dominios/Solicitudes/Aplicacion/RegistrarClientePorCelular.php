@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
+use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
@@ -32,7 +33,7 @@ final class RegistrarClientePorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, nombre: string, apellido: string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{cliente: Cliente, sesion: array<string, mixed>}
      *
      * @throws VersionLegalDesactualizada si una versión aceptada ya no es la vigente.
@@ -45,11 +46,19 @@ final class RegistrarClientePorCelular
         $this->aceptaciones->exigirVigentes($constancia);
 
         return DB::transaction(function () use ($datos, $constancia): array {
-            $telefono = $this->celular->canjear($datos['token_de_verificacion'], TipoCuenta::Cliente);
+            // El contacto verificado sale del token; el otro, si viene en el cuerpo, queda sin verificar (ADR 0087).
+            $contacto = $this->celular->canjear($datos['token_de_verificacion'], TipoCuenta::Cliente);
+            $telefono = $contacto->telefono ?? (isset($datos['telefono']) && $datos['telefono'] !== '' ? (string) $datos['telefono'] : null);
+            $correo = $contacto->correo ?? (isset($datos['correo']) && $datos['correo'] !== '' ? mb_strtolower(trim((string) $datos['correo'])) : null);
             $nombreCompleto = trim($datos['nombre'].' '.$datos['apellido']);
 
-            $usuarioId = $this->cuentas->crear($nombreCompleto, null, null, null, TipoCuenta::Cliente, ['cliente'], $telefono);
-            $this->celular->marcarTelefonoVerificado($usuarioId);
+            try {
+                $usuarioId = $this->cuentas->crear($nombreCompleto, null, $correo, null, TipoCuenta::Cliente, ['cliente'], $telefono);
+            } catch (CuentaDuplicada) {
+                // El correo es único por tipo de cuenta (ADR 0087): la misma respuesta que un celular ya registrado.
+                throw new CuentaYaRegistrada(TipoCuenta::Cliente);
+            }
+            $this->celular->marcarContactoVerificado($usuarioId, $contacto);
             $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
 
             // Nace `pendiente` (ADR 0046): arma sus terrenos y borradores, pero no publica ni negocia hasta la aprobación.

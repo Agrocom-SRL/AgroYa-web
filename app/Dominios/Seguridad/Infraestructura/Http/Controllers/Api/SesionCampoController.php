@@ -27,8 +27,8 @@ use OpenApi\Attributes as OA;
     securityScheme: 'tokenDispositivo',
     type: 'http',
     description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0086). Se envía como '
-        .'`Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido '
-        .'(30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con '
+        .'`Authorization: Bearer {token}`. Vence tras `SANCTUM_INACTIVIDAD_MINUTOS` minutos sin uso '
+        .'(90 días por defecto; cada uso renueva el plazo, ADR 0087), al cerrar sesión o eliminar la cuenta, o si se lo revoca desde el panel o si la cuenta o el rol con '
         .'el que se emitió dejan de estar vigentes.',
     scheme: 'bearer',
 )]

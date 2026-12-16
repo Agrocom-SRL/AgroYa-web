@@ -43,6 +43,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
     ]);
     EnviadorDeCelularDePrueba::$enviados = [];
     EnviadorDeCelularDePrueba::$disponible = true;

@@ -4877,8 +4877,8 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Entrar con el celular verificado'
-      description: 'Abre la sesión del dispositivo en una cuenta existente con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086, etapa 2). El teléfono sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, un solo uso, de la misma `app`). Con cuenta del tipo de la app y el teléfono verificado, en la misma transacción se gasta el token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.'
+      summary: 'Entrar con el celular o el correo verificado'
+      description: 'Abre la sesión del dispositivo en una cuenta existente con el celular o el correo ya verificado con el código, sin usuario ni contraseña (ADR 0086 y 0087). El contacto sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, un solo uso, de la misma `app`): un celular busca la cuenta por su teléfono y un correo por su correo. Con cuenta del tipo de la app, en la misma transacción se gasta el token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.'
       operationId: entrarPorCelular
       requestBody:
         content:
@@ -4948,9 +4948,12 @@ paths:
                         $ref: '#/components/schemas/LegalPendiente'
                   falta:
                     type: array
-                    description: 'Lo que la persona completa con la sesión abierta. Hoy solo `correo` (sin correo de respaldo).'
+                    description: 'Lo que la persona completa con la sesión abierta: `telefono` (cuenta sin celular) y `correo` (cuenta sin correo).'
                     items:
                       type: string
+                      enum:
+                        - telefono
+                        - correo
                     example:
                       - correo
                 required:
@@ -4967,7 +4970,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '404':
-          description: '`sin_cuenta`: el teléfono no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.'
+          description: '`sin_cuenta`: el celular o el correo no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.'
           content:
             application/json:
               schema:
@@ -5022,8 +5025,8 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Iniciar la verificación del celular por código de un solo uso'
-      description: 'Envía por SMS un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). Responde igual para cualquier número, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. `503 canal_no_disponible` (`canal: sms`) si el SMS no está disponible: hoy, en producción, siempre, porque el proveedor de SMS está pendiente (ADR 0086); también con el acceso apagado o si el proveedor rechaza el envío.'
+      summary: 'Iniciar la verificación del celular o del correo por código de un solo uso'
+      description: 'Envía un código de 6 dígitos al celular (por SMS) o al correo (vence a los 10 minutos, un solo código vigente por destino y app). Se manda `telefono` o `correo`, uno solo; `canal` es opcional y tiene que corresponder al destino (`sms` con `telefono`, `correo` con `correo`). Responde igual para cualquier celular o correo, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. `503 canal_no_disponible` (con el `canal`) si ese canal no está disponible: el SMS hoy, en producción, siempre (Firebase Phone Auth llega en el paso 3, ADR 0086 y 0087); el correo, sin SMTP configurado; también con el acceso apagado o si el proveedor rechaza el envío.'
       operationId: iniciarVerificacionDeCelular
       requestBody:
         content:
@@ -5033,8 +5036,20 @@ paths:
               properties:
                 telefono:
                   type: string
-                  description: 'Celular en E.164 o celular de Bolivia.'
+                  description: 'Celular en E.164 o celular de Bolivia. Obligatorio si no viene `correo`; no se manda junto con él.'
                   example: '70012345'
+                correo:
+                  type: string
+                  format: email
+                  description: 'Correo. Obligatorio si no viene `telefono`.'
+                  example: ana@example.com
+                canal:
+                  type: string
+                  description: 'Opcional: por dónde va el código. Tiene que corresponder al destino; si falta, sale del destino.'
+                  enum:
+                    - sms
+                    - correo
+                  example: sms
                 app:
                   type: string
                   enum:
@@ -5042,7 +5057,6 @@ paths:
                     - proveedor
                   example: cliente
               required:
-                - telefono
                 - app
         required: true
       responses:
@@ -5075,7 +5089,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorValidacion'
         '429':
-          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por teléfono: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por celular o correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar.'
@@ -10045,7 +10059,7 @@ components:
         expira_en:
           type: string
           format: date-time
-          description: 'Cuándo caduca el token; `null` si no caduca por tiempo. La app lo renueva con `POST /api/auth/renovar` antes de esa fecha. Siempre presente.'
+          description: 'Cuándo vence el token si no se vuelve a usar: cada petición autenticada corre esta fecha a ahora + 90 días (vencimiento por inactividad, ADR 0087). `null` solo en tokens antiguos sin vencimiento. `POST /api/auth/renovar` sigue rotando el token. Siempre presente.'
           nullable: true
       required:
         - id
@@ -10100,6 +10114,10 @@ components:
         telefono_verificado:
           type: boolean
           description: 'Si ya se probó la posesión del teléfono con un código (ADR 0046, punto 29). La app ofrece verificarlo (`POST /api/cuenta/telefono/verificacion`) mientras sea `false`. Siempre presente.'
+          example: false
+        correo_verificado:
+          type: boolean
+          description: 'Si ya se probó la posesión del correo con un código (ADR 0087). Un correo dado en el registro junto al celular queda sin verificar.'
           example: false
         foto_url:
           type: string
@@ -11462,7 +11480,7 @@ components:
   securitySchemes:
     tokenDispositivo:
       type: http
-      description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0086). Se envía como `Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido (30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con el que se emitió dejan de estar vigentes.'
+      description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0086). Se envía como `Authorization: Bearer {token}`. Vence tras `SANCTUM_INACTIVIDAD_MINUTOS` minutos sin uso (90 días por defecto; cada uso renueva el plazo, ADR 0087), al cerrar sesión o eliminar la cuenta, o si se lo revoca desde el panel o si la cuenta o el rol con el que se emitió dejan de estar vigentes.'
       scheme: bearer
 tags:
   -

@@ -33,7 +33,7 @@ use OpenApi\Attributes as OA;
         ),
         new OA\Property(property: 'last_used_at', description: 'Último request autenticado con este token.', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'created_at', description: 'Cuándo se emitió el token.', type: 'string', format: 'date-time'),
-        new OA\Property(property: 'expira_en', description: 'Cuándo caduca el token; `null` si no caduca por tiempo. La app lo renueva con `POST /api/auth/renovar` antes de esa fecha. Siempre presente.', type: 'string', format: 'date-time', nullable: true),
+        new OA\Property(property: 'expira_en', description: 'Cuándo vence el token si no se vuelve a usar: cada petición autenticada corre esta fecha a ahora + 90 días (vencimiento por inactividad, ADR 0087). `null` solo en tokens antiguos sin vencimiento. `POST /api/auth/renovar` sigue rotando el token. Siempre presente.', type: 'string', format: 'date-time', nullable: true),
     ],
     type: 'object',
 )]

@@ -31,18 +31,19 @@ return [
     'guard' => [],
 
     /*
-    | Minutos de vigencia de un token, contados desde que se emite. `null` = no
-    | caduca por tiempo.
-    |
-    | Por defecto 43200 (30 días): cubre una campaña larga sin señal en el lote
-    | y limita la ventana de un token robado. Al vencer, la app pide el login
-    | de nuevo en cuanto recupera conexión; lo registrado sin conexión queda en
-    | el outbox y se envía con el token nuevo. Se ajusta con
-    | `SANCTUM_EXPIRATION` (vacío o `null` desactiva la caducidad). Ojo: este
-    | valor se aplica a cada token según su fecha de emisión, así que bajarlo
-    | caduca de golpe los tokens ya emitidos más viejos que el nuevo plazo.
+    | Sanctum no caduca los tokens por su fecha de emisión (`null`): la sesión
+    | vence por inactividad (ADR 0087). Cada uso del token corre su
+    | `expires_at` a `ahora + inactividad_minutos`; un token que pasa ese plazo
+    | sin usarse vence. La sesión se cierra también al cerrar sesión, al
+    | eliminar la cuenta o al revocarla desde el panel.
     */
-    'expiration' => is_numeric(env('SANCTUM_EXPIRATION', 43200)) ? (int) env('SANCTUM_EXPIRATION', 43200) : null,
+    'expiration' => null,
+
+    /*
+    | Minutos sin uso tras los que vence el token de dispositivo (ADR 0087).
+    | Por defecto 129600 (90 días). Se ajusta con `SANCTUM_INACTIVIDAD_MINUTOS`.
+    */
+    'inactividad_minutos' => is_numeric(env('SANCTUM_INACTIVIDAD_MINUTOS', 129600)) ? max(1, (int) env('SANCTUM_INACTIVIDAD_MINUTOS', 129600)) : 129600,
 
     /*
     | Prefijo de los tokens emitidos. Un prefijo reconocible permite que los

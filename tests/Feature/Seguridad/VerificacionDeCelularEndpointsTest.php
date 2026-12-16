@@ -37,6 +37,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
     ]);
     DB::table('sec_verificaciones_telefono')->delete();
     Cache::flush();
@@ -149,4 +150,54 @@ it('responde 422 y nunca 500 si los campos llegan como arreglo o número', funct
         $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => $valor, 'codigo' => '123456'])->assertStatus(422)->assertJsonValidationErrors('verificacion_id');
         $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => 'x', 'codigo' => $valor])->assertStatus(422)->assertJsonValidationErrors('codigo');
     }
+});
+
+it('inicia y confirma por correo, normalizado y guardado como destino (ADR 0087)', function () {
+    $i = iniciarCelular(['telefono' => null, 'correo' => ' Ana@Example.com ', 'canal' => 'correo'])->assertStatus(202);
+
+    $registro = DB::table('sec_verificaciones_telefono')->where('uuid', $i->json('verificacion_id'))->first();
+    expect($registro->correo)->toBe('ana@example.com')
+        ->and($registro->telefono)->toBeNull()
+        ->and($registro->canal)->toBe('correo');
+
+    $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => $i->json('verificacion_id'), 'codigo' => '000000'])->assertOk();
+});
+
+it('exige el celular o el correo, uno solo, y un canal que corresponda al destino', function () {
+    $casos = [
+        [['telefono' => null], ['telefono', 'correo']],
+        [['correo' => 'ana@example.com'], ['telefono']],
+        [['canal' => 'correo'], ['canal']],
+        [['telefono' => null, 'correo' => 'ana@example.com', 'canal' => 'sms'], ['canal']],
+        [['telefono' => null, 'correo' => 'no-es-correo'], ['correo']],
+        [['canal' => 'whatsapp'], ['canal']],
+    ];
+
+    foreach ($casos as $n => [$cuerpo, $errores]) {
+        iniciarCelular($cuerpo, '10.2.0.'.$n)->assertStatus(422)->assertJsonValidationErrors($errores);
+    }
+});
+
+it('responde igual para un correo con cuenta y uno sin cuenta (anti-sondeo)', function () {
+    $a = iniciarCelular(['telefono' => null, 'correo' => 'con-cuenta@example.com'], '10.0.0.5')->assertStatus(202)->json();
+    $b = iniciarCelular(['telefono' => null, 'correo' => 'sin-cuenta@example.com'], '10.0.0.6')->assertStatus(202)->json();
+
+    expect(array_keys($a))->toBe(array_keys($b));
+});
+
+it('limita el inicio a 5 por hora por correo normalizado, con Retry-After', function () {
+    foreach (range(1, 5) as $n) {
+        $this->travel(31)->seconds();
+        iniciarCelular(['telefono' => null, 'correo' => $n % 2 ? 'ANA@example.com' : 'ana@example.com'], '10.1.0.'.$n)->assertStatus(202);
+    }
+
+    $this->travel(31)->seconds();
+    iniciarCelular(['telefono' => null, 'correo' => 'ana@example.com'], '10.1.0.9')->assertStatus(429)->assertHeader('Retry-After');
+});
+
+it('responde 503 canal_no_disponible con canal correo si el correo no está disponible', function () {
+    EnviadorDeEndpointsDePrueba::$disponible = false;
+
+    iniciarCelular(['telefono' => null, 'correo' => 'ana@example.com'])->assertStatus(503)
+        ->assertJsonPath('codigo', 'canal_no_disponible')->assertJsonPath('canal', 'correo');
 });
