@@ -24,6 +24,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProvee
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
@@ -159,6 +160,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // Códigos de un solo uso con la sesión iniciada (ADR 0046, punto 29): verificar el teléfono. Sin contraseña desde la etapa 3 del ADR 0086.
     Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
     Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
+
+    // Contactos de recuperación desde el perfil (ADR 0087, paso 4): el correo con código del servidor, el celular con Firebase.
+    Route::post('/cuenta/correo/verificacion', [ContactoDeRecuperacionController::class, 'pedirCodigoDeCorreo'])->middleware('throttle:contacto-de-recuperacion')->name('api.cuenta.correo.verificacion');
+    Route::post('/cuenta/correo/verificacion/confirmar', [ContactoDeRecuperacionController::class, 'confirmarCorreo'])->middleware('throttle:10,1')->name('api.cuenta.correo.verificacion.confirmar');
+    Route::post('/cuenta/telefono/verificacion/firebase', [ContactoDeRecuperacionController::class, 'verificarTelefono'])->middleware('throttle:verificacion-celular-firebase')->name('api.cuenta.telefono.verificacion.firebase');
 
     // Re-aceptación de los términos y la privacidad cuando cambia su versión (ADR 0077); la sesión trae `legal_pendiente`.
     Route::post('/cuenta/aceptaciones', [AceptacionesDeCuentaController::class, 'store'])->middleware('throttle:10,1')->name('api.cuenta.aceptaciones');

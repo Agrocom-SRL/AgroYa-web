@@ -208,6 +208,23 @@ final class SeguridadServiceProvider extends ServiceProvider
             ];
         });
 
+        // Verificar un correo desde el perfil (ADR 0087, paso 4): por IP, por correo y por cuenta; el cupo de códigos de la
+        // cuenta (CodigosDeVerificacion) se suma.
+        RateLimiter::for('contacto-de-recuperacion', function (Request $request): array {
+            $limites = [
+                Limit::perMinute(5)->by('contacto-de-recuperacion|minuto|'.$request->ip()),
+                Limit::perHour(20)->by('contacto-de-recuperacion|hora|'.$request->ip()),
+                Limit::perHour(10)->by('contacto-de-recuperacion|cuenta|'.(Auth::guard('sanctum')->id() ?? $request->ip())),
+            ];
+
+            $correo = $request->input('correo');
+            if (is_string($correo) && trim($correo) !== '') {
+                $limites[] = Limit::perHour(5)->by('contacto-de-recuperacion|correo|'.sha1(mb_strtolower(trim($correo))));
+            }
+
+            return $limites;
+        });
+
         RateLimiter::for('verificacion-celular-confirmar', function (Request $request): array {
             return [Limit::perHour(30)->by('verificacion-celular-confirmar|hora|'.$request->ip())];
         });

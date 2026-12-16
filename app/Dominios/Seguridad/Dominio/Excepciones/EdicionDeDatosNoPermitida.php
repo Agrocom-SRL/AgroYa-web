@@ -7,8 +7,11 @@ use RuntimeException;
 /** Un dato propio que la cuenta intentó cambiar no es editable ahora (p. ej. el nombre ya verificado con el documento). */
 final class EdicionDeDatosNoPermitida extends RuntimeException
 {
-    /** @param  string  $campo  El campo del contrato que se rechazó. */
-    public function __construct(public readonly string $campo, string $motivo)
+    /**
+     * @param  string  $campo  El campo del contrato que se rechazó.
+     * @param  string  $codigo  El `codigo` de la respuesta: `identidad_verificada` o `ultimo_contacto_verificado` (ADR 0087, paso 4).
+     */
+    public function __construct(public readonly string $campo, string $motivo, public readonly string $codigo = 'identidad_verificada')
     {
         parent::__construct($motivo);
     }

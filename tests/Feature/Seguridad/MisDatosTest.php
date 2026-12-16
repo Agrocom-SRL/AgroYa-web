@@ -26,6 +26,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
+        'agrega_correo_verificado_en_a_sec_usuarios',
         'hace_opcionales_username_y_password_de_sec_usuarios',
         'create_sec_usuario_preferencias_table',
         'create_sec_personas_table',

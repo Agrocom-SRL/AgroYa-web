@@ -80,7 +80,7 @@ beforeEach(function () {
     ParticipanteDePrueba::$impedimentos = [];
     ParticipanteDePrueba::$llamadas = [];
     WhatsappDePruebaEliminacion::$codigos = [];
-    config(['verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.sms.adaptador' => WhatsappDePruebaEliminacion::class]);
+    config(['verificacion.celular.activo' => false, 'verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.sms.adaptador' => WhatsappDePruebaEliminacion::class]);
 
     Esquema::migrar([
         'create_plt_bitacoras_table',
