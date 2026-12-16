@@ -24,8 +24,8 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProvee
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;

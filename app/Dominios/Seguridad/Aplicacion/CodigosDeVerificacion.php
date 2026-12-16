@@ -132,7 +132,7 @@ final class CodigosDeVerificacion
      * Confirma el código vigente del propósito. Gasta un intento por cada confirmación fallida y lo usa al acertar.
      *
      * @param  string|null  $destino  El destino alterno con el que se emitió, si se emitió con uno: el código queda atado a él y
-     *                                 no sirve para otro (el correo nuevo que se verifica desde el perfil).
+     *                                no sirve para otro (el correo nuevo que se verifica desde el perfil).
      * @return CanalDeCodigo el canal por el que se había enviado: confirmarlo prueba la posesión de ese teléfono o correo.
      *
      * @throws CodigoInvalido

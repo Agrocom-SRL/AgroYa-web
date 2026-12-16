@@ -8,6 +8,7 @@ use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -116,7 +117,7 @@ it('verifica el correo actual sin avisar a nadie y responde 409 si ya estaba ver
     comoDispositivo($token)->postJson('/api/cuenta/correo/verificacion', ['correo' => 'luis@correo.test'])->assertStatus(202);
     comoDispositivo($token)->postJson('/api/cuenta/correo/verificacion/confirmar', ['correo' => 'luis@correo.test', 'codigo' => CodigosDeVerificacion::CODIGO_DE_DESARROLLO])->assertOk();
 
-    Notification::assertNotSentTo(new Illuminate\Notifications\AnonymousNotifiable, CorreoDeRespaldoCambiado::class);
+    Notification::assertNotSentTo(new AnonymousNotifiable, CorreoDeRespaldoCambiado::class);
     comoDispositivo($token)->postJson('/api/cuenta/correo/verificacion', ['correo' => 'luis@correo.test'])
         ->assertStatus(409)->assertJsonPath('codigo', 'correo_ya_verificado');
 });
