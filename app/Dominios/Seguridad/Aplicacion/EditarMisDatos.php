@@ -2,38 +2,29 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
-use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
-use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosIntentosDeContrasena;
 use App\Dominios\Seguridad\Dominio\Excepciones\EdicionDeDatosNoPermitida;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CorreoDeRespaldoCambiado;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Editar los datos propios de la cuenta (`PATCH /api/cuenta/mis-datos`): nombres y apellidos mientras la identidad no esté
- * verificada, y el correo de respaldo con la contraseña actual (es el canal de recuperación). El alcance es la cuenta del token;
+ * verificada, y el correo de respaldo. No pide contraseña: las cuentas de las apps no tienen (ADR 0082, enmienda del 2026-12-16)
+ * y la sesión del dispositivo, abierta con el celular verificado, es la autenticación. El alcance es la cuenta del token;
  * lo que se puede editar lo dice {@see ConsultarMisDatos} (una sola fuente). Solo toca a la persona de la cuenta, nunca a la
- * empresa. El correo anterior recibe un aviso; ni el correo ni la contraseña se escriben en la bitácora ni en logs.
+ * empresa. El correo anterior recibe un aviso; el correo no se escribe en la bitácora ni en logs.
  */
 final class EditarMisDatos
 {
-    private const MAXIMO_FALLOS = 5;
-
-    private const VENTANA_SEGUNDOS = 900;
-
     public function __construct(private readonly ConsultarMisDatos $consulta) {}
 
     /**
-     * @param  array{nombres?: string, apellidos?: string, correo_respaldo?: string, password?: string}  $cambios
+     * @param  array{nombres?: string, apellidos?: string, correo_respaldo?: string}  $cambios
      * @return array<string, mixed>|null los datos ya actualizados (los de {@see ConsultarMisDatos}), `null` si la cuenta no es de app.
      *
      * @throws EdicionDeDatosNoPermitida
-     * @throws ContrasenaActualIncorrecta
-     * @throws DemasiadosIntentosDeContrasena
      */
     public function ejecutar(SecUser $cuenta, array $cambios): ?array
     {
@@ -52,11 +43,6 @@ final class EditarMisDatos
         }
 
         $correoNuevo = $cambios['correo_respaldo'] ?? null;
-
-        if ($correoNuevo !== null) {
-            $this->confirmarContrasena($cuenta, $cambios['password'] ?? null);
-        }
-
         $correoAnterior = $cuenta->email;
 
         DB::transaction(function () use ($cuenta, $cambios, $correoNuevo, $correoAnterior): void {
@@ -96,23 +82,5 @@ final class EditarMisDatos
         $cuenta->name = trim($persona->nombres.' '.$persona->apellidos);
         $cuenta->updated_by = $cuenta->id;
         $cuenta->save();
-    }
-
-    /** @throws ContrasenaActualIncorrecta|DemasiadosIntentosDeContrasena */
-    private function confirmarContrasena(SecUser $cuenta, ?string $password): void
-    {
-        $clave = 'mis-datos-contrasena:'.$cuenta->id;
-
-        if (RateLimiter::tooManyAttempts($clave, self::MAXIMO_FALLOS)) {
-            throw new DemasiadosIntentosDeContrasena(RateLimiter::availableIn($clave));
-        }
-
-        if ($password === null || $password === '' || ! Hash::check($password, $cuenta->password)) {
-            RateLimiter::hit($clave, self::VENTANA_SEGUNDOS);
-
-            throw ContrasenaActualIncorrecta::porIntento();
-        }
-
-        RateLimiter::clear($clave);
     }
 }

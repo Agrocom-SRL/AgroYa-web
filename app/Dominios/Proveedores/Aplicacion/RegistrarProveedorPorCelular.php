@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * la verificación (app `proveedor`; el teléfono sale de él), crea la cuenta con el teléfono verificado, las aceptaciones
  * legales, la ficha del proveedor `pendiente` (y, si es independiente, su propio operador) y la sesión del dispositivo.
  * Si algo falla, nada queda escrito y el token no se gasta. El documento, el correo y lo demás se completan con la
- * sesión abierta. El registro con usuario y contraseña ({@see RegistrarProveedor}) sigue sirviendo a las apps publicadas.
+ * sesión abierta. El registro con usuario y contraseña ({@see RegistrarProveedor}) ya no tiene ruta pública: queda para el alta del panel.
  */
 final class RegistrarProveedorPorCelular
 {

@@ -32,7 +32,7 @@ final class RegistroProveedorPorCelularController
             .'se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. '
             .'Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue '
             .'con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. '
-            .'No reemplaza `POST /api/proveedores/registro`, que sigue para las apps ya publicadas.',
+            .'Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0082, etapa 3).',
         summary: 'Registro del proveedor por celular verificado',
         requestBody: new OA\RequestBody(
             required: true,

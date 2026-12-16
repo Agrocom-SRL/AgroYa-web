@@ -26,6 +26,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
+        'hace_opcionales_username_y_password_de_sec_usuarios',
         'create_sec_usuario_preferencias_table',
         'create_sec_personas_table',
         'create_sec_roles_table',
@@ -183,7 +184,7 @@ it('edita nombres y apellidos de una cuenta no verificada y la lectura devuelve 
 
     $antes = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion');
     expect($antes['nombres'])->toBe(['editable' => true, 'motivo' => null])
-        ->and($antes['correo_respaldo'])->toBe(['editable' => true, 'motivo' => null, 'requiere_password' => true])
+        ->and($antes['correo_respaldo'])->toBe(['editable' => true, 'motivo' => null, 'requiere_password' => false])
         ->and($antes['telefono']['editable'])->toBeFalse()
         ->and($antes['telefono']['motivo'])->toContain('Cambiar teléfono');
 
@@ -220,36 +221,45 @@ it('con la cuenta verificada rechaza el nombre con su motivo y la lectura lo mar
     'proveedor' => ['/api/proveedores/registro', 'proveedor'],
 ]);
 
-it('cambia el correo de respaldo con la contraseña correcta y avisa al correo anterior', function () {
+it('cambia el correo de respaldo sin pedir contraseña y avisa al correo anterior (ADR 0082)', function () {
     Notification::fake();
     registrarParaMisDatos('/api/clientes/registro', 'rosa.correo', '+59170000023', '7845123 SC');
     $sesion = entrarParaMisDatos('rosa.correo', 'cliente');
 
-    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test', 'password' => 'Clave1234'])
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test'])
         ->assertOk()
-        ->assertJsonPath('datos.correo_respaldo', 'nuevo@correo.test');
+        ->assertJsonPath('datos.correo_respaldo', 'nuevo@correo.test')
+        ->assertJsonPath('datos.edicion.correo_respaldo.requiere_password', false);
 
     Notification::assertSentOnDemand(CorreoDeRespaldoCambiado::class, fn ($n, $canales, $destino) => $destino->routes['mail'] === 'rosa.correo@correo.test');
     $bitacora = DB::table('plt_bitacoras')->where('tabla', 'sec_usuarios')->where('accion', 'actualizado')->orderByDesc('id')->first();
     expect(json_encode($bitacora))->not->toContain('nuevo@correo.test')->not->toContain('rosa.correo@correo.test');
 });
 
-it('rechaza el cambio de correo sin contraseña o con una incorrecta, y limita los intentos', function () {
+it('una cuenta creada por celular, sin usuario ni contraseña, cambia su correo de respaldo', function () {
+    registrarParaMisDatos('/api/clientes/registro', 'rosa.celular', '+59170000026', '7845126 SC');
+    $sesion = entrarParaMisDatos('rosa.celular', 'cliente');
+    // Como nace una cuenta por celular verificado: sin usuario ni contraseña que comprobar.
+    DB::table('sec_usuarios')->where('username', 'rosa.celular')->update(['username' => null, 'password' => null]);
+
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'celular@correo.test'])
+        ->assertOk()
+        ->assertJsonPath('datos.username', null)
+        ->assertJsonPath('datos.correo_respaldo', 'celular@correo.test');
+});
+
+it('acepta e ignora el campo password que todavía envían las apps instaladas, sin límite de intentos', function () {
     registrarParaMisDatos('/api/clientes/registro', 'rosa.clave', '+59170000024', '7845123 SC');
     $sesion = entrarParaMisDatos('rosa.clave', 'cliente');
 
-    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test'])
-        ->assertStatus(422)->assertJsonValidationErrors('password');
-
-    foreach (range(1, 5) as $_) {
-        $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test', 'password' => 'mala'])
-            ->assertStatus(422)->assertJsonPath('codigo', 'contrasena_incorrecta');
+    foreach (range(1, 6) as $intento) {
+        $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => "nuevo{$intento}@correo.test", 'password' => 'cualquiera'])
+            ->assertOk()
+            ->assertJsonPath('datos.correo_respaldo', "nuevo{$intento}@correo.test");
     }
 
-    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'nuevo@correo.test', 'password' => 'Clave1234'])
-        ->assertStatus(429)->assertJsonPath('codigo', 'demasiados_intentos')->assertHeader('Retry-After');
-
-    expect(DB::table('sec_usuarios')->where('username', 'rosa.clave')->value('email'))->toBe('rosa.clave@correo.test');
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['password' => 'cualquiera'])
+        ->assertStatus(422)->assertJsonValidationErrors('cambios');
 });
 
 it('rechaza un correo inválido o ya usado por otra cuenta del mismo tipo', function () {

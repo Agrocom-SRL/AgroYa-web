@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * Registro del cliente por celular, sin usuario ni contraseña (ADR 0082). En una sola transacción canjea el token de la
  * verificación (el teléfono sale de él), crea la cuenta de tipo cliente con el teléfono verificado, su ficha, las
  * aceptaciones legales y la sesión del dispositivo. Si algo falla, nada queda escrito y el token no se gasta.
- * El registro con usuario y contraseña ({@see RegistrarCliente}) sigue sirviendo a las apps ya publicadas.
+ * El registro con usuario y contraseña ({@see RegistrarCliente}) ya no tiene ruta pública: queda para el alta del panel.
  */
 final class RegistrarClientePorCelular
 {
