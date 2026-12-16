@@ -25,7 +25,7 @@ Cada dato que muestra el sitio vive en un solo lugar del panel, todo en Sistema 
 |---|---|---|
 | Razón social y NIT | Facturación | `sec_datos_fiscales` (`razon_social_fiscal`, `nit`) |
 | Nombre, correo, teléfono y dirección | Organización | `sec_datos_empresa` (`nombre`, `email`, `telefono`, `direccion`) |
-| WhatsApp de soporte, ciudad, dominio público y las 4 fichas de tienda | Sitio público | `sec_datos_sitio` (fila única, todo opcional) |
+| Ciudad, dominio público y las 4 fichas de tienda | Sitio público | `sec_datos_sitio` (fila única, todo opcional) |
 
 `sec_datos_sitio` guarda solo lo que no existe en otra tabla. No hay «correo de soporte» ni «teléfono de soporte» propios: el sitio usa el correo y el teléfono de la empresa, para no tener dos campos que digan casi lo mismo. Organización no tiene ciudad, por eso la ciudad está en «Sitio público». La pestaña «Sitio público» muestra, en solo lectura y con enlace a su pestaña, lo que el sitio toma de las otras dos.
 

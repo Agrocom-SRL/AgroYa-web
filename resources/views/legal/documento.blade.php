@@ -50,7 +50,6 @@
         'jurisdiccion' => $empresa['jurisdiccion'] ?? config('legal.empresa.jurisdiccion'),
         'correo' => $empresa['correo'],
         'telefono' => $empresa['telefono'],
-        'whatsapp' => $empresa['whatsapp'],
         'redes' => $redes->isNotEmpty() ? $redes->implode(', ') : null,
     ], $presente);
 
@@ -76,7 +75,6 @@
         'ciudad' => $empresa['ciudad'],
         'correo' => $empresa['correo'],
         'telefono' => $empresa['telefono'],
-        'whatsapp' => $empresa['whatsapp'],
         'sitio' => $empresa['url_publica'],
         'sitio_empresa' => config('legal.sitio_empresa'),
         'redes' => $valores['redes'] ?? null,

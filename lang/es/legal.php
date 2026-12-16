@@ -14,7 +14,7 @@
  * `secciones`, cada una con `titulo`, `parrafos`, `items` y `condicionales`
  * (todos opcionales). Un condicional es `['si' => clave, 'texto' => ...]`: se
  * muestra solo si el dato de esa clave está configurado (`jurisdiccion`,
- * `redes`, `correo`, `telefono`, `whatsapp`) y reemplaza `:valor` por él.
+ * `redes`, `correo`, `telefono`) y reemplaza `:valor` por él.
  *
  * Marcadores que la vista reemplaza con `config/legal.php`: `:producto`,
  * `:titular`, `:sitio`, `:sitio_empresa`, `:direccion`, `:meses`,
@@ -46,7 +46,6 @@ return [
             'ciudad' => 'Ciudad',
             'correo' => 'Correo electrónico',
             'telefono' => 'Teléfono',
-            'whatsapp' => 'WhatsApp',
             'sitio' => 'Sitio del servicio',
             'sitio_empresa' => 'Sitio de la empresa',
             'redes' => 'Redes sociales oficiales',
@@ -93,10 +92,24 @@ return [
                 ],
             ],
             [
+                'titulo' => 'Cómo entras a tu cuenta',
+                'parrafos' => [
+                    'Las apps de :producto no usan contraseña. Te registras y entras con tu celular, con tu correo electrónico o con los dos, y confirmas que son tuyos con un código de un solo uso.',
+                ],
+                'items' => [
+                    'Cada vez que te registras o entras, eliges por dónde recibir el código: por SMS a tu celular o por correo electrónico. Lo ingresas en la app y así confirmamos que ese celular o ese correo es tuyo. El código vence a los pocos minutos y sirve una sola vez.',
+                    'Si el código no te llega, puedes pedir otro desde la app o elegir el otro medio, si lo registraste.',
+                    'Una vez verificado el código, la sesión queda abierta en ese celular hasta que cierres sesión o elimines tu cuenta. Si pierdes o cambias de celular, cierra la sesión o escríbenos para cerrarla.',
+                    'Desde tu perfil puedes agregar y verificar tu correo o tu celular. Te recomendamos registrar los dos: si pierdes el acceso a uno, entras con el otro y actualizas el que perdiste.',
+                    'Eres responsable de mantener el acceso al celular y al correo que registras, de no compartir los códigos que recibes y de avisarnos si crees que alguien entró a tu cuenta. Nadie de :titular te va a pedir un código.',
+                    'Si perdiste el acceso a tu celular y a tu correo a la vez, escríbenos por los medios de contacto de esta página: un administrador verifica tu identidad antes de ayudarte a recuperar la cuenta.',
+                ],
+            ],
+            [
                 'titulo' => 'Cuentas y verificación de identidad',
                 'parrafos' => [
-                    ':producto tiene dos apps, y cada una admite un solo tipo de cuenta: la app del cliente, para quien tiene el terreno, y la app del proveedor, para quien presta el servicio con un dron (operadores independientes, dueños de drones y operadores propios). Cada cuenta tiene su propio celular verificado, su propia verificación de identidad y su propia aprobación. Las cuentas nuevas se registran sin usuario ni contraseña: el celular verificado identifica tu cuenta. Si tu cuenta ya tiene usuario y contraseña, sigues entrando con ellos. Una cuenta no se convierte en la otra: quien es cliente y quiere ser proveedor se registra de nuevo en la app del proveedor.',
-                    'Una misma persona puede tener, como máximo, una cuenta de cliente y una de proveedor. Eres responsable de cuidar tu celular, los códigos que recibes y, si tu cuenta tiene contraseña, de guardarla, y de lo que se haga con tu cuenta.',
+                    ':producto tiene dos apps, y cada una admite un solo tipo de cuenta: la app del cliente, para quien tiene el terreno, y la app del proveedor, para quien presta el servicio con un dron (operadores independientes, dueños de drones y operadores propios). Cada cuenta tiene su propio acceso, su propia verificación de identidad y su propia aprobación. Una cuenta no se convierte en la otra: quien es cliente y quiere ser proveedor se registra de nuevo en la app del proveedor.',
+                    'Una misma persona puede tener, como máximo, una cuenta de cliente y una de proveedor. Eres responsable de lo que se haga con tu cuenta.',
                 ],
                 'items' => [
                     'Puedes registrarte y recorrer la app sin que te hayan aprobado. Para operar en el mercado, es decir, publicar solicitudes y aceptar ofertas como cliente, u ofertar como proveedor, tu cuenta debe estar aprobada por :titular.',
@@ -104,7 +117,6 @@ return [
                     'Si eres proveedor, además se revisan tu licencia o habilitación de operador, los registros o matrículas del dron, los seguros vigentes y las fotos del equipo. Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. Si eres operador, el registro te pide los datos de tu licencia. La mayoría de edad se acredita solo con la casilla «Soy mayor de 18 años»: no pedimos tu fecha de nacimiento.',
                     'La oficina de :titular puede aprobar tu cuenta aunque falten algunos documentos. En ese caso la app te dice cuáles faltan y te recuerda subirlos con notificaciones. Si subes un documento nuevo cuando ya tienes uno vigente, el anterior sigue valiendo hasta que la oficina verifique el nuevo.',
                     'Un administrador puede poner tu cuenta «en espera», con un motivo que la app te muestra. Mientras tanto, un cliente no publica solicitudes nuevas y un proveedor no ve el mercado ni recibe notificaciones de solicitudes nuevas. Los trabajos en curso, el chat, las calificaciones y los reclamos siguen funcionando.',
-                    'Al registrarte, la app te pide verificar tu teléfono: te enviamos un código de 6 dígitos por WhatsApp a tu celular, lo ingresas en la app y así confirmamos que el número es tuyo. Para enviártelo, tu número y el mensaje con el código pasan por Meta (WhatsApp). También puedes recibir códigos de seguridad por correo, SMS o WhatsApp para recuperar tu acceso.',
                     'Los datos y documentos que cargas deben ser verdaderos y estar vigentes. Una falsedad documental puede llevar a la suspensión o a la baja de la cuenta.',
                     'Una cuenta no puede ofertar sobre una solicitud publicada por ella misma ni por otra cuenta de la misma persona, y tampoco puede calificarse a sí misma.',
                 ],
@@ -270,9 +282,9 @@ return [
             [
                 'titulo' => 'Qué datos recogemos',
                 'items' => [
-                    'Tu cuenta: nombre o nombres y apellidos, celular y correo electrónico, que sirve de respaldo para recuperar tu acceso. Si tu cuenta tiene usuario y contraseña, también los guardamos; la contraseña se guarda solo como un hash irreversible (ver «Cómo protegemos tus datos»). Tu nombre y tu apellido quedan en tu teléfono hasta que verifiques el código; con el código verificado se crea tu cuenta.',
+                    'Tu cuenta: nombre o nombres y apellidos, y el celular, el correo electrónico o los dos con los que te registras y entras. Las apps no usan contraseña. Tu nombre y tu apellido quedan en tu teléfono hasta que verifiques el código; con el código verificado se crea tu cuenta.',
                     'Tu identidad: tipo y número de documento (cédula de identidad, licencia de conducir o pasaporte). No pedimos tu fecha de nacimiento: para acreditar que eres mayor de 18 años solo guardamos que marcaste la casilla «Soy mayor de 18 años» y cuándo lo hiciste. En la app de cliente el documento es opcional al registrarte.',
-                    'La verificación de tu teléfono: el número que declaras, un código de 6 dígitos (solo se guarda su huella digital, nunca el código en claro) y la fecha en que quedó verificado. Antes de que verifiques el código, el servidor guarda solo la verificación en curso (tu teléfono y la huella del código), que se borra a las 24 horas de vencida.',
+                    'La verificación de tu acceso: el celular o el correo que declaras, el medio que eliges para recibir el código (SMS o correo), el código de un solo uso y la fecha en que cada uno quedó verificado. Cuando el código va por correo, el servidor guarda solo su huella digital, nunca el código en claro. Cuando va por SMS, lo genera y lo valida Firebase Authentication de Google (ver «Con qué proveedores compartimos datos»). Antes de que verifiques el código, el servidor guarda solo la verificación en curso, que se borra a las 24 horas de vencida.',
                     'Tu verificación: la selfie que tomas con la cámara de la app y la foto de tu documento. Es distinta de tu foto de perfil, que sí ven las otras partes.',
                     'Si eres una empresa (opcional): razón social, documento fiscal y personas de contacto de referencia, con su nombre, teléfono y cargo.',
                     'Si eres proveedor u operador: licencia o habilitación de operador, registros o matrículas, seguros y certificados, y los datos, documentos y fotos de tu dron.',
@@ -295,7 +307,7 @@ return [
                     'Mostrar las solicitudes a los operadores habilitados, notificarles las nuevas según sus filtros y preferencias, y permitir la negociación entre las partes.',
                     'Registrar el estado y el resultado de cada trabajo: inicio, reprogramaciones, rescisiones, cierre, precio y calificaciones.',
                     'Enviarte notificaciones dentro de la app y notificaciones push de ofertas, adjudicaciones, mensajes y solicitudes nuevas; recordarte los documentos que faltan o están por vencer (30 y 7 días antes, y cada pocos días mientras tu cuenta tenga documentos pendientes); y avisarte de los cambios de estado de tu cuenta.',
-                    'Enviarte los códigos de seguridad que pides para verificar tu teléfono, recuperar tu acceso o eliminar tu cuenta.',
+                    'Enviarte los códigos de un solo uso que pides para registrarte, entrar, verificar tu celular o tu correo, recuperar tu cuenta o eliminarla, por el medio que elijas (SMS o correo).',
                     'Atender reclamos y tickets de soporte, moderar calificaciones y decidir sobre suspensiones y bajas.',
                     'Proteger el servicio: limitar intentos abusivos de inicio de sesión y registro, y revisar fallas y accesos indebidos.',
                     'Cumplir la ley cuando una autoridad competente nos lo exija.',
@@ -330,9 +342,8 @@ return [
                     'Almacenamiento privado de archivos (fotos y documentos), compatible con S3; los archivos no son públicos y solo se abren con enlaces temporales a quien tiene permiso. En producción lo presta Cloudflare (servicio R2).',
                     'Google, con Google Maps: las dos apps muestran el mapa con el SDK de Google Maps. Para dibujarlo, Google recibe la dirección IP de tu dispositivo, la zona del mapa que miras y, según su propia declaración, datos técnicos del dispositivo, un identificador seudónimo, tus interacciones con el mapa (moverlo o acercarlo) y los fallos del propio SDK. Google trata esos datos según su política de privacidad (policies.google.com/privacy). :titular no envía a Google tu nombre, tu teléfono ni la ubicación de tu teléfono.',
                     'Google, con Firebase Cloud Messaging: para enviarte notificaciones push, tu app obtiene de Firebase un token de notificaciones y un identificador de instalación, y el servidor envía a Firebase ese token con el título y el texto del aviso (por ejemplo, «Tienes un mensaje nuevo en la solicitud»), nunca el contenido de tus mensajes.',
-                    'Un servidor de correo (SMTP), que recibe tu correo y el contenido de los avisos y códigos que te enviamos por esa vía.',
-                    'Meta (WhatsApp): para enviarte el código de verificación de tu teléfono, tu número de celular y el mensaje con el código pasan por Meta, que lo entrega según su propia política.',
-                    'WhatsApp Business y mensajes de texto (SMS), cuando están activos, para enviarte códigos de seguridad (recuperar tu acceso, eliminar tu cuenta): el proveedor del canal recibe tu número de teléfono y el código.',
+                    'Google, con Firebase Authentication: cuando eliges recibir el código por SMS, la app envía tu número de celular a Firebase Authentication, que envía el SMS con el código y comprueba el código que ingresas. Google procesa tu número solo para enviar y validar ese SMS, según su política de privacidad. El código por SMS no pasa por el servidor de :titular.',
+                    'Un proveedor de correo (SMTP), que recibe tu dirección de correo y el contenido de los avisos y de los códigos que te enviamos por esa vía desde el servidor de correo de :titular.',
                     'Autoridades, cuando una ley o una orden válida nos obligue a entregar información.',
                     'Algunos de estos proveedores procesan datos fuera de Bolivia. Si agregamos otros proveedores que reciban datos personales, lo diremos en una nueva versión de esta política.',
                 ],
@@ -376,11 +387,11 @@ return [
             [
                 'titulo' => 'Cómo eliminar tu cuenta y tus datos',
                 'items' => [
-                    'En la app: Perfil, Privacidad y datos, «Eliminar mi cuenta». Lo confirmas con tu contraseña, si tu cuenta la tiene, o con un código que te enviamos por WhatsApp, SMS o correo. Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de proveedor. También se explica en :sitio/eliminar-cuenta.',
+                    'En la app: Perfil, Privacidad y datos, «Eliminar mi cuenta». Lo confirmas con un código de un solo uso que recibes por SMS a tu celular o por correo, según elijas. Cada cuenta se elimina por separado: eliminar la de cliente no elimina la de proveedor. También se explica en :sitio/eliminar-cuenta.',
                     'Si no puedes entrar a la app, escríbenos por los medios de contacto de esta página; un administrador verifica tu identidad y registra la solicitud.',
                     'No puedes pedirla mientras tengas un trabajo adjudicado o en ejecución, un reclamo abierto o en revisión, u operadores vinculados a tu empresa; la app te explica el motivo y la salida.',
                     'Al pedirla se cierran tus sesiones en todos tus dispositivos, se borran tus tokens de notificaciones, tus solicitudes abiertas se cancelan y tus ofertas vigentes se retiran. Tienes :gracia días para arrepentirte: entras a la app y eliges «Conservar mi cuenta». Pasado ese tiempo la eliminación se ejecuta, normalmente antes de :plazo días desde tu pedido. Si mientras tanto se abre un reclamo, espera a que se resuelva y se ejecuta después.',
-                    'Al ejecutarla se borran o se anonimizan tu nombre visible, usuario (si lo tienes), teléfono, correo y contraseña (si la tienes); se borran tu foto de perfil, tus notificaciones, tus preferencias y tus códigos; la selfie y la foto de tu documento de verificación, con sus archivos; los documentos de proveedor, y los documentos y las fotos del dron; los datos de empresa y los contactos de referencia; las propiedades sin trabajos y sus fotos, y, en las que tuvieron trabajos, la ubicación, los accesos, los colindantes, el municipio y la comunidad; tus nombres y el número de tu documento, si no tienes otra cuenta; el texto que escribiste en el chat y las fotos que enviaste por él, en los reclamos, en los tickets de soporte (con sus capturas), en los motivos de rescisión y reprogramación, y en las pruebas y apelaciones de una penalización; y el comentario de las calificaciones que diste o recibiste.',
+                    'Al ejecutarla se borran o se anonimizan tu nombre visible, celular y correo; se borran tu foto de perfil, tus notificaciones, tus preferencias y tus códigos; la selfie y la foto de tu documento de verificación, con sus archivos; los documentos de proveedor, y los documentos y las fotos del dron; los datos de empresa y los contactos de referencia; las propiedades sin trabajos y sus fotos, y, en las que tuvieron trabajos, la ubicación, los accesos, los colindantes, el municipio y la comunidad; tus nombres y el número de tu documento, si no tienes otra cuenta; el texto que escribiste en el chat y las fotos que enviaste por él, en los reclamos, en los tickets de soporte (con sus capturas), en los motivos de rescisión y reprogramación, y en las pruebas y apelaciones de una penalización; y el comentario de las calificaciones que diste o recibiste.',
                     'Se conserva lo que detalla la sección anterior.',
                     'Si después vuelves, te registras de nuevo y empiezas de cero: no se recuperan la reputación ni los trabajos anteriores.',
                 ],
@@ -392,9 +403,9 @@ return [
                 ],
                 'items' => [
                     'Las apps se comunican con el servidor solo por conexiones cifradas: HTTPS para la API y WebSocket seguro (wss) para los avisos en tiempo real.',
-                    'Si tu cuenta tiene contraseña, se guarda únicamente como un hash irreversible: nadie, ni el personal de :titular, puede verla ni recuperarla; si la olvidas, solo se puede restablecer. Los códigos de seguridad tampoco se guardan en claro (solo un hash con una clave del servidor), vencen en 10 minutos, se usan una sola vez y admiten 5 intentos.',
-                    'La sesión de cada dispositivo usa un token que caduca a los 30 días y que puedes revocar: cerrar sesión, cambiar la contraseña o eliminar la cuenta lo invalidan. En tu teléfono el token se guarda en el almacenamiento seguro del sistema (Keychain o Keystore) y se borra al cerrar sesión.',
-                    'El inicio de sesión, el registro y los códigos tienen límites de intentos y bloqueos temporales para frenar los intentos abusivos.',
+                    'Las apps no usan contraseña. Los códigos que te enviamos por correo no se guardan en claro (solo un hash con una clave del servidor), vencen en 10 minutos, se usan una sola vez y admiten 5 intentos. Los códigos por SMS los genera y los valida Firebase Authentication.',
+                    'La sesión de cada dispositivo usa un token propio que queda abierto hasta que cierras sesión o eliminas tu cuenta; cualquiera de las dos cosas lo invalida. En tu teléfono el token se guarda en el almacenamiento seguro del sistema (Keychain o Keystore) y se borra al cerrar sesión.',
+                    'El registro, el ingreso y los códigos tienen límites de intentos y bloqueos temporales para frenar los intentos abusivos.',
                     'Los documentos del proveedor y la verificación se guardan en almacenamiento privado, se sirven con enlaces temporales solo a quien tiene permiso, y su contenido no entra a los registros técnicos ni a la bitácora.',
                     'Los permisos del personal son por función, y cada apertura o descarga de un documento de verificación queda registrada.',
                     'Si un incidente de seguridad afecta tus datos personales, te avisaremos por la app o por correo, indicando qué pasó y qué puedes hacer.',
@@ -414,7 +425,7 @@ return [
                     'Reclamar: si crees que no atendimos bien tu pedido, escríbenos y lo revisamos; también puedes acudir a la autoridad competente.',
                 ],
                 'parrafos_finales' => [
-                    'Para ejercer un derecho, escríbenos a soporte desde la app (Ayuda y soporte, Escribir a soporte, y crea un ticket) o por los medios de contacto de esta página, desde el correo o el teléfono de tu cuenta. Para protegerte, podemos pedirte datos que confirmen que eres tú. La oficina atiende tu pedido y, si es un pedido de copia de tus datos, te la entrega en un plazo máximo de 30 días. Algunos datos se conservan como se indica más arriba, y te explicaremos cuáles y por qué.',
+                    'Para ejercer un derecho, escríbenos a soporte desde la app (Ayuda y soporte, Escribir a soporte, y crea un ticket) o por los medios de contacto de esta página, desde el correo o el celular de tu cuenta. Para protegerte, podemos pedirte datos que confirmen que eres tú. La oficina atiende tu pedido y, si es un pedido de copia de tus datos, te la entrega en un plazo máximo de 30 días. Algunos datos se conservan como se indica más arriba, y te explicaremos cuáles y por qué.',
                     'Si alguien se registró con tu documento sin que seas tú, escríbenos: un administrador compara la selfie con el documento y elimina la cuenta falsa, con su motivo.',
                 ],
             ],

@@ -28,12 +28,12 @@ return [
      */
     'documentos' => [
         'terminos' => [
-            'version' => '2026-7',
-            'vigente_desde' => '2026-12-14',
+            'version' => '2026-8',
+            'vigente_desde' => '2026-12-16',
         ],
         'privacidad' => [
-            'version' => '2026-8',
-            'vigente_desde' => '2026-12-14',
+            'version' => '2026-9',
+            'vigente_desde' => '2026-12-16',
         ],
     ],
 
@@ -110,7 +110,6 @@ return [
     'contacto' => [
         'correo' => env('LEGAL_CONTACTO_CORREO'),
         'telefono' => env('LEGAL_CONTACTO_TELEFONO'),
-        'whatsapp' => env('LEGAL_CONTACTO_WHATSAPP'),
     ],
 
     /*

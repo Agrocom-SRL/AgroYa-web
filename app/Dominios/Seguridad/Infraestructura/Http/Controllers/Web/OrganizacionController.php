@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * jurisdicción de los textos legales) viven en `sec_datos_empresa`, en la pestaña «Empresa».
  *
  * La pestaña "Sitio público" guarda solo lo que el sitio necesita y no existe en
- * las otras dos ({@see SecDatosSitio}: WhatsApp, ciudad, dominio y fichas de
+ * las otras dos ({@see SecDatosSitio}: ciudad, dominio y fichas de
  * tienda) y muestra, en solo lectura y con enlace a su pestaña, los datos que el
  * sitio toma de Empresa. Cada dato vive en un solo lugar del
  * panel; el sitio los junta en {@see DatosPublicosDeLaEmpresa}.

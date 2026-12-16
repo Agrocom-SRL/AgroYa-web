@@ -10,7 +10,7 @@
 @php
     $titular = (string) config('legal.titular');
     $grupos = __('sitio.soporte.grupos');
-    $hayCanales = collect(['correo', 'telefono', 'whatsapp', 'direccion', 'ciudad'])->contains(fn (string $campo): bool => filled($empresa[$campo] ?? null));
+    $hayCanales = collect(['correo', 'telefono', 'direccion', 'ciudad'])->contains(fn (string $campo): bool => filled($empresa[$campo] ?? null));
 @endphp
 <x-templates.sitio-layout
     :titulo="__('sitio.soporte.titulo_pestana').' · '.__('ui.logo.alt')"

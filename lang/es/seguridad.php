@@ -449,8 +449,6 @@ return [
         'sitio_editar_en_organizacion' => 'Editar en Empresa',
         'sitio_seccion_soporte' => 'Soporte y ubicación',
         'sitio_seccion_tiendas' => 'Apps en las tiendas',
-        'sitio_campo_whatsapp_soporte' => 'WhatsApp de soporte',
-        'sitio_campo_whatsapp_soporte_ayuda' => 'Opcional. Con código de país, por ejemplo +591 7…',
         'sitio_campo_ciudad' => 'Ciudad',
         'sitio_campo_ciudad_ayuda' => 'Por ejemplo, Santa Cruz de la Sierra.',
         'sitio_campo_url_publica' => 'Dirección web pública',

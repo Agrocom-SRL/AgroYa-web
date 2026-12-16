@@ -12,7 +12,6 @@
     $canales = array_filter([
         'correo' => $empresa['correo'] ? ['texto' => $empresa['correo'], 'enlace' => 'mailto:'.$empresa['correo']] : null,
         'telefono' => $empresa['telefono'] ? ['texto' => $empresa['telefono'], 'enlace' => 'tel:'.preg_replace('/[^0-9+]/', '', $empresa['telefono'])] : null,
-        'whatsapp' => $empresa['whatsapp'] ? ['texto' => $empresa['whatsapp'], 'enlace' => 'https://wa.me/'.preg_replace('/[^0-9]/', '', $empresa['whatsapp'])] : null,
         'oficina' => $direccion !== '' ? ['texto' => $direccion, 'enlace' => null] : null,
     ]);
 @endphp
