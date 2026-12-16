@@ -266,6 +266,8 @@ return [
         'campo_razon_social' => 'Razón social o nombre comercial',
         'campo_documento_fiscal' => 'NIT o documento fiscal',
         'campo_telefono' => 'Teléfono',
+        'campo_celular_operador' => 'Celular',
+        'campo_celular_operador_ayuda' => 'Con este número entra a la app del operador: recibe un código por WhatsApp. No lleva usuario ni contraseña.',
         'campo_nombres' => 'Nombres',
         'campo_apellidos' => 'Apellidos',
         'campo_documento_identidad' => 'Documento de identidad',

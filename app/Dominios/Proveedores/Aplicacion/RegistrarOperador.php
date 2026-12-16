@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta
  * (rol `operador`) y el operador `pendiente`, que un administrador aprueba (ADR
  * 0032). El proveedor `independiente` es su propio operador y no suma otros: si
- * crece, se registra como `tercero`.
+ * crece, se registra como `tercero`. La cuenta nace sin usuario ni contraseña: el operador entra a su app con el
+ * celular y el código de WhatsApp (`POST /api/sesion/por-celular`, ADR 0082).
  */
 final class RegistrarOperador
 {
@@ -31,10 +32,10 @@ final class RegistrarOperador
     ) {}
 
     /**
-     * @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
+     * @param  array{nombre: string, email?: ?string, telefono: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws RegistroInvalido si la cuenta no es titular de un proveedor, el proveedor no admite altas o es independiente.
-     * @throws CuentaDuplicada si el `username` o el `email` ya existen.
+     * @throws CuentaDuplicada si el `email` ya existe.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      */
     public function ejecutar(int $actorUsuarioId, array $datos): Operador
@@ -48,10 +49,10 @@ final class RegistrarOperador
      * El alta que carga la oficina desde el panel: el mismo registro, sobre un proveedor
      * elegido por su id y con quien lo carga como autor.
      *
-     * @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
+     * @param  array{nombre: string, email?: ?string, telefono: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws RegistroInvalido si el proveedor no existe, no admite altas o es independiente.
-     * @throws CuentaDuplicada si el `username` o el `email` ya existen.
+     * @throws CuentaDuplicada si el `email` ya existe.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      */
     public function ejecutarParaProveedor(int $proveedorId, int $registradoPor, array $datos): Operador
@@ -61,7 +62,7 @@ final class RegistrarOperador
         return $this->registrarEn($proveedor, $registradoPor, $datos);
     }
 
-    /** @param  array{nombre: string, username: string, email: ?string, password: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, telefono?: ?string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos */
+    /** @param  array{nombre: string, email?: ?string, telefono: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos */
     private function registrarEn(Proveedor $proveedor, int $actorUsuarioId, array $datos): Operador
     {
         if ($proveedor->tipo === TipoProveedor::Independiente) {
@@ -73,13 +74,14 @@ final class RegistrarOperador
         }
 
         return DB::transaction(function () use ($proveedor, $datos, $actorUsuarioId): Operador {
-            // Teléfono y persona del operador (ADR 0046): opcionales hasta que la app los envíe (TRANSITORIO).
-            $telefono = ReglasDeContacto::telefono($datos['telefono'] ?? null);
+            // Sin usuario ni contraseña: el operador entra con el celular y el código de WhatsApp (ADR 0082, enmienda
+            // del 2026-12-16). La persona (documento) sigue opcional (ADR 0046).
+            $telefono = ReglasDeContacto::telefono($datos['telefono']) ?? throw new \InvalidArgumentException('El operador necesita un teléfono válido.');
             $persona = ! empty($datos['documento_numero']) && ! empty($datos['nombres']) && ! empty($datos['apellidos'])
                 ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', $datos['documento_numero'], $datos['nombres'], $datos['apellidos'])
                 : null;
 
-            $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'], $datos['email'] ?? null, $datos['password'], TipoCuenta::Proveedor, ['operador'], $telefono, $persona);
+            $usuarioId = $this->cuentas->crear($datos['nombre'], null, $datos['email'] ?? null, null, TipoCuenta::Proveedor, ['operador'], $telefono, $persona);
 
             return $this->estados->registrarOperador([
                 'proveedor_id' => $proveedor->id,

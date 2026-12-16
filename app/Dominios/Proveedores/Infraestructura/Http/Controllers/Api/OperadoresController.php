@@ -74,21 +74,20 @@ final class OperadoresController
         operationId: 'registrarOperador',
         description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador '
             .'queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no '
-            .'suma otros.',
+            .'suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de WhatsApp '
+            .'(`POST /api/sesion/por-celular`), por eso el teléfono es obligatorio. Un `username` o `password` enviado se ignora.',
         summary: 'Registra un operador de mi proveedor',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['nombre', 'username', 'password', 'mayor_de_edad', 'licencia_numero', 'licencia_vence', 'categoria_habilitacion'],
+                required: ['nombre', 'telefono', 'mayor_de_edad', 'licencia_numero', 'licencia_vence', 'categoria_habilitacion'],
                 properties: [
                     new OA\Property(property: 'nombre', type: 'string', example: 'Marcelo Terrazas'),
-                    new OA\Property(property: 'username', type: 'string', example: 'marcelo.terrazas'),
                     new OA\Property(property: 'email', type: 'string', format: 'email', nullable: true),
-                    new OA\Property(property: 'password', type: 'string', format: 'password'),
                     new OA\Property(property: 'licencia_numero', type: 'string', example: 'RPA-2291'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
-                    new OA\Property(property: 'telefono', description: 'Teléfono del operador (E.164, único entre las cuentas de proveedor). Opcional por ahora.', type: 'string', example: '+591 70012345', nullable: true),
+                    new OA\Property(property: 'telefono', description: 'Celular del operador, con el que entra a su app. Se guarda en E.164 y es único entre las cuentas de proveedor.', type: 'string', example: '+591 70012345'),
                     new OA\Property(property: 'documento_tipo', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], nullable: true),
                     new OA\Property(property: 'documento_numero', description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.', type: 'string', nullable: true),
                     new OA\Property(property: 'nombres', type: 'string', nullable: true),
@@ -105,7 +104,7 @@ final class OperadoresController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
             new OA\Response(response: 409, description: 'Ese teléfono o esa persona (documento) ya tiene una cuenta de proveedor: `codigo: cuenta_ya_registrada`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaYaRegistrada')),
-            new OA\Response(response: 422, description: 'Datos inválidos, login o correo ya registrados, o el proveedor no admite operadores.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos (falta el teléfono o no es válido), correo ya registrado, o el proveedor no admite operadores.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(RegistrarOperadorRequest $request): JsonResponse

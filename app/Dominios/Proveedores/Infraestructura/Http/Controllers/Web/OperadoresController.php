@@ -101,7 +101,7 @@ final class OperadoresController
         try {
             $operador = $registrar->ejecutarParaProveedor($proveedorId, (int) Auth::guard('interno')->id(), $datos);
         } catch (CuentaYaRegistrada|CuentaDuplicada|RegistroInvalido $excepcion) {
-            return redirect()->back()->withInput($request->except('password'))->withErrors(['estado' => $excepcion->getMessage()]);
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
         return redirect()->route('panel.operadores.show', $operador)->with('estado', __('proveedores.alta_manual.operador_registrado'));
