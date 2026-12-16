@@ -23,8 +23,8 @@ final class RegistrarOperadorRequest extends FormRequest
     }
 
     /**
-     * Las reglas del registro, que el alta manual del panel reutiliza tal cual. Sin usuario ni contraseña (ADR 0082,
-     * enmienda del 2026-12-16): el operador entra a su app solo con el celular y el código de WhatsApp, así que el
+     * Las reglas del registro, que el alta manual del panel reutiliza tal cual. Sin usuario ni contraseña (ADR 0086,
+     * enmienda del 2026-12-16): el operador entra a su app solo con el celular y el código de un solo uso, así que el
      * teléfono es obligatorio. Un `username` o `password` que aún llegue no se valida y se ignora.
      *
      * @return array<string, mixed>

@@ -1,5 +1,7 @@
 # ADR 0082 — Verificación del celular con un código por WhatsApp y registro sin contraseña
 
+> **Reemplazada por el [ADR 0086](0086-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md) el 2026-12-16** en todo lo referido a WhatsApp: el producto ya no usa WhatsApp ni Meta. El texto de abajo se conserva como registro histórico.
+
 **Estado:** Aceptada, revisable · **Fecha:** 2026-12-14 · **Decide:** el dueño · **Reemplaza:** ADR 0071 (verificación del teléfono por WhatsApp «a la inversa») y ADR 0081 (acceso a las apps solo con el celular, propuesta) · **Relacionada con:** ADR 0046 (cuentas separadas por app, teléfono único por tipo, códigos de un solo uso), ADR 0047 (datos personales y eliminación de la cuenta), ADR 0079 (WhatsApp Business en Integraciones), ADR 0004 (acceso del panel), ADR 0016 (cascada de configuración). Contraparte en la app: ADR 0045 de `AgroYa` (`docs/decisiones/0045-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md`).
 
 ## Contexto

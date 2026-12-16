@@ -14,7 +14,7 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Registro del cliente por celular, sin usuario ni contraseña (ADR 0082, A8): el token de la verificación fija el
+ * Registro del cliente por celular, sin usuario ni contraseña (ADR 0086, A8): el token de la verificación fija el
  * teléfono, se gasta en la misma transacción que crea la cuenta y la respuesta trae el token de dispositivo.
  */
 
@@ -66,7 +66,7 @@ function tokenDeCelular(string $app = 'cliente', string $telefono = '+5917001234
         'uuid' => (string) Str::uuid(),
         'telefono' => $telefono,
         'app' => $app,
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),

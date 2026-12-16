@@ -1,7 +1,7 @@
 {{--
     Page: configuracion/index (GET /panel/configuracion, panel.configuracion.index)
     Tarea 78 (HU-55): llaves y tokens con que EL SISTEMA se parametriza (mapas,
-    correo, integraciones) — separada a propósito de `/panel/organizacion`
+    correo) — separada a propósito de `/panel/organizacion`
     (los datos de LA EMPRESA). Exclusiva del administrador.
 
     Cada campo lo pinta `_campo.blade.php` (ancho por `formato`, enmascarado, sin
@@ -17,9 +17,9 @@
     no existe tal clave en el array que llega a esta vista.
 
     Mismo mecanismo de pestañas que `/panel/organizacion` (Bootstrap
-    `data-bs-toggle="tab"`, sin recarga): los TRES sectores llegan renderizados
+    `data-bs-toggle="tab"`, sin recarga): todos los sectores llegan renderizados
     siempre, alternados por clase — por eso el controlador arma
-    `filasPorGrupo` para los tres, no solo el activo.
+    `filasPorGrupo` para todos, no solo el activo.
 --}}
 <x-templates.panel-shell :title="__('configuracion.titulo')" :tema="$tema">
     <x-templates.panel-layout
@@ -68,8 +68,6 @@
                     <div class="tab-pane fade {{ $grupo['active'] ? 'show active' : '' }}" id="ag-tab-{{ $grupo['clave'] }}" role="tabpanel" tabindex="0">
                         @if ($grupo['clave'] === 'correo')
                             @include('seguridad::pages.configuracion._correo', ['filas' => $filas])
-                        @elseif (count($filas) === 0)
-                            <p class="ag-configuracion__vacio">{{ __('configuracion.vacio_integraciones') }}</p>
                         @else
                             <form
                                 class="ag-configuracion__form"

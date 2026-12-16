@@ -23,7 +23,7 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * La oficina carga o corrige el celular de un cliente, un proveedor o un operador desde su ficha (ADR 0082, enmienda
+ * La oficina carga o corrige el celular de un cliente, un proveedor o un operador desde su ficha (ADR 0086, enmienda
  * del 2026-12-16): E.164, único por tipo de cuenta, queda sin verificar, se cierran las sesiones abiertas y la persona
  * entra después por `POST /api/sesion/por-celular` con el número nuevo. La autorización del panel se reemplaza por una
  * que concede los permisos de la prueba.
@@ -128,7 +128,7 @@ function ccpTokenDeVerificacion(string $telefono, string $app): string
         'uuid' => (string) Str::uuid(),
         'telefono' => $telefono,
         'app' => $app === 'operador' ? 'proveedor' : $app,
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -140,7 +140,7 @@ function ccpTokenDeVerificacion(string $telefono, string $app): string
     return $token;
 }
 
-/** Entra a la app con el celular y el código de WhatsApp. */
+/** Entra a la app con el celular y el código de SMS. */
 function ccpEntrar(string $telefono, string $app): TestResponse
 {
     app('auth')->forgetGuards();

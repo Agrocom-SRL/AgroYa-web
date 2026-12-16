@@ -14,7 +14,7 @@ final readonly class ConstanciaDeRegistro
         public string $privacidadVersion,
         public TipoCuenta $app,
         public ?string $uuidDispositivo = null,
-        /** El token de la verificación del teléfono por WhatsApp (ADR 0071); la cuenta nace con el teléfono verificado. */
+        /** El token de la verificación del teléfono (ADR 0071); la cuenta nace con el teléfono verificado. */
         public ?string $tokenDeVerificacion = null,
     ) {}
 

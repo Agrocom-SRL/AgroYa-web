@@ -12,8 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
  * solo se suma lo propio del formulario: una empresa exige al menos un
  * contacto de referencia, y el formulario manda tres filas de contacto y cuál
  * es el principal, no una lista. Sin usuario ni contraseña: la cuenta nace solo con
- * el celular, obligatorio, y el cliente entra a su app con el código de WhatsApp
- * (`POST /api/sesion/por-celular`, ADR 0082, enmienda del 2026-12-16). Un
+ * el celular, obligatorio, y el cliente entra a su app con el código de un solo uso
+ * (`POST /api/sesion/por-celular`, ADR 0086, enmienda del 2026-12-16). Un
  * `username` o `password` que aún llegue no se valida y se ignora.
  */
 final class RegistrarClienteDesdePanelRequest extends FormRequest

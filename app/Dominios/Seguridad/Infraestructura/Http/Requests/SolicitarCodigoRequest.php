@@ -12,7 +12,7 @@ final class SolicitarCodigoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'canal' => ['required', 'string', Rule::in(['whatsapp', 'sms', 'correo'])],
+            'canal' => ['required', 'string', Rule::in(['sms', 'correo'])],
         ];
     }
 }

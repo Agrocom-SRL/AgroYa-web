@@ -43,8 +43,8 @@ final class RegistrarCliente
     ) {}
 
     /**
-     * Sin `username` ni `password` (alta desde el panel, ADR 0082, enmienda del 2026-12-16) la cuenta nace solo con
-     * el celular y entra con el código de WhatsApp (`POST /api/sesion/por-celular`).
+     * Sin `username` ni `password` (alta desde el panel, ADR 0086, enmienda del 2026-12-16) la cuenta nace solo con
+     * el celular y entra con el código de un solo uso (`POST /api/sesion/por-celular`).
      *
      * @param  array{nombre: string, username?: ?string, email: ?string, password?: ?string, tipo: string, razon_social: ?string, documento_fiscal: ?string, telefono: ?string, contactos?: list<array{nombre: string, telefono: string, cargo?: ?string, es_principal?: ?bool}>, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *

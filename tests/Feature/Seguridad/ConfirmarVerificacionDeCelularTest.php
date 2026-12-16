@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 
 /*
- * Confirmación del código del celular (ADR 0082, A5): token atado a teléfono y app, un solo uso, 5 intentos y un único
+ * Confirmación del código del celular (ADR 0086, A5): token atado a teléfono y app, un solo uso, 5 intentos y un único
  * fallo hacia fuera. La fila se crea directo con el modelo.
  */
 
@@ -33,7 +33,7 @@ function verificacionDeCelular(array $extra = []): SecVerificacionDeTelefono
         'uuid' => $uuid,
         'telefono' => '+59170012345',
         'app' => 'cliente',
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => CodigosDeVerificacion::hashDeCelular($app, '+59170012345', '123456'),
         'vence_en' => now()->addMinutes(10),

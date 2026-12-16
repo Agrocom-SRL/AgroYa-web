@@ -93,19 +93,19 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
-        // La oficina corrige el celular de una cuenta de app desde la ficha (ADR 0082, enmienda del 2026-12-16).
+        // La oficina corrige el celular de una cuenta de app desde la ficha (ADR 0086, enmienda del 2026-12-16).
         $this->app->bind(CambioDeCelular::class, CambiarCelularDeCuenta::class);
 
         // Aceptación de términos y privacidad y declaración de mayoría de edad del autorregistro (ADR 0046, punto 31).
         $this->app->bind(AceptacionesLegales::class, AceptacionesLegalesEloquent::class);
 
         // Códigos de un solo uso (ADR 0046, punto 29): el dominio pide `EnviadorDeCodigo`; el correo sale por `Notification` y
-        // WhatsApp y SMS por el adaptador de `config/verificacion.php`.
-        // En local, sin WhatsApp configurado y con `VERIFICACION_CODIGO_POR_CORREO_LOCAL`, el código sale a Mailpit (la guarda
+        // el SMS por el adaptador de `config/verificacion.php`.
+        // En local, sin SMS configurado y con `VERIFICACION_CODIGO_POR_CORREO_LOCAL`, el código sale a Mailpit (la guarda
         // de entorno se evalúa en cada envío: fuera de `local` delega siempre en el enrutado).
         $this->app->bind(EnviadorDeCodigo::class, fn ($app): EnviadorDeCodigo => new EnviadorDeCodigoPorCorreoLocal($app->make(EnviadorEnrutado::class)));
 
-        // Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071): el registro pide el token por el contrato y el
+        // Verificación del teléfono «a la inversa» (retirada) (ADR 0071): el registro pide el token por el contrato y el
         // webhook responde por la Graph API.
         $this->app->bind(VerificacionPreviaDeTelefono::class, TokensDeVerificacionDeTelefono::class);
 
@@ -162,9 +162,9 @@ final class SeguridadServiceProvider extends ServiceProvider
     }
 
     /**
-     * Límites de la verificación del celular por código de WhatsApp (ADR 0082). El inicio cuenta por IP (5 por minuto y 20
+     * Límites de la verificación del celular por código de un solo uso (ADR 0086). El inicio cuenta por IP (5 por minuto y 20
      * por hora) y por teléfono (5 por hora), exista o no la cuenta, así que el límite no revela nada y nadie llena de
-     * códigos el WhatsApp de otra persona.
+     * códigos el celular de otra persona.
      */
     private function configurarLimitesDeVerificacionDeTelefono(): void
     {
@@ -188,7 +188,7 @@ final class SeguridadServiceProvider extends ServiceProvider
             return [Limit::perHour(30)->by('verificacion-celular-confirmar|hora|'.$request->ip())];
         });
 
-        // Entrar con el celular verificado (ADR 0082, etapa 2): el token ya prueba el teléfono; el límite por IP solo corta
+        // Entrar con el celular verificado (ADR 0086, etapa 2): el token ya prueba el teléfono; el límite por IP solo corta
         // el sondeo de tokens. Holgado porque los dispositivos de un lote comparten la IP del enlace satelital.
         RateLimiter::for('sesion-por-celular', function (Request $request): array {
             return [

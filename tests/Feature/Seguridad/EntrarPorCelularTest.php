@@ -12,7 +12,7 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Entrar a una cuenta existente solo con el celular verificado (ADR 0082, etapa 2): con cuenta del tipo de la app se
+ * Entrar a una cuenta existente solo con el celular verificado (ADR 0086, etapa 2): con cuenta del tipo de la app se
  * gasta el token y se abre la sesión; sin cuenta, `404 sin_cuenta` sin gastarlo, para seguir al registro con el mismo.
  */
 
@@ -67,7 +67,7 @@ function tokenParaEntrar(string $app = 'cliente', string $telefono = '+591700123
         'uuid' => (string) Str::uuid(),
         'telefono' => $telefono,
         'app' => $app,
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),

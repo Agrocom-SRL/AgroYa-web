@@ -789,18 +789,10 @@ return [
         'correo_despedida' => 'Saludos, AgroYa.',
     ],
 
-    // Verificación del teléfono por WhatsApp «a la inversa» (ADR 0071).
-    'verificacion_whatsapp' => [
-        'texto' => 'Verifico mi número en AgroYa. Mi código es :codigo',
-        'respuestas' => [
-            'verificada' => 'Tu número quedó verificado. Vuelve a la app AgroYa.',
-            'otro_numero' => 'Este código es para otro número. Envía el mensaje desde el número que escribiste en la app.',
-            'vencida' => 'Este código no es válido o venció. Vuelve a la app AgroYa y pide uno nuevo.',
-        ],
+    // Verificación del celular con código de un solo uso antes de registrar o entrar (ADR 0086).
+    'verificacion_celular' => [
         'requerida' => 'Verifica tu número de celular antes de crear tu cuenta.',
         'token_invalido' => 'La verificación de tu número no es válida o venció. Verifica tu número de nuevo.',
-        'firma_invalida' => 'Firma inválida.',
-        'no_existe' => 'No encontramos esa verificación.',
     ],
 
     // Eliminar mi cuenta (ADR 0047).

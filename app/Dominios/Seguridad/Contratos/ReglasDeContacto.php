@@ -67,7 +67,7 @@ final class ReglasDeContacto
             'acepta_terminos_version' => ['required', 'string', 'max:20'],
             'acepta_privacidad_version' => ['required', 'string', 'max:20'],
             'uuid_dispositivo' => ['nullable', 'uuid'],
-            // Verificación del teléfono por WhatsApp (ADR 0071): el teléfono de la cuenta sale del token, no del cuerpo.
+            // Verificación del teléfono (ADR 0071): el teléfono de la cuenta sale del token, no del cuerpo.
             'token_de_verificacion' => ['nullable', 'string', 'max:100'],
         ];
     }

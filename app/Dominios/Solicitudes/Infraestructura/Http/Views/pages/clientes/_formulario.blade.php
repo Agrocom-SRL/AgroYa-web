@@ -7,7 +7,7 @@
     Espera: $tipos (list<TipoCliente>) y $filasDeContacto (int, las filas de
     contacto que ofrece el formulario). Tras un error de validación, `old()`
     repuebla los campos. La cuenta no lleva usuario ni contraseña: el cliente
-    entra a su app con el celular y el código de WhatsApp (ADR 0082).
+    entra a su app con el celular y el código de un solo uso (ADR 0086).
 
     Las filas de contacto son fijas (sin JS): las vacías se descartan al guardar.
     Una empresa necesita al menos una; cuál es la principal se elige con un

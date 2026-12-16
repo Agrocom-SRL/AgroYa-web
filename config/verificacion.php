@@ -1,7 +1,5 @@
 <?php
 
-use App\Dominios\Seguridad\Infraestructura\Whatsapp\EnviadorWhatsappPlantilla;
-
 /*
  * Códigos de un solo uso de las cuentas de app (ADR 0046, puntos 27 a 31): verificar el teléfono,
  * recuperar el acceso, cambiar la contraseña o el teléfono y eliminar la cuenta.
@@ -24,14 +22,19 @@ return [
     'modo_desarrollo' => (bool) env('VERIFICACION_MODO_DESARROLLO', false),
 
     /*
-     * Adaptadores de los canales que salen por un proveedor externo. Cada uno es una clase que implementa
-     * `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo` y enchufa la función de envío que ya usa el
-     * panel (WhatsApp Business). Sin adaptador, el canal responde `503 canal_no_disponible`.
+     * Adaptador del SMS (ADR 0086): una clase que implementa `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo`.
+     * El proveedor está pendiente de elección del dueño; sin adaptador el canal responde `503 canal_no_disponible`
+     * (en `local` y `testing`, con `sms_falso`, el código va al log).
      */
     'canales' => [
-        'whatsapp' => ['adaptador' => env('VERIFICACION_WHATSAPP_ADAPTADOR', EnviadorWhatsappPlantilla::class)],
         'sms' => ['adaptador' => env('VERIFICACION_SMS_ADAPTADOR')],
     ],
+
+    /*
+     * Solo `local` y `testing`: sin adaptador de SMS, el código del celular se escribe en el log (canal `stack`) para
+     * probar en simuladores. Fuera de esos entornos se ignora aunque esté en verdadero (ADR 0086).
+     */
+    'sms_falso' => (bool) env('VERIFICACION_SMS_FALSO', false),
 
     /*
      * Selfie de la verificación de identidad (ADR 0046, punto 14): la app informa cuándo la tomó con la cámara y el servidor no
@@ -52,39 +55,25 @@ return [
     ],
 
     /*
-     * WhatsApp Business: el código de verificación se envía con una plantilla de autenticación por la Cloud API de
-     * Meta (ADR 0082). La verificación «a la inversa» del ADR 0071 se retiró: el webhook de Meta no se usa.
-     */
-    'whatsapp' => [
-        // Identificador del número que envía y token de acceso de la Graph API. Sin ellos el canal responde 503.
-        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
-        'token' => env('WHATSAPP_TOKEN'),
-        // Plantilla de autenticación aprobada por Meta que lleva el código de 6 dígitos (ADR 0082).
-        'plantilla_nombre' => env('WHATSAPP_PLANTILLA_NOMBRE'),
-        'plantilla_idioma' => env('WHATSAPP_PLANTILLA_IDIOMA', 'es'),
-        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
-        'vigencia_minutos' => (int) env('VERIFICACION_WHATSAPP_VIGENCIA_MINUTOS', 10),
-        // Vida del token que la app entrega al registrar (un solo uso).
-        'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
-        // Dejar de ser útil: pasado este plazo desde que venció, la limpieza borra el teléfono y los hashes.
-        'retencion_horas' => 24,
-    ],
-
-    /*
      * Si el registro (`POST /api/clientes/registro` y `/api/proveedores/registro`) exige `token_de_verificacion`. En
      * falso (por defecto, mientras haya apps publicadas que no lo envían) sin token se crea la cuenta sin verificar,
      * como antes. Pasar a verdadero al publicar la app nueva: ADR 0071.
      */
     /*
-     * Interruptor del acceso por celular con código de WhatsApp (ADR 0082). Apagado por defecto: mientras lo esté,
-     * el registro y el ingreso siguen como hoy. Lo lee `AccesoPorCelularActivo`.
+     * Acceso sin contraseña con código de un solo uso (ADR 0086, que reemplaza al 0082). `activo` es el interruptor
+     * que lee `AccesoPorCelularActivo`: apagado, las rutas responden `503 canal_no_disponible`.
      */
     'celular' => [
         'activo' => (bool) env('VERIFICACION_CELULAR_ACTIVO', false),
+        'vigencia_minutos' => (int) env('VERIFICACION_CELULAR_VIGENCIA_MINUTOS', 10),
+        // Vida del token que la app entrega al registrar o entrar (un solo uso).
+        'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
+        // Pasado este plazo desde que venció, la limpieza borra el destino y los hashes.
+        'retencion_horas' => 24,
     ],
 
     /*
-     * Solo desarrollo: con APP_ENV `local` y WhatsApp (o SMS) sin configurar, el código va por correo a `destinatario` con
+     * Solo desarrollo: con APP_ENV `local` y el SMS sin configurar, el código va por correo a `destinatario` con
      * el mailer `codigo_local` de `config/mail.php`, siempre a Mailpit (http://localhost:8025) aunque el panel tenga un
      * SMTP real cargado. Fuera de `local` se ignora aunque esté en verdadero.
      */

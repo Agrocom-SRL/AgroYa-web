@@ -17,7 +17,7 @@ final class TokenDeVerificacionInvalido extends RuntimeException
 
     public function __construct(public readonly string $codigo = self::INVALIDO)
     {
-        parent::__construct(Texto::de('seguridad.verificacion_whatsapp.'.($codigo === self::REQUERIDO ? 'requerida' : 'token_invalido')));
+        parent::__construct(Texto::de('seguridad.verificacion_celular.'.($codigo === self::REQUERIDO ? 'requerida' : 'token_invalido')));
     }
 
     /** @return array{message: string, codigo: string} */

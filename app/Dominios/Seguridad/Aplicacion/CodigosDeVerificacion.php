@@ -52,14 +52,14 @@ final class CodigosDeVerificacion
      * @throws CanalNoDisponible
      */
     /**
-     * Los canales que el sistema puede usar hoy, en orden de oferta (`correo`, `whatsapp`, `sms`). No depende de ninguna cuenta.
+     * Los canales que el sistema puede usar hoy, en orden de oferta (`correo`, `sms`). No depende de ninguna cuenta.
      *
      * @return list<CanalDeCodigo>
      */
     public function canalesDisponibles(): array
     {
         return array_values(array_filter(
-            [CanalDeCodigo::Correo, CanalDeCodigo::Whatsapp, CanalDeCodigo::Sms],
+            [CanalDeCodigo::Correo, CanalDeCodigo::Sms],
             fn (CanalDeCodigo $canal): bool => $this->enviador->disponible($canal),
         ));
     }

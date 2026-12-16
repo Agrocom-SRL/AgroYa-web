@@ -9,8 +9,8 @@ use Illuminate\Foundation\Http\FormRequest;
  * Cuerpo de `POST /panel/proveedores`: la oficina registra a mano a un
  * proveedor independiente o tercero. Las reglas son las del registro público
  * ({@see RegistrarProveedorRequest::reglasDeRegistro()}) sin usuario ni contraseña, más la casilla de mayoría de
- * edad. La cuenta nace solo con el celular, obligatorio: el titular entra a su app con el código de WhatsApp
- * (`POST /api/sesion/por-celular`, ADR 0082, enmienda del 2026-12-16). Un `username` o `password` que aún llegue
+ * edad. La cuenta nace solo con el celular, obligatorio: el titular entra a su app con el código de un solo uso
+ * (`POST /api/sesion/por-celular`, ADR 0086, enmienda del 2026-12-16). Un `username` o `password` que aún llegue
  * no se valida y se ignora.
  */
 final class RegistrarProveedorDesdePanelRequest extends FormRequest

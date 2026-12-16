@@ -16,7 +16,7 @@ final class RegistrarProveedorRequest extends FormRequest
         return true;
     }
 
-    /** El teléfono de una cuenta verificada por WhatsApp sale del token (ADR 0071). */
+    /** El teléfono de una cuenta verificada con el código sale del token (ADR 0071). */
     protected function prepareForValidation(): void
     {
         ReglasDeContacto::aplicarTelefonoVerificado($this);

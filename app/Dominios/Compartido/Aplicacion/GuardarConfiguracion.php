@@ -23,8 +23,8 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
  * - Un valor enmascarado (un token) se pega en un área de texto: se le quitan
  *   los saltos de línea que pudo traer al copiarlo.
  * - Todo valor se guarda sin caracteres invisibles de formato ni espacios en los
- *   extremos ({@see ValorDeConfiguracion}), como el U+2069 que trae el Phone
- *   Number ID copiado de la web de Meta.
+ *   extremos ({@see ValorDeConfiguracion}), como el U+2069 que trae un
+ *   identificador copiado de otra web.
  */
 final class GuardarConfiguracion
 {

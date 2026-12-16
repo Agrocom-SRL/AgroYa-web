@@ -19,7 +19,7 @@ use InvalidArgumentException;
 use OpenApi\Attributes as OA;
 
 /**
- * Verificación del celular por código de WhatsApp, sin sesión (ADR 0082). Adaptador delgado: la regla vive en
+ * Verificación del celular por código de un solo uso, sin sesión (ADR 0086). Adaptador delgado: la regla vive en
  * {@see IniciarVerificacionDeCelular} y {@see ConfirmarVerificacionDeCelular}. El inicio responde igual para cualquier
  * número; ninguna respuesta lleva el código. Con el interruptor apagado las dos rutas responden `503 canal_no_disponible`.
  */
@@ -28,10 +28,10 @@ final class VerificacionDeCelularController
     #[OA\Post(
         path: '/api/verificacion-celular/iniciar',
         operationId: 'iniciarVerificacionDeCelular',
-        description: 'Envía por WhatsApp un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). '
+        description: 'Envía por SMS un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). '
             .'Responde igual para cualquier número, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. '
-            .'`503 canal_no_disponible` si el envío por WhatsApp no está disponible (sin configurar, apagado o rechazado por Meta).',
-        summary: 'Iniciar la verificación del celular por código de WhatsApp',
+            .'`503 canal_no_disponible` (`canal: sms`) si el SMS no está disponible: hoy, en producción, siempre, porque el proveedor de SMS está pendiente (ADR 0086); también con el acceso apagado o si el proveedor rechaza el envío.',
+        summary: 'Iniciar la verificación del celular por código de un solo uso',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -62,7 +62,7 @@ final class VerificacionDeCelularController
     public function iniciar(IniciarVerificacionDeCelularRequest $request, AccesoPorCelularActivo $acceso, IniciarVerificacionDeCelular $iniciar): JsonResponse
     {
         if (! $acceso->activo()) {
-            return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Whatsapp));
+            return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Sms));
         }
 
         $datos = $request->validated();
@@ -72,7 +72,7 @@ final class VerificacionDeCelularController
         } catch (CanalNoDisponible|DemasiadosCodigos $falla) {
             return RespuestasDeCodigo::de($falla);
         } catch (FalloDeEnvioDeCodigo $falla) {
-            // Sin detalles de Meta hacia la app: el mismo cuerpo que un canal sin configurar.
+            // Sin detalles del proveedor hacia la app: el mismo cuerpo que un canal sin configurar.
             return RespuestasDeCodigo::de(new CanalNoDisponible($falla->canal));
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['telefono' => __('validation.regex', ['attribute' => 'teléfono'])]);
@@ -90,7 +90,7 @@ final class VerificacionDeCelularController
         operationId: 'confirmarVerificacionDeCelular',
         description: 'Confirma el código de 6 dígitos y entrega el `token_de_verificacion` (40 caracteres, un solo uso, atado al teléfono y a la app) '
             .'que el registro canjea. Cualquier fallo (código errado, vencido, ya usado, sin intentos o verificación inexistente) responde igual: `422 codigo_invalido`.',
-        summary: 'Confirmar el código de WhatsApp del celular',
+        summary: 'Confirmar el código de un solo uso del celular',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -120,7 +120,7 @@ final class VerificacionDeCelularController
     public function confirmar(ConfirmarVerificacionDeCelularRequest $request, AccesoPorCelularActivo $acceso, ConfirmarVerificacionDeCelular $confirmar): JsonResponse
     {
         if (! $acceso->activo()) {
-            return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Whatsapp));
+            return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Sms));
         }
 
         $datos = $request->validated();
