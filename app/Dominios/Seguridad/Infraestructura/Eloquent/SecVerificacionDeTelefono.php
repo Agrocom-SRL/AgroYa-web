@@ -12,7 +12,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $uuid
  * @property int|null $usuario_id
- * @property string|null $telefono E.164.
+ * @property string|null $telefono E.164; nulo si el código fue por correo.
+ * @property string|null $correo En minúsculas; solo si el código fue por correo (ADR 0087).
  * @property string $codigo_hash
  * @property Carbon $vence_en
  * @property Carbon|null $verificada_en
@@ -31,7 +32,7 @@ class SecVerificacionDeTelefono extends ModeloDominio
     protected $table = 'sec_verificaciones_telefono';
 
     /** @var list<string> */
-    protected $fillable = ['uuid', 'usuario_id', 'telefono', 'codigo_hash', 'vence_en', 'verificada_en', 'token_hash', 'token_vence_en', 'token_entregado_en', 'token_usado_en', 'app', 'intentos', 'enviada_en', 'reenviar_en', 'canal'];
+    protected $fillable = ['uuid', 'usuario_id', 'telefono', 'correo', 'codigo_hash', 'vence_en', 'verificada_en', 'token_hash', 'token_vence_en', 'token_entregado_en', 'token_usado_en', 'app', 'intentos', 'enviada_en', 'reenviar_en', 'canal'];
 
     /** @var list<string> */
     protected $hidden = ['codigo_hash', 'token_hash'];

@@ -29,12 +29,12 @@ final class SesionPorCelularController
     #[OA\Post(
         path: '/api/sesion/por-celular',
         operationId: 'entrarPorCelular',
-        description: 'Abre la sesión del dispositivo en una cuenta existente con el celular ya verificado con el código, sin usuario '
-            .'ni contraseña (ADR 0086, etapa 2). El teléfono sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, '
-            .'un solo uso, de la misma `app`). Con cuenta del tipo de la app y el teléfono verificado, en la misma transacción se gasta el '
+        description: 'Abre la sesión del dispositivo en una cuenta existente con el celular o el correo ya verificado con el código, sin usuario '
+            .'ni contraseña (ADR 0086 y 0087). El contacto sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, '
+            .'un solo uso, de la misma `app`): un celular busca la cuenta por su teléfono y un correo por su correo. Con cuenta del tipo de la app, en la misma transacción se gasta el '
             .'token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro '
             .'por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.',
-        summary: 'Entrar con el celular verificado',
+        summary: 'Entrar con el celular o el correo verificado',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -64,13 +64,13 @@ final class SesionPorCelularController
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
                         new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
                         new OA\Property(property: 'legal_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/LegalPendiente')]),
-                        new OA\Property(property: 'falta', description: 'Lo que la persona completa con la sesión abierta. Hoy solo `correo` (sin correo de respaldo).', type: 'array', items: new OA\Items(type: 'string'), example: ['correo']),
+                        new OA\Property(property: 'falta', description: 'Lo que la persona completa con la sesión abierta: `telefono` (cuenta sin celular) y `correo` (cuenta sin correo).', type: 'array', items: new OA\Items(type: 'string', enum: ['telefono', 'correo']), example: ['correo']),
                     ],
                     type: 'object',
                 ),
             ),
             new OA\Response(response: 403, description: '`cuenta_deshabilitada`: la cuenta existe pero está deshabilitada. No gasta el token.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
-            new OA\Response(response: 404, description: '`sin_cuenta`: el teléfono no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
+            new OA\Response(response: 404, description: '`sin_cuenta`: el celular o el correo no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
             new OA\Response(
                 response: 409,
                 description: 'No gasta el token. `codigo: telefono_en_conflicto`: hay más de una cuenta de esa app con ese teléfono (va al informe del panel). Una sola cuenta con el teléfono sin verificar entra y queda verificada. '
@@ -144,7 +144,7 @@ final class SesionPorCelularController
             'eliminacion' => EliminacionResource::de($eliminacion->vigente($usuario)),
             'legal_pendiente' => $legal->pendientesDe($usuario->id),
             // Lo que Seguridad sabe que falta; el documento de la ficha (cliente o proveedor) queda pendiente.
-            'falta' => $usuario->email === null ? ['correo'] : [],
+            'falta' => array_values(array_filter([$usuario->telefono === null ? 'telefono' : null, $usuario->email === null ? 'correo' : null])),
         ]);
     }
 

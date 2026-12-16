@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Seguridad\Contratos\ContactoVerificado;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
@@ -71,18 +72,18 @@ final class TokensDeVerificacionDeTelefono implements VerificacionPreviaDeTelefo
     }
 
     /**
-     * Canjea el token de la verificación por código (ADR 0082): vale una sola vez, solo para la app con la que se
-     * verificó el celular, y devuelve el teléfono (E.164) al que quedó atado. Cualquier otro caso es inválido.
+     * Canjea el token de la verificación por código (ADR 0082 y 0087): vale una sola vez, solo para la app con la que se
+     * verificó el contacto, y devuelve el celular (E.164) o el correo al que quedó atado. Cualquier otro caso es inválido.
      *
      * @throws TokenDeVerificacionInvalido
      */
-    public function canjear(?string $token, string $app): string
+    public function canjear(?string $token, string $app): ContactoVerificado
     {
         if ($token === null || trim($token) === '') {
             throw new TokenDeVerificacionInvalido(TokenDeVerificacionInvalido::REQUERIDO);
         }
 
-        return DB::transaction(function () use ($token, $app): string {
+        return DB::transaction(function () use ($token, $app): ContactoVerificado {
             $registro = SecVerificacionDeTelefono::query()
                 ->where('token_hash', self::hash($token))
                 ->where('app', $app)
@@ -94,7 +95,7 @@ final class TokensDeVerificacionDeTelefono implements VerificacionPreviaDeTelefo
             $registro->token_usado_en = now();
             $registro->save();
 
-            return (string) $registro->telefono;
+            return new ContactoVerificado($registro->telefono, $registro->correo);
         });
     }
 

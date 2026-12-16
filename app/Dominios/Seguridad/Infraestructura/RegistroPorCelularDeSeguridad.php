@@ -7,6 +7,7 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
+use App\Dominios\Seguridad\Contratos\ContactoVerificado;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
@@ -33,14 +34,14 @@ final class RegistroPorCelularDeSeguridad implements RegistroPorCelular
         return $this->acceso->activo();
     }
 
-    public function canjear(?string $token, TipoCuenta $app): string
+    public function canjear(?string $token, TipoCuenta $app): ContactoVerificado
     {
         return $this->tokens->canjear($token, $app->value);
     }
 
-    public function marcarTelefonoVerificado(int $usuarioId): void
+    public function marcarContactoVerificado(int $usuarioId, ContactoVerificado $contacto): void
     {
-        SecUser::query()->whereKey($usuarioId)->update(['telefono_verificado_en' => now()]);
+        SecUser::query()->whereKey($usuarioId)->update([$contacto->esCorreo() ? 'correo_verificado_en' : 'telefono_verificado_en' => now()]);
     }
 
     public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array

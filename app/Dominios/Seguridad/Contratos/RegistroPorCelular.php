@@ -17,15 +17,15 @@ interface RegistroPorCelular
     public function activo(): bool;
 
     /**
-     * Gasta el token de la verificación (un solo uso, solo de la app dada) y devuelve el teléfono E.164 al que estaba atado.
-     * Dentro de la transacción del registro: si esta falla, el gasto se deshace.
+     * Gasta el token de la verificación (un solo uso, solo de la app dada) y devuelve el contacto al que estaba atado: el
+     * celular E.164 o el correo (ADR 0087). Dentro de la transacción del registro: si esta falla, el gasto se deshace.
      *
      * @throws TokenDeVerificacionInvalido
      */
-    public function canjear(?string $token, TipoCuenta $app): string;
+    public function canjear(?string $token, TipoCuenta $app): ContactoVerificado;
 
-    /** Deja la cuenta con el teléfono verificado (`telefono_verificado_en`). */
-    public function marcarTelefonoVerificado(int $usuarioId): void;
+    /** Deja verificado en la cuenta el contacto que se probó con el código (`telefono_verificado_en` o `correo_verificado_en`). */
+    public function marcarContactoVerificado(int $usuarioId, ContactoVerificado $contacto): void;
 
     /**
      * Abre la sesión de la cuenta recién creada y devuelve el cuerpo igual al de `POST /api/auth/token`

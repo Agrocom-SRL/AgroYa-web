@@ -46,6 +46,8 @@ beforeEach(function () {
         'create_flo_drones_table',
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
+        'agrega_correo_a_sec_verificaciones_telefono',
+        'agrega_correo_verificado_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 

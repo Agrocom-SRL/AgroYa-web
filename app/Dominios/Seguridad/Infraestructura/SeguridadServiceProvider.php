@@ -181,6 +181,12 @@ final class SeguridadServiceProvider extends ServiceProvider
                 $limites[] = Limit::perHour(5)->by('verificacion-celular-inicio|telefono|'.sha1($telefono));
             }
 
+            // Lo mismo por correo (ADR 0087), con la misma normalización que el caso de uso.
+            $correo = $request->input('correo');
+            if (is_string($correo) && trim($correo) !== '') {
+                $limites[] = Limit::perHour(5)->by('verificacion-celular-inicio|correo|'.sha1(mb_strtolower(trim($correo))));
+            }
+
             return $limites;
         });
 
@@ -305,7 +311,11 @@ final class SeguridadServiceProvider extends ServiceProvider
             /** @var SecTokenDispositivo $token */
             $token = $evento->token;
 
-            $token->forceFill(['last_used_at' => now()])->saveQuietly();
+            // Vencimiento deslizante (ADR 0087): cada uso corre el vencimiento a `ahora + inactividad`.
+            $token->forceFill([
+                'last_used_at' => now(),
+                'expires_at' => now()->addMinutes((int) config('sanctum.inactividad_minutos', 129600)),
+            ])->saveQuietly();
         });
     }
 }

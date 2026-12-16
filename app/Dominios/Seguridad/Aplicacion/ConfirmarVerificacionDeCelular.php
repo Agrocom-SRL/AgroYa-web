@@ -45,7 +45,7 @@ final class ConfirmarVerificacionDeCelular
 
             $registro->intentos++;
 
-            $acierta = hash_equals($registro->codigo_hash, CodigosDeVerificacion::hashDeCelular((string) $registro->app, (string) $registro->telefono, $codigo))
+            $acierta = hash_equals($registro->codigo_hash, CodigosDeVerificacion::hashDeCelular((string) $registro->app, (string) ($registro->telefono ?? $registro->correo), $codigo))
                 || ($this->codigos->modoDeDesarrollo() && hash_equals(CodigosDeVerificacion::CODIGO_DE_DESARROLLO, trim($codigo)));
 
             if (! $acierta) {

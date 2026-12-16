@@ -116,11 +116,10 @@ final class EmitirTokenDispositivo
         return sprintf('%s%s%s', config('sanctum.token_prefix', ''), $entropia, hash('crc32b', $entropia));
     }
 
-    private function vencimiento(): ?Carbon
+    private function vencimiento(): Carbon
     {
-        $minutos = config('sanctum.expiration');
-
-        return is_numeric($minutos) && (int) $minutos > 0 ? now()->addMinutes((int) $minutos) : null;
+        // Vencimiento deslizante (ADR 0087): cada uso del token lo corre de nuevo; ver SeguridadServiceProvider.
+        return now()->addMinutes((int) config('sanctum.inactividad_minutos', 129600));
     }
 
     private function revocarTokenVivoDelDispositivo(SecUser $usuario, string $uuidDispositivo): void

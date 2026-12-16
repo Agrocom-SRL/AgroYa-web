@@ -28,16 +28,20 @@ final class VerificacionDeCelularController
     #[OA\Post(
         path: '/api/verificacion-celular/iniciar',
         operationId: 'iniciarVerificacionDeCelular',
-        description: 'Envía por SMS un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). '
-            .'Responde igual para cualquier número, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. '
-            .'`503 canal_no_disponible` (`canal: sms`) si el SMS no está disponible: hoy, en producción, siempre, porque el proveedor de SMS está pendiente (ADR 0086); también con el acceso apagado o si el proveedor rechaza el envío.',
-        summary: 'Iniciar la verificación del celular por código de un solo uso',
+        description: 'Envía un código de 6 dígitos al celular (por SMS) o al correo (vence a los 10 minutos, un solo código vigente por destino y app). '
+            .'Se manda `telefono` o `correo`, uno solo; `canal` es opcional y tiene que corresponder al destino (`sms` con `telefono`, `correo` con `correo`). '
+            .'Responde igual para cualquier celular o correo, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. '
+            .'`503 canal_no_disponible` (con el `canal`) si ese canal no está disponible: el SMS hoy, en producción, siempre (Firebase Phone Auth llega en el paso 3, ADR 0086 y 0087); '
+            .'el correo, sin SMTP configurado; también con el acceso apagado o si el proveedor rechaza el envío.',
+        summary: 'Iniciar la verificación del celular o del correo por código de un solo uso',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['telefono', 'app'],
+                required: ['app'],
                 properties: [
-                    new OA\Property(property: 'telefono', description: 'Celular en E.164 o celular de Bolivia.', type: 'string', example: '70012345'),
+                    new OA\Property(property: 'telefono', description: 'Celular en E.164 o celular de Bolivia. Obligatorio si no viene `correo`; no se manda junto con él.', type: 'string', example: '70012345'),
+                    new OA\Property(property: 'correo', description: 'Correo. Obligatorio si no viene `telefono`.', type: 'string', format: 'email', example: 'ana@example.com'),
+                    new OA\Property(property: 'canal', description: 'Opcional: por dónde va el código. Tiene que corresponder al destino; si falta, sale del destino.', type: 'string', enum: ['sms', 'correo'], example: 'sms'),
                     new OA\Property(property: 'app', type: 'string', enum: ['cliente', 'proveedor'], example: 'cliente'),
                 ],
                 type: 'object',
@@ -55,7 +59,7 @@ final class VerificacionDeCelularController
                 ], type: 'object'),
             ),
             new OA\Response(response: 422, description: 'Datos inválidos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
-            new OA\Response(response: 429, description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por teléfono: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
+            new OA\Response(response: 429, description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por celular o correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
             new OA\Response(response: 503, description: '`canal_no_disponible`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]
@@ -68,14 +72,19 @@ final class VerificacionDeCelularController
         $datos = $request->validated();
 
         try {
-            $iniciada = $iniciar->ejecutar((string) $datos['telefono'], (string) $datos['app']);
+            $telefono = isset($datos['telefono']) && $datos['telefono'] !== '' ? (string) $datos['telefono'] : null;
+            $correo = $telefono === null && isset($datos['correo']) ? (string) $datos['correo'] : null;
+            $canal = isset($datos['canal']) ? CanalDeCodigo::from((string) $datos['canal']) : null;
+            $iniciada = $iniciar->ejecutar($telefono, (string) $datos['app'], $correo, $canal);
         } catch (CanalNoDisponible|DemasiadosCodigos $falla) {
             return RespuestasDeCodigo::de($falla);
         } catch (FalloDeEnvioDeCodigo $falla) {
             // Sin detalles del proveedor hacia la app: el mismo cuerpo que un canal sin configurar.
             return RespuestasDeCodigo::de(new CanalNoDisponible($falla->canal));
         } catch (InvalidArgumentException) {
-            throw ValidationException::withMessages(['telefono' => __('validation.regex', ['attribute' => 'teléfono'])]);
+            $campo = $telefono !== null ? 'telefono' : 'correo';
+
+            throw ValidationException::withMessages([$campo => __('validation.regex', ['attribute' => $campo === 'telefono' ? 'teléfono' : 'correo'])]);
         }
 
         return response()->json([
