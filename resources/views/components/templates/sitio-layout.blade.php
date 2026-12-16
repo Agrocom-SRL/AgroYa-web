@@ -84,6 +84,9 @@
                 <a href="{{ route('sitio.soporte') }}" @if (request()->routeIs('sitio.soporte')) aria-current="page" @endif>{{ __('sitio.comun.nav.soporte') }}</a>
             </nav>
 
+            {{-- El mismo acceso al panel del pie, fuera del menú para que se vea también en móvil. --}}
+            <a class="s-cabecera__acceso" href="{{ route('login.form') }}">{{ __('sitio.comun.pie.acceso_equipo') }}</a>
+
             {{-- Mismo `data-ag-theme-toggle` que el panel; íconos en SVG porque el sitio no carga la fuente de íconos del panel. --}}
             <button type="button" class="s-tema" data-ag-theme-toggle aria-label="{{ __('ui.theme.toggle') }}">
                 <svg class="s-tema__icono s-tema__icono--a-oscuro" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1Z"/></svg>
