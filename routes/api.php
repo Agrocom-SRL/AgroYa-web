@@ -70,6 +70,10 @@ Route::post('/verificacion-celular/iniciar', [VerificacionDeCelularController::c
 Route::post('/verificacion-celular/confirmar', [VerificacionDeCelularController::class, 'confirmar'])
     ->middleware('throttle:verificacion-celular-confirmar')
     ->name('api.verificacion-celular.confirmar');
+// SMS por Firebase Phone Auth (ADR 0087, paso 3): canje del ID token por el token de verificación.
+Route::post('/verificacion-celular/firebase', [VerificacionDeCelularController::class, 'firebase'])
+    ->middleware('throttle:verificacion-celular-firebase')
+    ->name('api.verificacion-celular.firebase');
 
 // Entrar a una cuenta existente con el celular verificado, sin usuario ni contraseña (ADR 0086, etapa 2). Sin cuenta
 // responde `404 sin_cuenta` y no gasta el token, para que la app siga al registro con el mismo. Límite `sesion-por-celular`.

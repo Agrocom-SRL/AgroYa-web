@@ -5026,7 +5026,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Iniciar la verificación del celular o del correo por código de un solo uso'
-      description: 'Envía un código de 6 dígitos al celular (por SMS) o al correo (vence a los 10 minutos, un solo código vigente por destino y app). Se manda `telefono` o `correo`, uno solo; `canal` es opcional y tiene que corresponder al destino (`sms` con `telefono`, `correo` con `correo`). Responde igual para cualquier celular o correo, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. `503 canal_no_disponible` (con el `canal`) si ese canal no está disponible: el SMS hoy, en producción, siempre (Firebase Phone Auth llega en el paso 3, ADR 0086 y 0087); el correo, sin SMTP configurado; también con el acceso apagado o si el proveedor rechaza el envío.'
+      description: 'El servidor decide cómo se verifica el destino (ADR 0087, paso 3). Se manda `telefono` o `correo`, uno solo; `canal` es opcional y tiene que corresponder al destino (`sms` con `telefono`, `correo` con `correo`). Con `correo`: envía un código de 6 dígitos (vence a los 10 minutos, un solo código vigente por destino y app) y responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Con `telefono`: la API no envía SMS; responde solo `modo: firebase` y la app envía y valida el SMS con Firebase Phone Auth y canjea el ID token en `POST /api/verificacion-celular/firebase`. Responde igual para cualquier celular o correo, tenga o no cuenta. `503 canal_no_disponible` (con el `canal`) con el correo sin SMTP configurado, con el acceso apagado o si el proveedor rechaza el envío.'
       operationId: iniciarVerificacionDeCelular
       requestBody:
         content:
@@ -5061,27 +5061,33 @@ paths:
         required: true
       responses:
         '202':
-          description: 'Código enviado (siempre igual).'
+          description: 'Siempre igual para el mismo tipo de destino. `modo: codigo` (correo) trae `verificacion_id`, `expira_en` y `reenviar_en`; `modo: firebase` (celular) no trae nada más.'
           content:
             application/json:
               schema:
                 type: object
                 properties:
+                  modo:
+                    type: string
+                    description: '`codigo`: llega un código propio, se confirma en `confirmar`. `firebase`: verificar el celular con Firebase Phone Auth y canjear el ID token en `firebase`.'
+                    enum:
+                      - codigo
+                      - firebase
+                    example: codigo
                   verificacion_id:
                     type: string
                     format: uuid
+                    description: 'Solo con `modo: codigo`.'
                   expira_en:
                     type: string
                     format: date-time
-                    description: 'Fecha ISO 8601 en que vence el código.'
+                    description: 'Solo con `modo: codigo`. Fecha ISO 8601 en que vence el código.'
                   reenviar_en:
                     type: string
                     format: date-time
-                    description: 'Fecha ISO 8601 desde la que se puede pedir otro código.'
+                    description: 'Solo con `modo: codigo`. Fecha ISO 8601 desde la que se puede pedir otro código.'
                 required:
-                  - verificacion_id
-                  - expira_en
-                  - reenviar_en
+                  - modo
         '422':
           description: 'Datos inválidos.'
           content:
@@ -5162,6 +5168,72 @@ paths:
                 example: 60
         '503':
           description: '`canal_no_disponible`: el acceso por celular está apagado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+  /api/verificacion-celular/firebase:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Canjear el ID token de Firebase Phone Auth por el token de verificación'
+      description: 'Canjea el ID token de Firebase Phone Auth (la app envió y validó el SMS con el SDK de Firebase) por el mismo `token_de_verificacion` que entrega `confirmar`, atado al celular del token (`phone_number`) y a la app; se usa igual en `POST /api/sesion/por-celular` y en los registros por celular. La API verifica la firma RS256 con las claves públicas de Google, `aud` e `iss` del proyecto de Firebase, `exp`, `iat`, `auth_time` (no más de 10 minutos), `sub` y el proveedor `phone`. Cualquier falla del token responde igual: `422 firebase_token_invalido`. No revela si el celular tiene cuenta (ADR 0087, paso 3).'
+      operationId: canjearTokenDeFirebase
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firebase_id_token:
+                  type: string
+                  description: 'ID token de Firebase (`User.getIdToken()`) recién emitido tras validar el SMS.'
+                  example: eyJhbGciOiJSUzI1NiIs...
+                app:
+                  type: string
+                  enum:
+                    - cliente
+                    - proveedor
+                  example: cliente
+              required:
+                - firebase_id_token
+                - app
+        required: true
+      responses:
+        '200':
+          description: 'Celular verificado.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token_de_verificacion:
+                    type: string
+                    example: x7Kq...
+                  token_vence_en:
+                    type: string
+                    format: date-time
+                    description: 'Fecha ISO 8601 en que vence el token.'
+                required:
+                  - token_de_verificacion
+                  - token_vence_en
+        '422':
+          description: '`firebase_token_invalido` o datos inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeCodigo'
+        '429':
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por celular: 5 por hora); reintentar tras `Retry-After` segundos.'
+          headers:
+            Retry-After:
+              description: 'Segundos para reintentar.'
+              schema:
+                type: integer
+                minimum: 1
+                example: 60
+        '503':
+          description: '`canal_no_disponible`: el acceso por celular está apagado o no se pudieron leer las claves públicas de Google.'
           content:
             application/json:
               schema:

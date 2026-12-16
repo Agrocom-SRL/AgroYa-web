@@ -2,18 +2,22 @@
 
 use App\Dominios\Compartido\Aplicacion\ConfiguracionDeCorreo;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
+use App\Dominios\Seguridad\Aplicacion\IniciarVerificacionDeCelular;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
+use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Infraestructura\Codigos\CorreoDeCodigoLocal;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorDeCodigoPorCorreoLocal;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
+use App\Dominios\Seguridad\Infraestructura\Http\RespuestasDeCodigo;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Esquema;
 
 /*
@@ -66,9 +70,19 @@ afterEach(function () {
     app()['env'] = $this->entornoOriginal;
 });
 
-function iniciarCelularLocal()
+/**
+ * El caso de uso con celular, como lo atendía `iniciar` antes de Firebase: la ruta pública ya no lo llama con celular
+ * (responde `modo: firebase`, ADR 0087 paso 3), pero el canal de desarrollo sigue sirviendo a los códigos por SMS.
+ */
+function iniciarCelularLocal(): TestResponse
 {
-    return test()->postJson('/api/verificacion-celular/iniciar', ['telefono' => '71234567', 'app' => 'cliente']);
+    try {
+        $iniciada = app(IniciarVerificacionDeCelular::class)->ejecutar('71234567', 'cliente');
+    } catch (CanalNoDisponible $falla) {
+        return TestResponse::fromBaseResponse(RespuestasDeCodigo::de($falla));
+    }
+
+    return TestResponse::fromBaseResponse(response()->json(['verificacion_id' => $iniciada->verificacionId, 'expira_en' => $iniciada->expiraEn->toIso8601String(), 'reenviar_en' => $iniciada->reenviarEn->toIso8601String()], 202));
 }
 
 it('en local sin SMS envía el código por correo y responde 202', function () {

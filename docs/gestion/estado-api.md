@@ -66,7 +66,7 @@ El motor está implementado; lo que sigue pendiente de `negociacion-contrato.md`
 
 ### Cuenta y acceso
 
-- **Código por SMS y por correo (ADR 0086, que reemplaza al 0082)**: WhatsApp se retiró del producto (paso 1). Faltan el ingreso y el registro por correo de punta a punta (paso 2) y el SMS con Firebase Phone Auth: la app envía y valida el SMS y la API verifica el ID token de Firebase (paso 3). Hasta entonces el canal `sms` responde `503 canal_no_disponible` en producción y solo funciona el correo; en `local`/`testing`, `EnviadorDeSmsFalso` deja el código en el log.
+- **Código por SMS y por correo (ADR 0086, que reemplaza al 0082)**: WhatsApp se retiró del producto (paso 1). El ingreso y el registro por correo funcionan de punta a punta (paso 2). El SMS va con Firebase Phone Auth (paso 3): `iniciar` con celular responde `modo: firebase`, la app envía y valida el SMS y la API canjea el ID token en `POST /api/verificacion-celular/firebase`. Pendiente (paso 4): verificar el celular con Firebase desde el perfil y en la eliminación de cuenta.
 - **Cambio de teléfono** (`POST /api/cuenta/telefono` y `/confirmar`): descrito en el ADR 0046, punto 28, sin implementar.
 - **Eliminación de cuenta**: faltan la página pública `GET /eliminar-cuenta`, la solicitud desde la oficina, los correos al pedirla y al ejecutarla, la retención mínima de la selfie y el documento y el registro antifraude (ADR 0047, punto 2 de «Retención»), la redacción de los valores personales en la bitácora y la anonimización de drones, fotos del dron, equipos, integrantes y calificaciones.
 - **Verificación del teléfono exigida para aprobar** (`verificacion.telefono.exigido_para_aprobar`): la sesión devuelve `usuario.telefono_verificado`, pero la aprobación todavía no lo exige.

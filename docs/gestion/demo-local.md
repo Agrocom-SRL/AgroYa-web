@@ -48,7 +48,7 @@ Si el SMS no está configurado en tu entorno local, el código de 6 dígitos del
 3. Pide el código desde la app con tu número.
 4. Abre `http://localhost:8025`: llega «Código AgroYa para +591…» con el código y el teléfono. Escríbelo en la app.
 
-Solo actúa con `APP_ENV=local` y sin adaptador de SMS: en `production`, `staging` o `testing` se ignora aunque la variable esté en `true`. Para ver el código en el log en lugar de Mailpit, usa `VERIFICACION_SMS_FALSO=true` (ADR 0086). El código sigue sin escribirse en logs ni en respuestas de la API. Si Mailpit está apagado, la API responde `503 canal_no_disponible` (no un 500) y el log deja un aviso sin el código.
+Solo actúa con `APP_ENV=local` y sin adaptador de SMS: en `production`, `staging` o `testing` se ignora aunque la variable esté en `true`. El acceso por celular de las apps ya no pasa por aquí: usa Firebase Phone Auth (en simulador, números de prueba de Firebase o `FIREBASE_VERIFICADOR_FALSO=true` con el token `prueba:+591XXXXXXXX`, ADR 0087 paso 3). El código sigue sin escribirse en logs ni en respuestas de la API. Si Mailpit está apagado, la API responde `503 canal_no_disponible` (no un 500) y el log deja un aviso sin el código.
 
 ## Qué hay sembrado
 
