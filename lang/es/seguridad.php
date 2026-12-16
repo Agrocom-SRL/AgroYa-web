@@ -782,7 +782,7 @@ return [
         'correo_saludo' => 'Hola, :nombre.',
         'correo_saludo_sin_nombre' => 'Hola.',
         'correo_motivo' => [
-            'verificar_telefono' => 'Usa este código para confirmar tu número y continuar con tu ingreso o registro en AgroYa.',
+            'verificar_telefono' => 'Usa este código para continuar con tu ingreso o registro en AgroYa.',
             'recuperar_acceso' => 'Usa este código para recuperar el acceso a tu cuenta.',
             'cambiar_contrasena' => 'Usa este código para cambiar tu contraseña.',
             'cambiar_telefono' => 'Usa este código para confirmar el cambio de teléfono.',
