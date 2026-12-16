@@ -162,7 +162,6 @@ final class EliminacionDeCuentaController
         try {
             $eliminacion = $this->eliminar->solicitar(
                 $this->usuario($request),
-                null,
                 (string) $datos['codigo'],
             );
         } catch (EliminacionBloqueada $falla) {

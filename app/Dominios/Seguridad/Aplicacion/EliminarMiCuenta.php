@@ -9,17 +9,15 @@ use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
 use App\Dominios\Seguridad\Dominio\EstadoDeEliminacion;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
-use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
 use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
 use App\Dominios\Seguridad\Dominio\Excepciones\EliminacionBloqueada;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 /**
- * La persona elimina su cuenta desde la app (ADR 0047, puntos 2 a 5): la pide con su contraseña o con un código (por el
- * canal que elige), el servidor revisa lo que la impide, cierra todas las sesiones, deshace lo que quedaba abierto y le da
+ * La persona elimina su cuenta desde la app (ADR 0047, puntos 2 a 5): la pide con un código (por el canal que elige; las
+ * cuentas de app no tienen contraseña, ADR 0082), el servidor revisa lo que la impide, cierra todas las sesiones, deshace lo que quedaba abierto y le da
  * 7 días para arrepentirse. La anonimización la ejecuta {@see EjecutarEliminacionesDeCuenta} cuando vence la gracia.
  */
 final class EliminarMiCuenta
@@ -72,13 +70,12 @@ final class EliminarMiCuenta
     /**
      * Pide la eliminación. Es idempotente: si ya hay una vigente, la devuelve.
      *
-     * @throws ContrasenaActualIncorrecta la contraseña no es la de la cuenta.
      * @throws CodigoInvalido el código no sirve.
      * @throws EliminacionBloqueada algo la impide.
      */
-    public function solicitar(SecUser $usuario, ?string $password, ?string $codigo): SecEliminacion
+    public function solicitar(SecUser $usuario, string $codigo): SecEliminacion
     {
-        $this->confirmarIdentidad($usuario, $password, $codigo);
+        $this->codigos->confirmar($usuario, PropositoDeCodigo::EliminarCuenta, $codigo);
 
         if (($vigente = $this->vigente($usuario)) !== null) {
             return $vigente;
@@ -119,24 +116,5 @@ final class EliminarMiCuenta
         }
 
         return $this->estados->cancelar($vigente);
-    }
-
-    /**
-     * Basta uno de los dos: la contraseña o el código. Sin ninguno no se acepta nada.
-     *
-     * @throws ContrasenaActualIncorrecta
-     * @throws CodigoInvalido
-     */
-    private function confirmarIdentidad(SecUser $usuario, ?string $password, ?string $codigo): void
-    {
-        if ($codigo !== null && $codigo !== '') {
-            $this->codigos->confirmar($usuario, PropositoDeCodigo::EliminarCuenta, $codigo);
-
-            return;
-        }
-
-        if ($password === null || $password === '' || ! Hash::check($password, $usuario->password)) {
-            throw ContrasenaActualIncorrecta::porIntento();
-        }
     }
 }

@@ -49,7 +49,7 @@ Un teléfono único **no prueba que quien se registra sea su dueño**: un impost
 
 ## Códigos de un solo uso
 
-Un mismo mecanismo sirve a la verificación del teléfono, la recuperación del acceso, el cambio de contraseña, el cambio de teléfono y la eliminación de la cuenta. El propósito va en `sec_codigos_verificacion.proposito` (`verificar_telefono`, `recuperar_acceso`, `cambiar_contrasena`, `cambiar_telefono`, `eliminar_cuenta`) y el canal en `canal`:
+Un mismo mecanismo sirve a la verificación del teléfono y a la eliminación de la cuenta. El propósito va en `sec_codigos_verificacion.proposito` (`verificar_telefono` y `eliminar_cuenta`; `recuperar_acceso`, `cambiar_contrasena` y `cambiar_telefono` quedan en el enum por las filas ya guardadas y nadie los emite) y el canal en `canal`:
 
 | Canal | Destino | Cómo sale |
 |---|---|---|
@@ -63,14 +63,12 @@ Un mismo mecanismo sirve a la verificación del teléfono, la recuperación del 
 - **Canal probado**: confirmar un código por WhatsApp o SMS marca `telefono_verificado_en`; por correo, `email_verificado_en`.
 - **Modo de desarrollo**: `VERIFICACION_MODO_DESARROLLO=true` fija el código en `000000`, hace que `whatsapp` y `sms` no envíen nada, y solo se respeta con `APP_ENV` en `local` o `testing`. Sin correo configurado (mailer `log` y sin servidor en el panel) el canal `correo` responde `503 canal_no_disponible`.
 
-## Recuperar el acceso, cambiar la contraseña y cambiar el teléfono desde la app
+## Recuperar el acceso y cambiar el teléfono desde la app
 
-No hay página web ni enlace de restablecimiento para las cuentas de app (el del ADR 0004 queda solo para el panel). La recuperación y el cambio de contraseña sirven solo a las cuentas que la tienen y se retiran en la etapa 3 del ADR 0082; con la entrada por celular (etapa 2) se recupera la cuenta con el código por WhatsApp.
+No hay página web ni enlace de restablecimiento para las cuentas de app (el del ADR 0004 queda solo para el panel), y tampoco recuperación ni cambio de contraseña: las cuentas de app no la tienen (ADR 0082, etapa 3). Quien pierde la sesión vuelve a entrar con su celular y el código de WhatsApp (`POST /api/verificacion-celular/iniciar` y `/confirmar`, luego `POST /api/sesion/por-celular`). Los casos de uso `RecuperarAcceso` y `CambiarContrasenaDeCuenta` se borraron del código; los valores `recuperar_acceso`, `cambiar_contrasena` y `cambiar_telefono` de `sec_codigos_verificacion.proposito` siguen en el enum `PropositoDeCodigo` solo porque puede haber filas guardadas con ellos: nadie los emite.
 
-- **Recuperar** (`POST /api/auth/recuperar` y `/confirmar`): la persona da su usuario, teléfono o correo, la `app` (`cliente` o `proveedor`) y elige el `canal`. La respuesta es siempre `202` con el mismo mensaje exista o no la cuenta. Con el código fija una contraseña nueva y la app le muestra su usuario; cualquier fallo del código (cuenta inexistente, código errado, vencido, usado o con los intentos agotados) responde el mismo `422 codigo_invalido`. Al cambiarla se cierran las sesiones y se revocan los tokens de dispositivo.
-- **Límites de los códigos y `Retry-After`.** Cada cuenta puede pedir 3 códigos por hora y 10 por día, y entre dos códigos por el mismo canal pasan al menos 30 segundos (`verificacion.codigo.intervalo_reenvio_segundos`). Con la sesión iniciada, pasarse responde `429` (`demasiados_codigos` o `reenvio_demasiado_pronto`); en `POST /api/auth/recuperar` se calla y responde `202` como siempre. **Todo `429` de la API lleva `Retry-After` en segundos**, calculados con la ventana real (la hora o el día del cupo, el intervalo, el bloqueo temporal del login o el límite por IP); el manejador de errores conserva el encabezado.
-- **Cambiar la contraseña** con la sesión iniciada (`POST /api/cuenta/contrasena/codigo` y `PUT /api/cuenta/contrasena`): código por el canal elegido y contraseña nueva; se revocan los demás dispositivos y se conserva el actual.
-- **Cambiar el teléfono** (`POST /api/cuenta/telefono` y `/confirmar`): con la sesión iniciada y la contraseña, el teléfono nuevo debe cumplir la unicidad por tipo; el código va al teléfono nuevo (WhatsApp o SMS) o al correo de respaldo; si llegó al teléfono nuevo queda verificado, si llegó al correo vuelve a nulo; se avisa al correo.
+- **Límites de los códigos y `Retry-After`.** Cada cuenta puede pedir 3 códigos por hora y 10 por día, y entre dos códigos por el mismo canal pasan al menos 30 segundos (`verificacion.codigo.intervalo_reenvio_segundos`). Pasarse responde `429` (`demasiados_codigos` o `reenvio_demasiado_pronto`). **Todo `429` de la API lleva `Retry-After` en segundos**, calculados con la ventana real (la hora o el día del cupo, el intervalo, el bloqueo temporal del login o el límite por IP); el manejador de errores conserva el encabezado.
+- **Cambiar el teléfono**: no existe en la API (no hay `POST /api/cuenta/telefono`). Lo único que hay sobre el teléfono con la sesión iniciada es verificarlo (`POST /api/cuenta/telefono/verificacion` y `/confirmar`), con un código y sin contraseña.
 
 ## Eliminar mi cuenta
 
@@ -115,8 +113,8 @@ Las pruebas están en `tests/Feature/Seguridad/LoginCampoSeguridadTest.php`.
 La huella o el rostro **nunca llegan al servidor**: la app los usa solo para desbloquear el almacenamiento seguro del dispositivo (Keychain/Keystore) donde guarda su token. Lo que el servidor garantiza para que eso funcione:
 
 - **Validar**: `GET /api/auth/sesion` con el token guardado dice si sigue vigente (`401` si caducó, se revocó o la cuenta ya no puede entrar); la app la consulta tras el desbloqueo local cuando hay red y, sin red, opera con lo ya capturado.
-- **Renovar**: `POST /api/auth/renovar` (con el token vigente) emite un token nuevo para el mismo dispositivo, con vigencia completa, y revoca el anterior; la app lo llama antes de que caduque (por ejemplo, cuando le quedan menos de 7 días: `dispositivo.expira_en`). Un token ya caducado no se renueva: la persona vuelve a entrar con su contraseña o con el código de recuperación.
-- **Revocar**: `DELETE /api/auth/token` cierra el dispositivo actual; el panel revoca los demás (`/api/dispositivos` lista los propios). Cambiar la contraseña o eliminar la cuenta revoca todos los dispositivos (el que cambió la contraseña conserva el suyo). Si la persona desactiva la biometría en la app, la app borra el token y pide la contraseña.
+- **Renovar**: `POST /api/auth/renovar` (con el token vigente) emite un token nuevo para el mismo dispositivo, con vigencia completa, y revoca el anterior; la app lo llama antes de que caduque (por ejemplo, cuando le quedan menos de 7 días: `dispositivo.expira_en`). Un token ya caducado no se renueva: la persona vuelve a entrar con su celular y el código de WhatsApp.
+- **Revocar**: `DELETE /api/auth/token` cierra el dispositivo actual; el panel revoca los demás (`/api/dispositivos` lista los propios). Pedir la eliminación de la cuenta revoca todos los dispositivos. Si la persona desactiva la biometría en la app, la app borra el token y pide la contraseña.
 - **Un solo token vivo por dispositivo** (`uuid_dispositivo`): iniciar sesión o renovar en el mismo dispositivo revoca el token anterior.
 
 ## Primer ingreso al panel: cambio obligatorio de contraseña (ADR 0083)
