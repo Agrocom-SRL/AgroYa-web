@@ -3491,7 +3491,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registra un operador de mi proveedor'
-      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de WhatsApp (`POST /api/sesion/por-celular`), por eso el teléfono es obligatorio. Un `username` o `password` enviado se ignora.'
+      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de un solo uso (`POST /api/sesion/por-celular`), por eso el teléfono es obligatorio. Un `username` o `password` enviado se ignora.'
       operationId: registrarOperador
       requestBody:
         content:
@@ -3674,7 +3674,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registro del proveedor por celular verificado'
-      description: 'Crea la cuenta de proveedor con el celular ya verificado por WhatsApp, sin usuario ni contraseña (ADR 0082). El teléfono sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0082, etapa 3).'
+      description: 'Crea la cuenta de proveedor con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). El teléfono sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
       operationId: registrarProveedorPorCelular
       requestBody:
         content:
@@ -4342,7 +4342,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Eliminar mi cuenta'
-      description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0082, etapa 3). Si algo la impide responde `409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días (`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). Vencida la gracia, una tarea diaria anonimiza los datos personales. Es idempotente: si ya hay una vigente, la devuelve.'
+      description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0086, etapa 3). Si algo la impide responde `409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días (`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). Vencida la gracia, una tarea diaria anonimiza los datos personales. Es idempotente: si ya hay una vigente, la devuelve.'
       operationId: eliminarMiCuenta
       requestBody:
         content:
@@ -4423,7 +4423,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para eliminar mi cuenta'
-      description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`whatsapp`, `sms` o `correo`). Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0082).'
+      description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`sms` o `correo`). Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086).'
       operationId: pedirCodigoParaEliminarMiCuenta
       requestBody:
         content:
@@ -4434,10 +4434,9 @@ paths:
                 canal:
                   type: string
                   enum:
-                    - whatsapp
                     - sms
                     - correo
-                  example: whatsapp
+                  example: correo
               required:
                 - canal
         required: true
@@ -4805,7 +4804,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Renueva el token del dispositivo actual'
-      description: 'Emite un token nuevo, con la vigencia completa, para el MISMO dispositivo y revoca el token con el que se hizo el request. La app lo usa para que la sesión por biometría no pida un código nuevo cada 30 días: tras el desbloqueo local (la biometría nunca llega al servidor) reutiliza el token guardado y, cuando le quedan pocos días (`dispositivo.expira_en`), lo renueva. Un token ya caducado o revocado no se renueva (`401`): la persona vuelve a entrar con su celular y el código de WhatsApp (`POST /api/sesion/por-celular`). La cuenta debe seguir habilitada. El valor en claro se devuelve UNA sola vez.'
+      description: 'Emite un token nuevo, con la vigencia completa, para el MISMO dispositivo y revoca el token con el que se hizo el request. La app lo usa para que la sesión por biometría no pida un código nuevo cada 30 días: tras el desbloqueo local (la biometría nunca llega al servidor) reutiliza el token guardado y, cuando le quedan pocos días (`dispositivo.expira_en`), lo renueva. Un token ya caducado o revocado no se renueva (`401`): la persona vuelve a entrar con su celular y el código de un solo uso (`POST /api/sesion/por-celular`). La cuenta debe seguir habilitada. El valor en claro se devuelve UNA sola vez.'
       operationId: renovarTokenDispositivo
       responses:
         '201':
@@ -4879,7 +4878,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Entrar con el celular verificado'
-      description: 'Abre la sesión del dispositivo en una cuenta existente con el celular ya verificado por WhatsApp, sin usuario ni contraseña (ADR 0082, etapa 2). El teléfono sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, un solo uso, de la misma `app`). Con cuenta del tipo de la app y el teléfono verificado, en la misma transacción se gasta el token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.'
+      description: 'Abre la sesión del dispositivo en una cuenta existente con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086, etapa 2). El teléfono sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, un solo uso, de la misma `app`). Con cuenta del tipo de la app y el teléfono verificado, en la misma transacción se gasta el token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.'
       operationId: entrarPorCelular
       requestBody:
         content:
@@ -5023,8 +5022,8 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Iniciar la verificación del celular por código de WhatsApp'
-      description: 'Envía por WhatsApp un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). Responde igual para cualquier número, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. `503 canal_no_disponible` si el envío por WhatsApp no está disponible (sin configurar, apagado o rechazado por Meta).'
+      summary: 'Iniciar la verificación del celular por código de un solo uso'
+      description: 'Envía por SMS un código de 6 dígitos al celular (vence a los 10 minutos, un solo código vigente por teléfono y app). Responde igual para cualquier número, tenga o no cuenta. Reenviar es volver a llamar a este endpoint cuando llegue `reenviar_en`. `503 canal_no_disponible` (`canal: sms`) si el SMS no está disponible: hoy, en producción, siempre, porque el proveedor de SMS está pendiente (ADR 0086); también con el acceso apagado o si el proveedor rechaza el envío.'
       operationId: iniciarVerificacionDeCelular
       requestBody:
         content:
@@ -5094,7 +5093,7 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Confirmar el código de WhatsApp del celular'
+      summary: 'Confirmar el código de un solo uso del celular'
       description: 'Confirma el código de 6 dígitos y entrega el `token_de_verificacion` (40 caracteres, un solo uso, atado al teléfono y a la app) que el registro canjea. Cualquier fallo (código errado, vencido, ya usado, sin intentos o verificación inexistente) responde igual: `422 codigo_invalido`.'
       operationId: confirmarVerificacionDeCelular
       requestBody:
@@ -5158,7 +5157,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para verificar mi teléfono'
-      description: 'Envía un código de 6 dígitos al teléfono de la cuenta por `whatsapp` (WhatsApp Business, el canal principal) o `sms`. Con el código, `POST /api/cuenta/telefono/verificacion/confirmar` marca el teléfono como verificado. La app lo pide mientras `telefono_verificado_en` sea nulo. El código vence a los 10 minutos, se usa una vez y admite 5 intentos; 3 códigos por hora y 10 por día por cuenta.'
+      description: 'Envía un código de 6 dígitos al teléfono de la cuenta por `sms` (`503 canal_no_disponible` mientras no haya proveedor de SMS, ADR 0086). Con el código, `POST /api/cuenta/telefono/verificacion/confirmar` marca el teléfono como verificado. La app lo pide mientras `telefono_verificado_en` sea nulo. El código vence a los 10 minutos, se usa una vez y admite 5 intentos; 3 códigos por hora y 10 por día por cuenta.'
       operationId: pedirCodigoParaVerificarTelefono
       requestBody:
         content:
@@ -5169,9 +5168,8 @@ paths:
                 canal:
                   type: string
                   enum:
-                    - whatsapp
                     - sms
-                  example: whatsapp
+                  example: sms
               required:
                 - canal
         required: true
@@ -5640,7 +5638,7 @@ paths:
       tags:
         - Clientes
       summary: 'Registro del cliente por celular verificado'
-      description: 'Crea la cuenta de cliente con el celular ya verificado por WhatsApp, sin usuario ni contraseña (ADR 0082). El teléfono sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0082, etapa 3).'
+      description: 'Crea la cuenta de cliente con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). El teléfono sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
       operationId: registrarClientePorCelular
       requestBody:
         content:
@@ -8375,10 +8373,9 @@ components:
           description: 'Solo en `canal_no_disponible`: el canal que falló.'
           nullable: true
           enum:
-            - whatsapp
             - sms
             - correo
-          example: whatsapp
+          example: sms
       required:
         - message
         - codigo
@@ -11465,7 +11462,7 @@ components:
   securitySchemes:
     tokenDispositivo:
       type: http
-      description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0082). Se envía como `Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido (30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con el que se emitió dejan de estar vigentes.'
+      description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0086). Se envía como `Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido (30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con el que se emitió dejan de estar vigentes.'
       scheme: bearer
 tags:
   -

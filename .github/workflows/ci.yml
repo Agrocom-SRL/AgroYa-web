@@ -244,8 +244,15 @@ jobs:
           ref: ${{ github.event_name == 'schedule' && 'develop' || '' }}
 
       - name: Levantar MariaDB (docker/mariadb)
+        # La imagen base sale del espejo de AWS ECR Public con el mismo digest del
+        # FROM: Docker Hub rechaza el token anónimo desde los runners (401/429).
+        # Local y producción siguen con el FROM tal cual.
         run: |
-          docker build -q -t agrocom-mariadb:ci docker/mariadb
+          BASE=$(sed -n 's/^FROM \(mariadb:[0-9.]*@sha256:[0-9a-f]\{64\}\)$/\1/p' docker/mariadb/Dockerfile)
+          test -n "$BASE"
+          docker buildx build --load -q -t agrocom-mariadb:ci \
+            --build-context "${BASE}=docker-image://public.ecr.aws/docker/library/mariadb@${BASE#*@}" \
+            docker/mariadb
           docker run -d --name mariadb -p 127.0.0.1:3306:3306 \
             -e MARIADB_DATABASE=agrocom -e MARIADB_USER=agrocom -e MARIADB_PASSWORD=agrocom \
             -e MARIADB_ROOT_PASSWORD=agrocom_root agrocom-mariadb:ci

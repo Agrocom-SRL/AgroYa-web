@@ -15,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
-/** Verificar el teléfono de la cuenta con un código por WhatsApp o SMS (ADR 0046, punto 29). */
+/** Verificar el teléfono de la cuenta con un código por SMS (ADR 0046, punto 29). */
 final class VerificacionDeTelefonoController
 {
     public function __construct(private readonly VerificarTelefonoDeCuenta $verificar) {}
@@ -23,7 +23,7 @@ final class VerificacionDeTelefonoController
     #[OA\Post(
         path: '/api/cuenta/telefono/verificacion',
         operationId: 'pedirCodigoParaVerificarTelefono',
-        description: 'Envía un código de 6 dígitos al teléfono de la cuenta por `whatsapp` (WhatsApp Business, el canal principal) o `sms`. '
+        description: 'Envía un código de 6 dígitos al teléfono de la cuenta por `sms` (`503 canal_no_disponible` mientras no haya proveedor de SMS, ADR 0086). '
             .'Con el código, `POST /api/cuenta/telefono/verificacion/confirmar` marca el teléfono como verificado. La app lo pide mientras '
             .'`telefono_verificado_en` sea nulo. El código vence a los 10 minutos, se usa una vez y admite 5 intentos; 3 códigos por hora y '
             .'10 por día por cuenta.',
@@ -33,7 +33,7 @@ final class VerificacionDeTelefonoController
             required: true,
             content: new OA\JsonContent(
                 required: ['canal'],
-                properties: [new OA\Property(property: 'canal', type: 'string', enum: ['whatsapp', 'sms'], example: 'whatsapp')],
+                properties: [new OA\Property(property: 'canal', type: 'string', enum: ['sms'], example: 'sms')],
                 type: 'object',
             ),
         ),

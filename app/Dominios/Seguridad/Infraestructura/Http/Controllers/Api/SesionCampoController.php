@@ -19,14 +19,14 @@ use OpenApi\Attributes as OA;
 
 /**
  * Sesión de la app de campo (HU-03): consultar, renovar y cerrar el token del
- * dispositivo. El token se emite solo por `POST /api/sesion/por-celular` (ADR 0082, etapa 3). Adaptador delgado (ADR 0008) — la regla de negocio
+ * dispositivo. El token se emite solo por `POST /api/sesion/por-celular` (ADR 0086, etapa 3). Adaptador delgado (ADR 0008) — la regla de negocio
  * (con qué rol queda operando el dispositivo, qué pasa con el token anterior)
  * vive en {@see EmitirTokenDispositivo}, no acá.
  */
 #[OA\SecurityScheme(
     securityScheme: 'tokenDispositivo',
     type: 'http',
-    description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0082). Se envía como '
+    description: 'Token por dispositivo emitido por `POST /api/sesion/por-celular` (HU-03, ADR 0086). Se envía como '
         .'`Authorization: Bearer {token}`. Caduca a los `SANCTUM_EXPIRATION` minutos de emitido '
         .'(30 días por defecto), o antes si se lo revoca desde el panel o si la cuenta o el rol con '
         .'el que se emitió dejan de estar vigentes.',
@@ -94,7 +94,7 @@ final class SesionCampoController
             .'request. La app lo usa para que la sesión por biometría no pida un código nuevo cada 30 días: tras el desbloqueo local '
             .'(la biometría nunca llega al servidor) reutiliza el token guardado y, cuando le quedan pocos días (`dispositivo.expira_en`), '
             .'lo renueva. Un token ya caducado o revocado no se renueva (`401`): la persona vuelve a entrar con su celular y el código '
-            .'de WhatsApp (`POST /api/sesion/por-celular`). La cuenta debe seguir habilitada. El valor en claro se devuelve UNA sola vez.',
+            .'de un solo uso (`POST /api/sesion/por-celular`). La cuenta debe seguir habilitada. El valor en claro se devuelve UNA sola vez.',
         summary: 'Renueva el token del dispositivo actual',
         security: [['tokenDispositivo' => []]],
         tags: ['Seguridad'],

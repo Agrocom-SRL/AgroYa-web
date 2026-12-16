@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
 /**
- * Registro público del cliente por celular, sin usuario ni contraseña (ADR 0082). Adaptador delgado: la regla vive en
+ * Registro público del cliente por celular, sin usuario ni contraseña (ADR 0086). Adaptador delgado: la regla vive en
  * {@see RegistrarClientePorCelular}. Con el interruptor del acceso por celular apagado responde `503 canal_no_disponible`.
  */
 final class RegistroClientePorCelularController
@@ -25,12 +25,12 @@ final class RegistroClientePorCelularController
     #[OA\Post(
         path: '/api/clientes/registro-por-celular',
         operationId: 'registrarClientePorCelular',
-        description: 'Crea la cuenta de cliente con el celular ya verificado por WhatsApp, sin usuario ni contraseña (ADR 0082). '
+        description: 'Crea la cuenta de cliente con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). '
             .'El teléfono sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, '
             .'se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. '
             .'Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona '
             .'completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. '
-            .'Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0082, etapa 3).',
+            .'Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).',
         summary: 'Registro del cliente por celular verificado',
         requestBody: new OA\RequestBody(
             required: true,
@@ -82,7 +82,7 @@ final class RegistroClientePorCelularController
             return response()->json([
                 'message' => __('seguridad.codigos.canal_no_disponible'),
                 'codigo' => 'canal_no_disponible',
-                'canal' => CanalDeCodigo::Whatsapp->value,
+                'canal' => CanalDeCodigo::Sms->value,
             ], 503);
         }
 

@@ -8,7 +8,7 @@ Las cinco páginas públicas (inicio, soporte, eliminar cuenta, términos y priv
 
 - **Tema**: el mismo claro/oscuro del panel y del acceso (`data-bs-theme`, `localStorage['ag-theme']`, `atoms/tema-inicial` y `molecules/theme-toggle.js` vía `resources/js/sitio/comun.js`); cambiarlo en cualquier página vale para todo el sistema.
 - **Alertas de peligro** (`sitio/_alerta-peligro`, `.s-alerta-peligro`): título rojo sobre fondo rojo suave, solo para lo que no se deshace (en eliminar cuenta: pedirla, la eliminación final y que al volver se empieza de cero).
-- **Pie**: el logo de Agrocom va en una placa cuadrada clara en los dos temas; el enlace al panel dice solo «Administración».
+- **Pie**: el logo de Agrocom va en una placa cuadrada clara en los dos temas; el enlace al panel dice solo «Administración» y se repite en la cabecera, fuera del menú, para que se vea también en móvil.
 
 ## Rendimiento y accesibilidad
 

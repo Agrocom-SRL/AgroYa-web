@@ -1,5 +1,7 @@
 # ADR 0079 — Correo simplificado por proveedor y WhatsApp Business en Integraciones
 
+> **Reemplazada por el [ADR 0086](0086-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md) el 2026-12-16** en todo lo referido a WhatsApp: el producto ya no usa WhatsApp ni Meta. El texto de abajo se conserva como registro histórico.
+
 **Estado:** Aceptada · **Fecha:** 10/12/2026 · **Amplía:** [ADR 0016](0016-configuracion-sistema-y-secretos.md) · **Origen:** decisión del dueño del 10/12/2026.
 
 > **Nota (2026-12-14):** el [ADR 0082](0082-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md) reemplaza la verificación inversa del ADR 0071: el número de la empresa solo envía el código con una plantilla de autenticación, así que el secreto de la app y el token de verificación del webhook dejan de hacer falta para verificar al implementarse; el número, el Phone number ID y el token de acceso siguen en Integraciones.

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * (rol `operador`) y el operador `pendiente`, que un administrador aprueba (ADR
  * 0032). El proveedor `independiente` es su propio operador y no suma otros: si
  * crece, se registra como `tercero`. La cuenta nace sin usuario ni contraseña: el operador entra a su app con el
- * celular y el código de WhatsApp (`POST /api/sesion/por-celular`, ADR 0082).
+ * celular y el código de un solo uso (`POST /api/sesion/por-celular`, ADR 0086).
  */
 final class RegistrarOperador
 {
@@ -74,7 +74,7 @@ final class RegistrarOperador
         }
 
         return DB::transaction(function () use ($proveedor, $datos, $actorUsuarioId): Operador {
-            // Sin usuario ni contraseña: el operador entra con el celular y el código de WhatsApp (ADR 0082, enmienda
+            // Sin usuario ni contraseña: el operador entra con el celular y el código de un solo uso (ADR 0086, enmienda
             // del 2026-12-16). La persona (documento) sigue opcional (ADR 0046).
             $telefono = ReglasDeContacto::telefono($datos['telefono']) ?? throw new \InvalidArgumentException('El operador necesita un teléfono válido.');
             $persona = ! empty($datos['documento_numero']) && ! empty($datos['nombres']) && ! empty($datos['apellidos'])

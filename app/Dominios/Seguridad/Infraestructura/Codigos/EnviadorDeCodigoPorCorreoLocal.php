@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Canal de desarrollo: en APP_ENV `local`, con `VERIFICACION_CODIGO_POR_CORREO_LOCAL` y sin WhatsApp (o SMS) configurado,
+ * Canal de desarrollo: en APP_ENV `local`, con `VERIFICACION_CODIGO_POR_CORREO_LOCAL` y sin SMS configurado,
  * el código sale por correo a una dirección fija que atrapa Mailpit. En cualquier otro entorno se comporta igual que el
  * enviador que envuelve, aunque la variable esté en verdadero. Con el canal configurado, siempre usa el canal real.
  *

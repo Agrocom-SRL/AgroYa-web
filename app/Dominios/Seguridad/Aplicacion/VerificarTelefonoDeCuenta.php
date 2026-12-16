@@ -10,7 +10,7 @@ use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 
 /**
- * Verificar el teléfono de la cuenta con un código por WhatsApp o SMS (ADR 0046, punto 29): confirmarlo prueba que la
+ * Verificar el teléfono de la cuenta con un código por SMS (ADR 0046, punto 29): confirmarlo prueba que la
  * persona tiene el número y marca `telefono_verificado_en`.
  */
 final class VerificarTelefonoDeCuenta

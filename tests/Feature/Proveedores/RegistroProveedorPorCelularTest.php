@@ -14,7 +14,7 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Registro del proveedor por celular, sin usuario ni contraseña (ADR 0082, A9): el token de la verificación fija el
+ * Registro del proveedor por celular, sin usuario ni contraseña (ADR 0086, A9): el token de la verificación fija el
  * teléfono, se gasta en la misma transacción que crea la cuenta y la respuesta trae el token de dispositivo.
  */
 
@@ -68,7 +68,7 @@ function tokenDeCelularProveedor(string $app = 'proveedor', string $telefono = '
         'uuid' => (string) Str::uuid(),
         'telefono' => $telefono,
         'app' => $app,
-        'canal' => 'whatsapp',
+        'canal' => 'sms',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),

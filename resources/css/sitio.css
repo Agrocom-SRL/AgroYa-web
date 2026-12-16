@@ -299,9 +299,39 @@ p {
     color: var(--s-on-dark);
 }
 
+/* Acceso al panel: discreto, más chico y con un filete; siempre visible (el menú se oculta en móvil). */
+.s-cabecera__acceso {
+    margin-left: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--s-on-dark) 22%, transparent);
+    border-radius: 999px;
+    color: var(--s-on-dark2);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.s-cabecera__acceso:hover {
+    color: var(--s-on-dark);
+    border-color: color-mix(in srgb, var(--s-on-dark) 45%, transparent);
+}
+
+.s-cabecera__acceso + .s-tema {
+    margin-left: -0.75rem;
+}
+
 @media (min-width: 900px) {
     .s-cabecera__nav {
         display: flex;
+    }
+
+    .s-cabecera__acceso {
+        margin-left: 0;
     }
 
     .s-tema {

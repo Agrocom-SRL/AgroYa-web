@@ -21,7 +21,7 @@ use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
 /**
- * Entrada a una cuenta existente solo con el celular verificado (ADR 0082, sección 4, etapa 2). Adaptador delgado: la
+ * Entrada a una cuenta existente solo con el celular verificado (ADR 0086, sección 4, etapa 2). Adaptador delgado: la
  * regla vive en {@see EntrarPorCelular}. La respuesta 200 tiene la misma forma que `POST /api/auth/token` más `falta`.
  */
 final class SesionPorCelularController
@@ -29,8 +29,8 @@ final class SesionPorCelularController
     #[OA\Post(
         path: '/api/sesion/por-celular',
         operationId: 'entrarPorCelular',
-        description: 'Abre la sesión del dispositivo en una cuenta existente con el celular ya verificado por WhatsApp, sin usuario '
-            .'ni contraseña (ADR 0082, etapa 2). El teléfono sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, '
+        description: 'Abre la sesión del dispositivo en una cuenta existente con el celular ya verificado con el código, sin usuario '
+            .'ni contraseña (ADR 0086, etapa 2). El teléfono sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, '
             .'un solo uso, de la misma `app`). Con cuenta del tipo de la app y el teléfono verificado, en la misma transacción se gasta el '
             .'token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro '
             .'por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.',
@@ -96,7 +96,7 @@ final class SesionPorCelularController
             return response()->json([
                 'message' => __('seguridad.codigos.canal_no_disponible'),
                 'codigo' => 'canal_no_disponible',
-                'canal' => CanalDeCodigo::Whatsapp->value,
+                'canal' => CanalDeCodigo::Sms->value,
             ], 503);
         }
 

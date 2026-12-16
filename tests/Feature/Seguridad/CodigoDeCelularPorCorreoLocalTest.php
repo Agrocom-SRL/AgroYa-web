@@ -17,10 +17,10 @@ use Illuminate\Support\Facades\Mail;
 use Tests\Soporte\Esquema;
 
 /*
- * Canal de desarrollo: en APP_ENV `local` y sin WhatsApp configurado, el código del celular va por correo a Mailpit.
+ * Canal de desarrollo: en APP_ENV `local` y sin SMS configurado, el código del celular va por correo a Mailpit.
  */
 
-final class WhatsappDePruebaParaCorreoLocal implements EnviadorDeCodigo
+final class SmsDePruebaParaCorreoLocal implements EnviadorDeCodigo
 {
     public static bool $configurado = false;
 
@@ -49,9 +49,9 @@ beforeEach(function () {
     DB::table('plt_configuraciones')->delete();
     Cache::flush();
     Mail::fake();
-    WhatsappDePruebaParaCorreoLocal::$configurado = false;
-    WhatsappDePruebaParaCorreoLocal::$enviados = [];
-    app()->instance(EnviadorDeCodigo::class, new EnviadorDeCodigoPorCorreoLocal(new WhatsappDePruebaParaCorreoLocal));
+    SmsDePruebaParaCorreoLocal::$configurado = false;
+    SmsDePruebaParaCorreoLocal::$enviados = [];
+    app()->instance(EnviadorDeCodigo::class, new EnviadorDeCodigoPorCorreoLocal(new SmsDePruebaParaCorreoLocal));
     config([
         'verificacion.celular.activo' => true,
         'verificacion.modo_desarrollo' => false,
@@ -70,7 +70,7 @@ function iniciarCelularLocal()
     return test()->postJson('/api/verificacion-celular/iniciar', ['telefono' => '71234567', 'app' => 'cliente']);
 }
 
-it('en local sin WhatsApp envía el código por correo y responde 202', function () {
+it('en local sin SMS envía el código por correo y responde 202', function () {
     app()['env'] = 'local';
 
     $respuesta = iniciarCelularLocal()->assertStatus(202)->assertJsonStructure(['verificacion_id', 'expira_en', 'reenviar_en']);
@@ -82,7 +82,7 @@ it('en local sin WhatsApp envía el código por correo y responde 202', function
             && preg_match('/^\d{6}$/', $correo->codigo) === 1
             && str_contains($correo->envelope()->subject, '+59171234567');
     });
-    expect(WhatsappDePruebaParaCorreoLocal::$enviados)->toBe([]);
+    expect(SmsDePruebaParaCorreoLocal::$enviados)->toBe([]);
 
     // El código del correo confirma la verificación.
     $codigo = null;
@@ -95,7 +95,7 @@ it('en local sin WhatsApp envía el código por correo y responde 202', function
         ->assertOk();
 });
 
-it('en production sin WhatsApp responde 503 aunque la variable esté activa', function () {
+it('en production sin SMS responde 503 aunque la variable esté activa', function () {
     app()['env'] = 'production';
 
     iniciarCelularLocal()->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
@@ -103,7 +103,7 @@ it('en production sin WhatsApp responde 503 aunque la variable esté activa', fu
     Mail::assertNothingSent();
 });
 
-it('en testing sin WhatsApp responde 503 aunque la variable esté activa', function () {
+it('en testing sin SMS responde 503 aunque la variable esté activa', function () {
     iniciarCelularLocal()->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
 
     Mail::assertNothingSent();
@@ -118,13 +118,13 @@ it('en local con la variable apagada responde 503', function () {
     Mail::assertNothingSent();
 });
 
-it('en local con WhatsApp configurado usa WhatsApp y no el correo', function () {
+it('en local con SMS configurado usa SMS y no el correo', function () {
     app()['env'] = 'local';
-    WhatsappDePruebaParaCorreoLocal::$configurado = true;
+    SmsDePruebaParaCorreoLocal::$configurado = true;
 
     iniciarCelularLocal()->assertStatus(202);
 
-    expect(WhatsappDePruebaParaCorreoLocal::$enviados)->toBe(['+59171234567']);
+    expect(SmsDePruebaParaCorreoLocal::$enviados)->toBe(['+59171234567']);
     Mail::assertNothingSent();
 });
 

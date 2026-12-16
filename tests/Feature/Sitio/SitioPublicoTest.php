@@ -131,6 +131,14 @@ it('responde sin sesión, con su título y sin marcadores sin resolver', functio
     expect($autenticacion)->toBeEmpty();
 })->with('páginas del sitio');
 
+it('ofrece el acceso al panel en la cabecera además del pie', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $enlace = '<a class="s-cabecera__acceso" href="'.route('login.form').'">'.e(__('sitio.comun.pie.acceso_equipo')).'</a>';
+
+    expect(str($html)->between('<header class="s-cabecera">', '</header>')->toString())->toContain($enlace)
+        ->and(str($html)->between('<footer class="s-pie">', '</footer>')->toString())->toContain(route('login.form'));
+});
+
 it('explica la eliminación desde la app con los días de arrepentimiento', function () {
     $this->get('/eliminar-cuenta')
         ->assertOk()

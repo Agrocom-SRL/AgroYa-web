@@ -14,7 +14,7 @@ final class LimpiarVerificacionesDeTelefono
     /** @return int cuántas verificaciones se limpiaron. */
     public function ejecutar(): int
     {
-        $limite = now()->subHours((int) config('verificacion.whatsapp.retencion_horas', 24));
+        $limite = now()->subHours((int) config('verificacion.celular.retencion_horas', 24));
 
         return SecVerificacionDeTelefono::query()
             ->where('vence_en', '<', $limite)

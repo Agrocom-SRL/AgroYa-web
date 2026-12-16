@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Tests\Soporte\Esquema;
 
 /*
- * Endpoints públicos de la verificación del celular por código de WhatsApp (ADR 0082, A7).
+ * Endpoints públicos de la verificación del celular por código de SMS (ADR 0086, A7).
  */
 
 final class EnviadorDeEndpointsDePrueba implements EnviadorDeCodigo
@@ -28,7 +28,7 @@ final class EnviadorDeEndpointsDePrueba implements EnviadorDeCodigo
     public function enviar(DestinoDeCodigo $destino, string $codigo, PropositoDeCodigo $proposito): void
     {
         if (self::$falla) {
-            throw new FalloDeEnvioDeCodigo(CanalDeCodigo::Whatsapp, 400, 131000);
+            throw new FalloDeEnvioDeCodigo(CanalDeCodigo::Sms, 400, 131000);
         }
     }
 }

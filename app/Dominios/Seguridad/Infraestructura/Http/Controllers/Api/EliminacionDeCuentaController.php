@@ -63,15 +63,15 @@ final class EliminacionDeCuentaController
     #[OA\Post(
         path: '/api/cuenta/eliminacion/codigo',
         operationId: 'pedirCodigoParaEliminarMiCuenta',
-        description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`whatsapp`, `sms` o `correo`). '
-            .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0082).',
+        description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`sms` o `correo`). '
+            .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086).',
         summary: 'Pedir un código para eliminar mi cuenta',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
                 required: ['canal'],
-                properties: [new OA\Property(property: 'canal', type: 'string', enum: ['whatsapp', 'sms', 'correo'], example: 'whatsapp')],
+                properties: [new OA\Property(property: 'canal', type: 'string', enum: ['sms', 'correo'], example: 'correo')],
                 type: 'object',
             ),
         ),
@@ -113,7 +113,7 @@ final class EliminacionDeCuentaController
     #[OA\Post(
         path: '/api/cuenta/eliminacion',
         operationId: 'eliminarMiCuenta',
-        description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0082, etapa 3). Si algo la impide responde '
+        description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0086, etapa 3). Si algo la impide responde '
             .'`409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este '
             .'request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días '
             .'(`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). '
