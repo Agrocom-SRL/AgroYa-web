@@ -16,7 +16,6 @@ final class ActualizarDatosSitioRequest extends FormRequest
         $url = ['nullable', 'string', 'max:255', 'url:http,https'];
 
         return [
-            'whatsapp_soporte' => ['nullable', 'string', 'max:50'],
             'ciudad' => ['nullable', 'string', 'max:120'],
             'url_publica' => $url,
             'play_cliente_url' => $url,

@@ -218,18 +218,8 @@
                                 @csrf
                                 <x-molecules.form-section
                                     :title="__('seguridad.organizacion.sitio_seccion_soporte')"
-                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 3])"
+                                    :count="__('seguridad.organizacion.campos_contador', ['cantidad' => 2])"
                                 >
-                                    <x-atoms.input
-                                        type="tel"
-                                        name="whatsapp_soporte"
-                                        :label="__('seguridad.organizacion.sitio_campo_whatsapp_soporte')"
-                                        :value="old('whatsapp_soporte', $datosSitio?->whatsapp_soporte)"
-                                        :help="__('seguridad.organizacion.sitio_campo_whatsapp_soporte_ayuda')"
-                                        :error="$errors->first('whatsapp_soporte')"
-                                        :disabled="! $puedeEditarOrganizacion"
-                                    />
-
                                     <x-atoms.input
                                         type="text"
                                         name="ciudad"

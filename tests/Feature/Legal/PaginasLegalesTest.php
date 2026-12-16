@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-7', '2026-12-14'],
-    'privacidad' => ['privacidad', '2026-8', '2026-12-14'],
+    'términos' => ['terminos', '2026-8', '2026-12-16'],
+    'privacidad' => ['privacidad', '2026-9', '2026-12-16'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -85,7 +85,7 @@ it('nombra el producto y el titular y no deja marcadores sin resolver', function
 
 it('omite sin marcas los datos de contacto que no están configurados', function (string $documento, string $ruta) {
     config([
-        'legal.contacto' => ['correo' => null, 'telefono' => null, 'whatsapp' => null],
+        'legal.contacto' => ['correo' => null, 'telefono' => null],
         'legal.redes' => ['facebook' => null, 'instagram' => null, 'tiktok' => null, 'youtube' => null],
         'legal.empresa' => ['razon_social' => null, 'nit' => null, 'representante' => null, 'jurisdiccion' => null],
     ]);
@@ -101,7 +101,7 @@ it('omite sin marcas los datos de contacto que no están configurados', function
 
 it('muestra los datos de contacto cuando están configurados', function (string $documento, string $ruta) {
     config([
-        'legal.contacto' => ['correo' => 'soporte@ejemplo.test', 'telefono' => '+591 70000000', 'whatsapp' => null],
+        'legal.contacto' => ['correo' => 'soporte@ejemplo.test', 'telefono' => '+591 70000000'],
         'legal.redes' => ['facebook' => 'agroya.bo', 'instagram' => null, 'tiktok' => null, 'youtube' => null],
         'legal.empresa' => ['razon_social' => 'Agrocom Ejemplo S.R.L.', 'nit' => '123456', 'representante' => null, 'jurisdiccion' => 'Santa Cruz de la Sierra'],
     ]);
@@ -113,7 +113,7 @@ it('muestra los datos de contacto cuando están configurados', function (string 
         ->assertSee('Agrocom Ejemplo S.R.L.')
         ->assertSee('123456')
         ->assertSee('Facebook (agroya.bo)')
-        ->assertDontSee('WhatsApp:');
+        ->assertDontSee('WhatsApp');
 })->with('documentos legales');
 
 it('los términos dicen que el uso es sin costo por ahora y que los precios se avisarán', function () {
@@ -128,7 +128,7 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertOk()
         ->assertSee('Tienes 7 días para arrepentirte')
         ->assertSee('rotan cada 30 días')
-        ->assertSee('hash irreversible')
+        ->assertSee('solo un hash con una clave del servidor')
         ->assertSee('se borran 12 meses después de que el trabajo se cierra')
         ->assertSee('se borran 36 meses después de ejecutar la eliminación')
         ->assertSee('se borran a los 14 días')
@@ -186,10 +186,13 @@ it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones
         ->assertDontSee('foto de avance');
 });
 
-it('la política nombra a Meta, las preferencias de notificaciones y el proceso manual de derechos', function () {
+it('la política nombra a Firebase Authentication y al correo como encargados del código, las preferencias de notificaciones y el proceso manual de derechos', function () {
     $this->get('/privacidad')
         ->assertOk()
-        ->assertSee('Meta (WhatsApp)')
+        ->assertSee('Firebase Authentication')
+        ->assertSee('Un proveedor de correo (SMTP)')
+        ->assertDontSee('WhatsApp')
+        ->assertDontSee('Meta')
         ->assertSee('mostrar sobre otras apps')
         ->assertSee('preferencias de notificaciones')
         ->assertSee('la pides y la oficina la prepara a mano')

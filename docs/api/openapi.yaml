@@ -4644,13 +4644,9 @@ paths:
                       telefono:
                         type: string
                         nullable: true
-                      whatsapp:
-                        type: string
-                        nullable: true
                     required:
                       - correo
                       - telefono
-                      - whatsapp
                 required:
                   - terminos
                   - privacidad

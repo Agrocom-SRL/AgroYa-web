@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
  * Cada dato vive en un solo lugar del panel (Organización) y aquí solo se lee:
  * - nombre, razón social, NIT, jurisdicción, correo, teléfono y dirección, de
  *   `sec_datos_empresa` (pestaña «Empresa», ADR 0078);
- * - WhatsApp, ciudad, dominio público y fichas de las tiendas, de
+ * - ciudad, dominio público y fichas de las tiendas, de
  *   `sec_datos_sitio` (pestaña «Sitio público»).
  *
  * Si un dato está vacío en su tabla, se usa su valor de entorno
@@ -32,7 +32,7 @@ final class DatosPublicosDeLaEmpresa
 
     /**
      * @return array{
-     *     nombre: ?string, razon_social: ?string, nit: ?string, jurisdiccion: ?string, correo: ?string, telefono: ?string, whatsapp: ?string,
+     *     nombre: ?string, razon_social: ?string, nit: ?string, jurisdiccion: ?string, correo: ?string, telefono: ?string,
      *     direccion: ?string, ciudad: ?string, url_publica: ?string,
      *     tiendas: array{cliente: array{google_play: ?string, app_store: ?string}, operador: array{google_play: ?string, app_store: ?string}}
      * }
@@ -50,7 +50,6 @@ final class DatosPublicosDeLaEmpresa
             'jurisdiccion' => $dato('empresa', 'jurisdiccion', config('legal.empresa.jurisdiccion')),
             'correo' => $dato('empresa', 'email', config('legal.contacto.correo')),
             'telefono' => $dato('empresa', 'telefono', config('legal.contacto.telefono')),
-            'whatsapp' => $dato('sitio', 'whatsapp_soporte', config('legal.contacto.whatsapp')),
             'direccion' => $dato('empresa', 'direccion', config('legal.direccion')),
             'ciudad' => $dato('sitio', 'ciudad'),
             'url_publica' => $dato('sitio', 'url_publica', config('legal.sitio')),

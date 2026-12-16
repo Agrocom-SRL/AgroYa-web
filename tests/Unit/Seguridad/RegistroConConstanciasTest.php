@@ -254,5 +254,5 @@ test('las versiones vigentes salen de config/legal.php, con la página configura
     expect($cuerpo['terminos'])->toBe(['version' => '2026-2', 'vigente_desde' => config('legal.documentos.terminos.vigente_desde'), 'url' => 'https://agroya.com.bo/terminos'])
         ->and($cuerpo['privacidad']['url'])->toBe(route('legal.privacidad'))
         ->and($cuerpo['edad_minima'])->toBe(18)
-        ->and(array_keys($cuerpo['contacto']))->toBe(['correo', 'telefono', 'whatsapp']);
+        ->and(array_keys($cuerpo['contacto']))->toBe(['correo', 'telefono']);
 });
