@@ -5,12 +5,16 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Solicitudes\Dominio\TipoCliente;
+use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ViewErrorBag;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
@@ -41,6 +45,7 @@ beforeEach(function () {
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
+        'hace_opcionales_username_y_password_de_sec_usuarios',
         'create_sec_personas_table',
         'create_sec_usuario_preferencias_table',
         'create_sec_roles_table',
@@ -97,8 +102,7 @@ beforeEach(function () {
 function clienteDelPanel(array $cambios = []): array
 {
     return [
-        'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'Clave1234',
-        'telefono' => '72288410', ...$cambios,
+        'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => '72288410', ...$cambios,
     ];
 }
 
@@ -106,8 +110,7 @@ function clienteDelPanel(array $cambios = []): array
 function proveedorDelPanel(array $cambios = []): array
 {
     return [
-        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'username' => 'rodrigo.suarez', 'password' => 'Clave1234',
-        'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
+        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'mayor_de_edad' => '1',
         ...$cambios,
     ];
@@ -144,8 +147,68 @@ test('una empresa sin contactos se rechaza y no crea nada', function () {
 test('un cliente persona se registra sin contactos y comparte las reglas de cuenta del registro público', function () {
     $this->post('/panel/clientes', clienteDelPanel())->assertRedirect();
     expect(DB::table('sol_clientes')->count())->toBe(1)->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
+});
 
-    $this->postJson('/panel/clientes', clienteDelPanel(['username' => 'otro', 'password' => 'abc']))->assertJsonValidationErrors('password');
+test('el cliente se registra sin usuario ni contraseña, con el celular en E.164, e ignora los que aún lleguen', function () {
+    $this->post('/panel/clientes', clienteDelPanel(['username' => 'luis.antelo', 'password' => 'Clave1234']))->assertRedirect();
+
+    $cuenta = DB::table('sec_usuarios')->first();
+    expect($cuenta->telefono)->toBe('+59172288410')
+        ->and($cuenta->username)->toBeNull()
+        ->and($cuenta->password)->toBeNull()
+        ->and($cuenta->tipo_cuenta)->toBe('cliente');
+});
+
+test('el cliente no se registra desde el panel sin celular o con uno que no es válido', function () {
+    $sinCelular = clienteDelPanel();
+    unset($sinCelular['telefono']);
+
+    $this->postJson('/panel/clientes', $sinCelular)->assertJsonValidationErrors('telefono');
+    $this->postJson('/panel/clientes', clienteDelPanel(['telefono' => '12']))->assertJsonValidationErrors('telefono');
+
+    expect(DB::table('sec_usuarios')->count())->toBe(0);
+});
+
+test('un celular que ya tiene cuenta de cliente no abre otra desde el panel', function () {
+    $this->post('/panel/clientes', clienteDelPanel())->assertRedirect();
+
+    $this->from('/panel/clientes/crear')->post('/panel/clientes', clienteDelPanel(['nombre' => 'Otra persona', 'telefono' => '+591 72288410']))
+        ->assertRedirect('/panel/clientes/crear');
+
+    expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'));
+
+    expect(DB::table('sec_usuarios')->count())->toBe(1)->and(DB::table('sol_clientes')->count())->toBe(1);
+});
+
+test('el proveedor se registra sin usuario ni contraseña, con el celular en E.164, e ignora los que aún lleguen', function () {
+    $this->post('/panel/proveedores', proveedorDelPanel(['username' => 'rodrigo.suarez', 'password' => 'Clave1234']))->assertRedirect();
+
+    $cuenta = DB::table('sec_usuarios')->first();
+    expect($cuenta->telefono)->toBe('+59170011223')
+        ->and($cuenta->username)->toBeNull()
+        ->and($cuenta->password)->toBeNull()
+        ->and($cuenta->tipo_cuenta)->toBe('proveedor');
+});
+
+test('el proveedor no se registra desde el panel sin celular o con uno que no es válido', function () {
+    $sinCelular = proveedorDelPanel();
+    unset($sinCelular['telefono']);
+
+    $this->postJson('/panel/proveedores', $sinCelular)->assertJsonValidationErrors('telefono');
+    $this->postJson('/panel/proveedores', proveedorDelPanel(['telefono' => '12']))->assertJsonValidationErrors('telefono');
+
+    expect(DB::table('sec_usuarios')->count())->toBe(0);
+});
+
+test('un celular que ya tiene cuenta de proveedor no abre otra desde el panel', function () {
+    $this->post('/panel/proveedores', proveedorDelPanel())->assertRedirect();
+
+    $this->from('/panel/proveedores/crear')->post('/panel/proveedores', proveedorDelPanel(['documento_fiscal' => '9900', 'documento_identidad' => '654321']))
+        ->assertRedirect('/panel/proveedores/crear');
+
+    expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'));
+
+    expect(DB::table('sec_usuarios')->count())->toBe(1)->and(DB::table('prv_proveedores')->count())->toBe(1);
 });
 
 test('sin el permiso de crear, el alta a mano responde 403', function () {
@@ -196,24 +259,37 @@ test('un proveedor independiente se registra sin licencia', function () {
 });
 
 test('el operador se suma a un proveedor tercero y no a un independiente', function () {
-    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
-    $this->post('/panel/proveedores', proveedorDelPanel(['username' => 'indep', 'documento_fiscal' => '9900']))->assertRedirect();
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
+    $this->post('/panel/proveedores', proveedorDelPanel(['telefono' => '70011225', 'documento_fiscal' => '9900']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');
 
-    $operador = ['nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
+    // Sin usuario ni contraseña (ADR 0082, enmienda del 2026-12-16): los que aún lleguen se ignoran.
+    $operador = ['nombre' => 'Carla Rojas', 'telefono' => '70099887', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
 
     $this->postJson('/panel/operadores', [...$operador, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
     $this->post('/panel/operadores', [...$operador, 'proveedor_id' => $tercero])->assertRedirect();
 
     $registrado = DB::table('prv_operadores')->where('proveedor_id', $tercero)->first();
     expect($registrado->estado)->toBe('pendiente')->and((int) $registrado->created_by)->toBe(ADMIN_OFICINA);
+
+    $cuenta = DB::table('sec_usuarios')->where('id', $registrado->usuario_id)->first();
+    expect($cuenta->telefono)->toBe('+59170099887')->and($cuenta->username)->toBeNull()->and($cuenta->password)->toBeNull();
+});
+
+test('el operador no se registra desde el panel sin celular', function () {
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
+    $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
+    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
+
+    $this->postJson('/panel/operadores', $operador)->assertJsonValidationErrors('telefono');
+    expect(DB::table('prv_operadores')->count())->toBe(0);
 });
 
 test('el operador no se registra desde el panel sin declarar que es mayor de edad', function () {
-    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'username' => 'tercero', 'documento_fiscal' => '7788']))->assertRedirect();
+    $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
-    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
+    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'telefono' => '70099887', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
 
     $this->postJson('/panel/operadores', $operador)->assertJsonValidationErrors('mayor_de_edad');
     expect(DB::table('prv_operadores')->count())->toBe(0);
@@ -235,4 +311,27 @@ test('el dron se registra pendiente para un proveedor y no admite una serie repe
 
     $this->post('/panel/drones-flota', $dron)->assertRedirect();
     expect(DB::table('flo_drones')->count())->toBe(1);
+});
+
+test('los formularios de alta de cliente y de proveedor piden el celular y ya no piden usuario ni contraseña', function () {
+    $formularios = [
+        view('solicitudes::pages.clientes._formulario', ['tipos' => TipoCliente::cases(), 'filasDeContacto' => 3, 'errors' => new ViewErrorBag]),
+        view('proveedores::pages.proveedores._formulario', ['tipos' => TipoProveedor::registrables(), 'errors' => new ViewErrorBag]),
+    ];
+
+    foreach ($formularios as $formulario) {
+        expect($html = $formulario->render())->toContain('name="telefono"')
+            ->and($html)->not->toContain('name="username"')
+            ->and($html)->not->toContain('name="password"');
+    }
+});
+
+test('el administrador recibe los permisos de alta de clientes, proveedores y operadores', function () {
+    $permisos = (new ReflectionClassConstant(SeguridadSeeder::class, 'PERMISOS'))->getValue();
+    $deApp = array_merge(...array_values((array) config('permisos_app', [])));
+
+    foreach (['solicitudes.cliente.crear', 'proveedores.proveedor.crear', 'proveedores.operador.crear'] as $codigo) {
+        // El administrador recibe todo el catálogo del panel salvo los permisos que ejercen las cuentas de app.
+        expect($permisos)->toHaveKey($codigo)->and($deApp)->not->toContain($codigo);
+    }
 });

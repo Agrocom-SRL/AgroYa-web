@@ -52,32 +52,20 @@ return [
     ],
 
     /*
-     * Verificación inversa del teléfono por WhatsApp (ADR 0071): la persona envía un código desde su número al de la
-     * empresa y el webhook de la Cloud API de Meta comprueba el remitente. Recibir el mensaje no tiene costo; la
-     * respuesta por WhatsApp es opcional y Meta la cobra como mensaje de servicio por encima de 1.000 al mes. La
-     * puesta en marcha y los costos están en ese ADR.
+     * WhatsApp Business: el código de verificación se envía con una plantilla de autenticación por la Cloud API de
+     * Meta (ADR 0082). La verificación «a la inversa» del ADR 0071 se retiró: el webhook de Meta no se usa.
      */
     'whatsapp' => [
-        // Número de la empresa que recibe el mensaje, en E.164 (`+591...`). Sin él la verificación responde 503.
-        'numero_empresa' => env('WHATSAPP_VERIFICACION_NUMERO'),
-        // Secreto de la app de Meta: firma (`X-Hub-Signature-256`) cada POST del webhook. Sin él se rechaza todo.
-        'app_secret' => env('WHATSAPP_APP_SECRET'),
-        // Texto que se escribe en Meta al registrar el webhook (GET `hub.verify_token`).
-        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
-        // Para responder a la persona por la Graph API. Sin ellos no se responde (la verificación igual funciona).
+        // Identificador del número que envía y token de acceso de la Graph API. Sin ellos el canal responde 503.
         'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
         'token' => env('WHATSAPP_TOKEN'),
-        // Plantilla de autenticación aprobada por Meta que lleva el código de 6 dígitos (ADR 0082). El nombre y
-        // el id de la cuenta de WhatsApp Business (WABA) los da el administrador de WhatsApp de Meta.
-        'waba_id' => env('WHATSAPP_WABA_ID'),
+        // Plantilla de autenticación aprobada por Meta que lleva el código de 6 dígitos (ADR 0082).
         'plantilla_nombre' => env('WHATSAPP_PLANTILLA_NOMBRE'),
         'plantilla_idioma' => env('WHATSAPP_PLANTILLA_IDIOMA', 'es'),
         'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v21.0'),
         'vigencia_minutos' => (int) env('VERIFICACION_WHATSAPP_VIGENCIA_MINUTOS', 10),
         // Vida del token que la app entrega al registrar (un solo uso).
         'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
-        // Mensajes con código que se atienden por remitente y hora; el resto se ignora sin responder.
-        'mensajes_por_remitente_hora' => 10,
         // Dejar de ser útil: pasado este plazo desde que venció, la limpieza borra el teléfono y los hashes.
         'retencion_horas' => 24,
     ],
@@ -93,6 +81,16 @@ return [
      */
     'celular' => [
         'activo' => (bool) env('VERIFICACION_CELULAR_ACTIVO', false),
+    ],
+
+    /*
+     * Solo desarrollo: con APP_ENV `local` y WhatsApp (o SMS) sin configurar, el código va por correo a `destinatario` con
+     * el mailer `codigo_local` de `config/mail.php`, siempre a Mailpit (http://localhost:8025) aunque el panel tenga un
+     * SMTP real cargado. Fuera de `local` se ignora aunque esté en verdadero.
+     */
+    'correo_local' => [
+        'activo' => (bool) env('VERIFICACION_CODIGO_POR_CORREO_LOCAL', false),
+        'destinatario' => env('VERIFICACION_CODIGO_CORREO_LOCAL_DESTINATARIO', 'codigos@agroya.local'),
     ],
 
     'telefono_obligatoria_en_registro' => (bool) env('VERIFICACION_TELEFONO_OBLIGATORIA', false),

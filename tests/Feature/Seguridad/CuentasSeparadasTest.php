@@ -9,9 +9,8 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioInterno;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * Cuentas separadas por app (ADR 0046, fase A2): `sec_usuarios.tipo_cuenta` vale `panel`,
@@ -21,7 +20,6 @@ use Tests\Soporte\Esquema;
  */
 
 beforeEach(function () {
-    RateLimiter::clear('login-campo');
     Cache::flush();
 
     Esquema::migrar([
@@ -68,16 +66,6 @@ function cuentaDeTipo(string $username, string $tipoCuenta, array $roles): SecUs
     return SecUser::query()->findOrFail($id);
 }
 
-function loginDeApp(string $username, ?string $app, string $password = 'Clave1234'): TestResponse
-{
-    return test()->postJson('/api/auth/token', array_filter([
-        'username' => $username,
-        'password' => $password,
-        'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31',
-        'app' => $app,
-    ], fn ($valor) => $valor !== null));
-}
-
 // --- Los modelos de cada guard ---------------------------------------------------------
 
 it('el guard del panel solo carga cuentas de panel y el de las apps solo cuentas de app', function () {
@@ -96,71 +84,17 @@ it('una cuenta creada sin tipo no recibe token de dispositivo: nace de panel', f
     ]);
 
     expect(SecUser::query()->findOrFail($id)->tipo_cuenta)->toBe(TipoCuenta::Panel);
-    loginDeApp('sin.tipo', null)->assertStatus(422);
 });
 
-// --- Login de las apps ---------------------------------------------------------------
+// --- Sin usuario ni contraseña en las apps (ADR 0082, etapa 3) ---------------------------------
 
-it('cada cuenta de app entra por su app y recibe su token', function (string $tipo, string $rol, string $app) {
-    $cuenta = cuentaDeTipo('usuaria', $tipo, [$rol]);
-
-    $respuesta = loginDeApp($cuenta->username, $app)->assertCreated();
-
-    // El rol sigue viajando como alias hasta la fase A5.
-    expect($respuesta->json('rol.name'))->toBe($rol)
-        ->and(SecTokenDispositivo::query()->where('usuario_id', $cuenta->id)->count())->toBe(1);
-})->with([
-    'cliente en la app cliente' => ['cliente', 'cliente', 'cliente'],
-    'proveedor en la app proveedor' => ['proveedor', 'proveedor', 'proveedor'],
-    'proveedor en el flavor operador' => ['proveedor', 'proveedor', 'operador'],
-]);
-
-it('mientras la app no manda `app`, el tipo se deduce de la cuenta y el login no falla', function (string $tipo, string $rol) {
-    $cuenta = cuentaDeTipo('usuaria', $tipo, [$rol]);
-
-    loginDeApp($cuenta->username, null)->assertCreated();
-})->with([
-    'cliente' => ['cliente', 'cliente'],
-    'proveedor' => ['proveedor', 'proveedor'],
-]);
-
-it('una cuenta en la app equivocada recibe 403 tipo_de_cuenta_incorrecto, con su tipo y sin token', function (string $tipo, string $rol, string $app, string $deQueApp) {
-    $cuenta = cuentaDeTipo('usuaria', $tipo, [$rol]);
-
-    $respuesta = loginDeApp($cuenta->username, $app)->assertForbidden();
-
-    expect($respuesta->json('codigo'))->toBe('tipo_de_cuenta_incorrecto')
-        ->and($respuesta->json('tipo_cuenta'))->toBe($tipo)
-        ->and($respuesta->json('message'))->toContain($deQueApp)
-        ->and($respuesta->json('token'))->toBeNull()
-        ->and(SecTokenDispositivo::withTrashed()->count())->toBe(0);
-})->with([
-    'cliente en la app del operador' => ['cliente', 'cliente', 'proveedor', 'AgroYa.'],
-    'cliente en el flavor operador' => ['cliente', 'cliente', 'operador', 'AgroYa.'],
-    'proveedor en la app del cliente' => ['proveedor', 'proveedor', 'cliente', 'AgroYa Operador'],
-]);
-
-it('la contraseña se verifica antes de decir de qué tipo es la cuenta', function () {
+it('ya no existe el login con usuario y contraseña de las apps', function () {
     cuentaDeTipo('usuaria', 'cliente', ['cliente']);
 
-    $respuesta = loginDeApp('usuaria', 'proveedor', 'incorrecta')->assertStatus(422);
-
-    expect($respuesta->json('codigo'))->toBeNull()
-        ->and($respuesta->json('tipo_cuenta'))->toBeNull();
+    test()->postJson('/api/auth/token', ['username' => 'usuaria', 'password' => 'Clave1234', 'uuid_dispositivo' => '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31'])
+        ->assertStatus(405);
+    expect(SecTokenDispositivo::withTrashed()->count())->toBe(0);
 });
-
-it('una cuenta de panel recibe en las apps el mismo rechazo que una credencial inválida', function (?string $app) {
-    cuentaDeTipo('ana.panel', 'panel', ['administrador']);
-    cuentaDeTipo('beto.cliente', 'cliente', ['cliente']);
-
-    $delPanel = loginDeApp('ana.panel', $app)->assertStatus(422);
-    $inexistente = loginDeApp('nadie', $app)->assertStatus(422);
-    $claveMala = loginDeApp('beto.cliente', $app, 'incorrecta')->assertStatus(422);
-
-    expect($delPanel->json())->toBe($inexistente->json())
-        ->and($delPanel->json('errors.username'))->toBe($claveMala->json('errors.username'))
-        ->and(SecTokenDispositivo::withTrashed()->count())->toBe(0);
-})->with([null, 'cliente', 'proveedor']);
 
 it('el token de una cuenta de panel no autentica en la API, ni siquiera si alguien se lo emitiera', function () {
     $panel = cuentaDeTipo('ana.panel', 'panel', ['administrador']);
@@ -174,7 +108,7 @@ it('el token de una cuenta de panel no autentica en la API, ni siquiera si algui
 it('el token de una cuenta de app sí autentica y la sesión devuelve su rol', function () {
     cuentaDeTipo('usuaria', 'cliente', ['cliente']);
 
-    $token = loginDeApp('usuaria', 'cliente')->assertCreated()->json('token');
+    $token = SesionDeApp::token('usuaria');
 
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk()->assertJsonPath('rol.name', 'cliente');
 });

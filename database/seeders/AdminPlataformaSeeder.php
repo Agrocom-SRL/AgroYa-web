@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Tarea 100: la única cuenta con la que arranca una instalación nueva de
- * `local`/`staging` (`miguelo`, rol `administrador` — ADR 0046) — el resto de los datos (clientes, contratos, personas,
+ * `local`/`staging` (`admin`, rol `administrador` — ADR 0046; antes `miguelo`, cambiado el 2026-12-15) — el resto de los datos (clientes, contratos, personas,
  * órdenes...) los carga el usuario a mano desde el panel, ya no hay familia
  * `Demo/`.
  *
@@ -34,7 +34,7 @@ use Illuminate\Database\Seeder;
  */
 class AdminPlataformaSeeder extends Seeder
 {
-    private const USERNAME = 'miguelo';
+    private const USERNAME = 'admin';
 
     /** Contraseña fija, no-productiva — este seeder nunca corre en producción. */
     private const PASSWORD = '0000';
@@ -50,7 +50,7 @@ class AdminPlataformaSeeder extends Seeder
         $usuario = SecUser::query()->firstOrCreate(
             ['username' => self::USERNAME],
             [
-                'name' => 'Miguel Angel Escobar Lazcano',
+                'name' => 'Administrador',
                 'email' => null,
                 'password' => self::PASSWORD,
                 'type' => TipoUsuario::Interno,

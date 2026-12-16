@@ -70,8 +70,8 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'iniciada_por', description: 'Quién marcó «Trabajo iniciado».', type: 'string', enum: ['cliente', 'proveedor'], nullable: true),
         new OA\Property(property: 'rescision_causa', description: 'Causa con que se rescindió (ADR 0058). Nula si no se rescindió.', type: 'string', enum: ['propia', 'fuerza_mayor', 'incumplimiento_contraparte', 'mutuo_acuerdo'], nullable: true),
         new OA\Property(property: 'rescision_tramo', description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.', type: 'string', enum: ['gracia', 'anticipada', 'cercana', 'iniciada', 'sin_tramo'], nullable: true),
-        new OA\Property(property: 'reprogramacion_pendiente', ref: '#/components/schemas/ReprogramacionPendiente', nullable: true),
-        new OA\Property(property: 'rescision_mutua_pendiente', ref: '#/components/schemas/RescisionMutuaPendiente', nullable: true),
+        new OA\Property(property: 'reprogramacion_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/ReprogramacionPendiente')]),
+        new OA\Property(property: 'rescision_mutua_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/RescisionMutuaPendiente')]),
     ],
     type: 'object',
 )]

@@ -4,15 +4,14 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-/** `POST /api/cuenta/eliminacion` (ADR 0047, punto 2): basta la contraseña o el código; sin ninguno no se acepta nada. */
+/** `POST /api/cuenta/eliminacion` (ADR 0047, punto 2): se confirma con el código; las cuentas de app no tienen contraseña (ADR 0082). */
 final class SolicitarEliminacionDeCuentaRequest extends FormRequest
 {
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         return [
-            'password' => ['nullable', 'string', 'required_without:codigo'],
-            'codigo' => ['nullable', 'string', 'max:10', 'required_without:password'],
+            'codigo' => ['required', 'string', 'max:10'],
         ];
     }
 }

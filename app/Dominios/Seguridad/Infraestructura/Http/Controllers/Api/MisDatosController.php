@@ -4,8 +4,6 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Seguridad\Aplicacion\ConsultarMisDatos;
 use App\Dominios\Seguridad\Aplicacion\EditarMisDatos;
-use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
-use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosIntentosDeContrasena;
 use App\Dominios\Seguridad\Dominio\Excepciones\EdicionDeDatosNoPermitida;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\EditarMisDatosRequest;
@@ -67,13 +65,13 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'puede_publicar', type: 'boolean', example: true),
             new OA\Property(property: 'recibe_solicitudes', type: 'boolean', example: false),
         ], type: 'object'),
-        new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) indica que el cambio exige la contraseña actual. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.', properties: [
+        new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.', properties: [
             new OA\Property(property: 'nombres', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'apellidos', ref: '#/components/schemas/CampoEditable'),
-            new OA\Property(property: 'correo_respaldo', description: 'Editable siempre; el cambio exige `password`.', properties: [
+            new OA\Property(property: 'correo_respaldo', description: 'Editable siempre, sin contraseña.', properties: [
                 new OA\Property(property: 'editable', type: 'boolean', example: true),
                 new OA\Property(property: 'motivo', type: 'string', nullable: true, example: null),
-                new OA\Property(property: 'requiere_password', type: 'boolean', example: true),
+                new OA\Property(property: 'requiere_password', description: 'Siempre `false` (ADR 0082); se conserva por compatibilidad.', type: 'boolean', example: false),
             ], type: 'object'),
             new OA\Property(property: 'documento_identidad', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'username', ref: '#/components/schemas/CampoEditable'),
@@ -128,26 +126,26 @@ final class MisDatosController
     #[OA\Patch(
         path: '/api/cuenta/mis-datos',
         operationId: 'editarMisDatos',
-        description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre pero exige `password` (la actual): con contraseña incorrecta o ausente responde `422` y cada fallo cuenta para el límite (5 fallos en 15 minutos, luego `429 demasiados_intentos` con `Retry-After`); el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.',
+        description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.',
         summary: 'Editar mis datos',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(properties: [
             new OA\Property(property: 'nombres', type: 'string', maxLength: 80, example: 'Camila Andrea'),
             new OA\Property(property: 'apellidos', type: 'string', maxLength: 80, example: 'Rojas Pinto'),
             new OA\Property(property: 'correo_respaldo', type: 'string', format: 'email', example: 'camila.nuevo@example.com'),
-            new OA\Property(property: 'password', description: 'Contraseña actual; obligatoria si se envía `correo_respaldo`.', type: 'string', format: 'password'),
+            new OA\Property(property: 'password', description: 'Obsoleto: ya no se exige ni se comprueba (ADR 0082). Se acepta y se ignora por las apps ya instaladas.', type: 'string', format: 'password', deprecated: true, nullable: true),
         ], type: 'object')),
         tags: ['Seguridad'],
         responses: [
             new OA\Response(response: 200, description: 'Los datos de la cuenta, ya actualizados.', content: new OA\JsonContent(required: ['datos'], properties: [new OA\Property(property: 'datos', ref: '#/components/schemas/MisDatos')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'),
-            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `contrasena_incorrecta` o un campo no editable.', content: new OA\JsonContent(properties: [
+            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado) o un campo no editable.', content: new OA\JsonContent(properties: [
                 new OA\Property(property: 'message', type: 'string', example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'),
-                new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada', 'contrasena_incorrecta'], example: 'identidad_verificada'),
+                new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada'], example: 'identidad_verificada'),
                 new OA\Property(property: 'errors', description: 'Solo en la validación de forma: mensajes por campo.', type: 'object', nullable: true),
             ], type: 'object')),
-            new OA\Response(response: 429, description: '`demasiados_intentos`: demasiadas contraseñas incorrectas.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 600))]),
+            new OA\Response(response: 429, description: 'Más de 10 ediciones por minuto.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
         ],
     )]
     public function update(EditarMisDatosRequest $request): JsonResponse
@@ -156,13 +154,9 @@ final class MisDatosController
         $cuenta = $request->user('sanctum');
 
         try {
-            $datos = $this->editar->ejecutar($cuenta, $request->safe()->only(['nombres', 'apellidos', 'correo_respaldo', 'password']));
+            $datos = $this->editar->ejecutar($cuenta, $request->safe()->only(['nombres', 'apellidos', 'correo_respaldo']));
         } catch (EdicionDeDatosNoPermitida $falla) {
             return response()->json(['message' => $falla->getMessage(), 'codigo' => 'identidad_verificada', 'errors' => [$falla->campo => [$falla->getMessage()]]], 422);
-        } catch (ContrasenaActualIncorrecta) {
-            return response()->json(['message' => __('seguridad.mis_datos.password_incorrecta'), 'codigo' => 'contrasena_incorrecta'], 422);
-        } catch (DemasiadosIntentosDeContrasena $falla) {
-            return response()->json(['message' => __('seguridad.mis_datos.demasiados_intentos'), 'codigo' => 'demasiados_intentos'], 429, ['Retry-After' => (string) $falla->segundos]);
         }
 
         abort_if($datos === null, 403, __('aprobacion.errores.sin_permiso'));

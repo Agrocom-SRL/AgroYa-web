@@ -6,7 +6,6 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
-use App\Dominios\Seguridad\Dominio\Excepciones\ContrasenaActualIncorrecta;
 use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
 use App\Dominios\Seguridad\Dominio\Excepciones\EliminacionBloqueada;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -41,7 +40,7 @@ final class EliminacionDeCuentaController
                 content: new OA\JsonContent(
                     required: ['eliminacion', 'impedimentos'],
                     properties: [
-                        new OA\Property(property: 'eliminacion', ref: '#/components/schemas/Eliminacion', nullable: true),
+                        new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
                         new OA\Property(property: 'impedimentos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'operadores_vinculados']), example: []),
                     ],
                     type: 'object',
@@ -64,8 +63,8 @@ final class EliminacionDeCuentaController
     #[OA\Post(
         path: '/api/cuenta/eliminacion/codigo',
         operationId: 'pedirCodigoParaEliminarMiCuenta',
-        description: 'Para quien olvidó su contraseña: envía un código de 6 dígitos por el canal que la persona elige (`whatsapp`, `sms` o `correo`). '
-            .'Con ese código, en lugar de la contraseña, se pide la eliminación. Mismos límites que la recuperación del acceso.',
+        description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`whatsapp`, `sms` o `correo`). '
+            .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0082).',
         summary: 'Pedir un código para eliminar mi cuenta',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
@@ -114,7 +113,7 @@ final class EliminacionDeCuentaController
     #[OA\Post(
         path: '/api/cuenta/eliminacion',
         operationId: 'eliminarMiCuenta',
-        description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con la `password` o con un `codigo` (basta uno). Si algo la impide responde '
+        description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0082, etapa 3). Si algo la impide responde '
             .'`409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este '
             .'request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días '
             .'(`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). '
@@ -124,9 +123,9 @@ final class EliminacionDeCuentaController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
+                required: ['codigo'],
                 properties: [
-                    new OA\Property(property: 'password', description: 'La contraseña de la cuenta. Obligatoria si no se envía `codigo`.', type: 'string', format: 'password', nullable: true),
-                    new OA\Property(property: 'codigo', description: 'El código de `POST /api/cuenta/eliminacion/codigo`. Obligatorio si no se envía `password`.', type: 'string', example: '482913', nullable: true),
+                    new OA\Property(property: 'codigo', description: 'El código de `POST /api/cuenta/eliminacion/codigo`.', type: 'string', example: '482913'),
                 ],
                 type: 'object',
             ),
@@ -152,7 +151,7 @@ final class EliminacionDeCuentaController
                     type: 'object',
                 ),
             ),
-            new OA\Response(response: 422, description: '`contrasena_incorrecta`, `codigo_invalido` o datos inválidos (sin contraseña ni código).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
+            new OA\Response(response: 422, description: '`codigo_invalido` o datos inválidos (sin código).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
             new OA\Response(response: 429, description: 'Demasiados intentos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
         ],
     )]
@@ -163,13 +162,10 @@ final class EliminacionDeCuentaController
         try {
             $eliminacion = $this->eliminar->solicitar(
                 $this->usuario($request),
-                isset($datos['password']) ? (string) $datos['password'] : null,
-                isset($datos['codigo']) ? (string) $datos['codigo'] : null,
+                (string) $datos['codigo'],
             );
         } catch (EliminacionBloqueada $falla) {
             return response()->json($falla->cuerpo(), 409);
-        } catch (ContrasenaActualIncorrecta) {
-            return response()->json(['message' => __('seguridad.eliminacion.contrasena_incorrecta'), 'codigo' => 'contrasena_incorrecta'], 422);
         } catch (CodigoInvalido $falla) {
             return RespuestasDeCodigo::de($falla);
         }

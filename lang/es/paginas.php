@@ -18,6 +18,7 @@ return [
     'rutas' => [
         'panel' => [
             'buscar' => 'Búsqueda',
+            'cambiar-contrasena' => 'Cambia tu contraseña',
             'notificaciones' => [
                 'index' => 'Mis notificaciones',
             ],

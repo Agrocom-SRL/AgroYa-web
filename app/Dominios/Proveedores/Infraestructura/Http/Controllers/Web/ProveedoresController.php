@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
+use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
@@ -17,9 +18,11 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorDesdePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,7 +38,9 @@ use Illuminate\View\View;
  * `POST /panel/proveedores`): reutiliza {@see RegistrarProveedor}, deja al proveedor
  * `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
  *
- * Gateada por `proveedores.proveedor.ver` y, el alta, por `proveedores.proveedor.crear`,
+ * Gateada por `proveedores.proveedor.ver`; el alta, por `proveedores.proveedor.crear`, y el cambio del celular
+ * del titular (`POST /panel/proveedores/{proveedor}/celular`, ADR 0082, enmienda del 2026-12-16), por
+ * `proveedores.proveedor.cambiar_celular`,
  * verificados DENTRO del controlador contra el ROL ACTIVO (invariante 10).
  */
 final class ProveedoresController
@@ -45,6 +50,8 @@ final class ProveedoresController
     private const PERMISO_VER = 'proveedores.proveedor.ver';
 
     private const PERMISO_CREAR = RegistrarProveedorDesdePanelRequest::PERMISO;
+
+    private const PERMISO_CAMBIAR_CELULAR = 'proveedores.proveedor.cambiar_celular';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
@@ -101,8 +108,11 @@ final class ProveedoresController
 
         try {
             $proveedor = $registrar->ejecutar($datos);
-        } catch (CuentaYaRegistrada|CuentaDuplicada|RegistroDuplicado $excepcion) {
-            return redirect()->back()->withInput($request->except('password'))->withErrors(['estado' => $excepcion->getMessage()]);
+        } catch (CuentaYaRegistrada) {
+            // El mensaje de la excepción le habla a quien se registra en la app; la oficina lee el suyo.
+            return redirect()->back()->withInput()->withErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
+        } catch (CuentaDuplicada|RegistroDuplicado $excepcion) {
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
         return redirect()->route('panel.proveedores.show', $proveedor)->with('estado', __('proveedores.alta_manual.registrado'));
@@ -114,6 +124,7 @@ final class ProveedoresController
         LecturaCuentas $cuentas,
         LecturaEquipos $equipos,
         EstadoDocumentalDeSujeto $estadoDocumental,
+        CambioDeCelular $celular,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -155,6 +166,35 @@ final class ProveedoresController
                 : null,
             'puedeVerOperadores' => $this->autorizacion->tienePermiso($request, 'proveedores.operador.ver'),
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
+            'celular' => $proveedor->usuario_titular_id !== null && $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
+                ? ['actual' => $celular->actual($proveedor->usuario_titular_id), 'url' => route('panel.proveedores.celular', $proveedor)]
+                : null,
         ]);
+    }
+
+    /**
+     * `POST /panel/proveedores/{proveedor}/celular`: la oficina carga o corrige el celular con el que el titular entra
+     * a su app (ADR 0082, enmienda del 2026-12-16). Queda sin verificar y se cierran sus sesiones abiertas.
+     */
+    public function cambiarCelular(Request $request, Proveedor $proveedor, CambiarCelularDeProveedorOOperador $cambiar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR), 403);
+
+        $telefono = (string) $request->validate([
+            'telefono' => ['required', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
+        ])['telefono'];
+
+        if ($proveedor->usuario_titular_id === null) {
+            return redirect()->route('panel.proveedores.show', $proveedor)->withErrors(['telefono' => __('proveedores.celular.sin_titular')]);
+        }
+
+        try {
+            $cambio = $cambiar->deProveedor($proveedor->id, $telefono);
+        } catch (CuentaYaRegistrada) {
+            return redirect()->route('panel.proveedores.show', $proveedor)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_proveedor')]);
+        }
+
+        return redirect()->route('panel.proveedores.show', $proveedor)
+            ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
     }
 }

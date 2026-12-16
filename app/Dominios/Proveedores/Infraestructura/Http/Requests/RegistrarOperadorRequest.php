@@ -3,6 +3,7 @@
 namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
 
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,17 +23,20 @@ final class RegistrarOperadorRequest extends FormRequest
     }
 
     /**
-     * Las reglas del registro, que el alta manual del panel reutiliza tal cual.
+     * Las reglas del registro, que el alta manual del panel reutiliza tal cual. Sin usuario ni contraseña (ADR 0082,
+     * enmienda del 2026-12-16): el operador entra a su app solo con el celular y el código de WhatsApp, así que el
+     * teléfono es obligatorio. Un `username` o `password` que aún llegue no se valida y se ignora.
      *
      * @return array<string, mixed>
      */
     public static function reglasDeRegistro(): array
     {
         return [
-            ...ReglasDeCuenta::reglas(),
-            // El teléfono y el documento del operador (ADR 0046). TRANSITORIO: opcionales hasta que la app del operador
-            // los envíe (fase F4 de field); si llegan, se normalizan y cuentan para la unicidad por tipo y por persona.
-            'telefono' => ['nullable', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
+            'nombre' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email:rfc', 'max:150', ReglasDeContacto::correoUnico(TipoCuenta::Proveedor)],
+            // El teléfono se normaliza a E.164 y es único entre las cuentas de proveedor (ADR 0046): repetido, `409`.
+            'telefono' => ['required', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
+            // El documento del operador (ADR 0046): opcional; si llega, cuenta para la unicidad por persona.
             'documento_tipo' => ['nullable', 'string', Rule::in(ReglasDeContacto::tiposDeDocumento())],
             'documento_numero' => ['nullable', 'required_with:nombres,apellidos', 'string', 'max:40'],
             'nombres' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],

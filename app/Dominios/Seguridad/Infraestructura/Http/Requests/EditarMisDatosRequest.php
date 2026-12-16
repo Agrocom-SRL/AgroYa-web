@@ -36,7 +36,8 @@ final class EditarMisDatosRequest extends FormRequest
             'nombres' => ['sometimes', 'string', 'min:2', 'max:80'],
             'apellidos' => ['sometimes', 'string', 'min:2', 'max:80'],
             'correo_respaldo' => ['sometimes', 'email:rfc', 'max:150', ReglasDeContacto::correoUnico($cuenta->tipo_cuenta)->ignore($cuenta->id)],
-            'password' => ['required_with:correo_respaldo', 'nullable', 'string', 'max:100'],
+            // Obsoleto (ADR 0082): las cuentas de app no tienen contraseña. Se acepta y se ignora por las apps ya instaladas.
+            'password' => ['sometimes', 'nullable'],
         ];
 
         foreach (array_keys(self::NO_EDITABLES) as $campo) {
@@ -50,7 +51,6 @@ final class EditarMisDatosRequest extends FormRequest
     public function messages(): array
     {
         $mensajes = [
-            'password.required_with' => __('seguridad.mis_datos.correo_requiere_password'),
             'correo_respaldo.unique' => __('seguridad.validacion.usuario_email_unico'),
         ];
 

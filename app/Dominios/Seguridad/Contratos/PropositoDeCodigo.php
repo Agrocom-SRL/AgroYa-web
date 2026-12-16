@@ -2,7 +2,12 @@
 
 namespace App\Dominios\Seguridad\Contratos;
 
-/** Para qué se pidió un código (`sec_codigos_verificacion.proposito`). Un código solo sirve a su propósito. */
+/**
+ * Para qué se pidió un código (`sec_codigos_verificacion.proposito`). Un código solo sirve a su propósito.
+ *
+ * `RecuperarAcceso`, `CambiarContrasena` y `CambiarTelefono` ya no los emite nadie (ADR 0082, etapa 3): se conservan porque
+ * puede haber filas guardadas con esos valores y el modelo `SecCodigoVerificacion` convierte la columna a este enum.
+ */
 enum PropositoDeCodigo: string
 {
     case VerificarTelefono = 'verificar_telefono';

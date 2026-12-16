@@ -10,6 +10,15 @@ Registro de lo que se hizo a mano en cada despliegue real, en orden, con los com
 
 Columna **«¿En el servidor nuevo?»**: *se repite* (hay que hacerlo otra vez), *viaja* (llega con la copia de `~/agroya-web.env`, con la base restaurada o con el volumen `agroya-web_agroya-storage-prod`, y solo se comprueba) o *no aplica*.
 
+## Nota del 2026-12-15 — dominio `agroya.com.bo`, servidor nuevo y reinicio en v1.0.0
+
+No es un despliegue. Decisión del dueño ([ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)):
+
+- El dominio oficial de producción pasa a ser `https://agroya.com.bo`. Sustituye a `drones.agrocom.com.bo`, que figura en la entrada v2.2.0 de abajo: con él no se pudo habilitar el código de autenticación por WhatsApp. La entrada v2.2.0 no se modifica.
+- Producción se muda a otro contenedor de Proxmox, al que el equipo llega por WireGuard. La lista de lo que debe tener está en [`puesta-en-marcha.md` § Mudanza al servidor nuevo](puesta-en-marcha.md#mudanza-al-servidor-nuevo). Verificado hoy: el DNS de `agroya.com.bo` está en Cloudflare y su registro A apunta a Hostinger (`82.112.247.17`); está pendiente cambiarlo.
+- Se borran los tags y releases `v1.6.0` a `v2.2.1` y la numeración se reinicia en `v1.0.0`. Los `v2.x` de esta página son los de entonces y no se renumeran. La próxima entrada será la de `v1.0.0` en el servidor nuevo. Orden y riesgos: [`despliegue.md` § Reinicio de la numeración](despliegue.md#reinicio-de-la-numeración-en-v100-2026-12-15).
+- En las entradas de abajo, la columna «¿En el servidor nuevo?» se lee con el dominio nuevo: donde un paso use el host público, es `agroya.com.bo`.
+
 ## v2.2.0 — 2026-12-11, servidor actual (LXC 119 «Drones»)
 
 **Release.** Tag `v2.2.0` sobre `master` `7eb40cb4c7`, creado por el dueño el 2026-12-11; `release.yml` en verde; borrador publicado el 2026-12-11 a las 16:02 UTC (paso c). Borrador con el informe de Trivy: 4 CRITICAL y 268 HIGH, todas sin versión con arreglo (0 arreglables). La versión que corría antes era `v2.1.0` ([`puesta-en-marcha.md`](puesta-en-marcha.md), «Verificado en el servidor el 2026-12-11»).
@@ -148,9 +157,9 @@ Con la cuenta de administrador, en `/panel/configuracion` (ADR 0016; ADR 0079):
 - [ ] **Integraciones > WhatsApp Business**: número de la empresa (con `+591`), secreto de la app, token de verificación del webhook, Phone number ID y token de acceso (ADR 0071, «Datos en el panel»).
 - [ ] **Correo**: proveedor, cuenta y contraseña de aplicación; enviar el correo de prueba ([`correo.md`](correo.md), «Configurar el correo (panel)» y «Correo de prueba»).
 - [ ] **Mapas**: la clave de Google Maps del sector `mapas`.
-- [ ] **Webhook en Meta for Developers**: WhatsApp > Configuración, URL `https://drones.agrocom.com.bo/api/webhooks/whatsapp` (ruta en `routes/api.php` líneas 99 y 102) y el mismo token de verificación del panel; en Campos del webhook, suscribirse a `messages` (ADR 0071). Meta exige HTTPS válido: depende del paso g.
+- [ ] **WhatsApp**: identificador del número, token de acceso, nombre e idioma de la plantilla de autenticación en Configuración > Integraciones (ADR 0082). El webhook de Meta ya no se usa: la verificación inversa del ADR 0071 se retiró.
 
-**En el servidor nuevo:** los valores viajan en la base (`plt_configuraciones`), cifrados con `APP_KEY`; con la misma `APP_KEY` no se cargan de nuevo ([`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)). El webhook no se toca si el dominio sigue siendo `drones.agrocom.com.bo`; tras cambiar el DNS o el proxy se comprueba que Meta lo siga verificando. Se envía otra vez el correo de prueba.
+**En el servidor nuevo:** los valores viajan en la base (`plt_configuraciones`), cifrados con `APP_KEY`; con la misma `APP_KEY` no se cargan de nuevo ([`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)). Se envía otra vez el correo de prueba.
 
 ### g. Proxy con TLS: límite de subida
 

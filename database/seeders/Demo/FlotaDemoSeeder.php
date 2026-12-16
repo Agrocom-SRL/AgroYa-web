@@ -7,16 +7,13 @@ use App\Dominios\Operaciones\Infraestructura\Eloquent\Dron;
 use Illuminate\Database\Seeder;
 
 /**
- * Los tres drones operativos de Agrocom (`ope_drones`) que el marketplace
- * enlaza a sus drones de la flota (`ProveedoresDemoSeeder`): la ejecución en el
- * lote los usa. Sin fichas técnicas, baterías ni bases: eran del sistema anterior.
+ * Los tres drones operativos de Agrocom (`ope_drones`). No dependen de ninguna
+ * cuenta de las apps. Sin fichas técnicas, baterías ni bases: eran del sistema anterior.
  *
  * Centinela: el dron `AG-02`.
  */
 class FlotaDemoSeeder extends Seeder
 {
-    use SoporteDemo;
-
     public const DRON_CENTINELA = 'AG-02';
 
     public function __construct(private readonly CrearDron $crearDron) {}

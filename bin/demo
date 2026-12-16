@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Demo local del marketplace por negociación: una API con datos de ejemplo
-# (solicitudes en todos los estados, ofertas y contraofertas, chat, fotos y
-# ubicaciones) para recorrer las apps (cliente y operador) en el
-# simulador o en un teléfono. Ver docs/gestion/demo-local.md.
+# Demo local del marketplace por negociación: una API con el catálogo, la
+# configuración de la plataforma y el administrador del panel, sin cuentas de
+# las apps (cada persona se registra con su celular desde la app cliente u
+# operador) para recorrerlas en el simulador o en un teléfono. Ver docs/gestion/demo-local.md.
 #
 #   bin/demo up      # MariaDB en docker + migra + siembra + sirve la API
-#   bin/demo seed    # (re)siembra catálogo y demo; renueva el plazo de las ofertas abiertas
+#   bin/demo seed    # (re)siembra catálogo y demo (sin cuentas de las apps)
 #   bin/demo reset   # borra la base, migra y siembra de cero
 #   bin/demo down    # detiene la API y la MariaDB (conserva los datos)
 #   bin/demo down --borrar   # además elimina el contenedor y sus datos
@@ -210,11 +210,8 @@ API de demo lista.
   MariaDB:                                    127.0.0.1:${DB_PUERTO} (${DB_USUARIO}/${DB_CLAVE}, base ${DB_NOMBRE})
   Log:                                        ${LOG_API}
 
-Cuentas (sin usuario ni contraseña, por teléfono; con usuario y 0000 solo rodrigo.suarez, agro.sanrafael y carlos.mamani): ver docs/gestion/demo-local.md
-  cliente   agro.sanrafael · luis.antelo · coop.valle.grande
-  operador    rodrigo.suarez · valeria.montano
-  proveedor carlos.mamani
-  tercero   fumigaciones.oriente (operadores marcelo.terrazas, ivan.cuellar)
+Cuentas: solo el administrador del panel (admin / 0000). La beta no trae cuentas de las apps:
+cada cliente u operador se registra con su celular desde su app. Ver docs/gestion/demo-local.md
 EOF
 }
 
@@ -227,7 +224,7 @@ case "$orden" in
         [ -d vendor ] || falla "faltan las dependencias: corre 'composer install'"
         levantar_base
         # Migrar y sembrar son idempotentes: sobre una base ya sembrada solo
-        # completan lo que falta y renuevan la vigencia de las ofertas.
+        # completan lo que falta.
         migrar
         sembrar
         levantar_api

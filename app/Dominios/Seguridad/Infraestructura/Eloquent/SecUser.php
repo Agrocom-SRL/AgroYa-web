@@ -64,6 +64,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $telefono_verificado_en Cuándo se probó la posesión del teléfono (código por WhatsApp o SMS, o el administrador); nulo mientras no.
  * @property Carbon|null $email_verificado_en Cuándo se probó la posesión del correo de respaldo.
  * @property Carbon|null $mayoria_declarada_en Cuándo declaró ser mayor de 18 años al registrarse desde la app; nulo en las altas de la oficina.
+ * @property Carbon|null $contrasena_cambiada_en Cuándo la cuenta del panel eligió su propia contraseña; nulo obliga a cambiarla en el primer ingreso (ADR 0083).
  * @property int|null $persona_legada_id Vínculo con `per_personas` (personal anterior), sin FK, hasta su retiro.
  * @property int|null $persona_id `sec_personas.id` en las cuentas de app; nulo en las de panel.
  * @property bool $persona_datos_difieren Los datos de persona enviados al registrarse no coinciden con los que ya estaban: lo revisa el administrador.
@@ -158,6 +159,7 @@ class SecUser extends ModeloDominio implements AuthenticatableContract, CanReset
             'telefono_verificado_en' => 'datetime',
             'email_verificado_en' => 'datetime',
             'mayoria_declarada_en' => 'datetime',
+            'contrasena_cambiada_en' => 'datetime',
             'state' => 'boolean',
             'password' => 'hashed',
         ];

@@ -92,6 +92,21 @@ return [
     // Pantalla de "elegir contraseña nueva" (tarea 66), llegada desde el
     // enlace del correo de recuperar acceso — panel y portal comparten
     // este mismo copy.
+    // Cambio obligatorio de contraseña en el primer ingreso al panel (ADR 0083).
+    'cambiar_contrasena' => [
+        'titulo' => 'Cambia tu contraseña',
+        'subtitulo' => 'Es tu primer ingreso al panel. Elige una contraseña propia para continuar.',
+        'campo_password_actual' => 'Contraseña actual',
+        'campo_password' => 'Contraseña nueva',
+        'campo_password_ayuda' => 'Mínimo 8 caracteres, distinta de la actual.',
+        'campo_password_confirmacion' => 'Confirmar contraseña nueva',
+        'boton_confirmar' => 'Guardar y continuar',
+        'actualizada' => 'Tu contraseña se actualizó. Ya puedes usar el panel.',
+        'requerido' => 'Debes cambiar tu contraseña antes de continuar.',
+        'igual_a_la_actual' => 'La contraseña nueva debe ser distinta de la actual.',
+        'contrasena_de_carga' => 'Elige una contraseña distinta de la inicial.',
+    ],
+
     'restablecer' => [
         'titulo' => 'Elegir contraseña nueva',
         'subtitulo' => 'Podrás ingresar con esta contraseña en cuanto la confirmes.',
@@ -756,13 +771,9 @@ return [
         'codigo_invalido' => 'El código no es válido o venció. Pide uno nuevo.',
         'demasiados' => 'Pediste demasiados códigos. Espera un rato e inténtalo de nuevo.',
         'reenvio_pronto' => 'Acabas de pedir un código por ese medio. Espera unos segundos para pedir otro.',
-        'solicitud_recibida' => 'Si existe una cuenta con esos datos, enviamos un código. Revisa el medio que elegiste.',
         'codigo_enviado' => 'Te enviamos un código. Revisa el medio que elegiste.',
         'sin_destino' => 'Tu cuenta no tiene un :medio registrado. Elige otro medio para recibir el código.',
-        'contrasena_cambiada' => 'Tu contraseña se cambió. Tus otros dispositivos deberán iniciar sesión de nuevo.',
-        'acceso_recuperado' => 'Tu contraseña se cambió. Ya puedes iniciar sesión con tu usuario.',
         'telefono_verificado' => 'Tu teléfono quedó verificado.',
-        'login_bloqueado' => 'Hiciste demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
         'correo_asunto' => 'Tu código de AgroYa',
         'correo_saludo' => 'Hola, :nombre.',
         'correo_motivo' => [
@@ -797,13 +808,10 @@ return [
     'mis_datos' => [
         'nombre_verificado' => 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.',
         'nombre_sin_persona' => 'Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre.',
-        'correo_requiere_password' => 'Para cambiar tu correo de respaldo escribe tu contraseña actual.',
         'documento' => 'Tu documento de identidad no se cambia desde la app. Si hay un error, escribe a soporte.',
         'username' => 'Tu usuario no se puede cambiar.',
         'telefono' => 'El teléfono se cambia desde «Cambiar teléfono».',
         'no_editable' => 'Este dato no se puede cambiar desde la app.',
-        'password_incorrecta' => 'La contraseña no es correcta.',
-        'demasiados_intentos' => 'Fallaste varias veces. Espera unos minutos e inténtalo de nuevo.',
         'sin_cambios' => 'Envía al menos un dato para cambiar: nombres, apellidos o correo_respaldo.',
         'correo_cambiado_asunto' => 'Cambiaron tu correo de respaldo',
         'correo_cambiado_saludo' => 'Hola, :nombre',
@@ -813,7 +821,6 @@ return [
 
     'eliminacion' => [
         'bloqueada' => 'No puedes eliminar tu cuenta todavía. Resuelve lo pendiente y vuelve a intentarlo.',
-        'contrasena_incorrecta' => 'La contraseña no es correcta.',
         'cuenta_en_eliminacion' => 'Tu cuenta está en proceso de eliminación. Puedes conservarla o cerrar sesión.',
         'sin_solicitud' => 'No hay una eliminación pendiente.',
         'nombre_anonimo' => 'Cuenta eliminada',
@@ -835,13 +842,16 @@ return [
         'rol_dispositivo_requerido' => 'Debes indicar con qué rol opera este dispositivo.',
         'tipo_de_cuenta_incorrecto' => 'Esta cuenta es de :tipo: ingresa en la app :app.',
         'rol_activo_requerido' => 'Debes seleccionar un rol activo antes de continuar.',
+        'sin_cuenta' => 'Este número no tiene cuenta en esta app. Crea tu cuenta para continuar.',
+        'telefono_en_conflicto' => 'No pudimos identificar tu cuenta con este número. Escríbenos a soporte para revisarla.',
+        'cuenta_deshabilitada' => 'Tu cuenta está deshabilitada. Escríbenos a soporte.',
         'badge_solicitudes_esperando' => ':cantidad esperando proveedor',
         'badge_sesiones_pendientes' => ':cantidad sin validar',
         'badge_pausas_mes' => ':cantidad este mes',
     ],
 
     'informe_telefonos' => [
-        'titulo' => 'Cuentas sin teléfono verificado',
+        'titulo' => 'Cuentas sin celular verificado',
         'subtitulo' => 'Cuentas de las apps que impedirían encender la entrada por celular: sin teléfono, sin verificar o con el teléfono repetido en otra cuenta del mismo tipo.',
 
         'resumen_cliente' => 'Clientes con problemas',

@@ -17,7 +17,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'version', description: 'Versión vigente (`AAAA-N`). Es lo que el registro envía como versión aceptada.', type: 'string', example: '2026-2'),
         new OA\Property(property: 'vigente_desde', type: 'string', format: 'date', example: '2026-11-27'),
-        new OA\Property(property: 'url', description: 'Página pública del documento, sin sesión.', type: 'string', format: 'uri', example: 'https://drones.agrocom.com.bo/terminos'),
+        new OA\Property(property: 'url', description: 'Página pública del documento, sin sesión.', type: 'string', format: 'uri', example: 'https://agroya.com.bo/terminos'),
     ],
     type: 'object',
 )]

@@ -2,7 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
 
-use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
+use App\Dominios\Compartido\Dominio\ValorDeConfiguracion;
 use Illuminate\Contracts\Validation\Validator as ValidadorContrato;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
@@ -30,12 +30,6 @@ final class ActualizarConfiguracionRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if ($this->route('grupo') === 'integraciones' && is_array($this->input('valores'))) {
-            $this->normalizarNumeroDeWhatsapp();
-
-            return;
-        }
-
         if ($this->route('grupo') !== 'correo' || ! is_array($this->input('valores'))) {
             return;
         }
@@ -63,29 +57,9 @@ final class ActualizarConfiguracionRequest extends FormRequest
     }
 
     /**
-     * El número se acepta como la persona lo escriba o lo pegue y se guarda en E.164 ({@see NumeroDeTelefono}, la
-     * única fuente del formato): sin los caracteres invisibles que trae al copiarlo de Meta (marcas de dirección
-     * `\p{Cf}` y espacios sin separación), espacios, guiones, puntos ni paréntesis; `00` inicial como `+`; 8 dígitos
-     * sin código de país son de Bolivia (`+591`) y `591…` sin `+` también. Si no queda un número válido, se deja
-     * limpio para que {@see erroresPorClave()} lo informe.
-     */
-    private function normalizarNumeroDeWhatsapp(): void
-    {
-        $valores = (array) $this->input('valores');
-        $numero = $valores['integraciones.whatsapp_numero'] ?? null;
-
-        if (! is_string($numero)) {
-            return;
-        }
-
-        $limpio = preg_replace('/[\p{Cf}\p{Z}\s\-().]/u', '', $numero) ?? $numero;
-        $valores['integraciones.whatsapp_numero'] = $limpio === '' ? '' : (NumeroDeTelefono::normalizar($limpio) ?? $limpio);
-        $this->merge(['valores' => $valores]);
-    }
-
-    /**
-     * Errores de las claves que se validan una por una (hoy, el número de WhatsApp). Una clave inválida no se guarda,
-     * pero tampoco impide que se guarden las demás del mismo formulario.
+     * Errores de las claves que se validan una por una. Una clave inválida no se guarda, pero tampoco impide que se
+     * guarden las demás del mismo formulario. Hoy, el Phone Number ID de WhatsApp: solo dígitos, después de quitarle
+     * los caracteres invisibles que trae al copiarlo de Meta ({@see ValorDeConfiguracion}), igual que al guardarlo.
      *
      * @return array<string, string> clave del catálogo => mensaje
      */
@@ -96,10 +70,10 @@ final class ActualizarConfiguracionRequest extends FormRequest
         }
 
         $valores = (array) $this->input('valores', []);
-        $numero = trim((string) ($valores['integraciones.whatsapp_numero'] ?? ''));
+        $idNumero = ValorDeConfiguracion::limpiar((string) ($valores['integraciones.whatsapp_phone_number_id'] ?? ''));
 
-        return $numero !== '' && ! preg_match('/^\+\d{8,15}$/', $numero)
-            ? ['integraciones.whatsapp_numero' => __('configuracion.integraciones.numero_invalido')]
+        return $idNumero !== '' && preg_match('/^\d+$/', $idNumero) !== 1
+            ? ['integraciones.whatsapp_phone_number_id' => __('configuracion.integraciones.phone_number_id_invalido')]
             : [];
     }
 

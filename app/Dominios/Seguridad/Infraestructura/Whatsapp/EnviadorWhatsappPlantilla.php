@@ -3,6 +3,7 @@
 namespace App\Dominios\Seguridad\Infraestructura\Whatsapp;
 
 use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
+use App\Dominios\Compartido\Dominio\ValorDeConfiguracion;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
@@ -81,9 +82,10 @@ final class EnviadorWhatsappPlantilla implements EnviadorDeCodigo
             && $this->valor('integraciones.whatsapp_plantilla_nombre') !== '';
     }
 
+    /** Limpia al leer, porque hay instalaciones con el valor guardado con caracteres invisibles (U+2069 de Meta). */
     private function valor(string $clave): string
     {
-        return trim((string) app(LecturaConfiguracion::class)->valor($clave));
+        return ValorDeConfiguracion::limpiar((string) app(LecturaConfiguracion::class)->valor($clave));
     }
 
     private function enModoDeDesarrollo(): bool

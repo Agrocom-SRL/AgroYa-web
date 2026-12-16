@@ -16,6 +16,7 @@ use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Web\ReclamosControlle
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\BitacoraController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\BusquedaController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\CambiarContrasenaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\ConfiguracionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\DashboardController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\InformeCuentasSinTelefonoController;
@@ -131,7 +132,17 @@ Route::middleware('auth:interno')->group(function () {
     Route::post('/panel/preferencias/zona-horaria', [PreferenciasController::class, 'actualizarZonaHoraria'])
         ->name('panel.preferencias.zona-horaria');
 
-    Route::middleware(['rol.activo', 'origen.navegacion'])->group(function () {
+    // Primer ingreso (ADR 0083): la cuenta sin `contrasena_cambiada_en` cambia su contraseña antes de abrir cualquier
+    // otra página del panel. Esta pantalla y su POST quedan fuera de `contrasena.cambiada` (si no, nunca se llegaría) y
+    // de `rol.activo` (no hace falta un rol para elegir la contraseña).
+    Route::get('/panel/cambiar-contrasena', [CambiarContrasenaController::class, 'create'])
+        ->name('panel.cambiar-contrasena');
+
+    Route::post('/panel/cambiar-contrasena', [CambiarContrasenaController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('panel.cambiar-contrasena.store');
+
+    Route::middleware(['contrasena.cambiada', 'rol.activo', 'origen.navegacion'])->group(function () {
         Route::get('/panel/dashboard', [DashboardController::class, 'index'])
             ->name('panel.dashboard');
 
@@ -362,6 +373,11 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('cliente')
             ->name('panel.clientes.reactivar');
 
+        // La oficina carga o corrige el celular con el que el cliente entra a su app (ADR 0082, enmienda del 2026-12-16).
+        Route::post('/panel/clientes/{cliente}/celular', [ClientesController::class, 'cambiarCelular'])
+            ->whereNumber('cliente')
+            ->name('panel.clientes.celular');
+
         // Avisos que el sistema envió a clientes, proveedores y administradores
         // (`notificaciones.aviso.ver`). Solo lectura.
         Route::get('/panel/avisos', [AvisosController::class, 'index'])
@@ -508,6 +524,10 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('proveedor')
             ->name('panel.proveedores.show');
 
+        Route::post('/panel/proveedores/{proveedor}/celular', [ProveedoresController::class, 'cambiarCelular'])
+            ->whereNumber('proveedor')
+            ->name('panel.proveedores.celular');
+
         Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
             ->whereNumber('id')
             ->name('panel.proveedores.espera');
@@ -528,6 +548,10 @@ Route::middleware('auth:interno')->group(function () {
         Route::get('/panel/operadores/{operador}', [OperadoresPanelController::class, 'show'])
             ->whereNumber('operador')
             ->name('panel.operadores.show');
+
+        Route::post('/panel/operadores/{operador}/celular', [OperadoresPanelController::class, 'cambiarCelular'])
+            ->whereNumber('operador')
+            ->name('panel.operadores.celular');
 
         Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
             ->whereNumber('id')

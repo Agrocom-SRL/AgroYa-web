@@ -18,6 +18,7 @@ use Illuminate\Testing\TestResponse;
 beforeEach(function () {
     RateLimiter::clear('registro-publico');
     Cache::flush();
+    config(['verificacion.celular.activo' => true]);
 });
 
 function intentarRegistro(string $ruta, string $ip = '203.0.113.9'): TestResponse
@@ -27,7 +28,7 @@ function intentarRegistro(string $ruta, string $ip = '203.0.113.9'): TestRespons
         ->postJson($ruta, []);
 }
 
-dataset('registros públicos', ['/api/proveedores/registro', '/api/clientes/registro']);
+dataset('registros públicos', ['/api/proveedores/registro-por-celular', '/api/clientes/registro-por-celular']);
 
 it('bloquea el sexto registro por minuto desde la misma IP', function (string $ruta) {
     foreach (range(1, 5) as $_) {
@@ -39,10 +40,10 @@ it('bloquea el sexto registro por minuto desde la misma IP', function (string $r
 
 it('comparte el límite entre el registro de clientes y el de proveedores', function () {
     foreach (range(1, 5) as $_) {
-        intentarRegistro('/api/clientes/registro');
+        intentarRegistro('/api/clientes/registro-por-celular');
     }
 
-    intentarRegistro('/api/proveedores/registro')->assertStatus(429);
+    intentarRegistro('/api/proveedores/registro-por-celular')->assertStatus(429);
 });
 
 it('no bloquea a otra IP', function (string $ruta) {
@@ -56,7 +57,7 @@ it('no bloquea a otra IP', function (string $ruta) {
 it('rechaza sin token cada ruta de gestión del proveedor', function () {
     $rutas = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($ruta) => str_starts_with($ruta->uri(), 'api/proveedores/') || $ruta->uri() === 'api/clientes/mi')
-        ->reject(fn ($ruta) => in_array($ruta->uri(), ['api/proveedores/registro', 'api/proveedores/registro-por-celular'], true));
+        ->reject(fn ($ruta) => in_array($ruta->uri(), ['api/proveedores/registro-por-celular'], true));
 
     expect($rutas)->not->toBeEmpty();
 

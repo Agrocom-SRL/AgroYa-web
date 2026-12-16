@@ -226,7 +226,7 @@ sudo -u agroya-despliegue -H env AGROYA_IMAGEN="$(cat /home/agroya-despliegue/ag
   docker compose -p agroya-web -f docker-compose.prod.yml run --rm app php artisan db:seed --force
 ```
 
-`db:seed` siembra el catálogo (roles, permisos, menú) pero ninguna cuenta: `DatabaseSeeder` solo carga la cuenta de arranque (`AdminPlataformaSeeder`, usuario `miguelo`) en `local`/`staging`, nunca en producción. La primera cuenta de administrador del panel se crea una sola vez con `agroya:crear-admin`, mismo patrón que arriba pero con `-it` (sin `-T`) porque el comando pide la contraseña de forma interactiva y oculta, dos veces — nunca por opción ni argumento:
+`db:seed` siembra el catálogo (roles, permisos, menú) pero ninguna cuenta: `DatabaseSeeder` solo carga la cuenta de arranque (`AdminPlataformaSeeder`, usuario `admin`) en `local`/`staging`, nunca en producción. La primera cuenta de administrador del panel se crea una sola vez con `agroya:crear-admin`, mismo patrón que arriba pero con `-it` (sin `-T`) porque el comando pide la contraseña de forma interactiva y oculta, dos veces — nunca por opción ni argumento:
 
 ```bash
 cd /home/agroya-despliegue/agroya-despliegues/trabajo
@@ -300,6 +300,26 @@ La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), comparti
 - **Servidor**: `character_set_server = utf8mb4`, `collation_server = utf8mb4_general_ci`, `lower_case_table_names = 0`, motor InnoDB y `innodb_default_row_format = dynamic`. Desarrollo y CI levantan la misma versión con la misma configuración (`docker/mariadb/`).
 - **TLS**: el tráfico va por la red privada de Proxmox. Para cifrarlo, el servidor publica un certificado, el usuario se crea con `REQUIRE SSL`, `MYSQL_ATTR_SSL_CA` apunta a la CA en el `.env` y los servicios `cliente` y `respaldo` agregan `--ssl`.
 - **Comprobación** desde el contenedor 119 (el despliegue la hace en cada versión, en el paso 11): `$C --profile herramientas run --rm -T cliente -e "SELECT VERSION(), CURRENT_USER()"`, con `$C` como en «Uso a mano».
+
+### Vaciado único de la beta (2026-12-15)
+
+El primer despliegue que incluya la migración `2027_01_13_100100_vacia_los_datos_de_la_beta` **borra una sola vez todos los datos de cuentas y de negocio** (cuentas de las apps y del panel, clientes, proveedores, operadores, drones, terrenos, solicitudes, ofertas, chat, operaciones, notificaciones, documentos, tokens, verificaciones, bitácora, colas). Lo decidió el dueño para pasar la beta a pruebas con datos reales. Conserva el esquema, el catálogo (roles, permisos, menú, categorías de insumo, departamentos, provincias, cultivos, productos), `plt_configuraciones`, los datos de la organización y del sitio (`sec_datos_empresa`, `sec_datos_sitio`) y `dis_versiones_apk`; vuelve a sembrar el proveedor propio (Agrocom, sin drones) y crea la única cuenta del panel, `admin` con contraseña `0000` y rol `administrador`. Hay que cambiar esa contraseña en el primer ingreso.
+
+- Corre con el `migrate --force` de siempre; una vez registrada en `migrations` no vuelve a correr. No se puede deshacer con `migrate:rollback`.
+- El despliegue deja antes su respaldo en `~/agroya-backups/pre-<versión>-<fecha>.sql`. **Si se quiere conservar algo, respaldar la base aparte antes de publicar ese release** (los `pre-*.sql` se rotan: 14 copias, 30 días).
+- Los archivos subidos de las cuentas borradas no se tocan: quedan huérfanos en el disco de la app. No hay un borrado automático porque en el mismo disco viven el logo de la organización y los APK publicados, que se conservan. Para limpiarlos a mano, tras comprobar el despliegue, listar primero las carpetas desde el contenedor 119 (`$C exec app ls storage/app/private storage/app/public`, o el bucket si el `.env` usa R2) y borrar solo las de documentos, fotos y adjuntos de cuentas.
+
+## Reinicio de la numeración en v1.0.0 (2026-12-15)
+
+Decisión del dueño ([ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)): se borran los tags `v1.6.0` a `v2.2.1` y sus releases, y el primer release en `agroya.com.bo` es `v1.0.0`. Lo ejecuta el dueño con la cuenta admin. El ADR tiene la revisión completa; lo operativo:
+
+- `desplegar` no ordena versiones: compara el tag objetivo con `~/agroya-despliegues/actual-tag` por igualdad. Un `v1.0.0` después de un `v2.2.1` se despliega como cualquier tag nuevo. No hubo que cambiar código.
+- **En el servidor actual, detener el timer antes de borrar nada**: `systemctl disable --now agroya-desplegar.timer`. Si no, sin fijación desplegaría `v1.0.0` por su cuenta en cuanto se publique, y con `~/agroya-despliegues/fijada` en un `v2.x` fallaría cada 5 minutos con salida `4`.
+- **Orden**: (1) lo que forma `v1.0.0` ya está en `master`; (2) timer detenido en el servidor actual; (3) borrar los releases `v2.0.0` a `v2.2.1` y después los tags `v1.6.0` a `v2.2.1` del remoto y de cada clon; (4) pushear `v1.0.0` sobre `master`; (5) publicar el borrador con `--latest`. Los releases viejos se borran antes de publicar `v1.0.0` para que `releases/latest` no siga dando un `v2.x`.
+- Borrados los releases, `desplegar --version v2.x` ya no funciona: no hay rollback a esas versiones.
+- GHCR conserva las imágenes `v2.0.0` a `v2.2.1`; no hay ninguna `v1.x`, así que `v1.0.0` no choca. Borrarlas es opcional.
+- Estado en GitHub consultado el 2026-12-15: no hay ruleset de tags activo (solo el de ramas `protected-branches`) y la inmutabilidad de releases está desactivada, a diferencia de lo que pide [`rulesets.md` § 3](rulesets.md#3-tags-de-versión-y-releases). Nada impide el borrado. Si se activan, que sea **después** de borrar los tags viejos.
+- `APP_VERSION` en `~/agroya-web.env`, si está puesta a mano con un `v2.x`, se cambia o se vacía.
 
 ## Rollback
 

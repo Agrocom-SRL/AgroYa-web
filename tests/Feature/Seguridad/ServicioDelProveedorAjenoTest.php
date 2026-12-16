@@ -6,9 +6,9 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Aplicacion\VerServicioDelProveedor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\SesionDeApp;
 
 /*
  * `GET /api/proveedores/mi/servicios/{id}` (`verMiServicio`): el alcance sale del token y un servicio ajeno
@@ -16,7 +16,6 @@ use Tests\Soporte\Esquema;
  */
 
 beforeEach(function () {
-    RateLimiter::clear('login-campo');
     Cache::flush();
 
     Esquema::migrar([
@@ -72,9 +71,7 @@ function tokenDeCuentaAjena(string $username, string $tipoCuenta, string $rol, s
     ]);
     DB::table('sec_usuario_roles')->insert(['usuario_id' => $id, 'rol_id' => DB::table('sec_roles')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora]);
 
-    return test()->postJson('/api/auth/token', [
-        'username' => $username, 'password' => 'Clave1234', 'uuid_dispositivo' => (string) Str::uuid(), 'app' => $app,
-    ])->assertCreated()->json('token');
+    return SesionDeApp::token($id, (string) Str::uuid());
 }
 
 /** @param array<string, mixed> $extra */

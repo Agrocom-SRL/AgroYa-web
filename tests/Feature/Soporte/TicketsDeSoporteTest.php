@@ -132,7 +132,7 @@ function sopCuenta(string $username, string $tipoCuenta, string $rol): SecUser
     $ahora = now();
     $id = DB::table('sec_usuarios')->insertGetId([
         'name' => ucfirst($username), 'username' => $username, 'password' => bcrypt('Clave1234'), 'type' => 'interno',
-        'tipo_cuenta' => $tipoCuenta, 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora,
+        'tipo_cuenta' => $tipoCuenta, 'state' => true, 'contrasena_cambiada_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     DB::table('sec_usuario_roles')->insert([
         'usuario_id' => $id, 'rol_id' => DB::table('sec_roles')->where('name', $rol)->value('id'), 'created_at' => $ahora, 'updated_at' => $ahora,

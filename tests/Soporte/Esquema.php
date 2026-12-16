@@ -55,6 +55,8 @@ final class Esquema
         $nombres = array_merge(...array_map(
             fn (string $nombre): array => match ($nombre) {
                 'create_sol_terrenos_table' => [$nombre, 'agrega_latitud_y_longitud_a_sol_terrenos'],
+                // La factory de cuentas llena `contrasena_cambiada_en` (ADR 0083): toda prueba con cuentas la necesita.
+                'create_sec_usuarios_table' => [$nombre, 'agrega_contrasena_cambiada_en_a_sec_usuarios'],
                 // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
                 'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table'],
                 // Cada archivo de `prv_documentos` es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.

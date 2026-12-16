@@ -31,9 +31,8 @@ return [
 
     'integraciones' => [
         'whatsapp_titulo' => 'WhatsApp Business',
-        'whatsapp_ayuda' => 'Verificación del teléfono por WhatsApp. Si dejas un valor vacío se usa el configurado en el servidor.',
-        'ayuda_numero' => 'Escribe el número de WhatsApp de la empresa. Si no pones el código de país, se usa +591.',
-        'numero_invalido' => 'No parece un número de teléfono. Escribe el número de WhatsApp de la empresa, por ejemplo 77583382 o +59177583382.',
+        'whatsapp_ayuda' => 'Envío del código de verificación con la plantilla de autenticación de WhatsApp. Si dejas un valor vacío se usa el configurado en el servidor.',
+        'phone_number_id_invalido' => 'El identificador del número lleva solo dígitos. Cópialo de la configuración de la API de WhatsApp en Meta.',
     ],
 
     'vacio_integraciones' => 'Todavía no hay integraciones configurables. Se agregan a medida que el sistema las necesite.',
@@ -52,14 +51,10 @@ return [
         'correo.password' => 'Contraseña de aplicación',
         'correo.remitente' => 'Correo del remitente',
         'correo.remitente_nombre' => 'Nombre visible del remitente',
-        'integraciones.whatsapp_numero' => 'WhatsApp: número de la empresa (con código de país)',
         'integraciones.whatsapp_phone_number_id' => 'WhatsApp: identificador del número (Phone number ID)',
-        'integraciones.whatsapp_waba_id' => 'WhatsApp: identificador de la cuenta de WhatsApp Business (WABA ID)',
         'integraciones.whatsapp_plantilla_nombre' => 'WhatsApp: nombre de la plantilla de autenticación',
         'integraciones.whatsapp_plantilla_idioma' => 'WhatsApp: idioma de la plantilla (por ejemplo es)',
         'integraciones.whatsapp_token' => 'WhatsApp: token de acceso',
-        'integraciones.whatsapp_app_secret' => 'WhatsApp: secreto de la app de Meta',
-        'integraciones.whatsapp_verify_token' => 'WhatsApp: token de verificación del webhook',
     ],
 
     // Nombres de los campos del correo en los mensajes de validación (ver ActualizarConfiguracionRequest).

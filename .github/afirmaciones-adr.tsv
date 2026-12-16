@@ -59,3 +59,7 @@
 0056	vigente	existe	deploy/servidor/respaldar-base	-	respaldo programado cifrado
 0056	vigente	contiene	deploy/servidor/agroya-respaldo.timer	00/6:00:00	respaldo cada 6 horas
 0056	vigente	existe	deploy/servidor/probar-restauracion	-	prueba de restauración medida
+0085	vigente	contiene	config/cors.php	env\(.CORS_ALLOWED_ORIGINS.	los orígenes de CORS salen de CORS_ALLOWED_ORIGINS
+0085	vigente	contiene	config/cors.php	.supports_credentials. => false	CORS sin credenciales: la API usa tokens Bearer
+0085	vigente	no-contiene	config/cors.php	.allowed_origins. => \[.\*.\]	CORS nunca abierto a cualquier origen
+0085	vigente	contiene	docs/seguridad/produccion-variables.ejemplo	^CORS_ALLOWED_ORIGINS=https://agroya\.com\.bo$	producción restringe CORS al dominio oficial

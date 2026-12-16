@@ -56,6 +56,6 @@ class PlataformaDemoSeeder extends Seeder
             'correo.puerto' => '1025',
             'correo.usuario' => '',
             'correo.remitente' => 'no-responder@agrocom.demo',
-        ], []);
+        ]);
     }
 }

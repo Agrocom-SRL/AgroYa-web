@@ -26,6 +26,7 @@ class SecUserFactory extends Factory
             'type' => TipoUsuario::Interno,
             'state' => true,
             'tipo_cuenta' => TipoCuenta::Panel,
+            'contrasena_cambiada_en' => now(),
         ];
     }
 
@@ -42,6 +43,12 @@ class SecUserFactory extends Factory
             'telefono' => '+5917'.fake()->unique()->numerify('#######'),
             'telefono_verificado_en' => now(),
         ]);
+    }
+
+    /** Cuenta del panel que todavía no eligió su contraseña: el primer ingreso la obliga a cambiarla (ADR 0083). */
+    public function debeCambiarContrasena(): static
+    {
+        return $this->state(fn () => ['contrasena_cambiada_en' => null]);
     }
 
     /** Cuenta «antigua» con usuario y contraseña, para las pruebas del ingreso con usuario que sigue vigente. */

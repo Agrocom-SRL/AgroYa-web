@@ -30,7 +30,7 @@ final class RegistroClientePorCelularController
             .'se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. '
             .'Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona '
             .'completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. '
-            .'No reemplaza `POST /api/clientes/registro`, que sigue para las apps ya publicadas.',
+            .'Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0082, etapa 3).',
         summary: 'Registro del cliente por celular verificado',
         requestBody: new OA\RequestBody(
             required: true,
@@ -62,8 +62,8 @@ final class RegistroClientePorCelularController
                         new OA\Property(property: 'usuario', ref: '#/components/schemas/UsuarioCampo'),
                         new OA\Property(property: 'rol', ref: '#/components/schemas/RolActivo'),
                         new OA\Property(property: 'dispositivo', ref: '#/components/schemas/Dispositivo'),
-                        new OA\Property(property: 'eliminacion', ref: '#/components/schemas/Eliminacion', nullable: true),
-                        new OA\Property(property: 'legal_pendiente', ref: '#/components/schemas/LegalPendiente', nullable: true),
+                        new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
+                        new OA\Property(property: 'legal_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/LegalPendiente')]),
                         new OA\Property(property: 'cliente', ref: '#/components/schemas/Cliente'),
                         new OA\Property(property: 'falta', description: 'Lo que la persona completa con la sesión abierta: `documento`, `correo`.', type: 'array', items: new OA\Items(type: 'string'), example: ['documento', 'correo']),
                     ],
