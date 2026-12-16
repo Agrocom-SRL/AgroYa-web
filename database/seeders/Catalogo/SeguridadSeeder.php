@@ -73,6 +73,8 @@ class SeguridadSeeder extends Seeder
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a mano a un proveedor que llega a la oficina (queda pendiente; quien lo registra no lo aprueba)',
         'proveedores.operador.crear' => 'Registrar a mano a un operador de un proveedor tercero (queda pendiente)',
+        'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que el titular de un proveedor entra a su app (queda sin verificar y se cierran sus sesiones)',
+        'proveedores.operador.cambiar_celular' => 'Cargar o corregir el celular con el que un operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'flota.dron.crear' => 'Registrar a mano el dron de un proveedor (queda pendiente)',
         'proveedores.proveedor.ver' => 'Ver el listado y la ficha de proveedores',
         'proveedores.proveedor.aprobar' => 'Aprobar o rechazar a un proveedor y rehabilitar a uno suspendido',
@@ -104,6 +106,7 @@ class SeguridadSeeder extends Seeder
         'solicitudes.solicitud.ver' => 'Ver el listado y la ficha de las solicitudes de servicio',
         'solicitudes.solicitud.cancelar' => 'Cancelar una solicitud de servicio desde el panel, con motivo',
         'solicitudes.cliente.crear' => 'Registrar a mano a un cliente (persona o empresa con sus contactos) que llega a la oficina',
+        'solicitudes.cliente.cambiar_celular' => 'Cargar o corregir el celular con el que un cliente entra a su app (queda sin verificar y se cierran sus sesiones)',
         'solicitudes.cliente.ver' => 'Ver el listado y la ficha de los clientes del marketplace',
         'solicitudes.cliente.aprobar' => 'Aprobar o rechazar a un cliente pendiente, con motivo en el rechazo',
         'solicitudes.cliente.suspender' => 'Suspender a un cliente o reactivarlo, con motivo',

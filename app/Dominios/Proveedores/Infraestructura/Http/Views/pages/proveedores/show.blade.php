@@ -68,6 +68,10 @@
                 @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
             @endisset
 
+            @isset($celular)
+                @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+            @endisset
+
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
                     {{ session('estado') }}

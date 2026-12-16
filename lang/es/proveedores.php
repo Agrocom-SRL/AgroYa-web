@@ -344,4 +344,20 @@ return [
         'campo_licencia' => 'Licencia',
         'campo_categoria' => 'Categoría de habilitación',
     ],
+
+    // Cambiar el celular de una cuenta desde su ficha (ADR 0082, enmienda del 2026-12-16): fichas de cliente, proveedor y operador.
+    'celular' => [
+        'boton' => 'Cambiar celular',
+        'titulo' => 'Cambiar el celular de :nombre',
+        'mensaje' => 'Celular actual: :actual. El número nuevo queda sin verificar hasta que la persona entre a su app con el código que recibe por WhatsApp, y se cierran las sesiones abiertas en sus dispositivos.',
+        'mensaje_sin_celular' => 'La cuenta no tiene celular y no puede entrar a su app. El número queda sin verificar hasta que la persona entre con el código que recibe por WhatsApp.',
+        'campo' => 'Celular nuevo',
+        'ayuda' => 'Con este número entra a su app. Si no lleva código de país, se toma el de Bolivia.',
+        'confirmar' => 'Guardar celular',
+        'cambiado' => 'Celular guardado. Queda sin verificar hasta que la persona entre a su app con el código de WhatsApp; se cerraron sus sesiones abiertas.',
+        'sin_cambios' => 'Ese ya es el celular de la cuenta: no se cambió nada.',
+        'ya_registrado_cliente' => 'Ese celular ya tiene una cuenta de cliente. Búscala en el listado de clientes o revisa el número.',
+        'ya_registrado_proveedor' => 'Ese celular ya tiene una cuenta de proveedor u operador. Búscala en el listado de proveedores u operadores o revisa el número.',
+        'sin_titular' => 'Este proveedor no tiene cuenta de titular: no hay celular que cambiar.',
+    ],
 ];
