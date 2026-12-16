@@ -82,7 +82,7 @@ final class ProveedorController
                     new OA\Property(property: 'cumplimiento', ref: '#/components/schemas/Cumplimiento'),
                     new OA\Property(property: 'puntos_90d', description: 'Los puntos de reincidencia firmes de tu cuenta en los últimos 90 días (ADR 0058).', type: 'integer', example: 0),
                     new OA\Property(property: 'nivel_reincidencia', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'ninguno'),
-                    new OA\Property(property: 'restriccion', ref: '#/components/schemas/RestriccionDeCuenta', nullable: true),
+                    new OA\Property(property: 'restriccion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/RestriccionDeCuenta')]),
                 ],
                 type: 'object',
             )], type: 'object')),

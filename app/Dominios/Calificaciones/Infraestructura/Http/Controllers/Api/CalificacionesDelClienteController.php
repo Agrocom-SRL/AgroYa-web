@@ -235,7 +235,7 @@ final class CalificacionesDelClienteController
                                 new OA\Property(property: 'cumplimiento', ref: '#/components/schemas/Cumplimiento'),
                                 new OA\Property(property: 'puntos_90d', description: 'Tus puntos de reincidencia firmes en los últimos 90 días (ADR 0058).', type: 'integer', example: 0),
                                 new OA\Property(property: 'nivel_reincidencia', type: 'string', enum: ['ninguno', 'aviso', 'prioridad_baja', 'suspension_propuesta', 'revision'], example: 'ninguno'),
-                                new OA\Property(property: 'restriccion', ref: '#/components/schemas/RestriccionDeCuenta', nullable: true),
+                                new OA\Property(property: 'restriccion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/RestriccionDeCuenta')]),
                                 new OA\Property(
                                     property: 'por_estrellas',
                                     description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.',
