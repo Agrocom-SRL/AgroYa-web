@@ -210,14 +210,10 @@ paths:
                           - revision
                         example: ninguno
                       restriccion:
-                        oneOf:
+                        nullable: true
+                        allOf:
                           -
                             $ref: '#/components/schemas/RestriccionDeCuenta'
-                          -
-                            type: object
-                            nullable: true
-                            enum:
-                              - null
                       por_estrellas:
                         type: array
                         description: 'De 5 a 1 estrellas, siempre las cinco, con cuántas calificaciones tiene cada una.'
@@ -2745,14 +2741,10 @@ paths:
                           - revision
                         example: ninguno
                       restriccion:
-                        oneOf:
+                        nullable: true
+                        allOf:
                           -
                             $ref: '#/components/schemas/RestriccionDeCuenta'
-                          -
-                            type: object
-                            nullable: true
-                            enum:
-                              - null
                     required:
                       - calificacion_promedio
                       - calificaciones_conteo
@@ -3758,23 +3750,15 @@ paths:
                   dispositivo:
                     $ref: '#/components/schemas/Dispositivo'
                   eliminacion:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   legal_pendiente:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/LegalPendiente'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   proveedor:
                     $ref: '#/components/schemas/Proveedor'
                   siguiente_paso:
@@ -4333,14 +4317,10 @@ paths:
                 type: object
                 properties:
                   eliminacion:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   impedimentos:
                     type: array
                     items:
@@ -4805,24 +4785,16 @@ paths:
                   dispositivo:
                     $ref: '#/components/schemas/Dispositivo'
                   eliminacion:
-                    oneOf:
+                    description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
-                    description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
                   legal_pendiente:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/LegalPendiente'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                 required:
                   - usuario
                   - rol
@@ -4861,24 +4833,16 @@ paths:
                   dispositivo:
                     $ref: '#/components/schemas/Dispositivo'
                   eliminacion:
-                    oneOf:
+                    description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
-                    description: 'La solicitud de eliminar la cuenta si está vigente (`solicitada` o `pospuesta`, en gracia); `null` si no hay (nunca solicitada, cancelada o ejecutada). La API siempre lo envía. Con una solicitud vigente la sesión es restringida: solo `GET /api/auth/sesion`, `POST /api/auth/renovar`, `GET /api/cuenta/eliminacion`, `POST /api/cuenta/eliminacion/cancelar` y `DELETE /api/auth/token` responden; lo demás da `403 cuenta_en_eliminacion`. La app muestra «Conservar mi cuenta» sin una consulta extra.'
                   legal_pendiente:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/LegalPendiente'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                 required:
                   - token
                   - token_type
@@ -4978,23 +4942,15 @@ paths:
                   dispositivo:
                     $ref: '#/components/schemas/Dispositivo'
                   eliminacion:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   legal_pendiente:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/LegalPendiente'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   falta:
                     type: array
                     description: 'Lo que la persona completa con la sesión abierta. Hoy solo `correo` (sin correo de respaldo).'
@@ -5756,23 +5712,15 @@ paths:
                   dispositivo:
                     $ref: '#/components/schemas/Dispositivo'
                   eliminacion:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   legal_pendiente:
-                    oneOf:
+                    nullable: true
+                    allOf:
                       -
                         $ref: '#/components/schemas/LegalPendiente'
-                      -
-                        type: object
-                        nullable: true
-                        enum:
-                          - null
                   cliente:
                     $ref: '#/components/schemas/Cliente'
                   falta:
@@ -8173,6 +8121,104 @@ components:
         - etiquetas
         - estado
         - creada_en
+    PaginacionLinks:
+      type: object
+      title: 'Links de paginación'
+      description: 'Links de navegación de la respuesta paginada estándar de Laravel.'
+      properties:
+        first:
+          type: string
+          description: 'URL de la primera página.'
+          example: 'http://localhost:8000/api/solicitudes?page=1'
+        last:
+          type: string
+          description: 'URL de la última página.'
+          example: 'http://localhost:8000/api/solicitudes?page=3'
+        prev:
+          type: string
+          description: 'URL de la página anterior; null en la primera.'
+          nullable: true
+          example: null
+        next:
+          type: string
+          description: 'URL de la página siguiente; null en la última.'
+          nullable: true
+          example: 'http://localhost:8000/api/solicitudes?page=2'
+      required:
+        - first
+        - last
+        - prev
+        - next
+    PaginacionMeta:
+      type: object
+      title: 'Metadatos de paginación'
+      description: 'Metadatos de la respuesta paginada estándar de Laravel.'
+      properties:
+        current_page:
+          type: integer
+          description: 'Página actual.'
+          example: 1
+        from:
+          type: integer
+          description: 'Posición del primer registro de la página; null si está vacía.'
+          nullable: true
+          example: 1
+        last_page:
+          type: integer
+          description: 'Última página disponible.'
+          example: 3
+        links:
+          type: array
+          description: 'Elementos del paginador para renderizar la navegación.'
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+                nullable: true
+                example: 'http://localhost:8000/api/solicitudes?page=1'
+              label:
+                type: string
+                example: '1'
+              page:
+                type: integer
+                nullable: true
+                example: 1
+              active:
+                type: boolean
+                example: true
+            required:
+              - url
+              - label
+              - page
+              - active
+        path:
+          type: string
+          description: 'URL base del listado, sin query string.'
+          nullable: true
+          example: 'http://localhost:8000/api/solicitudes'
+        per_page:
+          type: integer
+          description: 'Registros por página.'
+          example: 15
+        to:
+          type: integer
+          description: 'Posición del último registro de la página; null si está vacía.'
+          nullable: true
+          example: 15
+        total:
+          type: integer
+          description: 'Total de registros que matchean los filtros.'
+          example: 42
+      required:
+        - current_page
+        - from
+        - last_page
+        - links
+        - path
+        - per_page
+        - to
+        - total
     ErrorValidacion:
       type: object
       title: 'Error de validación'
@@ -8224,6 +8270,65 @@ components:
         - codigo
         - estado
         - falta
+    CuentaEnEspera:
+      type: object
+      title: 'Cuenta en espera'
+      description: 'Respuesta 403 cuando un administrador puso la cuenta «en espera» (ADR 0066): el cliente no publica ni republica solicitudes nuevas y el proveedor u operador no ve el mercado ni oferta sobre solicitudes nuevas. No es un bloqueo: el trabajo en curso, el chat, finalizar, calificar, los reclamos y editar lo ya publicado siguen igual. Distinto de `cuenta_no_aprobada` y `cuenta_restringida`. La decide el servidor; la app deshabilita la acción y muestra el motivo. El estado también viaja en `GET /api/cuenta/mis-datos` (`en_espera`, `permisos`) y en vivo por `cuenta.actualizada`.'
+      properties:
+        message:
+          type: string
+          example: 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.'
+        codigo:
+          type: string
+          enum:
+            - cuenta_en_espera
+          example: cuenta_en_espera
+        desde:
+          type: string
+          format: date-time
+          description: 'Desde cuándo está en espera (ISO 8601).'
+          nullable: true
+        motivo:
+          type: string
+          description: 'Lo que escribió el administrador; se puede mostrar.'
+          nullable: true
+      required:
+        - message
+        - codigo
+        - desde
+        - motivo
+    CuentaRestringida:
+      type: object
+      title: 'Cuenta restringida'
+      description: 'Respuesta 403 cuando un administrador confirmó una restricción de la cuenta por rescisiones repetidas (ADR 0058): el cliente no publica ni acepta y el proveedor no oferta, contraoferta ni acepta. Los trabajos ya adjudicados siguen. Distinto de `cuenta_no_aprobada`. La decide el servidor; la app deshabilita las acciones y muestra la fecha de fin y cómo apelar (`POST /api/restricciones/{id}/apelar`).'
+      properties:
+        message:
+          type: string
+          example: 'Tu cuenta está suspendida por rescisiones repetidas: no puedes ofertar, publicar ni aceptar hasta que termine. Tus trabajos ya adjudicados siguen y puedes terminarlos.'
+        codigo:
+          type: string
+          enum:
+            - cuenta_restringida
+          example: cuenta_restringida
+        nivel:
+          type: string
+          enum:
+            - suspension
+            - revision
+          example: suspension
+        hasta:
+          type: string
+          format: date-time
+          description: 'Nulo en una revisión, que rige hasta que un administrador la levante.'
+          nullable: true
+        motivo:
+          type: string
+      required:
+        - message
+        - codigo
+        - nivel
+        - hasta
+        - motivo
     CuentaYaRegistrada:
       type: object
       title: 'Cuenta ya registrada'
@@ -8951,15 +9056,11 @@ components:
           type: string
           example: oferta_no_vigente
         consecuencia:
-          oneOf:
+          description: 'Solo en `consecuencia_cambio` (ADR 0058): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.'
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/ConsecuenciaDeRescision'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
-          description: 'Solo en `consecuencia_cambio` (ADR 0058): la consecuencia vigente de rescindir, con su `version_consecuencia` nueva.'
       required:
         - message
         - codigo
@@ -9282,42 +9383,26 @@ components:
             - rechazado
             - vencido
         vigente:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/VersionDeDocumento'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
         reemplazo_pendiente:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/VersionDeDocumento'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
         reemplazo_rechazado:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/VersionDeDocumento'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
         version_actual:
-          oneOf:
+          description: 'Lo que hay que mostrar: la vigente o, sin vigente, la versión sin revisar o la rechazada más reciente.'
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/VersionDeDocumento'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
-          description: 'Lo que hay que mostrar: la vigente o, sin vigente, la versión sin revisar o la rechazada más reciente.'
         puede_subir:
           type: boolean
       required:
@@ -10269,23 +10354,15 @@ components:
             - iniciada
             - sin_tramo
         reprogramacion_pendiente:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/ReprogramacionPendiente'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
         rescision_mutua_pendiente:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/RescisionMutuaPendiente'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
       required:
         - id
         - uuid_cliente
@@ -10989,23 +11066,15 @@ components:
             - iniciada
             - sin_tramo
         reprogramacion_pendiente:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/ReprogramacionPendiente'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
         rescision_mutua_pendiente:
-          oneOf:
+          nullable: true
+          allOf:
             -
               $ref: '#/components/schemas/RescisionMutuaPendiente'
-            -
-              type: object
-              nullable: true
-              enum:
-                - null
         motivo_rescision:
           type: string
           description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.'
