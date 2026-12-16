@@ -2,12 +2,15 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Seguridad\Aplicacion\AccesoPorCelularActivo;
+use App\Dominios\Seguridad\Aplicacion\CanjearTokenDeFirebase;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
 use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
 use App\Dominios\Seguridad\Dominio\Excepciones\EliminacionBloqueada;
+use App\Dominios\Seguridad\Dominio\Excepciones\TokenDeFirebaseInvalido;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\SolicitarCodigoRequest;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\SolicitarEliminacionDeCuentaRequest;
@@ -64,7 +67,9 @@ final class EliminacionDeCuentaController
         path: '/api/cuenta/eliminacion/codigo',
         operationId: 'pedirCodigoParaEliminarMiCuenta',
         description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`sms` o `correo`). '
-            .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086).',
+            .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086). '
+            .'Con `sms` y el acceso por celular activo (Firebase Phone Auth, ADR 0087, paso 4) la API no envía nada: responde `modo: firebase` y la app '
+            .'envía y valida el SMS con Firebase al celular de la cuenta y confirma la eliminación con `firebase_id_token`. Con `correo`, `modo: codigo`.',
         summary: 'Pedir un código para eliminar mi cuenta',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
@@ -81,8 +86,9 @@ final class EliminacionDeCuentaController
                 response: 202,
                 description: 'Código enviado.',
                 content: new OA\JsonContent(
-                    required: ['message', 'destino'],
+                    required: ['modo', 'message', 'destino'],
                     properties: [
+                        new OA\Property(property: 'modo', description: '`codigo`: llegó un código del servidor; `firebase`: la app envía el SMS con Firebase y confirma con `firebase_id_token`.', type: 'string', enum: ['codigo', 'firebase'], example: 'codigo'),
                         new OA\Property(property: 'message', type: 'string', example: 'Te enviamos un código. Revisa el medio que elegiste.'),
                         new OA\Property(property: 'destino', description: 'Adónde fue, enmascarado.', type: 'string', example: '+591 ••••• 45'),
                     ],
@@ -95,25 +101,33 @@ final class EliminacionDeCuentaController
             new OA\Response(response: 503, description: '`canal_no_disponible`: ese medio no está configurado; ofrecer otro.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]
-    public function codigo(SolicitarCodigoRequest $request): JsonResponse
+    public function codigo(SolicitarCodigoRequest $request, AccesoPorCelularActivo $acceso): JsonResponse
     {
         $canal = CanalDeCodigo::from((string) $request->validated('canal'));
+        $usuario = $this->usuario($request);
+
+        // SMS por Firebase Phone Auth (ADR 0087, paso 4): la app envía el SMS al celular de la cuenta y confirma con el ID token.
+        if ($canal->esDeTelefono() && $acceso->activo()) {
+            return $usuario->telefono === null || $usuario->telefono === ''
+                ? RespuestasDeCodigo::sinDestino('teléfono')
+                : response()->json(['modo' => 'firebase', 'message' => __('seguridad.codigos.codigo_enviado'), 'destino' => mb_substr($usuario->telefono, 0, 4).' ••••• '.mb_substr($usuario->telefono, -2)], 202);
+        }
 
         try {
-            $destino = $this->eliminar->pedirCodigo($this->usuario($request), $canal);
+            $destino = $this->eliminar->pedirCodigo($usuario, $canal);
         } catch (CanalNoDisponible|DemasiadosCodigos $falla) {
             return RespuestasDeCodigo::de($falla);
         }
 
         return $destino === null
             ? RespuestasDeCodigo::sinDestino($canal->esDeTelefono() ? 'teléfono' : 'correo')
-            : response()->json(['message' => __('seguridad.codigos.codigo_enviado'), 'destino' => $destino], 202);
+            : response()->json(['modo' => 'codigo', 'message' => __('seguridad.codigos.codigo_enviado'), 'destino' => $destino], 202);
     }
 
     #[OA\Post(
         path: '/api/cuenta/eliminacion',
         operationId: 'eliminarMiCuenta',
-        description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo`: las cuentas de app no tienen contraseña (ADR 0086, etapa 3). Si algo la impide responde '
+        description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo` o, si esa ruta respondió `modo: firebase`, con `firebase_id_token` (el ID token de Firebase Phone Auth del celular de la cuenta; otro celular responde `422 codigo_invalido`), exactamente uno: las cuentas de app no tienen contraseña (ADR 0086, etapa 3). Si algo la impide responde '
             .'`409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este '
             .'request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días '
             .'(`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). '
@@ -123,9 +137,9 @@ final class EliminacionDeCuentaController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['codigo'],
                 properties: [
-                    new OA\Property(property: 'codigo', description: 'El código de `POST /api/cuenta/eliminacion/codigo`.', type: 'string', example: '482913'),
+                    new OA\Property(property: 'codigo', description: 'El código de `POST /api/cuenta/eliminacion/codigo` (`modo: codigo`). Exactamente uno de `codigo` o `firebase_id_token`.', type: 'string', example: '482913'),
+                    new OA\Property(property: 'firebase_id_token', description: 'ID token de Firebase Phone Auth del celular de la cuenta (`modo: firebase`, ADR 0087, paso 4).', type: 'string', maxLength: 4096),
                 ],
                 type: 'object',
             ),
@@ -151,19 +165,30 @@ final class EliminacionDeCuentaController
                     type: 'object',
                 ),
             ),
-            new OA\Response(response: 422, description: '`codigo_invalido` o datos inválidos (sin código).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
+            new OA\Response(response: 422, description: '`codigo_invalido` (también si el celular del ID token no es el de la cuenta), `firebase_token_invalido` o datos inválidos (sin código ni token, o los dos).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
+            new OA\Response(response: 503, description: '`canal_no_disponible`: llegó `firebase_id_token` con el acceso por celular apagado, o no se pudieron leer las claves públicas de Google.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
             new OA\Response(response: 429, description: 'Demasiados intentos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
         ],
     )]
-    public function store(SolicitarEliminacionDeCuentaRequest $request): JsonResponse
+    public function store(SolicitarEliminacionDeCuentaRequest $request, AccesoPorCelularActivo $acceso, CanjearTokenDeFirebase $canjear): JsonResponse
     {
         $datos = $request->validated();
+        $usuario = $this->usuario($request);
 
         try {
-            $eliminacion = $this->eliminar->solicitar(
-                $this->usuario($request),
-                (string) $datos['codigo'],
-            );
+            if (filled($datos['firebase_id_token'] ?? null)) {
+                if (! $acceso->activo()) {
+                    return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Sms));
+                }
+
+                $eliminacion = $this->eliminar->solicitarConCelular($usuario, $canjear->telefono((string) $datos['firebase_id_token']));
+            } else {
+                $eliminacion = $this->eliminar->solicitar($usuario, (string) $datos['codigo']);
+            }
+        } catch (TokenDeFirebaseInvalido $falla) {
+            return response()->json($falla->cuerpo(), 422);
+        } catch (CanalNoDisponible $falla) {
+            return RespuestasDeCodigo::de($falla);
         } catch (EliminacionBloqueada $falla) {
             return response()->json($falla->cuerpo(), 409);
         } catch (CodigoInvalido $falla) {

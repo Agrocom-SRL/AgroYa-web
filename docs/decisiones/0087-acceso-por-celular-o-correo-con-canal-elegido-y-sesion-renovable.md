@@ -27,7 +27,7 @@ Con Firebase la app envía y valida el SMS y la API recibe un ID token de Fireba
 
 - Hasta el paso 3, en producción el canal `sms` sigue respondiendo `503 canal_no_disponible`; el acceso por correo funciona con el SMTP configurado (Configuración > Correo).
 - Nueva variable `SANCTUM_INACTIVIDAD_MINUTOS`; `SANCTUM_EXPIRATION` deja de usarse. Los tokens ya emitidos con `expires_at` a 30 días se renuevan en su próximo uso.
-- Pendiente (paso 4): agregar y verificar el otro contacto desde el perfil.
+- Paso 4 (agregar y verificar el otro contacto desde el perfil): ver la enmienda del paso 4.
 
 ## Enmienda (2026-12-16): paso 3, SMS con Firebase Phone Auth
 
@@ -40,3 +40,16 @@ Con Firebase la app envía y valida el SMS y la API recibe un ID token de Fireba
 5. **Librería:** `firebase/php-jwt` ^7 (la que documenta Google para PHP, sin dependencias, mantenida; la 6.x tiene un aviso de seguridad). Se descartó `kreait/firebase-php`: trae el SDK de Admin completo y una credencial que verificar un ID token no necesita.
 6. **Desarrollo:** se retiran `EnviadorDeSmsFalso` y `VERIFICACION_SMS_FALSO`. En `local`/`testing`, `FIREBASE_VERIFICADOR_FALSO=true` usa `VerificadorDeTokenDeFirebaseFalso`, que acepta `prueba:+591XXXXXXXX` sin red; en otro entorno se ignora. En simulador también sirven los números de prueba de Firebase (el token real se verifica igual, con red).
 7. **Rutas con sesión** (`/api/cuenta/telefono/verificacion` y `/api/cuenta/eliminacion/codigo`): siguen con el código propio; por `sms` responden `503 canal_no_disponible` (salvo modo de desarrollo) y por correo funcionan. La variante con `firebase_id_token` queda para el paso 4 (perfil).
+
+## Enmienda (2026-12-16): paso 4, contactos de recuperación en el perfil
+
+**Decide:** el dueño. Contraparte en la app: ADR 0049 de `AgroYa`.
+
+1. **La persona agrega, cambia y verifica su correo o su celular desde el perfil** para recuperar la cuenta si pierde uno de los dos. El contacto nuevo reemplaza al anterior del mismo tipo y queda verificado; sigue siendo único por tipo de cuenta (`409 correo_en_uso` / `telefono_en_uso`, sin datos de la otra cuenta).
+2. **Correo con código del servidor:** `POST /api/cuenta/correo/verificacion` (`correo`) y `POST /api/cuenta/correo/verificacion/confirmar` (`correo`, `codigo`). El código (propósito `verificar_correo`) queda atado al correo: el HMAC lo incluye. Marca `correo_verificado_en` (y `email_verificado_en`). Si reemplaza a un correo verificado, el anterior recibe el aviso `CorreoDeRespaldoCambiado`. Sobre un cambio de celular no se avisa: no hay a dónde (la API no envía SMS) y no se inventa un aviso nuevo.
+3. **Celular con Firebase:** `POST /api/cuenta/telefono/verificacion/firebase` (`firebase_id_token`) verifica el ID token con el mismo verificador del paso 3 y deja su `phone_number` como celular verificado. No revoca las sesiones (a diferencia del cambio que hace la oficina): lo hace la propia persona probando el número.
+4. **Nunca sin contacto verificado:** `PATCH /api/cuenta/mis-datos` con `correo_respaldo` deja el correo sin verificar (también `correo_verificado_en`, que antes quedaba puesto) y responde `422 ultimo_contacto_verificado` si era el único contacto verificado. No hay ruta para quitar un contacto.
+5. **Eliminar la cuenta con Firebase:** con canal `sms` y el acceso por celular activo, `POST /api/cuenta/eliminacion/codigo` responde `202 {modo: firebase, …}` sin enviar nada (con `correo`, `modo: codigo`), y `POST /api/cuenta/eliminacion` acepta `firebase_id_token` en lugar de `codigo` (exactamente uno); el celular del token tiene que ser el de la cuenta (`422 codigo_invalido` si no).
+6. **Límites:** correo, por IP 5 por minuto y 20 por hora, por correo 5 por hora y por cuenta 10 por hora, más el cupo de códigos de la cuenta (3 por hora, 10 por día); celular, por IP los del canje y 5 por hora por celular y por cuenta.
+7. **La sesión** (`UsuarioCampo`) expone `telefono` y `correo` junto a `telefono_verificado` y `correo_verificado`.
+

@@ -49,7 +49,7 @@ beforeEach(function () {
     Event::fake([ProveedorRegistrado::class]);
     Notification::fake();
     EnviadorDePrueba::$enviados = [];
-    config(['verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.sms.adaptador' => null, 'verificacion.canales.sms.adaptador' => null]);
+    config(['verificacion.celular.activo' => false, 'verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0, 'verificacion.canales.sms.adaptador' => null, 'verificacion.canales.sms.adaptador' => null]);
 
     Esquema::migrar([
         'create_plt_bitacoras_table',

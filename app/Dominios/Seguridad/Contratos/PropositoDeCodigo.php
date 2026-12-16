@@ -15,4 +15,6 @@ enum PropositoDeCodigo: string
     case CambiarContrasena = 'cambiar_contrasena';
     case CambiarTelefono = 'cambiar_telefono';
     case EliminarCuenta = 'eliminar_cuenta';
+    // Probar un correo nuevo o el actual desde el perfil (ADR 0087, paso 4): el código queda atado a ese correo.
+    case VerificarCorreo = 'verificar_correo';
 }

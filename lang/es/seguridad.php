@@ -786,6 +786,7 @@ return [
             'cambiar_contrasena' => 'Usa este código para cambiar tu contraseña.',
             'cambiar_telefono' => 'Usa este código para confirmar el cambio de teléfono.',
             'eliminar_cuenta' => 'Usa este código para confirmar la solicitud de eliminación de tu cuenta.',
+            'verificar_correo' => 'Usa este código para verificar este correo en tu cuenta de AgroYa. Te servirá para recuperar tu acceso.',
         ],
         'correo_etiqueta' => 'Tu código',
         'correo_copiar' => 'Mantén presionado el código para copiarlo.',
@@ -816,6 +817,16 @@ return [
         'correo_cambiado_saludo' => 'Hola, :nombre',
         'correo_cambiado_linea' => 'El correo de respaldo de tu cuenta de AgroYa se cambió por otro. Los códigos para recuperar tu acceso ya no llegarán a este correo.',
         'correo_cambiado_alerta' => 'Si no fuiste tú, escribe a soporte cuanto antes.',
+    ],
+
+    // Contactos de recuperación desde el perfil (ADR 0087, paso 4).
+    'contacto' => [
+        'correo_verificado' => 'Tu correo quedó verificado.',
+        'telefono_verificado' => 'Tu celular quedó verificado.',
+        'correo_ya_verificado' => 'Ese correo ya está verificado en tu cuenta.',
+        'correo_en_uso' => 'Ese correo ya está registrado en otra cuenta. Usa otro.',
+        'telefono_en_uso' => 'Ese celular ya está registrado en otra cuenta. Usa otro.',
+        'ultimo_contacto_verificado' => 'Es el único contacto verificado de tu cuenta. Verifica primero tu celular o el correo nuevo desde tu perfil.',
     ],
 
     'eliminacion' => [

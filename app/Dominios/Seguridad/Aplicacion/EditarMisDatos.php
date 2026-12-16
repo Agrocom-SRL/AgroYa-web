@@ -45,6 +45,12 @@ final class EditarMisDatos
         $correoNuevo = $cambios['correo_respaldo'] ?? null;
         $correoAnterior = $cuenta->email;
 
+        // Cambiar aquí el correo lo deja sin verificar (ADR 0087, paso 4): si era el único contacto verificado, la cuenta se
+        // quedaría sin forma de recuperarse. El correo nuevo se verifica con `POST /api/cuenta/correo/verificacion`.
+        if ($correoNuevo !== null && $correoNuevo !== $correoAnterior && $cuenta->correo_verificado_en !== null && $cuenta->telefono_verificado_en === null) {
+            throw new EdicionDeDatosNoPermitida('correo_respaldo', __('seguridad.contacto.ultimo_contacto_verificado'), 'ultimo_contacto_verificado');
+        }
+
         DB::transaction(function () use ($cuenta, $cambios, $correoNuevo, $correoAnterior): void {
             $this->guardarNombre($cuenta, $cambios);
 
@@ -52,6 +58,7 @@ final class EditarMisDatos
                 $cuenta->ocultarCorreoEnBitacora = true;
                 $cuenta->email = $correoNuevo;
                 $cuenta->email_verificado_en = null;
+                $cuenta->correo_verificado_en = null;
                 $cuenta->updated_by = $cuenta->id;
                 $cuenta->save();
                 $cuenta->ocultarCorreoEnBitacora = false;

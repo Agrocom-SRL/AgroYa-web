@@ -126,7 +126,7 @@ final class MisDatosController
     #[OA\Patch(
         path: '/api/cuenta/mis-datos',
         operationId: 'editarMisDatos',
-        description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso. Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.',
+        description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.',
         summary: 'Editar mis datos',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(properties: [
@@ -140,9 +140,9 @@ final class MisDatosController
             new OA\Response(response: 200, description: 'Los datos de la cuenta, ya actualizados.', content: new OA\JsonContent(required: ['datos'], properties: [new OA\Property(property: 'datos', ref: '#/components/schemas/MisDatos')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'),
-            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado) o un campo no editable.', content: new OA\JsonContent(properties: [
+            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado) o un campo no editable.', content: new OA\JsonContent(properties: [
                 new OA\Property(property: 'message', type: 'string', example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'),
-                new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada'], example: 'identidad_verificada'),
+                new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada', 'ultimo_contacto_verificado'], example: 'identidad_verificada'),
                 new OA\Property(property: 'errors', description: 'Solo en la validación de forma: mensajes por campo.', type: 'object', nullable: true),
             ], type: 'object')),
             new OA\Response(response: 429, description: 'Más de 10 ediciones por minuto.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
@@ -156,7 +156,7 @@ final class MisDatosController
         try {
             $datos = $this->editar->ejecutar($cuenta, $request->safe()->only(['nombres', 'apellidos', 'correo_respaldo']));
         } catch (EdicionDeDatosNoPermitida $falla) {
-            return response()->json(['message' => $falla->getMessage(), 'codigo' => 'identidad_verificada', 'errors' => [$falla->campo => [$falla->getMessage()]]], 422);
+            return response()->json(['message' => $falla->getMessage(), 'codigo' => $falla->codigo, 'errors' => [$falla->campo => [$falla->getMessage()]]], 422);
         }
 
         abort_if($datos === null, 403, __('aprobacion.errores.sin_permiso'));
