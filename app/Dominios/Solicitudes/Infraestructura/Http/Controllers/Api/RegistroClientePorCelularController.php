@@ -25,9 +25,9 @@ final class RegistroClientePorCelularController
     #[OA\Post(
         path: '/api/clientes/registro-por-celular',
         operationId: 'registrarClientePorCelular',
-        description: 'Crea la cuenta de cliente con el celular ya verificado con el código, sin usuario ni contraseña (ADR 0086). '
-            .'El teléfono sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, '
-            .'se crea la cuenta con el teléfono verificado, se guardan las aceptaciones y se emite el token de dispositivo. '
+        description: 'Crea la cuenta de cliente con el celular o el correo ya verificado, sin usuario ni contraseña (ADR 0086 y 0087). '
+            .'El contacto verificado sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, '
+            .'se crea la cuenta con ese contacto verificado y, si se envía, el otro (`telefono` o `correo`) sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. '
             .'Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona '
             .'completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. '
             .'Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).',
@@ -37,7 +37,9 @@ final class RegistroClientePorCelularController
             content: new OA\JsonContent(
                 required: ['token_de_verificacion', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'acepta_privacidad_version', 'uuid_dispositivo'],
                 properties: [
-                    new OA\Property(property: 'token_de_verificacion', description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: cliente`.', type: 'string'),
+                    new OA\Property(property: 'token_de_verificacion', description: 'Token que entregó `POST /api/verificacion-celular/confirmar` (correo) o `POST /api/verificacion-celular/firebase` (celular) con `app: cliente`.', type: 'string'),
+                    new OA\Property(property: 'telefono', description: 'Celular opcional (E.164), sin verificar, cuando el token es de un correo. Si el token es de un celular se ignora: manda el del token.', type: 'string', maxLength: 30, nullable: true, example: '+59171234567'),
+                    new OA\Property(property: 'correo', description: 'Correo opcional, sin verificar, cuando el token es de un celular. Si el token es de un correo se ignora: manda el del token.', type: 'string', format: 'email', maxLength: 255, nullable: true, example: 'rosa@correo.com'),
                     new OA\Property(property: 'nombre', type: 'string', example: 'Rosa'),
                     new OA\Property(property: 'apellido', type: 'string', example: 'Condori'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
@@ -70,7 +72,7 @@ final class RegistroClientePorCelularController
                     type: 'object',
                 ),
             ),
-            new OA\Response(response: 409, description: 'Ese teléfono ya tiene una cuenta de cliente: `codigo: cuenta_ya_registrada`. No gasta el token; la persona inicia sesión.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaYaRegistrada')),
+            new OA\Response(response: 409, description: 'El celular o el correo ya tiene una cuenta de cliente (también el contacto opcional sin verificar): `codigo: cuenta_ya_registrada`, sin decir cuál chocó. No gasta el token; la persona inicia sesión.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaYaRegistrada')),
             new OA\Response(response: 422, description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado o de otra app: la app vuelve a verificar el celular) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).', content: new OA\JsonContent(oneOf: [new OA\Schema(ref: '#/components/schemas/ErrorValidacion'), new OA\Schema(ref: '#/components/schemas/VersionLegalDesactualizada'), new OA\Schema(ref: '#/components/schemas/ErrorDeCodigo')])),
             new OA\Response(response: 429, description: 'Demasiados registros desde la misma IP; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
             new OA\Response(response: 503, description: '`canal_no_disponible`: el acceso por celular está apagado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
