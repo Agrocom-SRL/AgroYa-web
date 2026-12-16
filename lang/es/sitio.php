@@ -336,7 +336,7 @@ return [
                 ],
                 [
                     'titulo' => 'Eliminación',
-                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo, normalmente antes de :plazo días desde tu pedido. Ya no se puede revertir.',
+                    'texto' => 'Pasado ese plazo se ejecuta y te avisamos por correo, normalmente antes de :plazo días desde tu solicitud. Ya no se puede revertir.',
                     'peligro' => true,
                 ],
             ],
