@@ -3,7 +3,8 @@
 # solo lo que cambie en este servidor.
 
 # Repositorio público del que se toman los releases firmados, e imagen esperada.
-#REPO=Agrocom-SRL/agroya-web
+#REPO=Agrocom-SRL/AgroYa-web
+# Con las mayúsculas exactas del nombre actual: la identidad de la firma se compara texto a texto.
 # La imagen se deriva de REPO en minúsculas (GHCR no admite mayúsculas).
 #IMAGEN_BASE=ghcr.io/agrocom-srl/agroya-web
 
