@@ -3674,7 +3674,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registro del proveedor por celular verificado'
-      description: 'Crea la cuenta de proveedor con el celular o el correo ya verificado, sin usuario ni contraseña (ADR 0086 y 0087). El contacto verificado sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con ese contacto verificado y, si se envía, el otro (`telefono` o `correo`) sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue con la sesión abierta (documentos, dron). Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
+      description: 'Crea la cuenta de proveedor con el correo ya verificado, sin usuario ni contraseña (ADR 0087 y 0089: el SMS se retiró). El correo verificado sale del `token_de_verificacion` (app `proveedor`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con ese correo verificado y el `telefono` (obligatorio) como dato de contacto sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación (rol `proveedor`, más `operador` si es independiente); `siguiente_paso` dice lo que sigue con la sesión abierta (documentos, dron). Con el acceso apagado responde `503 canal_no_disponible`. Es el único registro público de proveedores: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
       operationId: registrarProveedorPorCelular
       requestBody:
         content:
@@ -3684,17 +3684,16 @@ paths:
               properties:
                 token_de_verificacion:
                   type: string
-                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` (correo) o `POST /api/verificacion-celular/firebase` (celular) con `app: proveedor`.'
+                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: proveedor`. Solo de correo: un token de celular (SMS retirado) responde `422 token_de_verificacion_invalido`.'
                 telefono:
                   type: string
-                  description: 'Celular opcional (E.164), sin verificar, cuando el token es de un correo. Si el token es de un celular se ignora: manda el del token.'
-                  nullable: true
+                  description: 'Celular obligatorio (E.164 o celular de Bolivia), dato de contacto sin verificar. Único por tipo de cuenta: si ya está registrado responde `409`.'
                   maxLength: 30
                   example: '+59171234567'
                 correo:
                   type: string
                   format: email
-                  description: 'Correo opcional, sin verificar, cuando el token es de un celular. Si el token es de un correo se ignora: manda el del token.'
+                  description: 'Se ignora: el correo de la cuenta es el del token.'
                   nullable: true
                   maxLength: 255
                   example: rosa@correo.com
@@ -3734,6 +3733,7 @@ paths:
                   example: 'Moto G84'
               required:
                 - token_de_verificacion
+                - telefono
                 - nombre
                 - apellido
                 - mayor_de_edad
@@ -3802,7 +3802,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado o de otra app: la app vuelve a verificar el celular) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
           content:
             application/json:
               schema:
@@ -3823,7 +3823,7 @@ paths:
                 minimum: 1
                 example: 30
         '503':
-          description: '`canal_no_disponible`: el acceso por celular está apagado.'
+          description: '`canal_no_disponible`: el acceso está apagado.'
           content:
             application/json:
               schema:
@@ -4416,80 +4416,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/cuenta/telefono/verificacion/firebase:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Verificar mi celular con Firebase'
-      description: 'Agrega, cambia o verifica el celular de la cuenta con Firebase Phone Auth (ADR 0087, paso 4): la app envía y valida el SMS con el SDK de Firebase y manda aquí el ID token. La API verifica firma, emisor, audiencia y fechas, y el `phone_number` del token queda como celular verificado de la cuenta (único por tipo de cuenta). Límites: por IP 5 por minuto y 20 por hora; por celular y por cuenta 5 por hora.'
-      operationId: verificarTelefonoConFirebase
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                firebase_id_token:
-                  type: string
-                  description: 'ID token de Firebase Phone Auth (`getIdToken()` tras validar el SMS).'
-                  maxLength: 4096
-              required:
-                - firebase_id_token
-        required: true
-      responses:
-        '200':
-          description: 'Celular verificado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: 'Tu celular quedó verificado.'
-                  telefono:
-                    type: string
-                    description: E.164.
-                    example: '+59171234567'
-                  telefono_verificado_en:
-                    type: string
-                    format: date-time
-                required:
-                  - message
-                  - telefono
-                  - telefono_verificado_en
-        '401':
-          description: 'Token ausente o revocado.'
-        '409':
-          description: '`telefono_en_uso`: ese celular es de otra cuenta del mismo tipo (no se dice cuál).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        '422':
-          description: '`firebase_token_invalido` o datos inválidos.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        '429':
-          description: 'Demasiadas solicitudes; reintentar tras `Retry-After` segundos.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar.'
-              schema:
-                type: integer
-                minimum: 1
-                example: 60
-        '503':
-          description: '`canal_no_disponible`: el acceso por celular está apagado o no se pudieron leer las claves públicas de Google.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-      security:
-        -
-          tokenDispositivo: []
   /api/cuenta/datos:
     get:
       tags:
@@ -4684,7 +4610,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Eliminar mi cuenta'
-      description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` de `POST /api/cuenta/eliminacion/codigo` o, si esa ruta respondió `modo: firebase`, con `firebase_id_token` (el ID token de Firebase Phone Auth del celular de la cuenta; otro celular responde `422 codigo_invalido`), exactamente uno: las cuentas de app no tienen contraseña (ADR 0086, etapa 3). Si algo la impide responde `409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días (`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). Vencida la gracia, una tarea diaria anonimiza los datos personales. Es idempotente: si ya hay una vigente, la devuelve.'
+      description: 'Pide eliminar la cuenta del token (ADR 0047). Se confirma con el `codigo` que llegó al correo desde `POST /api/cuenta/eliminacion/codigo` (ADR 0089: sin SMS ni Firebase): las cuentas de app no tienen contraseña (ADR 0086, etapa 3). Si algo la impide responde `409 eliminacion_bloqueada` con los `motivos`. Si no: cierra todas las sesiones y revoca los tokens de dispositivo (también el de este request), cancela las solicitudes abiertas y retira las ofertas vigentes (no se restauran), y deja la cuenta `solicitada` durante 7 días (`ejecutar_desde`): puede iniciar sesión, pero la sesión solo ve el estado, cancela y cierra sesión (lo demás responde `403 cuenta_en_eliminacion`). Vencida la gracia, una tarea diaria anonimiza los datos personales. Es idempotente: si ya hay una vigente, la devuelve.'
       operationId: eliminarMiCuenta
       requestBody:
         content:
@@ -4694,12 +4620,10 @@ paths:
               properties:
                 codigo:
                   type: string
-                  description: 'El código de `POST /api/cuenta/eliminacion/codigo` (`modo: codigo`). Exactamente uno de `codigo` o `firebase_id_token`.'
+                  description: 'El código de `POST /api/cuenta/eliminacion/codigo`.'
                   example: '482913'
-                firebase_id_token:
-                  type: string
-                  description: 'ID token de Firebase Phone Auth del celular de la cuenta (`modo: firebase`, ADR 0087, paso 4).'
-                  maxLength: 4096
+              required:
+                - codigo
         required: true
       responses:
         '202':
@@ -4745,13 +4669,7 @@ paths:
                   - codigo
                   - motivos
         '422':
-          description: '`codigo_invalido` (también si el celular del ID token no es el de la cuenta), `firebase_token_invalido` o datos inválidos (sin código ni token, o los dos).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        '503':
-          description: '`canal_no_disponible`: llegó `firebase_id_token` con el acceso por celular apagado, o no se pudieron leer las claves públicas de Google.'
+          description: '`codigo_invalido` o datos inválidos (sin código).'
           content:
             application/json:
               schema:
@@ -4773,7 +4691,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para eliminar mi cuenta'
-      description: 'Envía a la cuenta del token un código de 6 dígitos por el canal que la persona elige (`sms` o `correo`). Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086). Con `sms` y el acceso por celular activo (Firebase Phone Auth, ADR 0087, paso 4) la API no envía nada: responde `modo: firebase` y la app envía y valida el SMS con Firebase al celular de la cuenta y confirma la eliminación con `firebase_id_token`. Con `correo`, `modo: codigo`.'
+      description: 'Envía al correo de la cuenta del token un código de 6 dígitos (`canal: correo`, el único desde el ADR 0089; `sms` responde `422 canal_no_disponible`). Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086). Una cuenta sin correo responde `422 sin_destino`: primero agrega y verifica su correo (`POST /api/cuenta/correo/verificacion`).'
       operationId: pedirCodigoParaEliminarMiCuenta
       requestBody:
         content:
@@ -4784,7 +4702,6 @@ paths:
                 canal:
                   type: string
                   enum:
-                    - sms
                     - correo
                   example: correo
               required:
@@ -4800,10 +4717,9 @@ paths:
                 properties:
                   modo:
                     type: string
-                    description: '`codigo`: llegó un código del servidor; `firebase`: la app envía el SMS con Firebase y confirma con `firebase_id_token`.'
+                    description: 'Siempre `codigo`: llegó un código por correo.'
                     enum:
                       - codigo
-                      - firebase
                     example: codigo
                   message:
                     type: string
@@ -4819,7 +4735,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '422':
-          description: '`sin_destino` (la cuenta no tiene teléfono o correo para ese canal) o canal inválido.'
+          description: '`sin_destino` (la cuenta no tiene correo), `canal_no_disponible` con `canal: sms` (el SMS se retiró) o canal inválido.'
           content:
             application/json:
               schema:
@@ -4838,7 +4754,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '503':
-          description: '`canal_no_disponible`: ese medio no está configurado; ofrecer otro.'
+          description: '`canal_no_disponible`: el correo no está configurado.'
           content:
             application/json:
               schema:
@@ -5237,8 +5153,8 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Entrar con el celular o el correo verificado'
-      description: 'Abre la sesión del dispositivo en una cuenta existente con el celular o el correo ya verificado con el código, sin usuario ni contraseña (ADR 0086 y 0087). El contacto sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, un solo uso, de la misma `app`): un celular busca la cuenta por su teléfono y un correo por su correo. Con cuenta del tipo de la app, en la misma transacción se gasta el token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro por celular con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso por celular apagado, `503 canal_no_disponible`.'
+      summary: 'Entrar con el correo verificado'
+      description: 'Abre la sesión del dispositivo en una cuenta existente con el correo ya verificado con el código, sin usuario ni contraseña (ADR 0087 y 0089: el SMS se retiró). El correo sale del `token_de_verificacion` (de `POST /api/verificacion-celular/confirmar`, un solo uso, de la misma `app`) y busca la cuenta por su correo; un token de celular responde `422 token_de_verificacion_invalido`. Al abrir la sesión el correo queda verificado (también el que cargó la oficina). Con cuenta del tipo de la app, en la misma transacción se gasta el token y se emite el token de dispositivo. Sin cuenta responde `404 sin_cuenta` y NO gasta el token: la app sigue al registro con el mismo token. Tampoco lo gastan el `409` ni el `403`. Con el acceso apagado, `503 canal_no_disponible`.'
       operationId: entrarPorCelular
       requestBody:
         content:
@@ -5251,7 +5167,7 @@ paths:
                   description: 'Token que entregó `POST /api/verificacion-celular/confirmar`.'
                 app:
                   type: string
-                  description: 'App con la que se verificó el celular. `operador` se trata como `proveedor`.'
+                  description: 'App con la que se verificó el correo. `operador` se trata como `proveedor`.'
                   enum:
                     - cliente
                     - proveedor
@@ -5308,7 +5224,7 @@ paths:
                         $ref: '#/components/schemas/LegalPendiente'
                   falta:
                     type: array
-                    description: 'Lo que la persona completa con la sesión abierta: `telefono` (cuenta sin celular) y `correo` (cuenta sin correo).'
+                    description: 'Lo que la persona completa con la sesión abierta: `telefono` (cuenta sin celular, dato de contacto sin verificar; ADR 0089) y `correo` (cuenta sin correo).'
                     items:
                       type: string
                       enum:
@@ -5330,7 +5246,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
         '404':
-          description: '`sin_cuenta`: el celular o el correo no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.'
+          description: '`sin_cuenta`: el correo no tiene cuenta del tipo de la app. No gasta el token: la app sigue al registro por celular con el mismo.'
           content:
             application/json:
               schema:
@@ -5357,7 +5273,7 @@ paths:
                   - message
                   - codigo
         '422':
-          description: 'Datos inválidos, o `codigo: token_de_verificacion_invalido` (inexistente, vencido, usado o de otra app: la app vuelve a verificar el celular).'
+          description: 'Datos inválidos, o `codigo: token_de_verificacion_invalido` (inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo).'
           content:
             application/json:
               schema:
@@ -5376,7 +5292,7 @@ paths:
                 minimum: 1
                 example: 30
         '503':
-          description: '`canal_no_disponible`: el acceso por celular está apagado.'
+          description: '`canal_no_disponible`: el acceso está apagado.'
           content:
             application/json:
               schema:
@@ -5385,8 +5301,8 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Iniciar la verificación del celular o del correo por código de un solo uso'
-      description: 'El servidor decide cómo se verifica el destino (ADR 0087, paso 3). Se manda `telefono` o `correo`, uno solo; `canal` es opcional y tiene que corresponder al destino (`sms` con `telefono`, `correo` con `correo`). Con `correo`: envía un código de 6 dígitos (vence a los 10 minutos, un solo código vigente por destino y app) y responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Con `telefono`: la API no envía SMS; responde solo `modo: firebase` y la app envía y valida el SMS con Firebase Phone Auth y canjea el ID token en `POST /api/verificacion-celular/firebase`. Responde igual para cualquier celular o correo, tenga o no cuenta. `503 canal_no_disponible` (con el `canal`) con el correo sin SMTP configurado, con el acceso apagado o si el proveedor rechaza el envío.'
+      summary: 'Iniciar la verificación del correo por código de un solo uso'
+      description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Responde igual para cualquier correo, tenga o no cuenta. Si llega `telefono` o `canal: sms` responde siempre `422 canal_no_disponible` con `canal: sms`. `503 canal_no_disponible` (con `canal: correo`) con el correo sin SMTP configurado, con el acceso apagado o si el servidor de correo rechaza el envío.'
       operationId: iniciarVerificacionDeCelular
       requestBody:
         content:
@@ -5394,22 +5310,17 @@ paths:
             schema:
               type: object
               properties:
-                telefono:
-                  type: string
-                  description: 'Celular en E.164 o celular de Bolivia. Obligatorio si no viene `correo`; no se manda junto con él.'
-                  example: '70012345'
                 correo:
                   type: string
                   format: email
-                  description: 'Correo. Obligatorio si no viene `telefono`.'
+                  description: 'Correo al que llega el código.'
                   example: ana@example.com
                 canal:
                   type: string
-                  description: 'Opcional: por dónde va el código. Tiene que corresponder al destino; si falta, sale del destino.'
+                  description: 'Opcional; solo `correo`. `sms` responde `422 canal_no_disponible`.'
                   enum:
-                    - sms
                     - correo
-                  example: sms
+                  example: correo
                 app:
                   type: string
                   enum:
@@ -5417,11 +5328,12 @@ paths:
                     - proveedor
                   example: cliente
               required:
+                - correo
                 - app
         required: true
       responses:
         '202':
-          description: 'Siempre igual para el mismo tipo de destino. `modo: codigo` (correo) trae `verificacion_id`, `expira_en` y `reenviar_en`; `modo: firebase` (celular) no trae nada más.'
+          description: 'Código enviado. Siempre igual para cualquier correo.'
           content:
             application/json:
               schema:
@@ -5429,33 +5341,38 @@ paths:
                 properties:
                   modo:
                     type: string
-                    description: '`codigo`: llega un código propio, se confirma en `confirmar`. `firebase`: verificar el celular con Firebase Phone Auth y canjear el ID token en `firebase`.'
+                    description: 'Siempre `codigo`: llega un código por correo y se confirma en `confirmar`.'
                     enum:
                       - codigo
-                      - firebase
                     example: codigo
                   verificacion_id:
                     type: string
                     format: uuid
-                    description: 'Solo con `modo: codigo`.'
                   expira_en:
                     type: string
                     format: date-time
-                    description: 'Solo con `modo: codigo`. Fecha ISO 8601 en que vence el código.'
+                    description: 'Fecha ISO 8601 en que vence el código.'
                   reenviar_en:
                     type: string
                     format: date-time
-                    description: 'Solo con `modo: codigo`. Fecha ISO 8601 desde la que se puede pedir otro código.'
+                    description: 'Fecha ISO 8601 desde la que se puede pedir otro código.'
                 required:
                   - modo
+                  - verificacion_id
+                  - expira_en
+                  - reenviar_en
         '422':
-          description: 'Datos inválidos.'
+          description: 'Datos inválidos, o `canal_no_disponible` (con `canal: sms`) si llegó `telefono` o `canal: sms`.'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorValidacion'
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/ErrorValidacion'
+                  -
+                    $ref: '#/components/schemas/ErrorDeCodigo'
         '429':
-          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por celular o correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
+          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
           headers:
             Retry-After:
               description: 'Segundos para reintentar.'
@@ -5473,8 +5390,8 @@ paths:
     post:
       tags:
         - Seguridad
-      summary: 'Confirmar el código de un solo uso del celular'
-      description: 'Confirma el código de 6 dígitos y entrega el `token_de_verificacion` (40 caracteres, un solo uso, atado al teléfono y a la app) que el registro canjea. Cualquier fallo (código errado, vencido, ya usado, sin intentos o verificación inexistente) responde igual: `422 codigo_invalido`.'
+      summary: 'Confirmar el código de un solo uso del correo'
+      description: 'Confirma el código de 6 dígitos y entrega el `token_de_verificacion` (40 caracteres, un solo uso, atado al correo y a la app) que el registro canjea. Cualquier fallo (código errado, vencido, ya usado, sin intentos o verificación inexistente) responde igual: `422 codigo_invalido`.'
       operationId: confirmarVerificacionDeCelular
       requestBody:
         content:
@@ -5495,7 +5412,7 @@ paths:
         required: true
       responses:
         '200':
-          description: 'Celular verificado.'
+          description: 'Correo verificado.'
           content:
             application/json:
               schema:
@@ -5532,190 +5449,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
-  /api/verificacion-celular/firebase:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Canjear el ID token de Firebase Phone Auth por el token de verificación'
-      description: 'Canjea el ID token de Firebase Phone Auth (la app envió y validó el SMS con el SDK de Firebase) por el mismo `token_de_verificacion` que entrega `confirmar`, atado al celular del token (`phone_number`) y a la app; se usa igual en `POST /api/sesion/por-celular` y en los registros por celular. La API verifica la firma RS256 con las claves públicas de Google, `aud` e `iss` del proyecto de Firebase, `exp`, `iat`, `auth_time` (no más de 10 minutos), `sub` y el proveedor `phone`. Cualquier falla del token responde igual: `422 firebase_token_invalido`. No revela si el celular tiene cuenta (ADR 0087, paso 3).'
-      operationId: canjearTokenDeFirebase
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                firebase_id_token:
-                  type: string
-                  description: 'ID token de Firebase (`User.getIdToken()`) recién emitido tras validar el SMS.'
-                  example: eyJhbGciOiJSUzI1NiIs...
-                app:
-                  type: string
-                  enum:
-                    - cliente
-                    - proveedor
-                  example: cliente
-              required:
-                - firebase_id_token
-                - app
-        required: true
-      responses:
-        '200':
-          description: 'Celular verificado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  token_de_verificacion:
-                    type: string
-                    example: x7Kq...
-                  token_vence_en:
-                    type: string
-                    format: date-time
-                    description: 'Fecha ISO 8601 en que vence el token.'
-                required:
-                  - token_de_verificacion
-                  - token_vence_en
-        '422':
-          description: '`firebase_token_invalido` o datos inválidos.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        '429':
-          description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por celular: 5 por hora); reintentar tras `Retry-After` segundos.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar.'
-              schema:
-                type: integer
-                minimum: 1
-                example: 60
-        '503':
-          description: '`canal_no_disponible`: el acceso por celular está apagado o no se pudieron leer las claves públicas de Google.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-  /api/cuenta/telefono/verificacion:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Pedir un código para verificar mi teléfono'
-      description: 'Envía un código de 6 dígitos al teléfono de la cuenta por `sms` (`503 canal_no_disponible` mientras no haya proveedor de SMS, ADR 0086). Con el código, `POST /api/cuenta/telefono/verificacion/confirmar` marca el teléfono como verificado. La app lo pide mientras `telefono_verificado_en` sea nulo. El código vence a los 10 minutos, se usa una vez y admite 5 intentos; 3 códigos por hora y 10 por día por cuenta.'
-      operationId: pedirCodigoParaVerificarTelefono
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                canal:
-                  type: string
-                  enum:
-                    - sms
-                  example: sms
-              required:
-                - canal
-        required: true
-      responses:
-        '202':
-          description: 'Código enviado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: 'Te enviamos un código. Revisa el medio que elegiste.'
-                  destino:
-                    type: string
-                    description: 'Adónde fue, enmascarado.'
-                    example: '+591 ••••• 45'
-                required:
-                  - message
-                  - destino
-        '401':
-          description: 'Token ausente o revocado.'
-        '409':
-          description: '`telefono_ya_verificado`: la cuenta ya tiene su teléfono verificado.'
-        '422':
-          description: '`sin_destino` (la cuenta no tiene teléfono) o canal inválido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        '429':
-          description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 3 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 30 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.'
-          headers:
-            Retry-After:
-              description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).'
-              schema:
-                type: integer
-                minimum: 1
-                example: 30
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-        '503':
-          description: '`canal_no_disponible`: ese medio no está configurado; ofrecer el otro.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-      security:
-        -
-          tokenDispositivo: []
-  /api/cuenta/telefono/verificacion/confirmar:
-    post:
-      tags:
-        - Seguridad
-      summary: 'Confirmar el código de verificación del teléfono'
-      description: 'Confirma el código recibido y marca `telefono_verificado_en` de la cuenta. Un código errado gasta un intento; al quinto o al vencer, hay que pedir otro.'
-      operationId: confirmarVerificacionDeTelefono
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                codigo:
-                  type: string
-                  example: '482913'
-              required:
-                - codigo
-        required: true
-      responses:
-        '200':
-          description: 'Teléfono verificado.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: 'Tu teléfono quedó verificado.'
-                  telefono_verificado_en:
-                    type: string
-                    format: date-time
-                required:
-                  - message
-                  - telefono_verificado_en
-        '401':
-          description: 'Token ausente o revocado.'
-        '422':
-          description: '`codigo_invalido` (errado, vencido, usado o con los intentos agotados).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorDeCodigo'
-      security:
-        -
-          tokenDispositivo: []
   /api/catalogos/ubicaciones:
     get:
       tags:
@@ -6084,7 +5817,7 @@ paths:
       tags:
         - Clientes
       summary: 'Registro del cliente por celular verificado'
-      description: 'Crea la cuenta de cliente con el celular o el correo ya verificado, sin usuario ni contraseña (ADR 0086 y 0087). El contacto verificado sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con ese contacto verificado y, si se envía, el otro (`telefono` o `correo`) sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso por celular apagado responde `503 canal_no_disponible`. Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
+      description: 'Crea la cuenta de cliente con el correo ya verificado, sin usuario ni contraseña (ADR 0087 y 0089: el SMS se retiró). El correo verificado sale del `token_de_verificacion` (app `cliente`, un solo uso): en la misma transacción se gasta el token, se crea la cuenta con ese correo verificado y el `telefono` (obligatorio) como dato de contacto sin verificar, se guardan las aceptaciones y se emite el token de dispositivo. Un registro que falla no gasta el token. La cuenta nace `pendiente` de aprobación; `falta` lista lo que la persona completa con la sesión abierta. Con el acceso apagado responde `503 canal_no_disponible`. Es el único registro público de clientes: el registro con usuario y contraseña se retiró (ADR 0086, etapa 3).'
       operationId: registrarClientePorCelular
       requestBody:
         content:
@@ -6094,17 +5827,16 @@ paths:
               properties:
                 token_de_verificacion:
                   type: string
-                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` (correo) o `POST /api/verificacion-celular/firebase` (celular) con `app: cliente`.'
+                  description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: cliente`. Solo de correo: un token de celular (SMS retirado) responde `422 token_de_verificacion_invalido`.'
                 telefono:
                   type: string
-                  description: 'Celular opcional (E.164), sin verificar, cuando el token es de un correo. Si el token es de un celular se ignora: manda el del token.'
-                  nullable: true
+                  description: 'Celular obligatorio (E.164 o celular de Bolivia), dato de contacto sin verificar. Único por tipo de cuenta: si ya está registrado responde `409`.'
                   maxLength: 30
                   example: '+59171234567'
                 correo:
                   type: string
                   format: email
-                  description: 'Correo opcional, sin verificar, cuando el token es de un celular. Si el token es de un correo se ignora: manda el del token.'
+                  description: 'Se ignora: el correo de la cuenta es el del token.'
                   nullable: true
                   maxLength: 255
                   example: rosa@correo.com
@@ -6136,6 +5868,7 @@ paths:
                   example: 'Moto G84'
               required:
                 - token_de_verificacion
+                - telefono
                 - nombre
                 - apellido
                 - mayor_de_edad
@@ -6199,7 +5932,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CuentaYaRegistrada'
         '422':
-          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado o de otra app: la app vuelve a verificar el celular) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
+          description: 'Datos inválidos; `codigo: token_de_verificacion_invalido` (token inexistente, vencido, usado, de otra app o de celular: la app vuelve a verificar el correo) o `codigo: version_legal_desactualizada` (con las vigentes, para recargar los textos).'
           content:
             application/json:
               schema:
@@ -6220,7 +5953,7 @@ paths:
                 minimum: 1
                 example: 30
         '503':
-          description: '`canal_no_disponible`: el acceso por celular está apagado.'
+          description: '`canal_no_disponible`: el acceso está apagado.'
           content:
             application/json:
               schema:
@@ -10284,7 +10017,7 @@ components:
               example: true
             telefono:
               type: string
-              description: 'Solo lectura aquí: se cambia con `POST /api/cuenta/telefono/verificacion/firebase`.'
+              description: 'Solo lectura aquí: dato de contacto sin verificar (ADR 0089).'
               nullable: true
               example: '+59170012345'
             telefono_verificado:
@@ -10731,7 +10464,7 @@ components:
           example: 3
         telefono:
           type: string
-          description: 'Celular de la cuenta (E.164); `null` si no tiene. Se agrega o cambia desde el perfil con `POST /api/cuenta/telefono/verificacion/firebase` (ADR 0087, paso 4).'
+          description: 'Celular de la cuenta (E.164); `null` si no tiene. Dato de contacto sin verificar (ADR 0089).'
           nullable: true
           example: '+59171234567'
         correo:
@@ -10741,7 +10474,7 @@ components:
           example: luis@correo.com
         telefono_verificado:
           type: boolean
-          description: 'Si ya se probó la posesión del teléfono con un código (ADR 0046, punto 29). La app ofrece verificarlo (`POST /api/cuenta/telefono/verificacion`) mientras sea `false`. Siempre presente.'
+          description: 'Si ya se probó la posesión del teléfono con un código (ADR 0046, punto 29). Desde el ADR 0089 el celular ya no se verifica: las cuentas nuevas lo tienen en `false`. Siempre presente.'
           example: false
         correo_verificado:
           type: boolean

@@ -65,7 +65,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'nombre_completo', type: 'string', example: 'Rosa Condori Vargas'),
             new OA\Property(property: 'correo', description: 'Solo lectura aquí: se cambia con `POST /api/cuenta/correo/verificacion`.', type: 'string', nullable: true, example: 'rosa@correo.test'),
             new OA\Property(property: 'correo_verificado', type: 'boolean', example: true),
-            new OA\Property(property: 'telefono', description: 'Solo lectura aquí: se cambia con `POST /api/cuenta/telefono/verificacion/firebase`.', type: 'string', nullable: true, example: '+59170012345'),
+            new OA\Property(property: 'telefono', description: 'Solo lectura aquí: dato de contacto sin verificar (ADR 0089).', type: 'string', nullable: true, example: '+59170012345'),
             new OA\Property(property: 'telefono_verificado', type: 'boolean', example: true),
         ], type: 'object'),
         new OA\Property(property: 'puede_editar', description: 'Le queda la edición única (`PUT /api/cuenta/datos`).', type: 'boolean', example: true),

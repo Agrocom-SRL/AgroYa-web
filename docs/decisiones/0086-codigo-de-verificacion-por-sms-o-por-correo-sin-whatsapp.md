@@ -1,6 +1,6 @@
 # ADR 0086 — Código de verificación por SMS o por correo, sin WhatsApp
 
-**Estado:** Aceptada, revisable · **Fecha:** 2026-12-16 · **Decide:** el dueño · **Reemplaza:** ADR 0082 (código por WhatsApp con plantilla de autenticación y registro sin contraseña), y con él lo que quedaba del ADR 0071 (verificación inversa), del 0081 (propuesta de acceso solo por WhatsApp) y la parte de WhatsApp del ADR 0079 (WhatsApp Business en Integraciones) · **Relacionada con:** ADR 0046 (cuentas separadas por app, teléfono único por tipo, códigos de un solo uso), ADR 0047 (datos personales). Contraparte en la app: ADR 0048 de `AgroYa` (`docs/decisiones/0048-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md`).
+**Estado:** Aceptada · **Reemplazado en parte por ADR 0089** (el SMS se retira; el código va solo por correo), revisable · **Fecha:** 2026-12-16 · **Decide:** el dueño · **Reemplaza:** ADR 0082 (código por WhatsApp con plantilla de autenticación y registro sin contraseña), y con él lo que quedaba del ADR 0071 (verificación inversa), del 0081 (propuesta de acceso solo por WhatsApp) y la parte de WhatsApp del ADR 0079 (WhatsApp Business en Integraciones) · **Relacionada con:** ADR 0046 (cuentas separadas por app, teléfono único por tipo, códigos de un solo uso), ADR 0047 (datos personales). Contraparte en la app: ADR 0048 de `AgroYa` (`docs/decisiones/0048-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md`).
 
 ## Contexto
 

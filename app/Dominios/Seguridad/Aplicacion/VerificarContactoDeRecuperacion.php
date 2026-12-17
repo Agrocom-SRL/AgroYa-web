@@ -16,11 +16,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Agregar, cambiar y verificar desde el perfil el correo o el celular con que la persona recupera su cuenta (ADR 0087,
- * paso 4). El correo se prueba con un código del servidor atado a ese correo; el celular, con el ID token de Firebase
- * Phone Auth que la app obtiene tras validar el SMS. El contacto nuevo queda verificado y reemplaza al anterior del mismo
- * tipo, así que la cuenta nunca se queda sin un contacto verificado. Cada contacto es único por tipo de cuenta
- * (`409 correo_en_uso` / `telefono_en_uso`, sin datos de la otra cuenta). Si cambia un correo verificado, el anterior recibe
+ * Agregar, cambiar y verificar desde el perfil el correo con que la persona entra y recupera su cuenta (ADR 0087, paso 4,
+ * y 0089: el celular ya no se verifica). El correo se prueba con un código del servidor atado a ese correo. El correo nuevo
+ * queda verificado y reemplaza al anterior, así que la cuenta nunca se queda sin un correo verificado. El correo es único
+ * por tipo de cuenta (`409 correo_en_uso`, sin datos de la otra cuenta). Si cambia un correo verificado, el anterior recibe
  * un aviso. El correo no se escribe en la bitácora.
  */
 final class VerificarContactoDeRecuperacion
@@ -64,22 +63,6 @@ final class VerificarContactoDeRecuperacion
         if ($anteriorVerificado && is_string($anterior) && $anterior !== '' && mb_strtolower($anterior) !== $correo) {
             Notification::route('mail', $anterior)->notify(new CorreoDeRespaldoCambiado((string) $cuenta->name));
         }
-
-        return $cuenta;
-    }
-
-    /**
-     * @param  string  $telefono  el `phone_number` del ID token de Firebase, ya normalizado.
-     *
-     * @throws ContactoEnUso
-     */
-    public function verificarTelefono(SecUser $cuenta, string $telefono): SecUser
-    {
-        if ($cuenta->telefono === $telefono && $cuenta->telefono_verificado_en !== null) {
-            return $cuenta;
-        }
-
-        $this->guardar($cuenta, ['telefono' => $telefono, 'telefono_verificado_en' => now()], 'telefono', $telefono, 'telefono');
 
         return $cuenta;
     }

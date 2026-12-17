@@ -34,7 +34,6 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosControll
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeTelefonoController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -64,18 +63,14 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Verificar el celular con un código de un solo uso antes de crear la cuenta (ADR 0086): sin token. El inicio lleva el límite
-// `verificacion-celular-inicio` (por IP y por teléfono) y la confirmación `verificacion-celular-confirmar` (por IP).
+// Verificar el correo con un código de un solo uso antes de crear la cuenta o entrar (ADR 0089; la ruta conserva su nombre):
+// sin token. El inicio lleva el límite `verificacion-celular-inicio` (por IP y por correo) y la confirmación `verificacion-celular-confirmar` (por IP).
 Route::post('/verificacion-celular/iniciar', [VerificacionDeCelularController::class, 'iniciar'])
     ->middleware('throttle:verificacion-celular-inicio')
     ->name('api.verificacion-celular.iniciar');
 Route::post('/verificacion-celular/confirmar', [VerificacionDeCelularController::class, 'confirmar'])
     ->middleware('throttle:verificacion-celular-confirmar')
     ->name('api.verificacion-celular.confirmar');
-// SMS por Firebase Phone Auth (ADR 0087, paso 3): canje del ID token por el token de verificación.
-Route::post('/verificacion-celular/firebase', [VerificacionDeCelularController::class, 'firebase'])
-    ->middleware('throttle:verificacion-celular-firebase')
-    ->name('api.verificacion-celular.firebase');
 
 // Entrar a una cuenta existente con el celular verificado, sin usuario ni contraseña (ADR 0086, etapa 2). Sin cuenta
 // responde `404 sin_cuenta` y no gasta el token, para que la app siga al registro con el mismo. Límite `sesion-por-celular`.
@@ -158,14 +153,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // request). Revocar el de otro es cosa del panel, con permiso propio.
     Route::delete('/auth/token', [SesionCampoController::class, 'destroy'])->name('api.auth.token.revocar');
 
-    // Códigos de un solo uso con la sesión iniciada (ADR 0046, punto 29): verificar el teléfono. Sin contraseña desde la etapa 3 del ADR 0086.
-    Route::post('/cuenta/telefono/verificacion', [VerificacionDeTelefonoController::class, 'solicitar'])->name('api.cuenta.telefono.verificacion');
-    Route::post('/cuenta/telefono/verificacion/confirmar', [VerificacionDeTelefonoController::class, 'confirmar'])->name('api.cuenta.telefono.verificacion.confirmar');
-
-    // Contactos de recuperación desde el perfil (ADR 0087, paso 4): el correo con código del servidor, el celular con Firebase.
+    // Correo desde el perfil (ADR 0087, paso 4, y 0089): código del servidor. El celular ya no se verifica.
     Route::post('/cuenta/correo/verificacion', [ContactoDeRecuperacionController::class, 'pedirCodigoDeCorreo'])->middleware('throttle:contacto-de-recuperacion')->name('api.cuenta.correo.verificacion');
     Route::post('/cuenta/correo/verificacion/confirmar', [ContactoDeRecuperacionController::class, 'confirmarCorreo'])->middleware('throttle:10,1')->name('api.cuenta.correo.verificacion.confirmar');
-    Route::post('/cuenta/telefono/verificacion/firebase', [ContactoDeRecuperacionController::class, 'verificarTelefono'])->middleware('throttle:verificacion-celular-firebase')->name('api.cuenta.telefono.verificacion.firebase');
 
     // Re-aceptación de los términos y la privacidad cuando cambia su versión (ADR 0077); la sesión trae `legal_pendiente`.
     Route::post('/cuenta/aceptaciones', [AceptacionesDeCuentaController::class, 'store'])->middleware('throttle:10,1')->name('api.cuenta.aceptaciones');

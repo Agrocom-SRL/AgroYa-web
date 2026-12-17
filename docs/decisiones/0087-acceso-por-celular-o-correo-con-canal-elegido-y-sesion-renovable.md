@@ -1,6 +1,6 @@
 # ADR 0087 — Acceso por celular o correo, con canal elegido, y sesión que no vence mientras se use
 
-**Estado:** Aceptada · **Fecha:** 2026-12-16 · **Decide:** el dueño · **Complementa:** ADR 0086 (código por SMS o por correo, sin WhatsApp) · **Modifica:** la invariante 10 de `CLAUDE.md` («el celular es el identificador») · **Relacionada con:** ADR 0046 (cuentas separadas por app, contacto único por tipo de cuenta). Contraparte en la app: ADR 0049 de `AgroYa`.
+**Estado:** Aceptada · **Reemplazado en parte por ADR 0089** (el SMS se retira; el código va solo por correo) · **Fecha:** 2026-12-16 · **Decide:** el dueño · **Complementa:** ADR 0086 (código por SMS o por correo, sin WhatsApp) · **Modifica:** la invariante 10 de `CLAUDE.md` («el celular es el identificador») · **Relacionada con:** ADR 0046 (cuentas separadas por app, contacto único por tipo de cuenta). Contraparte en la app: ADR 0049 de `AgroYa`.
 
 ## Contexto
 

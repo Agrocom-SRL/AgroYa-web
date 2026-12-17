@@ -2,34 +2,25 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 
-use App\Dominios\Seguridad\Aplicacion\AccesoPorCelularActivo;
-use App\Dominios\Seguridad\Aplicacion\CanjearTokenDeFirebase;
 use App\Dominios\Seguridad\Aplicacion\VerificarContactoDeRecuperacion;
-use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
 use App\Dominios\Seguridad\Dominio\Excepciones\ContactoEnUso;
 use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
-use App\Dominios\Seguridad\Dominio\Excepciones\TokenDeFirebaseInvalido;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\ConfirmarVerificacionDeCorreoRequest;
 use App\Dominios\Seguridad\Infraestructura\Http\Requests\SolicitarVerificacionDeCorreoRequest;
-use App\Dominios\Seguridad\Infraestructura\Http\Requests\VerificarTelefonoConFirebaseRequest;
 use App\Dominios\Seguridad\Infraestructura\Http\RespuestasDeCodigo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use OpenApi\Attributes as OA;
 
 /**
- * Contactos de recuperación desde el perfil (ADR 0087, paso 4): agregar, cambiar y verificar el correo (código del servidor)
- * o el celular (ID token de Firebase Phone Auth). Adaptador delgado: la regla vive en {@see VerificarContactoDeRecuperacion}.
+ * Contactos desde el perfil (ADR 0087, paso 4, y 0089): agregar, cambiar y verificar el correo con un código del servidor.
+ * El celular ya no se verifica (el SMS se retiró). Adaptador delgado: la regla vive en {@see VerificarContactoDeRecuperacion}.
  */
 final class ContactoDeRecuperacionController
 {
-    /** Verificaciones de celular por Firebase por hora, por celular y por cuenta. */
-    private const TELEFONO_POR_HORA = 5;
-
     public function __construct(private readonly VerificarContactoDeRecuperacion $verificar) {}
 
     #[OA\Post(
@@ -138,86 +129,6 @@ final class ContactoDeRecuperacionController
             'message' => __('seguridad.contacto.correo_verificado'),
             'correo' => $cuenta->email,
             'correo_verificado_en' => $cuenta->correo_verificado_en?->toIso8601String(),
-        ]);
-    }
-
-    #[OA\Post(
-        path: '/api/cuenta/telefono/verificacion/firebase',
-        operationId: 'verificarTelefonoConFirebase',
-        description: 'Agrega, cambia o verifica el celular de la cuenta con Firebase Phone Auth (ADR 0087, paso 4): la app envía y valida el SMS con el SDK de '
-            .'Firebase y manda aquí el ID token. La API verifica firma, emisor, audiencia y fechas, y el `phone_number` del token queda como celular '
-            .'verificado de la cuenta (único por tipo de cuenta). Límites: por IP 5 por minuto y 20 por hora; por celular y por cuenta 5 por hora.',
-        summary: 'Verificar mi celular con Firebase',
-        security: [['tokenDispositivo' => []]],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['firebase_id_token'],
-                properties: [new OA\Property(property: 'firebase_id_token', description: 'ID token de Firebase Phone Auth (`getIdToken()` tras validar el SMS).', type: 'string', maxLength: 4096)],
-                type: 'object',
-            ),
-        ),
-        tags: ['Seguridad'],
-        responses: [
-            new OA\Response(
-                response: 200,
-                description: 'Celular verificado.',
-                content: new OA\JsonContent(
-                    required: ['message', 'telefono', 'telefono_verificado_en'],
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Tu celular quedó verificado.'),
-                        new OA\Property(property: 'telefono', description: 'E.164.', type: 'string', example: '+59171234567'),
-                        new OA\Property(property: 'telefono_verificado_en', type: 'string', format: 'date-time'),
-                    ],
-                    type: 'object',
-                ),
-            ),
-            new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 409, description: '`telefono_en_uso`: ese celular es de otra cuenta del mismo tipo (no se dice cuál).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
-            new OA\Response(response: 422, description: '`firebase_token_invalido` o datos inválidos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
-            new OA\Response(response: 429, description: 'Demasiadas solicitudes; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 60))]),
-            new OA\Response(response: 503, description: '`canal_no_disponible`: el acceso por celular está apagado o no se pudieron leer las claves públicas de Google.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
-        ],
-    )]
-    public function verificarTelefono(VerificarTelefonoConFirebaseRequest $request, AccesoPorCelularActivo $acceso, CanjearTokenDeFirebase $canjear): JsonResponse
-    {
-        if (! $acceso->activo()) {
-            return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Sms));
-        }
-
-        $cuenta = $this->usuario($request);
-
-        try {
-            $telefono = $canjear->telefono((string) $request->validated('firebase_id_token'));
-        } catch (TokenDeFirebaseInvalido $falla) {
-            return response()->json($falla->cuerpo(), 422);
-        } catch (CanalNoDisponible $falla) {
-            return RespuestasDeCodigo::de($falla);
-        }
-
-        foreach (['telefono|'.sha1($telefono), 'cuenta|'.$cuenta->id] as $sufijo) {
-            $clave = 'contacto-telefono-firebase|'.$sufijo;
-            if (RateLimiter::tooManyAttempts($clave, self::TELEFONO_POR_HORA)) {
-                return response()->json(
-                    ['message' => __('seguridad.codigos.demasiados'), 'codigo' => 'demasiados_codigos'],
-                    429,
-                    ['Retry-After' => (string) max(1, RateLimiter::availableIn($clave))],
-                );
-            }
-        }
-        RateLimiter::hit('contacto-telefono-firebase|telefono|'.sha1($telefono), 3600);
-        RateLimiter::hit('contacto-telefono-firebase|cuenta|'.$cuenta->id, 3600);
-
-        try {
-            $cuenta = $this->verificar->verificarTelefono($cuenta, $telefono);
-        } catch (ContactoEnUso $falla) {
-            return response()->json($falla->cuerpo(), 409);
-        }
-
-        return response()->json([
-            'message' => __('seguridad.contacto.telefono_verificado'),
-            'telefono' => $cuenta->telefono,
-            'telefono_verificado_en' => $cuenta->telefono_verificado_en?->toIso8601String(),
         ]);
     }
 

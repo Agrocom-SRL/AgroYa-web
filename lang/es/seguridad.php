@@ -767,7 +767,6 @@ return [
     'codigos' => [
         'canal_no_disponible' => 'Ese medio no está disponible por ahora. Elige otro para recibir tu código.',
         'codigo_invalido' => 'El código no es válido o venció. Pide uno nuevo.',
-        'firebase_token_invalido' => 'No pudimos confirmar tu celular. Pide un nuevo SMS e inténtalo de nuevo.',
         'demasiados' => 'Pediste demasiados códigos. Espera un rato e inténtalo de nuevo.',
         'reenvio_pronto' => 'Acabas de pedir un código por ese medio. Espera unos segundos para pedir otro.',
         'codigo_enviado' => 'Te enviamos un código. Revisa el medio que elegiste.',
