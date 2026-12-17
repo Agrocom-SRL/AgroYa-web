@@ -19,9 +19,8 @@ use Tests\Soporte\Esquema;
 use Tests\Soporte\SesionDeApp;
 
 /*
- * Contactos de recuperación desde el perfil (ADR 0087, paso 4): verificar o cambiar el correo con un código atado a ese
- * correo, y el celular con el ID token de Firebase (verificador falso `prueba:+591...`). Únicos por tipo de cuenta, sin
- * dejar la cuenta sin contacto verificado, y la eliminación confirmada con Firebase.
+ * Correo desde el perfil (ADR 0087, paso 4, y 0089): verificar o cambiar el correo con un código atado a ese correo.
+ * Único por tipo de cuenta, sin dejar la cuenta sin contacto verificado. El celular ya no se verifica.
  */
 
 const UUID_CONTACTO = '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31';
