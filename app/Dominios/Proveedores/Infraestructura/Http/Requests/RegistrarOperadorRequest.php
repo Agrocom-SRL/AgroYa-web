@@ -15,6 +15,11 @@ final class RegistrarOperadorRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        ReglasDeContacto::normalizarCorreo($this);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -24,8 +29,8 @@ final class RegistrarOperadorRequest extends FormRequest
 
     /**
      * Las reglas del registro, que el alta manual del panel reutiliza tal cual. Sin usuario ni contraseña (ADR 0086,
-     * enmienda del 2026-12-16): el operador entra a su app solo con el celular y el código de un solo uso, así que el
-     * teléfono es obligatorio. Un `username` o `password` que aún llegue no se valida y se ignora.
+     * enmienda del 2026-12-16, y ADR 0089): el operador entra a su app con el código que le llega al correo, así que el
+     * correo es obligatorio (sin verificar al darlo de alta). El celular también es obligatorio, como contacto. Un `username` o `password` que aún llegue no se valida y se ignora.
      *
      * @return array<string, mixed>
      */
@@ -33,7 +38,7 @@ final class RegistrarOperadorRequest extends FormRequest
     {
         return [
             'nombre' => ['required', 'string', 'max:150'],
-            'email' => ['nullable', 'email:rfc', 'max:150', ReglasDeContacto::correoUnico(TipoCuenta::Proveedor)],
+            'email' => ReglasDeContacto::correoObligatorio(TipoCuenta::Proveedor),
             // El teléfono se normaliza a E.164 y es único entre las cuentas de proveedor (ADR 0046): repetido, `409`.
             'telefono' => ['required', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
             // El documento del operador (ADR 0046): opcional; si llega, cuenta para la unicidad por persona.

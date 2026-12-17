@@ -63,7 +63,7 @@ final class EliminacionDeCuentaController
     #[OA\Post(
         path: '/api/cuenta/eliminacion/codigo',
         operationId: 'pedirCodigoParaEliminarMiCuenta',
-        description: 'Envía al correo de la cuenta del token un código de 6 dígitos (`canal: correo`, el único desde el ADR 0089; `sms` responde `422 canal_no_disponible`). '
+        description: 'Envía al correo de la cuenta del token un código de 6 dígitos (`canal: correo`, el único desde el ADR 0089; otro valor responde `422` de validación). '
             .'Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086). '
             .'Una cuenta sin correo responde `422 sin_destino`: primero agrega y verifica su correo (`POST /api/cuenta/correo/verificacion`).',
         summary: 'Pedir un código para eliminar mi cuenta',
@@ -92,7 +92,7 @@ final class EliminacionDeCuentaController
                 ),
             ),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 422, description: '`sin_destino` (la cuenta no tiene correo), `canal_no_disponible` con `canal: sms` (el SMS se retiró) o canal inválido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
+            new OA\Response(response: 422, description: '`sin_destino` (la cuenta no tiene correo), o canal inválido (solo se acepta `correo`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
             new OA\Response(response: 429, description: '`demasiados_codigos` (la cuenta ya pidió el máximo de códigos: 3 por hora y 10 por día) o `reenvio_demasiado_pronto` (pidió otro por el mismo canal hace menos de 30 segundos). Trae `Retry-After` con los segundos que faltan para poder pedir otro.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo'), headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar, según la ventana real del límite (cupo por hora o día, intervalo entre códigos, bloqueo del login o frecuencia por IP).', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
             new OA\Response(response: 503, description: '`canal_no_disponible`: el correo no está configurado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
@@ -101,11 +101,6 @@ final class EliminacionDeCuentaController
     {
         $canal = CanalDeCodigo::from((string) $request->validated('canal'));
         $usuario = $this->usuario($request);
-
-        // El SMS se retiró (ADR 0089): el código va solo por correo.
-        if ($canal->esDeTelefono()) {
-            return RespuestasDeCodigo::smsRetirado();
-        }
 
         try {
             $destino = $this->eliminar->pedirCodigo($usuario, $canal);

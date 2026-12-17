@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http;
 
-use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
 use App\Dominios\Seguridad\Dominio\Excepciones\DemasiadosCodigos;
@@ -22,15 +21,6 @@ final class RespuestasDeCodigo
                 ['Retry-After' => (string) max(1, $falla->segundos)],
             ),
         };
-    }
-
-    /**
-     * El SMS se retiró (ADR 0089): pedir un código por celular responde siempre `422 canal_no_disponible` con `canal: sms`,
-     * el mismo cuerpo en todas las rutas, para que la app vieja muestre que ese medio ya no existe.
-     */
-    public static function smsRetirado(): JsonResponse
-    {
-        return response()->json((new CanalNoDisponible(CanalDeCodigo::Sms))->cuerpo(), 422);
     }
 
     public static function sinDestino(string $medio): JsonResponse

@@ -134,29 +134,39 @@ function cccAbrirSesion(int $usuarioId): void
 
 function cccCliente(string $telefono = '72288410'): int
 {
-    test()->post('/panel/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => $telefono])->assertRedirect();
+    test()->post('/panel/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
 
-    return (int) DB::table('sol_clientes')->orderByDesc('id')->value('id');
+    $id = (int) DB::table('sol_clientes')->orderByDesc('id')->value('id');
+    // El alta exige correo (ADR 0089, enmienda del 2026-12-17); estas pruebas parten de una cuenta sin correo.
+    DB::table('sec_usuarios')->where('id', DB::table('sol_clientes')->where('id', $id)->value('usuario_id'))->update(['email' => null]);
+
+    return $id;
 }
 
 function cccProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
     test()->post('/panel/proveedores', [
-        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
+        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
         'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1', 'mayor_de_edad' => '1',
     ])->assertRedirect();
 
-    return (int) DB::table('prv_proveedores')->orderByDesc('id')->value('id');
+    $id = (int) DB::table('prv_proveedores')->orderByDesc('id')->value('id');
+    DB::table('sec_usuarios')->where('id', DB::table('prv_proveedores')->where('id', $id)->value('usuario_id'))->update(['email' => null]);
+
+    return $id;
 }
 
 function cccOperador(int $proveedorId, string $telefono = '70099887'): int
 {
     test()->post('/panel/operadores', [
-        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'telefono' => $telefono, 'licencia_numero' => 'L-2',
+        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono, 'licencia_numero' => 'L-2',
         'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
     ])->assertRedirect();
 
-    return (int) DB::table('prv_operadores')->orderByDesc('id')->value('id');
+    $id = (int) DB::table('prv_operadores')->orderByDesc('id')->value('id');
+    DB::table('sec_usuarios')->where('id', DB::table('prv_operadores')->where('id', $id)->value('usuario_id'))->update(['email' => null]);
+
+    return $id;
 }
 
 function cccCuenta(string $tabla, int $id, string $columna = 'usuario_id'): object
@@ -271,7 +281,7 @@ test('sin el permiso de cambiar el correo responde 403', function () {
     $this->post("/panel/proveedores/{$proveedorId}/correo", ['correo' => 'b@ejemplo.com'])->assertForbidden();
     $this->post("/panel/operadores/{$operadorId}/correo", ['correo' => 'c@ejemplo.com'])->assertForbidden();
 
-    expect(DB::table('sec_usuarios')->whereNotNull('email')->count())->toBe(0);
+    expect(DB::table('sec_usuarios')->whereIn('email', ['a@ejemplo.com', 'b@ejemplo.com', 'c@ejemplo.com'])->count())->toBe(0);
 });
 
 test('el administrador recibe los permisos de cambiar el correo', function () {

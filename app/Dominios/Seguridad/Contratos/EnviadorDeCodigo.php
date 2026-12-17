@@ -6,8 +6,7 @@ use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 
 /**
  * Envía un código de un solo uso por un canal (ADR 0046, punto 29, y ADR 0086). El dominio solo conoce esta interfaz: el
- * correo sale por `Notification` con el SMTP del panel, y el SMS por el adaptador que se enchufa en
- * `config/verificacion.php` (`canales.sms.adaptador`); sin uso: el SMS se retiró y el código va solo por correo (ADR 0089).
+ * código va solo por correo (ADR 0089), por `Notification` con el SMTP del panel.
  */
 interface EnviadorDeCodigo
 {

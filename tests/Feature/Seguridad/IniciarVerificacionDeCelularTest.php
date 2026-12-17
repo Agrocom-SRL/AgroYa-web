@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Tests\Soporte\Esquema;
 
 /*
- * Iniciar la verificación del celular por código de SMS (ADR 0086, A4). El enviador es un doble que recuerda lo que
+ * Iniciar la verificación del correo por código (ADR 0086, A4, y ADR 0089). El enviador es un doble que recuerda lo que
  * se le pidió enviar.
  */
 
@@ -51,16 +51,16 @@ beforeEach(function () {
     app()->instance(EnviadorDeCodigo::class, new EnviadorDeCelularDePrueba);
 });
 
-it('guarda solo el hash del código y lo envía por SMS', function () {
-    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
+it('guarda solo el hash del código y lo envía por correo', function () {
+    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
 
     expect(EnviadorDeCelularDePrueba::$enviados)->toHaveCount(1);
     $enviado = EnviadorDeCelularDePrueba::$enviados[0];
-    expect($enviado['valor'])->toBe('+59171234567')->and($enviado['codigo'])->toMatch('/^\d{6}$/');
+    expect($enviado['valor'])->toBe('ana@example.com')->and($enviado['codigo'])->toMatch('/^\d{6}$/');
 
     $fila = SecVerificacionDeTelefono::query()->where('uuid', $r->verificacionId)->firstOrFail();
-    expect($fila->codigo_hash)->toBe(CodigosDeVerificacion::hashDeCelular('cliente', '+59171234567', $enviado['codigo']))
-        ->and($fila->app)->toBe('cliente')->and($fila->canal)->toBe('sms')->and($fila->intentos)->toBe(0);
+    expect($fila->codigo_hash)->toBe(CodigosDeVerificacion::hashDeCelular('cliente', 'ana@example.com', $enviado['codigo']))
+        ->and($fila->app)->toBe('cliente')->and($fila->canal)->toBe('correo')->and($fila->intentos)->toBe(0);
 
     $volcado = json_encode(DB::table('sec_verificaciones_telefono')->get());
     expect($volcado)->not->toContain('"'.$enviado['codigo'].'"');
@@ -68,20 +68,20 @@ it('guarda solo el hash del código y lo envía por SMS', function () {
 
 it('vence a los 10 minutos y permite reenviar a los 30 segundos', function () {
     $this->travelTo(now()->startOfSecond());
-    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
+    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
 
     expect(now()->diffInSeconds($r->expiraEn))->toEqualWithDelta(600, 1)
         ->and(now()->diffInSeconds($r->reenviarEn))->toEqualWithDelta(30, 1);
 });
 
-it('exige 30 segundos entre dos envíos al mismo teléfono y app, con los segundos que faltan', function () {
+it('exige 30 segundos entre dos envíos al mismo correo y app, con los segundos que faltan', function () {
     $caso = app(IniciarVerificacionDeCelular::class);
-    $caso->ejecutar('+59171234567', 'cliente');
+    $caso->ejecutar('ana@example.com', 'cliente');
 
     $this->travel(10)->seconds();
 
     try {
-        $caso->ejecutar('+59171234567', 'cliente');
+        $caso->ejecutar('ana@example.com', 'cliente');
         $this->fail('Debía pedir esperar.');
     } catch (DemasiadosCodigos $e) {
         expect($e->segundos)->toBeBetween(19, 21)->and($e->motivo)->toBe(DemasiadosCodigos::INTERVALO);
@@ -92,28 +92,28 @@ it('exige 30 segundos entre dos envíos al mismo teléfono y app, con los segund
 
 it('pedir otro código anula el anterior: queda uno solo vigente', function () {
     $caso = app(IniciarVerificacionDeCelular::class);
-    $primera = $caso->ejecutar('+59171234567', 'cliente');
+    $primera = $caso->ejecutar('ana@example.com', 'cliente');
     $this->travel(31)->seconds();
-    $segunda = $caso->ejecutar('+59171234567', 'cliente');
+    $segunda = $caso->ejecutar('ana@example.com', 'cliente');
 
     expect($segunda->verificacionId)->not->toBe($primera->verificacionId);
 
-    $vigentes = SecVerificacionDeTelefono::query()->where('telefono', '+59171234567')->where('vence_en', '>', now())->get();
+    $vigentes = SecVerificacionDeTelefono::query()->where('correo', 'ana@example.com')->where('vence_en', '>', now())->get();
     expect($vigentes)->toHaveCount(1)->and($vigentes[0]->uuid)->toBe($segunda->verificacionId);
 });
 
-it('la espera y la vigencia son por app: el mismo número puede pedir en la otra app', function () {
+it('la espera y la vigencia son por app: el mismo correo puede pedir en la otra app', function () {
     $caso = app(IniciarVerificacionDeCelular::class);
-    $caso->ejecutar('+59171234567', 'cliente');
-    $caso->ejecutar('+59171234567', 'proveedor');
+    $caso->ejecutar('ana@example.com', 'cliente');
+    $caso->ejecutar('ana@example.com', 'proveedor');
 
     expect(EnviadorDeCelularDePrueba::$enviados)->toHaveCount(2)
         ->and(SecVerificacionDeTelefono::query()->where('vence_en', '>', now())->count())->toBe(2);
 });
 
-it('responde con la misma forma para un número con cuenta y para uno sin cuenta', function () {
-    $a = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
-    $b = app(IniciarVerificacionDeCelular::class)->ejecutar('+59179999999', 'cliente');
+it('responde con la misma forma para un correo con cuenta y para uno sin cuenta', function () {
+    $a = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
+    $b = app(IniciarVerificacionDeCelular::class)->ejecutar('otra@example.com', 'cliente');
 
     expect(array_keys(get_object_vars($a)))->toBe(array_keys(get_object_vars($b)))
         ->and(round($a->reenviarEn->diffInSeconds($a->expiraEn)))->toBe(round($b->reenviarEn->diffInSeconds($b->expiraEn)));
@@ -122,17 +122,17 @@ it('responde con la misma forma para un número con cuenta y para uno sin cuenta
 it('en modo desarrollo no envía nada y el código válido es 000000', function () {
     config(['verificacion.modo_desarrollo' => true]);
 
-    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'proveedor');
+    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'proveedor');
 
     expect(EnviadorDeCelularDePrueba::$enviados)->toBeEmpty();
     $fila = SecVerificacionDeTelefono::query()->where('uuid', $r->verificacionId)->firstOrFail();
-    expect($fila->codigo_hash)->toBe(CodigosDeVerificacion::hashDeCelular('proveedor', '+59171234567', '000000'));
+    expect($fila->codigo_hash)->toBe(CodigosDeVerificacion::hashDeCelular('proveedor', 'ana@example.com', '000000'));
 });
 
 it('sin canal configurado lanza CanalNoDisponible y no guarda nada', function () {
     EnviadorDeCelularDePrueba::$disponible = false;
 
-    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente'))
+    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente'))
         ->toThrow(CanalNoDisponible::class);
     expect(SecVerificacionDeTelefono::query()->count())->toBe(0);
 });
@@ -151,23 +151,23 @@ it('si el envío falla no deja el código guardado ni gasta la espera', function
         }
     });
 
-    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente'))->toThrow(CanalNoDisponible::class);
+    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente'))->toThrow(CanalNoDisponible::class);
     expect(SecVerificacionDeTelefono::query()->count())->toBe(0);
 });
 
-it('rechaza teléfono o app inválidos y no escribe el código en logs', function () {
+it('rechaza correo o app inválidos y no escribe el código en logs', function () {
     Log::spy();
 
     expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('abc', 'cliente'))->toThrow(InvalidArgumentException::class);
-    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'otra'))->toThrow(InvalidArgumentException::class);
+    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'otra'))->toThrow(InvalidArgumentException::class);
 
-    app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
+    app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
     Log::shouldNotHaveReceived('info');
     Log::shouldNotHaveReceived('debug');
 });
 
 it('camino completo: iniciar y confirmar con el código recibido devuelve el token; con otro código falla', function () {
-    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
+    $r = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
     $codigo = EnviadorDeCelularDePrueba::$enviados[0]['codigo'];
     $otro = $codigo === '111111' ? '222222' : '111111';
 
@@ -177,12 +177,12 @@ it('camino completo: iniciar y confirmar con el código recibido devuelve el tok
     expect($res['token_de_verificacion'])->toHaveLength(40)->and($res['app'])->toBe('cliente');
 });
 
-it('con el candado del teléfono y app tomado lanza DemasiadosCodigos y no envía ni guarda nada', function () {
-    $candado = Cache::lock('verificacion-celular:cliente|+59171234567', 30);
+it('con el candado del correo y app tomado lanza DemasiadosCodigos y no envía ni guarda nada', function () {
+    $candado = Cache::lock('verificacion-celular:cliente|ana@example.com', 30);
     expect($candado->get())->toBeTrue();
 
     try {
-        app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
+        app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
         $this->fail('Debía rechazar.');
     } catch (DemasiadosCodigos $e) {
         expect($e->motivo)->toBe(DemasiadosCodigos::INTERVALO)->and($e->segundos)->toBeGreaterThan(0);
@@ -194,7 +194,7 @@ it('con el candado del teléfono y app tomado lanza DemasiadosCodigos y no enví
 });
 
 it('si el envío falla el código previo sigue vigente y confirmable', function () {
-    $previa = app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente');
+    $previa = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
     $codigoPrevio = EnviadorDeCelularDePrueba::$enviados[0]['codigo'];
     $this->travel(31)->seconds();
 
@@ -211,7 +211,7 @@ it('si el envío falla el código previo sigue vigente y confirmable', function 
         }
     });
 
-    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('+59171234567', 'cliente'))->toThrow(CanalNoDisponible::class);
+    expect(fn () => app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente'))->toThrow(CanalNoDisponible::class);
     expect(SecVerificacionDeTelefono::query()->count())->toBe(1);
 
     $res = app(ConfirmarVerificacionDeCelular::class)->ejecutar($previa->verificacionId, $codigoPrevio);

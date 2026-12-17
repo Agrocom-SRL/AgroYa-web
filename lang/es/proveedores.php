@@ -259,6 +259,7 @@ return [
         'campo_proveedor_placeholder' => 'Elige un proveedor',
         'campo_nombre' => 'Nombre de quien usará la cuenta',
         'campo_correo' => 'Correo',
+        'campo_correo_ayuda' => 'Obligatorio. Es el correo con el que se entra a la app: ahí llega el código de acceso.',
         'campo_razon_social' => 'Razón social o nombre comercial',
         'campo_documento_fiscal' => 'NIT o documento fiscal',
         'campo_telefono' => 'Celular',

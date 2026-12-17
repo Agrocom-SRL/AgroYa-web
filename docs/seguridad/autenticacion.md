@@ -1,5 +1,11 @@
 # Autenticación de las apps y del panel
 
+> **Vigente desde el ADR 0089 (2026-12-17):** el código de acceso llega **solo por correo**. El SMS, Firebase Phone Auth y
+> sus rutas (`/api/verificacion-celular/firebase`, `/api/cuenta/telefono/verificacion*`) se retiraron; `iniciar` recibe
+> `correo` y `app`, el ingreso y el registro canjean el token del correo, y el celular es un dato de contacto obligatorio
+> sin verificar. Las altas (operador desde la app, y cliente, proveedor y operador desde el panel) exigen `email`. Donde
+> el texto de abajo hable de SMS, Firebase o celular verificado, manda esta nota.
+
 > **Etapa 3 del ADR 0082 aplicada (2026-12-15).** Las cuentas de las apps (cliente y proveedor) ya no tienen usuario ni
 > contraseña: entran solo con el celular verificado por un código por SMS (`POST /api/sesion/por-celular`) y se
 > registran con `POST /api/clientes/registro-por-celular` y `POST /api/proveedores/registro-por-celular`. Se retiraron
@@ -57,14 +63,13 @@ Un mismo mecanismo sirve a la verificación del teléfono y a la eliminación de
 
 | Canal | Destino | Cómo sale |
 |---|---|---|
-| `sms` | teléfono de la cuenta | la API no envía SMS: el acceso por celular usa Firebase Phone Auth (ADR 0087, paso 3). Un código propio por SMS solo con un adaptador en `canales.sms.adaptador`; sin él, `503 canal_no_disponible` (en modo de desarrollo, código fijo) |
 | `correo` | correo de respaldo | `Notification` con el correo configurado en el panel (`plt_configuraciones`, grupo `correo`) o, sin él, el del `.env`; en local y en la demo es Mailpit (`http://localhost:8025`). Ver `docs/seguridad/correo.md` |
 
-`EnviadorDeCodigo` es la interfaz de dominio; el dominio no conoce a ningún proveedor. Un canal sin adaptador responde `503 canal_no_disponible` (sin tocar la cuenta) y la app ofrece otro. La persona elige el canal; la verificación del teléfono solo admite `sms` (WhatsApp se retiró, ADR 0086).
+`EnviadorDeCodigo` es la interfaz de dominio; el dominio no conoce a ningún proveedor. Un canal sin adaptador responde `503 canal_no_disponible` (sin tocar la cuenta) y la app ofrece otro. El único canal es `correo` (ADR 0089): WhatsApp y el SMS se retiraron.
 
 - **El código**: 6 dígitos, guardado con hash, vence a los 10 minutos (`verificacion.codigo.vigencia_minutos`), un solo uso, 5 intentos, un código vigente por cuenta y propósito (pedir otro anula el anterior), máximo 3 envíos por hora y 10 por día por cuenta, más el límite por IP. No se escribe en logs, bitácora ni respuestas; la fila guarda cuándo se pidió y cuándo se confirmó, y los cambios de la cuenta que provoca (contraseña, teléfono verificado) quedan en la bitácora sin valores.
-- **Canal probado**: confirmar un código por SMS marca `telefono_verificado_en`; por correo, `email_verificado_en`.
-- **Modo de desarrollo**: `VERIFICACION_MODO_DESARROLLO=true` fija el código en `000000`, hace que `sms` no envíe nada, y solo se respeta con `APP_ENV` en `local` o `testing`. Sin correo configurado (mailer `log` y sin servidor en el panel) el canal `correo` responde `503 canal_no_disponible`.
+- **Canal probado**: confirmar un código marca `email_verificado_en`.
+- **Modo de desarrollo**: `VERIFICACION_MODO_DESARROLLO=true` fija el código en `000000` y solo se respeta con `APP_ENV` en `local` o `testing`. Sin correo configurado (mailer `log` y sin servidor en el panel) el canal `correo` responde `503 canal_no_disponible`.
 
 ## Recuperar el acceso y cambiar el teléfono desde la app
 

@@ -52,16 +52,16 @@ final class CodigosDeVerificacion
      * @throws CanalNoDisponible
      */
     /**
-     * Los canales que el sistema puede usar hoy, en orden de oferta (`correo`, `sms`). No depende de ninguna cuenta.
+     * Los canales que el sistema puede usar hoy, en orden de oferta (solo `correo`, ADR 0089). No depende de ninguna cuenta.
      *
      * @return list<CanalDeCodigo>
      */
     public function canalesDisponibles(): array
     {
-        return array_values(array_filter(
-            [CanalDeCodigo::Correo, CanalDeCodigo::Sms],
+        return array_filter(
+            CanalDeCodigo::cases(),
             fn (CanalDeCodigo $canal): bool => $this->enviador->disponible($canal),
-        ));
+        );
     }
 
     public function exigirCanalDisponible(CanalDeCodigo $canal): void
@@ -85,7 +85,7 @@ final class CodigosDeVerificacion
     {
         $this->exigirCanalDisponible($canal);
 
-        $valor = $destinoAlterno ?? ($canal->esDeTelefono() ? $usuario->telefono : $usuario->email);
+        $valor = $destinoAlterno ?? $usuario->email;
 
         if ($valor === null || $valor === '') {
             return null;
@@ -229,15 +229,11 @@ final class CodigosDeVerificacion
         return hash_hmac('sha256', $usuarioId.'|'.$proposito->value.'|'.trim($codigo).$vinculo, (string) config('app.key'));
     }
 
-    /** `+591 ••••• 45` o `ca•••@correo.com`: lo justo para que la persona reconozca adónde fue, sin guardar el dato. */
+    /** `ca•••@correo.com`: lo justo para que la persona reconozca adónde fue, sin guardar el dato. */
     private function enmascarar(CanalDeCodigo $canal, string $valor): string
     {
-        if ($canal === CanalDeCodigo::Correo) {
-            [$local, $dominio] = array_pad(explode('@', $valor, 2), 2, '');
+        [$local, $dominio] = array_pad(explode('@', $valor, 2), 2, '');
 
-            return mb_substr($local, 0, 2).'•••@'.$dominio;
-        }
-
-        return mb_substr($valor, 0, 4).' ••••• '.mb_substr($valor, -2);
+        return mb_substr($local, 0, 2).'•••@'.$dominio;
     }
 }

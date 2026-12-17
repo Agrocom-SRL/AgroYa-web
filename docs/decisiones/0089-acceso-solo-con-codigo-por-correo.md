@@ -34,4 +34,11 @@ Con Gmail se usa `smtp.gmail.com`, puerto 587, TLS y una contraseña de aplicaci
 - Costo por código: cero (fuera del servidor de correo).
 - Una persona sin correo no puede registrarse; la oficina puede cargarle uno desde el panel.
 - La política de privacidad (`lang/es/legal.php`) todavía menciona Firebase Authentication y el SMS: hay que actualizarla con una versión nueva de los textos legales (ADR 0077).
-- Revisable si aparece un proveedor de SMS barato: el punto de extensión `verificacion.canales.sms.adaptador` sigue en el código.
+- Revisable si aparece un proveedor de SMS barato (ver la enmienda: el punto de extensión ya no existe).
+
+## Enmienda (2026-12-17)
+
+El dueño pidió quitar todo lo del SMS, también lo que quedaba dormido:
+
+1. **Restos del SMS retirados.** `CanalDeCodigo` tiene solo `correo`; `EnviadorEnrutado` solo envía por correo; se quitaron el punto de extensión `verificacion.canales.sms.adaptador`, el canal de desarrollo que reemplazaba al SMS con Mailpit (`EnviadorDeCodigoPorCorreoLocal`, `CorreoDeCodigoLocal`, mailer `codigo_local`, `VERIFICACION_CODIGO_POR_CORREO_LOCAL*`; en local el SMTP ya es Mailpit) y la respuesta `422 canal_no_disponible` con `canal: sms`. `POST /api/verificacion-celular/iniciar` sin `correo` o con `canal` distinto de `correo`, y `POST /api/cuenta/eliminacion/codigo` con `canal: sms`, responden ahora `422` de validación. `IniciarVerificacionDeCelular::ejecutar()` recibe solo el correo y la app. La migración `2027_01_17_100000_borra_los_codigos_por_sms` borra las filas `canal = sms` de `sec_codigos_verificacion` y `sec_verificaciones_telefono` (temporales; las columnas son texto, no enum). Las columnas `telefono` de las cuentas se quedan: el celular sigue como contacto obligatorio.
+2. **Correo obligatorio en las altas.** Sin correo una cuenta no puede entrar, así que el `email` es obligatorio (formato válido, guardado en minúsculas, único por tipo de cuenta, sin verificar) en el alta de operador desde la app del proveedor (`POST /api/proveedores/operadores`, `422` con el error en `email`) y en las altas manuales del panel de clientes, proveedores y operadores. Se prueba la primera vez que la persona entra con el código.

@@ -175,10 +175,10 @@ it('con el código: solicita, cierra todas las sesiones, deshace lo abierto y da
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertStatus(401);
 });
 
-it('con el código por correo en lugar de la contraseña; el SMS ya no está disponible', function () {
+it('con el código por correo en lugar de la contraseña; otro canal no es válido', function () {
     $token = entrarParaEliminar();
 
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'sms'])->assertStatus(422)->assertJsonPath('codigo', 'canal_no_disponible');
+    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'sms'])->assertStatus(422)->assertJsonValidationErrors('canal');
     expect(CorreoDePruebaEliminacion::$codigos)->toBe([]);
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'correo'])->assertStatus(202)->assertJsonPath('modo', 'codigo')->assertJsonStructure(['destino']);
