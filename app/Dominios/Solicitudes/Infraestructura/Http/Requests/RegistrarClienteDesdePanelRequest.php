@@ -3,6 +3,8 @@
 namespace App\Dominios\Solicitudes\Infraestructura\Http\Requests;
 
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -11,9 +13,9 @@ use Illuminate\Foundation\Http\FormRequest;
  * registro público ({@see RegistrarClienteRequest::reglasDeRegistro()}); acá
  * solo se suma lo propio del formulario: una empresa exige al menos un
  * contacto de referencia, y el formulario manda tres filas de contacto y cuál
- * es el principal, no una lista. Sin usuario ni contraseña: la cuenta nace solo con
- * el celular, obligatorio, y el cliente entra a su app con el código de un solo uso
- * (`POST /api/sesion/por-celular`, ADR 0086, enmienda del 2026-12-16). Un
+ * es el principal, no una lista. Sin usuario ni contraseña: el correo es obligatorio
+ * porque el cliente entra a su app con el código que le llega ahí (ADR 0089, enmienda
+ * del 2026-12-17); el celular también, como contacto. Un
  * `username` o `password` que aún llegue no se valida y se ignora.
  */
 final class RegistrarClienteDesdePanelRequest extends FormRequest
@@ -55,6 +57,7 @@ final class RegistrarClienteDesdePanelRequest extends FormRequest
         }
 
         $this->merge(['contactos' => $contactos]);
+        ReglasDeContacto::normalizarCorreo($this);
     }
 
     /** @return array<string, mixed> */
@@ -65,6 +68,7 @@ final class RegistrarClienteDesdePanelRequest extends FormRequest
 
         return [
             ...$reglas,
+            'email' => ReglasDeContacto::correoObligatorio(TipoCuenta::Cliente),
             'contactos' => ['required_if:tipo,empresa', 'nullable', 'array', 'max:'.self::FILAS_DE_CONTACTO],
         ];
     }

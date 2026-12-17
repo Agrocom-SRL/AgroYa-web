@@ -140,9 +140,9 @@ final class MisDatosController
             new OA\Response(response: 200, description: 'Los datos de la cuenta, ya actualizados.', content: new OA\JsonContent(required: ['datos'], properties: [new OA\Property(property: 'datos', ref: '#/components/schemas/MisDatos')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'),
-            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado) o un campo no editable.', content: new OA\JsonContent(properties: [
+            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `edicion_agotada` (ya gastó la edición única de los datos personales, ADR 0088: editar nombres o apellidos por acá también la gasta) o un campo no editable.', content: new OA\JsonContent(properties: [
                 new OA\Property(property: 'message', type: 'string', example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'),
-                new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada', 'ultimo_contacto_verificado'], example: 'identidad_verificada'),
+                new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada', 'ultimo_contacto_verificado', 'edicion_agotada'], example: 'identidad_verificada'),
                 new OA\Property(property: 'errors', description: 'Solo en la validación de forma: mensajes por campo.', type: 'object', nullable: true),
             ], type: 'object')),
             new OA\Response(response: 429, description: 'Más de 10 ediciones por minuto.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),

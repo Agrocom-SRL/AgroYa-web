@@ -5,6 +5,7 @@ use App\Dominios\Calificaciones\Contratos\Eventos\CalificacionReportada;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeCuenta;
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
+use App\Dominios\Compartido\Contratos\Eventos\SolicitudDeCambioDeDatosResuelta;
 use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModoSoloLectura;
@@ -514,6 +515,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         TicketCreado::class,
         TicketRespondido::class,
         TicketConRespuesta::class,
+        // Solicitudes de cambio de datos personales (ADR 0088).
+        SolicitudDeCambioDeDatosResuelta::class,
     ];
 
     foreach ($eventos as $evento) {

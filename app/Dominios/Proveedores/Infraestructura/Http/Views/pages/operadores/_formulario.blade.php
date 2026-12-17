@@ -66,7 +66,7 @@
             >
                 <x-atoms.input type="text" name="nombre" :label="__('proveedores.alta_manual.campo_nombre')" :value="old('nombre', '')" :error="$errors->first('nombre')" maxlength="150" required autocomplete="off" />
                 <x-atoms.input type="tel" name="telefono" :label="__('proveedores.alta_manual.campo_celular_operador')" :value="old('telefono', '')" :help="__('proveedores.alta_manual.campo_celular_operador_ayuda')" :error="$errors->first('telefono')" maxlength="30" required autocomplete="off" />
-                <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :error="$errors->first('email')" maxlength="150" autocomplete="off" />
+                <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :help="__('proveedores.alta_manual.campo_correo_ayuda')" :error="$errors->first('email')" maxlength="150" required autocomplete="off" />
                 <x-atoms.checkbox name="mayor_de_edad" :label="__('proveedores.alta_manual.campo_mayor_de_edad')" :checked="old('mayor_de_edad') !== null" :error="$errors->first('mayor_de_edad')" required />
             </x-molecules.form-section>
 

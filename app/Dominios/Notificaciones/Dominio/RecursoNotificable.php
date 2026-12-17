@@ -19,4 +19,5 @@ enum RecursoNotificable: string
     case Reclamo = 'reclamo';
     case Cliente = 'cliente';
     case Ticket = 'ticket';
+    case SolicitudCambioDatos = 'solicitud_cambio_datos';
 }

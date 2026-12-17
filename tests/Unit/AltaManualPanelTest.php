@@ -101,19 +101,22 @@ beforeEach(function () {
 /** @return array<string, mixed> */
 function clienteDelPanel(array $cambios = []): array
 {
-    return [
-        'tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => '72288410', ...$cambios,
-    ];
+    $d = ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => '72288410', ...$cambios];
+
+    // El correo es obligatorio en el alta (ADR 0089, enmienda del 2026-12-17): uno distinto por celular.
+    return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
 }
 
 /** @return array<string, mixed> */
 function proveedorDelPanel(array $cambios = []): array
 {
-    return [
+    $d = [
         'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'mayor_de_edad' => '1',
         ...$cambios,
     ];
+
+    return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
 }
 
 test('registrar una empresa guarda sus contactos, el principal elegido y a quien la cargó', function () {
@@ -203,7 +206,7 @@ test('el proveedor no se registra desde el panel sin celular o con uno que no es
 test('un celular que ya tiene cuenta de proveedor no abre otra desde el panel', function () {
     $this->post('/panel/proveedores', proveedorDelPanel())->assertRedirect();
 
-    $this->from('/panel/proveedores/crear')->post('/panel/proveedores', proveedorDelPanel(['documento_fiscal' => '9900', 'documento_identidad' => '654321']))
+    $this->from('/panel/proveedores/crear')->post('/panel/proveedores', proveedorDelPanel(['email' => 'otro@example.com', 'documento_fiscal' => '9900', 'documento_identidad' => '654321']))
         ->assertRedirect('/panel/proveedores/crear');
 
     expect(session('errors')->first('estado'))->toBe(__('proveedores.alta_manual.ya_registrado'));
@@ -265,7 +268,7 @@ test('el operador se suma a un proveedor tercero y no a un independiente', funct
     $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');
 
     // Sin usuario ni contraseña (ADR 0082, enmienda del 2026-12-16): los que aún lleguen se ignoran.
-    $operador = ['nombre' => 'Carla Rojas', 'telefono' => '70099887', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
+    $operador = ['nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70099887', 'username' => 'carla', 'password' => 'Clave1234', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1'];
 
     $this->postJson('/panel/operadores', [...$operador, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
     $this->post('/panel/operadores', [...$operador, 'proveedor_id' => $tercero])->assertRedirect();
@@ -289,7 +292,7 @@ test('el operador no se registra desde el panel sin celular', function () {
 test('el operador no se registra desde el panel sin declarar que es mayor de edad', function () {
     $this->post('/panel/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
     $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
-    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'telefono' => '70099887', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
+    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70099887', 'licencia_numero' => 'L-2', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A'];
 
     $this->postJson('/panel/operadores', $operador)->assertJsonValidationErrors('mayor_de_edad');
     expect(DB::table('prv_operadores')->count())->toBe(0);

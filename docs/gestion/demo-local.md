@@ -35,20 +35,18 @@ El tráfico `http` a `localhost` en iOS necesita la excepción de transporte sol
 
 ## Usuarios
 
-La beta no trae cuentas de las apps (decisión del dueño del 2026-12-15): `Demo\DemoSeeder` no crea clientes, proveedores ni operadores, ni datos que cuelguen de ellos (terrenos, solicitudes, ofertas, chat, drones del marketplace, calificaciones, avisos). Cada persona se registra con su celular desde la app cliente u operador y entra con el código que le llega.
+La beta no trae cuentas de las apps (decisión del dueño del 2026-12-15): `Demo\DemoSeeder` no crea clientes, proveedores ni operadores, ni datos que cuelguen de ellos (terrenos, solicitudes, ofertas, chat, drones del marketplace, calificaciones, avisos). Cada persona se registra desde la app cliente u operador con su correo (y su celular como contacto) y entra con el código que le llega al correo.
 
 La única cuenta sembrada es la del panel: `admin` / `0000` (la crea `DatabaseSeeder` con `AdminPlataformaSeeder`; hasta el 2026-12-15 se llamaba `miguelo`). No se siembra ningún otro usuario del panel.
 
-## Ver el código del celular en Mailpit
+## Ver el código de acceso en Mailpit
 
-Si el SMS no está configurado en tu entorno local, el código de 6 dígitos del registro y el ingreso por celular llega por correo a Mailpit en lugar de responder `503 canal_no_disponible`:
+Con `VERIFICACION_CELULAR_ACTIVO=true` en el `.env` de la API (si no, las rutas de acceso responden `503 canal_no_disponible`; después de cambiarlo, `docker compose exec -T app php artisan optimize:clear`). En local el SMTP es el Mailpit de Docker, así que el código de 6 dígitos del registro, la entrada y la eliminación de la cuenta llega ahí:
 
-1. En el `.env` de la API: `APP_ENV=local`, `VERIFICACION_CELULAR_ACTIVO=true` y `VERIFICACION_CODIGO_POR_CORREO_LOCAL=true` (destino opcional: `VERIFICACION_CODIGO_CORREO_LOCAL_DESTINATARIO`, por defecto `codigos@agroya.local`). El correo sale siempre por el mailer `codigo_local` hacia el Mailpit de Docker (`mail:1025`, sin cifrado ni usuario), aunque en el panel (Configuración > Correo) haya un SMTP real cargado; fuera de Docker se cambia con `VERIFICACION_CODIGO_CORREO_LOCAL_HOST` y `VERIFICACION_CODIGO_CORREO_LOCAL_PORT`.
-2. Limpia la configuración en caché: `docker compose exec -T app php artisan optimize:clear`.
-3. Pide el código desde la app con tu número.
-4. Abre `http://localhost:8025`: llega «Código AgroYa para +591…» con el código y el teléfono. Escríbelo en la app.
+1. Pide el código desde la app con cualquier correo.
+2. Abre `http://localhost:8025`: llega el correo con el código. Escríbelo en la app.
 
-Solo actúa con `APP_ENV=local` y sin adaptador de SMS: en `production`, `staging` o `testing` se ignora aunque la variable esté en `true`. El acceso por celular de las apps ya no pasa por aquí: usa Firebase Phone Auth (en simulador, números de prueba de Firebase o `FIREBASE_VERIFICADOR_FALSO=true` con el token `prueba:+591XXXXXXXX`, ADR 0087 paso 3). El código sigue sin escribirse en logs ni en respuestas de la API. Si Mailpit está apagado, la API responde `503 canal_no_disponible` (no un 500) y el log deja un aviso sin el código.
+Si en el panel (Configuración > Correo) hay cargado un SMTP real, el código sale por ese servidor y no por Mailpit. Con `VERIFICACION_MODO_DESARROLLO=true` (solo con `APP_ENV` en `local` o `testing`) el código es siempre `000000`. El código no se escribe en logs ni en respuestas de la API; sin servidor de correo (mailer `log` y nada en el panel) la API responde `503 canal_no_disponible`.
 
 ## Qué hay sembrado
 

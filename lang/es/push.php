@@ -47,6 +47,8 @@ return [
         'cuenta_en_espera' => 'Tu cuenta está en espera',
         'cuenta_fuera_de_espera' => 'Tu cuenta salió de espera',
         'documentos_pendientes' => 'Falta subir tu documentación',
+        'cambio_de_datos_aprobado' => 'Tus datos se actualizaron',
+        'cambio_de_datos_rechazado' => 'Tu solicitud de cambio de datos fue rechazada',
     ],
 
     // Una línea que invita a abrir la app; el detalle no sale en la notificación.
@@ -91,5 +93,7 @@ return [
         'cuenta_en_espera' => 'Abre la app para ver el detalle.',
         'cuenta_fuera_de_espera' => 'Ya puedes operar con normalidad.',
         'documentos_pendientes' => 'Abre la app para subir tus documentos.',
+        'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud. Abre la app para ver tus datos.',
+        'cambio_de_datos_rechazado' => 'Abre la app para ver el motivo.',
     ],
 ];

@@ -15,8 +15,9 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Registro del cliente por celular, sin usuario ni contraseña (ADR 0086, A8): el token de la verificación fija el
- * teléfono, se gasta en la misma transacción que crea la cuenta y la respuesta trae el token de dispositivo.
+ * Registro del cliente sin usuario ni contraseña (ADR 0086, A8, y 0089): el token de la verificación fija el correo, se
+ * gasta en la misma transacción que crea la cuenta y la respuesta trae el token de dispositivo. El celular es obligatorio
+ * y queda como dato de contacto sin verificar; un token de celular (SMS retirado) ya no sirve.
  */
 
 beforeEach(function () {
@@ -49,6 +50,7 @@ beforeEach(function () {
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
         'agrega_correo_a_sec_verificaciones_telefono',
         'agrega_correo_verificado_en_a_sec_usuarios',
+        'agrega_datos_editados_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -61,15 +63,16 @@ beforeEach(function () {
     }
 });
 
-/** Una verificación confirmada: devuelve el token en claro (solo existe aquí) y la fila. */
-function tokenDeCelular(string $app = 'cliente', string $telefono = '+59170012345', array $extra = []): array
+/** Una verificación por correo confirmada (ADR 0089): devuelve el token en claro (solo existe aquí) y el correo. */
+function tokenDeCelular(string $app = 'cliente', string $correo = 'rosa@example.com', array $extra = []): array
 {
     $token = Str::random(40);
     SecVerificacionDeTelefono::query()->create(array_merge([
         'uuid' => (string) Str::uuid(),
-        'telefono' => $telefono,
+        'telefono' => null,
+        'correo' => $correo,
         'app' => $app,
-        'canal' => 'sms',
+        'canal' => 'correo',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -78,13 +81,14 @@ function tokenDeCelular(string $app = 'cliente', string $telefono = '+5917001234
         'token_vence_en' => now()->addMinutes(30),
     ], $extra));
 
-    return [$token, $telefono];
+    return [$token, $correo];
 }
 
 function cuerpoPorCelular(string $token, array $extra = []): array
 {
     return array_merge([
         'token_de_verificacion' => $token,
+        'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
         'mayor_de_edad' => true,
@@ -100,25 +104,27 @@ function registrarPorCelular(array $cuerpo)
     return test()->postJson('/api/clientes/registro-por-celular', $cuerpo);
 }
 
-it('crea la cuenta sin usuario ni contraseña, con el teléfono verificado, y entrega el token de dispositivo', function () {
+it('crea la cuenta sin usuario ni contraseña, con el correo verificado y el celular sin verificar, y entrega el token de dispositivo', function () {
     [$token] = tokenDeCelular();
 
     $r = registrarPorCelular(cuerpoPorCelular($token));
 
     $r->assertCreated()
         ->assertJsonPath('token_type', 'Bearer')
-        ->assertJsonPath('usuario.telefono_verificado', true)
+        ->assertJsonPath('usuario.telefono_verificado', false)
+        ->assertJsonPath('usuario.correo_verificado', true)
         ->assertJsonPath('usuario.username', null)
         ->assertJsonPath('cliente.estado', 'pendiente')
-        ->assertJsonPath('falta', ['documento', 'correo']);
+        ->assertJsonPath('falta', ['documento']);
     expect($r->json('token'))->toBeString()->toContain('|');
 
     $usuario = SecUser::query()->firstOrFail();
     expect($usuario->username)->toBeNull()
         ->and($usuario->password)->toBeNull()
-        ->and($usuario->email)->toBeNull()
+        ->and($usuario->email)->toBe('rosa@example.com')
+        ->and($usuario->correo_verificado_en)->not->toBeNull()
         ->and($usuario->telefono)->toBe('+59170012345')
-        ->and($usuario->telefono_verificado_en)->not->toBeNull()
+        ->and($usuario->telefono_verificado_en)->toBeNull()
         ->and($usuario->name)->toBe('Rosa Condori')
         ->and(DB::table('sol_clientes')->where('usuario_id', $usuario->id)->count())->toBe(1)
         ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuario->id)->count())->toBeGreaterThanOrEqual(2)
@@ -134,22 +140,23 @@ it('no sirve de nuevo el mismo token', function () {
     expect(SecUser::query()->count())->toBe(1);
 });
 
-it('rechaza el token inexistente, de la app proveedor y vencido', function (string $caso) {
+it('rechaza el token inexistente, de la app proveedor, vencido o de celular', function (string $caso) {
     [$token] = match ($caso) {
         'proveedor' => tokenDeCelular('proveedor'),
-        'vencido' => tokenDeCelular('cliente', '+59170012345', ['token_vence_en' => now()->subMinute()]),
+        'vencido' => tokenDeCelular('cliente', 'rosa@example.com', ['token_vence_en' => now()->subMinute()]),
+        'de_celular' => tokenDeCelular('cliente', 'rosa@example.com', ['correo' => null, 'telefono' => '+59170012345', 'canal' => 'sms']),
         default => ['no-existe-'.Str::random(20)],
     };
 
     registrarPorCelular(cuerpoPorCelular($token))->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
     expect(SecUser::query()->count())->toBe(0);
-})->with(['inexistente', 'proveedor', 'vencido']);
+})->with(['inexistente', 'proveedor', 'vencido', 'de_celular']);
 
-it('responde 409 si el teléfono ya tiene cuenta de cliente y no gasta el token', function () {
+it('responde 409 si el celular de contacto ya tiene cuenta de cliente y no gasta el token', function () {
     [$primero] = tokenDeCelular();
     registrarPorCelular(cuerpoPorCelular($primero))->assertCreated();
 
-    [$segundo] = tokenDeCelular();
+    [$segundo] = tokenDeCelular('cliente', 'otra@example.com');
     registrarPorCelular(cuerpoPorCelular($segundo))->assertStatus(409)->assertJsonPath('codigo', 'cuenta_ya_registrada');
 
     expect(SecUser::query()->count())->toBe(1)
@@ -174,7 +181,7 @@ it('rechaza las versiones legales que no son las vigentes', function () {
 });
 
 it('valida los campos obligatorios', function () {
-    registrarPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'uuid_dispositivo']);
+    registrarPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'telefono', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'uuid_dispositivo']);
 });
 
 it('responde 503 con el acceso por celular apagado', function () {

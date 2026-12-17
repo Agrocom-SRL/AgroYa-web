@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-8', '2026-12-16'],
-    'privacidad' => ['privacidad', '2026-9', '2026-12-16'],
+    'términos' => ['terminos', '2026-9', '2026-12-17'],
+    'privacidad' => ['privacidad', '2026-10', '2026-12-17'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -146,7 +146,7 @@ it('la política describe la ubicación y los proveedores que usan las apps', fu
         ->assertSee('nunca le llega')
         ->assertSee('Google Maps')
         ->assertSee('Firebase Cloud Messaging')
-        ->assertSee('nunca salen del teléfono')
+        ->assertDontSee('ingreso con huella o rostro')
         ->assertDontSee('OpenStreetMap')
         ->assertDontSee('última posición')
         ->assertDontSee('botón de auxilio o reportas');
@@ -186,11 +186,13 @@ it('los términos dicen cómo se ordenan las ofertas, sin cupo de conversaciones
         ->assertDontSee('foto de avance');
 });
 
-it('la política nombra a Firebase Authentication y al correo como encargados del código, las preferencias de notificaciones y el proceso manual de derechos', function () {
+it('la política nombra solo al correo como canal del código, las preferencias de notificaciones y el proceso manual de derechos', function () {
     $this->get('/privacidad')
         ->assertOk()
-        ->assertSee('Firebase Authentication')
         ->assertSee('Un proveedor de correo (SMTP)')
+        ->assertSee('tu celular como dato de contacto (sin verificar)')
+        ->assertDontSee('Firebase Authentication')
+        ->assertDontSee('SMS')
         ->assertDontSee('WhatsApp')
         ->assertDontSee('Meta')
         ->assertSee('mostrar sobre otras apps')
@@ -199,3 +201,11 @@ it('la política nombra a Firebase Authentication y al correo como encargados de
         ->assertSee('en un plazo máximo de 30 días')
         ->assertDontSee('tu fecha de nacimiento, si no tienes otra cuenta');
 });
+
+it('los términos, soporte y eliminación de cuenta dicen que el código llega solo por correo', function (string $ruta) {
+    $this->get($ruta)
+        ->assertOk()
+        ->assertDontSee('SMS')
+        ->assertDontSee('Firebase Authentication')
+        ->assertDontSee('WhatsApp');
+})->with(['/terminos', '/soporte', '/eliminar-cuenta', '/']);

@@ -51,6 +51,28 @@ final class ReglasDeContacto
     }
 
     /**
+     * El correo de un alta de cuenta de app (ADR 0089, enmienda del 2026-12-17): obligatorio, porque el código de acceso
+     * llega solo por correo; con formato válido y único por tipo de cuenta. No se verifica al darlo de alta: se prueba la
+     * primera vez que la persona entra. Va junto con {@see self::normalizarCorreo()}.
+     *
+     * @return list<mixed>
+     */
+    public static function correoObligatorio(TipoCuenta $tipo): array
+    {
+        return ['required', 'string', 'email:rfc', 'max:150', self::correoUnico($tipo)];
+    }
+
+    /** Recorta y pasa a minúsculas el `email` del cuerpo antes de validar, para que la unicidad no dependa de mayúsculas. */
+    public static function normalizarCorreo(Request $request): void
+    {
+        $correo = $request->input('email');
+
+        if (is_string($correo)) {
+            $request->merge(['email' => mb_strtolower(trim($correo))]);
+        }
+    }
+
+    /**
      * Lo que el AUTORREGISTRO desde la app suma a las reglas del alta (ADR 0046, puntos 24 y 31; `tiendas-y-privacidad.md`
      * 1.8): el correo de respaldo es obligatorio (es adonde llega el código para recuperar el acceso o cambiar el
      * teléfono), la persona declara ser mayor de 18 años y acepta la versión de los términos y la de la privacidad que

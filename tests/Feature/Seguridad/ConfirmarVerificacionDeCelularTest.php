@@ -58,10 +58,27 @@ it('entrega un token de 40 caracteres, guardado con hash y atado al teléfono y 
         ->and($v->verificada_en)->not->toBeNull()
         ->and($v->token_vence_en->between(now()->addMinutes(29), now()->addMinutes(31)))->toBeTrue();
 
+    // Un token de celular (SMS retirado, ADR 0089) ya no se canjea en ninguna app.
     $tokens = app(TokensDeVerificacionDeTelefono::class);
-    expect(fn () => $tokens->canjear($r['token_de_verificacion'], 'cliente'))->toThrow(TokenDeVerificacionInvalido::class);
-    expect($tokens->canjear($r['token_de_verificacion'], 'proveedor')->telefono)->toBe('+59170012345');
     expect(fn () => $tokens->canjear($r['token_de_verificacion'], 'proveedor'))->toThrow(TokenDeVerificacionInvalido::class);
+    expect(fn () => $tokens->canjear($r['token_de_verificacion'], 'cliente'))->toThrow(TokenDeVerificacionInvalido::class);
+});
+
+it('canjea el token de correo una sola vez y solo en la app con la que se verificó (ADR 0089)', function () {
+    $v = verificacionDeCelular([
+        'app' => 'proveedor',
+        'telefono' => null,
+        'correo' => 'ana@ejemplo.bo',
+        'canal' => 'correo',
+        'codigo_hash' => CodigosDeVerificacion::hashDeCelular('proveedor', 'ana@ejemplo.bo', '123456'),
+    ]);
+
+    $token = confirmarCelular($v->uuid, '123456')['token_de_verificacion'];
+
+    $tokens = app(TokensDeVerificacionDeTelefono::class);
+    expect(fn () => $tokens->canjear($token, 'cliente'))->toThrow(TokenDeVerificacionInvalido::class);
+    expect($tokens->canjear($token, 'proveedor')->correo)->toBe('ana@ejemplo.bo');
+    expect(fn () => $tokens->canjear($token, 'proveedor'))->toThrow(TokenDeVerificacionInvalido::class);
 });
 
 it('rechaza con la misma excepción todo fallo', function (string $caso) {

@@ -73,7 +73,7 @@
             :count="__('proveedores.campos_contador', ['cantidad' => 2])"
         >
             <x-atoms.input type="text" name="nombre" :label="__('proveedores.alta_manual.campo_nombre')" :value="old('nombre', '')" :error="$errors->first('nombre')" maxlength="150" required autocomplete="off" />
-            <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :error="$errors->first('email')" maxlength="150" autocomplete="off" />
+            <x-atoms.input type="email" name="email" :label="__('proveedores.alta_manual.campo_correo')" :value="old('email', '')" :help="__('proveedores.alta_manual.campo_correo_ayuda')" :error="$errors->first('email')" maxlength="150" required autocomplete="off" />
         </x-molecules.form-section>
 
         <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">

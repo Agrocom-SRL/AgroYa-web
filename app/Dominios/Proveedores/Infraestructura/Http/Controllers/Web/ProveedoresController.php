@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
+use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
@@ -19,6 +20,7 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorDesdePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
+use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
@@ -52,6 +54,8 @@ final class ProveedoresController
     private const PERMISO_CREAR = RegistrarProveedorDesdePanelRequest::PERMISO;
 
     private const PERMISO_CAMBIAR_CELULAR = 'proveedores.proveedor.cambiar_celular';
+
+    private const PERMISO_CAMBIAR_CORREO = 'proveedores.proveedor.cambiar_correo';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
@@ -125,6 +129,7 @@ final class ProveedoresController
         LecturaEquipos $equipos,
         EstadoDocumentalDeSujeto $estadoDocumental,
         CambioDeCelular $celular,
+        CambioDeCorreo $correo,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -169,6 +174,9 @@ final class ProveedoresController
             'celular' => $proveedor->usuario_titular_id !== null && $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($proveedor->usuario_titular_id), 'url' => route('panel.proveedores.celular', $proveedor)]
                 : null,
+            'correo' => $proveedor->usuario_titular_id !== null && $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
+                ? ['actual' => $correo->actual($proveedor->usuario_titular_id), 'url' => route('panel.proveedores.correo', $proveedor)]
+                : null,
         ]);
     }
 
@@ -196,5 +204,32 @@ final class ProveedoresController
 
         return redirect()->route('panel.proveedores.show', $proveedor)
             ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
+    }
+
+    /**
+     * `POST /panel/proveedores/{proveedor}/correo`: la oficina carga o corrige el correo con el que el titular entra
+     * a su app (acompaña al ADR 0089: acceso solo con el código por correo). Queda sin verificar y
+     * se cierran sus sesiones abiertas.
+     */
+    public function cambiarCorreo(Request $request, Proveedor $proveedor, CambiarCorreoDeProveedorOOperador $cambiar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO), 403);
+
+        $correo = (string) $request->validate([
+            'correo' => ['required', 'string', 'email:rfc', 'max:150'],
+        ])['correo'];
+
+        if ($proveedor->usuario_titular_id === null) {
+            return redirect()->route('panel.proveedores.show', $proveedor)->withErrors(['correo' => __('proveedores.correo.sin_titular')]);
+        }
+
+        try {
+            $cambio = $cambiar->deProveedor($proveedor->id, $correo);
+        } catch (CuentaYaRegistrada) {
+            return redirect()->route('panel.proveedores.show', $proveedor)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_proveedor')]);
+        }
+
+        return redirect()->route('panel.proveedores.show', $proveedor)
+            ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
     }
 }

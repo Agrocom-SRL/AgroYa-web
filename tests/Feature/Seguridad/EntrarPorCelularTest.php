@@ -12,8 +12,8 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Entrar a una cuenta existente solo con el celular verificado (ADR 0086, etapa 2): con cuenta del tipo de la app se
- * gasta el token y se abre la sesión; sin cuenta, `404 sin_cuenta` sin gastarlo, para seguir al registro con el mismo.
+ * Entrar a una cuenta existente con el correo verificado (ADR 0087 y 0089; el SMS se retiró): con cuenta del tipo de la app
+ * se gasta el token y se abre la sesión; sin cuenta, `404 sin_cuenta` sin gastarlo, para seguir al registro con el mismo.
  */
 
 beforeEach(function () {
@@ -49,6 +49,7 @@ beforeEach(function () {
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
         'agrega_correo_a_sec_verificaciones_telefono',
         'agrega_correo_verificado_en_a_sec_usuarios',
+        'agrega_datos_editados_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -61,15 +62,16 @@ beforeEach(function () {
     }
 });
 
-/** Una verificación confirmada para entrar: devuelve el token en claro. */
-function tokenParaEntrar(string $app = 'cliente', string $telefono = '+59170012345', array $extra = []): string
+/** Una verificación por correo confirmada para entrar (ADR 0089): devuelve el token en claro. */
+function tokenParaEntrar(string $app = 'cliente', string $correo = 'rosa@example.com', array $extra = []): string
 {
     $token = Str::random(40);
     SecVerificacionDeTelefono::query()->create(array_merge([
         'uuid' => (string) Str::uuid(),
-        'telefono' => $telefono,
+        'telefono' => null,
+        'correo' => $correo,
         'app' => $app,
-        'canal' => 'sms',
+        'canal' => 'correo',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -81,12 +83,13 @@ function tokenParaEntrar(string $app = 'cliente', string $telefono = '+591700123
     return $token;
 }
 
-/** Crea la cuenta por el registro por celular de la app, como lo haría la persona la primera vez. */
+/** Crea la cuenta por el registro de la app (correo verificado y celular de contacto), como lo haría la persona la primera vez. */
 function cuentaPorCelular(string $app = 'cliente'): SecUser
 {
     $ruta = $app === 'cliente' ? '/api/clientes/registro-por-celular' : '/api/proveedores/registro-por-celular';
     test()->postJson($ruta, [
         'token_de_verificacion' => tokenParaEntrar($app),
+        'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
         'mayor_de_edad' => true,
@@ -124,7 +127,7 @@ it('abre la sesión de la cuenta de cliente existente con su token de dispositiv
         ->assertJsonPath('rol.name', 'cliente')
         ->assertJsonPath('dispositivo.nombre_dispositivo', 'Moto G84')
         ->assertJsonPath('eliminacion', null)
-        ->assertJsonPath('falta', ['correo'])
+        ->assertJsonPath('falta', [])
         ->assertJsonStructure(['token', 'token_type', 'usuario', 'rol', 'dispositivo', 'eliminacion', 'legal_pendiente', 'falta']);
 
     expect(tokensSinGastar())->toBe(0);
@@ -156,6 +159,7 @@ it('responde 404 sin_cuenta sin gastar el token, y el registro sigue con el mism
 
     test()->postJson('/api/clientes/registro-por-celular', [
         'token_de_verificacion' => $token,
+        'telefono' => '70012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
         'mayor_de_edad' => true,
@@ -165,7 +169,7 @@ it('responde 404 sin_cuenta sin gastar el token, y el registro sigue con el mism
     ])->assertCreated();
 });
 
-it('no entra con un token de cliente a la cuenta de proveedor del mismo teléfono', function () {
+it('no entra con un token de cliente a la cuenta de proveedor del mismo correo', function () {
     cuentaPorCelular('proveedor');
 
     entrarPorCelular(tokenParaEntrar())->assertNotFound()->assertJsonPath('codigo', 'sin_cuenta');
@@ -175,14 +179,15 @@ it('rechaza el token inexistente, de otra app, vencido o usado con el 422 del re
     cuentaPorCelular();
     $token = match ($caso) {
         'otra_app' => tokenParaEntrar('proveedor'),
-        'vencido' => tokenParaEntrar('cliente', '+59170012345', ['token_vence_en' => now()->subMinute()]),
-        'usado' => tokenParaEntrar('cliente', '+59170012345', ['token_usado_en' => now()]),
+        'vencido' => tokenParaEntrar('cliente', 'rosa@example.com', ['token_vence_en' => now()->subMinute()]),
+        'usado' => tokenParaEntrar('cliente', 'rosa@example.com', ['token_usado_en' => now()]),
+        'de_celular' => tokenParaEntrar('cliente', 'rosa@example.com', ['correo' => null, 'telefono' => '+59170012345', 'canal' => 'sms']),
         default => 'no-existe-'.Str::random(20),
     };
 
     entrarPorCelular($token)->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
     expect(DB::table('sec_tokens_dispositivo')->count())->toBe(1);
-})->with(['inexistente', 'otra_app', 'vencido', 'usado']);
+})->with(['inexistente', 'otra_app', 'vencido', 'usado', 'de_celular']);
 
 it('no abre sesión en una cuenta deshabilitada y no gasta el token', function () {
     $usuario = cuentaPorCelular();
@@ -192,13 +197,13 @@ it('no abre sesión en una cuenta deshabilitada y no gasta el token', function (
     expect(tokensSinGastar())->toBe(1);
 });
 
-it('entra a la única cuenta con el teléfono sin verificar y la deja verificada', function () {
+it('entra a la única cuenta con el correo sin verificar y lo deja verificado', function () {
     $usuario = cuentaPorCelular();
-    SecUser::query()->whereKey($usuario->id)->update(['telefono_verificado_en' => null]);
+    SecUser::query()->whereKey($usuario->id)->update(['correo_verificado_en' => null]);
 
     entrarPorCelular(tokenParaEntrar())->assertOk()->assertJsonPath('usuario.id', $usuario->id);
     expect(tokensSinGastar())->toBe(0)
-        ->and(SecUser::query()->findOrFail($usuario->id)->telefono_verificado_en)->not->toBeNull();
+        ->and(SecUser::query()->findOrFail($usuario->id)->correo_verificado_en)->not->toBeNull();
 });
 
 it('entra a una cuenta en eliminación y avisa la eliminación vigente, como en cualquier sesión de la app', function () {
@@ -224,15 +229,9 @@ it('valida los campos y responde 503 con el acceso por celular apagado', functio
     expect(tokensSinGastar())->toBe(1);
 });
 
-/** Una verificación por correo confirmada (ADR 0087): devuelve el token en claro. */
-function tokenDeCorreo(string $app = 'cliente', string $correo = 'rosa@example.com'): string
-{
-    return tokenParaEntrar($app, '+59170012345', ['telefono' => null, 'correo' => $correo, 'canal' => 'correo']);
-}
-
 it('registra al cliente con el correo verificado y el celular dado sin verificar (ADR 0087)', function () {
     test()->postJson('/api/clientes/registro-por-celular', [
-        'token_de_verificacion' => tokenDeCorreo(),
+        'token_de_verificacion' => tokenParaEntrar(),
         'telefono' => '70099887',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
@@ -249,32 +248,26 @@ it('registra al cliente con el correo verificado y el celular dado sin verificar
         ->and($usuario->telefono_verificado_en)->toBeNull();
 });
 
-it('registra con el celular verificado y el correo dado sin verificar, y entra luego por correo', function () {
+it('no registra con un token de celular (SMS retirado, ADR 0089) y no lo gasta', function () {
     test()->postJson('/api/clientes/registro-por-celular', [
-        'token_de_verificacion' => tokenParaEntrar(),
-        'correo' => 'Rosa@Example.com',
+        'token_de_verificacion' => tokenParaEntrar('cliente', 'rosa@example.com', ['correo' => null, 'telefono' => '+59170012345', 'canal' => 'sms']),
+        'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
         'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
         'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
         'uuid_dispositivo' => (string) Str::uuid(),
-    ])->assertCreated();
+    ])->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
 
-    $usuario = SecUser::query()->where('tipo_cuenta', 'cliente')->firstOrFail();
-    expect($usuario->email)->toBe('rosa@example.com')
-        ->and($usuario->correo_verificado_en)->toBeNull()
-        ->and($usuario->telefono_verificado_en)->not->toBeNull();
-
-    entrarPorCelular(tokenDeCorreo())->assertOk()->assertJsonPath('usuario.id', $usuario->id)
-        ->assertJsonPath('usuario.correo_verificado', true)->assertJsonPath('falta', []);
-    expect($usuario->refresh()->correo_verificado_en)->not->toBeNull();
+    expect(SecUser::query()->where('tipo_cuenta', 'cliente')->count())->toBe(0)
+        ->and(tokensSinGastar())->toBe(1);
 });
 
 it('responde sin_cuenta a un correo sin cuenta del tipo de la app, sin gastar el token', function () {
     cuentaPorCelular();
 
-    entrarPorCelular(tokenDeCorreo('cliente', 'otra@example.com'))->assertStatus(404)->assertJsonPath('codigo', 'sin_cuenta');
+    entrarPorCelular(tokenParaEntrar('cliente', 'otra@example.com'))->assertStatus(404)->assertJsonPath('codigo', 'sin_cuenta');
     expect(tokensSinGastar())->toBe(1);
 });
 
@@ -283,7 +276,8 @@ it('no deja registrar un correo que ya tiene cuenta del mismo tipo', function ()
     SecUser::query()->where('tipo_cuenta', 'cliente')->update(['email' => 'rosa@example.com']);
 
     test()->postJson('/api/clientes/registro-por-celular', [
-        'token_de_verificacion' => tokenDeCorreo(),
+        'token_de_verificacion' => tokenParaEntrar(),
+        'telefono' => '70099111',
         'nombre' => 'Otra',
         'apellido' => 'Persona',
         'mayor_de_edad' => true,

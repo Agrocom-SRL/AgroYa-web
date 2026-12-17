@@ -182,7 +182,7 @@ return [
         'atajos_aria' => 'Temas de ayuda',
         'ver_preguntas' => ':cantidad preguntas',
         'seguridad_titulo' => 'Cuida tu cuenta',
-        'seguridad_texto' => 'Nadie de :titular te va a pedir el código de verificación que recibes por SMS o por correo, ni por teléfono ni por mensaje. Si alguien lo hace, no lo compartas y escríbenos.',
+        'seguridad_texto' => 'Nadie de :titular te va a pedir el código de verificación que recibes por correo, ni por teléfono ni por mensaje. Si alguien lo hace, no lo compartas y escríbenos.',
         'enlaces_titulo' => 'También te puede servir',
         'sin_canales' => 'Pronto publicaremos aquí nuestros canales de contacto.',
         'grupos' => [
@@ -193,19 +193,19 @@ return [
                 'preguntas' => [
                     [
                         'pregunta' => '¿Cómo entro a la app?',
-                        'respuesta' => 'Las apps no usan contraseña. Escribe tu celular o tu correo, elige si quieres recibir el código por SMS o por correo e ingresa el código en la app. La primera vez, con ese código se crea tu cuenta. Después, la sesión queda abierta en tu celular hasta que cierres sesión o elimines tu cuenta.',
+                        'respuesta' => 'Las apps no usan contraseña. Escribe tu correo, recibe el código en ese correo e ingrésalo en la app. La primera vez, con ese código se crea tu cuenta, y te pedimos también tu celular como dato de contacto. Después, la sesión queda abierta en tu celular hasta que cierres sesión o elimines tu cuenta.',
                     ],
                     [
                         'pregunta' => 'No me llegó el código, ¿qué hago?',
-                        'respuesta' => 'Revisa que el celular o el correo estén bien escritos. Si recibes el código por correo, busca también en la carpeta de spam o de correo no deseado. Espera unos segundos y toca «Reenviar código», o elige el otro medio (SMS o correo) si registraste los dos. Si sigue sin llegar, escríbenos.',
+                        'respuesta' => 'Revisa que el correo esté bien escrito y busca también en la carpeta de spam o de correo no deseado. Espera unos segundos y toca «Reenviar código». Si sigue sin llegar, escríbenos.',
                     ],
                     [
-                        'pregunta' => 'Si ya no tengo mi número o mi correo, ¿cómo recupero mi cuenta?',
-                        'respuesta' => 'Entra con el otro medio que registraste (tu correo o tu celular) y, desde tu perfil, agrega y verifica el nuevo. Por eso te recomendamos registrar los dos. Si perdiste el acceso a ambos, escríbenos: verificamos tu identidad antes de ayudarte.',
+                        'pregunta' => 'Si ya no tengo acceso a mi correo, ¿cómo recupero mi cuenta?',
+                        'respuesta' => 'Escríbenos o acércate a la oficina con tu documento: verificamos tu identidad y cargamos tu nuevo correo en tu cuenta. Después entras con el código que te llega a ese correo.',
                     ],
                     [
                         'pregunta' => '¿Cómo cierro sesión?',
-                        'respuesta' => 'En la app entra a tu Perfil y toca «Cerrar sesión». La próxima vez que entres te pediremos un código nuevo por SMS o por correo.',
+                        'respuesta' => 'En la app entra a tu Perfil y toca «Cerrar sesión». La próxima vez que entres te enviaremos un código nuevo a tu correo.',
                     ],
                     [
                         'pregunta' => '¿Por qué me piden una selfie y mi documento?',
@@ -217,7 +217,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Puedo usar el mismo teléfono en las dos apps?',
-                        'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con su propio acceso y su propia verificación, y pueden usar el mismo celular o el mismo correo.',
+                        'respuesta' => 'Sí. La cuenta de cliente y la de operador son separadas, cada una con su propio acceso y su propia verificación, y pueden usar el mismo correo y el mismo celular.',
                     ],
                     [
                         'pregunta' => '¿Cómo elimino mi cuenta?',
@@ -299,7 +299,7 @@ return [
                 'Abre la app (AgroYa o AgroYa Operador) e inicia sesión.',
                 'Entra a Perfil › Privacidad y datos › Eliminar mi cuenta.',
                 'Lee qué se borra y qué se conserva, y toca Continuar.',
-                'Elige dónde recibir el código de verificación, por SMS a tu celular o por correo, e ingrésalo en la app para confirmar.',
+                'Recibe en tu correo el código de verificación e ingrésalo en la app para confirmar.',
                 'Tu cuenta se cierra en todos tus dispositivos y queda :gracia días en espera antes de borrarse. Si te arrepientes, inicia sesión en ese plazo y toca «Conservar mi cuenta».',
             ],
             'nota' => 'Si tienes algo pendiente (por ejemplo, un servicio en curso), la app te dirá qué es y no podrás eliminar la cuenta hasta resolverlo.',
@@ -307,7 +307,7 @@ return [
 
         'sin_acceso' => [
             'titulo' => 'Si no puedes entrar a la app',
-            'texto' => 'Primero intenta entrar con el otro medio que registraste: tu celular o tu correo. Si ya no tienes acceso a ninguno de los dos, acércate a la oficina con tu documento: el equipo verifica tu identidad y registra la solicitud.',
+            'texto' => 'Si ya no tienes acceso a tu correo, acércate a la oficina con tu documento: el equipo verifica tu identidad y registra la solicitud.',
             'correo' => 'También puedes escribirnos a :correo desde el correo registrado en tu cuenta, indicando qué app usas.',
         ],
 

@@ -155,6 +155,9 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'cuenta_en_espera' => ['motivo', 'alcance'],
         'cuenta_fuera_de_espera' => ['motivo', 'alcance'],
         'documentos_pendientes' => ['faltantes'],
+        // Solicitudes de cambio de datos personales (ADR 0088).
+        'cambio_de_datos_aprobado' => [],
+        'cambio_de_datos_rechazado' => ['motivo'],
         'proveedor_registrado' => ['tipo', 'nombre'],
         // Avisos del modelo anterior (se conservan para leer los ya entregados).
         'oferta_creada' => ['solicitud', 'hectareas', 'hora'],

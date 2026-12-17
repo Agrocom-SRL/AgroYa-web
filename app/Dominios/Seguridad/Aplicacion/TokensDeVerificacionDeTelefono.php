@@ -72,8 +72,9 @@ final class TokensDeVerificacionDeTelefono implements VerificacionPreviaDeTelefo
     }
 
     /**
-     * Canjea el token de la verificación por código (ADR 0082 y 0087): vale una sola vez, solo para la app con la que se
-     * verificó el contacto, y devuelve el celular (E.164) o el correo al que quedó atado. Cualquier otro caso es inválido.
+     * Canjea el token de la verificación por código (ADR 0082, 0087 y 0089): vale una sola vez, solo para la app con la que
+     * se verificó el correo, y devuelve el correo al que quedó atado. Un token de celular (SMS retirado) o cualquier otro
+     * caso es inválido.
      *
      * @throws TokenDeVerificacionInvalido
      */
@@ -87,6 +88,8 @@ final class TokensDeVerificacionDeTelefono implements VerificacionPreviaDeTelefo
             $registro = SecVerificacionDeTelefono::query()
                 ->where('token_hash', self::hash($token))
                 ->where('app', $app)
+                // Solo tokens de correo (ADR 0089): un token de celular verificado por SMS ya no crea cuentas.
+                ->whereNotNull('correo')
                 ->whereNull('token_usado_en')
                 ->where('token_vence_en', '>', now())
                 ->lockForUpdate()

@@ -28,6 +28,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RestablecerContr
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolActivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolesController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SesionController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SolicitudesCambioDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
@@ -378,6 +379,11 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('cliente')
             ->name('panel.clientes.celular');
 
+        // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
+        Route::post('/panel/clientes/{cliente}/correo', [ClientesController::class, 'cambiarCorreo'])
+            ->whereNumber('cliente')
+            ->name('panel.clientes.correo');
+
         // Avisos que el sistema envió a clientes, proveedores y administradores
         // (`notificaciones.aviso.ver`). Solo lectura.
         Route::get('/panel/avisos', [AvisosController::class, 'index'])
@@ -470,6 +476,23 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('reporte')
             ->name('panel.reportes-chat.resolver');
 
+        // Solicitudes de cambio de datos personales (ADR 0088, segundo paso): la cola, la ficha con el antes y el después,
+        // aprobar (aplica los datos) y rechazar con motivo. Permisos `seguridad.solicitud_datos.*`, en el controlador.
+        Route::get('/panel/solicitudes-datos', [SolicitudesCambioDatosController::class, 'index'])
+            ->name('panel.solicitudes-datos.index');
+
+        Route::get('/panel/solicitudes-datos/{solicitud}', [SolicitudesCambioDatosController::class, 'show'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes-datos.show');
+
+        Route::post('/panel/solicitudes-datos/{solicitud}/aprobar', [SolicitudesCambioDatosController::class, 'aprobar'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes-datos.aprobar');
+
+        Route::post('/panel/solicitudes-datos/{solicitud}/rechazar', [SolicitudesCambioDatosController::class, 'rechazar'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes-datos.rechazar');
+
         // Tickets de soporte (ADR 0057): la bandeja, la ficha con el hilo y las capturas, atender,
         // responder, cerrar y reabrir. Las capturas se sirven del disco privado, nunca por una URL pública.
         Route::get('/panel/soporte', [TicketsDeSoporteController::class, 'index'])
@@ -528,6 +551,11 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('proveedor')
             ->name('panel.proveedores.celular');
 
+        // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
+        Route::post('/panel/proveedores/{proveedor}/correo', [ProveedoresController::class, 'cambiarCorreo'])
+            ->whereNumber('proveedor')
+            ->name('panel.proveedores.correo');
+
         Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
             ->whereNumber('id')
             ->name('panel.proveedores.espera');
@@ -552,6 +580,11 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/operadores/{operador}/celular', [OperadoresPanelController::class, 'cambiarCelular'])
             ->whereNumber('operador')
             ->name('panel.operadores.celular');
+
+        // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
+        Route::post('/panel/operadores/{operador}/correo', [OperadoresPanelController::class, 'cambiarCorreo'])
+            ->whereNumber('operador')
+            ->name('panel.operadores.correo');
 
         Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
             ->whereNumber('id')

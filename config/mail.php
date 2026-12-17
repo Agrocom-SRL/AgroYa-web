@@ -70,21 +70,6 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
-        // Solo desarrollo: el código del celular que reemplaza al SMS en APP_ENV `local` sale siempre por aquí, a
-        // Mailpit sin cifrado ni usuario. `ConfiguracionDeCorreo::aplicar()` solo reescribe `smtp`, así que el correo
-        // del panel no lo toca (ver `EnviadorDeCodigoPorCorreoLocal`).
-        'codigo_local' => [
-            'transport' => 'smtp',
-            'scheme' => 'smtp',
-            'host' => env('VERIFICACION_CODIGO_CORREO_LOCAL_HOST', 'mail'),
-            'port' => (int) env('VERIFICACION_CODIGO_CORREO_LOCAL_PORT', 1025),
-            'username' => null,
-            'password' => null,
-            'auto_tls' => false,
-            'require_tls' => false,
-            'timeout' => 5,
-        ],
-
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),

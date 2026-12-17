@@ -80,23 +80,6 @@ final class EliminarMiCuenta
         return $this->registrar($usuario);
     }
 
-    /**
-     * Pide la eliminación probando el celular con Firebase Phone Auth (ADR 0087, paso 4), para quien solo tiene celular.
-     *
-     * @param  string  $telefono  el `phone_number` del ID token, ya normalizado.
-     *
-     * @throws CodigoInvalido el celular del token no es el de la cuenta.
-     * @throws EliminacionBloqueada algo la impide.
-     */
-    public function solicitarConCelular(SecUser $usuario, string $telefono): SecEliminacion
-    {
-        if ($usuario->telefono === null || ! hash_equals($usuario->telefono, $telefono)) {
-            throw new CodigoInvalido;
-        }
-
-        return $this->registrar($usuario);
-    }
-
     /** @throws EliminacionBloqueada */
     private function registrar(SecUser $usuario): SecEliminacion
     {

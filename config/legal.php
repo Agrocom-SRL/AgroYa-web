@@ -28,12 +28,12 @@ return [
      */
     'documentos' => [
         'terminos' => [
-            'version' => '2026-8',
-            'vigente_desde' => '2026-12-16',
+            'version' => '2026-9',
+            'vigente_desde' => '2026-12-17',
         ],
         'privacidad' => [
-            'version' => '2026-9',
-            'vigente_desde' => '2026-12-16',
+            'version' => '2026-10',
+            'vigente_desde' => '2026-12-17',
         ],
     ],
 

@@ -1,7 +1,6 @@
 <?php
 
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
-use App\Dominios\Seguridad\Infraestructura\Codigos\CorreoDeCodigoLocal;
 use App\Dominios\Seguridad\Infraestructura\Notificaciones\CodigoDeVerificacion;
 
 /*
@@ -68,20 +67,4 @@ it('escapa el nombre en el HTML', function () {
     $html = renderizarNotificacionDeCodigo(PropositoDeCodigo::VerificarTelefono, '<b>Eva</b>')['html'];
 
     expect($html)->toContain('Hola, &lt;b&gt;Eva&lt;/b&gt;.')->not->toContain('<b>Eva</b>');
-});
-
-it('el correo de desarrollo usa la misma plantilla, con el teléfono en el asunto', function () {
-    $correo = new CorreoDeCodigoLocal('+59171234567', '482913', 'sms', PropositoDeCodigo::VerificarTelefono, 10);
-
-    $html = $correo->render();
-    $texto = view('correos.codigo-texto', $correo->content()->with)->render();
-
-    expect($correo->envelope()->subject)->toBe('482913 es tu código de AgroYa (+59171234567)')
-        ->and($correo->content()->text)->toBe('correos.codigo-texto')
-        ->and($html)->toContain('>482913</p>')
-        ->toContain('Hola.')
-        ->toContain('Vence en 10 minutos')
-        ->toContain('reemplaza el envío por SMS al +59171234567')
-        ->and(trim($texto))->toStartWith('482913 es tu código de AgroYa.')
-        ->and(mb_strtolower($html.$texto))->not->toContain('whatsapp');
 });

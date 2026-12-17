@@ -15,8 +15,8 @@ use Tests\Soporte\Esquema;
 
 /*
  * Alta de un operador sin usuario ni contraseña (ADR 0086, enmienda del 2026-12-16): el titular de un proveedor tercero
- * lo registra con su celular, obligatorio; el operador queda `pendiente` y entra a su app con el celular y el código de
- * SMS (`POST /api/sesion/por-celular`). Un `username` o `password` que aún llegue se ignora.
+ * lo registra con su celular, obligatorio; el operador queda `pendiente` y entra a su app con el código que llega a su
+ * correo (`POST /api/sesion/por-celular`, ADR 0089). Un `username` o `password` que aún llegue se ignora.
  */
 
 beforeEach(function () {
@@ -48,6 +48,7 @@ beforeEach(function () {
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
         'agrega_correo_a_sec_verificaciones_telefono',
         'agrega_correo_verificado_en_a_sec_usuarios',
+        'agrega_datos_editados_en_a_sec_usuarios',
         ...Autorregistro::MIGRACIONES,
     ]);
 
@@ -74,15 +75,16 @@ beforeEach(function () {
     });
 });
 
-/** Una verificación de celular ya confirmada para la app del proveedor: devuelve el token en claro. */
-function aocTokenDeVerificacion(string $telefono): string
+/** Una verificación de correo ya confirmada para la app del proveedor (ADR 0089): devuelve el token en claro. */
+function aocTokenDeVerificacion(string $correo): string
 {
     $token = Str::random(40);
     SecVerificacionDeTelefono::query()->create([
         'uuid' => (string) Str::uuid(),
-        'telefono' => $telefono,
+        'telefono' => null,
+        'correo' => $correo,
         'app' => 'proveedor',
-        'canal' => 'sms',
+        'canal' => 'correo',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -98,7 +100,8 @@ function aocTokenDeVerificacion(string $telefono): string
 function aocTitularTercero(): string
 {
     return (string) test()->postJson('/api/proveedores/registro-por-celular', [
-        'token_de_verificacion' => aocTokenDeVerificacion('+59170012345'),
+        'token_de_verificacion' => aocTokenDeVerificacion('rosa@example.com'),
+        'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
         'tipo' => 'tercero',
@@ -117,6 +120,7 @@ function aocOperador(array $cambios = []): array
 {
     return [
         'nombre' => 'Carla Rojas',
+        'email' => 'carla@example.com',
         'telefono' => '70099887',
         'mayor_de_edad' => true,
         'licencia_numero' => 'RPA-2291',
@@ -169,13 +173,13 @@ it('registra al operador pendiente, sin usuario ni contraseña, e ignora los que
         ->and(DB::table('prv_operadores')->where('usuario_id', $cuenta->id)->value('estado'))->toBe('pendiente');
 });
 
-it('el operador registrado entra a su app con el celular y el código de SMS', function () {
+it('el operador registrado entra a su app con el código que llega a su correo', function () {
     $token = aocTitularTercero();
-    test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador())->assertCreated();
+    test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador(['email' => 'carla@example.com']))->assertCreated();
     app('auth')->forgetGuards();
 
     test()->postJson('/api/sesion/por-celular', [
-        'token_de_verificacion' => aocTokenDeVerificacion('+59170099887'),
+        'token_de_verificacion' => aocTokenDeVerificacion('carla@example.com'),
         'app' => 'operador',
         'uuid_dispositivo' => (string) Str::uuid(),
         'nombre_dispositivo' => 'Moto G84',
@@ -183,5 +187,5 @@ it('el operador registrado entra a su app con el celular y el código de SMS', f
         ->assertOk()
         ->assertJsonPath('rol.name', 'operador');
 
-    expect(SecUser::query()->where('telefono', '+59170099887')->value('telefono_verificado_en'))->not->toBeNull();
+    expect(SecUser::query()->where('telefono', '+59170099887')->value('correo_verificado_en'))->not->toBeNull();
 });
