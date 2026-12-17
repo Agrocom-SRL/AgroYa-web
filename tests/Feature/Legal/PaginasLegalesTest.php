@@ -146,7 +146,7 @@ it('la política describe la ubicación y los proveedores que usan las apps', fu
         ->assertSee('nunca le llega')
         ->assertSee('Google Maps')
         ->assertSee('Firebase Cloud Messaging')
-        ->assertSee('nunca salen del teléfono')
+        ->assertDontSee('ingreso con huella o rostro')
         ->assertDontSee('OpenStreetMap')
         ->assertDontSee('última posición')
         ->assertDontSee('botón de auxilio o reportas');
