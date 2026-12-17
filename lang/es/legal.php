@@ -358,13 +358,12 @@ return [
                 ],
             ],
             [
-                'titulo' => 'Cámara, fotos, notificaciones y huella',
+                'titulo' => 'Cámara, fotos y notificaciones',
                 'items' => [
                     'La cámara se usa para tu selfie de verificación, la foto de tu documento, las fotos del terreno y del dron, tu foto de perfil y las fotos que envías por el chat. La app te explica para qué antes de pedirte el permiso.',
                     'Las fotos de tu teléfono se usan solo si tú las eliges con el selector del sistema. La app no lee el resto de tu galería, y no guarda en el teléfono la selfie ni la foto de tu documento.',
                     'En la app del operador para Android, para que la alarma de una solicitud nueva suene y se vea aunque el teléfono esté bloqueado, Android te puede pedir tres permisos: mostrar notificaciones a pantalla completa, mostrar sobre otras apps y no limitar la app por el ahorro de batería. Estos permisos no recogen datos y puedes retirarlos en los ajustes del teléfono; sin ellos recibes las notificaciones normales.',
                     'Las notificaciones no son obligatorias para usar la app: puedes elegir cuáles recibir, por categoría, o apagarlas todas en la app, y también en los ajustes de tu teléfono. Las de tu cuenta (aprobación, documentos, restricciones y seguridad) siempre te llegan. Esas preferencias se guardan en el servidor. Al cerrar sesión, el token de notificaciones de ese dispositivo se borra del servidor.',
-                    'Si activas el ingreso con huella o rostro, la comparación la hace el sistema de tu teléfono: la app solo recibe si coincidió o no. Tu huella o tu rostro nunca salen del teléfono y :titular no los recibe.',
                 ],
             ],
             [

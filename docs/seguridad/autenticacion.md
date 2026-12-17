@@ -114,13 +114,13 @@ El token de dispositivo vence por **inactividad** (ADR 0087): al emitirlo `sec_t
 
 Las pruebas están en `tests/Feature/Seguridad/LoginCampoSeguridadTest.php`.
 
-## Sesión por biometría
+## Sesión guardada en el dispositivo
 
-La huella o el rostro **nunca llegan al servidor**: la app los usa solo para desbloquear el almacenamiento seguro del dispositivo (Keychain/Keystore) donde guarda su token. Lo que el servidor garantiza para que eso funcione:
+Las apps no tienen bloqueo con huella o rostro (ADR 0052 de la app, `docs/decisiones/0052-sin-bloqueo-biometrico-ni-atajo-a-los-permisos-del-telefono.md` en el repo `AgroYa`): la sesión queda abierta con el token de dispositivo, que la app guarda en el almacenamiento seguro del teléfono (Keychain/Keystore). Al abrirse con una sesión guardada, la app consulta el servidor y renueva el token si corresponde, sin bloquear la entrada. Lo que el servidor garantiza para que eso funcione:
 
-- **Validar**: `GET /api/auth/sesion` con el token guardado dice si sigue vigente (`401` si caducó, se revocó o la cuenta ya no puede entrar); la app la consulta tras el desbloqueo local cuando hay red y, sin red, opera con lo ya capturado.
-- **Renovar**: `POST /api/auth/renovar` (con el token vigente) emite un token nuevo para el mismo dispositivo, con vigencia completa, y revoca el anterior; la app lo llama antes de que caduque (por ejemplo, cuando le quedan menos de 7 días: `dispositivo.expira_en`). Un token ya caducado no se renueva: la persona vuelve a entrar con su celular y el código por SMS.
-- **Revocar**: `DELETE /api/auth/token` cierra el dispositivo actual; el panel revoca los demás (`/api/dispositivos` lista los propios). Pedir la eliminación de la cuenta revoca todos los dispositivos. Si la persona desactiva la biometría en la app, la app borra el token y pide la contraseña.
+- **Validar**: `GET /api/auth/sesion` con el token guardado dice si sigue vigente (`401` si caducó, se revocó o la cuenta ya no puede entrar); la app la consulta al abrirse cuando hay red y, sin red, opera con lo ya capturado.
+- **Renovar**: `POST /api/auth/renovar` (con el token vigente) emite un token nuevo para el mismo dispositivo, con vigencia completa, y revoca el anterior; la app lo llama cuando corresponde (por ejemplo, cuando le quedan menos de 7 días: `dispositivo.expira_en`). Un token ya caducado no se renueva: la persona vuelve a entrar con su celular y el código por SMS.
+- **Revocar**: `DELETE /api/auth/token` cierra el dispositivo actual; el panel revoca los demás (`/api/dispositivos` lista los propios). Pedir la eliminación de la cuenta revoca todos los dispositivos.
 - **Un solo token vivo por dispositivo** (`uuid_dispositivo`): iniciar sesión o renovar en el mismo dispositivo revoca el token anterior.
 
 ## Primer ingreso al panel: cambio obligatorio de contraseña (ADR 0083)
