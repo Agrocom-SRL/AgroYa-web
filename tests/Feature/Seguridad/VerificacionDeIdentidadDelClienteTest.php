@@ -165,6 +165,44 @@ it('sube la selfie y el documento al disco privado, quedan en revisión y la res
     Storage::disk('local')->assertExists($documentos[1]->archivo_ref);
 });
 
+it('el cliente ve la vista previa de lo que envió por URL firmada, igual que el operador (ADR 0073)', function () {
+    $token = clienteConToken('luis.antelo', '70012345');
+    subirVerificacion($token, 'selfie', selfieReciente())->assertOk();
+    $documento = Documento::query()->firstOrFail();
+
+    $verificacion = comoDispositivo($token)->getJson('/api/verificacion')->assertOk()->json('verificacion');
+    $foto = $verificacion['documentos'][0];
+    $selfie = collect($verificacion['requisitos'])->firstWhere('tipo', 'selfie');
+
+    expect($foto['id'])->toBe($documento->id)
+        ->and($foto['url_miniatura'])->toStartWith('/api/documentos/'.$documento->id.'/vista')->toContain('variante=miniatura')->toContain('signature=')
+        ->and($foto['url_media'])->toStartWith('/api/documentos/'.$documento->id.'/vista')->toContain('variante=media')->toContain('signature=')
+        ->and($selfie['version_actual']['url_miniatura'])->toBe($foto['url_miniatura'])
+        ->and($selfie['puede_subir'])->toBeTrue()
+        ->and($selfie['version_actual']['acciones'])->toBe(['puede_reemplazar' => true, 'puede_anular' => true]);
+
+    app('auth')->forgetGuards();
+    $this->get($foto['url_media'])->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+});
+
+it('otra cuenta no ve la vista previa de la foto ajena: sin la firma que solo recibe el dueño, 403', function () {
+    $luis = clienteConToken('luis.antelo', '70012345');
+    $rosa = clienteConToken('rosa.condori', '70054321');
+    subirVerificacion($luis, 'selfie', selfieReciente())->assertOk();
+    subirVerificacion($rosa, 'documento')->assertOk();
+    $deLuis = Documento::query()->where('sujeto_id', clienteDe('luis.antelo')->id)->firstOrFail();
+    $deRosa = Documento::query()->where('sujeto_id', clienteDe('rosa.condori')->id)->firstOrFail();
+
+    $deRosaVe = comoDispositivo($rosa)->getJson('/api/verificacion')->assertOk()->json('verificacion.documentos');
+    expect(collect($deRosaVe)->pluck('id')->all())->toBe([$deRosa->id]);
+
+    app('auth')->forgetGuards();
+    // Con su token pero sin firma, o cambiando el id en su propia URL firmada, no llega a la foto de Luis.
+    comoDispositivo($rosa)->get('/api/documentos/'.$deLuis->id.'/vista?variante=media')->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->get(str_replace('/documentos/'.$deRosa->id.'/', '/documentos/'.$deLuis->id.'/', $deRosaVe[0]['url_media']))->assertForbidden();
+});
+
 it('una foto nueva reemplaza a la que nadie revisó: la anterior queda anulada y no sale en la lista', function () {
     $token = clienteConToken('luis.antelo', '70012345');
     subirVerificacion($token, 'selfie', selfieReciente())->assertOk();

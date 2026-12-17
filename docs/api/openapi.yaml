@@ -11011,7 +11011,7 @@ components:
     DocumentoDeVerificacion:
       type: object
       title: 'Foto de la verificación de identidad'
-      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión. El archivo no se descarga por la API.'
+      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.'
       properties:
         id:
           type: integer
@@ -11037,12 +11037,23 @@ components:
         subido_en:
           type: string
           format: date-time
+        url_miniatura:
+          type: string
+          description: 'URL relativa, firmada y de corta vida de la miniatura (ADR 0073), la misma de `requisitos`. `null` si el archivo no tiene vista previa (PDF o HEIC sin conversión) o la foto ya no es una versión visible del requisito (un rechazo anterior).'
+          nullable: true
+          example: '/api/documentos/41/vista?variante=miniatura&expires=1765000000&signature=abc'
+        url_media:
+          type: string
+          description: 'URL relativa, firmada y de corta vida del tamaño medio (ADR 0073). `null` en los mismos casos que `url_miniatura`.'
+          nullable: true
       required:
         - id
         - tipo
         - estado
         - motivo_rechazo
         - subido_en
+        - url_miniatura
+        - url_media
     VerificacionDeIdentidad:
       type: object
       title: 'Verificación de identidad del cliente'

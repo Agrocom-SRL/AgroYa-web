@@ -43,7 +43,7 @@ final class VerificacionDeCliente
     /**
      * El estado de la verificación de la cuenta.
      *
-     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string}>}
+     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
      *
      * @throws SolicitudInvalida si la cuenta no tiene ficha de cliente.
      */
@@ -58,7 +58,7 @@ final class VerificacionDeCliente
      * Un cliente rechazado que completa lo que le faltaba vuelve solo a la cola de revisión.
      *
      * @param  string  $tipo  `selfie` o `documento_identidad`.
-     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string}>}
+     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
      *
      * @throws SolicitudInvalida si la cuenta está suspendida o dada de baja, o la selfie no es reciente.
      * @throws DocumentoInvalido si el archivo no se pudo guardar.
@@ -126,6 +126,8 @@ final class VerificacionDeCliente
         $documentos = $this->documentos($cliente->id);
         $faltantes = $this->verificacion->faltantes('cliente', $cliente->id);
         $sinSubir = $this->sinSubir($cliente->id, $documentos);
+        $requisitos = $this->versiones->resumen('cliente', $cliente->id);
+        $vistas = self::vistasPorDocumento($requisitos);
 
         return [
             'estado' => $cliente->estado->value,
@@ -135,15 +137,44 @@ final class VerificacionDeCliente
             // Cuenta que la oficina verificó en persona: la app le pide completar su selfie y su documento al entrar (ADR 0046, punto 19).
             'verificada_por_oficina' => $cliente->verificada_por_oficina_en !== null && $faltantes !== [],
             // Un requisito por foto pedida, con su versión vigente, el reemplazo pendiente y las acciones permitidas (ADR 0073).
-            'requisitos' => $this->versiones->resumen('cliente', $cliente->id),
+            'requisitos' => $requisitos,
+            // La vista previa de cada foto sale de las mismas URL firmadas del resumen de versiones (ADR 0073): nunca el original.
             'documentos' => array_map(static fn (DatosDocumento $documento): array => [
                 'id' => $documento->id,
                 'tipo' => $documento->tipo,
                 'estado' => $documento->estado,
                 'motivo_rechazo' => $documento->motivoRechazo,
                 'subido_en' => $documento->subidoEnIso,
+                'url_miniatura' => $vistas[$documento->id]['url_miniatura'] ?? null,
+                'url_media' => $vistas[$documento->id]['url_media'] ?? null,
             ], $documentos),
         ];
+    }
+
+    /**
+     * Las URL firmadas de vista previa de cada versión que muestra el resumen (vigente, reemplazos y versión actual), por id.
+     *
+     * @param  list<array<string, mixed>>  $requisitos
+     * @return array<int, array{url_miniatura: ?string, url_media: ?string}>
+     */
+    private static function vistasPorDocumento(array $requisitos): array
+    {
+        $vistas = [];
+
+        foreach ($requisitos as $requisito) {
+            foreach (['vigente', 'reemplazo_pendiente', 'reemplazo_rechazado', 'version_actual'] as $clave) {
+                $version = $requisito[$clave] ?? null;
+
+                if (is_array($version) && is_int($version['id'] ?? null)) {
+                    $vistas[$version['id']] = [
+                        'url_miniatura' => is_string($version['url_miniatura'] ?? null) ? $version['url_miniatura'] : null,
+                        'url_media' => is_string($version['url_media'] ?? null) ? $version['url_media'] : null,
+                    ];
+                }
+            }
+        }
+
+        return $vistas;
     }
 
     /** @return list<DatosDocumento> Del más reciente al más antiguo. */
