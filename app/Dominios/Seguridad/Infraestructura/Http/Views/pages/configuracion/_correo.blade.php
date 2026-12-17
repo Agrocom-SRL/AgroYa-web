@@ -40,7 +40,7 @@
     data-ag-correo-presets='@json($presetsCorreo)'
 >
     @csrf
-    <x-molecules.form-section :title="__('configuracion.grupo_correo')" :count="__('configuracion.correo.contador')">
+    <x-molecules.form-section :title="__('configuracion.grupo_correo')" :count="__('seguridad.organizacion.campos_contador', ['cantidad' => count($filas)])">
         @unless ($correoDeBase)
             <div class="ag-form-section__field--full">
                 <x-molecules.alert-strip variant="info" icon="info">
@@ -130,8 +130,12 @@
         />
         </div>
 
-        <details class="ag-form-section__field--full ag-configuracion__avanzado-remitente" @if ($proveedor === 'otro') open @endif>
-            <summary>{{ __('configuracion.correo.avanzado') }}</summary>
+        <x-molecules.disclosure
+            class="ag-form-section__field--full"
+            :title="__('configuracion.correo.avanzado')"
+            icon="tune"
+            :open="$proveedor === 'otro'"
+        >
         <x-atoms.input
             type="email"
             name="valores[correo.remitente]"
@@ -161,7 +165,7 @@
             data-bwignore
             data-form-type="other"
         />
-        </details>
+        </x-molecules.disclosure>
     </x-molecules.form-section>
 
     @if ($puedeEditar)

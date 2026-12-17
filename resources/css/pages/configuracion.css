@@ -18,6 +18,16 @@
     flex-direction: column;
 }
 
+/* La pestaña activa apila sus bloques (avisos, formulario, prueba de correo) con el
+   mismo aire que el resto de la página: sin esto un `alert-strip` quedaba pegado a la
+   tarjeta de abajo, porque ni la franja ni la tarjeta ponen margen propio. Solo la
+   activa: Bootstrap oculta las demás con `display: none`. */
+.ag-configuracion__panes > .tab-pane.active {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-5);
+}
+
 /* El `<form>` de cada pestaña tiene dos hijos directos, la tarjeta de campos
    (`molecules/form-section`) y la barra de acciones (`organisms/form-actions-bar`,
    `position: sticky`) — sin esto quedan pegados uno contra el otro porque
@@ -70,22 +80,11 @@
     gap: var(--ag-space-4);
 }
 
-.ag-configuracion__avanzado-remitente {
-    color: var(--ag-color-text-muted);
-}
-
-.ag-configuracion__avanzado-remitente summary {
-    cursor: pointer;
-    color: var(--ag-color-text);
-    margin-bottom: var(--ag-space-3);
-}
-
 .ag-configuracion__prueba {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--ag-space-2);
-    margin-top: var(--ag-space-4);
 }
 
 .ag-configuracion__ayuda {
