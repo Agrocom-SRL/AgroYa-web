@@ -19,7 +19,7 @@ Exclusivo del administrador (`seguridad.configuracion.ver` y `.editar`). Campos 
 | Contraseña de aplicación | `correo.password` | Secreto. |
 | Nombre visible | `correo.remitente_nombre` | «AgroYa» por defecto. |
 
-Igual que la llave de Google Maps en Mapas, no hay proveedor que elegir: la conexión es fija (`smtp.gmail.com`, 465, SSL) y sirve para Gmail y para Google Workspace con dominio propio. Un Gmail personal sirve solo para pruebas; en producción va la cuenta institucional de Google Workspace. El catálogo vive en `config/configuracion.php` (grupo `correo`, conexión en `correo_gmail`); la validación (remitente con formato de correo, nombre sin saltos de línea) está en `ActualizarConfiguracionRequest`. Las claves `correo.proveedor`, `correo.host`, `correo.puerto`, `correo.cifrado` y `correo.usuario` se retiraron (migración `2027_01_20_100000_simplifica_la_configuracion_de_correo`, que pasa el usuario viejo al remitente si este estaba vacío).
+Igual que la llave de Google Maps en Mapas, no hay proveedor que elegir: la conexión es fija (`smtp.gmail.com`, 465, SSL) y sirve para Gmail y para Google Workspace con dominio propio. Un Gmail personal sirve solo para pruebas; en producción va la cuenta institucional de Google Workspace. El catálogo vive en `config/configuracion.php` (grupo `correo`, conexión en `correo_gmail`); la validación (remitente con formato de correo, nombre sin saltos de línea) está en `ActualizarConfiguracionRequest`. Las claves `correo.proveedor`, `correo.host`, `correo.puerto`, `correo.cifrado` y `correo.usuario` se retiraron (migración `2027_01_20_100000_simplifica_la_configuracion_de_correo`, que pasa el usuario viejo, si es un correo válido, al remitente).
 
 ### Contraseña de aplicación de Gmail
 

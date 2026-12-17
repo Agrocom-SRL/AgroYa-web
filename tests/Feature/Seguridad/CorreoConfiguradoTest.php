@@ -216,14 +216,23 @@ it('la migración pasa el usuario viejo al remitente y borra proveedor, servidor
         ->and(app(ConfiguracionDeCorreo::class)->definidaEnBase())->toBeTrue();
 });
 
-it('la migración no pisa un remitente que ya tenía valor', function () {
+it('la migración deja como remitente la cuenta que iniciaba sesión, aunque hubiera otro remitente', function () {
     guardarFila('correo.usuario', 'cuenta@gmail.com');
+    guardarFila('correo.remitente', 'no-responder@agrocom.demo');
+
+    migracionDelCorreo()->up();
+
+    expect(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('cuenta@gmail.com')
+        ->and(Configuracion::query()->where('clave', 'correo.usuario')->exists())->toBeFalse();
+});
+
+it('la migración no toca el remitente si el usuario viejo no es un correo', function () {
+    guardarFila('correo.usuario', 'usuario-sin-arroba');
     guardarFila('correo.remitente', 'alias@gmail.com');
 
     migracionDelCorreo()->up();
 
-    expect(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('alias@gmail.com')
-        ->and(Configuracion::query()->where('clave', 'correo.usuario')->exists())->toBeFalse();
+    expect(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('alias@gmail.com');
 });
 
 it('la pestaña Correo ya no trae la guía de Gmail', function () {

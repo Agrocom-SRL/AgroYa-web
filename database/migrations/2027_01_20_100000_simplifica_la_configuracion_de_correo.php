@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\DB;
  * Google Workspace, smtp.gmail.com, 465, SSL. El remitente es también el usuario SMTP. Esta migración deja los datos
  * guardados como el código nuevo los lee, y es idempotente:
  *
- * 1. Si hay `correo.usuario` con un correo válido y no hay `correo.remitente` con valor, el remitente toma ese valor
- *    (era la cuenta con que se iniciaba sesión, la que Gmail acepta como remitente).
+ * 1. Si hay `correo.usuario` con un correo válido, el remitente pasa a ser ese valor aunque ya tuviera otro: el
+ *    remitente ahora es también el usuario SMTP, y el usuario viejo era la cuenta con que Gmail aceptaba la sesión
+ *    (un remitente distinto, p. ej. el `no-responder@agrocom.demo` de la demo, haría fallar el inicio de sesión).
  * 2. Borra `correo.proveedor`, `correo.host`, `correo.puerto`, `correo.cifrado` y `correo.usuario`: salieron del
  *    catálogo y nadie los lee. Son configuración sin valor de negocio, igual que `mapas.proveedor_preferido`
  *    (2027_01_10_100000).
@@ -41,7 +42,7 @@ return new class extends Migration
         $usuario = $texto($leer('correo.usuario'));
         $remitente = $leer('correo.remitente');
 
-        if (filter_var($usuario, FILTER_VALIDATE_EMAIL) && $texto($remitente) === '') {
+        if (filter_var($usuario, FILTER_VALIDATE_EMAIL) && $texto($remitente) !== $usuario) {
             $ahora = now();
 
             if ($remitente !== null) {

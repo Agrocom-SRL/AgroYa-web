@@ -11,7 +11,7 @@ Desde el ADR 0089 el código de acceso de las apps sale solo por correo. La pest
 1. **Una sola cuenta, de Gmail o de Google Workspace.** La conexión es fija: SMTP en `smtp.gmail.com`, puerto 465 y SSL (smtps), en `config('configuracion.correo_gmail')`. No hay selector de proveedor, ni Outlook, ni servidor propio.
 2. **Tres campos:** correo del remitente (es a la vez el usuario SMTP y la dirección From), contraseña de aplicación (secreta, como hasta ahora) y nombre visible.
 3. **Configurado = remitente y contraseña guardados.** Mientras falte alguno, el sistema sigue con el `.env` (Mailpit en desarrollo).
-4. **Datos viejos:** la migración `2027_01_20_100000_simplifica_la_configuracion_de_correo` pasa `correo.usuario` a `correo.remitente` si el remitente estaba vacío y borra `correo.proveedor`, `correo.host`, `correo.puerto`, `correo.cifrado` y `correo.usuario` (configuración sin valor de negocio, como `mapas.proveedor_preferido`).
+4. **Datos viejos:** la migración `2027_01_20_100000_simplifica_la_configuracion_de_correo` pasa `correo.usuario` (si es un correo válido) a `correo.remitente`, aunque el remitente tuviera otro valor, porque ahora el remitente es el usuario SMTP y borra `correo.proveedor`, `correo.host`, `correo.puerto`, `correo.cifrado` y `correo.usuario` (configuración sin valor de negocio, como `mapas.proveedor_preferido`).
 
 ## Consecuencias
 
