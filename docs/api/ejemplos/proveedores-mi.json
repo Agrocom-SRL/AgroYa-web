@@ -28,6 +28,7 @@
                 }
             },
             "documentos_faltantes": [],
+            "documentos_por_subir": [],
             "siguiente_paso": "listo",
             "apto_para_ofertas": true,
             "disponibilidad": {
