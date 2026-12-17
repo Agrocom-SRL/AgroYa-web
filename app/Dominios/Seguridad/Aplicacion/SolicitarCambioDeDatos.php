@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitudCambioDatos;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\EstadoDeSolicitudDeCambio;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class SolicitarCambioDeDatos
 {
+    public function __construct(private readonly MaquinaEstadosSolicitudCambioDatos $maquina) {}
+
     /**
      * @param  array{nombres?: string, apellidos?: string, documento_identidad?: array{tipo: string, numero: string}}  $propuestos
      * @return array<string, mixed>|null la solicitud creada; `null` si la cuenta no es de app.
@@ -57,9 +60,8 @@ final class SolicitarCambioDeDatos
                 throw CambioDeDatosRechazado::de('sin_cambios', 422, 'datos');
             }
 
-            return SecSolicitudCambioDatos::query()->create([
+            return $this->maquina->solicitar([
                 'usuario_id' => $cuenta->id,
-                'estado' => EstadoDeSolicitudDeCambio::Pendiente,
                 'motivo' => trim($motivo),
                 'datos_anteriores' => array_intersect_key($actuales, $cambios),
                 'datos_propuestos' => $cambios,
