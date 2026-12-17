@@ -49,12 +49,10 @@ class PlataformaDemoSeeder extends Seeder
             return;
         }
 
-        // Apunta al Mailpit del compose (servicio `mail`, puerto 1025): los
-        // correos de la demo quedan en su bandeja y no salen a ningún lado.
+        // Sin proveedor guardado el correo sale por el `.env`, que en el compose
+        // apunta al Mailpit (servicio `mail`, puerto 1025): los correos de la demo
+        // quedan en su bandeja y no salen a ningún lado. Solo se deja el remitente.
         $this->guardarConfiguracion->ejecutar('correo', [
-            'correo.host' => 'mail',
-            'correo.puerto' => '1025',
-            'correo.usuario' => '',
             'correo.remitente' => 'no-responder@agrocom.demo',
         ]);
     }

@@ -5,7 +5,6 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
 use Illuminate\Contracts\Validation\Validator as ValidadorContrato;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 
 /**
  * `POST /panel/configuracion/{grupo}` (tarea 78, HU-55). `valores`
@@ -24,8 +23,8 @@ use Illuminate\Validation\Rule;
 final class ActualizarConfiguracionRequest extends FormRequest
 {
     /**
-     * Con Gmail u Outlook el servidor, el puerto y el cifrado salen del preset (la persona no los ve), el
-     * remitente por defecto es la cuenta y el nombre, «AgroYa».
+     * El nombre visible vacío queda en «AgroYa». Servidor, puerto y cifrado no llegan ni se guardan: la conexión
+     * es fija (`ConfiguracionDeCorreo`).
      */
     protected function prepareForValidation(): void
     {
@@ -34,19 +33,6 @@ final class ActualizarConfiguracionRequest extends FormRequest
         }
 
         $valores = $this->input('valores');
-        $preset = config('configuracion.proveedores_correo')[$valores['correo.proveedor'] ?? ''] ?? null;
-
-        if (is_array($preset) && trim((string) $preset['host']) !== '') {
-            $valores['correo.host'] = $preset['host'];
-            $valores['correo.puerto'] = $preset['puerto'];
-            $valores['correo.cifrado'] = $preset['cifrado'];
-        }
-
-        $usuario = trim((string) ($valores['correo.usuario'] ?? ''));
-
-        if (trim((string) ($valores['correo.remitente'] ?? '')) === '' && $usuario !== '' && array_key_exists('correo.proveedor', $valores)) {
-            $valores['correo.remitente'] = $usuario;
-        }
 
         if (array_key_exists('correo.remitente_nombre', $valores) && trim((string) $valores['correo.remitente_nombre']) === '') {
             $valores['correo.remitente_nombre'] = 'AgroYa';
@@ -96,7 +82,7 @@ final class ActualizarConfiguracionRequest extends FormRequest
 
             /** @var array<string, ?string> $valores */
             $valores = (array) $this->input('valores', []);
-            $claves = ['proveedor', 'host', 'puerto', 'cifrado', 'usuario', 'remitente', 'remitente_nombre'];
+            $claves = ['remitente', 'remitente_nombre'];
             $plano = [];
 
             foreach ($claves as $clave) {
@@ -106,11 +92,6 @@ final class ActualizarConfiguracionRequest extends FormRequest
             }
 
             $propio = Validator::make($plano, [
-                'proveedor' => ['sometimes', 'required', Rule::in((array) config('configuracion.claves')['correo.proveedor']['opciones'])],
-                'host' => ['sometimes', 'required', 'string', 'max:253', 'regex:/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/'],
-                'puerto' => ['sometimes', 'required', 'integer', 'between:1,65535'],
-                'cifrado' => ['sometimes', 'required', Rule::in((array) config('configuracion.claves')['correo.cifrado']['opciones'])],
-                'usuario' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'remitente' => ['sometimes', 'required', 'email', 'max:255'],
                 'remitente_nombre' => ['sometimes', 'nullable', 'string', 'max:100', 'regex:/^[^\r\n<>]*$/'],
             ], [], (array) trans('configuracion.campos_correo'));

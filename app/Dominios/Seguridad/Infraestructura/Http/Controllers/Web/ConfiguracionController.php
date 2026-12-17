@@ -68,7 +68,6 @@ final class ConfiguracionController
                     ->mapWithKeys(fn (string $grupo): array => [$grupo => $listar->ejecutar($grupo)])
                     ->all(),
                 'correoDeBase' => $correo->definidaEnBase(),
-                'presetsCorreo' => (array) config('configuracion.proveedores_correo'),
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
             ],
         ));
