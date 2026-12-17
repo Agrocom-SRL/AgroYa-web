@@ -165,7 +165,7 @@ function evoMundo(): void
 
         public function fotosAprobadas(int $dronId): array
         {
-            return [['id' => 1, 'tipo' => 'frontal']];
+            return [['id' => 1]];
         }
 
         public function tieneDron(int $proveedorId): bool

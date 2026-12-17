@@ -15,17 +15,19 @@ use Illuminate\Support\Carbon;
 final class ItemsDeRevisionDeFotos
 {
     /**
-     * @param  list<object{id: int, tipo: string, estado: string, motivo: ?string, archivo: string, created_at: mixed}>  $fotos
-     * @param  list<string>  $obligatorias  tipos de foto obligatorios.
+     * Las fotos no tienen tipo (ADR 0091): cada una se rotula por su orden, «Foto 1», «Foto 2»…
+     *
+     * @param  list<object{id: int, estado: string, motivo: ?string, archivo: string, created_at: mixed}>  $fotos
      * @return list<array<string, mixed>>
      */
-    public static function de(array $fotos, array $obligatorias, bool $puedeRevisar): array
+    public static function de(array $fotos, bool $puedeRevisar): array
     {
-        return array_map(static function (object $foto) use ($obligatorias, $puedeRevisar): array {
+        return array_map(static function (object $foto, int $indice) use ($puedeRevisar): array {
+            $titulo = __('flota.fotos.titulo', ['numero' => $indice + 1]);
             $medio = ArchivoDeMedio::de(
                 ruta: $foto->archivo,
                 disco: null,
-                nombreVisible: __('flota.fotos.tipo.'.$foto->tipo),
+                nombreVisible: $titulo,
                 mime: null,
                 peso: null,
                 url: static fn (VarianteDeMedio $variante): string => $variante === VarianteDeMedio::Original
@@ -35,7 +37,7 @@ final class ItemsDeRevisionDeFotos
 
             return (new ItemDeRevisionDeMedio(
                 clave: 'f'.$foto->id,
-                titulo: __('flota.fotos.tipo.'.$foto->tipo),
+                titulo: $titulo,
                 estado: $foto->estado,
                 estadoEtiqueta: __('flota.fotos.estado.'.$foto->estado),
                 tono: match ($foto->estado) {
@@ -44,7 +46,6 @@ final class ItemsDeRevisionDeFotos
                     default => 'warning',
                 },
                 medio: $medio->aArray(),
-                obligatoria: in_array($foto->tipo, $obligatorias, true),
                 pendiente: $foto->estado === 'en_revision',
                 puedeAprobar: $puedeRevisar && $foto->estado !== 'aprobada',
                 puedeRechazar: $puedeRevisar && $foto->estado === 'en_revision',
@@ -52,6 +53,6 @@ final class ItemsDeRevisionDeFotos
                 fecha: $foto->created_at === null ? null : Carbon::parse($foto->created_at)->format('d/m/Y'),
                 motivo: $foto->motivo,
             ))->aArray();
-        }, $fotos);
+        }, $fotos, array_keys($fotos));
     }
 }

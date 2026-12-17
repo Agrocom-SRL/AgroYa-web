@@ -1025,7 +1025,7 @@ paths:
       tags:
         - Flota
       summary: 'Subir una foto del dron'
-      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. Fotos obligatorias para aprobar el dron: frontal, lateral y placa de serie.'
+      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora.'
       operationId: subirFotoDeDron
       parameters:
         -
@@ -1040,18 +1040,10 @@ paths:
             schema:
               type: object
               properties:
-                tipo:
-                  type: string
-                  enum:
-                    - frontal
-                    - lateral
-                    - placa_serie
-                    - otra
                 archivo:
                   type: string
                   format: binary
               required:
-                - tipo
                 - archivo
         required: true
       responses:
@@ -3319,7 +3311,7 @@ paths:
                       example: selfie
                   siguiente_paso:
                     type: string
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     enum:
                       - listo
                       - subir_documentos
@@ -8611,13 +8603,6 @@ components:
           type: integer
         dron_id:
           type: integer
-        tipo:
-          type: string
-          enum:
-            - frontal
-            - lateral
-            - placa_serie
-            - otra
         estado:
           type: string
           enum:
@@ -8643,7 +8628,6 @@ components:
       required:
         - id
         - dron_id
-        - tipo
         - estado
         - url
     Dron:

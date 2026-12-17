@@ -24,7 +24,7 @@ it('agrega el dron y sus fotos entre los documentos y la revisión, solo a quien
 })->with([
     'los documentos van primero aunque falte el dron' => [EstadoAprobacion::Pendiente, ['cedula_anverso'], false, false, SiguientePasoDelRegistro::SubirDocumentos],
     'documentos al día y sin dron' => [EstadoAprobacion::Pendiente, [], false, false, SiguientePasoDelRegistro::RegistrarDron],
-    'con dron sin las fotos obligatorias' => [EstadoAprobacion::Pendiente, [], true, false, SiguientePasoDelRegistro::SubirFotosDron],
+    'con dron sin fotos subidas' => [EstadoAprobacion::Pendiente, [], true, false, SiguientePasoDelRegistro::SubirFotosDron],
     'con dron y las fotos subidas' => [EstadoAprobacion::Pendiente, [], true, true, SiguientePasoDelRegistro::EnRevision],
     'quien no necesita dron pasa a revisión' => [EstadoAprobacion::Pendiente, [], null, false, SiguientePasoDelRegistro::EnRevision],
     'rechazado corrige aunque falte el dron' => [EstadoAprobacion::Rechazado, [], false, false, SiguientePasoDelRegistro::Corregir],

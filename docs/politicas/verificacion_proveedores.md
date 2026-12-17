@@ -24,7 +24,7 @@ Quien se registró y dejó el registro a medias inicia sesión y `GET /api/prove
 
 1. `subir_documentos`: le faltan documentos obligatorios del proveedor (`documentos_faltantes`).
 2. `registrar_dron`: los documentos están al día y no tiene ningún dron registrado.
-3. `subir_fotos_dron`: tiene un dron, pero ninguno con las fotos obligatorias (frontal, lateral y placa de serie) subidas; una foto en revisión o aprobada cuenta, una rechazada no.
+3. `subir_fotos_dron`: tiene un dron, pero ninguno con al menos una foto subida (ADR 0091); una foto en revisión o aprobada cuenta, una rechazada no.
 4. `en_revision`: todo subido; espera a un administrador.
 
 Los pasos 2 y 3 los pide solo el titular que opera drones propios (proveedor independiente o tercero). El operador de una empresa nunca los recibe, porque no registra un dron suyo, y Agrocom (proveedor propio) carga sus drones por la oficina. Los demás valores son `corregir` (rechazado), `suspendido`, `baja` y `listo` (aprobado). Los documentos del dron y del operador los revisa el administrador; no son un paso de la app.
@@ -54,9 +54,9 @@ Cada archivo es una versión del requisito (ADR 0073): con la cuenta aprobada, s
 |---|---|
 | Proveedor | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias); documento fiscal si es empresa y domicilio de operación como datos del registro |
 | Operador | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias) |
-| Dron | Número de serie, marca y modelo y fotos del equipo (frontal, lateral y placa de serie como mínimo). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
+| Dron | Marca, modelo, capacidad del tanque y las fotos del equipo que el proveedor elija (al menos una; ADR 0091). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
 
-La identidad del titular y del operador la cubre además la verificación de identidad (selfie y documento). El operador registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un operador y un dron con sus fotos obligatorias; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
+La identidad del titular y del operador la cubre además la verificación de identidad (selfie y documento). El operador registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un operador y un dron con al menos una foto aprobada; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).
 
 Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, logo, NIT, razón social y nombre comercial.
 
@@ -64,7 +64,7 @@ Un cliente o un proveedor puede ser una empresa y cargar, de forma opcional, log
 
 1. El solicitante carga su verificación de identidad y las tres fotos de respaldo: selfie y cédula, anverso y reverso (ADR 0054). La cuenta queda `pendiente`.
 2. Un administrador revisa la verificación y cada documento y los aprueba o rechaza con motivo.
-3. Un cliente con su verificación aprobada pasa a `aprobado` y puede publicar y aceptar ofertas. Un proveedor con su verificación aprobada, al menos un operador y un dron aprobados (el dron con sus fotos obligatorias aprobadas) pasa a `aprobado`, ve el mapa de solicitudes abiertas y puede ofertar. Mientras no está aprobado, el proveedor no ve el mapa de solicitudes abiertas.
+3. Un cliente con su verificación aprobada pasa a `aprobado` y puede publicar y aceptar ofertas. Un proveedor con su verificación aprobada, al menos un operador y un dron aprobados (el dron con al menos una foto aprobada) pasa a `aprobado`, ve el mapa de solicitudes abiertas y puede ofertar. Mientras no está aprobado, el proveedor no ve el mapa de solicitudes abiertas.
 4. Los proveedores propios pasan por el mismo proceso.
 
 ## Alta desde el panel

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Al registrar su dron, el operador cargaba marca, modelo, número de serie, año, capacidad del tanque y ancho de pasada. En las pruebas en producción el dueño decidió que la plataforma no necesita el número de serie, el año ni el ancho de pasada: la identidad del dron la confirma el administrador con sus fotos obligatorias (incluida la de la placa) y nadie decide nada con esos tres datos. Pedirlos solo alarga el registro.
+Al registrar su dron, el operador cargaba marca, modelo, número de serie, año, capacidad del tanque y ancho de pasada. En las pruebas en producción el dueño decidió que la plataforma no necesita el número de serie, el año ni el ancho de pasada: la identidad del dron la confirma el administrador con sus fotos y nadie decide nada con esos tres datos. Pedirlos solo alarga el registro.
 
 ## Decisión
 
@@ -19,7 +19,7 @@ Al registrar su dron, el operador cargaba marca, modelo, número de serie, año,
 
 - **`LimitesEfectivos` (Operaciones)** conserva `ancho_pasada_m`: es un parámetro de vuelo de la Orden de Trabajo del sistema anterior, no un dato del dron de la flota.
 - **`man_drones.numero_serie` (Mantenimiento)** se queda: es la ficha técnica del sistema anterior, independiente de `flo_drones` y sin uso desde la flota.
-- La foto obligatoria de la placa de serie (`placa_serie`) sigue: es evidencia para la aprobación, no un dato que se carga.
+- Las fotos del dron se resolvieron aparte: quedan libres, sin tipo (ADR 0091).
 
 ## Consecuencias
 

@@ -14,16 +14,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Fotos del dron (`negociacion-contrato.md` §9): el proveedor sube las que el administrador revisa
- * (`frontal`, `lateral`, `placa_serie`, `otra`); las aprobadas se muestran al cliente al comparar
- * ofertas. Solo el titular del dron las sube, lista y borra, y solo borra mientras están
+ * Fotos del dron (`negociacion-contrato.md` §9, ADR 0091): el proveedor sube las fotos que quiera, sin tipo ni
+ * etiqueta, y el administrador las revisa; las aprobadas se muestran al cliente al comparar ofertas. Solo el titular del dron las sube, lista y borra, y solo borra mientras están
  * `en_revision` o `rechazada`. Las archiva en el disco privado (`drones/{id}/fotos/`, nombre generado), nunca en una URL
  * pública, y un dron admite como máximo `medios.limites.por_entidad.dron_fotos` fotos.
  */
 final class GestionarFotosDeDron
 {
-    public const array TIPOS = ['frontal', 'lateral', 'placa_serie', 'otra'];
-
     public function __construct(
         private readonly LecturaProveedores $proveedores,
         private readonly MaquinaEstadosFotoDeDron $estados,
@@ -36,7 +33,7 @@ final class GestionarFotosDeDron
      *
      * @throws OperacionDeFlotaInvalida
      */
-    public function subir(int $usuarioId, int $dronId, string $tipo, UploadedFile $archivo): array
+    public function subir(int $usuarioId, int $dronId, UploadedFile $archivo): array
     {
         $dron = $this->dronDelTitular($usuarioId, $dronId);
 
@@ -48,7 +45,7 @@ final class GestionarFotosDeDron
 
         $ruta = $this->almacen->guardar($archivo, "drones/{$dron->id}/fotos");
 
-        $id = $this->estados->crear($dron->id, $tipo, $ruta, $usuarioId);
+        $id = $this->estados->crear($dron->id, $ruta, $usuarioId);
 
         return $this->fila($id);
     }
@@ -139,7 +136,6 @@ final class GestionarFotosDeDron
         return [
             'id' => (int) $foto->id,
             'dron_id' => (int) $foto->dron_id,
-            'tipo' => (string) $foto->tipo,
             'estado' => (string) $foto->estado,
             'motivo' => $foto->motivo,
             'url' => "/api/drones/fotos/{$foto->id}/archivo",

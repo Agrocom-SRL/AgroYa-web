@@ -53,7 +53,7 @@ El motor está implementado; lo que sigue pendiente de `negociacion-contrato.md`
 
 - Aviso push al sistema operativo: `POST /api/dispositivos` y `DELETE /api/dispositivos/{token}` para registrar el token de push (el aviso vive en la lista `GET /api/notificaciones`).
 - `PUT /api/proveedores/perfil/foto` y `POST /api/terrenos/{id}/fotos`.
-- Revisión de las fotos del dron desde el panel (`panel/drones-flota`) y la exigencia de las fotos obligatorias para aprobar el dron.
+- Revisión de las fotos del dron desde el panel (`panel/drones-flota`) y la exigencia de al menos una foto aprobada para aprobar el dron (ADR 0091).
 
 ### Retiro de la ejecución (ADR 0052): lo que queda a propósito
 

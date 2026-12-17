@@ -63,6 +63,8 @@ final class Esquema
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 // El dron ya no tiene número de serie, año ni ancho de pasada (ADR 0090): toda prueba con drones usa la tabla sin ellos.
                 'create_flo_drones_table' => [$nombre, 'crea_respaldo_flo_drones', 'retira_serie_anio_y_ancho_de_flo_drones'],
+                // Las fotos del dron no tienen tipo (ADR 0091): toda prueba con fotos de dron usa la tabla sin él.
+                'create_flo_dron_fotos_table' => [$nombre, 'crea_respaldo_flo_dron_fotos', 'retira_tipo_de_flo_dron_fotos'],
                 default => [$nombre],
             },
             $nombres,

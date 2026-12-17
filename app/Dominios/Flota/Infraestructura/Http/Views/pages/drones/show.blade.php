@@ -8,7 +8,7 @@
 
     Datos esperados (ver DronesController::show()): la cáscara de CascaraPanel,
     más $dron, $dueno / $operador (?DatosProveedor), $equipos (Collection<Equipo>),
-    $operadores (array<int, string>), $acciones, $itemsFotos (list<array>, ItemsDeRevisionDeFotos), $fotosObligatorias y $fotosFaltantes (list<string>), los
+    $operadores (array<int, string>), $acciones, $itemsFotos (list<array>, ItemsDeRevisionDeFotos), $fotosCompletas (bool: al menos una foto aprobada, ADR 0091), los
     permisos `$puede*` y $lineaDeTiempo.
 
     Gateada por `flota.dron.ver`, verificado server-side en el controlador;
@@ -125,14 +125,11 @@
                 <x-molecules.form-section accent="success" :title="__('flota.fotos.seccion')" :count="(string) count($itemsFotos)">
                     <div class="ag-form-section__field--full">
                         <p class="ag-detalle__campo-label">{{ __('flota.fotos.ayuda') }}</p>
-                        <p class="ag-detalle__campo-valor">
-                            {{ __('flota.fotos.obligatorias', ['tipos' => implode(', ', array_map(fn (string $tipo): string => __('flota.fotos.tipo.'.$tipo), $fotosObligatorias))]) }}
-                        </p>
-                        @if ($fotosFaltantes === [])
+                        @if ($fotosCompletas)
                             <x-molecules.alert-strip variant="success" icon="check_circle">{{ __('flota.fotos.completas') }}</x-molecules.alert-strip>
                         @else
                             <x-molecules.alert-strip variant="warning" icon="photo_camera">
-                                {{ __('flota.fotos.faltan', ['tipos' => implode(', ', array_map(fn (string $tipo): string => __('flota.fotos.tipo.'.$tipo), $fotosFaltantes))]) }}
+                                {{ __('flota.fotos.faltan') }}
                             </x-molecules.alert-strip>
                         @endif
 
