@@ -29,5 +29,7 @@ class CatalogoSeeder extends Seeder
         $this->call(CultivosSeeder::class);
         // Marketplace (ADR 0028 y 0036): el proveedor propio (Agrocom).
         $this->call(ProveedorPropioSeeder::class);
+        // Datos reales de la organización (Empresa y Sitio público): solo completa lo vacío.
+        $this->call(DatosOrganizacionSeeder::class);
     }
 }
