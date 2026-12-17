@@ -301,19 +301,21 @@ test('el operador no se registra desde el panel sin declarar que es mayor de eda
     expect(DB::table('prv_operadores')->count())->toBe(1);
 });
 
-test('el dron se registra pendiente para un proveedor y no admite una serie repetida', function () {
+test('el dron se registra pendiente para un proveedor solo con marca, modelo y capacidad', function () {
     $this->post('/panel/proveedores', proveedorDelPanel())->assertRedirect();
     $proveedorId = DB::table('prv_proveedores')->value('id');
-    $dron = ['proveedor_id' => $proveedorId, 'marca' => 'DJI', 'modelo' => 'T40', 'numero_serie' => 'SN-001', 'capacidad_tanque_l' => '40', 'ancho_pasada_m' => '9'];
+    // Lo que el dron ya no tiene (ADR 0090) se ignora si todavía llega.
+    $dron = ['proveedor_id' => $proveedorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40', 'numero_serie' => 'SN-001', 'anio' => 2024, 'ancho_pasada_m' => '9'];
 
-    $this->post('/panel/drones-flota', $dron)->assertRedirect();
+    $this->post('/panel/drones-flota', $dron)->assertRedirect()->assertSessionHasNoErrors();
     $fila = DB::table('flo_drones')->first();
     expect($fila->estado)->toBe('pendiente')
         ->and((int) $fila->created_by)->toBe(ADMIN_OFICINA)
-        ->and((int) $fila->dueno_proveedor_id)->toBe((int) $proveedorId);
-
-    $this->post('/panel/drones-flota', $dron)->assertRedirect();
-    expect(DB::table('flo_drones')->count())->toBe(1);
+        ->and((int) $fila->dueno_proveedor_id)->toBe((int) $proveedorId)
+        ->and($fila->marca)->toBe('DJI')
+        ->and(property_exists($fila, 'numero_serie'))->toBeFalse()
+        ->and(property_exists($fila, 'anio'))->toBeFalse()
+        ->and(property_exists($fila, 'ancho_pasada_m'))->toBeFalse();
 });
 
 test('los formularios de alta de cliente y de proveedor piden el celular y ya no piden usuario ni contraseña', function () {

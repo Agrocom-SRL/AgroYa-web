@@ -25,7 +25,7 @@ enum SiguientePasoDelRegistro: string
     /** Pendiente, con los documentos al día, y sin ningún dron registrado (`POST /api/proveedores/drones`). */
     case RegistrarDron = 'registrar_dron';
 
-    /** Pendiente, con un dron registrado al que le faltan las fotos obligatorias (`POST /api/proveedores/drones/{id}/fotos`). */
+    /** Pendiente, con un dron registrado sin ninguna foto subida (ADR 0091; `POST /api/proveedores/drones/{id}/fotos`). */
     case SubirFotosDron = 'subir_fotos_dron';
 
     /** Pendiente con todo subido (documentos y, si opera drones, dron con sus fotos): espera la revisión de un administrador. */
@@ -41,7 +41,7 @@ enum SiguientePasoDelRegistro: string
     /**
      * @param  list<string>  $documentosFaltantes
      * @param  bool|null  $conDron  `null` si el sujeto no necesita un dron propio; si lo necesita, si ya tiene uno registrado.
-     * @param  bool  $fotosDelDronSubidas  si algún dron suyo ya tiene subidas las fotos obligatorias (solo cuenta con `$conDron`).
+     * @param  bool  $fotosDelDronSubidas  si algún dron suyo ya tiene al menos una foto subida (solo cuenta con `$conDron`).
      */
     public static function de(EstadoAprobacion $estado, array $documentosFaltantes, ?bool $conDron = null, bool $fotosDelDronSubidas = true): self
     {

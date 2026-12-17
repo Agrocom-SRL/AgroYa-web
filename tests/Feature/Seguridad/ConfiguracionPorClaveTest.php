@@ -75,8 +75,6 @@ function pantallaConfiguracion(string $grupo, array $errores = []): string
             'clave' => $g, 'label' => __("configuracion.grupo_{$g}"), 'active' => $g === $grupo,
         ])->all(),
         'filasPorGrupo' => collect((array) config('configuracion.grupos'))->mapWithKeys(fn (string $g): array => [$g => $listar->ejecutar($g)])->all(),
-        'correoDeBase' => false,
-        'presetsCorreo' => (array) config('configuracion.proveedores_correo'),
         'puedeEditar' => true,
     ])->render();
 }

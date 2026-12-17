@@ -145,7 +145,7 @@ function negMundo(): void
     {
         public function aptosDe(int $proveedorId, ?DateTimeImmutable $hoy = null): array
         {
-            return [new DatosEquipoApto($proveedorId * 10, $proveedorId, $proveedorId * 10 + 1, $proveedorId * 100, '40.00', '11.00')];
+            return [new DatosEquipoApto($proveedorId * 10, $proveedorId, $proveedorId * 10 + 1, $proveedorId * 100, '40.00')];
         }
 
         public function equiposDeCuenta(int $usuarioId, bool $soloVigentes = true, ?DateTimeImmutable $hoy = null): array
@@ -184,12 +184,12 @@ function negMundo(): void
     {
         public function dron(int $id): ?DatosDron
         {
-            return new DatosDron($id, intdiv($id, 100), intdiv($id, 100), 'DJI', 'Agras T40', "SN{$id}", 'aprobado', 2024, '40.00');
+            return new DatosDron($id, intdiv($id, 100), intdiv($id, 100), 'DJI', 'Agras T40', 'aprobado', '40.00');
         }
 
         public function fotosAprobadas(int $dronId): array
         {
-            return [['id' => 1, 'tipo' => 'frontal']];
+            return [['id' => 1]];
         }
 
         public function tieneDron(int $proveedorId): bool
@@ -527,7 +527,7 @@ test('un proveedor solo ve sus ofertas y el cliente solo las de sus solicitudes 
         ->and(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_OTRO_CLIENTE, $de7->id)))->toBe('oferta_ajena:404')
         ->and($comparador)->toHaveCount(2)
         ->and($comparador[0]['proveedor']['dron']['modelo'])->toBe('Agras T40')
-        ->and($comparador[0]['proveedor']['dron']['fotos'][0]['tipo'])->toBe('frontal')
+        ->and($comparador[0]['proveedor']['dron']['fotos'][0]['id'])->toBe(1)
         ->and($comparador[0]['proveedor']['calificacion_promedio'])->not->toBeNull();
 });
 

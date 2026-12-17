@@ -104,6 +104,7 @@ function aocTitularTercero(): string
         'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
+        'documento_identidad' => ['numero' => '4455667'],
         'tipo' => 'tercero',
         'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),

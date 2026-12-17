@@ -35,3 +35,7 @@ Hasta ahora una foto nueva reemplazaba a la que nadie había revisado y se recha
 - Migración `2027_01_05_100400_agrega_versiones_a_prv_documentos`: `reemplaza_a_id` (FK a sí misma, `ON DELETE SET NULL`), `pagina`, `origen_subida`, `anulado_por`, `anulado_en`, `archivado_en`, y el `CHECK` de `estado` con los dos nuevos. Aditiva; `down()` mapea `anulado` a `rechazado` y `archivado` a `vencido`, sin borrar filas.
 - Contrato aditivo: `GET /api/proveedores/documentos/resumen`, `DELETE /api/proveedores/documentos/{id}`, `DELETE /api/verificacion/documentos/{id}`, `GET /api/documentos/{id}/vista`, `requisitos` en `GET /api/verificacion` y campos nuevos en `DocumentoProveedor`.
 - Las renovaciones futuras (`ReglaDocumentoPorVencer`) subirán una versión nueva que reemplaza a la que vence, con el mismo flujo.
+
+## Enmienda (2026-12-17): la vista previa también en la lista del cliente
+
+`GET /api/verificacion` ya traía la vista previa en `requisitos` (punto 8), con la misma forma que el resumen del proveedor. Para que la lista plana `documentos` sirva igual en las dos apps, cada foto suma `url_miniatura` y `url_media`: las mismas URL firmadas que su versión en `requisitos`, sin lógica nueva de firma. Vienen en `null` si el archivo no tiene vista previa o si la foto ya no es una versión visible del requisito (un rechazo anterior). Contrato aditivo; la vista sigue sirviendo solo derivados y solo a quien recibe la firma.

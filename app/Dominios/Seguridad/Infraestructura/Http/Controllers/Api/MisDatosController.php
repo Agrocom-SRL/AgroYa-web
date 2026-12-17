@@ -48,7 +48,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'razon_social', type: 'string', example: 'Camila Rojas Pinto'),
             new OA\Property(property: 'documento_fiscal', type: 'string', nullable: true, example: '1029384027'),
         ], type: 'object', nullable: true),
-        new OA\Property(property: 'proveedor', description: 'Registro de proveedor; `null` en una cuenta de cliente. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.', properties: [
+        new OA\Property(property: 'proveedor', description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `razon_social` es el nombre de la persona y `documento_fiscal` es `null`: no se le piden, y la app no los muestra. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.', properties: [
             new OA\Property(property: 'rol', description: '`titular` (dueño del proveedor) u `operador` (vinculado a una empresa).', type: 'string', enum: ['titular', 'operador'], example: 'titular'),
             new OA\Property(property: 'tipo', description: 'Tipo de proveedor del titular o de la empresa del operador.', type: 'string', example: 'independiente'),
             new OA\Property(property: 'razon_social', type: 'string', example: 'Drones del Valle'),
@@ -65,7 +65,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'puede_publicar', type: 'boolean', example: true),
             new OA\Property(property: 'recibe_solicitudes', type: 'boolean', example: false),
         ], type: 'object'),
-        new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.', properties: [
+        new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. Los datos de la empresa de un proveedor no se editan por acá.', properties: [
             new OA\Property(property: 'nombres', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'apellidos', ref: '#/components/schemas/CampoEditable'),
             new OA\Property(property: 'correo_respaldo', description: 'Editable siempre, sin contraseña.', properties: [
@@ -140,7 +140,7 @@ final class MisDatosController
             new OA\Response(response: 200, description: 'Los datos de la cuenta, ya actualizados.', content: new OA\JsonContent(required: ['datos'], properties: [new OA\Property(property: 'datos', ref: '#/components/schemas/MisDatos')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'),
-            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `edicion_agotada` (ya gastó la edición única de los datos personales, ADR 0088: editar nombres o apellidos por acá también la gasta) o un campo no editable.', content: new OA\JsonContent(properties: [
+            new OA\Response(response: 422, description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.', content: new OA\JsonContent(properties: [
                 new OA\Property(property: 'message', type: 'string', example: 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.'),
                 new OA\Property(property: 'codigo', type: 'string', enum: ['identidad_verificada', 'ultimo_contacto_verificado', 'edicion_agotada'], example: 'identidad_verificada'),
                 new OA\Property(property: 'errors', description: 'Solo en la validación de forma: mensajes por campo.', type: 'object', nullable: true),

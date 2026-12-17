@@ -137,7 +137,7 @@ final class CuentasDemoCommand extends Command
                 }
 
                 if ($datosProveedor !== null) {
-                    $alta->operadorAprobado($datosProveedor, $admin->id, $this->motivo(), 'DEMO-'.self::digitos($telefonoOperador));
+                    $alta->operadorAprobado($datosProveedor, $admin->id, $this->motivo());
                     $this->anotarClave('app_operador', $datosProveedor['username'], $telefonoOperador, $datosProveedor['password']);
                     $mensajes[] = __('ui.consola.cuentas_demo.cuenta_creada', ['app' => __('ui.consola.cuentas_demo.app_operador'), 'usuario' => $datosProveedor['username']]);
                 } else {

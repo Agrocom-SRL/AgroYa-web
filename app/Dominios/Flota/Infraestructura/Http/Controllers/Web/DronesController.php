@@ -68,7 +68,7 @@ final class DronesController
         $origen = OrigenDron::tryFrom(TextoDeFiltro::de($request, 'origen'));
 
         $drones = Dron::query()
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['marca', 'modelo', 'numero_serie'], $busqueda))
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['marca', 'modelo'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($origen !== null, fn ($consulta) => $consulta->where('origen', $origen->value))
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
@@ -141,7 +141,7 @@ final class DronesController
         return redirect()->route('panel.drones-flota.show', $dron)->with('estado', __('flota.alta_manual.registrado'));
     }
 
-    public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, FotosObligatorias $obligatorias): View
+    public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, FotosObligatorias $fotosObligatorias): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -173,12 +173,10 @@ final class DronesController
             'operadores' => $operadores,
             'acciones' => $acciones,
             'itemsFotos' => ItemsDeRevisionDeFotos::de(
-                DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'tipo', 'estado', 'motivo', 'archivo', 'created_at'])->all(),
-                $obligatorias->tipos(),
+                DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'estado', 'motivo', 'archivo', 'created_at'])->all(),
                 $puedeRevisarFotos,
             ),
-            'fotosObligatorias' => $obligatorias->tipos(),
-            'fotosFaltantes' => $obligatorias->faltantes($dron->id),
+            'fotosCompletas' => $fotosObligatorias->completas($dron->id),
             'puedeRevisarFotos' => $puedeRevisarFotos,
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
             'lineaDeTiempo' => $historial->map(fn (HistorialEstadoDron $fila): array => [

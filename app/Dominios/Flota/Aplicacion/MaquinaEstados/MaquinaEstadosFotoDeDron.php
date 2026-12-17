@@ -12,11 +12,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class MaquinaEstadosFotoDeDron
 {
-    public function crear(int $dronId, string $tipo, string $archivo, int $usuarioId): int
+    public function crear(int $dronId, string $archivo, int $usuarioId): int
     {
         return (int) DB::table('flo_dron_fotos')->insertGetId([
             'dron_id' => $dronId,
-            'tipo' => $tipo,
             'archivo' => $archivo,
             'estado' => 'en_revision',
             'created_by' => $usuarioId,

@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 
-use App\Dominios\Compartido\Aplicacion\ConfiguracionDeCorreo;
 use App\Dominios\Compartido\Aplicacion\EnviarCorreoDePrueba;
 use App\Dominios\Compartido\Aplicacion\GuardarConfiguracion;
 use App\Dominios\Compartido\Aplicacion\ListarConfiguracionPorGrupo;
@@ -46,7 +45,6 @@ final class ConfiguracionController
         AutorizacionPanelWeb $autorizacion,
         CascaraPanel $cascara,
         ListarConfiguracionPorGrupo $listar,
-        ConfiguracionDeCorreo $correo,
     ): View {
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -67,8 +65,6 @@ final class ConfiguracionController
                 'filasPorGrupo' => collect((array) config('configuracion.grupos'))
                     ->mapWithKeys(fn (string $grupo): array => [$grupo => $listar->ejecutar($grupo)])
                     ->all(),
-                'correoDeBase' => $correo->definidaEnBase(),
-                'presetsCorreo' => (array) config('configuracion.proveedores_correo'),
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
             ],
         ));

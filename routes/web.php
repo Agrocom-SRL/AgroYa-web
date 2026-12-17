@@ -19,7 +19,6 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\BusquedaControll
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\CambiarContrasenaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\ConfiguracionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\DashboardController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\InformeCuentasSinTelefonoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\OrganizacionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\PerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\PreferenciasController;
@@ -223,11 +222,6 @@ Route::middleware('auth:interno')->group(function () {
         // controlador contra el ROL ACTIVO, mismo criterio que el resto.
         Route::get('/panel/bitacora', [BitacoraController::class, 'index'])
             ->name('panel.bitacora.index');
-
-        // P1 del ADR 0086: informe de solo lectura de las cuentas de las apps sin teléfono verificado o con
-        // el teléfono repetido. Permiso `seguridad.configuracion.ver`, verificado en el controlador.
-        Route::get('/panel/informe-cuentas-sin-telefono', [InformeCuentasSinTelefonoController::class, 'index'])
-            ->name('panel.informe-cuentas-sin-telefono.index');
 
         // Buscador global del header (9/9/2026). SIN permiso propio: buscar no
         // es una capacidad que se conceda — lo que se concede es ver cada

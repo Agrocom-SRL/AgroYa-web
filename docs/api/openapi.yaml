@@ -746,7 +746,7 @@ paths:
       tags:
         - Flota
       summary: 'Registra un dron'
-      description: 'El titular registra un dron suyo. Queda `pendiente` hasta que un administrador lo aprueba con sus fotos. El número de serie es único. Capacidad y ancho de pasada van como string decimal.'
+      description: 'El titular registra un dron suyo. Queda `pendiente` hasta que un administrador lo aprueba con sus fotos. La capacidad va como string decimal.'
       operationId: registrarDron
       requestBody:
         content:
@@ -760,25 +760,13 @@ paths:
                 modelo:
                   type: string
                   example: 'Agras T40'
-                numero_serie:
-                  type: string
-                  example: 1WNDH2K00A0001
-                anio:
-                  type: integer
-                  nullable: true
-                  example: 2024
                 capacidad_tanque_l:
                   type: string
                   example: '40.00'
-                ancho_pasada_m:
-                  type: string
-                  example: '11.00'
               required:
                 - marca
                 - modelo
-                - numero_serie
                 - capacidad_tanque_l
-                - ancho_pasada_m
         required: true
       responses:
         '201':
@@ -797,7 +785,7 @@ paths:
         '403':
           description: 'El rol del token no gestiona un proveedor.'
         '422':
-          description: 'Datos inválidos, serie repetida o el proveedor no admite altas.'
+          description: 'Datos inválidos o el proveedor no admite altas.'
           content:
             application/json:
               schema:
@@ -810,7 +798,7 @@ paths:
       tags:
         - Flota
       summary: 'Corrige un dron pendiente o rechazado'
-      description: 'Corrige la ficha de un dron suyo mientras espera revisión o tras un rechazo. Un dron aprobado no se edita: cambiar su serie o su capacidad invalidaría lo que el administrador revisó.'
+      description: 'Corrige la ficha de un dron suyo mientras espera revisión o tras un rechazo. Un dron aprobado no se edita: cambiar su marca, modelo o capacidad invalidaría lo que el administrador revisó.'
       operationId: actualizarDron
       parameters:
         -
@@ -829,24 +817,13 @@ paths:
                   type: string
                 modelo:
                   type: string
-                numero_serie:
-                  type: string
-                anio:
-                  type: integer
-                  nullable: true
-                  example: 2024
                 capacidad_tanque_l:
                   type: string
                   example: '40.00'
-                ancho_pasada_m:
-                  type: string
-                  example: '11.00'
               required:
                 - marca
                 - modelo
-                - numero_serie
                 - capacidad_tanque_l
-                - ancho_pasada_m
         required: true
       responses:
         '200':
@@ -867,7 +844,7 @@ paths:
         '404':
           description: 'El dron no existe o no es de esta cuenta.'
         '422':
-          description: 'Datos inválidos, serie repetida o el dron ya no se puede editar.'
+          description: 'Datos inválidos o el dron ya no se puede editar.'
           content:
             application/json:
               schema:
@@ -1048,7 +1025,7 @@ paths:
       tags:
         - Flota
       summary: 'Subir una foto del dron'
-      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. Fotos obligatorias para aprobar el dron: frontal, lateral y placa de serie.'
+      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora.'
       operationId: subirFotoDeDron
       parameters:
         -
@@ -1063,18 +1040,10 @@ paths:
             schema:
               type: object
               properties:
-                tipo:
-                  type: string
-                  enum:
-                    - frontal
-                    - lateral
-                    - placa_serie
-                    - otra
                 archivo:
                   type: string
                   format: binary
               required:
-                - tipo
                 - archivo
         required: true
       responses:
@@ -3342,7 +3311,7 @@ paths:
                       example: selfie
                   siguiente_paso:
                     type: string
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron al que le faltan las fotos obligatorias; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     enum:
                       - listo
                       - subir_documentos
@@ -3705,6 +3674,23 @@ paths:
                 apellido:
                   type: string
                   example: Mamani
+                documento_identidad:
+                  type: object
+                  description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional (`ci` por defecto; también `pasaporte` o `licencia_conducir`); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
+                  properties:
+                    tipo:
+                      type: string
+                      nullable: true
+                      enum:
+                        - ci
+                        - pasaporte
+                        - licencia_conducir
+                      example: ci
+                    numero:
+                      type: string
+                      minLength: 4
+                      maxLength: 20
+                      example: '7654321 LP'
                 tipo:
                   type: string
                   description: '`independiente` (por defecto: es su propio operador) o `tercero`.'
@@ -3738,6 +3724,7 @@ paths:
                 - telefono
                 - nombre
                 - apellido
+                - documento_identidad
                 - mayor_de_edad
                 - acepta_terminos_version
                 - acepta_privacidad_version
@@ -4423,7 +4410,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Estado de los datos personales'
-      description: 'Datos personales vigentes, si queda la edición única, si puede pedir un cambio y la solicitud pendiente o la última resuelta (ADR 0088). Responde aunque la cuenta no esté aprobada.'
+      description: 'Datos personales vigentes, si los edita directo o por solicitud, si puede pedir un cambio y la solicitud pendiente o la última resuelta (ADR 0088 y 0093). Responde aunque la cuenta no esté aprobada.'
       operationId: verDatosPersonales
       responses:
         '200':
@@ -4442,14 +4429,45 @@ paths:
     put:
       tags:
         - Seguridad
-      summary: 'Editar los datos personales (una vez)'
-      description: 'Gasta la única edición directa de los datos personales (ADR 0088) y responde el estado ya actualizado (`puede_editar: false`). Lleva todos los datos editables. Es atómica: de dos peticiones a la vez, la segunda responde `409 edicion_agotada`. La persona es compartida por la cuenta de cliente y la de proveedor de la misma gente: el cambio se ve en las dos, pero la edición se gasta solo en esta cuenta. No exige la cuenta aprobada. Límite: 10 por minuto.'
-      operationId: editarDatosPersonalesUnaVez
+      summary: 'Editar los datos personales'
+      description: 'Edición directa y parcial de los datos personales (ADR 0093): manda solo el bloque que cambia (`nombres` y `apellidos`, o `documento_identidad` y `telefono`), al menos un campo. Mientras la cuenta no está aprobada, sin límite; aprobada, un cambio de nombres, apellidos o documento responde `409 requiere_solicitud` (usa `POST /api/cuenta/datos/solicitudes`); un valor igual al actual se ignora. El celular se cambia siempre, sin verificar, único por tipo de cuenta. Sin persona enlazada (`datos_incompletos`), `nombres`, `apellidos` y `documento_identidad` van juntos (`422 datos_incompletos`). La persona es compartida por la cuenta de cliente y la de proveedor: el cambio se ve en las dos. El correo no se cambia aquí. Límite: 10 por minuto.'
+      operationId: editarDatosPersonales
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DatosPersonalesEditables'
+              type: object
+              properties:
+                nombres:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  example: 'Rosa María'
+                apellidos:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  example: 'Condori Vargas'
+                documento_identidad:
+                  type: object
+                  properties:
+                    tipo:
+                      type: string
+                      enum:
+                        - ci
+                        - pasaporte
+                        - licencia_conducir
+                      example: ci
+                    numero:
+                      type: string
+                      minLength: 4
+                      maxLength: 20
+                      example: '7654321 LP'
+                telefono:
+                  type: string
+                  description: 'Celular; se guarda en E.164 (Bolivia por defecto).'
+                  maxLength: 30
+                  example: '+59170012345'
         required: true
       responses:
         '200':
@@ -4463,13 +4481,13 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '409':
-          description: '`edicion_agotada` (ya la usó: debe pedir un cambio) o `sin_persona`.'
+          description: '`requiere_solicitud` (la cuenta está aprobada: nombres, apellidos y documento van por solicitud).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeDatosPersonales'
         '422':
-          description: 'Validación (`errors` por campo) o `documento_en_uso`.'
+          description: 'Validación (`errors` por campo), `documento_en_uso` (`errors.documento_identidad`), `telefono_en_uso` (`errors.telefono`) o `datos_incompletos` (`errors.<campo>`).'
           content:
             application/json:
               schema:
@@ -4484,7 +4502,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Solicitar un cambio de datos personales'
-      description: 'Pide un cambio de datos personales después de la edición única (ADR 0088): el motivo y los datos propuestos (al menos uno distinto del actual). Un administrador la aprueba (se aplican los datos) o la rechaza con un motivo que la persona ve en `GET /api/cuenta/datos`. A lo sumo una pendiente por cuenta. No exige la cuenta aprobada. Límite: 5 por minuto.'
+      description: 'Pide un cambio de datos personales de una cuenta aprobada (ADR 0088 y 0093): el motivo y los datos propuestos (al menos uno distinto del actual). Un administrador la aprueba (se aplican los datos) o la rechaza con un motivo que la persona ve en `GET /api/cuenta/datos`. A lo sumo una pendiente por cuenta. No exige la cuenta aprobada. Límite: 5 por minuto.'
       operationId: solicitarCambioDeDatosPersonales
       requestBody:
         content:
@@ -4520,7 +4538,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '409':
-          description: '`edicion_disponible` (todavía puede editar ella misma), `solicitud_abierta` (ya tiene una pendiente) o `sin_persona`.'
+          description: '`edicion_disponible` (la cuenta no está aprobada: edita directo con `PUT /api/cuenta/datos`), `solicitud_abierta` (ya tiene una pendiente) o `sin_persona` (debe completar sus datos con `PUT`).'
           content:
             application/json:
               schema:
@@ -5004,7 +5022,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `edicion_agotada` (ya gastó la edición única de los datos personales, ADR 0088: editar nombres o apellidos por acá también la gasta) o un campo no editable.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -5844,6 +5862,23 @@ paths:
                 apellido:
                   type: string
                   example: Condori
+                documento_identidad:
+                  type: object
+                  description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional (`ci` por defecto; también `pasaporte` o `licencia_conducir`); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
+                  properties:
+                    tipo:
+                      type: string
+                      nullable: true
+                      enum:
+                        - ci
+                        - pasaporte
+                        - licencia_conducir
+                      example: ci
+                    numero:
+                      type: string
+                      minLength: 4
+                      maxLength: 20
+                      example: '7654321 LP'
                 mayor_de_edad:
                   type: boolean
                   description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.'
@@ -5869,6 +5904,7 @@ paths:
                 - telefono
                 - nombre
                 - apellido
+                - documento_identidad
                 - mayor_de_edad
                 - acepta_terminos_version
                 - acepta_privacidad_version
@@ -8105,17 +8141,19 @@ components:
         message:
           type: string
           description: 'En español, listo para mostrar.'
-          example: 'Ya usaste tu única edición de datos. Para otro cambio, envía una solicitud.'
+          example: 'Tu cuenta ya está aprobada: para cambiar este dato, envía una solicitud.'
         codigo:
           type: string
           enum:
-            - edicion_agotada
+            - requiere_solicitud
             - edicion_disponible
             - solicitud_abierta
             - sin_cambios
             - sin_persona
             - documento_en_uso
-          example: edicion_agotada
+            - telefono_en_uso
+            - datos_incompletos
+          example: requiere_solicitud
         errors:
           type: object
           description: 'Mensajes por campo, cuando aplica.'
@@ -8634,13 +8672,6 @@ components:
           type: integer
         dron_id:
           type: integer
-        tipo:
-          type: string
-          enum:
-            - frontal
-            - lateral
-            - placa_serie
-            - otra
         estado:
           type: string
           enum:
@@ -8666,13 +8697,12 @@ components:
       required:
         - id
         - dron_id
-        - tipo
         - estado
         - url
     Dron:
       type: object
       title: Dron
-      description: 'El vehículo del marketplace, con dueño y operador (ADR 0029). Necesita aprobación de un administrador antes de recibir ofertas. Capacidad y ancho de pasada viajan como string decimal.'
+      description: 'El vehículo del marketplace, con dueño y operador (ADR 0029). Necesita aprobación de un administrador antes de recibir ofertas. La capacidad viaja como string decimal.'
       properties:
         id:
           type: integer
@@ -8689,20 +8719,9 @@ components:
         modelo:
           type: string
           example: 'Agras T40'
-        numero_serie:
-          type: string
-          example: 1WNDH2K00A0001
-        anio:
-          type: integer
-          description: 'Año del dron; el cliente lo ve al comparar ofertas.'
-          nullable: true
-          example: 2024
         capacidad_tanque_l:
           type: string
           example: '40.00'
-        ancho_pasada_m:
-          type: string
-          example: '11.00'
         ciclos_bateria:
           type: integer
           description: 'Único dato de mantenimiento que se conserva; sube con cada recarga registrada en el lote.'
@@ -8732,9 +8751,7 @@ components:
         - operador_proveedor_id
         - marca
         - modelo
-        - numero_serie
         - capacidad_tanque_l
-        - ancho_pasada_m
         - ciclos_bateria
         - estado
         - origen
@@ -9902,7 +9919,7 @@ components:
     DatosPersonalesEditables:
       type: object
       title: 'Datos personales editables'
-      description: 'Lo que cubren la edición única y las solicitudes (ADR 0088). El correo y el celular no: se cambian verificándolos con un código (ADR 0087, paso 4).'
+      description: 'Lo que cubren la edición directa y las solicitudes (ADR 0088 y 0093). El correo no: se cambia verificándolo con un código. El celular se edita solo por `PUT /api/cuenta/datos`, nunca por solicitud.'
       properties:
         nombres:
           type: string
@@ -10013,24 +10030,37 @@ components:
               example: true
             telefono:
               type: string
-              description: 'Solo lectura aquí: dato de contacto sin verificar (ADR 0089).'
+              description: 'Dato de contacto sin verificar (ADR 0089); se edita con `PUT /api/cuenta/datos`.'
               nullable: true
               example: '+59170012345'
             telefono_verificado:
               type: boolean
               example: true
+        cuenta_aprobada:
+          type: boolean
+          description: 'Un administrador ya aprobó la cuenta (o la aprobó alguna vez): nombres, apellidos y documento cambian solo por solicitud (ADR 0093).'
+          example: false
+        datos_incompletos:
+          type: boolean
+          description: 'La cuenta no tiene persona enlazada (se registró antes de pedir la cédula): `PUT /api/cuenta/datos` debe llevar `nombres`, `apellidos` y `documento_identidad` juntos.'
+          example: false
         puede_editar:
           type: boolean
-          description: 'Le queda la edición única (`PUT /api/cuenta/datos`).'
+          description: 'Edita nombres, apellidos y documento directo con `PUT /api/cuenta/datos`, sin límite: la cuenta no está aprobada o tiene los datos incompletos (ADR 0093).'
+          example: true
+        puede_editar_telefono:
+          type: boolean
+          description: 'Edita el celular directo con `PUT /api/cuenta/datos`. Siempre `true`: el celular es un contacto sin verificar (ADR 0089 y 0093).'
           example: true
         edicion_usada_en:
           type: string
           format: date-time
-          description: 'Cuándo gastó la edición única; `null` si le queda.'
+          description: 'Obsoleto: ya no hay edición única (ADR 0093). Siempre `null`.'
           nullable: true
+          deprecated: true
         puede_solicitar:
           type: boolean
-          description: 'Puede enviar una solicitud de cambio: ya usó la edición y no tiene una pendiente.'
+          description: 'Puede enviar una solicitud de cambio: la cuenta está aprobada, tiene persona y no tiene una pendiente.'
           example: false
         solicitud:
           oneOf:
@@ -10044,7 +10074,10 @@ components:
           description: 'La solicitud más reciente: la pendiente o la última resuelta; `null` si nunca pidió un cambio.'
       required:
         - datos
+        - cuenta_aprobada
+        - datos_incompletos
         - puede_editar
+        - puede_editar_telefono
         - edicion_usada_en
         - puede_solicitar
         - solicitud
@@ -10238,7 +10271,7 @@ components:
               example: '1029384027'
         proveedor:
           type: object
-          description: 'Registro de proveedor; `null` en una cuenta de cliente. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.'
+          description: 'Registro de proveedor; `null` en una cuenta de cliente. Con `tipo: independiente` (su propio operador, ADR 0093) `rol` es siempre `titular`, `razon_social` es el nombre de la persona y `documento_fiscal` es `null`: no se le piden, y la app no los muestra. Los departamentos donde trabaja el proveedor no se guardan en el modelo y no se entregan.'
           nullable: true
           properties:
             rol:
@@ -10309,7 +10342,7 @@ components:
             - recibe_solicitudes
         edicion:
           type: object
-          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se cierran cuando un administrador aprobó la cuenta o la oficina verificó la identidad. Los datos de la empresa de un proveedor no se editan por acá.'
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. Los datos de la empresa de un proveedor no se editan por acá.'
           properties:
             nombres:
               $ref: '#/components/schemas/CampoEditable'
@@ -10978,7 +11011,7 @@ components:
     DocumentoDeVerificacion:
       type: object
       title: 'Foto de la verificación de identidad'
-      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión. El archivo no se descarga por la API.'
+      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.'
       properties:
         id:
           type: integer
@@ -11004,12 +11037,23 @@ components:
         subido_en:
           type: string
           format: date-time
+        url_miniatura:
+          type: string
+          description: 'URL relativa, firmada y de corta vida de la miniatura (ADR 0073), la misma de `requisitos`. `null` si el archivo no tiene vista previa (PDF o HEIC sin conversión) o la foto ya no es una versión visible del requisito (un rechazo anterior).'
+          nullable: true
+          example: '/api/documentos/41/vista?variante=miniatura&expires=1765000000&signature=abc'
+        url_media:
+          type: string
+          description: 'URL relativa, firmada y de corta vida del tamaño medio (ADR 0073). `null` en los mismos casos que `url_miniatura`.'
+          nullable: true
       required:
         - id
         - tipo
         - estado
         - motivo_rechazo
         - subido_en
+        - url_miniatura
+        - url_media
     VerificacionDeIdentidad:
       type: object
       title: 'Verificación de identidad del cliente'

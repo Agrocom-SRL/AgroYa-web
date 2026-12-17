@@ -1,34 +1,35 @@
 {{--
     Parcial de la pestaña "Correo" de configuracion/index (HU-55, recuperar el acceso).
-    Variables: $filas (de ListarConfiguracionPorGrupo, grupo `correo`), $correoDeBase (bool:
-    ya hay un servidor guardado en la base), $presetsCorreo, $puedeEditar.
+    Variables: $filas (de ListarConfiguracionPorGrupo, grupo `correo`), $puedeEditar.
+
+    Sin avisos: el estado lo da la etiqueta «Configurada»/«Sin configurar» de la contraseña y
+    cada campo trae su ayuda.
+
+    Tres campos, como la llave de Google Maps en Mapas: correo de Gmail del remitente (usuario
+    SMTP y dirección From a la vez), contraseña de aplicación y nombre visible. La conexión es
+    fija (smtp.gmail.com, 465, SSL; `ConfiguracionDeCorreo`) y no se muestra.
 
     Contraseña de aplicación: la pinta `_campo.blade.php` (área enmascarada que llega SIEMPRE
     vacía, sin el final del valor; solo el estado, y «Eliminar» con confirmación). Dejarla vacía
     conserva lo guardado. Ningún campo se autocompleta (bug real: el navegador ponía el usuario
     y la contraseña del panel).
 
-    Sin servidor en la base el formulario arranca con Gmail y su preset (no con el respaldo
-    del `.env`, que en desarrollo es Mailpit): así quien configura parte de un valor útil.
+    Los campos muestran solo lo guardado en el panel, nunca el respaldo del `.env` (que en
+    desarrollo es Mailpit).
 --}}
 @php
     $porClave = collect($filas)->keyBy('clave');
     $antiguos = (array) old('valores', []);
-    $valor = function (string $clave, ?string $predeterminado = null) use ($porClave, $antiguos, $correoDeBase) {
+    // Solo lo guardado en el panel: nunca el respaldo del `.env` (en desarrollo, Mailpit).
+    $valor = function (string $clave, ?string $predeterminado = null) use ($porClave, $antiguos) {
         if (array_key_exists($clave, $antiguos)) {
             return $antiguos[$clave];
         }
-        if (! $correoDeBase && $predeterminado !== null) {
-            return $predeterminado;
-        }
+        $fila = $porClave[$clave] ?? null;
 
-        return $correoDeBase ? ($porClave[$clave]['valorVisible'] ?? $predeterminado) : $predeterminado;
+        return ($fila['origen'] ?? null) === 'panel' && ($fila['valorVisible'] ?? '') !== '' ? $fila['valorVisible'] : $predeterminado;
     };
 
-    $proveedor = $valor('correo.proveedor', 'gmail');
-    $preset = $presetsCorreo[$proveedor] ?? $presetsCorreo['gmail'];
-    $opcionesProveedor = ['gmail' => __('configuracion.correo.proveedor_gmail'), 'outlook' => __('configuracion.correo.proveedor_outlook'), 'otro' => __('configuracion.correo.proveedor_otro')];
-    $opcionesCifrado = ['tls' => __('configuracion.correo.cifrado_tls'), 'ssl' => __('configuracion.correo.cifrado_ssl'), 'ninguno' => __('configuracion.correo.cifrado_ninguno')];
     $password = $porClave['correo.password'];
 @endphp
 
@@ -37,101 +38,9 @@
     method="POST"
     autocomplete="off"
     action="{{ route('panel.configuracion.actualizar', ['grupo' => 'correo']) }}"
-    data-ag-correo-presets='@json($presetsCorreo)'
 >
     @csrf
-    <x-molecules.form-section :title="__('configuracion.grupo_correo')" :count="__('configuracion.correo.contador')">
-        @unless ($correoDeBase)
-            <div class="ag-form-section__field--full">
-                <x-molecules.alert-strip variant="info" icon="info">
-                    {{ __('configuracion.correo.sin_servidor_guardado') }}
-                </x-molecules.alert-strip>
-            </div>
-        @endunless
-
-        <x-atoms.select
-            name="valores[correo.proveedor]"
-            id="ag-cfg-77d6de84ba"
-            :label="__('configuracion.claves')['correo.proveedor']"
-            :options="$opcionesProveedor"
-            :value="$proveedor"
-            :error="$errors->first('valores.correo.proveedor')"
-            :disabled="! $puedeEditar"
-            :searchable="false"
-            data-ag-correo-proveedor
-        />
-
-        <x-atoms.input
-            name="valores[correo.usuario]"
-            id="ag-cfg-278231c8f1"
-            :label="__('configuracion.claves')['correo.usuario']"
-            :value="$valor('correo.usuario')"
-            :error="$errors->first('valores.correo.usuario')"
-            :help="__('configuracion.correo.ayuda_usuario')"
-            :disabled="! $puedeEditar"
-            autocomplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-            data-bwignore
-            data-form-type="other"
-        />
-
-        @include('seguridad::pages.configuracion._campo', [
-            'fila' => $password,
-            'grupo' => 'correo',
-            'antiguos' => [],
-            'etiqueta' => __('configuracion.claves')['correo.password'],
-            'ayuda' => __('configuracion.correo.ayuda_password'),
-        ])
-
-        <div class="ag-form-section__field--full ag-configuracion__avanzado" data-ag-correo-otro @if ($proveedor !== 'otro') hidden @endif>
-        <x-atoms.input
-            name="valores[correo.host]"
-            id="ag-cfg-f317cf5c9d"
-            :label="__('configuracion.claves')['correo.host']"
-            :value="$valor('correo.host', $preset['host'])"
-            :error="$errors->first('valores.correo.host')"
-            :disabled="! $puedeEditar"
-            autocomplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-            data-bwignore
-            data-form-type="other"
-            data-ag-correo-host
-        />
-
-        <x-atoms.input
-            name="valores[correo.puerto]"
-            id="ag-cfg-5b9d69c99f"
-            type="number"
-            :label="__('configuracion.claves')['correo.puerto']"
-            :value="$valor('correo.puerto', $preset['puerto'])"
-            :error="$errors->first('valores.correo.puerto')"
-            :disabled="! $puedeEditar"
-            data-ag-correo-puerto
-            autocomplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-            data-bwignore
-            data-form-type="other"
-        />
-
-        <x-atoms.select
-            name="valores[correo.cifrado]"
-            id="ag-cfg-5bb83ba529"
-            :label="__('configuracion.claves')['correo.cifrado']"
-            :options="$opcionesCifrado"
-            :value="$valor('correo.cifrado', $preset['cifrado'])"
-            :error="$errors->first('valores.correo.cifrado')"
-            :help="__('configuracion.correo.ayuda_cifrado')"
-            :disabled="! $puedeEditar"
-            :searchable="false"
-            data-ag-correo-cifrado
-        />
-        </div>
-
-        <details class="ag-form-section__field--full ag-configuracion__avanzado-remitente" @if ($proveedor === 'otro') open @endif>
-            <summary>{{ __('configuracion.correo.avanzado') }}</summary>
+    <x-molecules.form-section :title="__('configuracion.grupo_correo')" :count="__('seguridad.organizacion.campos_contador', ['cantidad' => count($filas)])">
         <x-atoms.input
             type="email"
             name="valores[correo.remitente]"
@@ -140,6 +49,7 @@
             :value="$valor('correo.remitente')"
             :error="$errors->first('valores.correo.remitente')"
             :help="__('configuracion.correo.ayuda_remitente')"
+            required
             :disabled="! $puedeEditar"
             autocomplete="off"
             data-1p-ignore
@@ -161,7 +71,14 @@
             data-bwignore
             data-form-type="other"
         />
-        </details>
+
+        @include('seguridad::pages.configuracion._campo', [
+            'fila' => $password,
+            'grupo' => 'correo',
+            'antiguos' => [],
+            'etiqueta' => __('configuracion.claves')['correo.password'],
+            'ayuda' => __('configuracion.correo.ayuda_password'),
+        ])
     </x-molecules.form-section>
 
     @if ($puedeEditar)

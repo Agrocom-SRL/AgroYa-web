@@ -1,9 +1,12 @@
 <?php
 
+use App\Dominios\Compartido\Aplicacion\GuardarConfiguracion;
+use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Database\Seeders\AdminPlataformaSeeder;
 use Database\Seeders\Catalogo\CatalogoSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\Demo\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -38,4 +41,15 @@ it('siembra la demo sin cuentas de las apps ni datos de ejemplo, con admin como 
     $admin = SecUser::query()->where('username', 'admin')->firstOrFail();
     expect(DB::table('sec_usuario_roles as ur')->join('sec_roles as r', 'r.id', '=', 'ur.rol_id')->where('ur.usuario_id', $admin->id)->whereNull('ur.deleted_at')->pluck('r.name')->all())->toBe(['administrador'])
         ->and(Hash::check('0000', (string) $admin->getRawOriginal('password')))->toBeTrue();
+});
+
+it('no siembra configuración del sistema ni pisa la que cargó el administrador', function () {
+    $this->seed(DemoSeeder::class);
+    expect(DB::table('plt_configuraciones')->count())->toBe(0);
+
+    app(GuardarConfiguracion::class)->ejecutar('correo', ['correo.remitente' => 'cuenta@gmail.com']);
+    $this->seed(DemoSeeder::class);
+    $this->seed(DatabaseSeeder::class);
+
+    expect(app(LecturaConfiguracion::class)->valor('correo.remitente'))->toBe('cuenta@gmail.com');
 });

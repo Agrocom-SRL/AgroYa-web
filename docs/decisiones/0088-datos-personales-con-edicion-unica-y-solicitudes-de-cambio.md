@@ -1,6 +1,6 @@
 # ADR 0088 — Datos personales con una edición única y solicitudes de cambio que aprueba un administrador
 
-**Estado:** Aceptada · **Fecha:** 2026-12-17 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (persona única por documento, cuentas separadas), ADR 0087 paso 4 (correo y celular verificados desde el perfil). Contraparte en la app: `docs/gestion/solicitud-api-datos-personales.md` de `AgroYa`.
+**Estado:** Aceptada, enmendada por el ADR 0093 (edición libre hasta la aprobación; ya no hay edición única) · **Fecha:** 2026-12-17 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (persona única por documento, cuentas separadas), ADR 0087 paso 4 (correo y celular verificados desde el perfil). Contraparte en la app: `docs/gestion/solicitud-api-datos-personales.md` de `AgroYa`.
 
 ## Contexto
 
@@ -30,3 +30,7 @@ La persona (cliente u operador/proveedor) necesita corregir sus datos personales
 - Pendiente: aviso a la campana del panel al crear una solicitud (hoy solo el contador del menú).
 - Datos de la empresa (razón social, documento fiscal): pendiente de decidir si entran.
 - Si una cuenta ya aprobada cambia nombre o documento en su edición única, la aprobación no se reabre: pendiente de decidir con el dueño.
+
+## Enmienda (2026-12-17, ADR 0093)
+
+La edición única (puntos 1 y 2) se reemplaza: mientras la cuenta no está aprobada, `PUT /api/cuenta/datos` edita nombres, apellidos y documento sin límite y el celular se edita libre siempre; aprobada, los tres datos personales van por solicitud (`409 requiere_solicitud`). `datos_editados_en` ya no se usa. El registro pide la cédula y crea la persona. Detalle en `0093-edicion-libre-de-datos-hasta-la-aprobacion-y-cedula-en-el-registro.md`.

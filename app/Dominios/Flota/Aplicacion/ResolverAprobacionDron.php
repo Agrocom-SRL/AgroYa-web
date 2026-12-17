@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * Único camino para cambiar el estado de aprobación de un dron (invariante 7;
  * ADR 0029 y 0032). Misma regla que `ResolverAprobacion` de Proveedores: la
  * transición se valida contra la tabla compartida, rechazar, suspender y dar de
- * baja exigen motivo, aprobar exige las fotos obligatorias aprobadas (el dron
+ * baja exigen motivo, aprobar exige al menos una foto aprobada (ADR 0091; el dron
  * no lleva documentos, ADR 0053), y cada cambio deja su fila de
  * historial y el aviso al titular del dueño.
  */
@@ -37,7 +37,7 @@ final class ResolverAprobacionDron
      * @throws TransicionDeAprobacionInvalida
      * @throws MotivoRequerido
      * @throws AprobacionPropia si el actor aprueba lo que él mismo registró en el panel.
-     * @throws OperacionDeFlotaInvalida si se aprueba sin las fotos obligatorias aprobadas (ADR 0042).
+     * @throws OperacionDeFlotaInvalida si se aprueba sin al menos una foto aprobada (ADR 0091).
      */
     public function ejecutar(
         int $dronId,
@@ -56,10 +56,8 @@ final class ResolverAprobacionDron
 
             if ($destino === EstadoAprobacion::Aprobado) {
                 // Rehabilitar a uno que ya estuvo aprobado no vuelve a pedir las fotos: las pidió la primera vez.
-                $fotosFaltantes = $accion === AccionAprobacion::Aprobar ? $this->fotos->faltantes($dronId) : [];
-
-                if ($fotosFaltantes !== []) {
-                    throw OperacionDeFlotaInvalida::fotosIncompletas($fotosFaltantes);
+                if ($accion === AccionAprobacion::Aprobar && ! $this->fotos->completas($dronId)) {
+                    throw OperacionDeFlotaInvalida::fotosIncompletas();
                 }
             }
 
@@ -83,7 +81,7 @@ final class ResolverAprobacionDron
             event(new EstadoDeAprobacionCambiado(
                 sujetoTipo: 'dron',
                 sujetoId: $dronId,
-                nombre: trim("{$dron->marca} {$dron->modelo}")." ({$dron->numero_serie})",
+                nombre: trim("{$dron->marca} {$dron->modelo}"),
                 historialId: $historial->id,
                 accion: $accion,
                 motivo: $motivoLimpio,

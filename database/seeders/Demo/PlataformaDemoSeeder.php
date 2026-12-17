@@ -2,30 +2,30 @@
 
 namespace Database\Seeders\Demo;
 
-use App\Dominios\Compartido\Aplicacion\GuardarConfiguracion;
-use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
 use App\Dominios\Seguridad\Aplicacion\GuardarDatosEmpresa;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecDatosEmpresa;
 use Illuminate\Database\Seeder;
 
 /**
- * Lo que vive en Seguridad → Organización y Configuración: datos de la
- * empresa (con razón social y NIT) y parámetros del sistema.
+ * Lo que vive en Seguridad → Organización: datos de la empresa (con razón
+ * social y NIT). Solo siembra si la tabla está vacía: si el dueño ya cargó
+ * los datos de su empresa, no se pisan.
  *
- * Cada bloque solo siembra si su tabla está vacía: si el dueño ya cargó los
- * datos de su empresa, no se pisan.
+ * Configuración del sistema (`plt_configuraciones`: mapas, correo) no se
+ * siembra: la carga el administrador en el panel y los seeders se corren en
+ * cada actualización. Un remitente demo (`@agrocom.demo`) tampoco serviría,
+ * porque el correo sale solo por Gmail; sin nada guardado, el correo usa el
+ * `.env` (Mailpit en local).
  */
 class PlataformaDemoSeeder extends Seeder
 {
     public function __construct(
         private readonly GuardarDatosEmpresa $guardarDatosEmpresa,
-        private readonly GuardarConfiguracion $guardarConfiguracion,
     ) {}
 
     public function run(): void
     {
         $this->empresa();
-        $this->configuracion();
     }
 
     private function empresa(): void
@@ -41,21 +41,5 @@ class PlataformaDemoSeeder extends Seeder
                 'nit' => '1028374650',
             ]);
         }
-    }
-
-    private function configuracion(): void
-    {
-        if (Configuracion::query()->exists()) {
-            return;
-        }
-
-        // Apunta al Mailpit del compose (servicio `mail`, puerto 1025): los
-        // correos de la demo quedan en su bandeja y no salen a ningún lado.
-        $this->guardarConfiguracion->ejecutar('correo', [
-            'correo.host' => 'mail',
-            'correo.puerto' => '1025',
-            'correo.usuario' => '',
-            'correo.remitente' => 'no-responder@agrocom.demo',
-        ]);
     }
 }

@@ -18,6 +18,15 @@
     flex-direction: column;
 }
 
+/* La pestaña activa apila sus bloques (formulario, «Eliminar» y, en Correo, la prueba
+   de envío) con el mismo aire que el resto de la página: ninguno pone margen propio.
+   Solo la activa: Bootstrap oculta las demás con `display: none`. */
+.ag-configuracion__panes > .tab-pane.active {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-5);
+}
+
 /* El `<form>` de cada pestaña tiene dos hijos directos, la tarjeta de campos
    (`molecules/form-section`) y la barra de acciones (`organisms/form-actions-bar`,
    `position: sticky`) — sin esto quedan pegados uno contra el otro porque
@@ -63,29 +72,12 @@
     margin-inline-start: auto;
 }
 
-/* Pestaña Correo: avanzado (solo con «Otro») y botón de prueba. */
-.ag-configuracion__avanzado:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--ag-space-4);
-}
-
-.ag-configuracion__avanzado-remitente {
-    color: var(--ag-color-text-muted);
-}
-
-.ag-configuracion__avanzado-remitente summary {
-    cursor: pointer;
-    color: var(--ag-color-text);
-    margin-bottom: var(--ag-space-3);
-}
-
+/* Pestaña Correo: botón de prueba. */
 .ag-configuracion__prueba {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--ag-space-2);
-    margin-top: var(--ag-space-4);
 }
 
 .ag-configuracion__ayuda {

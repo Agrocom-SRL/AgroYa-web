@@ -21,11 +21,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 #[OA\Schema(
     schema: 'FotoDeDron',
     title: 'Foto de un dron',
-    required: ['id', 'dron_id', 'tipo', 'estado', 'url'],
+    required: ['id', 'dron_id', 'estado', 'url'],
     properties: [
         new OA\Property(property: 'id', type: 'integer'),
         new OA\Property(property: 'dron_id', type: 'integer'),
-        new OA\Property(property: 'tipo', type: 'string', enum: ['frontal', 'lateral', 'placa_serie', 'otra']),
         new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobada', 'rechazada']),
         new OA\Property(property: 'motivo', description: 'Motivo del rechazo.', type: 'string', nullable: true),
         new OA\Property(property: 'url', description: 'El original; se pide con el mismo token.', type: 'string', example: '/api/drones/fotos/5/archivo'),
@@ -46,11 +45,10 @@ final class FotosDeDronController
     #[OA\Post(
         path: '/api/proveedores/drones/{id}/fotos',
         operationId: 'subirFotoDeDron',
-        description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. Fotos obligatorias para aprobar el dron: frontal, lateral y placa de serie.',
+        description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora.',
         summary: 'Subir una foto del dron',
         security: [['tokenDispositivo' => []]],
-        requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['tipo', 'archivo'], properties: [
-            new OA\Property(property: 'tipo', type: 'string', enum: ['frontal', 'lateral', 'placa_serie', 'otra']),
+        requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
             new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
         ], type: 'object'))),
         tags: ['Flota'],
@@ -66,10 +64,9 @@ final class FotosDeDronController
     public function store(SubirFotoDeDronRequest $request, int $id): JsonResponse
     {
         $this->exigir($request);
-        $datos = $request->validated();
 
         try {
-            return response()->json(['foto' => $this->fotos->subir($this->usuarioId(), $id, $datos['tipo'], $request->file('archivo'))], 201);
+            return response()->json(['foto' => $this->fotos->subir($this->usuarioId(), $id, $request->file('archivo'))], 201);
         } catch (OperacionDeFlotaInvalida $excepcion) {
             return RechazoDeDominio::respuesta($excepcion);
         }

@@ -92,6 +92,7 @@ function cuerpoPorCelularProveedor(string $token, array $extra = []): array
         'telefono' => '+59170012345',
         'nombre' => 'Carlos',
         'apellido' => 'Mamani',
+        'documento_identidad' => ['numero' => '1000003'],
         'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
         'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
@@ -262,4 +263,13 @@ it('es atómico: si falla la apertura de la sesión, el token no queda gastado',
     expect(SecUser::query()->count())->toBe(0)
         ->and(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1)
         ->and(DB::table('prv_proveedores')->count())->toBe(0);
+});
+
+it('guarda la cédula del registro en la persona y en la ficha del proveedor (ADR 0093)', function () {
+    [$token] = tokenDeCelularProveedor();
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['documento_identidad' => ['tipo' => 'ci', 'numero' => '6543210 SC']]))->assertCreated();
+
+    expect(DB::table('sec_personas')->value('documento_numero'))->toBe('6543210SC')
+        ->and(DB::table('sec_usuarios')->value('persona_id'))->not->toBeNull()
+        ->and(DB::table('prv_proveedores')->value('documento_identidad'))->toBe('6543210SC');
 });

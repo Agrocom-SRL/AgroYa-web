@@ -127,7 +127,6 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $dron->marca }} {{ $dron->modelo }}</span>
-                                <span class="ag-proveedores__sub">{{ $dron->numero_serie }}</span>
                             </span>
                             <span role="cell">
                                 {{ $duenos[$dron->dueno_proveedor_id] ?? "#{$dron->dueno_proveedor_id}" }}

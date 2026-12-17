@@ -173,12 +173,12 @@ final class AltaDeCuentasDemo
     /**
      * Registra al proveedor independiente como en el alta del panel y hace lo que el administrador hace en el
      * panel: carga y aprueba la verificación (archivos marcador), aprueba al proveedor y a su operador, registra y
-     * aprueba el dron con sus fotos obligatorias y arma el equipo operador + dron. La disponibilidad nace
+     * aprueba el dron con dos fotos y arma el equipo operador + dron. La disponibilidad nace
      * `disponible` y, sin preferencias guardadas, el operador recibe avisos de todos los departamentos.
      *
      * @param  array<string, mixed>  $datos  los del alta del panel ({@see RegistrarProveedor::ejecutar()})
      */
-    public function operadorAprobado(array $datos, int $adminId, string $motivo, string $numeroSerie): Proveedor
+    public function operadorAprobado(array $datos, int $adminId, string $motivo): Proveedor
     {
         $proveedor = $this->registrarProveedor->ejecutar($datos);
         $operador = $proveedor->operadores()->firstOrFail();
@@ -198,15 +198,12 @@ final class AltaDeCuentasDemo
         $dron = $this->registrarDron->ejecutarParaProveedor($proveedor->id, $adminId, [
             'marca' => 'DJI',
             'modelo' => 'Agras T40',
-            'numero_serie' => $numeroSerie,
             'capacidad_tanque_l' => '40.00',
-            'ancho_pasada_m' => '11.00',
-            'anio' => 2024,
         ]);
 
-        // Las fotos del dron las sube su titular (es el único camino del dominio); las revisa el administrador.
-        foreach ((array) config('flota.fotos_obligatorias') as $tipo) {
-            $foto = $this->fotosDeDron->subir($titularId, $dron->id, (string) $tipo, $this->marcador("dron-{$tipo}"));
+        // Las fotos del dron las sube su titular (es el único camino del dominio), sin tipo (ADR 0091); las revisa el administrador.
+        foreach ([1, 2] as $numero) {
+            $foto = $this->fotosDeDron->subir($titularId, $dron->id, $this->marcador("dron-{$numero}"));
             $this->archivos[] = [null, (string) DB::table('flo_dron_fotos')->where('id', $foto['id'])->value('archivo')];
             $this->fotosDeDron->revisar($adminId, (int) $foto['id'], true, null);
         }

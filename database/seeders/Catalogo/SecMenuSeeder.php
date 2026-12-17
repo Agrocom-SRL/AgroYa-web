@@ -93,6 +93,9 @@ class SecMenuSeeder extends Seeder
         // filas de menú que una base ya sembrada conserva.
         'menu.catalogos.items.zonas',
         'menu.sistema.items.zonas',
+        // Cuentas sin celular verificado (ADR 0082 y 0086): con el acceso solo por código de correo
+        // (ADR 0089) el celular ya no se verifica; la página y su código ya no existen.
+        'menu.sistema.items.informe_cuentas_sin_telefono',
         // Los módulos raíz, al final: ya sin hijos vivos.
         'menu.catalogos.label',
         'menu.operacion.label',
@@ -175,7 +178,6 @@ class SecMenuSeeder extends Seeder
         $this->item($sistema, 'sistema', 'organizacion', 'apartment', 1, ruta: 'panel.organizacion.index', codigoPermiso: 'seguridad.organizacion.ver');
         $this->item($sistema, 'sistema', 'avisos', 'notifications_active', 2, ruta: 'panel.avisos.index', codigoPermiso: 'notificaciones.aviso.ver');
         $this->item($sistema, 'sistema', 'configuracion', 'tune', 3, ruta: 'panel.configuracion.index', codigoPermiso: 'seguridad.configuracion.ver');
-        $this->item($sistema, 'sistema', 'informe_cuentas_sin_telefono', 'phone_iphone', 4, ruta: 'panel.informe-cuentas-sin-telefono.index', codigoPermiso: 'seguridad.configuracion.ver');
     }
 
     /**

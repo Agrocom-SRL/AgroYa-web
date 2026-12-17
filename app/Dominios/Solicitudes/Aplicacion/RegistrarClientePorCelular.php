@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
+use App\Dominios\Seguridad\Contratos\DatosDePersona;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -33,12 +34,12 @@ final class RegistrarClientePorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{cliente: Cliente, sesion: array<string, mixed>}
      *
      * @throws VersionLegalDesactualizada si una versión aceptada ya no es la vigente.
      * @throws TokenDeVerificacionInvalido si el token no existe, venció, ya se usó o es de otra app.
-     * @throws CuentaYaRegistrada si el teléfono ya tiene una cuenta de cliente.
+     * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de cliente.
      */
     public function ejecutar(array $datos): array
     {
@@ -53,7 +54,8 @@ final class RegistrarClientePorCelular
             $nombreCompleto = trim($datos['nombre'].' '.$datos['apellido']);
 
             try {
-                $usuarioId = $this->cuentas->crear($nombreCompleto, null, $correo, null, TipoCuenta::Cliente, ['cliente'], $telefono);
+                // La cédula crea o enlaza a la persona (ADR 0093): sin ella, «Datos personales» quedaba vacío.
+                $usuarioId = $this->cuentas->crear($nombreCompleto, null, $correo, null, TipoCuenta::Cliente, ['cliente'], $telefono, self::persona($datos));
             } catch (CuentaDuplicada) {
                 // El correo es único por tipo de cuenta (ADR 0087): la misma respuesta que un celular ya registrado.
                 throw new CuentaYaRegistrada(TipoCuenta::Cliente);
@@ -78,5 +80,16 @@ final class RegistrarClientePorCelular
 
             return ['cliente' => $cliente->refresh()->load('contactos'), 'sesion' => $sesion];
         });
+    }
+
+    /** @param  array{nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}}  $datos */
+    private static function persona(array $datos): DatosDePersona
+    {
+        return new DatosDePersona(
+            (string) ($datos['documento_identidad']['tipo'] ?? 'ci'),
+            (string) $datos['documento_identidad']['numero'],
+            trim($datos['nombre']),
+            trim($datos['apellido']),
+        );
     }
 }

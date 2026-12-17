@@ -68,7 +68,6 @@ final class LecturaEquiposEloquent implements LecturaEquipos
                     $equipo->operador_id,
                     $equipo->dron_id,
                     $equipo->dron->capacidad_tanque_l,
-                    $equipo->dron->ancho_pasada_m,
                 );
             }
         }

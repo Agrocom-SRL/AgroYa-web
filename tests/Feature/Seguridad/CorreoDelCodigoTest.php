@@ -53,10 +53,15 @@ it('incluye vigencia, motivo, aviso de seguridad y pie del titular, sin WhatsApp
             ->toContain('Hola, Ana.')
             ->toContain('Si no lo pediste, ignora este correo. Nunca compartas este código.')
             ->toContain('AgroYa es un servicio de '.config('legal.titular'))
-            ->toContain((string) config('legal.sitio'))
+            ->toContain(rtrim((string) config('app.url'), '/'))
             ->not->toContain('482 913')
             ->and(mb_strtolower($correo[$formato]))->not->toContain('whatsapp');
     }
+    expect($correo['html'])
+        ->toContain('content="light"')
+        ->toContain('color-scheme: light')
+        ->not->toContain('prefers-color-scheme')
+        ->not->toContain('light dark');
     expect(mb_strtolower($correo['asunto']))->not->toContain('whatsapp');
 })->with([
     'ingreso o registro' => [PropositoDeCodigo::VerificarTelefono, 'continuar con tu ingreso o registro'],
@@ -67,4 +72,19 @@ it('escapa el nombre en el HTML', function () {
     $html = renderizarNotificacionDeCodigo(PropositoDeCodigo::VerificarTelefono, '<b>Eva</b>')['html'];
 
     expect($html)->toContain('Hola, &lt;b&gt;Eva&lt;/b&gt;.')->not->toContain('<b>Eva</b>');
+});
+
+it('lleva la marca y el estilo de las páginas públicas: logo PNG por URL absoluta y pie con los enlaces legales', function () {
+    $correo = renderizarNotificacionDeCodigo(PropositoDeCodigo::VerificarTelefono);
+    $logo = asset('marca/agroya-logo-horizontal-oscuro-h40@2x.png');
+
+    expect($logo)->toStartWith('http')
+        ->and($correo['html'])->toContain('<img src="'.$logo.'" width="161" height="40" alt="AgroYa"')
+        ->not->toContain('.svg')
+        ->toContain('Manrope')
+        ->toContain(route('legal.privacidad'))
+        ->toContain(route('legal.terminos'))
+        ->toContain(route('sitio.soporte'))
+        ->and($correo['texto'])->toContain(route('legal.privacidad'))
+        ->toContain(route('legal.terminos'));
 });

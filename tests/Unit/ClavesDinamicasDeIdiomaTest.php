@@ -19,7 +19,6 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Flota\Aplicacion\GestionarFotosDeDron;
 use App\Dominios\Flota\Dominio\OrigenDron;
 use App\Dominios\Mantenimiento\Dominio\EstadoBateria;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
@@ -171,7 +170,6 @@ function familiasDinamicasIdioma(): array
             static fn (string $accion): string => $accion,
             array_values(array_diff(valoresDeEnumIdioma(AccionAprobacion::class), ['reenviar'])),
         ),
-        'flota.fotos.tipo.' => GestionarFotosDeDron::TIPOS,
         // Valores de columnas de texto (no son enum): estados de la foto de dron, tipos de avance y de foto
         // del seguimiento, autores del chat y del reclamo, categorías del correo de prueba y causas del reembolso.
         'flota.fotos.estado.' => ['en_revision', 'aprobada', 'rechazada'],

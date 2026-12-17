@@ -38,9 +38,7 @@ final class EditarMisDatos
 
         foreach (['nombres', 'apellidos'] as $campo) {
             if (array_key_exists($campo, $cambios) && ! $edicion[$campo]['editable']) {
-                $codigo = $cuenta->datos_editados_en !== null ? 'edicion_agotada' : 'identidad_verificada';
-
-                throw new EdicionDeDatosNoPermitida($campo, (string) $edicion[$campo]['motivo'], $codigo);
+                throw new EdicionDeDatosNoPermitida($campo, (string) $edicion[$campo]['motivo'], 'identidad_verificada');
             }
         }
 
@@ -87,9 +85,8 @@ final class EditarMisDatos
         $persona->updated_by = $cuenta->id;
         $persona->save();
 
-        // El nombre para mostrar de la cuenta sigue al de la persona. Editar el nombre gasta la edición única (ADR 0088).
+        // El nombre para mostrar de la cuenta sigue al de la persona. Editar no se cuenta: es libre hasta la aprobación (ADR 0093).
         $cuenta->name = trim($persona->nombres.' '.$persona->apellidos);
-        $cuenta->datos_editados_en = now();
         $cuenta->updated_by = $cuenta->id;
         $cuenta->save();
     }

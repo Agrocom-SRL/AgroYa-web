@@ -71,20 +71,17 @@ final class DronesController
         path: '/api/proveedores/drones',
         operationId: 'registrarDron',
         description: 'El titular registra un dron suyo. Queda `pendiente` hasta que un administrador lo aprueba con sus '
-            .'fotos. El número de serie es único. Capacidad y ancho de pasada van como string decimal.',
+            .'fotos. La capacidad va como string decimal.',
         summary: 'Registra un dron',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['marca', 'modelo', 'numero_serie', 'capacidad_tanque_l', 'ancho_pasada_m'],
+                required: ['marca', 'modelo', 'capacidad_tanque_l'],
                 properties: [
                     new OA\Property(property: 'marca', type: 'string', example: 'DJI'),
                     new OA\Property(property: 'modelo', type: 'string', example: 'Agras T40'),
-                    new OA\Property(property: 'numero_serie', type: 'string', example: '1WNDH2K00A0001'),
-                    new OA\Property(property: 'anio', type: 'integer', nullable: true, example: 2024),
                     new OA\Property(property: 'capacidad_tanque_l', type: 'string', example: '40.00'),
-                    new OA\Property(property: 'ancho_pasada_m', type: 'string', example: '11.00'),
                 ],
                 type: 'object',
             ),
@@ -94,7 +91,7 @@ final class DronesController
             new OA\Response(response: 201, description: 'Dron creado `pendiente`.', content: new OA\JsonContent(required: ['dron'], properties: [new OA\Property(property: 'dron', ref: '#/components/schemas/Dron')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
-            new OA\Response(response: 422, description: 'Datos inválidos, serie repetida o el proveedor no admite altas.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos o el proveedor no admite altas.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(GuardarDronRequest $request): JsonResponse
@@ -114,20 +111,17 @@ final class DronesController
         path: '/api/proveedores/drones/{id}',
         operationId: 'actualizarDron',
         description: 'Corrige la ficha de un dron suyo mientras espera revisión o tras un rechazo. Un dron aprobado no se edita: '
-            .'cambiar su serie o su capacidad invalidaría lo que el administrador revisó.',
+            .'cambiar su marca, modelo o capacidad invalidaría lo que el administrador revisó.',
         summary: 'Corrige un dron pendiente o rechazado',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['marca', 'modelo', 'numero_serie', 'capacidad_tanque_l', 'ancho_pasada_m'],
+                required: ['marca', 'modelo', 'capacidad_tanque_l'],
                 properties: [
                     new OA\Property(property: 'marca', type: 'string'),
                     new OA\Property(property: 'modelo', type: 'string'),
-                    new OA\Property(property: 'numero_serie', type: 'string'),
-                    new OA\Property(property: 'anio', type: 'integer', nullable: true, example: 2024),
                     new OA\Property(property: 'capacidad_tanque_l', type: 'string', example: '40.00'),
-                    new OA\Property(property: 'ancho_pasada_m', type: 'string', example: '11.00'),
                 ],
                 type: 'object',
             ),
@@ -139,7 +133,7 @@ final class DronesController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
             new OA\Response(response: 404, description: 'El dron no existe o no es de esta cuenta.'),
-            new OA\Response(response: 422, description: 'Datos inválidos, serie repetida o el dron ya no se puede editar.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos o el dron ya no se puede editar.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function update(GuardarDronRequest $request, int $id): JsonResponse
