@@ -67,7 +67,7 @@ final class MercadoController
         path: '/api/solicitudes-abiertas',
         operationId: 'listarSolicitudesAbiertas',
         description: 'Las solicitudes `abierta` y `con_ofertas`, para pintar el mapa. Todos los filtros son del usuario: no hay un radio fijo de operación. Paginación por cursor opaco (`siguiente_cursor`). '
-            .'Solo cuentas de proveedor habilitadas (aprobadas y con un equipo apto); si no, 403 `proveedor_no_habilitado`.',
+            .'Lo ve la cuenta de proveedor u operador aprobada, en revisión (`pendiente`) o con algo por corregir (`rechazado`), tenga o no un equipo apto (ADR 0094): la aprobación solo frena ofertar (`cuenta_no_aprobada`). Una cuenta suspendida, dada de baja o que no es de proveedor responde 403 `proveedor_no_habilitado`.',
         summary: 'Mapa de solicitudes abiertas',
         security: [['tokenDispositivo' => []]],
         tags: ['Mercado'],
@@ -87,7 +87,7 @@ final class MercadoController
         responses: [
             new OA\Response(response: 200, description: 'Solicitudes del mapa.', content: new OA\JsonContent(required: ['solicitudes', 'siguiente_cursor'], properties: [new OA\Property(property: 'solicitudes', type: 'array', items: new OA\Items(ref: '#/components/schemas/SolicitudAbierta')), new OA\Property(property: 'siguiente_cursor', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Encuadre inválido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -107,7 +107,7 @@ final class MercadoController
     #[OA\Get(
         path: '/api/solicitudes-abiertas/{id}',
         operationId: 'verSolicitudAbierta',
-        description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación.',
+        description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación. Lo ve también la cuenta en revisión o rechazada (ADR 0094), con los mismos datos.',
         summary: 'Detalle de una solicitud abierta',
         security: [['tokenDispositivo' => []]],
         tags: ['Mercado'],
@@ -115,7 +115,7 @@ final class MercadoController
         responses: [
             new OA\Response(response: 200, description: 'La solicitud.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudAbierta')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 404, description: 'No existe o ya no está abierta.'),
         ],
     )]

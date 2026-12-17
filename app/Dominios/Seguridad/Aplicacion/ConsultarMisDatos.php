@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
@@ -61,7 +62,7 @@ final class ConsultarMisDatos
      * sesión y al recibir `CuentaActualizada`. Todo lo decide el servidor; la app solo lo muestra.
      *
      * @param  array<string, mixed>  $datos
-     * @return array{estado: string|null, documentos_faltantes: list<string>, verificada_por_oficina: bool, en_espera: array{desde: string, motivo: string|null}|null, permisos: array{puede_publicar: bool, recibe_solicitudes: bool}}
+     * @return array{estado: string|null, documentos_faltantes: list<string>, verificada_por_oficina: bool, en_espera: array{desde: string, motivo: string|null}|null, permisos: array{puede_publicar: bool, recibe_solicitudes: bool, ve_solicitudes: bool, puede_ofertar: bool}}
      */
     private function estadoDeLaCuenta(array $datos): array
     {
@@ -70,7 +71,7 @@ final class ConsultarMisDatos
             'documentos_faltantes' => $datos['verificacion']['documentos_faltantes'] ?? [],
             'verificada_por_oficina' => ($datos['verificacion']['verificada_por_oficina'] ?? false) === true,
             'en_espera' => $datos['en_espera'] ?? null,
-            'permisos' => $datos['permisos'] ?? ['puede_publicar' => false, 'recibe_solicitudes' => false],
+            'permisos' => $datos['permisos'] ?? ['puede_publicar' => false, 'recibe_solicitudes' => false, 've_solicitudes' => false, 'puede_ofertar' => false],
         ];
     }
 
@@ -128,7 +129,7 @@ final class ConsultarMisDatos
             ],
             'proveedor' => null,
             'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
-            'permisos' => ['puede_publicar' => $ficha !== null && $ficha->puedePublicar, 'recibe_solicitudes' => false],
+            'permisos' => ['puede_publicar' => $ficha !== null && $ficha->puedePublicar, 'recibe_solicitudes' => false, 've_solicitudes' => false, 'puede_ofertar' => false],
         ];
     }
 
@@ -155,7 +156,13 @@ final class ConsultarMisDatos
                 'documento_fiscal' => $ficha->documentoFiscal,
             ],
             'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
-            'permisos' => ['puede_publicar' => false, 'recibe_solicitudes' => $ficha !== null && $ficha->recibeSolicitudes],
+            // Ver el mapa no exige la aprobación: basta estar aprobada, en revisión o rechazada y sin espera; ofertar sí (ADR 0094). `recibe_solicitudes` sigue siendo el aviso de nuevas.
+            'permisos' => [
+                'puede_publicar' => false,
+                'recibe_solicitudes' => $ficha !== null && $ficha->recibeSolicitudes,
+                've_solicitudes' => $ficha !== null && $ficha->enEsperaDesde === null && in_array($ficha->estado, DatosProveedor::ESTADOS_QUE_VEN_EL_MERCADO, true),
+                'puede_ofertar' => $ficha !== null && $ficha->recibeSolicitudes,
+            ],
         ];
     }
 }

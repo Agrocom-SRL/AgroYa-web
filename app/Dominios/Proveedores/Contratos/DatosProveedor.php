@@ -20,6 +20,15 @@ final readonly class DatosProveedor
         public ?string $telefono = null,
     ) {}
 
+    /** Los estados de la cuenta que ven el mapa y el detalle de las solicitudes abiertas (ADR 0094); ofertar exige `aprobado`. */
+    public const ESTADOS_QUE_VEN_EL_MERCADO = ['aprobado', 'pendiente', 'rechazado'];
+
+    /** Ve el mercado (ADR 0094): aprobada, en revisión o con algo por corregir. La suspendida y la dada de baja, no. */
+    public function veElMercado(): bool
+    {
+        return in_array($this->estado, self::ESTADOS_QUE_VEN_EL_MERCADO, true);
+    }
+
     public function estaAprobado(): bool
     {
         return $this->estado === 'aprobado';

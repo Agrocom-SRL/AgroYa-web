@@ -1577,7 +1577,7 @@ paths:
       tags:
         - Mercado
       summary: 'Mapa de solicitudes abiertas'
-      description: 'Las solicitudes `abierta` y `con_ofertas`, para pintar el mapa. Todos los filtros son del usuario: no hay un radio fijo de operación. Paginación por cursor opaco (`siguiente_cursor`). Solo cuentas de proveedor habilitadas (aprobadas y con un equipo apto); si no, 403 `proveedor_no_habilitado`.'
+      description: 'Las solicitudes `abierta` y `con_ofertas`, para pintar el mapa. Todos los filtros son del usuario: no hay un radio fijo de operación. Paginación por cursor opaco (`siguiente_cursor`). Lo ve la cuenta de proveedor u operador aprobada, en revisión (`pendiente`) o con algo por corregir (`rechazado`), tenga o no un equipo apto (ADR 0094): la aprobación solo frena ofertar (`cuenta_no_aprobada`). Una cuenta suspendida, dada de baja o que no es de proveedor responde 403 `proveedor_no_habilitado`.'
       operationId: listarSolicitudesAbiertas
       parameters:
         -
@@ -1676,7 +1676,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -1695,7 +1695,7 @@ paths:
       tags:
         - Mercado
       summary: 'Detalle de una solicitud abierta'
-      description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación.'
+      description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación. Lo ve también la cuenta en revisión o rechazada (ADR 0094), con los mismos datos.'
       operationId: verSolicitudAbierta
       parameters:
         -
@@ -1719,7 +1719,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -10336,12 +10336,18 @@ components:
               nullable: true
         permisos:
           type: object
-          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes`, de proveedor u operador (aprobada, sin espera ni restricción). Cada uno es falso en el otro tipo de cuenta.'
+          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.'
           properties:
             puede_publicar:
               type: boolean
               example: true
             recibe_solicitudes:
+              type: boolean
+              example: false
+            ve_solicitudes:
+              type: boolean
+              example: false
+            puede_ofertar:
               type: boolean
               example: false
           required:

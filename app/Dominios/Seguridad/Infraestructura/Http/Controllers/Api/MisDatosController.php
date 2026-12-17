@@ -61,9 +61,11 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'desde', type: 'string', format: 'date-time'),
             new OA\Property(property: 'motivo', description: 'Lo que escribió el administrador; se puede mostrar.', type: 'string', nullable: true),
         ], type: 'object', nullable: true),
-        new OA\Property(property: 'permisos', description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes`, de proveedor u operador (aprobada, sin espera ni restricción). Cada uno es falso en el otro tipo de cuenta.', required: ['puede_publicar', 'recibe_solicitudes'], properties: [
+        new OA\Property(property: 'permisos', description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.', required: ['puede_publicar', 'recibe_solicitudes'], properties: [
             new OA\Property(property: 'puede_publicar', type: 'boolean', example: true),
             new OA\Property(property: 'recibe_solicitudes', type: 'boolean', example: false),
+            new OA\Property(property: 've_solicitudes', type: 'boolean', example: false),
+            new OA\Property(property: 'puede_ofertar', type: 'boolean', example: false),
         ], type: 'object'),
         new OA\Property(property: 'edicion', description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. Los datos de la empresa de un proveedor no se editan por acá.', properties: [
             new OA\Property(property: 'nombres', ref: '#/components/schemas/CampoEditable'),
