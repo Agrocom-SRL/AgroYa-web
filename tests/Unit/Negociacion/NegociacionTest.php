@@ -799,6 +799,27 @@ test('un proveedor que no está aprobado entra pero no ofrece: 403 cuenta_no_apr
         ->and(Oferta::query()->count())->toBe(0);
 })->with(['pendiente', 'rechazado', 'suspendido', 'baja']);
 
+test('la cuenta en revisión o con algo por corregir ve el mapa y el detalle, sin datos del cliente (ADR 0094)', function (string $estado) {
+    negMundo();
+    $solicitud = negAbierta();
+    negProveedorEn($estado);
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    $detalle = $mercado->detalle(NEG_TITULAR_7, $solicitud);
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(1)
+        ->and($detalle['id'])->toBe($solicitud)
+        ->and($detalle)->not->toHaveKeys(['cliente', 'telefono', 'nombre_cliente', 'documento']);
+})->with(['pendiente', 'rechazado']);
+
+test('la cuenta suspendida o dada de baja no ve el mapa (ADR 0094)', function (string $estado) {
+    negMundo();
+    negAbierta();
+    negProveedorEn($estado);
+
+    expect(negCodigo(fn () => app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])))->toBe('proveedor_no_habilitado:403');
+})->with(['suspendido', 'baja']);
+
 test('el rechazo de la compuerta sale como 403 con el estado y lo que falta', function () {
     $excepcion = new CuentaNoAprobada(EstadoAprobacion::Pendiente, ['verificacion']);
 

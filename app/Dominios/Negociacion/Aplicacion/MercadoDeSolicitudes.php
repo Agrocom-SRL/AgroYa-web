@@ -4,7 +4,6 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
-use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
@@ -17,7 +16,8 @@ use Illuminate\Support\Carbon;
 /**
  * El mapa de solicitudes abiertas del operador (`negociacion-contrato.md` §8): todas las
  * solicitudes `abierta` y `con_ofertas` de Santa Cruz, con filtros del usuario y sin
- * radio fijo de operación ni división por zonas. Solo cuentas de proveedor habilitadas. Nunca devuelve nombre, teléfono,
+ * radio fijo de operación ni división por zonas. Lo ve la cuenta de proveedor u operador aprobada, en revisión o rechazada que
+ * no esté en espera (ADR 0094): la aprobación solo frena ofertar. Nunca devuelve nombre, teléfono,
  * documento ni dirección del cliente (§3.4), ni precios de las ofertas de otros proveedores.
  */
 final class MercadoDeSolicitudes
@@ -25,7 +25,6 @@ final class MercadoDeSolicitudes
     public function __construct(
         private readonly LecturaMercado $mercado,
         private readonly LecturaProveedores $proveedores,
-        private readonly LecturaEquipos $equipos,
         private readonly SinAutocontratacion $autocontratacion,
         private readonly CumplimientoDeLasPartes $cumplimiento,
         private readonly Bloqueos $bloqueos,
@@ -102,7 +101,11 @@ final class MercadoDeSolicitudes
     }
 
     /**
-     * @throws NegociacionInvalida `proveedor_no_habilitado` (403)
+     * Quién ve el mercado (ADR 0094): la cuenta de proveedor u operador aprobada, en revisión (`pendiente`) o con algo por corregir
+     * (`rechazado`), tenga o no un equipo apto. Una suspendida o dada de baja no lo ve. Ofertar sigue
+     * exigiendo la cuenta aprobada (`cuenta_no_aprobada`) y un equipo apto (`proveedor_no_habilitado`); eso lo decide {@see Negociar}.
+     *
+     * @throws NegociacionInvalida `proveedor_no_habilitado` (403): la cuenta no es de proveedor ni de operador, o está suspendida o dada de baja.
      * @throws CuentaEnEspera `cuenta_en_espera` (403): un administrador puso la cuenta en espera y no ve solicitudes nuevas (ADR 0066).
      */
     private function habilitado(int $usuarioId): DatosProveedor
@@ -115,7 +118,7 @@ final class MercadoDeSolicitudes
 
         $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
 
-        if ($proveedor === null || ! $proveedor->estaAprobado() || ! $this->equipos->tieneEquipoApto($proveedor->id)) {
+        if ($proveedor === null || ! $proveedor->veElMercado()) {
             throw NegociacionInvalida::prohibido('proveedor_no_habilitado');
         }
 
