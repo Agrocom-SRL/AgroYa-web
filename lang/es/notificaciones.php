@@ -20,6 +20,8 @@ return [
         'solicitud_cancelada' => 'Se canceló :referencia. Tu negociación quedó cerrada.',
         'cuenta_en_espera' => 'Pusimos tu cuenta en espera. :alcance Tus trabajos en curso siguen igual. Motivo: :motivo',
         'cuenta_fuera_de_espera' => 'Quitamos tu cuenta de espera: ya puedes operar con normalidad. Motivo: :motivo',
+        'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud de cambio de datos: tus datos ya están actualizados.',
+        'cambio_de_datos_rechazado' => 'Rechazamos tu solicitud de cambio de datos. Motivo: :motivo',
         'documentos_pendientes' => 'Te falta subir tu documentación (:faltantes). Súbela desde la app para completar la verificación de tu cuenta.',
         'oferta_no_adjudicada' => ':Referencia se adjudicó a otro proveedor. Tu oferta quedó cerrada.',
         'oferta_retirada' => 'Se cerró la negociación de :referencia. Motivo: :motivo',

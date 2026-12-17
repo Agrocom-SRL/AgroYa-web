@@ -49,7 +49,8 @@ enum CanalPush: string
             TipoNotificacion::SujetoSuspendido, TipoNotificacion::SujetoRehabilitado,
             TipoNotificacion::DocumentoPorVencer, TipoNotificacion::DocumentoVencido,
             TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera,
-            TipoNotificacion::DocumentosPendientes => self::Cuenta,
+            TipoNotificacion::DocumentosPendientes, TipoNotificacion::CambioDeDatosAprobado,
+            TipoNotificacion::CambioDeDatosRechazado => self::Cuenta,
             default => null,
         };
     }

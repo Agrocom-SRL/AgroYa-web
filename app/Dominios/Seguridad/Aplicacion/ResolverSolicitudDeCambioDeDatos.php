@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Aplicacion;
 
+use App\Dominios\Compartido\Contratos\Eventos\SolicitudDeCambioDeDatosResuelta;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosSolicitudCambioDatos;
 use App\Dominios\Seguridad\Dominio\EstadoDeSolicitudDeCambio;
 use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Un administrador aprueba o rechaza una solicitud de cambio de datos (ADR 0088). Aprobar aplica los datos propuestos a la
  * persona; rechazar guarda el motivo que la persona ve. La transición la hace {@see MaquinaEstadosSolicitudCambioDatos}
  * con la fila bloqueada: una solicitud se resuelve una sola vez (`409 solicitud_resuelta`). No gasta ni devuelve la edición
- * única de la persona.
+ * única de la persona. Al resolver anuncia {@see SolicitudDeCambioDeDatosResuelta} (tras confirmar), que avisa a la persona.
  */
 final class ResolverSolicitudDeCambioDeDatos
 {
@@ -33,7 +34,10 @@ final class ResolverSolicitudDeCambioDeDatos
             $propuestos = $solicitud->datos_propuestos;
             $this->aplicar->ejecutar($cuenta, $propuestos, $adminId);
 
-            return $this->maquina->aprobar($solicitud, $adminId);
+            $aprobada = $this->maquina->aprobar($solicitud, $adminId);
+            event(new SolicitudDeCambioDeDatosResuelta($aprobada->id, $aprobada->usuario_id, true, null));
+
+            return $aprobada;
         });
     }
 
@@ -43,7 +47,10 @@ final class ResolverSolicitudDeCambioDeDatos
         return DB::transaction(function () use ($solicitudId, $adminId, $motivo): SecSolicitudCambioDatos {
             $solicitud = $this->pendiente($solicitudId, EstadoDeSolicitudDeCambio::Rechazada);
 
-            return $this->maquina->rechazar($solicitud, $adminId, trim($motivo));
+            $rechazada = $this->maquina->rechazar($solicitud, $adminId, trim($motivo));
+            event(new SolicitudDeCambioDeDatosResuelta($rechazada->id, $rechazada->usuario_id, false, $rechazada->motivo_rechazo));
+
+            return $rechazada;
         });
     }
 

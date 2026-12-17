@@ -4,6 +4,7 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Presentacion;
 
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
 use App\Dominios\Notificaciones\Contratos\NotificacionPanel;
+use App\Dominios\Seguridad\Aplicacion\ColaDeSolicitudesDeCambioDeDatos;
 use App\Dominios\Seguridad\Aplicacion\ListarRolesDisponibles;
 use App\Dominios\Seguridad\Aplicacion\ObtenerMenuPorRolActivo;
 use App\Dominios\Seguridad\Dominio\TemaPreferencia;
@@ -44,6 +45,7 @@ final class CascaraPanel
         private readonly ListarRolesDisponibles $listarRolesDisponibles,
         private readonly LecturaContextoSolicitudes $solicitudes,
         private readonly LecturaNotificaciones $notificacionesDelMotor,
+        private readonly ColaDeSolicitudesDeCambioDeDatos $solicitudesDeDatos,
     ) {}
 
     /**
@@ -96,6 +98,21 @@ final class CascaraPanel
             $badges['menu.solicitudes.items.solicitudes'] = [
                 'numero' => (string) $esperandoProveedor,
                 'texto' => __('seguridad.respuestas.badge_solicitudes_esperando', ['cantidad' => $esperandoProveedor]),
+            ];
+        }
+
+        // Solicitudes de cambio de datos personales por revisar (ADR 0088). Secundario como la campana: si la lectura
+        // falla (p. ej. un entorno sin la migración), se reporta y el panel sigue.
+        try {
+            $porRevisar = $this->solicitudesDeDatos->pendientes();
+        } catch (Throwable $excepcion) {
+            report($excepcion);
+            $porRevisar = 0;
+        }
+        if ($porRevisar > 0) {
+            $badges['menu.atencion.items.solicitudes_datos'] = [
+                'numero' => (string) $porRevisar,
+                'texto' => __('seguridad.solicitudes_datos.badge_pendientes', ['cantidad' => $porRevisar]),
             ];
         }
 

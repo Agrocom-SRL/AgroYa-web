@@ -25,7 +25,8 @@ La persona (cliente u operador/proveedor) necesita corregir sus datos personales
 
 ## Consecuencias y pendientes
 
-- Cola del panel (listar, comparar antes y después, aprobar, rechazar con motivo) en un segundo PR; el caso de uso `ResolverSolicitudDeCambioDeDatos` ya existe.
-- Avisar a la persona al resolver (push) y al panel al crear: pendiente.
+- **Hecho (segundo paso):** cola del panel en `/panel/solicitudes-datos` (Atención › Cambios de datos): lista con las pendientes primero y filtro por estado, ficha con la persona, su cuenta, el motivo y el antes y el después campo por campo, aprobar y rechazar con motivo obligatorio (`POST .../aprobar` y `.../rechazar`), las dos por `ResolverSolicitudDeCambioDeDatos`; una ya resuelta responde 409. Permisos `seguridad.solicitud_datos.ver` y `seguridad.solicitud_datos.resolver` (el administrador los tiene siempre; los demás roles, si se los asigna en /panel/roles).
+- **Hecho:** al resolver, el caso de uso anuncia `SolicitudDeCambioDeDatosResuelta` (tras confirmar) y `Notificaciones` avisa solo a la cuenta que la envió, en la bandeja y por push (canal y categoría `cuenta`): tipos `cambio_de_datos_aprobado` y `cambio_de_datos_rechazado`, recurso `solicitud_cambio_datos` con el id de la solicitud. El motivo del rechazo va en el texto de la bandeja; el push lleva un texto genérico, como los demás. El panel muestra en el menú un contador de las pendientes.
+- Pendiente: aviso a la campana del panel al crear una solicitud (hoy solo el contador del menú).
 - Datos de la empresa (razón social, documento fiscal): pendiente de decidir si entran.
 - Si una cuenta ya aprobada cambia nombre o documento en su edición única, la aprobación no se reabre: pendiente de decidir con el dueño.
