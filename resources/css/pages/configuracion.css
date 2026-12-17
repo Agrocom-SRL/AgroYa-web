@@ -18,10 +18,9 @@
     flex-direction: column;
 }
 
-/* La pestaña activa apila sus bloques (avisos, formulario, prueba de correo) con el
-   mismo aire que el resto de la página: sin esto un `alert-strip` quedaba pegado a la
-   tarjeta de abajo, porque ni la franja ni la tarjeta ponen margen propio. Solo la
-   activa: Bootstrap oculta las demás con `display: none`. */
+/* La pestaña activa apila sus bloques (formulario, «Eliminar» y, en Correo, la prueba
+   de envío) con el mismo aire que el resto de la página: ninguno pone margen propio.
+   Solo la activa: Bootstrap oculta las demás con `display: none`. */
 .ag-configuracion__panes > .tab-pane.active {
     display: flex;
     flex-direction: column;

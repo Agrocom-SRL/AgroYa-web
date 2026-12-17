@@ -47,8 +47,6 @@ return [
 
     // Pestaña Correo: el servidor que envía los códigos de verificación y los enlaces para recuperar el acceso.
     'correo' => [
-        'aviso_produccion' => 'Las apps envían el código de acceso solo por correo, desde una cuenta de Gmail o de Google Workspace con una contraseña de aplicación. Un Gmail personal sirve solo para pruebas; en producción usa la cuenta institucional de Google Workspace.',
-        'sin_servidor_guardado' => 'Todavía no hay una cuenta de correo guardada. Escribe el correo y la contraseña de aplicación, guarda y envía un correo de prueba.',
         'ayuda_password' => 'No es la contraseña de tu correo. Déjala vacía para conservar la guardada; para cambiarla, escribe la nueva completa.',
         'ayuda_remitente' => 'La cuenta de Gmail o de Google Workspace que envía los correos: con ella se inicia sesión y es la dirección que ve quien los recibe.',
         'password_guardada' => 'Guardada',
