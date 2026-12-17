@@ -17,20 +17,22 @@ use OpenApi\Attributes as OA;
 
 /**
  * Verificación de identidad del cliente (ADR 0046, puntos 13 a 16): ver su estado y subir la selfie y el documento. Adaptador
- * delgado (ADR 0008): la regla vive en {@see VerificacionDeCliente}. El alcance sale del token; las fotos nunca se descargan
- * por la API (solo las ve quien tiene el permiso en el panel) y su contenido no entra a logs ni a la bitácora.
+ * delgado (ADR 0008): la regla vive en {@see VerificacionDeCliente}. El alcance sale del token; el original de las fotos nunca se
+ * descarga por la API (solo lo ve quien tiene el permiso en el panel; la cuenta ve su vista previa por URL firmada, ADR 0073) y su contenido no entra a logs ni a la bitácora.
  */
 #[OA\Schema(
     schema: 'DocumentoDeVerificacion',
     title: 'Foto de la verificación de identidad',
-    description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión. El archivo no se descarga por la API.',
-    required: ['id', 'tipo', 'estado', 'motivo_rechazo', 'subido_en'],
+    description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.',
+    required: ['id', 'tipo', 'estado', 'motivo_rechazo', 'subido_en', 'url_miniatura', 'url_media'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 41),
         new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'documento_identidad'], example: 'selfie'),
         new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobado', 'rechazado', 'vencido'], example: 'en_revision'),
         new OA\Property(property: 'motivo_rechazo', description: 'Por qué se rechazó la foto; `null` si no fue rechazada.', type: 'string', nullable: true),
         new OA\Property(property: 'subido_en', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'url_miniatura', description: 'URL relativa, firmada y de corta vida de la miniatura (ADR 0073), la misma de `requisitos`. `null` si el archivo no tiene vista previa (PDF o HEIC sin conversión) o la foto ya no es una versión visible del requisito (un rechazo anterior).', type: 'string', nullable: true, example: '/api/documentos/41/vista?variante=miniatura&expires=1765000000&signature=abc'),
+        new OA\Property(property: 'url_media', description: 'URL relativa, firmada y de corta vida del tamaño medio (ADR 0073). `null` en los mismos casos que `url_miniatura`.', type: 'string', nullable: true),
     ],
     type: 'object',
 )]
