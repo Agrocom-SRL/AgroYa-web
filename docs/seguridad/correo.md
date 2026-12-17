@@ -4,8 +4,8 @@
 
 El sistema envía correo para tres cosas: los códigos de un solo uso de las cuentas de app (canal `correo`), el enlace para restablecer la contraseña del panel y el correo de prueba. Todas pasan por el mismo mailer, que se resuelve así:
 
-1. **Servidor guardado en la base.** Si `/panel/configuracion`, pestaña **Correo**, tiene un servidor guardado (`correo.host`), ese SMTP pasa a ser el mailer por defecto (`ConfiguracionDeCorreo::aplicar()`, que se ejecuta una vez por proceso, al pedirse el gestor de correo).
-2. **`.env` y `config/mail.php`.** Sin servidor en la base nada cambia: Mailpit en desarrollo (`MAIL_MAILER=smtp`, `MAIL_HOST=mail`), `array` en pruebas y `log` en un servidor sin correo. Lo que falte en la base (usuario, remitente) también cae al `.env`.
+1. **Cuenta de Gmail guardada en la base.** Si `/panel/configuracion`, pestaña **Correo**, tiene remitente y contraseña de aplicación guardados, el SMTP de Gmail (`smtp.gmail.com`, puerto 465, SSL; fijo en `configuracion.correo_gmail`) pasa a ser el mailer por defecto (`ConfiguracionDeCorreo::aplicar()`, que se ejecuta una vez por proceso, al pedirse el gestor de correo).
+2. **`.env` y `config/mail.php`.** Sin remitente y contraseña en la base nada cambia: Mailpit en desarrollo (`MAIL_MAILER=smtp`, `MAIL_HOST=mail`), `array` en pruebas y `log` en un servidor sin correo.
 
 Un mailer `log` sin servidor en la base cuenta como **correo sin configurar**: el canal `correo` de los códigos responde `503 canal_no_disponible` y la recuperación del panel avisa que el correo todavía no está listo.
 
@@ -15,16 +15,11 @@ Exclusivo del administrador (`seguridad.configuracion.ver` y `.editar`). Campos 
 
 | Campo | Clave | Notas |
 |---|---|---|
-| Proveedor | `correo.proveedor` | `gmail` (por defecto), `outlook` u `otro`. Al elegirlo la pantalla rellena servidor, puerto y cifrado. |
-| Servidor SMTP | `correo.host` | Gmail `smtp.gmail.com`; Outlook o Microsoft 365 `smtp.office365.com`; `otro` es libre. |
-| Puerto | `correo.puerto` | 587 con STARTTLS; 465 con SSL/TLS (Gmail también lo admite). |
-| Cifrado | `correo.cifrado` | `tls` (STARTTLS, exigido), `ssl` (SMTPS) o `ninguno` (solo redes internas). |
-| Usuario | `correo.usuario` | Normalmente la dirección completa. |
+| Correo de Gmail del remitente | `correo.remitente` | Cuenta de Gmail o de Google Workspace. Es a la vez el usuario SMTP y la dirección From. |
 | Contraseña de aplicación | `correo.password` | Secreto. |
-| Remitente | `correo.remitente` | En Gmail, la misma cuenta o un alias. |
 | Nombre visible | `correo.remitente_nombre` | «AgroYa» por defecto. |
 
-El catálogo vive en `config/configuracion.php` (grupo `correo`, presets en `proveedores_correo`); la validación (opciones, puerto 1 a 65535, servidor sin espacios, remitente con formato de correo) está en `ActualizarConfiguracionRequest`.
+Igual que la llave de Google Maps en Mapas, no hay proveedor que elegir: la conexión es fija (`smtp.gmail.com`, 465, SSL) y sirve para Gmail y para Google Workspace con dominio propio. Un Gmail personal sirve solo para pruebas; en producción va la cuenta institucional de Google Workspace. El catálogo vive en `config/configuracion.php` (grupo `correo`, conexión en `correo_gmail`); la validación (remitente con formato de correo, nombre sin saltos de línea) está en `ActualizarConfiguracionRequest`. Las claves `correo.proveedor`, `correo.host`, `correo.puerto`, `correo.cifrado` y `correo.usuario` se retiraron (migración `2027_01_20_100000_simplifica_la_configuracion_de_correo`, que pasa el usuario viejo al remitente si este estaba vacío).
 
 ### Contraseña de aplicación de Gmail
 

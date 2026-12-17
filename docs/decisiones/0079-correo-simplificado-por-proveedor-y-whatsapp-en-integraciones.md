@@ -1,5 +1,7 @@
 # ADR 0079 — Correo simplificado por proveedor y WhatsApp Business en Integraciones
 
+> **Reemplazada por el [ADR 0092](0092-correo-solo-por-gmail-con-tres-campos.md) el 2026-12-17** en todo lo referido al correo: solo Gmail o Google Workspace, con conexión fija y tres campos.
+
 > **Reemplazada por el [ADR 0086](0086-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md) el 2026-12-16** en todo lo referido a WhatsApp: el producto ya no usa WhatsApp ni Meta. El texto de abajo se conserva como registro histórico.
 
 **Estado:** Aceptada · **Fecha:** 10/12/2026 · **Amplía:** [ADR 0016](0016-configuracion-sistema-y-secretos.md) · **Origen:** decisión del dueño del 10/12/2026.

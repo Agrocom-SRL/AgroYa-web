@@ -69,20 +69,25 @@ function guardarCorreo(array $cambios = []): array
 {
     return [
         'valores' => [
-            'correo.proveedor' => 'gmail',
-            'correo.host' => 'smtp.gmail.com',
-            'correo.puerto' => '587',
-            'correo.cifrado' => 'tls',
-            'correo.usuario' => 'agroya@gmail.com',
-            'correo.password' => CLAVE_APLICACION,
             'correo.remitente' => 'agroya@gmail.com',
+            'correo.password' => CLAVE_APLICACION,
             'correo.remitente_nombre' => 'AgroYa',
             ...$cambios,
         ],
     ];
 }
 
-it('sin servidor en la base no toca el mailer del .env', function () {
+function guardarFila(string $clave, string $valor): void
+{
+    Configuracion::query()->create(['clave' => $clave, 'grupo' => 'correo', 'es_secreto' => $clave === 'correo.password', 'valor' => $valor]);
+}
+
+function migracionDelCorreo(): object
+{
+    return require database_path('migrations/2027_01_20_100000_simplifica_la_configuracion_de_correo.php');
+}
+
+it('sin correo en la base no toca el mailer del .env', function () {
     config(['mail.default' => 'array']);
     $correo = app(ConfiguracionDeCorreo::class);
 
@@ -96,32 +101,34 @@ it('sin servidor en la base no toca el mailer del .env', function () {
     expect($correo->estaConfigurado())->toBeFalse();
 });
 
-it('guarda el correo, cifra la contraseña de aplicación y la aplica al mailer', function () {
-    $this->post('/panel/configuracion/correo', guardarCorreo())->assertRedirect();
+it('con remitente y sin contraseña sigue sin configurar', function () {
+    config(['mail.default' => 'array']);
+    guardarFila('correo.remitente', 'agroya@gmail.com');
+    $correo = app(ConfiguracionDeCorreo::class);
+
+    $correo->aplicar();
+
+    expect($correo->definidaEnBase())->toBeFalse()->and(config('mail.default'))->toBe('array');
+});
+
+it('guarda el correo, cifra la contraseña y conecta a Gmail por SSL en el 465 con el remitente como usuario', function () {
+    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.host' => 'smtp.malicioso.test']))->assertRedirect();
 
     $crudo = DB::table('plt_configuraciones')->where('clave', 'correo.password')->value('valor');
     expect($crudo)->not->toContain('abcd')->and($crudo)->not->toContain('mnop')
-        ->and(Configuracion::query()->where('clave', 'correo.password')->first()->valor)->toBe(CLAVE_APLICACION);
+        ->and(Configuracion::query()->where('clave', 'correo.password')->first()->valor)->toBe(CLAVE_APLICACION)
+        ->and(DB::table('plt_configuraciones')->pluck('clave')->sort()->values()->all())->toBe(['correo.password', 'correo.remitente', 'correo.remitente_nombre']);
 
     app(ConfiguracionDeCorreo::class)->aplicar();
 
     expect(config('mail.default'))->toBe('smtp')
         ->and(config('mail.mailers.smtp.host'))->toBe('smtp.gmail.com')
-        ->and(config('mail.mailers.smtp.port'))->toBe(587)
-        ->and(config('mail.mailers.smtp.scheme'))->toBe('smtp')
-        ->and(config('mail.mailers.smtp.require_tls'))->toBeTrue()
+        ->and(config('mail.mailers.smtp.port'))->toBe(465)
+        ->and(config('mail.mailers.smtp.scheme'))->toBe('smtps')
+        ->and(config('mail.mailers.smtp.username'))->toBe('agroya@gmail.com')
         ->and(config('mail.mailers.smtp.password'))->toBe('abcdefghijklmnop')
+        ->and(config('mail.from.address'))->toBe('agroya@gmail.com')
         ->and(config('mail.from.name'))->toBe('AgroYa');
-});
-
-it('cifrado ssl usa smtps y ninguno desactiva STARTTLS', function () {
-    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.proveedor' => 'otro', 'correo.host' => 'smtp.ejemplo.com', 'correo.puerto' => '465', 'correo.cifrado' => 'ssl']))->assertRedirect();
-    app(ConfiguracionDeCorreo::class)->aplicar();
-    expect(config('mail.mailers.smtp.scheme'))->toBe('smtps');
-
-    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.proveedor' => 'otro', 'correo.cifrado' => 'ninguno']))->assertRedirect();
-    app(ConfiguracionDeCorreo::class)->aplicar();
-    expect(config('mail.mailers.smtp.auto_tls'))->toBeFalse()->and(config('mail.mailers.smtp.require_tls'))->toBeFalse();
 });
 
 it('dejar la contraseña vacía conserva la guardada y «Eliminar» la elimina', function () {
@@ -135,22 +142,16 @@ it('dejar la contraseña vacía conserva la guardada y «Eliminar» la elimina',
     expect(Configuracion::query()->where('clave', 'correo.password')->first()->valor)->toBeNull();
 });
 
-it('valida proveedor, puerto, servidor y remitente', function (string $clave, string $valor) {
-    // Con Gmail/Outlook servidor, puerto y cifrado salen del preset: solo «otro» los valida.
-    $propio = in_array($clave, ['correo.host', 'correo.puerto', 'correo.cifrado'], true) ? ['correo.proveedor' => 'otro'] : [];
-    $this->post('/panel/configuracion/correo', guardarCorreo([...$propio, $clave => $valor]))->assertRedirect();
+it('valida el remitente y el nombre', function (string $clave, string $valor) {
+    $this->post('/panel/configuracion/correo', guardarCorreo([$clave => $valor]))->assertRedirect();
 
     // `assertSessionHasErrors` lee los puntos como niveles; la clave del catálogo es plana.
     expect(session('errors')->keys())->toContain("valores.{$clave}");
 
     expect(DB::table('plt_configuraciones')->count())->toBe(0);
 })->with([
-    'proveedor ajeno' => ['correo.proveedor', 'yahoo'],
-    'puerto fuera de rango' => ['correo.puerto', '70000'],
-    'puerto no numérico' => ['correo.puerto', 'abc'],
-    'cifrado ajeno' => ['correo.cifrado', 'sslv3'],
-    'servidor con espacios' => ['correo.host', 'smtp gmail.com'],
     'remitente inválido' => ['correo.remitente', 'no-es-correo'],
+    'remitente vacío' => ['correo.remitente', ''],
     'nombre con salto de línea' => ['correo.remitente_nombre', "Dron\nAgro"],
 ]);
 
@@ -166,7 +167,9 @@ it('el correo de prueba va al correo de quien pulsa y nunca muestra la contrase�
 });
 
 it('un servidor que no responde da un error legible sin el mensaje del servidor ni la clave', function () {
-    $this->post('/panel/configuracion/correo', guardarCorreo(['correo.proveedor' => 'otro', 'correo.host' => '127.0.0.1', 'correo.puerto' => '1', 'correo.cifrado' => 'ninguno']))->assertRedirect();
+    // La conexión es fija: para simular Gmail caído se apunta a un puerto cerrado.
+    config(['configuracion.correo_gmail' => ['servidor' => '127.0.0.1', 'puerto' => 1]]);
+    $this->post('/panel/configuracion/correo', guardarCorreo())->assertRedirect();
 
     $respuesta = $this->post('/panel/configuracion/correo/prueba');
     $mensaje = session('correo_prueba.mensaje');
@@ -200,35 +203,27 @@ it('recuperar el acceso responde el mismo mensaje exista o no la cuenta', functi
         ->assertSessionHas('estado', __('seguridad.recuperar.estado_generico'));
 });
 
-it('con Gmail solo hacen falta cuenta y contraseña: servidor, puerto y cifrado salen del preset', function () {
-    $this->post('/panel/configuracion/correo', ['valores' => [
-        'correo.proveedor' => 'gmail',
-        'correo.usuario' => 'agroya@gmail.com',
-        'correo.password' => CLAVE_APLICACION,
-    ]])->assertRedirect();
+it('la migración pasa el usuario viejo al remitente y borra proveedor, servidor, puerto, cifrado y usuario', function () {
+    foreach (['correo.proveedor' => 'otro', 'correo.host' => 'smtp.ejemplo.com', 'correo.puerto' => '465', 'correo.cifrado' => 'ssl', 'correo.usuario' => 'info@empresa.com', 'correo.password' => CLAVE_APLICACION] as $clave => $valor) {
+        guardarFila($clave, $valor);
+    }
 
-    expect(session('errors'))->toBeNull()
-        ->and(Configuracion::query()->where('clave', 'correo.host')->first()->valor)->toBe('smtp.gmail.com')
-        ->and(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('agroya@gmail.com');
+    migracionDelCorreo()->up();
+    migracionDelCorreo()->up();
 
-    $correo = app(ConfiguracionDeCorreo::class);
-    $correo->aplicar();
-
-    expect($correo->definidaEnBase())->toBeTrue()
-        ->and(config('mail.mailers.smtp.host'))->toBe('smtp.gmail.com')
-        ->and(config('mail.mailers.smtp.port'))->toBe(587)
-        ->and(config('mail.from.address'))->toBe('agroya@gmail.com')
-        ->and(config('mail.from.name'))->toBe('AgroYa');
+    expect(DB::table('plt_configuraciones')->pluck('clave')->sort()->values()->all())->toBe(['correo.password', 'correo.remitente'])
+        ->and(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('info@empresa.com')
+        ->and(app(ConfiguracionDeCorreo::class)->definidaEnBase())->toBeTrue();
 });
 
-it('con Outlook aplica el preset aunque en la base no haya servidor', function () {
-    Configuracion::query()->create(['clave' => 'correo.proveedor', 'grupo' => 'correo', 'es_secreto' => false, 'valor' => 'outlook']);
-    Configuracion::query()->create(['clave' => 'correo.usuario', 'grupo' => 'correo', 'es_secreto' => false, 'valor' => 'info@empresa.com']);
+it('la migración no pisa un remitente que ya tenía valor', function () {
+    guardarFila('correo.usuario', 'cuenta@gmail.com');
+    guardarFila('correo.remitente', 'alias@gmail.com');
 
-    app(ConfiguracionDeCorreo::class)->aplicar();
+    migracionDelCorreo()->up();
 
-    expect(config('mail.mailers.smtp.host'))->toBe('smtp.office365.com')
-        ->and(config('mail.from.address'))->toBe('info@empresa.com');
+    expect(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('alias@gmail.com')
+        ->and(Configuracion::query()->where('clave', 'correo.usuario')->exists())->toBeFalse();
 });
 
 it('la pestaña Correo ya no trae la guía de Gmail', function () {

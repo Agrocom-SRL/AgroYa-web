@@ -73,13 +73,7 @@
     margin-inline-start: auto;
 }
 
-/* Pestaña Correo: avanzado (solo con «Otro») y botón de prueba. */
-.ag-configuracion__avanzado:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--ag-space-4);
-}
-
+/* Pestaña Correo: botón de prueba. */
 .ag-configuracion__prueba {
     display: flex;
     flex-direction: column;

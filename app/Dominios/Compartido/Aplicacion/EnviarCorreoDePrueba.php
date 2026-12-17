@@ -52,6 +52,8 @@ final class EnviarCorreoDePrueba
         return match (true) {
             str_contains($texto, '535') || str_contains($texto, 'authenticat') || str_contains($texto, 'username and password') || str_contains($texto, 'credentials') => 'autenticacion',
             str_contains($texto, 'timed out') || str_contains($texto, 'timeout') => 'tiempo',
+            // Con SMTPS la dirección trae `ssl://`: un puerto cerrado o un servidor que no resuelve es de conexión, no de cifrado.
+            str_contains($texto, 'connection refused') || str_contains($texto, 'getaddrinfo') || str_contains($texto, 'network is unreachable') => 'conexion',
             str_contains($texto, 'tls') || str_contains($texto, 'ssl') || str_contains($texto, 'certificate') => 'cifrado',
             str_contains($texto, 'connection') || str_contains($texto, 'getaddrinfo') || str_contains($texto, 'resolve') => 'conexion',
             default => 'desconocido',

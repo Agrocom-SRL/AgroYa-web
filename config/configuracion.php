@@ -46,45 +46,12 @@ return [
         ],
 
         // Correo saliente (códigos de verificación, recuperar el acceso, restablecer
-        // del panel). Sin fila en la base, el sistema sigue enviando con lo que ya
-        // está en `.env` (Mailpit en desarrollo, `config/mail.php`). Con `correo.host`
-        // en la base, la base manda en todo el grupo (`ConfiguracionDeCorreo`).
-        // `proveedor` y `cifrado` son selectores: `opciones` son los únicos valores
-        // aceptados (la validación sale de acá). El valor de `password` es una
-        // contraseña de aplicación: secreto, cifrado en reposo y nunca se muestra.
-        'correo.proveedor' => [
-            'grupo' => 'correo',
-            'es_secreto' => false,
-            'respaldo' => null,
-            'tipo' => 'select',
-            'opciones' => ['gmail', 'outlook', 'otro'],
-            'predeterminado' => 'gmail',
-        ],
-        'correo.host' => [
-            'grupo' => 'correo',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'mail.mailers.smtp.host',
-        ],
-        'correo.puerto' => [
-            'grupo' => 'correo',
-            'formato' => 'corto',
-            'es_secreto' => false,
-            'respaldo' => 'mail.mailers.smtp.port',
-        ],
-        'correo.cifrado' => [
-            'grupo' => 'correo',
-            'es_secreto' => false,
-            'respaldo' => null,
-            'tipo' => 'select',
-            'opciones' => ['tls', 'ssl', 'ninguno'],
-            'predeterminado' => 'tls',
-        ],
-        'correo.usuario' => [
-            'grupo' => 'correo',
-            'es_secreto' => false,
-            'respaldo' => 'mail.mailers.smtp.username',
-        ],
+        // del panel): una cuenta de Gmail o de Google Workspace. Son tres campos:
+        // remitente (usuario SMTP y dirección From a la vez), contraseña de
+        // aplicación (secreto, cifrado en reposo y nunca se muestra) y nombre
+        // visible. La conexión es fija (`ConfiguracionDeCorreo`): smtp.gmail.com,
+        // 465, SSL. Sin remitente y contraseña en la base, el sistema sigue
+        // enviando con lo que ya está en `.env` (Mailpit en desarrollo).
         'correo.password' => [
             'grupo' => 'correo',
             'es_secreto' => true,
@@ -104,12 +71,11 @@ return [
         ],
     ],
 
-    // Presets de proveedor de correo: con Gmail u Outlook el servidor, el puerto y el cifrado salen
-    // de acá y la persona no los ve; `otro` deja los campos libres. Gmail usa contraseña de aplicación.
-    'proveedores_correo' => [
-        'gmail' => ['host' => 'smtp.gmail.com', 'puerto' => '587', 'cifrado' => 'tls'],
-        'outlook' => ['host' => 'smtp.office365.com', 'puerto' => '587', 'cifrado' => 'tls'],
-        'otro' => ['host' => '', 'puerto' => '', 'cifrado' => 'tls'],
+    // Conexión fija del correo saliente: Gmail o Google Workspace (mismo servidor), SMTP con SSL desde el
+    // inicio (smtps) en el 465. No se edita desde el panel: allí solo van remitente, contraseña y nombre.
+    'correo_gmail' => [
+        'servidor' => 'smtp.gmail.com',
+        'puerto' => 465,
     ],
 
     // Sectores de la pantalla, en el orden en que se pintan. El sector `integraciones` se retiró junto con WhatsApp
