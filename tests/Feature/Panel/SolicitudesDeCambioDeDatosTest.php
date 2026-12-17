@@ -111,9 +111,10 @@ beforeEach(function () {
 
     $this->withoutMiddleware([ValidateCsrfToken::class, ResolverRolActivo::class, RecordarOrigenNavegacion::class]);
 
-    // Rosa usa su única edición y después pide otro cambio por la API, como en la app.
+    // Rosa edita libre, la oficina aprueba su cuenta y después pide otro cambio por la API, como en la app (ADR 0093).
     $sesion = cdpSesionDeCliente('rosa', '7654321');
     $this->withToken($sesion)->putJson('/api/cuenta/datos', ['nombres' => 'Rosa', 'apellidos' => 'Condori Vargas', 'documento_identidad' => ['tipo' => 'ci', 'numero' => '7654322']])->assertOk();
+    DB::table('sol_clientes')->update(['estado' => 'aprobado', 'aprobado_en' => now()]);
     $this->solicitudId = (int) $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', [
         'motivo' => 'Me equivoqué en el apellido materno',
         'datos' => ['nombres' => 'Rosa', 'apellidos' => 'Condori Quispe', 'documento_identidad' => ['tipo' => 'ci', 'numero' => '7654322']],

@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Dominio\TipoDocumento;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
@@ -126,5 +127,50 @@ final class ReglasDeContacto
     public static function tiposDeDocumento(): array
     {
         return array_map(static fn (TipoDocumento $tipo): string => $tipo->value, TipoDocumento::cases());
+    }
+
+    /**
+     * Reglas del documento de identidad `{tipo, numero}` de una cuenta de app (ADR 0093): el registro y la edición de datos
+     * personales usan las mismas. `tipo` es opcional y vale `ci` si no llega ({@see self::documentoConTipoPorDefecto()});
+     * `numero` acepta letras, números, espacios, puntos y guiones (4 a 20). Una cédula boliviana además tiene la forma
+     * `1234567`, con complemento `-1A` y extensión `LP` opcionales (`1234567-1A LP`).
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function reglasDocumentoDeIdentidad(string $campo, bool $obligatorio): array
+    {
+        return [
+            $campo => [$obligatorio ? 'required' : 'sometimes', 'array:tipo,numero'],
+            "{$campo}.tipo" => ['nullable', 'string', Rule::in(self::tiposDeDocumento())],
+            "{$campo}.numero" => ["required_with:{$campo}", 'string', 'min:4', 'max:20', 'regex:/^[\pL\pN .\-]+$/u',
+                Rule::when(static fn (Fluent $datos): bool => in_array($datos->get("{$campo}.tipo"), [null, '', TipoDocumento::Ci->value], true), [self::reglaCedulaBoliviana()]),
+            ],
+        ];
+    }
+
+    /** Pone `tipo: ci` al documento que llega sin tipo, antes de validar. */
+    public static function documentoConTipoPorDefecto(Request $request, string $campo): void
+    {
+        $documento = $request->input($campo);
+
+        if (is_array($documento) && (! isset($documento['tipo']) || $documento['tipo'] === '')) {
+            $request->merge([$campo => [...$documento, 'tipo' => TipoDocumento::Ci->value]]);
+        }
+    }
+
+    /** El número de documento normalizado (mayúsculas, sin espacios ni puntos), como lo guarda la persona. */
+    public static function numeroDeDocumento(string $crudo): string
+    {
+        return TipoDocumento::normalizarNumero($crudo);
+    }
+
+    private static function reglaCedulaBoliviana(): Closure
+    {
+        return static function (string $atributo, mixed $valor, Closure $falla): void {
+            if (is_string($valor)
+                && preg_match('/^\d{4,10}(-?[0-9A-Z]{1,2})?([A-Z]{2,4})?$/', TipoDocumento::normalizarNumero($valor)) !== 1) {
+                $falla(__('seguridad.validacion.cedula_invalida'));
+            }
+        };
     }
 }

@@ -12,8 +12,8 @@ use Tests\Soporte\Esquema;
 use Tests\Soporte\SesionDeApp;
 
 /*
- * Datos personales (ADR 0088): una edición única y, después, solicitudes de cambio que aprueba o rechaza un administrador. La
- * cuenta en revisión también edita y pide; cada cuenta alcanza solo lo suyo.
+ * Datos personales (ADR 0088, enmendado por el 0093): edición libre mientras la cuenta no está aprobada y, aprobada, solicitudes
+ * de cambio que resuelve un administrador. El celular se edita libre siempre; cada cuenta alcanza solo lo suyo.
  */
 
 const UUID_DATOS_PERSONALES = '0b8f3c1e-7a2d-4e5f-9c6b-1d2e3f4a5b6c';
@@ -77,6 +77,14 @@ function sesionParaDatosPersonales(string $usuario, string $documento, string $a
     return SesionDeApp::token($usuario, UUID_DATOS_PERSONALES, (int) DB::table('sec_roles')->where('name', $app)->value('id'));
 }
 
+function aprobarParaDatosPersonales(string $usuario): void
+{
+    $id = (int) DB::table('sec_usuarios')->where('username', $usuario)->value('id');
+    $cambios = ['estado' => 'aprobado', 'aprobado_en' => now(), 'updated_at' => now()];
+    DB::table('sol_clientes')->where('usuario_id', $id)->update($cambios);
+    DB::table('prv_proveedores')->where('usuario_titular_id', $id)->update($cambios);
+}
+
 /** @return array<string, mixed> */
 function datosPersonalesNuevos(string $numero = '1112223'): array
 {
@@ -89,73 +97,132 @@ it('sin token responde 401', function () {
     $this->postJson('/api/cuenta/datos/solicitudes', [])->assertStatus(401);
 });
 
-it('una cuenta en revisión ve sus datos con la edición disponible y sin solicitud', function (string $app) {
+it('una cuenta en revisión ve sus datos con la edición libre y sin solicitud', function (string $app) {
     $sesion = sesionParaDatosPersonales('rosa', '7654321', $app);
 
     $this->withToken($sesion)->getJson('/api/cuenta/datos')
         ->assertOk()
         ->assertJsonPath('datos.nombres', 'Rosa')
         ->assertJsonPath('datos.documento_identidad.numero', '7654321')
+        ->assertJsonPath('cuenta_aprobada', false)
+        ->assertJsonPath('datos_incompletos', false)
         ->assertJsonPath('puede_editar', true)
+        ->assertJsonPath('puede_editar_telefono', true)
         ->assertJsonPath('edicion_usada_en', null)
         ->assertJsonPath('puede_solicitar', false)
         ->assertJsonPath('solicitud', null);
 })->with(['cliente', 'proveedor']);
 
-it('edita una sola vez y la segunda responde 409 edicion_agotada', function () {
+it('sin aprobar edita todas las veces que quiera, por bloques', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
 
-    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['nombres' => 'Rosa María', 'apellidos' => 'Condori Quispe'])
         ->assertOk()
-        ->assertJsonPath('datos.nombres', 'Rosa María')
         ->assertJsonPath('datos.nombre_completo', 'Rosa María Condori Quispe')
-        ->assertJsonPath('datos.documento_identidad.numero', '1112223')
-        ->assertJsonPath('puede_editar', false)
-        ->assertJsonPath('puede_solicitar', true);
+        ->assertJsonPath('puede_editar', true);
 
-    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos('9998887'))
-        ->assertStatus(409)
-        ->assertJsonPath('codigo', 'edicion_agotada');
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['documento_identidad' => ['numero' => '1112223-1A LP'], 'telefono' => '70055544'])
+        ->assertOk()
+        ->assertJsonPath('datos.documento_identidad.tipo', 'ci')
+        ->assertJsonPath('datos.documento_identidad.numero', '1112223-1ALP')
+        ->assertJsonPath('datos.telefono', '+59170055544')
+        ->assertJsonPath('datos.nombres', 'Rosa María')
+        ->assertJsonPath('puede_editar', true);
 
-    expect(DB::table('sec_personas')->value('documento_numero'))->toBe('1112223');
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos('9998887'))->assertOk();
+
+    expect(DB::table('sec_personas')->value('documento_numero'))->toBe('9998887')
+        ->and(DB::table('sec_usuarios')->whereNotNull('datos_editados_en')->count())->toBe(0);
 });
 
-it('editar el nombre por PATCH mis-datos también gasta la edición única', function () {
+it('editar el nombre por PATCH mis-datos no gasta nada', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
 
     $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Rosa María'])->assertOk();
-    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Otra'])
-        ->assertStatus(422)->assertJsonPath('codigo', 'edicion_agotada');
-    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())->assertStatus(409);
+    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Otra'])->assertOk();
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())->assertOk();
 });
 
-it('rechaza un documento de otra persona con 422 documento_en_uso sin gastar la edición', function () {
+it('aprobada, nombres y documento van por solicitud (409 requiere_solicitud) y el celular sigue libre', function () {
+    $sesion = sesionParaDatosPersonales('rosa', '7654321');
+    aprobarParaDatosPersonales('rosa');
+
+    $this->withToken($sesion)->getJson('/api/cuenta/datos')
+        ->assertJsonPath('cuenta_aprobada', true)
+        ->assertJsonPath('puede_editar', false)
+        ->assertJsonPath('puede_solicitar', true);
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['nombres' => 'Rosa María', 'apellidos' => 'Condori Vargas'])
+        ->assertStatus(409)->assertJsonPath('codigo', 'requiere_solicitud');
+
+    // Un valor igual al actual no es un cambio: el bloque con el mismo documento y otro celular pasa.
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['documento_identidad' => ['tipo' => 'ci', 'numero' => '7654321'], 'telefono' => '70055544'])
+        ->assertOk()->assertJsonPath('datos.telefono', '+59170055544');
+
+    expect(DB::table('sec_personas')->value('nombres'))->toBe('Rosa');
+});
+
+it('rechaza un documento de otra persona con 422 documento_en_uso', function () {
     sesionParaDatosPersonales('ana', '5550001');
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
 
     $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos('5550001'))
         ->assertStatus(422)->assertJsonPath('codigo', 'documento_en_uso');
-    $this->withToken($sesion)->getJson('/api/cuenta/datos')->assertJsonPath('puede_editar', true);
+});
+
+it('rechaza un celular de otra cuenta del mismo tipo con 422 telefono_en_uso', function () {
+    sesionParaDatosPersonales('ana', '5550001');
+    $sesion = sesionParaDatosPersonales('rosa', '7654321');
+    $celularDeAna = (string) DB::table('sec_usuarios')->where('username', 'ana')->value('telefono');
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['telefono' => $celularDeAna])
+        ->assertStatus(422)->assertJsonPath('codigo', 'telefono_en_uso');
+});
+
+it('una cuenta sin persona completa sus datos con los tres juntos', function () {
+    $sesion = sesionParaDatosPersonales('rosa', '7654321');
+    DB::table('sec_usuarios')->where('username', 'rosa')->update(['persona_id' => null]);
+    DB::table('sec_personas')->delete();
+
+    $this->withToken($sesion)->getJson('/api/cuenta/datos')
+        ->assertJsonPath('datos_incompletos', true)
+        ->assertJsonPath('puede_editar', true)
+        ->assertJsonPath('datos.nombres', null);
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['nombres' => 'Rosa', 'apellidos' => 'Condori'])
+        ->assertStatus(422)->assertJsonPath('codigo', 'datos_incompletos');
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())
+        ->assertOk()
+        ->assertJsonPath('datos_incompletos', false)
+        ->assertJsonPath('datos.nombres', 'Rosa María');
 });
 
 it('valida la forma de la edición', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
 
-    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['nombres' => 'R', 'documento_identidad' => ['tipo' => 'otro', 'numero' => '1']])
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', [])
+        ->assertStatus(422)->assertJsonValidationErrors(['nombres']);
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['nombres' => 'R', 'documento_identidad' => ['tipo' => 'otro', 'numero' => '1'], 'telefono' => '12'])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['nombres', 'apellidos', 'documento_identidad.tipo', 'documento_identidad.numero']);
+        ->assertJsonValidationErrors(['nombres', 'documento_identidad.tipo', 'documento_identidad.numero', 'telefono']);
+
+    $this->withToken($sesion)->putJson('/api/cuenta/datos', ['documento_identidad' => ['numero' => 'ABCDEF']])
+        ->assertStatus(422)->assertJsonValidationErrors(['documento_identidad.numero']);
 });
 
-it('pedir un cambio antes de usar la edición responde 409 edicion_disponible', function () {
+it('pedir un cambio sin estar aprobada responde 409 edicion_disponible', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
 
     $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Me equivoqué de apellido.', 'datos' => ['apellidos' => 'Quispe']])
         ->assertStatus(409)->assertJsonPath('codigo', 'edicion_disponible');
 });
 
-it('después de la edición pide un cambio, una sola pendiente, y un administrador la aprueba', function () {
+it('aprobada, pide un cambio, una sola pendiente, y un administrador la aprueba', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
     $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())->assertOk();
+    aprobarParaDatosPersonales('rosa');
 
     $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Mi apellido está mal escrito.', 'datos' => ['nombres' => 'Rosa María', 'apellidos' => 'Condori Quisbert']])
         ->assertCreated()
@@ -184,7 +251,7 @@ it('después de la edición pide un cambio, una sola pendiente, y un administrad
 
 it('rechazada, la persona ve el motivo y los datos no cambian', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
-    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())->assertOk();
+    aprobarParaDatosPersonales('rosa');
     $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Cambié de documento hace poco.', 'datos' => ['documento_identidad' => ['tipo' => 'pasaporte', 'numero' => 'AB12345']]])->assertCreated();
 
     app(ResolverSolicitudDeCambioDeDatos::class)->rechazar((int) DB::table('sec_solicitudes_cambio_datos')->value('id'), 1, 'Sube una foto del pasaporte primero.');
@@ -198,16 +265,16 @@ it('rechazada, la persona ve el motivo y los datos no cambian', function () {
 
 it('una solicitud sin cambios responde 422 sin_cambios', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
-    $this->withToken($sesion)->putJson('/api/cuenta/datos', datosPersonalesNuevos())->assertOk();
+    aprobarParaDatosPersonales('rosa');
 
-    $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Quiero revisar mis datos.', 'datos' => ['nombres' => 'Rosa María']])
+    $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Quiero revisar mis datos.', 'datos' => ['nombres' => 'Rosa']])
         ->assertStatus(422)->assertJsonPath('codigo', 'sin_cambios');
 });
 
 it('cada cuenta ve solo su solicitud', function () {
     $rosa = sesionParaDatosPersonales('rosa', '7654321');
     $ana = sesionParaDatosPersonales('ana', '5550001');
-    $this->withToken($rosa)->putJson('/api/cuenta/datos', datosPersonalesNuevos())->assertOk();
+    aprobarParaDatosPersonales('rosa');
     $this->withToken($rosa)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Mi apellido está mal escrito.', 'datos' => ['apellidos' => 'Quisbert']])->assertCreated();
 
     app('auth')->forgetGuards();

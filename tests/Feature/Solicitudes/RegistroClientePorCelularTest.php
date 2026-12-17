@@ -91,6 +91,7 @@ function cuerpoPorCelular(string $token, array $extra = []): array
         'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
+        'documento_identidad' => ['numero' => '1000002'],
         'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
         'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
@@ -228,3 +229,28 @@ it('es atómico: si falla la creación, el token no queda gastado', function () 
         ->and(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1)
         ->and(DB::table('sol_clientes')->count())->toBe(0);
 });
+
+it('guarda la cédula del registro en la persona de la cuenta, (ADR 0093)', function () {
+    [$token] = tokenDeCelular();
+    registrarPorCelular(cuerpoPorCelular($token, ['documento_identidad' => ['numero' => '7845123-1A lp']]))->assertCreated();
+
+    expect(DB::table('sec_personas')->first())->toMatchArray(['documento_tipo' => 'ci', 'documento_numero' => '7845123-1ALP', 'nombres' => 'Rosa', 'apellidos' => 'Condori'])
+        ->and(DB::table('sec_usuarios')->value('persona_id'))->not->toBeNull();
+});
+
+it('exige la cédula con formato boliviano y no gasta el token', function (mixed $documento, string $error) {
+    [$token] = tokenDeCelular();
+    $cuerpo = cuerpoPorCelular($token, ['documento_identidad' => $documento]);
+
+    if ($documento === null) {
+        unset($cuerpo['documento_identidad']);
+    }
+
+    registrarPorCelular($cuerpo)->assertStatus(422)->assertJsonValidationErrors([$error]);
+    expect(DB::table('sec_usuarios')->count())->toBe(0);
+})->with([
+    'sin cédula' => [null, 'documento_identidad'],
+    'letras' => [['numero' => 'ABCDEFG'], 'documento_identidad.numero'],
+    'corta' => [['numero' => '12'], 'documento_identidad.numero'],
+    'tipo inválido' => [['tipo' => 'otro', 'numero' => '1234567'], 'documento_identidad.tipo'],
+]);

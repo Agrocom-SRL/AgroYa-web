@@ -25,7 +25,8 @@ test('el contrato documenta cada campo que valida el registro', function (string
     $esquema = $contrato->esquemaDePeticion($operacion['operacion']);
     $documentados = array_keys($esquema['properties'] ?? []);
 
-    $validados = array_keys($reglas());
+    // `documento_identidad.numero` se documenta dentro del objeto `documento_identidad`.
+    $validados = array_values(array_unique(array_map(static fn (string $campo): string => explode('.', $campo)[0], array_keys($reglas()))));
 
     expect(array_values(array_diff($validados, $documentados)))->toBe([]);
 })->with('registros por contacto');

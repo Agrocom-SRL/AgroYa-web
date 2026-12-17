@@ -37,13 +37,17 @@ final class RegistroProveedorPorCelularController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['token_de_verificacion', 'telefono', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'acepta_privacidad_version', 'uuid_dispositivo'],
+                required: ['token_de_verificacion', 'telefono', 'nombre', 'apellido', 'documento_identidad', 'mayor_de_edad', 'acepta_terminos_version', 'acepta_privacidad_version', 'uuid_dispositivo'],
                 properties: [
                     new OA\Property(property: 'token_de_verificacion', description: 'Token que entregó `POST /api/verificacion-celular/confirmar` con `app: proveedor`. Solo de correo: un token de celular (SMS retirado) responde `422 token_de_verificacion_invalido`.', type: 'string'),
                     new OA\Property(property: 'telefono', description: 'Celular obligatorio (E.164 o celular de Bolivia), dato de contacto sin verificar. Único por tipo de cuenta: si ya está registrado responde `409`.', type: 'string', maxLength: 30, example: '+59171234567'),
                     new OA\Property(property: 'correo', description: 'Se ignora: el correo de la cuenta es el del token.', type: 'string', format: 'email', maxLength: 255, nullable: true, example: 'rosa@correo.com'),
                     new OA\Property(property: 'nombre', type: 'string', example: 'Carlos'),
                     new OA\Property(property: 'apellido', type: 'string', example: 'Mamani'),
+                    new OA\Property(property: 'documento_identidad', description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional (`ci` por defecto; también `pasaporte` o `licencia_conducir`); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).', properties: [
+                        new OA\Property(property: 'tipo', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], nullable: true, example: 'ci'),
+                        new OA\Property(property: 'numero', type: 'string', maxLength: 20, minLength: 4, example: '7654321 LP'),
+                    ], type: 'object'),
                     new OA\Property(property: 'tipo', description: '`independiente` (por defecto: es su propio operador) o `tercero`.', type: 'string', enum: ['independiente', 'tercero'], nullable: true, example: 'independiente'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
                     new OA\Property(property: 'acepta_terminos_version', description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).', type: 'string', example: '2026-2'),

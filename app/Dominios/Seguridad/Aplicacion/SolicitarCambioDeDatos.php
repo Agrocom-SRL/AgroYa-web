@@ -13,13 +13,17 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pedir un cambio de datos personales después de la edición única (ADR 0088). Guarda los datos de antes y los propuestos
+ * Pedir un cambio de datos personales de una cuenta ya aprobada (ADR 0088, enmendado por el 0093: antes de la aprobación la
+ * persona edita libre y esto responde `409 edicion_disponible`). Guarda los datos de antes y los propuestos
  * (solo los campos que cambian) con el motivo de la persona; un administrador la aprueba o la rechaza. A lo sumo una pendiente
  * por cuenta, con la fila de la cuenta bloqueada para que dos pedidos a la vez no creen dos.
  */
 final class SolicitarCambioDeDatos
 {
-    public function __construct(private readonly MaquinaEstadosSolicitudCambioDatos $maquina) {}
+    public function __construct(
+        private readonly MaquinaEstadosSolicitudCambioDatos $maquina,
+        private readonly CuentaAprobada $aprobada,
+    ) {}
 
     /**
      * @param  array{nombres?: string, apellidos?: string, documento_identidad?: array{tipo: string, numero: string}}  $propuestos
@@ -37,12 +41,12 @@ final class SolicitarCambioDeDatos
             throw CambioDeDatosRechazado::de('sin_persona', 409);
         }
 
-        $solicitud = DB::transaction(function () use ($cuenta, $motivo, $propuestos): SecSolicitudCambioDatos {
-            $bloqueada = SecUser::query()->lockForUpdate()->findOrFail($cuenta->id);
+        if (! $this->aprobada->de($cuenta)) {
+            throw CambioDeDatosRechazado::de('edicion_disponible', 409);
+        }
 
-            if ($bloqueada->datos_editados_en === null) {
-                throw CambioDeDatosRechazado::de('edicion_disponible', 409);
-            }
+        $solicitud = DB::transaction(function () use ($cuenta, $motivo, $propuestos): SecSolicitudCambioDatos {
+            SecUser::query()->lockForUpdate()->findOrFail($cuenta->id);
 
             $abierta = SecSolicitudCambioDatos::query()
                 ->where('usuario_id', $cuenta->id)
@@ -76,7 +80,7 @@ final class SolicitarCambioDeDatos
      * @param  array<string, mixed>  $propuestos
      * @return array<string, mixed>
      */
-    private static function soloLoQueCambia(array $actuales, array $propuestos): array
+    public static function soloLoQueCambia(array $actuales, array $propuestos): array
     {
         $cambios = [];
 
