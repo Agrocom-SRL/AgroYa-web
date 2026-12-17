@@ -42,6 +42,7 @@ beforeEach(function () {
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
         'agrega_correo_verificado_en_a_sec_usuarios',
+        'agrega_datos_editados_en_a_sec_usuarios',
         'create_sec_personas_table',
         'create_sec_roles_table',
         'create_sec_permisos_table',

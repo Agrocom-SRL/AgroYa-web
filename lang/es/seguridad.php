@@ -819,6 +819,17 @@ return [
         'correo_cambiado_alerta' => 'Si no fuiste tú, escribe a soporte cuanto antes.',
     ],
 
+    // Datos personales: edición única y solicitudes de cambio (ADR 0088).
+    'datos_personales' => [
+        'edicion_agotada' => 'Ya usaste tu única edición de datos. Para otro cambio, envía una solicitud.',
+        'edicion_disponible' => 'Todavía puedes editar tus datos tú mismo, una vez. No hace falta una solicitud.',
+        'solicitud_abierta' => 'Ya tienes una solicitud de cambio en revisión. Espera la respuesta antes de enviar otra.',
+        'solicitud_resuelta' => 'Esta solicitud ya fue resuelta.',
+        'sin_cambios' => 'Los datos que enviaste son iguales a los actuales. Cambia al menos uno.',
+        'sin_persona' => 'Tu cuenta no tiene datos personales enlazados. Escribe a soporte.',
+        'documento_en_uso' => 'Ese documento ya está registrado con otra persona. Revisa el número o escribe a soporte.',
+    ],
+
     // Contactos de recuperación desde el perfil (ADR 0087, paso 4).
     'contacto' => [
         'correo_verificado' => 'Tu correo quedó verificado.',

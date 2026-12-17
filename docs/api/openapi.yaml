@@ -4490,6 +4490,124 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/cuenta/datos:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Estado de los datos personales'
+      description: 'Datos personales vigentes, si queda la edición única, si puede pedir un cambio y la solicitud pendiente o la última resuelta (ADR 0088). Responde aunque la cuenta no esté aprobada.'
+      operationId: verDatosPersonales
+      responses:
+        '200':
+          description: 'El estado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDatosPersonales'
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
+      security:
+        -
+          tokenDispositivo: []
+    put:
+      tags:
+        - Seguridad
+      summary: 'Editar los datos personales (una vez)'
+      description: 'Gasta la única edición directa de los datos personales (ADR 0088) y responde el estado ya actualizado (`puede_editar: false`). Lleva todos los datos editables. Es atómica: de dos peticiones a la vez, la segunda responde `409 edicion_agotada`. La persona es compartida por la cuenta de cliente y la de proveedor de la misma gente: el cambio se ve en las dos, pero la edición se gasta solo en esta cuenta. No exige la cuenta aprobada. Límite: 10 por minuto.'
+      operationId: editarDatosPersonalesUnaVez
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatosPersonalesEditables'
+        required: true
+      responses:
+        '200':
+          description: 'El estado ya actualizado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDatosPersonales'
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
+        '409':
+          description: '`edicion_agotada` (ya la usó: debe pedir un cambio) o `sin_persona`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeDatosPersonales'
+        '422':
+          description: 'Validación (`errors` por campo) o `documento_en_uso`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeDatosPersonales'
+        '429':
+          description: 'Más de 10 por minuto.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/cuenta/datos/solicitudes:
+    post:
+      tags:
+        - Seguridad
+      summary: 'Solicitar un cambio de datos personales'
+      description: 'Pide un cambio de datos personales después de la edición única (ADR 0088): el motivo y los datos propuestos (al menos uno distinto del actual). Un administrador la aprueba (se aplican los datos) o la rechaza con un motivo que la persona ve en `GET /api/cuenta/datos`. A lo sumo una pendiente por cuenta. No exige la cuenta aprobada. Límite: 5 por minuto.'
+      operationId: solicitarCambioDeDatosPersonales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  minLength: 10
+                  maxLength: 1000
+                  example: 'Mi segundo apellido está mal escrito en el registro.'
+                datos:
+                  $ref: '#/components/schemas/DatosPersonalesEditables'
+              required:
+                - motivo
+                - datos
+        required: true
+      responses:
+        '201':
+          description: 'La solicitud creada, pendiente.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  solicitud:
+                    $ref: '#/components/schemas/SolicitudDeCambioDeDatos'
+                required:
+                  - solicitud
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
+        '409':
+          description: '`edicion_disponible` (todavía puede editar ella misma), `solicitud_abierta` (ya tiene una pendiente) o `sin_persona`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeDatosPersonales'
+        '422':
+          description: 'Validación (`errors` por campo) o `sin_cambios`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDeDatosPersonales'
+        '429':
+          description: 'Más de 5 por minuto.'
+      security:
+        -
+          tokenDispositivo: []
   '/api/dispositivos/{id}':
     get:
       tags:
@@ -4968,7 +5086,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado) o un campo no editable.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `edicion_agotada` (ya gastó la edición única de los datos personales, ADR 0088: editar nombres o apellidos por acá también la gasta) o un campo no editable.'
           content:
             application/json:
               schema:
@@ -4982,6 +5100,7 @@ paths:
                     enum:
                       - identidad_verificada
                       - ultimo_contacto_verificado
+                      - edicion_agotada
                     example: identidad_verificada
                   errors:
                     type: object
@@ -8249,6 +8368,30 @@ paths:
           tokenDispositivo: []
 components:
   schemas:
+    ErrorDeDatosPersonales:
+      type: object
+      title: 'Error de datos personales'
+      properties:
+        message:
+          type: string
+          description: 'En español, listo para mostrar.'
+          example: 'Ya usaste tu única edición de datos. Para otro cambio, envía una solicitud.'
+        codigo:
+          type: string
+          enum:
+            - edicion_agotada
+            - edicion_disponible
+            - solicitud_abierta
+            - sin_cambios
+            - sin_persona
+            - documento_en_uso
+          example: edicion_agotada
+        errors:
+          type: object
+          description: 'Mensajes por campo, cuando aplica.'
+          nullable: true
+      required:
+        - message
     ResenaDelCliente:
       type: object
       title: 'Reseña que recibe el cliente'
@@ -10027,6 +10170,155 @@ components:
           required:
             - version
             - url
+    DatosPersonalesEditables:
+      type: object
+      title: 'Datos personales editables'
+      description: 'Lo que cubren la edición única y las solicitudes (ADR 0088). El correo y el celular no: se cambian verificándolos con un código (ADR 0087, paso 4).'
+      properties:
+        nombres:
+          type: string
+          maxLength: 80
+          example: 'Rosa María'
+        apellidos:
+          type: string
+          maxLength: 80
+          example: 'Condori Vargas'
+        documento_identidad:
+          type: object
+          properties:
+            tipo:
+              type: string
+              enum:
+                - ci
+                - pasaporte
+                - licencia_conducir
+              example: ci
+            numero:
+              type: string
+              example: '7654321'
+    SolicitudDeCambioDeDatos:
+      type: object
+      title: 'Solicitud de cambio de datos'
+      description: 'Pedido de cambio de datos personales y su resolución (ADR 0088). `datos_anteriores` y `datos_propuestos` traen solo los campos que cambian.'
+      properties:
+        id:
+          type: integer
+          example: 12
+        estado:
+          type: string
+          enum:
+            - pendiente
+            - aprobada
+            - rechazada
+          example: pendiente
+        motivo:
+          type: string
+          description: 'Lo que escribió la persona.'
+          example: 'Mi segundo apellido está mal escrito en el registro.'
+        datos_anteriores:
+          $ref: '#/components/schemas/DatosPersonalesEditables'
+        datos_propuestos:
+          $ref: '#/components/schemas/DatosPersonalesEditables'
+        motivo_rechazo:
+          type: string
+          description: 'Lo que escribió el administrador al rechazarla; listo para mostrar. `null` si no está rechazada.'
+          nullable: true
+          example: null
+        creada_en:
+          type: string
+          format: date-time
+        resuelta_en:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - estado
+        - motivo
+        - datos_anteriores
+        - datos_propuestos
+        - motivo_rechazo
+        - creada_en
+        - resuelta_en
+    EstadoDatosPersonales:
+      type: object
+      title: 'Estado de los datos personales'
+      description: 'Todo lo que la app necesita para la pantalla de datos personales; lo decide el servidor (ADR 0088).'
+      properties:
+        datos:
+          type: object
+          description: 'Datos vigentes. `nombres`, `apellidos` y `documento_identidad` son `null` si la cuenta no tiene persona enlazada.'
+          properties:
+            nombres:
+              type: string
+              nullable: true
+              example: Rosa
+            apellidos:
+              type: string
+              nullable: true
+              example: 'Condori Vargas'
+            documento_identidad:
+              type: object
+              nullable: true
+              properties:
+                tipo:
+                  type: string
+                  enum:
+                    - ci
+                    - pasaporte
+                    - licencia_conducir
+                  example: ci
+                numero:
+                  type: string
+                  example: '7654321'
+            nombre_completo:
+              type: string
+              example: 'Rosa Condori Vargas'
+            correo:
+              type: string
+              description: 'Solo lectura aquí: se cambia con `POST /api/cuenta/correo/verificacion`.'
+              nullable: true
+              example: rosa@correo.test
+            correo_verificado:
+              type: boolean
+              example: true
+            telefono:
+              type: string
+              description: 'Solo lectura aquí: se cambia con `POST /api/cuenta/telefono/verificacion/firebase`.'
+              nullable: true
+              example: '+59170012345'
+            telefono_verificado:
+              type: boolean
+              example: true
+        puede_editar:
+          type: boolean
+          description: 'Le queda la edición única (`PUT /api/cuenta/datos`).'
+          example: true
+        edicion_usada_en:
+          type: string
+          format: date-time
+          description: 'Cuándo gastó la edición única; `null` si le queda.'
+          nullable: true
+        puede_solicitar:
+          type: boolean
+          description: 'Puede enviar una solicitud de cambio: ya usó la edición y no tiene una pendiente.'
+          example: false
+        solicitud:
+          oneOf:
+            -
+              $ref: '#/components/schemas/SolicitudDeCambioDeDatos'
+            -
+              type: object
+              nullable: true
+              enum:
+                - null
+          description: 'La solicitud más reciente: la pendiente o la última resuelta; `null` si nunca pidió un cambio.'
+      required:
+        - datos
+        - puede_editar
+        - edicion_usada_en
+        - puede_solicitar
+        - solicitud
     DocumentoLegalVigente:
       type: object
       title: 'Documento legal vigente'
