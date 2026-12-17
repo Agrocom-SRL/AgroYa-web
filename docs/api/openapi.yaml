@@ -5911,12 +5911,11 @@ paths:
                     $ref: '#/components/schemas/Cliente'
                   falta:
                     type: array
-                    description: 'Lo que la persona completa con la sesión abierta: `documento`, `correo`.'
+                    description: 'Lo que la persona completa con la sesión abierta: `documento`.'
                     items:
                       type: string
                     example:
                       - documento
-                      - correo
                 required:
                   - token
                   - token_type

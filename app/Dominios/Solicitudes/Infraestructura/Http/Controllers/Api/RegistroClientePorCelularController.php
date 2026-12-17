@@ -19,8 +19,8 @@ use OpenApi\Attributes as OA;
  */
 final class RegistroClientePorCelularController
 {
-    /** Lo que la persona completa con la sesión abierta: el documento y el correo de respaldo. */
-    private const FALTA = ['documento', 'correo'];
+    /** Lo que la persona completa con la sesión abierta: el documento (el correo ya llega verificado por el token, ADR 0089). */
+    private const FALTA = ['documento'];
 
     #[OA\Post(
         path: '/api/clientes/registro-por-celular',
@@ -67,7 +67,7 @@ final class RegistroClientePorCelularController
                         new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
                         new OA\Property(property: 'legal_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/LegalPendiente')]),
                         new OA\Property(property: 'cliente', ref: '#/components/schemas/Cliente'),
-                        new OA\Property(property: 'falta', description: 'Lo que la persona completa con la sesión abierta: `documento`, `correo`.', type: 'array', items: new OA\Items(type: 'string'), example: ['documento', 'correo']),
+                        new OA\Property(property: 'falta', description: 'Lo que la persona completa con la sesión abierta: `documento`.', type: 'array', items: new OA\Items(type: 'string'), example: ['documento']),
                     ],
                     type: 'object',
                 ),

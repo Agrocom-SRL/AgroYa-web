@@ -64,15 +64,16 @@ beforeEach(function () {
     }
 });
 
-/** Una verificación confirmada: devuelve el token en claro (solo existe aquí) y la fila. */
-function tokenDeCelularProveedor(string $app = 'proveedor', string $telefono = '+59170012345', array $extra = []): array
+/** Una verificación por correo confirmada (ADR 0089): devuelve el token en claro (solo existe aquí) y el correo. */
+function tokenDeCelularProveedor(string $app = 'proveedor', string $correo = 'carlos@example.com', array $extra = []): array
 {
     $token = Str::random(40);
     SecVerificacionDeTelefono::query()->create(array_merge([
         'uuid' => (string) Str::uuid(),
-        'telefono' => $telefono,
+        'telefono' => null,
+        'correo' => $correo,
         'app' => $app,
-        'canal' => 'sms',
+        'canal' => 'correo',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -81,13 +82,14 @@ function tokenDeCelularProveedor(string $app = 'proveedor', string $telefono = '
         'token_vence_en' => now()->addMinutes(30),
     ], $extra));
 
-    return [$token, $telefono];
+    return [$token, $correo];
 }
 
 function cuerpoPorCelularProveedor(string $token, array $extra = []): array
 {
     return array_merge([
         'token_de_verificacion' => $token,
+        'telefono' => '+59170012345',
         'nombre' => 'Carlos',
         'apellido' => 'Mamani',
         'mayor_de_edad' => true,
@@ -103,14 +105,15 @@ function registrarProveedorPorCelular(array $cuerpo)
     return test()->postJson('/api/proveedores/registro-por-celular', $cuerpo);
 }
 
-it('crea la cuenta sin usuario ni contraseña, con el teléfono verificado, y entrega el token de dispositivo', function () {
+it('crea la cuenta sin usuario ni contraseña, con el correo verificado y el celular sin verificar, y entrega el token de dispositivo', function () {
     [$token] = tokenDeCelularProveedor();
 
     $r = registrarProveedorPorCelular(cuerpoPorCelularProveedor($token));
 
     $r->assertCreated()
         ->assertJsonPath('token_type', 'Bearer')
-        ->assertJsonPath('usuario.telefono_verificado', true)
+        ->assertJsonPath('usuario.telefono_verificado', false)
+        ->assertJsonPath('usuario.correo_verificado', true)
         ->assertJsonPath('usuario.username', null)
         ->assertJsonPath('rol.name', 'proveedor')
         ->assertJsonPath('proveedor.estado', 'pendiente')
@@ -121,9 +124,10 @@ it('crea la cuenta sin usuario ni contraseña, con el teléfono verificado, y en
     $usuario = SecUser::query()->firstOrFail();
     expect($usuario->username)->toBeNull()
         ->and($usuario->password)->toBeNull()
-        ->and($usuario->email)->toBeNull()
+        ->and($usuario->email)->toBe('carlos@example.com')
+        ->and($usuario->correo_verificado_en)->not->toBeNull()
         ->and($usuario->telefono)->toBe('+59170012345')
-        ->and($usuario->telefono_verificado_en)->not->toBeNull()
+        ->and($usuario->telefono_verificado_en)->toBeNull()
         ->and($usuario->name)->toBe('Carlos Mamani')
         ->and(DB::table('prv_proveedores')->where('usuario_titular_id', $usuario->id)->value('estado'))->toBe('pendiente')
         ->and(DB::table('prv_operadores')->where('usuario_id', $usuario->id)->count())->toBe(1)
@@ -156,22 +160,23 @@ it('no sirve de nuevo el mismo token', function () {
     expect(SecUser::query()->count())->toBe(1);
 });
 
-it('rechaza el token inexistente, de la app cliente y vencido', function (string $caso) {
+it('rechaza el token inexistente, de la app cliente, vencido o de celular', function (string $caso) {
     [$token] = match ($caso) {
         'cliente' => tokenDeCelularProveedor('cliente'),
-        'vencido' => tokenDeCelularProveedor('proveedor', '+59170012345', ['token_vence_en' => now()->subMinute()]),
+        'vencido' => tokenDeCelularProveedor('proveedor', 'carlos@example.com', ['token_vence_en' => now()->subMinute()]),
+        'de_celular' => tokenDeCelularProveedor('proveedor', 'carlos@example.com', ['correo' => null, 'telefono' => '+59170012345', 'canal' => 'sms']),
         default => ['no-existe-'.Str::random(20)],
     };
 
     registrarProveedorPorCelular(cuerpoPorCelularProveedor($token))->assertStatus(422)->assertJsonPath('codigo', 'token_de_verificacion_invalido');
     expect(SecUser::query()->count())->toBe(0);
-})->with(['inexistente', 'cliente', 'vencido']);
+})->with(['inexistente', 'cliente', 'vencido', 'de_celular']);
 
-it('responde 409 si el teléfono ya tiene cuenta de proveedor y no gasta el token', function () {
+it('responde 409 si el celular de contacto ya tiene cuenta de proveedor y no gasta el token', function () {
     [$primero] = tokenDeCelularProveedor();
     registrarProveedorPorCelular(cuerpoPorCelularProveedor($primero))->assertCreated();
 
-    [$segundo] = tokenDeCelularProveedor();
+    [$segundo] = tokenDeCelularProveedor('proveedor', 'otro@example.com');
     registrarProveedorPorCelular(cuerpoPorCelularProveedor($segundo))->assertStatus(409)->assertJsonPath('codigo', 'cuenta_ya_registrada');
 
     expect(SecUser::query()->count())->toBe(1)
@@ -180,7 +185,7 @@ it('responde 409 si el teléfono ya tiene cuenta de proveedor y no gasta el toke
 
 it('traduce la carrera del índice único del teléfono a 409 sin gastar el token', function () {
     [$token] = tokenDeCelularProveedor();
-    // Otra petición con otro token del mismo teléfono gana la carrera justo antes de guardar la cuenta.
+    // Otra petición con el mismo celular de contacto gana la carrera justo antes de guardar la cuenta.
     SecUser::creating(function (SecUser $cuenta): void {
         static $una = false;
         if (! $una) {
@@ -212,7 +217,7 @@ it('rechaza las versiones legales que no son las vigentes', function () {
 });
 
 it('valida los campos obligatorios', function () {
-    registrarProveedorPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'uuid_dispositivo']);
+    registrarProveedorPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'telefono', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'uuid_dispositivo']);
 });
 
 it('responde 503 con el acceso por celular apagado', function () {
