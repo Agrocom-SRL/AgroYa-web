@@ -25,6 +25,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumen
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DatosPersonalesController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\DispositivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
@@ -172,6 +173,12 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // «Mis datos»: lectura y edición parcial de los datos propios de la cuenta (valen sin aprobar).
     Route::get('/cuenta/mis-datos', [MisDatosController::class, 'show'])->name('api.cuenta.mis-datos');
     Route::patch('/cuenta/mis-datos', [MisDatosController::class, 'update'])->middleware('throttle:10,1')->name('api.cuenta.mis-datos.editar');
+
+    // Datos personales (ADR 0088): una edición única y, después, solicitudes de cambio que aprueba un administrador. No exige la
+    // cuenta aprobada: la revisión solo bloquea publicar u operar.
+    Route::get('/cuenta/datos', [DatosPersonalesController::class, 'show'])->name('api.cuenta.datos');
+    Route::put('/cuenta/datos', [DatosPersonalesController::class, 'update'])->middleware('throttle:10,1')->name('api.cuenta.datos.editar');
+    Route::post('/cuenta/datos/solicitudes', [DatosPersonalesController::class, 'store'])->middleware('throttle:5,1')->name('api.cuenta.datos.solicitudes');
 
     // Eliminar mi cuenta (ADR 0047): estado e impedimentos, código por el canal elegido, solicitud con el código y cancelación en la gracia.
     Route::get('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'estado'])->name('api.cuenta.eliminacion.estado');
