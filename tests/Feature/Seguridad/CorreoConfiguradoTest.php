@@ -235,6 +235,27 @@ it('la migración no toca el remitente si el usuario viejo no es un correo', fun
     expect(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('alias@gmail.com');
 });
 
+it('la migración borra el remitente de la demo y conserva el que cargó el administrador', function () {
+    guardarFila('correo.remitente', 'no-responder@agrocom.demo');
+    $quitar = fn () => (require database_path('migrations/2027_01_21_100000_quita_el_remitente_demo_del_correo.php'))->up();
+
+    $quitar();
+    $quitar();
+    expect(Configuracion::query()->where('clave', 'correo.remitente')->exists())->toBeFalse();
+
+    guardarFila('correo.remitente', 'cuenta@gmail.com');
+    $quitar();
+    expect(Configuracion::query()->where('clave', 'correo.remitente')->first()->valor)->toBe('cuenta@gmail.com');
+});
+
+it('la pestaña Correo no trae avisos: el estado lo da la etiqueta de la contraseña', function () {
+    $vistas = base_path('app/Dominios/Seguridad/Infraestructura/Http/Views/pages/configuracion/');
+
+    expect(file_get_contents($vistas.'_correo.blade.php'))->not->toContain('alert-strip')
+        ->and(file_get_contents($vistas.'index.blade.php'))->not->toContain('aviso_produccion')
+        ->and(trans('configuracion.correo'))->not->toHaveKey('aviso_produccion')->not->toHaveKey('sin_servidor_guardado');
+});
+
 it('la pestaña Correo ya no trae la guía de Gmail', function () {
     expect(trans('configuracion.correo'))->not->toHaveKey('guia_titulo')
         ->and(file_get_contents(base_path('app/Dominios/Seguridad/Infraestructura/Http/Views/pages/configuracion/_correo.blade.php')))->not->toContain('guia');

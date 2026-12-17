@@ -1,7 +1,9 @@
 {{--
     Parcial de la pestaña "Correo" de configuracion/index (HU-55, recuperar el acceso).
-    Variables: $filas (de ListarConfiguracionPorGrupo, grupo `correo`), $correoDeBase (bool:
-    ya hay remitente y contraseña guardados en la base), $puedeEditar.
+    Variables: $filas (de ListarConfiguracionPorGrupo, grupo `correo`), $puedeEditar.
+
+    Sin avisos: el estado lo da la etiqueta «Configurada»/«Sin configurar» de la contraseña y
+    cada campo trae su ayuda.
 
     Tres campos, como la llave de Google Maps en Mapas: correo de Gmail del remitente (usuario
     SMTP y dirección From a la vez), contraseña de aplicación y nombre visible. La conexión es
@@ -39,14 +41,6 @@
 >
     @csrf
     <x-molecules.form-section :title="__('configuracion.grupo_correo')" :count="__('seguridad.organizacion.campos_contador', ['cantidad' => count($filas)])">
-        @unless ($correoDeBase)
-            <div class="ag-form-section__field--full">
-                <x-molecules.alert-strip variant="info" icon="info">
-                    {{ __('configuracion.correo.sin_servidor_guardado') }}
-                </x-molecules.alert-strip>
-            </div>
-        @endunless
-
         <x-atoms.input
             type="email"
             name="valores[correo.remitente]"
