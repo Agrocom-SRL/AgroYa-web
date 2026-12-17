@@ -45,8 +45,9 @@ resolverá en un solo pase para todas las tablas, no módulo por módulo.
 - **`uuid_cliente`** en todo registro que nace en la app de campo, con
   `UNIQUE (uuid_cliente)` — es lo que hace la sincronización idempotente
   (invariante 1). Todavía no hay tablas de sync, pero la convención ya está fijada.
-- **Geometría en `json` como GeoJSON**, sin consultas espaciales en v1: se guarda y se dibuja,
-  no se consulta espacialmente.
+- **Geometría en `json` como GeoJSON**, sin consultas espaciales en v1: se guarda y se muestra,
+  no se consulta espacialmente. La propiedad (`sol_terrenos.geometria`) es un `Point`: no se dibujan
+  lotes ni polígonos (ADR 0095).
 
 ## Unicidad con soft delete: índice parcial
 

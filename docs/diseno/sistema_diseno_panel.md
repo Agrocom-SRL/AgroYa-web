@@ -1683,9 +1683,9 @@ los 22 anteriores (§21.2): el anillo de 2px en `--ag-color-border-strong`
 relleno casi negro (L≈7%) como contra la tarjeta oscura de fondo (L≈20%) —
 un salto de luminosidad real a los dos lados del anillo, el caso límite
 para el que ese mecanismo se diseñó. Nota para cuando `frontend` pinte este
-color sobre el mapa (polígono de lote/propiedad): si "Negro" se pierde
+color sobre el mapa (marcador de la propiedad; no hay polígonos, ADR 0095): si "Negro" se pierde
 contra sombra o asfalto en la imagen satelital, la solución es un halo/trazo
-de contorno claro alrededor del polígono (igual que el anillo del swatch en
+de contorno claro alrededor del marcador (igual que el anillo del swatch en
 el panel) — no aclarar el HEX, que dejaría de leerse como negro.
 
 **Por qué 23 y no 24 exactos, ahora con el negro adentro:** llegar a 24
@@ -1801,7 +1801,7 @@ anillo de 2px con `--ag-color-border-strong` (el token que ya significa
 `--ag-color-primary` cuando está seleccionado — el mecanismo de legibilidad
 es el token del anillo, no el ajuste fino de cada hex. Cualquier pieza de
 solo-lectura que más adelante pinte estos mismos colores como chip de tabla
-o relleno de polígono en el mapa (`frontend`, cuando conecte la pantalla de
+o marcador en el mapa (`frontend`, cuando conecte la pantalla de
 `Propiedad`) **debería reusar el mismo anillo** en vez de redescubrir el
 problema — y de todos modos verificarlo a ojo (checklist de
 `guia_pantalla_panel.md` §8: "el cálculo en papel no alcanza"), en los dos
