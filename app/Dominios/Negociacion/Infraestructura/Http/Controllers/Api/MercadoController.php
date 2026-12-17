@@ -5,7 +5,6 @@ namespace App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Negociacion\Aplicacion\MercadoDeSolicitudes;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Http\RespuestaDeNegociacion;
-use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -59,7 +58,6 @@ final class MercadoController
     use ActuaDeLaCuenta;
 
     public function __construct(
-        private readonly IdentidadOperarioToken $identidad,
         private readonly MercadoDeSolicitudes $mercado,
     ) {}
 
