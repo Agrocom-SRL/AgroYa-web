@@ -360,4 +360,20 @@ return [
         'ya_registrado_proveedor' => 'Ese celular ya tiene una cuenta de proveedor u operador. Búscala en el listado de proveedores u operadores o revisa el número.',
         'sin_titular' => 'Este proveedor no tiene cuenta de titular: no hay celular que cambiar.',
     ],
+
+    // Cambiar el correo de una cuenta desde su ficha (acompaña al ADR 0089: el acceso a las apps es solo con el código por correo).
+    'correo' => [
+        'boton' => 'Cambiar correo',
+        'titulo' => 'Cambiar el correo de :nombre',
+        'mensaje' => 'Correo actual: :actual. El correo nuevo queda sin verificar hasta que la persona entre a su app con el código que recibe en él, y se cierran las sesiones abiertas en sus dispositivos.',
+        'mensaje_sin_correo' => 'La cuenta no tiene correo y no puede entrar a su app. El correo queda sin verificar hasta que la persona entre con el código que recibe en él.',
+        'campo' => 'Correo nuevo',
+        'ayuda' => 'Con este correo entra a su app: ahí recibe el código de acceso.',
+        'confirmar' => 'Guardar correo',
+        'cambiado' => 'Correo guardado. Queda sin verificar hasta que la persona entre a su app con el código que recibe en él; se cerraron sus sesiones abiertas.',
+        'sin_cambios' => 'Ese ya es el correo de la cuenta: no se cambió nada.',
+        'ya_registrado_cliente' => 'Ese correo ya tiene una cuenta de cliente. Búscala en el listado de clientes o revisa el correo.',
+        'ya_registrado_proveedor' => 'Ese correo ya tiene una cuenta de proveedor u operador. Búscala en el listado de proveedores u operadores o revisa el correo.',
+        'sin_titular' => 'Este proveedor no tiene cuenta de titular: no hay correo que cambiar.',
+    ],
 ];
