@@ -49,17 +49,14 @@
                             "fotos": [
                                 {
                                     "id": 10,
-                                    "tipo": "frontal",
                                     "url": "/api/drones/fotos/10/archivo"
                                 },
                                 {
                                     "id": 11,
-                                    "tipo": "lateral",
                                     "url": "/api/drones/fotos/11/archivo"
                                 },
                                 {
                                     "id": 12,
-                                    "tipo": "placa_serie",
                                     "url": "/api/drones/fotos/12/archivo"
                                 }
                             ]

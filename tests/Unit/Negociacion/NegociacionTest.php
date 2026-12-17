@@ -189,7 +189,7 @@ function negMundo(): void
 
         public function fotosAprobadas(int $dronId): array
         {
-            return [['id' => 1, 'tipo' => 'frontal']];
+            return [['id' => 1]];
         }
 
         public function tieneDron(int $proveedorId): bool
@@ -527,7 +527,7 @@ test('un proveedor solo ve sus ofertas y el cliente solo las de sus solicitudes 
         ->and(negCodigo(fn () => app(Negociar::class)->aceptar(Negociar::LADO_CLIENTE, NEG_OTRO_CLIENTE, $de7->id)))->toBe('oferta_ajena:404')
         ->and($comparador)->toHaveCount(2)
         ->and($comparador[0]['proveedor']['dron']['modelo'])->toBe('Agras T40')
-        ->and($comparador[0]['proveedor']['dron']['fotos'][0]['tipo'])->toBe('frontal')
+        ->and($comparador[0]['proveedor']['dron']['fotos'][0]['id'])->toBe(1)
         ->and($comparador[0]['proveedor']['calificacion_promedio'])->not->toBeNull();
 });
 

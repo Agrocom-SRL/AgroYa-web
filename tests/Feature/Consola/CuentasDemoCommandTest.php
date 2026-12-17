@@ -103,10 +103,10 @@ it('crea el cliente y el proveedor aprobados y verificados por la oficina, con d
     expect(DB::table('prv_cambios_estado')->where('estado_nuevo', 'aprobado')->pluck('motivo')->all())
         ->each->toContain('verificada por la oficina');
 
-    // Dron aprobado con sus fotos obligatorias y un equipo vigente: el operador puede ofertar.
+    // Dron aprobado con sus dos fotos y un equipo vigente: el operador puede ofertar.
     $dron = DB::table('flo_drones')->where('dueno_proveedor_id', $proveedor->id)->first();
     expect($dron->estado)->toBe('aprobado')
-        ->and(DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->where('estado', 'aprobada')->count())->toBe(count((array) config('flota.fotos_obligatorias')))
+        ->and(DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->where('estado', 'aprobada')->count())->toBe(2)
         ->and(DB::table('flo_equipos')->where('dron_id', $dron->id)->where('operador_id', $fichaOperador->id)->exists())->toBeTrue();
 
     // Solicitud abierta en Santa Cruz, con montos exactos en decimal.

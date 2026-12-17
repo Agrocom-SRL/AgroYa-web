@@ -66,9 +66,9 @@ function sdDron(): void
     DB::table('flo_drones')->insert(['id' => 1, 'dueno_proveedor_id' => 1, 'operador_proveedor_id' => 1, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40.00', 'estado' => 'pendiente', 'origen' => 'externo', 'created_at' => now(), 'updated_at' => now()]);
 }
 
-function sdFoto(string $tipo, string $estado = 'en_revision'): void
+function sdFoto(string $estado = 'en_revision'): void
 {
-    DB::table('flo_dron_fotos')->insert(['dron_id' => 1, 'tipo' => $tipo, 'archivo' => "{$tipo}.jpg", 'estado' => $estado, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('flo_dron_fotos')->insert(['dron_id' => 1, 'archivo' => 'foto.jpg', 'estado' => $estado, 'created_at' => now(), 'updated_at' => now()]);
 }
 
 /** @param  list<string>  $permisos */
@@ -109,26 +109,28 @@ test('con los documentos al día y sin dron, el independiente debe registrar el 
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('registrar_dron');
 });
 
-test('un dron sin las fotos obligatorias pide subirlas, también con solo algunas o con las rechazadas', function () {
+test('un dron sin fotos, o solo con fotos rechazadas, pide subirlas', function () {
     sdMundo();
     sdDron();
 
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('subir_fotos_dron');
 
-    sdFoto('frontal');
-    sdFoto('lateral');
-    expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('subir_fotos_dron');
-
-    sdFoto('placa_serie', 'rechazada');
+    sdFoto('rechazada');
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('subir_fotos_dron');
 });
 
-test('con las fotos obligatorias subidas, en revisión o aprobadas, espera la revisión', function () {
+test('con una sola foto subida, en revisión, espera la revisión', function () {
     sdMundo();
     sdDron();
-    sdFoto('frontal');
-    sdFoto('lateral', 'aprobada');
-    sdFoto('placa_serie');
+    sdFoto();
+
+    expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('en_revision');
+});
+
+test('con una sola foto aprobada, espera la revisión', function () {
+    sdMundo();
+    sdDron();
+    sdFoto('aprobada');
 
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('en_revision');
 });

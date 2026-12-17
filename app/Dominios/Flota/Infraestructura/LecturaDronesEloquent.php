@@ -35,24 +35,13 @@ final class LecturaDronesEloquent implements LecturaDrones
 
     public function tieneDronConFotosSubidas(int $proveedorId): bool
     {
-        $obligatorias = (new FotosObligatorias)->tipos();
-
-        foreach ($this->dronesVivosDe($proveedorId)->pluck('id') as $dronId) {
-            $subidas = DB::table('flo_dron_fotos')
-                ->where('dron_id', $dronId)
-                ->whereIn('estado', ['en_revision', 'aprobada'])
-                ->whereNull('deleted_at')
-                ->distinct()
-                ->pluck('tipo')
-                ->map(fn ($tipo): string => (string) $tipo)
-                ->all();
-
-            if (array_diff($obligatorias, $subidas) === []) {
-                return true;
-            }
-        }
-
-        return false;
+        return DB::table('flo_dron_fotos')
+            ->whereIn('dron_id', $this->dronesVivosDe($proveedorId)->select('id'))
+            ->whereIn('estado', ['en_revision', 'aprobada'])
+            ->whereNull('deleted_at')
+            ->groupBy('dron_id')
+            ->havingRaw('count(*) >= ?', [FotosObligatorias::MINIMO])
+            ->exists();
     }
 
     /** @return Builder<Dron> */
@@ -70,8 +59,8 @@ final class LecturaDronesEloquent implements LecturaDrones
             ->where('estado', 'aprobada')
             ->whereNull('deleted_at')
             ->orderBy('id')
-            ->get(['id', 'tipo'])
-            ->map(fn (object $foto): array => ['id' => (int) $foto->id, 'tipo' => (string) $foto->tipo])
+            ->pluck('id')
+            ->map(fn ($id): array => ['id' => (int) $id])
             ->all();
     }
 }

@@ -14,7 +14,7 @@ interface LecturaDrones
     /**
      * Fotos del dron que el administrador aprobó: lo que el cliente ve al comparar ofertas.
      *
-     * @return list<array{id: int, tipo: string}>
+     * @return list<array{id: int}>
      */
     public function fotosAprobadas(int $dronId): array;
 
@@ -22,8 +22,8 @@ interface LecturaDrones
     public function tieneDron(int $proveedorId): bool;
 
     /**
-     * Si algún dron vivo del proveedor ya tiene subida (en revisión o aprobada, no rechazada) una foto de cada tipo
-     * obligatorio (`config('flota.fotos_obligatorias')`): es lo que el registro guiado pide antes de esperar la revisión.
+     * Si algún dron vivo del proveedor ya tiene subida (en revisión o aprobada, no rechazada) al menos una foto
+     * (ADR 0091): es lo que el registro guiado pide antes de esperar la revisión.
      */
     public function tieneDronConFotosSubidas(int $proveedorId): bool;
 }
