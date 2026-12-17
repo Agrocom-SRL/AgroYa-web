@@ -2,6 +2,8 @@
 
 **Estado:** Aceptada · **Fecha:** 7/9/2026 · **Origen:** pedido del dueño del 7/9/2026 — *"en mi configuración del sistema, muy por separado de la configuración de la empresa, podría tener sectores para agregar las keys de mapas, correos u otros demás tokens, keys, para que el sistema funcione y se parametrice"*.
 
+> **Enmienda 2026-12-17:** la propiedad se registra con un punto (su ubicación), no con un polígono; nadie dibuja lotes (ver ADR 0095).
+
 ## Contexto
 
 Hasta hoy todo parámetro de infraestructura vive en `.env`: base de datos, `APP_KEY`, correo (Mailpit, ADR ampliado en la tarea 66), disco `r2`. Eso funciona mientras el único que configura el sistema es quien tiene acceso al servidor — que hoy es la misma persona que lo programa.

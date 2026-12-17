@@ -2,6 +2,8 @@
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-11-26 · **Decide:** el dueño · **Reemplaza en parte:** ADR 0030 (puntos 6 y 7), 0034 (punto 6), 0038 (puntos 6, en lo que expira solicitudes, 7 y 12) y 0041 (puntos 1, 3, 4 y 6); aclara el punto 3 del ADR 0028. Revisado el 26/11/2026 y de nuevo el 27/11/2026 con las decisiones del dueño (ver «Revisión (26/11/2026)» y las tres «Revisión (27/11/2026)»; la primera del 27 cambia la etapa de negociación por la bandeja con cupo, la cola y la solicitud «En acuerdo», la segunda agrega las solicitudes urgentes, punto K, y la tercera corrige el alcance: el único filtro geográfico es el departamento y solo el cliente lo amplía, punto L).
 
+> **Enmienda 2026-12-17:** la propiedad se registra con un punto (su ubicación), no con un polígono; nadie dibuja lotes (ver ADR 0095).
+
 ## Contexto
 
 El marketplace nació con un mapa por zonas de Santa Cruz (valles, Chiquitania y otras), un precio de referencia por zona, avisos por zona, una distancia calculada desde una base declarada y el principio de que ningún proveedor tiene prioridad. Con la operación a la vista, esas piezas estorban:

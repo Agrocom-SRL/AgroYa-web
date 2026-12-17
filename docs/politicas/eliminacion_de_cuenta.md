@@ -42,7 +42,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Texto de tus reclamos | Se borra el detalle de los reclamos que abriste y tus mensajes en ellos; el reclamo, su monto y su resolución se conservan |
 | Calificaciones que diste y recibiste | Se conservan el puntaje y las etiquetas sin tu nombre; el comentario se borra, también de la bitácora |
 | Penalización por rescindir (ADR 0052) | Se conserva, porque cuenta en el promedio de quien rescindió; el motivo que escribiste se reemplaza por un texto neutro, también en la solicitud y en su historial |
-| Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran el contorno de los lotes, las fotos del terreno, los accesos, las observaciones y el municipio |
+| Servicios, ofertas, precio acordado, cierre o rescisión y reclamos cerrados | Se conservan como registro del resultado; apareces como «Cuenta eliminada». En los servicios de un cliente se borran la ubicación de la propiedad, las fotos del terreno, los accesos, las observaciones y el municipio |
 | Tickets de soporte (ADR 0057) | Se borran las capturas y tu texto (asunto, detalle y mensajes) se reemplaza por el aviso de borrado; se conservan la categoría, los estados, las fechas y las respuestas de soporte |
 | Selfie y documento de identidad | Se borran, con sus archivos, al ejecutar la eliminación |
 | Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |

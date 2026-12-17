@@ -82,7 +82,7 @@ No hay zonas, radio ni distancia. El único filtro geográfico es el departament
 
 | Dato | Operador antes de ofertar | Proveedor con oferta (no adjudicada) | Cliente | Proveedor adjudicado | Otro proveedor tras adjudicar |
 |---|---|---|---|---|---|
-| Lotes (polígonos), hectáreas, cultivo, tipo de aplicación, producto, fecha, accesos, observaciones, estado del terreno, fotos del terreno | Sí | Sí | Sí | Sí | No (la solicitud sale del mapa) |
+| Ubicación de la propiedad (un punto), hectáreas, cultivo, tipo de aplicación, producto, fecha, accesos, observaciones, estado del terreno, fotos del terreno | Sí | Sí | Sí | Sí | No (la solicitud sale del mapa) |
 | Precio propuesto | Sí | Sí | Sí | Sí | No |
 | Cantidad de negociaciones en bandeja o en conversación (como mucho el cupo) | Sí | Sí | Sí | — | — |
 | Posición en la cola, cuántas aceptaciones esperan y quiénes son | No | No | No | — | — |
@@ -295,7 +295,7 @@ No hay resumen por zona ni cálculo de distancia: el mapa no recibe la posición
 
 `GET /solicitudes-abiertas/contador` (cuenta de proveedor cuyo proveedor está `pendiente` o aprobado sin equipo apto; rechazado, suspendido o de baja, 403): devuelve `total`, la cantidad de solicitudes `abierta` o `con_ofertas` que le corresponderían por su alcance (las de los departamentos donde dice trabajar y las ampliadas por el cliente, §3.11), con el parámetro opcional `departamento`. No trae lotes, clientes, precios, etapa ni ubicación más fina que el departamento.
 
-`GET /solicitudes-abiertas/{id}`: detalle previo a ofertar con los datos de la primera columna de §3.4 (polígonos GeoJSON de cada lote, estado del terreno, fotos con URL firmada de corta vida). No incluye datos del cliente.
+`GET /solicitudes-abiertas/{id}`: detalle previo a ofertar con los datos de la primera columna de §3.4 (la ubicación de la propiedad como punto GeoJSON, ADR 0095; estado del terreno, fotos con URL firmada de corta vida). No incluye datos del cliente.
 
 ## 9. Registro del proveedor, datos de la persona y dron con fotos
 
