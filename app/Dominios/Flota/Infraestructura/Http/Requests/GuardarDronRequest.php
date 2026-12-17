@@ -28,11 +28,8 @@ final class GuardarDronRequest extends FormRequest
         return [
             'marca' => ['required', 'string', 'max:60'],
             'modelo' => ['required', 'string', 'max:60'],
-            'numero_serie' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9._\/-]+$/'],
-            // Decimales exactos: viajan como string y se guardan en DECIMAL, nunca float.
-            'anio' => ['nullable', 'integer', 'between:1990,2100'],
+            // Decimal exacto: viaja como string y se guarda en DECIMAL, nunca float.
             'capacidad_tanque_l' => ['required', 'decimal:0,2', 'gt:0', 'max:999.99'],
-            'ancho_pasada_m' => ['required', 'decimal:0,2', 'gt:0', 'max:99.99'],
         ];
     }
 

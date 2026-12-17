@@ -37,7 +37,7 @@ final class BusquedaDrones extends BusquedaEloquent
     /** @return list<string> */
     protected function columnas(): array
     {
-        return ['marca', 'modelo', 'numero_serie'];
+        return ['marca', 'modelo'];
     }
 
     protected function icono(): string
@@ -55,7 +55,7 @@ final class BusquedaDrones extends BusquedaEloquent
     {
         return new ResultadoBusqueda(
             titulo: trim("{$modelo->marca} {$modelo->modelo}"),
-            detalle: $modelo->numero_serie,
+            detalle: null,
             href: route('panel.drones-flota.show', $modelo),
         );
     }

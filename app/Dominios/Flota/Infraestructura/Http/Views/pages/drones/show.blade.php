@@ -33,7 +33,6 @@
         <div class="ag-detalle">
             <x-organisms.page-header
                 :title="$nombreDron"
-                :subtitle="__('flota.drones.detalle_subtitulo', ['serie' => $dron->numero_serie])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$dron->estado->tono()">{{ __('aprobacion.estado.'.$dron->estado->value) }}</x-atoms.badge>
@@ -81,13 +80,6 @@
                     state="info"
                 />
                 <x-molecules.stat-card
-                    :label="__('flota.drones.kpi_ancho_pasada')"
-                    icon="width"
-                    :value="$dron->ancho_pasada_m"
-                    value-suffix="m"
-                    state="distintivo-1"
-                />
-                <x-molecules.stat-card
                     :label="__('flota.drones.kpi_ciclos')"
                     icon="battery_charging_full"
                     :value="(string) $dron->ciclos_bateria"
@@ -97,7 +89,7 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 7])">
+                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 6])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_marca') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->marca }}</p>
@@ -105,10 +97,6 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_modelo') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->modelo }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_serie') }}</p>
-                        <p class="ag-detalle__campo-valor ag-proveedores__cifra">{{ $dron->numero_serie }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_origen') }}</p>

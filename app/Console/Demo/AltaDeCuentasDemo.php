@@ -178,7 +178,7 @@ final class AltaDeCuentasDemo
      *
      * @param  array<string, mixed>  $datos  los del alta del panel ({@see RegistrarProveedor::ejecutar()})
      */
-    public function operadorAprobado(array $datos, int $adminId, string $motivo, string $numeroSerie): Proveedor
+    public function operadorAprobado(array $datos, int $adminId, string $motivo): Proveedor
     {
         $proveedor = $this->registrarProveedor->ejecutar($datos);
         $operador = $proveedor->operadores()->firstOrFail();
@@ -198,10 +198,7 @@ final class AltaDeCuentasDemo
         $dron = $this->registrarDron->ejecutarParaProveedor($proveedor->id, $adminId, [
             'marca' => 'DJI',
             'modelo' => 'Agras T40',
-            'numero_serie' => $numeroSerie,
             'capacidad_tanque_l' => '40.00',
-            'ancho_pasada_m' => '11.00',
-            'anio' => 2024,
         ]);
 
         // Las fotos del dron las sube su titular (es el único camino del dominio); las revisa el administrador.

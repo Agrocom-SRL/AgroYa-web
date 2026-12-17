@@ -258,7 +258,6 @@ final class ConsultarOfertas
             'dron' => $dron === null ? null : [
                 'marca' => $dron->marca,
                 'modelo' => $dron->modelo,
-                'anio' => $dron->anio,
                 'capacidad_tanque_l' => $dron->capacidadTanqueL,
                 'fotos' => array_map(fn (array $foto): array => [...$foto, 'url' => "/api/drones/fotos/{$foto['id']}/archivo"], $this->drones->fotosAprobadas($dron->id)),
             ],

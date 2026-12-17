@@ -49,10 +49,7 @@
             />
             <x-atoms.input type="text" name="marca" :label="__('flota.alta_manual.campo_marca')" :value="old('marca', '')" :error="$errors->first('marca')" maxlength="60" required autocomplete="off" />
             <x-atoms.input type="text" name="modelo" :label="__('flota.alta_manual.campo_modelo')" :value="old('modelo', '')" :error="$errors->first('modelo')" maxlength="60" required autocomplete="off" />
-            <x-atoms.input type="text" name="numero_serie" :label="__('flota.alta_manual.campo_serie')" :value="old('numero_serie', '')" :help="__('flota.alta_manual.campo_serie_ayuda')" :error="$errors->first('numero_serie')" maxlength="60" required autocomplete="off" />
-            <x-atoms.input type="text" name="anio" :label="__('flota.alta_manual.campo_anio')" :value="old('anio', '')" :error="$errors->first('anio')" inputmode="numeric" maxlength="4" autocomplete="off" />
             <x-atoms.input type="text" name="capacidad_tanque_l" :label="__('flota.alta_manual.campo_capacidad')" :value="old('capacidad_tanque_l', '')" :error="$errors->first('capacidad_tanque_l')" inputmode="decimal" required autocomplete="off" />
-            <x-atoms.input type="text" name="ancho_pasada_m" :label="__('flota.alta_manual.campo_ancho')" :value="old('ancho_pasada_m', '')" :error="$errors->first('ancho_pasada_m')" inputmode="decimal" required autocomplete="off" />
         </x-molecules.form-section>
 
         <x-organisms.form-actions-bar :status="__('flota.alta_manual.estado_form')">

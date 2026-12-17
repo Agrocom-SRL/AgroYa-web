@@ -65,11 +65,6 @@ final class OperacionDeFlotaInvalida extends RuntimeException
         return new self(Texto::de('flota.errores.dron_no_editable'));
     }
 
-    public static function numeroDeSerieDuplicado(string $serie): self
-    {
-        return new self(Texto::de('flota.errores.numero_serie_duplicado', ['serie' => $serie]), 'numero_serie');
-    }
-
     public static function operadorAjeno(): self
     {
         return new self(Texto::de('flota.errores.operador_ajeno'), 'operador_id');

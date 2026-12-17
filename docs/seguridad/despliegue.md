@@ -394,7 +394,7 @@ $C exec app php artisan agroya:demo --clave=<CLAVE>
 - Crea `cliente1`, `cliente2` (tipo cliente) y `operador1`, `operador2` (proveedores independientes,
   con operador, dron y equipo), sin ningún prefijo en el usuario, todas aprobadas y verificadas
   «por la oficina» igual que `agroya:cuentas-demo`. La persona de cada cuenta tiene un documento
-  `DEMO-...` y el dron un número de serie `DEMO-...`: así se reconoce qué es dato de demostración
+  `DEMO-...`: así se reconoce qué es dato de demostración
   (invariante 16: cliente y operador son personas distintas, nunca se negocia contra uno mismo).
 - `cliente1` tiene tres solicitudes: una abierta sin ofertas, otra abierta con una contraoferta de
   `operador1` y una oferta sin contestar de `operador2` (`con_ofertas`, sin resolver), y una tercera

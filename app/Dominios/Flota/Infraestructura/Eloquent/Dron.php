@@ -20,10 +20,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $ope_dron_id
  * @property string $marca
  * @property string $modelo
- * @property string $numero_serie
  * @property string $capacidad_tanque_l
- * @property int|null $anio
- * @property string $ancho_pasada_m
  * @property int $ciclos_bateria
  * @property EstadoAprobacion $estado
  * @property string|null $motivo_estado
@@ -45,10 +42,7 @@ class Dron extends ModeloDominio
         'ope_dron_id',
         'marca',
         'modelo',
-        'numero_serie',
         'capacidad_tanque_l',
-        'anio',
-        'ancho_pasada_m',
         'ciclos_bateria',
         'estado',
         'motivo_estado',

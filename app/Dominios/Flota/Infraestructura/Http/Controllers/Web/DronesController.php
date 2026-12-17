@@ -68,7 +68,7 @@ final class DronesController
         $origen = OrigenDron::tryFrom(TextoDeFiltro::de($request, 'origen'));
 
         $drones = Dron::query()
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['marca', 'modelo', 'numero_serie'], $busqueda))
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['marca', 'modelo'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($origen !== null, fn ($consulta) => $consulta->where('origen', $origen->value))
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")

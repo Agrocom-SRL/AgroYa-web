@@ -76,10 +76,6 @@ final class DemoCommand extends Command
 
     private const string DOCUMENTO_OPERADOR_2 = 'DEMO-OPE-002';
 
-    private const string SERIE_DRON_1 = 'DEMO-DRN-001';
-
-    private const string SERIE_DRON_2 = 'DEMO-DRN-002';
-
     // Santa Cruz (`database/seeders/Catalogo/UbicacionesSeeder.php`): tres provincias distintas.
     private const string DEPARTAMENTO = '07';
 
@@ -162,8 +158,8 @@ final class DemoCommand extends Command
 
         [$cliente1, $mensajes[]] = $this->cuentaCliente($alta, $admin, $clave, self::USUARIO_CLIENTE_1, self::TELEFONO_CLIENTE_1, self::CORREO_CLIENTE_1, 'Cliente Demo Uno', 'Ana', 'Rojas Camacho', self::DOCUMENTO_CLIENTE_1);
         [$cliente2, $mensajes[]] = $this->cuentaCliente($alta, $admin, $clave, self::USUARIO_CLIENTE_2, self::TELEFONO_CLIENTE_2, self::CORREO_CLIENTE_2, 'Cliente Demo Dos', 'Luis', 'Gutiérrez Paz', self::DOCUMENTO_CLIENTE_2);
-        [$operador1, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_1, self::TELEFONO_OPERADOR_1, self::CORREO_OPERADOR_1, 'Operador Demo Uno Drones', 'Marco', 'Fernández Suárez', self::DOCUMENTO_OPERADOR_1, self::SERIE_DRON_1);
-        [$operador2, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_2, self::TELEFONO_OPERADOR_2, self::CORREO_OPERADOR_2, 'Operador Demo Dos Drones', 'Elena', 'Vaca Montaño', self::DOCUMENTO_OPERADOR_2, self::SERIE_DRON_2);
+        [$operador1, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_1, self::TELEFONO_OPERADOR_1, self::CORREO_OPERADOR_1, 'Operador Demo Uno Drones', 'Marco', 'Fernández Suárez', self::DOCUMENTO_OPERADOR_1);
+        [$operador2, $mensajes[]] = $this->cuentaOperador($alta, $admin, $clave, self::USUARIO_OPERADOR_2, self::TELEFONO_OPERADOR_2, self::CORREO_OPERADOR_2, 'Operador Demo Dos Drones', 'Elena', 'Vaca Montaño', self::DOCUMENTO_OPERADOR_2);
 
         $terrenoNorte = $alta->terreno($cliente1, $this->datosTerreno('Lote Demo Norte', '60.0000', 'Soya', self::PROVINCIA_WARNES, 'Warnes'), $this->uuid('terreno:cliente1:norte'));
         $terrenoSur = $alta->terreno($cliente1, $this->datosTerreno('Lote Demo Sur', '35.0000', 'Maíz', self::PROVINCIA_ANDRES_IBANEZ, 'Cotoca'), $this->uuid('terreno:cliente1:sur'));
@@ -237,7 +233,7 @@ final class DemoCommand extends Command
      *
      * @return array{0: int, 1: string}
      */
-    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $razonSocial, string $nombres, string $apellidos, string $documento, string $numeroSerie): array
+    private function cuentaOperador(AltaDeCuentasDemo $alta, SecUsuarioInterno $admin, string $clave, string $username, string $telefono, string $correo, string $razonSocial, string $nombres, string $apellidos, string $documento): array
     {
         $existente = SecUser::query()->where('username', $username)->first();
 
@@ -264,7 +260,7 @@ final class DemoCommand extends Command
 
         $this->exigirValido($datos, [...RegistrarProveedorRequest::reglasDeRegistro(), 'email' => ReglasDeContacto::reglasDeAutorregistro(TipoCuenta::Proveedor)['email']]);
 
-        $proveedor = $alta->operadorAprobado($datos, $admin->id, $this->motivo(), $numeroSerie);
+        $proveedor = $alta->operadorAprobado($datos, $admin->id, $this->motivo());
 
         return [(int) $proveedor->usuario_titular_id, __('ui.consola.demo.cuenta_creada', ['app' => __('ui.consola.demo.app_operador'), 'usuario' => $username])];
     }
