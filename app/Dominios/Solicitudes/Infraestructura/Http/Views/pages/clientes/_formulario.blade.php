@@ -111,8 +111,10 @@
                 name="email"
                 :label="__('solicitudes.clientes.campo_correo')"
                 :value="old('email', '')"
+                :help="__('solicitudes.clientes.campo_correo_ayuda')"
                 :error="$errors->first('email')"
                 maxlength="150"
+                required
                 autocomplete="off"
             />
         </x-molecules.form-section>

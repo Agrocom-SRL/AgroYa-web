@@ -108,22 +108,9 @@ it('responde 503 en las dos rutas con el interruptor apagado', function () {
     $this->postJson('/api/verificacion-celular/confirmar', ['verificacion_id' => 'x', 'codigo' => '000000'])->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
 });
 
-it('responde siempre 422 canal_no_disponible con un celular o canal sms, sin crear nada (ADR 0089)', function () {
-    $esperado = ['message' => __('seguridad.codigos.canal_no_disponible'), 'codigo' => 'canal_no_disponible', 'canal' => 'sms'];
-    $casos = [
-        ['telefono' => '71234567', 'correo' => null],
-        ['telefono' => 'abc', 'correo' => null],
-        ['telefono' => '71234567'],
-        ['canal' => 'sms'],
-        ['telefono' => '71234567', 'app' => 'otra'],
-    ];
-
-    foreach ($casos as $n => $cuerpo) {
-        iniciarCelular($cuerpo, '10.0.1.'.$n)->assertStatus(422)->assertExactJson($esperado);
-    }
-
-    config(['verificacion.celular.activo' => false]);
-    iniciarCelular(['telefono' => '71234567'], '10.0.1.9')->assertStatus(422)->assertExactJson($esperado);
+it('sin correo o con un canal distinto de correo responde 422 de validación, sin crear nada (ADR 0089)', function () {
+    iniciarCelular(['telefono' => '71234567', 'correo' => null], '10.0.1.1')->assertStatus(422)->assertJsonValidationErrors('correo');
+    iniciarCelular(['canal' => 'sms'], '10.0.1.2')->assertStatus(422)->assertJsonValidationErrors('canal');
     expect(DB::table('sec_verificaciones_telefono')->count())->toBe(0);
 });
 

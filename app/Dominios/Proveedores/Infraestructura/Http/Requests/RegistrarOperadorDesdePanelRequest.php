@@ -4,6 +4,7 @@ namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
 
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +20,11 @@ final class RegistrarOperadorDesdePanelRequest extends FormRequest
     public function authorize(): bool
     {
         return app(AutorizacionPanelWeb::class)->tienePermiso($this, self::PERMISO);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        ReglasDeContacto::normalizarCorreo($this);
     }
 
     /** @return array<string, mixed> */

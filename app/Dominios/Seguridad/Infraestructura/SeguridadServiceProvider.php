@@ -26,7 +26,6 @@ use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
 use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
-use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorDeCodigoPorCorreoLocal;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
@@ -103,11 +102,9 @@ final class SeguridadServiceProvider extends ServiceProvider
         // Aceptación de términos y privacidad y declaración de mayoría de edad del autorregistro (ADR 0046, punto 31).
         $this->app->bind(AceptacionesLegales::class, AceptacionesLegalesEloquent::class);
 
-        // Códigos de un solo uso (ADR 0046, punto 29): el dominio pide `EnviadorDeCodigo`; el correo sale por `Notification` y
-        // el SMS por el adaptador de `config/verificacion.php`.
-        // En local, sin SMS configurado y con `VERIFICACION_CODIGO_POR_CORREO_LOCAL`, el código sale a Mailpit (la guarda
-        // de entorno se evalúa en cada envío: fuera de `local` delega siempre en el enrutado).
-        $this->app->bind(EnviadorDeCodigo::class, fn ($app): EnviadorDeCodigo => new EnviadorDeCodigoPorCorreoLocal($app->make(EnviadorEnrutado::class)));
+        // Códigos de un solo uso (ADR 0046, punto 29): el dominio pide `EnviadorDeCodigo`; el código sale solo por correo, con
+        // `Notification` (ADR 0089). En local, el SMTP es Mailpit.
+        $this->app->bind(EnviadorDeCodigo::class, EnviadorEnrutado::class);
 
         // Verificación del teléfono «a la inversa» (retirada) (ADR 0071): el registro pide el token por el contrato y el
         // webhook responde por la Graph API.

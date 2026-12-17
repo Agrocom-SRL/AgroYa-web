@@ -151,7 +151,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'message', type: 'string', example: 'El código no es válido o venció. Pide uno nuevo.'),
         new OA\Property(property: 'codigo', type: 'string', enum: ['codigo_invalido', 'canal_no_disponible', 'sin_destino', 'demasiados_codigos', 'reenvio_demasiado_pronto', 'token_de_verificacion_invalido', 'verificacion_de_telefono_requerida', 'sin_cuenta', 'cuenta_deshabilitada'], example: 'codigo_invalido'),
-        new OA\Property(property: 'canal', description: 'Solo en `canal_no_disponible`: el canal que falló.', type: 'string', enum: ['sms', 'correo'], nullable: true, example: 'sms'),
+        new OA\Property(property: 'canal', description: 'Solo en `canal_no_disponible`: el canal que falló.', type: 'string', enum: ['correo'], nullable: true, example: 'correo'),
     ],
     type: 'object',
 )]

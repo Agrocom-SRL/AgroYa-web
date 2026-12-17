@@ -120,6 +120,7 @@ function aocOperador(array $cambios = []): array
 {
     return [
         'nombre' => 'Carla Rojas',
+        'email' => 'carla@example.com',
         'telefono' => '70099887',
         'mayor_de_edad' => true,
         'licencia_numero' => 'RPA-2291',

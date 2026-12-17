@@ -3491,7 +3491,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Registra un operador de mi proveedor'
-      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el celular y el código de un solo uso (`POST /api/sesion/por-celular`), por eso el teléfono es obligatorio. Un `username` o `password` enviado se ignora.'
+      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el código que le llega al correo (ADR 0089), por eso el `email` es obligatorio (se guarda en minúsculas, único entre las cuentas de proveedor, sin verificar hasta su primera entrada; sin él o repetido responde `422` con el error en `email`). El celular también es obligatorio, como contacto. Un `username` o `password` enviado se ignora.'
       operationId: registrarOperador
       requestBody:
         content:
@@ -3505,7 +3505,8 @@ paths:
                 email:
                   type: string
                   format: email
-                  nullable: true
+                  description: 'Correo con el que el operador entra a su app (ahí le llega el código). Se guarda en minúsculas y es único entre las cuentas de proveedor.'
+                  example: marcelo@example.com
                 licencia_numero:
                   type: string
                   example: RPA-2291
@@ -3515,7 +3516,7 @@ paths:
                   example: true
                 telefono:
                   type: string
-                  description: 'Celular del operador, con el que entra a su app. Se guarda en E.164 y es único entre las cuentas de proveedor.'
+                  description: 'Celular del operador, dato de contacto sin verificar. Se guarda en E.164 y es único entre las cuentas de proveedor.'
                   example: '+591 70012345'
                 documento_tipo:
                   type: string
@@ -3543,6 +3544,7 @@ paths:
                   example: 'RPAS agrícola'
               required:
                 - nombre
+                - email
                 - telefono
                 - mayor_de_edad
                 - licencia_numero
@@ -4691,7 +4693,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Pedir un código para eliminar mi cuenta'
-      description: 'Envía al correo de la cuenta del token un código de 6 dígitos (`canal: correo`, el único desde el ADR 0089; `sms` responde `422 canal_no_disponible`). Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086). Una cuenta sin correo responde `422 sin_destino`: primero agrega y verifica su correo (`POST /api/cuenta/correo/verificacion`).'
+      description: 'Envía al correo de la cuenta del token un código de 6 dígitos (`canal: correo`, el único desde el ADR 0089; otro valor responde `422` de validación). Con ese código se confirma la eliminación en `POST /api/cuenta/eliminacion`: las cuentas de las apps no tienen contraseña (ADR 0086). Una cuenta sin correo responde `422 sin_destino`: primero agrega y verifica su correo (`POST /api/cuenta/correo/verificacion`).'
       operationId: pedirCodigoParaEliminarMiCuenta
       requestBody:
         content:
@@ -4735,7 +4737,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '422':
-          description: '`sin_destino` (la cuenta no tiene correo), `canal_no_disponible` con `canal: sms` (el SMS se retiró) o canal inválido.'
+          description: '`sin_destino` (la cuenta no tiene correo), o canal inválido (solo se acepta `correo`).'
           content:
             application/json:
               schema:
@@ -5302,7 +5304,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Iniciar la verificación del correo por código de un solo uso'
-      description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Responde igual para cualquier correo, tenga o no cuenta. Si llega `telefono` o `canal: sms` responde siempre `422 canal_no_disponible` con `canal: sms`. `503 canal_no_disponible` (con `canal: correo`) con el correo sin SMTP configurado, con el acceso apagado o si el servidor de correo rechaza el envío.'
+      description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. Responde igual para cualquier correo, tenga o no cuenta. Un `canal` distinto de `correo` o la falta de `correo` responden `422` de validación. `503 canal_no_disponible` (con `canal: correo`) con el correo sin SMTP configurado, con el acceso apagado o si el servidor de correo rechaza el envío.'
       operationId: iniciarVerificacionDeCelular
       requestBody:
         content:
@@ -5317,7 +5319,7 @@ paths:
                   example: ana@example.com
                 canal:
                   type: string
-                  description: 'Opcional; solo `correo`. `sms` responde `422 canal_no_disponible`.'
+                  description: 'Opcional; solo `correo`.'
                   enum:
                     - correo
                   example: correo
@@ -5362,15 +5364,11 @@ paths:
                   - expira_en
                   - reenviar_en
         '422':
-          description: 'Datos inválidos, o `canal_no_disponible` (con `canal: sms`) si llegó `telefono` o `canal: sms`.'
+          description: 'Datos inválidos.'
           content:
             application/json:
               schema:
-                oneOf:
-                  -
-                    $ref: '#/components/schemas/ErrorValidacion'
-                  -
-                    $ref: '#/components/schemas/ErrorDeCodigo'
+                $ref: '#/components/schemas/ErrorValidacion'
         '429':
           description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.'
           headers:
@@ -8588,9 +8586,8 @@ components:
           description: 'Solo en `canal_no_disponible`: el canal que falló.'
           nullable: true
           enum:
-            - sms
             - correo
-          example: sms
+          example: correo
       required:
         - message
         - codigo

@@ -168,7 +168,7 @@ function ccpEntrar(string $telefono, string $app): TestResponse
 
 function ccpCliente(string $telefono = '72288410'): int
 {
-    test()->post('/panel/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => $telefono])->assertRedirect();
+    test()->post('/panel/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
 
     return (int) DB::table('sol_clientes')->orderByDesc('id')->value('id');
 }
@@ -176,7 +176,7 @@ function ccpCliente(string $telefono = '72288410'): int
 function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
     test()->post('/panel/proveedores', [
-        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
+        'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
         'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1', 'mayor_de_edad' => '1',
     ])->assertRedirect();
 
@@ -186,7 +186,7 @@ function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', s
 function ccpOperador(int $proveedorId, string $telefono = '70099887'): int
 {
     test()->post('/panel/operadores', [
-        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'telefono' => $telefono, 'licencia_numero' => 'L-2',
+        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono, 'licencia_numero' => 'L-2',
         'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
     ])->assertRedirect();
 
@@ -320,7 +320,7 @@ test('el alta de un operador con un celular repetido muestra el aviso de la ofic
     $tercero = ccpProveedor('tercero', '70011223', '5566');
 
     $this->from('/panel/operadores/crear')->post('/panel/operadores', [
-        'proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'telefono' => '70011223', 'licencia_numero' => 'L-2',
+        'proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70011223', 'licencia_numero' => 'L-2',
         'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
     ])->assertRedirect('/panel/operadores/crear')
         ->assertSessionHasErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);

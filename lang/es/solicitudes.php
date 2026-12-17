@@ -445,6 +445,7 @@ return [
         'campo_tipo' => 'Tipo de cliente',
         'campo_nombre' => 'Nombre de quien usará la cuenta',
         'campo_correo' => 'Correo',
+        'campo_correo_ayuda' => 'Obligatorio. Es el correo con el que se entra a la app: ahí llega el código de acceso.',
         'campo_telefono_form' => 'Celular',
         'ya_registrado' => 'Ese celular o ese documento ya tiene una cuenta de cliente. Búscala en el listado de clientes.',
         'campo_telefono_ayuda' => 'Dato de contacto, sin verificar. El cliente entra a su app con el correo registrado: ahí le llega un código, sin usuario ni contraseña.',

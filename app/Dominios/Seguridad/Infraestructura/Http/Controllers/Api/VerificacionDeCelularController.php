@@ -35,7 +35,7 @@ final class VerificacionDeCelularController
         description: 'Envía al `correo` un código de 6 dígitos (ADR 0089: el correo es el único canal; el SMS se retiró). Vence a los 10 minutos y hay un solo código vigente por correo y app. '
             .'Responde `modo: codigo` con `verificacion_id`, `expira_en` y `reenviar_en`; la app llama a `confirmar`. Reenviar es volver a llamar cuando llegue `reenviar_en`. '
             .'Responde igual para cualquier correo, tenga o no cuenta. '
-            .'Si llega `telefono` o `canal: sms` responde siempre `422 canal_no_disponible` con `canal: sms`. '
+            .'Un `canal` distinto de `correo` o la falta de `correo` responden `422` de validación. '
             .'`503 canal_no_disponible` (con `canal: correo`) con el correo sin SMTP configurado, con el acceso apagado o si el servidor de correo rechaza el envío.',
         summary: 'Iniciar la verificación del correo por código de un solo uso',
         requestBody: new OA\RequestBody(
@@ -44,7 +44,7 @@ final class VerificacionDeCelularController
                 required: ['correo', 'app'],
                 properties: [
                     new OA\Property(property: 'correo', description: 'Correo al que llega el código.', type: 'string', format: 'email', example: 'ana@example.com'),
-                    new OA\Property(property: 'canal', description: 'Opcional; solo `correo`. `sms` responde `422 canal_no_disponible`.', type: 'string', enum: ['correo'], example: 'correo'),
+                    new OA\Property(property: 'canal', description: 'Opcional; solo `correo`.', type: 'string', enum: ['correo'], example: 'correo'),
                     new OA\Property(property: 'app', type: 'string', enum: ['cliente', 'proveedor'], example: 'cliente'),
                 ],
                 type: 'object',
@@ -62,18 +62,13 @@ final class VerificacionDeCelularController
                     new OA\Property(property: 'reenviar_en', description: 'Fecha ISO 8601 desde la que se puede pedir otro código.', type: 'string', format: 'date-time'),
                 ], type: 'object'),
             ),
-            new OA\Response(response: 422, description: 'Datos inválidos, o `canal_no_disponible` (con `canal: sms`) si llegó `telefono` o `canal: sms`.', content: new OA\JsonContent(oneOf: [new OA\Schema(ref: '#/components/schemas/ErrorValidacion'), new OA\Schema(ref: '#/components/schemas/ErrorDeCodigo')])),
+            new OA\Response(response: 422, description: 'Datos inválidos.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
             new OA\Response(response: 429, description: 'Demasiadas solicitudes (por IP: 5 por minuto y 20 por hora; por correo: 5 por hora) o reenvío antes de 30 segundos; reintentar tras `Retry-After` segundos.', headers: [new OA\Header(header: 'Retry-After', description: 'Segundos para reintentar.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 30))]),
             new OA\Response(response: 503, description: '`canal_no_disponible`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]
     public function iniciar(IniciarVerificacionDeCelularRequest $request, AccesoPorCelularActivo $acceso, IniciarVerificacionDeCelular $iniciar): JsonResponse
     {
-        // El SMS se retiró (ADR 0089): un celular o `canal: sms` responden siempre lo mismo, antes de mirar nada más.
-        if ($request->pideSms()) {
-            return RespuestasDeCodigo::smsRetirado();
-        }
-
         if (! $acceso->activo()) {
             return RespuestasDeCodigo::de(new CanalNoDisponible(CanalDeCodigo::Correo));
         }
@@ -81,7 +76,7 @@ final class VerificacionDeCelularController
         $datos = $request->validated();
 
         try {
-            $iniciada = $iniciar->ejecutar(null, (string) $datos['app'], (string) $datos['correo'], CanalDeCodigo::Correo);
+            $iniciada = $iniciar->ejecutar((string) $datos['correo'], (string) $datos['app']);
         } catch (CanalNoDisponible|DemasiadosCodigos $falla) {
             return RespuestasDeCodigo::de($falla);
         } catch (FalloDeEnvioDeCodigo $falla) {

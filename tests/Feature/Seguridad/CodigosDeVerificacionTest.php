@@ -96,11 +96,6 @@ function entrarComo(string $username, string $password, string $uuid = UUID_UNO)
     return SesionDeApp::token($username, $uuid);
 }
 
-function usarSms(): void
-{
-    config(['verificacion.canales.sms.adaptador' => EnviadorDePrueba::class]);
-}
-
 // --- Códigos con la sesión iniciada (ADR 0086, etapa 3: sin contraseña ni recuperación del acceso) -----------------
 
 it('sin correo de respaldo el código por correo responde sin_destino', function () {
@@ -113,13 +108,12 @@ it('sin correo de respaldo el código por correo responde sin_destino', function
 
 // --- SMS retirado (ADR 0089) --------------------------------------------------------------------------
 
-it('el código para eliminar la cuenta por SMS responde 422 canal_no_disponible', function () {
+it('el código para eliminar la cuenta solo acepta el canal correo', function () {
     registrarCliente();
-    usarSms();
     $token = entrarComo('luis.antelo', 'abcd');
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'sms'])
-        ->assertStatus(422)->assertExactJson(['message' => __('seguridad.codigos.canal_no_disponible'), 'codigo' => 'canal_no_disponible', 'canal' => 'sms']);
+        ->assertStatus(422)->assertJsonValidationErrors('canal');
     expect(EnviadorDePrueba::$enviados)->toBeEmpty();
 });
 

@@ -22,15 +22,6 @@ return [
     'modo_desarrollo' => (bool) env('VERIFICACION_MODO_DESARROLLO', false),
 
     /*
-     * Punto de extensión del SMS de un código propio: una clase que implementa
-     * `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo`. Sin uso: el SMS se retiró y el código va solo por correo
-     * (ADR 0089).
-     */
-    'canales' => [
-        'sms' => ['adaptador' => env('VERIFICACION_SMS_ADAPTADOR')],
-    ],
-
-    /*
      * Selfie de la verificación de identidad (ADR 0046, punto 14): la app informa cuándo la tomó con la cámara y el servidor no
      * acepta una captura más vieja que esto. No prueba el origen de la imagen: el control real es la revisión humana.
      */
@@ -64,16 +55,6 @@ return [
         'token_vigencia_minutos' => (int) env('VERIFICACION_TOKEN_VIGENCIA_MINUTOS', 30),
         // Pasado este plazo desde que venció, la limpieza borra el destino y los hashes.
         'retencion_horas' => 24,
-    ],
-
-    /*
-     * Solo desarrollo: con APP_ENV `local` y el SMS sin configurar, el código va por correo a `destinatario` con
-     * el mailer `codigo_local` de `config/mail.php`, siempre a Mailpit (http://localhost:8025) aunque el panel tenga un
-     * SMTP real cargado. Fuera de `local` se ignora aunque esté en verdadero.
-     */
-    'correo_local' => [
-        'activo' => (bool) env('VERIFICACION_CODIGO_POR_CORREO_LOCAL', false),
-        'destinatario' => env('VERIFICACION_CODIGO_CORREO_LOCAL_DESTINATARIO', 'codigos@agroya.local'),
     ],
 
     'telefono_obligatoria_en_registro' => (bool) env('VERIFICACION_TELEFONO_OBLIGATORIA', false),

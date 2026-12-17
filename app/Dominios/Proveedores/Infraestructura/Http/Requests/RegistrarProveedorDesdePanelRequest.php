@@ -3,14 +3,16 @@
 namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
 
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Cuerpo de `POST /panel/proveedores`: la oficina registra a mano a un
  * proveedor independiente o tercero. Las reglas son las del registro público
  * ({@see RegistrarProveedorRequest::reglasDeRegistro()}) sin usuario ni contraseña, más la casilla de mayoría de
- * edad. La cuenta nace solo con el celular, obligatorio: el titular entra a su app con el código de un solo uso
- * (`POST /api/sesion/por-celular`, ADR 0086, enmienda del 2026-12-16). Un `username` o `password` que aún llegue
+ * edad. El correo es obligatorio: el titular entra a su app con el código que le llega ahí (ADR 0089, enmienda del
+ * 2026-12-17); el celular también, como contacto. Un `username` o `password` que aún llegue
  * no se valida y se ignora.
  */
 final class RegistrarProveedorDesdePanelRequest extends FormRequest
@@ -22,6 +24,11 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
         return app(AutorizacionPanelWeb::class)->tienePermiso($this, self::PERMISO);
     }
 
+    protected function prepareForValidation(): void
+    {
+        ReglasDeContacto::normalizarCorreo($this);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -30,6 +37,7 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
 
         return [
             ...$reglas,
+            'email' => ReglasDeContacto::correoObligatorio(TipoCuenta::Proveedor),
             // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
             'mayor_de_edad' => ['required', 'accepted'],
         ];

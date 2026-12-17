@@ -792,7 +792,6 @@ return [
         'correo_vigencia' => 'Vence en :minutos minutos y sirve una sola vez.',
         'correo_ignorar' => 'Si no lo pediste, ignora este correo. Nunca compartas este código.',
         'correo_pie' => 'AgroYa es un servicio de :titular.',
-        'correo_local' => 'Entorno local: este correo reemplaza el envío por :canal al :telefono, que no está configurado.',
         'correo_despedida' => 'Saludos, AgroYa.',
     ],
 
