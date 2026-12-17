@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
+use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
 use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
@@ -18,6 +19,7 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarOperadorDesdePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
+use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
@@ -44,6 +46,8 @@ final class OperadoresController
     private const PERMISO_CREAR = RegistrarOperadorDesdePanelRequest::PERMISO;
 
     private const PERMISO_CAMBIAR_CELULAR = 'proveedores.operador.cambiar_celular';
+
+    private const PERMISO_CAMBIAR_CORREO = 'proveedores.operador.cambiar_correo';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
@@ -116,7 +120,7 @@ final class OperadoresController
         return redirect()->route('panel.operadores.show', $operador)->with('estado', __('proveedores.alta_manual.operador_registrado'));
     }
 
-    public function show(Request $request, Operador $operador, LecturaCuentas $cuentas, EstadoDocumentalDeSujeto $estadoDocumental, CambioDeCelular $celular): View
+    public function show(Request $request, Operador $operador, LecturaCuentas $cuentas, EstadoDocumentalDeSujeto $estadoDocumental, CambioDeCelular $celular, CambioDeCorreo $correo): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -155,6 +159,9 @@ final class OperadoresController
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($operador->usuario_id), 'url' => route('panel.operadores.celular', $operador)]
                 : null,
+            'correo' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
+                ? ['actual' => $correo->actual($operador->usuario_id), 'url' => route('panel.operadores.correo', $operador)]
+                : null,
         ]);
     }
 
@@ -178,6 +185,29 @@ final class OperadoresController
 
         return redirect()->route('panel.operadores.show', $operador)
             ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
+    }
+
+    /**
+     * `POST /panel/operadores/{operador}/correo`: la oficina carga o corrige el correo con el que el operador entra a
+     * su app (acompaña al ADR 0089: acceso solo con el código por correo). Queda sin verificar y
+     * se cierran sus sesiones abiertas.
+     */
+    public function cambiarCorreo(Request $request, Operador $operador, CambiarCorreoDeProveedorOOperador $cambiar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO), 403);
+
+        $correo = (string) $request->validate([
+            'correo' => ['required', 'string', 'email:rfc', 'max:150'],
+        ])['correo'];
+
+        try {
+            $cambio = $cambiar->deOperador($operador->id, $correo);
+        } catch (CuentaYaRegistrada) {
+            return redirect()->route('panel.operadores.show', $operador)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_proveedor')]);
+        }
+
+        return redirect()->route('panel.operadores.show', $operador)
+            ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
     }
 
     /**

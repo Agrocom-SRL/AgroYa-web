@@ -79,6 +79,10 @@
                 @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'operador', 'nombre' => $nombreOperador])
             @endisset
 
+            @isset($correo)
+                @include('proveedores::pages._cambiar-correo', ['correo' => $correo, 'modalBase' => 'operador', 'nombre' => $nombreOperador])
+            @endisset
+
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
                     {{ session('estado') }}
