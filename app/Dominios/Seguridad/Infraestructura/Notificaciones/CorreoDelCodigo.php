@@ -40,25 +40,11 @@ final class CorreoDelCodigo
         'contenedor_ambar' => '#fdf0d3',
         'sobre_contenedor_ambar' => '#7a4b00',
         'ambar' => '#f5a623',
-        // Cabecera y pie: oscuros en los dos temas, como `.s-cabecera` y `.s-pie` del sitio (`--ag-brand-dark-*`).
+        // Cabecera y pie: oscuros, como `.s-cabecera` y `.s-pie` del sitio (`--ag-brand-dark-*`).
         'banda' => '#17251c',
         'banda_borde' => '#405247',
         'sobre_banda' => '#edf3ec',
         'sobre_banda2' => '#aab8ac',
-    ];
-
-    /** Paleta del tema oscuro (brand.css, `--ag-brand-dark-*`), para los clientes que respetan `prefers-color-scheme`. */
-    private const OSCURO = [
-        'fondo' => '#17251c',
-        'superficie' => '#293832',
-        'borde' => '#405247',
-        'texto' => '#edf3ec',
-        'texto2' => '#aab8ac',
-        'primario' => '#62b66a',
-        'contenedor_primario' => '#2e4a35',
-        'sobre_contenedor_primario' => '#a8dcac',
-        'contenedor_ambar' => '#4a3a17',
-        'sobre_contenedor_ambar' => '#ffd488',
     ];
 
     public static function asunto(string $codigo): string
@@ -73,7 +59,7 @@ final class CorreoDelCodigo
      */
     public static function datos(string $codigo, string $nombre, PropositoDeCodigo $proposito, int $vigenciaMinutos, ?string $aviso = null): array
     {
-        $sitio = (string) config('legal.sitio', 'https://agroya.com.bo');
+        $sitio = rtrim((string) config('app.url'), '/');
 
         return [
             'codigo' => $codigo,
@@ -108,7 +94,6 @@ final class CorreoDelCodigo
                 'titular' => (string) config('legal.titular', 'Agrocom'),
             ])),
             'claro' => self::CLARO,
-            'oscuro' => self::OSCURO,
         ];
     }
 }
