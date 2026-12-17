@@ -16,7 +16,6 @@ use Illuminate\Database\Seeder;
  * que el administrador ya editó: si la fila existe, solo completa los campos
  * vacíos.
  *
- * - El número de oficina (226) está por confirmar con el dueño.
  * - El correo es provisional (el Gmail de desarrollo) hasta que la empresa
  *   tenga un correo institucional; al tenerlo se cambia desde el panel.
  * - El WhatsApp de contacto es el mismo teléfono; el sitio ya no tiene un
@@ -32,7 +31,7 @@ class DatosOrganizacionSeeder extends Seeder
         'razon_social' => 'Agrocom SRL',
         'email' => 'developeragrocom@gmail.com',
         'telefono' => '+591 77316593',
-        'direccion' => 'Av. Virgen de Cotoca, 5.º anillo, Ciudad Comercio, pasillo J, oficina 226, Santa Cruz de la Sierra, Bolivia',
+        'direccion' => 'Av. Virgen de Cotoca, 5.º anillo, Ciudad Comercio, pasillo J, oficina 229, Santa Cruz de la Sierra, Bolivia',
     ];
 
     /** @var array<string, string> */
