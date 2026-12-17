@@ -8,7 +8,7 @@ Cualquier persona puede eliminar su cuenta de cliente o de proveedor, desde la a
 
 | Vía | Quién | Cómo se confirma |
 |---|---|---|
-| En la app (Perfil, Privacidad y datos, «Eliminar mi cuenta») | Quien puede entrar | La contraseña (solo en las cuentas que la tienen; una cuenta creada sin contraseña la confirma solo con el código, ADR 0082) o un código de 6 dígitos que llega por SMS o correo (el que la persona elija) |
+| En la app (Perfil, Privacidad y datos, «Eliminar mi cuenta») | Quien puede entrar | Un código de 6 dígitos que llega al correo de la cuenta (ADR 0089) |
 | Web `/eliminar-cuenta` | Quien no puede entrar a la app | Teléfono, usuario o correo y la app (cliente o operador), más el código por el canal que elija; la respuesta es siempre la misma exista o no la cuenta |
 | Oficina | Quien perdió el acceso a su correo | Un administrador compara la selfie y el documento y registra la solicitud con su nombre y motivo |
 
