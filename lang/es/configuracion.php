@@ -58,6 +58,7 @@ return [
     // Pestaña Correo: el servidor que envía los códigos de verificación y los enlaces para recuperar el acceso.
     'correo' => [
         'contador' => 'Cuenta de envío',
+        'aviso_produccion' => 'Las apps envían el código de acceso solo por correo. Un Gmail personal sirve solo para pruebas: limita los envíos (unos 500 por día), sus correos suelen caer en spam y siempre salen con esa cuenta como remitente. En producción usa un correo institucional de la empresa. Con Gmail: servidor smtp.gmail.com, puerto 587, cifrado TLS y una contraseña de aplicación.',
         'sin_servidor_guardado' => 'Todavía no hay una cuenta de correo guardada. Elige tu proveedor, escribe tu cuenta y la contraseña de aplicación, guarda y envía un correo de prueba.',
         'proveedor_gmail' => 'Gmail',
         'proveedor_outlook' => 'Outlook o Microsoft 365',

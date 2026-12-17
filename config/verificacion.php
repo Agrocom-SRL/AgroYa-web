@@ -22,21 +22,9 @@ return [
     'modo_desarrollo' => (bool) env('VERIFICACION_MODO_DESARROLLO', false),
 
     /*
-     * SMS por Firebase Phone Auth (ADR 0087, enmienda del paso 3): la app envía y valida el SMS con Firebase y la API solo
-     * verifica el ID token (`POST /api/verificacion-celular/firebase`). El id del proyecto no es secreto y no hace falta
-     * credencial de servicio. `antiguedad_maxima_minutos`: cuánto puede tener el ingreso a Firebase (`auth_time`).
-     * `verificador_falso`: solo `local` y `testing`, acepta `prueba:+591XXXXXXXX` sin red; fuera de ahí se ignora.
-     */
-    'firebase' => [
-        'proyecto' => env('FIREBASE_PROJECT_ID') ?: 'agroya-b37c8',
-        'antiguedad_maxima_minutos' => (int) env('FIREBASE_ANTIGUEDAD_MAXIMA_MINUTOS', 10),
-        'verificador_falso' => (bool) env('FIREBASE_VERIFICADOR_FALSO', false),
-    ],
-
-    /*
      * Punto de extensión del SMS de un código propio: una clase que implementa
-     * `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo`. Sin uso desde que el celular se verifica con Firebase
-     * (ADR 0087, paso 3): sin adaptador, un código por SMS responde `503 canal_no_disponible`.
+     * `App\Dominios\Seguridad\Contratos\EnviadorDeCodigo`. Sin uso: el SMS se retiró y el código va solo por correo
+     * (ADR 0089).
      */
     'canales' => [
         'sms' => ['adaptador' => env('VERIFICACION_SMS_ADAPTADOR')],

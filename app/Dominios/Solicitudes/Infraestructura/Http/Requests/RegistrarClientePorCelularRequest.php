@@ -5,7 +5,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Requests;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Cuerpo de `POST /api/clientes/registro-por-celular` (ADR 0082 y 0087): sin usuario ni contraseña; el celular o el correo verificado sale del token y el otro es opcional. */
+/** Cuerpo de `POST /api/clientes/registro-por-celular` (ADR 0082 y 0087): sin usuario ni contraseña; el correo verificado sale del token y el celular, obligatorio, queda sin verificar (ADR 0089). */
 final class RegistrarClientePorCelularRequest extends FormRequest
 {
     public function authorize(): bool
@@ -18,8 +18,8 @@ final class RegistrarClientePorCelularRequest extends FormRequest
     {
         return [
             'token_de_verificacion' => ['required', 'string', 'max:100'],
-            // El otro contacto, opcional y sin verificar (ADR 0087): el verificado sale del token.
-            'telefono' => ['nullable', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
+            // El correo verificado sale del token (ADR 0089); el celular es obligatorio y se guarda sin verificar.
+            'telefono' => ['required', 'string', 'max:30', ReglasDeContacto::reglaTelefono()],
             'correo' => ['nullable', 'string', 'email', 'max:255'],
             'nombre' => ['required', 'string', 'max:80'],
             'apellido' => ['required', 'string', 'max:80'],

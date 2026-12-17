@@ -67,6 +67,7 @@
 
                     <div class="tab-pane fade {{ $grupo['active'] ? 'show active' : '' }}" id="ag-tab-{{ $grupo['clave'] }}" role="tabpanel" tabindex="0">
                         @if ($grupo['clave'] === 'correo')
+                            <x-molecules.alert-strip variant="info" icon="info">{{ __('configuracion.correo.aviso_produccion') }}</x-molecules.alert-strip>
                             @include('seguridad::pages.configuracion._correo', ['filas' => $filas])
                         @else
                             <form

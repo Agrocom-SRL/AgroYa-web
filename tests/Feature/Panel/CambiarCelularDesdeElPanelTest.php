@@ -123,15 +123,16 @@ beforeEach(function () {
     $this->actingAs((new SecUser)->forceFill(['id' => CCP_OFICINA, 'name' => 'Oficina']), 'interno');
 });
 
-/** Una verificación de celular ya confirmada para la app: devuelve el token en claro. */
-function ccpTokenDeVerificacion(string $telefono, string $app): string
+/** Una verificación de correo ya confirmada para la app (ADR 0089): devuelve el token en claro. */
+function ccpTokenDeVerificacion(string $correo, string $app): string
 {
     $token = Str::random(40);
     SecVerificacionDeTelefono::query()->create([
         'uuid' => (string) Str::uuid(),
-        'telefono' => $telefono,
+        'telefono' => null,
+        'correo' => $correo,
         'app' => $app === 'operador' ? 'proveedor' : $app,
-        'canal' => 'sms',
+        'canal' => 'correo',
         'intentos' => 0,
         'codigo_hash' => str_repeat('a', 64),
         'vence_en' => now()->addMinutes(10),
@@ -143,13 +144,22 @@ function ccpTokenDeVerificacion(string $telefono, string $app): string
     return $token;
 }
 
-/** Entra a la app con el celular y el código de SMS. */
+/**
+ * Entra a la app de la cuenta que tiene ese celular con el código que llega a su correo (ADR 0089: el celular es solo
+ * contacto). Si la cuenta aún no tiene correo, se le carga uno, como lo haría la oficina.
+ */
 function ccpEntrar(string $telefono, string $app): TestResponse
 {
     app('auth')->forgetGuards();
+    $cuenta = DB::table('sec_usuarios')->where('telefono', $telefono)->where('tipo_cuenta', $app === 'cliente' ? 'cliente' : 'proveedor')->first();
+    $correo = $cuenta?->email;
+    if ($cuenta !== null && $correo === null) {
+        $correo = 'c'.ltrim($telefono, '+').'@example.com';
+        DB::table('sec_usuarios')->where('id', $cuenta->id)->update(['email' => $correo]);
+    }
 
     return test()->postJson('/api/sesion/por-celular', [
-        'token_de_verificacion' => ccpTokenDeVerificacion($telefono, $app),
+        'token_de_verificacion' => ccpTokenDeVerificacion((string) $correo, $app),
         'app' => $app,
         'uuid_dispositivo' => (string) Str::uuid(),
         'nombre_dispositivo' => 'Moto G84',
@@ -193,11 +203,11 @@ function ccpSesionesAbiertas(int $usuarioId): int
     return DB::table('sec_tokens_dispositivo')->where('usuario_id', $usuarioId)->whereNull('deleted_at')->count();
 }
 
-test('la oficina cambia el celular de un cliente: queda sin verificar, se cierran sus sesiones y entra con el nuevo', function () {
+test('la oficina cambia el celular de un cliente: queda sin verificar, se cierran sus sesiones y sigue entrando con su correo', function () {
     $clienteId = ccpCliente();
     ccpEntrar('+59172288410', 'cliente')->assertOk();
     $cuenta = ccpCuenta('sol_clientes', $clienteId);
-    expect($cuenta->telefono_verificado_en)->not->toBeNull()->and(ccpSesionesAbiertas($cuenta->id))->toBe(1);
+    expect($cuenta->correo_verificado_en)->not->toBeNull()->and(ccpSesionesAbiertas($cuenta->id))->toBe(1);
 
     app('auth')->forgetGuards();
     $this->actingAs((new SecUser)->forceFill(['id' => CCP_OFICINA, 'name' => 'Oficina']), 'interno');
@@ -219,7 +229,7 @@ test('la oficina cambia el celular de un cliente: queda sin verificar, se cierra
         ->and(json_decode($registro->despues, true)['telefono'])->toBe('+59173334444');
 
     ccpEntrar('+59173334444', 'cliente')->assertOk();
-    expect(ccpCuenta('sol_clientes', $clienteId)->telefono_verificado_en)->not->toBeNull();
+    expect(ccpCuenta('sol_clientes', $clienteId)->telefono_verificado_en)->toBeNull();
 });
 
 test('la oficina cambia el celular del titular de un proveedor', function () {
@@ -291,7 +301,7 @@ test('el mismo celular que ya tiene la cuenta no cambia nada ni cierra sesiones'
         ->assertSessionHas('estado', __('proveedores.celular.sin_cambios'));
 
     $cuenta = ccpCuenta('sol_clientes', $clienteId);
-    expect($cuenta->telefono_verificado_en)->not->toBeNull()->and(ccpSesionesAbiertas($cuenta->id))->toBe(1);
+    expect($cuenta->telefono)->toBe('+59172288410')->and(ccpSesionesAbiertas($cuenta->id))->toBe(1);
 });
 
 test('sin el permiso de cambiar el celular responde 403', function () {

@@ -9,7 +9,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Entrada a una cuenta existente con el celular o el correo verificado (ADR 0086 y 0087). El contacto sale del
+ * Entrada a una cuenta existente con el correo verificado (ADR 0087 y 0089; el SMS se retiró). El contacto sale del
  * `token_de_verificacion` (un solo uso, atado a la app): si ese contacto tiene cuenta del tipo de la app, en una sola
  * transacción se gasta el token y se emite el token del dispositivo. Sin cuenta, con el teléfono en dos cuentas de la app, con la
  * cuenta deshabilitada o si hay que elegir el rol, el token NO se gasta: la app sigue con el mismo.
@@ -31,15 +31,17 @@ final class EntrarPorCelular
             $verificacion = SecVerificacionDeTelefono::query()
                 ->where('token_hash', TokensDeVerificacionDeTelefono::hash($token))
                 ->where('app', $app->value)
+                // Solo tokens de correo (ADR 0089): un token de celular verificado por SMS ya no abre sesión.
+                ->whereNotNull('correo')
                 ->whereNull('token_usado_en')
                 ->where('token_vence_en', '>', now())
                 ->lockForUpdate()
                 ->first() ?? throw new TokenDeVerificacionInvalido;
 
-            // El teléfono es único por tipo de cuenta (ADR 0046): un duplicado va al informe del panel y no se adivina. Una
-            // sola cuenta con el número sin verificar sí entra (decisión del dueño, 2026-12-15): el código que llegó por
-            // SMS a ese número ya prueba que la persona lo tiene, y la cuenta queda verificada al abrir la sesión.
-            // Por correo (ADR 0087) se busca la cuenta por su correo, igual de único por tipo de cuenta.
+            // Se busca la cuenta por su correo, único por tipo de cuenta (ADR 0087): un duplicado no se adivina. Una cuenta con
+            // el correo sin verificar (p. ej. cargado por la oficina) sí entra: el código que llegó a ese correo prueba que la
+            // persona lo tiene, y el correo queda verificado al abrir la sesión (ADR 0089). La rama de celular queda por
+            // tokens emitidos antes del retiro del SMS, que la consulta ya excluye.
             $porCorreo = $verificacion->correo !== null;
             $cuentas = SecUsuarioApp::query()
                 ->where($porCorreo ? 'email' : 'telefono', $porCorreo ? $verificacion->correo : $verificacion->telefono)

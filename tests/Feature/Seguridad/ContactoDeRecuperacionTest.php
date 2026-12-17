@@ -19,9 +19,8 @@ use Tests\Soporte\Esquema;
 use Tests\Soporte\SesionDeApp;
 
 /*
- * Contactos de recuperación desde el perfil (ADR 0087, paso 4): verificar o cambiar el correo con un código atado a ese
- * correo, y el celular con el ID token de Firebase (verificador falso `prueba:+591...`). Únicos por tipo de cuenta, sin
- * dejar la cuenta sin contacto verificado, y la eliminación confirmada con Firebase.
+ * Correo desde el perfil (ADR 0087, paso 4, y 0089): verificar o cambiar el correo con un código atado a ese correo.
+ * Único por tipo de cuenta, sin dejar la cuenta sin contacto verificado. El celular ya no se verifica.
  */
 
 const UUID_CONTACTO = '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31';
@@ -35,7 +34,6 @@ beforeEach(function () {
         'verificacion.modo_desarrollo' => true,
         'verificacion.codigo.intervalo_reenvio_segundos' => 0,
         'verificacion.celular.activo' => true,
-        'verificacion.firebase.verificador_falso' => true,
     ]);
 
     Esquema::migrar([
@@ -132,64 +130,10 @@ it('un correo de otra cuenta del mismo tipo responde 409 sin datos de esa cuenta
     expect($respuesta->getContent())->not->toContain('Ana')->not->toContain('70099999');
 });
 
-it('verifica el celular con el ID token de Firebase y rechaza el de otra cuenta', function () {
-    Autorregistro::cliente(['email' => 'ana@correo.test', 'nombre' => 'Ana Rojas', 'username' => 'ana.rojas', 'password' => 'abcd', 'telefono' => '+59170099999']);
-    $token = sesionDeLuis();
-
-    comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/firebase', ['firebase_id_token' => 'basura'])
-        ->assertStatus(422)->assertJsonPath('codigo', 'firebase_token_invalido');
-    comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/firebase', ['firebase_id_token' => 'prueba:+59170099999'])
-        ->assertStatus(409)->assertJsonPath('codigo', 'telefono_en_uso');
-
-    comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/firebase', ['firebase_id_token' => 'prueba:+59171112222'])
-        ->assertOk()->assertJsonPath('telefono', '+59171112222');
-
-    $cuenta = cuentaDeLuis();
-    expect($cuenta->telefono)->toBe('+59171112222')->and($cuenta->telefono_verificado_en)->not->toBeNull();
-
-    comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk()
-        ->assertJsonPath('usuario.telefono', '+59171112222')->assertJsonPath('usuario.telefono_verificado', true)
-        ->assertJsonPath('usuario.correo', 'luis@correo.test');
-});
-
-it('con el acceso por celular apagado la verificación por Firebase responde 503', function () {
-    config(['verificacion.celular.activo' => false]);
-
-    comoDispositivo(sesionDeLuis())->postJson('/api/cuenta/telefono/verificacion/firebase', ['firebase_id_token' => 'prueba:+59171112222'])
-        ->assertStatus(503)->assertJsonPath('codigo', 'canal_no_disponible');
-});
-
-it('limita las verificaciones de celular por cuenta', function () {
-    $token = sesionDeLuis();
-    RateLimiter::for('verificacion-celular-firebase', fn () => Limit::none());
-
-    foreach (range(1, 5) as $i) {
-        comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/firebase', ['firebase_id_token' => 'prueba:+5917111222'.$i])->assertOk();
-    }
-
-    comoDispositivo($token)->postJson('/api/cuenta/telefono/verificacion/firebase', ['firebase_id_token' => 'prueba:+59171112229'])
-        ->assertStatus(429)->assertHeader('Retry-After');
-});
-
 it('no deja cambiar desde mis datos el correo si es el único contacto verificado', function () {
     cuentaDeLuis()->forceFill(['correo_verificado_en' => now(), 'telefono_verificado_en' => null])->save();
 
     comoDispositivo(sesionDeLuis())->patchJson('/api/cuenta/mis-datos', ['correo_respaldo' => 'otro@correo.test'])
         ->assertStatus(422)->assertJsonPath('codigo', 'ultimo_contacto_verificado');
     expect(cuentaDeLuis()->email)->toBe('luis@correo.test');
-});
-
-it('elimina la cuenta confirmando el celular con Firebase', function () {
-    $token = sesionDeLuis();
-
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion/codigo', ['canal' => 'sms'])
-        ->assertStatus(202)->assertJsonPath('modo', 'firebase');
-
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['firebase_id_token' => 'prueba:+59171112222'])
-        ->assertStatus(422)->assertJsonPath('codigo', 'codigo_invalido');
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['firebase_id_token' => 'prueba:+59170012345', 'codigo' => '000000'])
-        ->assertStatus(422);
-
-    comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['firebase_id_token' => 'prueba:+59170012345'])
-        ->assertStatus(202)->assertJsonPath('eliminacion.estado', 'solicitada');
 });
