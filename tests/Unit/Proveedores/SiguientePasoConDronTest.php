@@ -63,7 +63,7 @@ function sdDocumento(string $sujeto, int $id, string $tipo): void
 
 function sdDron(): void
 {
-    DB::table('flo_drones')->insert(['id' => 1, 'dueno_proveedor_id' => 1, 'operador_proveedor_id' => 1, 'marca' => 'DJI', 'modelo' => 'T40', 'numero_serie' => 'AG-01', 'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00', 'estado' => 'pendiente', 'origen' => 'externo', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('flo_drones')->insert(['id' => 1, 'dueno_proveedor_id' => 1, 'operador_proveedor_id' => 1, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40.00', 'estado' => 'pendiente', 'origen' => 'externo', 'created_at' => now(), 'updated_at' => now()]);
 }
 
 function sdFoto(string $tipo, string $estado = 'en_revision'): void

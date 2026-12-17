@@ -101,7 +101,7 @@ Convenciones: dominio en español, prefijo de tabla por módulo (ADR 0011), borr
 
 ### 4.4 Flota
 
-- **`flo_drones`** (`operador_proveedor_id` es el proveedor que pone a trabajar el dron, no el rol «operador» de las apps): `id`, `dueno_proveedor_id`, `operador_proveedor_id`, `marca`, `modelo`, `anio`, `numero_serie` (único), `capacidad_tanque_l` (decimal), `ancho_pasada_m` (decimal), `ciclos_bateria` (entero; único dato de mantenimiento que se conserva), `estado` (`pendiente` | `aprobado` | `suspendido` | `rechazado` | `baja`), `origen` (`flota_agrocom` | `vendido_por_agrocom` | `externo`).
+- **`flo_drones`** (`operador_proveedor_id` es el proveedor que pone a trabajar el dron, no el rol «operador» de las apps): `id`, `dueno_proveedor_id`, `operador_proveedor_id`, `marca`, `modelo`, `capacidad_tanque_l` (decimal) (sin número de serie, año ni ancho de pasada desde el ADR 0090), `ciclos_bateria` (entero; único dato de mantenimiento que se conserva), `estado` (`pendiente` | `aprobado` | `suspendido` | `rechazado` | `baja`), `origen` (`flota_agrocom` | `vendido_por_agrocom` | `externo`).
 - **`flo_dron_fotos`**: `id`, `dron_id`, `tipo` (`frontal`, `lateral`, `placa_serie`, `con_tanque`, `otra`), `archivo_ref`, `bytes`, `estado` (`en_revision` | `aprobada` | `rechazada`), `motivo_rechazo`. Un dron exige al menos las fotos obligatorias del parámetro (por defecto `frontal`, `lateral` y `placa_serie`) para aprobarse (ADR 0042). El cliente ve las aprobadas.
 - **`flo_equipos`**: `id`, `proveedor_id`, `operador_id`, `dron_id`, `vigente_desde`, `vigente_hasta`. Un equipo es la combinación operativa que ejecuta una solicitud. Un operador y un dron no pueden estar en dos equipos vigentes a la vez.
 

@@ -108,7 +108,7 @@ function blqMundo(): void
     {
         public function aptosDe(int $proveedorId, ?DateTimeImmutable $hoy = null): array
         {
-            return [new DatosEquipoApto($proveedorId * 10, $proveedorId, $proveedorId * 10 + 1, $proveedorId * 100, '40.00', '11.00')];
+            return [new DatosEquipoApto($proveedorId * 10, $proveedorId, $proveedorId * 10 + 1, $proveedorId * 100, '40.00')];
         }
 
         public function equiposDeCuenta(int $usuarioId, bool $soloVigentes = true, ?DateTimeImmutable $hoy = null): array
@@ -147,7 +147,7 @@ function blqMundo(): void
     {
         public function dron(int $id): ?DatosDron
         {
-            return new DatosDron($id, intdiv($id, 100), intdiv($id, 100), 'DJI', 'Agras T40', "SN{$id}", 'aprobado', 2024, '40.00');
+            return new DatosDron($id, intdiv($id, 100), intdiv($id, 100), 'DJI', 'Agras T40', 'aprobado', '40.00');
         }
 
         public function fotosAprobadas(int $dronId): array

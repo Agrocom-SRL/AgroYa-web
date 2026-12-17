@@ -83,7 +83,7 @@ final class ResolverAprobacionDron
             event(new EstadoDeAprobacionCambiado(
                 sujetoTipo: 'dron',
                 sujetoId: $dronId,
-                nombre: trim("{$dron->marca} {$dron->modelo}")." ({$dron->numero_serie})",
+                nombre: trim("{$dron->marca} {$dron->modelo}"),
                 historialId: $historial->id,
                 accion: $accion,
                 motivo: $motivoLimpio,

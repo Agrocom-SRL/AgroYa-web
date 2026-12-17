@@ -64,7 +64,7 @@ it('crea los cuatro cuentas aprobadas y el proveedor con dron, sin prefijo en el
 
     $fichaOperador1 = DB::table('prv_proveedores')->where('usuario_titular_id', SecUser::query()->where('username', 'operador1')->value('id'))->first();
     expect($fichaOperador1->estado)->toBe('aprobado')
-        ->and(DB::table('flo_drones')->where('dueno_proveedor_id', $fichaOperador1->id)->where('numero_serie', 'DEMO-DRN-001')->where('estado', 'aprobado')->exists())->toBeTrue();
+        ->and(DB::table('flo_drones')->where('dueno_proveedor_id', $fichaOperador1->id)->where('modelo', 'Agras T40')->where('estado', 'aprobado')->exists())->toBeTrue();
 });
 
 it('deja una solicitud abierta sin ofertas, otra con ofertas de los dos operadores y otra adjudicada con chat', function () {

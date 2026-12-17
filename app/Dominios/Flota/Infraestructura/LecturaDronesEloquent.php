@@ -23,9 +23,7 @@ final class LecturaDronesEloquent implements LecturaDrones
             $dron->operador_proveedor_id,
             $dron->marca,
             $dron->modelo,
-            $dron->numero_serie,
             $dron->estado->value,
-            $dron->anio,
             (string) $dron->capacidad_tanque_l,
         );
     }

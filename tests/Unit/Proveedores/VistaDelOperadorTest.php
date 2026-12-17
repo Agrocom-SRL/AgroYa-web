@@ -52,8 +52,8 @@ function pvMundo(): void
         ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
         ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_OPERADOR, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
-    foreach ([[1, 1, 'AG-01', 'Agras T40'], [2, 1, 'AG-02', 'Agras T25'], [3, 2, 'XX-01', 'Dron ajeno']] as [$id, $proveedor, $serie, $modelo]) {
-        DB::table('flo_drones')->insert(['id' => $id, 'dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => $modelo, 'numero_serie' => $serie, 'capacidad_tanque_l' => '40.00', 'ancho_pasada_m' => '11.00', 'estado' => 'aprobado', 'origen' => 'flota_agrocom', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    foreach ([[1, 1, 'Agras T40'], [2, 1, 'Agras T25'], [3, 2, 'Dron ajeno']] as [$id, $proveedor, $modelo]) {
+        DB::table('flo_drones')->insert(['id' => $id, 'dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => $modelo, 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'flota_agrocom', 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
     // El operador 11 opera solo el dron 2; el dron 1 de Agrocom está en un equipo de otro operador.
     DB::table('flo_equipos')->insert([

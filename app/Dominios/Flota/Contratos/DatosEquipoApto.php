@@ -11,6 +11,5 @@ final readonly class DatosEquipoApto
         public int $operadorId,
         public int $dronId,
         public string $capacidadTanqueL,
-        public string $anchoPasadaM,
     ) {}
 }

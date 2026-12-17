@@ -45,7 +45,6 @@
                         "dron": {
                             "marca": "DJI",
                             "modelo": "Agras T40",
-                            "anio": null,
                             "capacidad_tanque_l": "40.00",
                             "fotos": [
                                 {
