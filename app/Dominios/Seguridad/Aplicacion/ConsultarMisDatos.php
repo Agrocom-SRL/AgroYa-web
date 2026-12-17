@@ -53,7 +53,7 @@ final class ConsultarMisDatos
             ? [...$base, ...$this->delCliente($cuenta->id)]
             : [...$base, ...$this->delProveedor($cuenta->id)];
 
-        return [...$datos, ...$this->estadoDeLaCuenta($datos), 'edicion' => $this->edicion($datos, $persona !== null, $cuenta->datos_editados_en !== null)];
+        return [...$datos, ...$this->estadoDeLaCuenta($datos), 'edicion' => $this->edicion($datos, $persona !== null)];
     }
 
     /**
@@ -76,22 +76,20 @@ final class ConsultarMisDatos
 
     /**
      * Qué puede cambiar la cuenta por `PATCH /api/cuenta/mis-datos` y, si no puede, el motivo listo para mostrar. El nombre se
-     * cierra cuando un administrador aprobó la cuenta (o la oficina verificó la identidad): ya se comprobó contra el documento.
+     * edita libre hasta que un administrador aprueba la cuenta (ADR 0093, la misma regla que {@see CuentaAprobada}); después
+     * va por una solicitud de cambio. Registrarse no cuenta como edición.
      *
      * @param  array<string, mixed>  $datos
      * @return array<string, array{editable: bool, motivo: string|null, requiere_password?: bool}>
      */
-    private function edicion(array $datos, bool $tienePersona, bool $edicionUsada = false): array
+    private function edicion(array $datos, bool $tienePersona): array
     {
         $verificada = ($datos['aprobacion']['estado'] ?? null) === 'aprobado'
-            || ($datos['aprobacion']['aprobado_en'] ?? null) !== null
-            || ($datos['verificacion']['verificada_por_oficina'] ?? false) === true;
+            || ($datos['aprobacion']['aprobado_en'] ?? null) !== null;
 
         $motivoNombre = match (true) {
             ! $tienePersona => __('seguridad.mis_datos.nombre_sin_persona'),
             $verificada => __('seguridad.mis_datos.nombre_verificado'),
-            // La edición única (ADR 0088) también se gasta editando el nombre por acá.
-            $edicionUsada => __('seguridad.datos_personales.edicion_agotada'),
             default => null,
         };
         $nombre = ['editable' => $motivoNombre === null, 'motivo' => $motivoNombre];

@@ -211,11 +211,11 @@ it('con la cuenta verificada rechaza el nombre con su motivo y la lectura lo mar
     $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['nombres' => 'Otro'])
         ->assertStatus(422)
         ->assertJsonPath('codigo', 'identidad_verificada')
-        ->assertJsonPath('message', 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.');
+        ->assertJsonPath('message', 'Tu cuenta ya está aprobada: para corregir tu nombre, envía una solicitud de cambio.');
 
     $edicion = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion');
     expect($edicion['nombres']['editable'])->toBeFalse()
-        ->and($edicion['apellidos']['motivo'])->toContain('verificado')
+        ->and($edicion['apellidos']['motivo'])->toContain('aprobada')
         ->and($edicion['correo_respaldo']['editable'])->toBeTrue()
         ->and(DB::table('sec_personas')->value('nombres'))->toBe('Rosa');
 })->with([

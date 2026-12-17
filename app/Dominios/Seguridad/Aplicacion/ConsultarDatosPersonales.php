@@ -9,12 +9,14 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecSolicitudCambioDatos;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 
 /**
- * Estado de los datos personales de una cuenta de app (ADR 0088): los datos vigentes, si le queda la edición única, si puede
- * pedir un cambio y la solicitud pendiente o la última resuelta. El servidor decide; la app solo muestra. El alcance es la
+ * Estado de los datos personales de una cuenta de app (ADR 0088, enmendado por el 0093): los datos vigentes, si los edita
+ * libre (cuenta no aprobada) o por solicitud (aprobada), si puede pedir un cambio y la solicitud pendiente o la última resuelta. El servidor decide; la app solo muestra. El alcance es la
  * cuenta del token: nunca se consulta la solicitud de otra cuenta.
  */
 final class ConsultarDatosPersonales
 {
+    public function __construct(private readonly CuentaAprobada $aprobada) {}
+
     /** @return array<string, mixed>|null `null` si la cuenta no es de cliente ni de proveedor. */
     public function ejecutar(SecUser $cuenta): ?array
     {
@@ -29,7 +31,9 @@ final class ConsultarDatosPersonales
             ->first();
 
         $pendiente = $ultima !== null && $ultima->estado === EstadoDeSolicitudDeCambio::Pendiente;
-        $puedeEditar = $persona !== null && $cuenta->datos_editados_en === null;
+        $aprobada = $this->aprobada->de($cuenta);
+        // Sin persona (cuenta registrada antes de pedir la cédula) siempre puede completar sus datos, aprobada o no.
+        $puedeEditar = ! $aprobada || $persona === null;
 
         return [
             'datos' => [
@@ -40,8 +44,12 @@ final class ConsultarDatosPersonales
                 'telefono' => $cuenta->telefono,
                 'telefono_verificado' => $cuenta->telefono_verificado_en !== null,
             ],
+            'cuenta_aprobada' => $aprobada,
+            'datos_incompletos' => $persona === null,
             'puede_editar' => $puedeEditar,
-            'edicion_usada_en' => $cuenta->datos_editados_en?->toIso8601String(),
+            'puede_editar_telefono' => true,
+            // Ya no hay edición única (ADR 0093): queda siempre `null` por las apps instaladas.
+            'edicion_usada_en' => null,
             'puede_solicitar' => $persona !== null && ! $puedeEditar && ! $pendiente,
             'solicitud' => $ultima !== null ? self::solicitud($ultima) : null,
         ];

@@ -742,6 +742,7 @@ return [
     'validacion' => [
         'usuario_username_unico' => 'Ya existe una cuenta activa con ese usuario.',
         'usuario_email_unico' => 'Ya existe una cuenta activa con ese correo.',
+        'cedula_invalida' => 'Escribe tu cédula de identidad: solo el número (de 4 a 10 dígitos), con el complemento y la extensión si los tiene (por ejemplo 1234567-1A LP).',
         'telefono_invalido' => 'Escribe un teléfono válido: un celular de Bolivia de 8 dígitos o un número con su código de país (por ejemplo +54 9 11 5555 1234).',
         'usuario_persona_invalida' => 'La persona seleccionada no es válida.',
         'usuario_persona_prohibida_portal' => 'Una cuenta de portal no tiene persona asociada.',
@@ -804,8 +805,8 @@ return [
     // Eliminar mi cuenta (ADR 0047).
     // Editar los datos propios (`PATCH /api/cuenta/mis-datos`).
     'mis_datos' => [
-        'nombre_verificado' => 'Tu nombre ya fue verificado con tu documento. Para corregirlo, escribe a soporte.',
-        'nombre_sin_persona' => 'Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre.',
+        'nombre_verificado' => 'Tu cuenta ya está aprobada: para corregir tu nombre, envía una solicitud de cambio.',
+        'nombre_sin_persona' => 'Completa tus datos personales con tu cédula de identidad para editar tu nombre.',
         'documento' => 'Tu documento de identidad no se cambia desde la app. Si hay un error, escribe a soporte.',
         'username' => 'Tu usuario no se puede cambiar.',
         'telefono' => 'El teléfono se cambia desde «Cambiar teléfono».',
@@ -820,11 +821,14 @@ return [
     // Datos personales: edición única y solicitudes de cambio (ADR 0088).
     'datos_personales' => [
         'edicion_agotada' => 'Ya usaste tu única edición de datos. Para otro cambio, envía una solicitud.',
-        'edicion_disponible' => 'Todavía puedes editar tus datos tú mismo, una vez. No hace falta una solicitud.',
+        'requiere_solicitud' => 'Tu cuenta ya está aprobada: para cambiar este dato, envía una solicitud de cambio.',
+        'edicion_disponible' => 'Tu cuenta todavía no está aprobada: puedes editar tus datos tú mismo. No hace falta una solicitud.',
+        'datos_incompletos' => 'Completa tus nombres, apellidos y cédula de identidad juntos.',
+        'telefono_en_uso' => 'Ese celular ya está registrado en otra cuenta. Usa otro.',
         'solicitud_abierta' => 'Ya tienes una solicitud de cambio en revisión. Espera la respuesta antes de enviar otra.',
         'solicitud_resuelta' => 'Esta solicitud ya fue resuelta.',
         'sin_cambios' => 'Los datos que enviaste son iguales a los actuales. Cambia al menos uno.',
-        'sin_persona' => 'Tu cuenta no tiene datos personales enlazados. Escribe a soporte.',
+        'sin_persona' => 'Primero completa tus nombres, apellidos y cédula de identidad.',
         'documento_en_uso' => 'Ese documento ya está registrado con otra persona. Revisa el número o escribe a soporte.',
     ],
 
