@@ -16,4 +16,7 @@
 
 --
 {!! $pie !!}
-{!! $sitio !!}
+@foreach ($enlaces as $enlace)
+{!! $enlace['texto'] !!}: {!! $enlace['url'] !!}
+@endforeach
+{!! $derechos !!} {!! $sitio !!}
