@@ -53,10 +53,15 @@ it('incluye vigencia, motivo, aviso de seguridad y pie del titular, sin WhatsApp
             ->toContain('Hola, Ana.')
             ->toContain('Si no lo pediste, ignora este correo. Nunca compartas este código.')
             ->toContain('AgroYa es un servicio de '.config('legal.titular'))
-            ->toContain((string) config('legal.sitio'))
+            ->toContain(rtrim((string) config('app.url'), '/'))
             ->not->toContain('482 913')
             ->and(mb_strtolower($correo[$formato]))->not->toContain('whatsapp');
     }
+    expect($correo['html'])
+        ->toContain('content="light"')
+        ->toContain('color-scheme: light')
+        ->not->toContain('prefers-color-scheme')
+        ->not->toContain('light dark');
     expect(mb_strtolower($correo['asunto']))->not->toContain('whatsapp');
 })->with([
     'ingreso o registro' => [PropositoDeCodigo::VerificarTelefono, 'continuar con tu ingreso o registro'],
