@@ -14,6 +14,10 @@ use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
  *
  * Los colores no pueden ser variables CSS (los clientes de correo no las resuelven) y las vistas Blade no admiten
  * literales de color (invariante 11), así que viven aquí, copiados de `resources/css/tokens/primitives/brand.css`.
+ *
+ * Marca y estilo de las páginas públicas (`templates/sitio-layout`, `resources/css/sitio.css`): cabecera oscura con el
+ * logo horizontal `-oscuro` en PNG (Gmail no muestra SVG), tipografía Manrope y JetBrains Mono con respaldo del sistema,
+ * acento ámbar y pie oscuro con los enlaces legales.
  */
 final class CorreoDelCodigo
 {
@@ -35,6 +39,12 @@ final class CorreoDelCodigo
         'sobre_grafito' => '#ffffff',
         'contenedor_ambar' => '#fdf0d3',
         'sobre_contenedor_ambar' => '#7a4b00',
+        'ambar' => '#f5a623',
+        // Cabecera y pie: oscuros en los dos temas, como `.s-cabecera` y `.s-pie` del sitio (`--ag-brand-dark-*`).
+        'banda' => '#17251c',
+        'banda_borde' => '#405247',
+        'sobre_banda' => '#edf3ec',
+        'sobre_banda2' => '#aab8ac',
     ];
 
     /** Paleta del tema oscuro (brand.css, `--ag-brand-dark-*`), para los clientes que respetan `prefers-color-scheme`. */
@@ -81,6 +91,22 @@ final class CorreoDelCodigo
             'pie' => __('seguridad.codigos.correo_pie', ['titular' => (string) config('legal.titular', 'Agrocom')]),
             'sitio' => $sitio,
             'sitioVisible' => preg_replace('#^https?://#', '', rtrim($sitio, '/')),
+            'logo' => [
+                'url' => asset('marca/agroya-logo-horizontal-oscuro-h40@2x.png'),
+                'alt' => __('ui.logo.alt'),
+                'ancho' => 161,
+                'alto' => 40,
+            ],
+            'enlaces' => [
+                ['texto' => __('sitio.comun.pie.privacidad'), 'url' => route('legal.privacidad')],
+                ['texto' => __('sitio.comun.pie.terminos'), 'url' => route('legal.terminos')],
+                ['texto' => __('sitio.comun.pie.soporte'), 'url' => route('sitio.soporte')],
+            ],
+            // Igual que el pie del sitio: un titular que ya termina en punto no deja «..».
+            'derechos' => (string) preg_replace('/(?<!\.)\.\.(?!\.)/', '.', __('sitio.comun.pie.derechos', [
+                'year' => date('Y'),
+                'titular' => (string) config('legal.titular', 'Agrocom'),
+            ])),
             'claro' => self::CLARO,
             'oscuro' => self::OSCURO,
         ];

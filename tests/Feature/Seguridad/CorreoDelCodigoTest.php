@@ -68,3 +68,18 @@ it('escapa el nombre en el HTML', function () {
 
     expect($html)->toContain('Hola, &lt;b&gt;Eva&lt;/b&gt;.')->not->toContain('<b>Eva</b>');
 });
+
+it('lleva la marca y el estilo de las páginas públicas: logo PNG por URL absoluta y pie con los enlaces legales', function () {
+    $correo = renderizarNotificacionDeCodigo(PropositoDeCodigo::VerificarTelefono);
+    $logo = asset('marca/agroya-logo-horizontal-oscuro-h40@2x.png');
+
+    expect($logo)->toStartWith('http')
+        ->and($correo['html'])->toContain('<img src="'.$logo.'" width="161" height="40" alt="AgroYa"')
+        ->not->toContain('.svg')
+        ->toContain('Manrope')
+        ->toContain(route('legal.privacidad'))
+        ->toContain(route('legal.terminos'))
+        ->toContain(route('sitio.soporte'))
+        ->and($correo['texto'])->toContain(route('legal.privacidad'))
+        ->toContain(route('legal.terminos'));
+});
