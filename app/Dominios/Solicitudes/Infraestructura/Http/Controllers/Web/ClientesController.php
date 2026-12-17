@@ -16,11 +16,13 @@ use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
 use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
+use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Solicitudes\Aplicacion\CambiarCelularDeCliente;
+use App\Dominios\Solicitudes\Aplicacion\CambiarCorreoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEsperaDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
@@ -62,6 +64,8 @@ final class ClientesController
     private const PERMISO_CREAR = RegistrarClienteDesdePanelRequest::PERMISO;
 
     private const PERMISO_CAMBIAR_CELULAR = 'solicitudes.cliente.cambiar_celular';
+
+    private const PERMISO_CAMBIAR_CORREO = 'solicitudes.cliente.cambiar_correo';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
@@ -137,6 +141,7 @@ final class ClientesController
         VerificacionDocumental $verificacion,
         ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
         CambioDeCelular $celular,
+        CambioDeCorreo $correo,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -179,6 +184,9 @@ final class ClientesController
             ],
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.clientes.celular', $cliente)]
+                : null,
+            'correo' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
+                ? ['actual' => $correo->actual($cliente->usuario_id), 'url' => route('panel.clientes.correo', $cliente)]
                 : null,
         ]);
     }
@@ -282,6 +290,29 @@ final class ClientesController
 
         return redirect()->route('panel.clientes.show', $cliente)
             ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
+    }
+
+    /**
+     * `POST /panel/clientes/{cliente}/correo`: la oficina carga o corrige el correo con el que el cliente entra a su
+     * app (acompaña al ADR 0089: acceso solo con el código por correo). Queda sin verificar y
+     * se cierran sus sesiones abiertas.
+     */
+    public function cambiarCorreo(Request $request, Cliente $cliente, CambiarCorreoDeCliente $cambiar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO), 403);
+
+        $correo = (string) $request->validate([
+            'correo' => ['required', 'string', 'email:rfc', 'max:150'],
+        ])['correo'];
+
+        try {
+            $cambio = $cambiar->ejecutar($cliente->id, $correo);
+        } catch (CuentaYaRegistrada) {
+            return redirect()->route('panel.clientes.show', $cliente)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_cliente')]);
+        }
+
+        return redirect()->route('panel.clientes.show', $cliente)
+            ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
     }
 
     /** Desde una fila del listado se vuelve al listado, con sus filtros; desde la ficha, a la ficha. */

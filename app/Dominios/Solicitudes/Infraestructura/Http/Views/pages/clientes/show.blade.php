@@ -171,6 +171,10 @@
                 @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
             @endisset
 
+            @isset($correo)
+                @include('proveedores::pages._cambiar-correo', ['correo' => $correo, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+            @endisset
+
             @if ($suspendido && $cliente->motivo_estado)
                 <x-molecules.alert-strip variant="danger" icon="info">
                     {{ __('solicitudes.clientes.motivo_suspension', ['motivo' => $cliente->motivo_estado]) }}

@@ -379,6 +379,11 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('cliente')
             ->name('panel.clientes.celular');
 
+        // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
+        Route::post('/panel/clientes/{cliente}/correo', [ClientesController::class, 'cambiarCorreo'])
+            ->whereNumber('cliente')
+            ->name('panel.clientes.correo');
+
         // Avisos que el sistema envió a clientes, proveedores y administradores
         // (`notificaciones.aviso.ver`). Solo lectura.
         Route::get('/panel/avisos', [AvisosController::class, 'index'])
@@ -546,6 +551,11 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber('proveedor')
             ->name('panel.proveedores.celular');
 
+        // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
+        Route::post('/panel/proveedores/{proveedor}/correo', [ProveedoresController::class, 'cambiarCorreo'])
+            ->whereNumber('proveedor')
+            ->name('panel.proveedores.correo');
+
         Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
             ->whereNumber('id')
             ->name('panel.proveedores.espera');
@@ -570,6 +580,11 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/operadores/{operador}/celular', [OperadoresPanelController::class, 'cambiarCelular'])
             ->whereNumber('operador')
             ->name('panel.operadores.celular');
+
+        // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
+        Route::post('/panel/operadores/{operador}/correo', [OperadoresPanelController::class, 'cambiarCorreo'])
+            ->whereNumber('operador')
+            ->name('panel.operadores.correo');
 
         Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
             ->whereNumber('id')
