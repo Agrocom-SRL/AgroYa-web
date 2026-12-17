@@ -11,6 +11,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeSujeto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionRegistrada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCalificacionReportada;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaCambioDeDatosResuelto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaClienteConAviso;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoPorVencer;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaDocumentoRechazado;
@@ -70,6 +71,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaClienteConAviso::class,
         ReglaPublicacionLimitada::class,
         ReglaTicketCreado::class,
+        ReglaCambioDeDatosResuelto::class,
         ReglaTicketRespondido::class,
         ReglaTicketConRespuesta::class,
     ];

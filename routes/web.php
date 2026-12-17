@@ -28,6 +28,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RestablecerContr
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolActivoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolesController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SesionController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SolicitudesCambioDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
@@ -469,6 +470,23 @@ Route::middleware('auth:interno')->group(function () {
         Route::post('/panel/reportes-chat/{reporte}/resolver', [ReportesDelChatController::class, 'resolver'])
             ->whereNumber('reporte')
             ->name('panel.reportes-chat.resolver');
+
+        // Solicitudes de cambio de datos personales (ADR 0088, segundo paso): la cola, la ficha con el antes y el después,
+        // aprobar (aplica los datos) y rechazar con motivo. Permisos `seguridad.solicitud_datos.*`, en el controlador.
+        Route::get('/panel/solicitudes-datos', [SolicitudesCambioDatosController::class, 'index'])
+            ->name('panel.solicitudes-datos.index');
+
+        Route::get('/panel/solicitudes-datos/{solicitud}', [SolicitudesCambioDatosController::class, 'show'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes-datos.show');
+
+        Route::post('/panel/solicitudes-datos/{solicitud}/aprobar', [SolicitudesCambioDatosController::class, 'aprobar'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes-datos.aprobar');
+
+        Route::post('/panel/solicitudes-datos/{solicitud}/rechazar', [SolicitudesCambioDatosController::class, 'rechazar'])
+            ->whereNumber('solicitud')
+            ->name('panel.solicitudes-datos.rechazar');
 
         // Tickets de soporte (ADR 0057): la bandeja, la ficha con el hilo y las capturas, atender,
         // responder, cerrar y reabrir. Las capturas se sirven del disco privado, nunca por una URL pública.

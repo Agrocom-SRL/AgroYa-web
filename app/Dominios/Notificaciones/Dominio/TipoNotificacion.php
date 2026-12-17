@@ -79,6 +79,8 @@ enum TipoNotificacion: string
     case CuentaEnEspera = 'cuenta_en_espera';
     case CuentaFueraDeEspera = 'cuenta_fuera_de_espera';
     case DocumentosPendientes = 'documentos_pendientes';
+    case CambioDeDatosAprobado = 'cambio_de_datos_aprobado';
+    case CambioDeDatosRechazado = 'cambio_de_datos_rechazado';
 
     /** Nombre del ícono de Material Symbols que rotula el aviso en la campana. */
     public function icono(): string
@@ -137,6 +139,8 @@ enum TipoNotificacion: string
             self::CuentaEnEspera => 'pause_circle',
             self::CuentaFueraDeEspera => 'play_circle',
             self::DocumentosPendientes => 'upload_file',
+            self::CambioDeDatosAprobado => 'how_to_reg',
+            self::CambioDeDatosRechazado => 'person_cancel',
         };
     }
 

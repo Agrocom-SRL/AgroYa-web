@@ -61,6 +61,7 @@ return [
             'reclamos' => 'Reclamos',
             'soporte' => 'Soporte',
             'reportes_chat' => 'Reportes del chat',
+            'solicitudes_datos' => 'Cambios de datos',
         ],
     ],
 

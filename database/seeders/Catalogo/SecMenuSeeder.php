@@ -162,6 +162,8 @@ class SecMenuSeeder extends Seeder
         $this->item($atencion, 'atencion', 'soporte', 'support_agent', 3, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
         // Reportes del chat (ADR 0047): lo que las personas reportan de una conversación, para moderar.
         $this->item($atencion, 'atencion', 'reportes_chat', 'flag', 4, ruta: 'panel.reportes-chat.index', codigoPermiso: 'negociacion.reporte.ver');
+        // Solicitudes de cambio de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición.
+        $this->item($atencion, 'atencion', 'solicitudes_datos', 'manage_accounts', 5, ruta: 'panel.solicitudes-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
 
         // Seguridad: quién es (usuarios), qué puede (permisos) y qué hizo (bitácora).
         $this->item($seguridad, 'seguridad', 'usuarios', 'group', 1, ruta: 'panel.usuarios.index', codigoPermiso: 'seguridad.usuario.ver');
