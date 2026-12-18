@@ -41,8 +41,8 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'id', type: 'integer', example: 5),
         new OA\Property(property: 'descripcion', type: 'string', nullable: true, example: 'Borde norte con maleza alta'),
         new OA\Property(property: 'url', description: 'El original: URL firmada y de corta vida (relativa a la base de la API); se pide sin token.', type: 'string', example: '/api/terrenos/fotos/5/archivo?expires=1764000000&signature=ab12'),
-        new OA\Property(property: 'url_miniatura', description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor.', type: 'string', example: '/api/terrenos/fotos/5/archivo?variante=miniatura&expires=1764000000&signature=cd34'),
-        new OA\Property(property: 'url_media', description: 'Derivado medio, también firmado, para la vista previa.', type: 'string', example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'),
+        new OA\Property(property: 'url_miniatura', description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).', type: 'string', nullable: true, example: '/api/terrenos/fotos/5/archivo?variante=miniatura&expires=1764000000&signature=cd34'),
+        new OA\Property(property: 'url_media', description: 'Derivado medio, también firmado, para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).', type: 'string', nullable: true, example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'),
     ],
     type: 'object',
 )]
@@ -68,7 +68,7 @@ final class TerrenoResource extends JsonResource
             'fotos' => $this->whenLoaded('fotos', fn () => $this->fotos->map(fn (TerrenoFoto $foto): array => [
                 'id' => $foto->id,
                 'descripcion' => $foto->descripcion,
-                ...GestionarFotosDeTerreno::urls($foto->id),
+                ...GestionarFotosDeTerreno::urls($foto->id, $foto->archivo),
             ])->all()),
         ];
     }
