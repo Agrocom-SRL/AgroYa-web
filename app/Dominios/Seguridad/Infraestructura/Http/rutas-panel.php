@@ -7,7 +7,6 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\DashboardControl
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\OrganizacionController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\PerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\RolesController;
-use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\SolicitudesCambioDatosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\UsuariosController;
 use Illuminate\Support\Facades\Route;
 
@@ -165,20 +164,3 @@ Route::delete('/panel/configuracion/{grupo}/{clave}', [ConfiguracionController::
     ->where('grupo', 'mapas|correo|apps')
     ->where('clave', '[a-z0-9_.]+')
     ->name('panel.configuracion.eliminar');
-
-// Solicitudes de cambio de datos personales (ADR 0088, segundo paso): la cola, la ficha con el antes y el después,
-// aprobar (aplica los datos) y rechazar con motivo. Permisos `seguridad.solicitud_datos.*`, en el controlador.
-Route::get('/panel/verificacion/cambios-de-datos', [SolicitudesCambioDatosController::class, 'index'])
-    ->name('panel.verificacion.cambios-de-datos.index');
-
-Route::get('/panel/verificacion/cambios-de-datos/{solicitud}', [SolicitudesCambioDatosController::class, 'show'])
-    ->whereNumber('solicitud')
-    ->name('panel.verificacion.cambios-de-datos.show');
-
-Route::post('/panel/verificacion/cambios-de-datos/{solicitud}/aprobar', [SolicitudesCambioDatosController::class, 'aprobar'])
-    ->whereNumber('solicitud')
-    ->name('panel.verificacion.cambios-de-datos.aprobar');
-
-Route::post('/panel/verificacion/cambios-de-datos/{solicitud}/rechazar', [SolicitudesCambioDatosController::class, 'rechazar'])
-    ->whereNumber('solicitud')
-    ->name('panel.verificacion.cambios-de-datos.rechazar');

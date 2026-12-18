@@ -27,7 +27,7 @@ El menú vive en la base (`sec_menus`), lo siembra `database/seeders/Catalogo/Se
 | | `reclamos` | Reclamos | `panel.reclamos.index` | `reclamos.reclamo.ver` | `Reclamos/…/Web/ReclamosController` |
 | | `soporte` | Soporte | `panel.soporte.index` | `soporte.ticket.ver` | `Soporte/…/Web/TicketsController` |
 | | `reportes_chat` | Reportes del chat | `panel.reportes-chat.index` | `negociacion.reporte.ver` | `Negociacion/…/Web/ReportesDelChatController` |
-| | `solicitudes_datos` | Cambios de datos | `panel.solicitudes-datos.index` | `seguridad.solicitud_datos.ver` | `Seguridad/…/Web/SolicitudesCambioDatosController` |
+| | `solicitudes_datos` | Cambios de datos | `panel.solicitudes-datos.index` | `seguridad.solicitud_datos.ver` | `Verificacion/…/Web/SolicitudesCambioDatosController` (F2a) |
 | Seguridad (`seguridad`) | `usuarios` | Usuarios | `panel.usuarios.index` | `seguridad.usuario.ver` | `Seguridad/…/Web/UsuariosController` |
 | | `roles` | Roles | `panel.roles.index` | `seguridad.rol.ver` | `Seguridad/…/Web/RolesController` |
 | | `bitacora` | Bitácora | `panel.bitacora.index` | `seguridad.bitacora.ver` | `Seguridad/…/Web/BitacoraController` |
@@ -124,7 +124,7 @@ Convenciones: las rutas viejas de `GET` responden `301` a la nueva (con la misma
 | Soporte | Atención (igual) | igual | igual | `Soporte/…/Web/TicketsController::index()` gana el filtro `cuenta=cliente|proveedor`. |
 | Reclamos | Atención (igual) | igual | igual | `Reclamos/…/Web/ReclamosController::index()` gana el filtro por `abierta_por_rol`. |
 | Reportes del chat | Atención (igual) | igual | igual | `Negociacion/…/Web/ReportesDelChatController::index()`: filtro (§2) y aviso al resolver (F3). |
-| Cambios de datos | Atención → Verificación | `/panel/solicitudes-datos…` → `/panel/verificacion/cambios-de-datos…` | `seguridad.solicitud_datos.*` (sin cambio) | `Seguridad/…/Web/SolicitudesCambioDatosController` (F1). |
+| Cambios de datos | Atención → Verificación | `/panel/solicitudes-datos…` → `/panel/verificacion/cambios-de-datos…` | `seguridad.solicitud_datos.*` (sin cambio) | `Verificacion/…/Web/SolicitudesCambioDatosController` (F1; F2a lo mueve al módulo `Verificacion`, que consulta a Seguridad por `Seguridad\Contratos\BandejaDeCambiosDeDatos`). |
 | Resto (Inicio, Mercado, Seguridad, Sistema) | igual | igual | igual | Sin cambios. |
 
 **Otros lugares que enlazan a las rutas que cambian** (buscar con `git grep -nE "panel\.(clientes|proveedores|operadores|drones-flota|documentos)\."`): `DocumentosController::RUTA_FICHA`, `app/Dominios/Notificaciones/Infraestructura/DestinoDeNotificacion.php` (ruta y permiso del destino de los avisos de documentos), el buscador global (`BuscarEnElPanel`), el tablero, las fichas cruzadas (operador → proveedor, dron → proveedor), los enlaces de correo y las pruebas de `tests/Unit` y `tests/Feature` que llaman a esas URL. Los avisos ya guardados en `ntf_*` con una URL vieja siguen funcionando por el `301`.
