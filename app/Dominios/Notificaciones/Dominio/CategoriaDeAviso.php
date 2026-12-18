@@ -57,7 +57,8 @@ enum CategoriaDeAviso: string
             TipoNotificacion::RestriccionPropuesta, TipoNotificacion::RestriccionAplicada, TipoNotificacion::RestriccionLevantada,
             TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera, TipoNotificacion::DocumentosPendientes,
             TipoNotificacion::CambioDeDatosAprobado, TipoNotificacion::CambioDeDatosRechazado => self::Cuenta,
-            TipoNotificacion::TicketCreado, TipoNotificacion::TicketRespondido, TipoNotificacion::TicketConRespuesta => self::Soporte,
+            TipoNotificacion::TicketCreado, TipoNotificacion::TicketRespondido, TipoNotificacion::TicketConRespuesta,
+            TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado => self::Soporte,
         };
     }
 

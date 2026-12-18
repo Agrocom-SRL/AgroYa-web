@@ -50,7 +50,7 @@
     @if (($puedeSubirDocumentos ?? false) && isset($sujetoTipo, $sujetoId))
         <div class="ag-form-section__field--full">
             <x-organisms.carga-documentos
-                :url="route('panel.documentos.subir', [], false)"
+                :url="route('panel.verificacion.documentos.subir', [], false)"
                 :sujeto-tipo="$sujetoTipo"
                 :sujeto-id="$sujetoId"
                 :tipos="collect(\App\Dominios\Compartido\Dominio\TipoDocumento::cases())->mapWithKeys(fn ($tipo) => [$tipo->value => __('proveedores.documentos.tipo.'.$tipo->value)])->all()"

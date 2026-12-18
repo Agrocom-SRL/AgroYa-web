@@ -17,7 +17,7 @@ enum CanalPush: string
     /** Chat con la otra parte. */
     case Mensajes = 'mensajes';
 
-    /** Lo demás: cuenta, trabajo, soporte. */
+    /** Lo demás: cuenta, trabajo, soporte, reclamos y reportes del chat (no hay un canal propio de reclamos ni de soporte). */
     case Cuenta = 'cuenta';
 
     /**
@@ -50,7 +50,9 @@ enum CanalPush: string
             TipoNotificacion::DocumentoPorVencer, TipoNotificacion::DocumentoVencido,
             TipoNotificacion::CuentaEnEspera, TipoNotificacion::CuentaFueraDeEspera,
             TipoNotificacion::DocumentosPendientes, TipoNotificacion::CambioDeDatosAprobado,
-            TipoNotificacion::CambioDeDatosRechazado => self::Cuenta,
+            TipoNotificacion::CambioDeDatosRechazado, TipoNotificacion::ReclamoAbierto,
+            TipoNotificacion::ReclamoResuelto, TipoNotificacion::ReclamoApelado,
+            TipoNotificacion::ReclamoRespondido, TipoNotificacion::ReporteRevisado => self::Cuenta,
             default => null,
         };
     }

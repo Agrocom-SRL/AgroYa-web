@@ -1,5 +1,5 @@
 {{--
-    Page: operadores/index (GET /panel/operadores, panel.operadores.index)
+    Page: operadores/index (GET /panel/cuentas/operadores, panel.cuentas.operadores.index)
     Cola de operadores de todos los proveedores (ADR 0032): arquetipo Listado, §6.2
     de docs/diseno/guia_pantalla_panel.md. Los pendientes primero. La aprobación
     vive en la ficha (`show`): decidir exige ver la licencia y los documentos.
@@ -33,7 +33,7 @@
             >
                 @if ($puedeCrear)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.operadores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.operadores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
@@ -61,7 +61,7 @@
             @if ($hayFiltrosActivos || $operadores->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.operadores.index')"
+                        :action="route('panel.cuentas.operadores.index')"
                         :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
@@ -84,7 +84,7 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.operadores.index')"
+                        :action="route('panel.cuentas.operadores.index')"
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.operadores.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
@@ -141,9 +141,9 @@
                                     :acciones="$accionesPorEstado[$fila->estado->value] ?? []"
                                     :estado="$fila->estado"
                                     :nombre="$nombres[$fila->usuario_id]->nombre ?? '#'.$fila->usuario_id"
-                                    :url-resolver="route('panel.operadores.resolver', $fila->id)"
+                                    :url-resolver="route('panel.cuentas.operadores.resolver', $fila->id)"
                                     :modal-base="'operador-'.$fila->id"
-                                    :href-ver="route('panel.operadores.show', $fila)"
+                                    :href-ver="route('panel.cuentas.operadores.show', $fila)"
                                     :label-ver="__('proveedores.ver')"
                                 />
                             </span>

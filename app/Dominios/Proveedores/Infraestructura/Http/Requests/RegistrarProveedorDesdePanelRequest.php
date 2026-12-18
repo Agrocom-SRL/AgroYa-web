@@ -8,7 +8,7 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Cuerpo de `POST /panel/proveedores`: la oficina registra a mano a un
+ * Cuerpo de `POST /panel/cuentas/proveedores`: la oficina registra a mano a un
  * proveedor independiente o tercero. Las reglas son las del registro público
  * ({@see RegistrarProveedorRequest::reglasDeRegistro()}) sin usuario ni contraseña, más la casilla de mayoría de
  * edad. El correo es obligatorio: el titular entra a su app con el código que le llega ahí (ADR 0089, enmienda del

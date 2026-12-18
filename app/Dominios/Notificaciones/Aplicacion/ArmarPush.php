@@ -48,6 +48,15 @@ final class ArmarPush
             }
         }
 
+        // Un aviso de reclamo lleva también el otro id: la solicitud (la app abre el reclamo desde el trabajo) o el reclamo.
+        if ($armada->recurso === RecursoNotificable::Reclamo && is_int($armada->parametros['solicitud'] ?? null)) {
+            $estado['solicitud_id'] = (string) $armada->parametros['solicitud'];
+        }
+
+        if (is_int($armada->parametros['dato_reclamo_id'] ?? null)) {
+            $estado['reclamo_id'] = (string) $armada->parametros['dato_reclamo_id'];
+        }
+
         return new MensajePush(
             titulo: __("push.titulo.{$tipo}"),
             cuerpo: __("push.cuerpo.{$tipo}", ['recurso' => $armada->recursoId]),

@@ -8,7 +8,7 @@
  * resuelven vía __() recién en presentación (ADR 0013).
  *
  * Los módulos y su vocabulario salen de la ESPECIFICACIÓN
- * (`docs/especificacion/marketplace.md`): Mercado, Proveedores, Atención,
+ * (`docs/especificacion/marketplace.md`): Mercado, Cuentas, Verificación, Atención,
  * Seguridad y Sistema, más el acceso directo a Inicio.
  *
  * Archivo propio (no `seguridad.php`): el menú es transversal a todos los
@@ -32,36 +32,45 @@ return [
         'label' => 'Mercado',
         'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas, las calificaciones que reciben operadores y clientes, y los cultivos que sugiere la app.',
         'items' => [
-            'metricas' => 'Métricas del mercado',
             'solicitudes' => 'Solicitudes',
+            'metricas' => 'Métricas del mercado',
             'calificaciones' => 'Calificaciones',
             'sanciones' => 'Penalizaciones',
             'cultivos' => 'Cultivos',
         ],
     ],
 
-    // Marketplace (ADR 0028, 0029, 0032): aprobación de quienes prestan el servicio.
-    'proveedores' => [
-        'label' => 'Proveedores',
-        'descripcion' => 'Aprobación de las cuentas de proveedores (personas y empresas que ofrecen el servicio), sus operadores, sus drones y los documentos de verificación.',
+    // Las cuentas de las apps (reorganización del panel, fase 1): cada tipo con su ficha. Es la fila del viejo módulo
+    // Proveedores, renombrada; Proveedores queda de forma transitoria hasta que lo absorba la ficha de Operadores.
+    'cuentas' => [
+        'label' => 'Cuentas',
+        'descripcion' => 'Las cuentas de clientes, operadores y proveedores, con su aprobación, sus documentos y su contacto, y los drones registrados.',
         'items' => [
-            'proveedores' => 'Cuentas',
+            'clientes' => 'Clientes',
             'operadores' => 'Operadores',
-            'drones_flota' => 'Drones',
-            'documentos' => 'Documentos',
+            'proveedores' => 'Proveedores',
+            'drones' => 'Drones',
         ],
     ],
 
-    // La relación con quienes usan la plataforma: quiénes son y qué reclaman.
+    // Las bandejas de revisión de identidad de todas las cuentas.
+    'verificacion' => [
+        'label' => 'Verificación',
+        'descripcion' => 'La revisión de la selfie y el documento de identidad de todas las cuentas, y de los cambios de datos personales que piden.',
+        'items' => [
+            'documentos' => 'Documentos',
+            'cambios_de_datos' => 'Cambios de datos',
+        ],
+    ],
+
+    // Lo que las personas piden o reportan.
     'atencion' => [
         'label' => 'Atención',
-        'descripcion' => 'Clientes, reclamos y tickets de soporte de quienes usan la plataforma.',
+        'descripcion' => 'Tickets de soporte, reclamos y reportes del chat de quienes usan la plataforma.',
         'items' => [
-            'clientes' => 'Clientes',
-            'reclamos' => 'Reclamos',
             'soporte' => 'Soporte',
+            'reclamos' => 'Reclamos',
             'reportes_chat' => 'Reportes del chat',
-            'solicitudes_datos' => 'Cambios de datos',
         ],
     ],
 

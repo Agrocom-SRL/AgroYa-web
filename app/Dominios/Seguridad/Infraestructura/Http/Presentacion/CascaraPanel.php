@@ -110,7 +110,7 @@ final class CascaraPanel
             $porRevisar = 0;
         }
         if ($porRevisar > 0) {
-            $badges['menu.atencion.items.solicitudes_datos'] = [
+            $badges['menu.verificacion.items.cambios_de_datos'] = [
                 'numero' => (string) $porRevisar,
                 'texto' => __('seguridad.solicitudes_datos.badge_pendientes', ['cantidad' => $porRevisar]),
             ];

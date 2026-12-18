@@ -66,7 +66,7 @@ final class ItemsDeRevisionDeDocumentos
             pendiente: $estado === 'en_revision',
             puedeAprobar: $revisable,
             puedeRechazar: $revisable,
-            urlRevisar: $revisable ? route('panel.documentos.revisar', ['documento' => $documento->id], false) : null,
+            urlRevisar: $revisable ? route('panel.verificacion.documentos.revisar', ['documento' => $documento->id], false) : null,
             subtitulo: $sujeto,
             fecha: $documento->created_at->format('d/m/Y'),
             motivo: $documento->motivo_rechazo,

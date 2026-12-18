@@ -184,7 +184,7 @@
                             <div class="ag-index-table__row" role="row">
                                 <span role="cell" class="ag-index-table__indice">{{ $loop->iteration }}</span>
                                 <span role="cell">
-                                    <a class="ag-dash__link" href="{{ route('panel.proveedores.show', $fila['proveedor_id']) }}">{{ $fila['nombre'] }}</a>
+                                    <a class="ag-dash__link" href="{{ route('panel.cuentas.proveedores.show', $fila['proveedor_id']) }}">{{ $fila['nombre'] }}</a>
                                 </span>
                                 <span role="cell" class="ag-solicitudes__cifra">{{ $entero($fila['servicios']) }}</span>
                                 <span role="cell" class="ag-solicitudes__cifra">

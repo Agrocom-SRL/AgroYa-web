@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Cuerpo de `POST /panel/drones-flota`: la oficina registra a mano el dron de
+ * Cuerpo de `POST /panel/cuentas/drones`: la oficina registra a mano el dron de
  * un proveedor que ya existe. Las reglas del dron son las de la API
  * ({@see GuardarDronRequest::reglasDeRegistro()}).
  */

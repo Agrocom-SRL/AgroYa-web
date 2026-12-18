@@ -11,7 +11,7 @@
     $opcionesTipo = collect($tipos)->mapWithKeys(fn ($tipo) => [$tipo->value => __('proveedores.tipo.'.$tipo->value)])->all();
 @endphp
 
-<form method="POST" action="{{ route('panel.proveedores.store') }}" class="ag-proveedores" novalidate>
+<form method="POST" action="{{ route('panel.cuentas.proveedores.store') }}" class="ag-proveedores" novalidate>
     @csrf
 
     <x-organisms.page-header
@@ -19,7 +19,7 @@
         :subtitle="__('proveedores.alta_manual.proveedor_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -78,7 +78,7 @@
 
         <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">
             <x-slot:actions>
-                <x-molecules.boton-volver :href="route('panel.proveedores.index')" cancelar />
+                <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" cancelar />
                 <x-atoms.button type="submit" variant="primary">{{ __('proveedores.alta_manual.guardar') }}</x-atoms.button>
             </x-slot:actions>
         </x-organisms.form-actions-bar>

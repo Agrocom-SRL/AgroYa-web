@@ -21,7 +21,9 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaPublicacionLimitada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoApelado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
@@ -68,6 +70,8 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaReclamoAbierto::class,
         ReglaReclamoResuelto::class,
         ReglaReclamoApelado::class,
+        ReglaReclamoRespondido::class,
+        ReglaReporteDelChatRevisado::class,
         ReglaClienteConAviso::class,
         ReglaPublicacionLimitada::class,
         ReglaTicketCreado::class,

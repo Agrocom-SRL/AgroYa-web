@@ -36,14 +36,14 @@ test('ofrece las pantallas preferidas del rol, en su orden, y no las que el men�
     $menu = [
         moduloMenu('operacion', [
             itemMenu('panel.dashboard'),
-            itemMenu('panel.documentos.index'),
+            itemMenu('panel.verificacion.documentos.index'),
             itemMenu('panel.solicitudes.index'),
         ]),
     ];
 
     // Un rol sin lista propia recibe las pantallas de su menú, en el orden del menú.
     expect(rutasDe(AccesosRapidos::para('supervisor', $menu)))
-        ->toBe(['panel.documentos.index', 'panel.solicitudes.index']);
+        ->toBe(['panel.verificacion.documentos.index', 'panel.solicitudes.index']);
 });
 
 test('un permiso que el menú no muestra no se ofrece, aunque el rol lo prefiera', function () {
@@ -65,8 +65,8 @@ test('cada acceso lleva ícono, etiqueta y módulo del menú, sin traducir', fun
 });
 
 test('no pasa de seis accesos', function () {
-    $rutas = ['panel.solicitudes.index', 'panel.proveedores.index', 'panel.documentos.index', 'panel.drones-flota.index', 'panel.reclamos.index', 'panel.usuarios.index'];
-    $menu = [moduloMenu('todo', [...array_map(itemMenu(...), $rutas), itemMenu('panel.clientes.index')])];
+    $rutas = ['panel.solicitudes.index', 'panel.cuentas.proveedores.index', 'panel.verificacion.documentos.index', 'panel.cuentas.drones.index', 'panel.reclamos.index', 'panel.usuarios.index'];
+    $menu = [moduloMenu('todo', [...array_map(itemMenu(...), $rutas), itemMenu('panel.cuentas.clientes.index')])];
 
     expect(AccesosRapidos::para('administrador', $menu))->toHaveCount(AccesosRapidos::MAXIMO)
         ->and(rutasDe(AccesosRapidos::para('administrador', $menu)))->toBe($rutas);
@@ -75,11 +75,11 @@ test('no pasa de seis accesos', function () {
 test('un rol sin lista propia cae en las primeras pantallas de su menú, sin repetir el tablero', function () {
     $menu = [
         moduloMenu('operacion', [itemMenu('panel.dashboard'), itemMenu('panel.solicitudes.index')]),
-        moduloMenu('recursos', [itemMenu('panel.drones-flota.index')]),
+        moduloMenu('recursos', [itemMenu('panel.cuentas.drones.index')]),
     ];
 
-    expect(rutasDe(AccesosRapidos::para('un_rol_nuevo', $menu)))->toBe(['panel.solicitudes.index', 'panel.drones-flota.index'])
-        ->and(rutasDe(AccesosRapidos::para(null, $menu)))->toBe(['panel.solicitudes.index', 'panel.drones-flota.index']);
+    expect(rutasDe(AccesosRapidos::para('un_rol_nuevo', $menu)))->toBe(['panel.solicitudes.index', 'panel.cuentas.drones.index'])
+        ->and(rutasDe(AccesosRapidos::para(null, $menu)))->toBe(['panel.solicitudes.index', 'panel.cuentas.drones.index']);
 });
 
 test('un rol con lista propia pero sin ninguna de sus pantallas también cae en el menú', function () {
@@ -116,7 +116,7 @@ test('cada rol con lista propia usa solo rutas que existen en el panel', functio
 });
 
 test('seis accesos de ejemplo nunca comparten tono y el tono es uno de los tokens del panel', function () {
-    $rutas = ['panel.solicitudes.index', 'panel.proveedores.index', 'panel.documentos.index', 'panel.drones-flota.index', 'panel.reclamos.index', 'panel.usuarios.index'];
+    $rutas = ['panel.solicitudes.index', 'panel.cuentas.proveedores.index', 'panel.verificacion.documentos.index', 'panel.cuentas.drones.index', 'panel.reclamos.index', 'panel.usuarios.index'];
     $menu = [moduloMenu('todo', array_map(fn (string $ruta) => itemMenu($ruta), $rutas))];
 
     $tonos = array_column(AccesosRapidos::para('administrador', $menu), 'tono');
@@ -184,7 +184,7 @@ test('cada tono de los accesos rápidos es un color distinto, no solo un nombre 
 });
 
 test('seis accesos nunca repiten color, con cualquier orden de rutas', function () {
-    $rutas = ['panel.solicitudes.index', 'panel.proveedores.index', 'panel.documentos.index', 'panel.drones-flota.index', 'panel.reclamos.index', 'panel.usuarios.index'];
+    $rutas = ['panel.solicitudes.index', 'panel.cuentas.proveedores.index', 'panel.verificacion.documentos.index', 'panel.cuentas.drones.index', 'panel.reclamos.index', 'panel.usuarios.index'];
 
     $menu = [moduloMenu('todo', array_map(fn (string $ruta): ItemMenu => itemMenu($ruta), $rutas))];
     $tonos = array_column(AccesosRapidos::para('administrador', $menu), 'tono');

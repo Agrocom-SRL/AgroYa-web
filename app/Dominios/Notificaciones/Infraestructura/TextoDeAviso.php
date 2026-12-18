@@ -33,7 +33,7 @@ final class TextoDeAviso
      */
     public static function datos(?array $parametros): ?array
     {
-        $claves = ['dato_precio_por_hectarea' => 'precio_por_hectarea', 'dato_proveedor' => 'proveedor', 'dato_hectareas' => 'hectareas', 'dato_cultivo' => 'cultivo'];
+        $claves = ['dato_precio_por_hectarea' => 'precio_por_hectarea', 'dato_proveedor' => 'proveedor', 'dato_hectareas' => 'hectareas', 'dato_cultivo' => 'cultivo', 'dato_reclamo_id' => 'reclamo_id'];
         $datos = [];
 
         foreach ($claves as $guardada => $publica) {

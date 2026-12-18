@@ -131,7 +131,7 @@ test('sí se elimina un aprobado si su sujeto está suspendido o si el documento
 test('eliminar exige su propio permiso: revisar y descargar no alcanzan', function () {
     [$documento] = eliminarMundo();
     $controlador = new DocumentosController(eliminarPanel(['proveedores.documento.ver', 'proveedores.documento.revisar', 'proveedores.documento.descargar']), app(AlmacenDeMedios::class), app(RegistrarAccesoAMedio::class));
-    $peticion = EliminarDocumentoRequest::create('/panel/documentos/1', 'DELETE', ['motivo' => 'x']);
+    $peticion = EliminarDocumentoRequest::create('/panel/verificacion/documentos/1', 'DELETE', ['motivo' => 'x']);
 
     expect(fn () => $controlador->destroy($peticion, $documento, app(EliminarDocumento::class)))->toThrow(HttpException::class)
         ->and(Documento::query()->find($documento->id))->not->toBeNull();

@@ -75,7 +75,7 @@ function oficinaMundo(): void
 
 function oficinaSubir(array $permisos, array $campos = [], ?UploadedFile $archivo = null): JsonResponse
 {
-    $peticion = SubirDocumentoDePanelRequest::create('/panel/documentos/subir', 'POST', ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', ...$campos], [], ['archivo' => $archivo ?? UploadedFile::fake()->image('c.jpg', 900, 600)]);
+    $peticion = SubirDocumentoDePanelRequest::create('/panel/verificacion/documentos/subir', 'POST', ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', ...$campos], [], ['archivo' => $archivo ?? UploadedFile::fake()->image('c.jpg', 900, 600)]);
     $peticion->setContainer(app())->setRedirector(app('redirect'))->validateResolved();
     $controlador = new DocumentosController(oficinaPanel($permisos), app(AlmacenDeMedios::class), app(RegistrarAccesoAMedio::class));
 

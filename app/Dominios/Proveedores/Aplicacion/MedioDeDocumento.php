@@ -22,9 +22,9 @@ final class MedioDeDocumento
             mime: $documento->mime,
             peso: $documento->bytes,
             url: static fn (VarianteDeMedio $variante): string => $variante === VarianteDeMedio::Original
-                ? route('panel.documentos.archivo', ['documento' => $documento->id], false)
-                : route('panel.documentos.archivo', ['documento' => $documento->id, 'variante' => $variante->value], false),
-            urlDescarga: $puedeDescargar ? route('panel.documentos.descargar', ['documento' => $documento->id], false) : null,
+                ? route('panel.verificacion.documentos.archivo', ['documento' => $documento->id], false)
+                : route('panel.verificacion.documentos.archivo', ['documento' => $documento->id, 'variante' => $variante->value], false),
+            urlDescarga: $puedeDescargar ? route('panel.verificacion.documentos.descargar', ['documento' => $documento->id], false) : null,
         );
     }
 }

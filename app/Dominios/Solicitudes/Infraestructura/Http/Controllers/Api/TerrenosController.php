@@ -193,7 +193,7 @@ final class TerrenosController
         summary: 'Subir una foto del terreno',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
-            new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
+            new OA\Property(property: 'archivo', description: 'JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF hasta `fotos_dron_y_terreno.peso_maximo_kb` de `GET /api/medios/limites`.', type: 'string', format: 'binary'),
             new OA\Property(property: 'descripcion', type: 'string', maxLength: 140, nullable: true),
         ], type: 'object'))),
         tags: ['Terrenos'],
@@ -217,7 +217,7 @@ final class TerrenosController
             return RechazoDeDominio::respuesta($excepcion);
         }
 
-        return response()->json(['foto' => ['id' => $foto->id, 'descripcion' => $foto->descripcion, ...GestionarFotosDeTerreno::urls($foto->id)]], 201);
+        return response()->json(['foto' => ['id' => $foto->id, 'descripcion' => $foto->descripcion, ...GestionarFotosDeTerreno::urls($foto->id, $foto->archivo)]], 201);
     }
 
     #[OA\Delete(

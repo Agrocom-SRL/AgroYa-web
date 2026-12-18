@@ -6,7 +6,7 @@
     admiten altas) y $proveedorElegido (?int). Las fotos y los documentos se
     cargan después; sin ellos el dron no se aprueba.
 --}}
-<form method="POST" action="{{ route('panel.drones-flota.store') }}" class="ag-drones" novalidate>
+<form method="POST" action="{{ route('panel.cuentas.drones.store') }}" class="ag-drones" novalidate>
     @csrf
 
     <x-organisms.page-header
@@ -14,7 +14,7 @@
         :subtitle="__('flota.alta_manual.subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.drones-flota.index')" :label="__('flota.drones.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" :label="__('flota.drones.volver')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -54,7 +54,7 @@
 
         <x-organisms.form-actions-bar :status="__('flota.alta_manual.estado_form')">
             <x-slot:actions>
-                <x-molecules.boton-volver :href="route('panel.drones-flota.index')" cancelar />
+                <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" cancelar />
                 <x-atoms.button type="submit" variant="primary">{{ __('flota.alta_manual.guardar') }}</x-atoms.button>
             </x-slot:actions>
         </x-organisms.form-actions-bar>

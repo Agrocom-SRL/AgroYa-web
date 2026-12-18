@@ -40,6 +40,8 @@ enum TipoNotificacion: string
     case ReclamoAbierto = 'reclamo_abierto';
     case ReclamoResuelto = 'reclamo_resuelto';
     case ReclamoApelado = 'reclamo_apelado';
+    case ReclamoRespondido = 'reclamo_respondido';
+    case ReporteRevisado = 'reporte_revisado';
     case ClienteConAviso = 'cliente_con_aviso';
     case PublicacionLimitada = 'publicacion_limitada';
     case EquipoEnCamino = 'equipo_en_camino';
@@ -105,6 +107,8 @@ enum TipoNotificacion: string
             self::ReclamoAbierto => 'report',
             self::ReclamoResuelto => 'balance',
             self::ReclamoApelado => 'undo',
+            self::ReclamoRespondido => 'mark_chat_read',
+            self::ReporteRevisado => 'verified_user',
             self::ClienteConAviso, self::PublicacionLimitada => 'person_alert',
             self::EquipoEnCamino => 'local_shipping',
             self::SolicitudEjecutada => 'fact_check',

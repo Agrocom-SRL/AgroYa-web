@@ -47,7 +47,7 @@ final class BusquedaDrones extends BusquedaEloquent
 
     protected function rutaListado(): string
     {
-        return 'panel.drones-flota.index';
+        return 'panel.cuentas.drones.index';
     }
 
     /** @param Dron $modelo */
@@ -56,7 +56,7 @@ final class BusquedaDrones extends BusquedaEloquent
         return new ResultadoBusqueda(
             titulo: trim("{$modelo->marca} {$modelo->modelo}"),
             detalle: null,
-            href: route('panel.drones-flota.show', $modelo),
+            href: route('panel.cuentas.drones.show', $modelo),
         );
     }
 }

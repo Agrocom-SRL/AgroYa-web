@@ -10,6 +10,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\BorradoFisicoNoPermitido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModoSoloLectura;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
+use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\AbrirNotificacion;
 use App\Dominios\Notificaciones\Aplicacion\ArmarPush;
 use App\Dominios\Notificaciones\Aplicacion\DispositivosPush;
@@ -35,6 +36,7 @@ use App\Dominios\Proveedores\Contratos\Eventos\DocumentoVencido;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoAbierto;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoApelado;
+use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoResuelto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
@@ -509,6 +511,7 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         ReclamoAbierto::class,
         ReclamoResuelto::class,
         ReclamoApelado::class,
+        ReclamoRespondido::class,
         ClienteAvisadoPorCalificacion::class,
         PublicacionDeClienteLimitada::class,
         // Soporte (ADR 0057).
@@ -517,6 +520,8 @@ test('el listener está registrado para cada evento que tiene regla, y para ning
         TicketConRespuesta::class,
         // Solicitudes de cambio de datos personales (ADR 0088).
         SolicitudDeCambioDeDatosResuelta::class,
+        // Reportes del chat revisados.
+        ReporteDelChatRevisado::class,
     ];
 
     foreach ($eventos as $evento) {
@@ -738,9 +743,9 @@ test('el click lleva al recurso si el rol activo puede verlo y, si no, a su prim
     expect($conPermiso)->toBe(route($rutaEsperada, 42))
         ->and($sinPermiso)->toBe('http://localhost/panel/dashboard');
 })->with([
-    'cliente' => [RecursoNotificable::Cliente, 'solicitudes.cliente.ver', 'panel.clientes.show'],
+    'cliente' => [RecursoNotificable::Cliente, 'solicitudes.cliente.ver', 'panel.cuentas.clientes.show'],
     'solicitud' => [RecursoNotificable::Solicitud, 'solicitudes.solicitud.ver', 'panel.solicitudes.show'],
-    'proveedor' => [RecursoNotificable::Proveedor, 'proveedores.proveedor.ver', 'panel.proveedores.show'],
+    'proveedor' => [RecursoNotificable::Proveedor, 'proveedores.proveedor.ver', 'panel.cuentas.proveedores.show'],
 ]);
 
 test('cada recurso que un aviso puede nombrar tiene destino: el match del destino cubre todos los casos', function () {

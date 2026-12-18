@@ -85,7 +85,7 @@ function docControlador(array $permisos): DocumentosController
 
 function docPeticion(string $variante = ''): Request
 {
-    return Request::create('/panel/documentos/1/archivo', 'GET', $variante === '' ? [] : ['variante' => $variante]);
+    return Request::create('/panel/verificacion/documentos/1/archivo', 'GET', $variante === '' ? [] : ['variante' => $variante]);
 }
 
 test('el visor sirve el original con encabezados seguros y deja constancia; la miniatura no la deja', function () {
@@ -156,11 +156,11 @@ test('MedioDeDocumento arma el contrato con las rutas del panel y la descarga so
     $sin = MedioDeDocumento::de($documento)->aArray();
     $con = MedioDeDocumento::de($documento, true)->aArray();
 
-    expect($sin['url_original'])->toBe("/panel/documentos/{$documento->id}/archivo")
-        ->and($sin['url_miniatura'])->toBe("/panel/documentos/{$documento->id}/archivo?variante=miniatura")
-        ->and($sin['url_media'])->toBe("/panel/documentos/{$documento->id}/archivo?variante=media")
+    expect($sin['url_original'])->toBe("/panel/verificacion/documentos/{$documento->id}/archivo")
+        ->and($sin['url_miniatura'])->toBe("/panel/verificacion/documentos/{$documento->id}/archivo?variante=miniatura")
+        ->and($sin['url_media'])->toBe("/panel/verificacion/documentos/{$documento->id}/archivo?variante=media")
         ->and($sin['url_descarga'])->toBeNull()
-        ->and($con['url_descarga'])->toBe("/panel/documentos/{$documento->id}/descargar")
+        ->and($con['url_descarga'])->toBe("/panel/verificacion/documentos/{$documento->id}/descargar")
         ->and($sin)->toMatchArray(['existe' => true, 'tipo' => 'imagen', 'tiene_vista_previa' => true, 'mime' => 'image/jpeg', 'peso' => 900, 'nombre_visible' => 'Cédula de identidad (anverso)']);
     expect(VarianteDeMedio::desde('media'))->toBe(VarianteDeMedio::Media)->and(VarianteDeMedio::desde('cualquier cosa'))->toBe(VarianteDeMedio::Original);
 });
