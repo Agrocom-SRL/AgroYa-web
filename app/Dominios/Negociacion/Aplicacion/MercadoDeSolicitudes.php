@@ -4,6 +4,8 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
+use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\DepartamentosDeTrabajo;
+use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
@@ -45,9 +47,9 @@ final class MercadoDeSolicitudes
     {
         $proveedor = $this->habilitado($usuarioId);
 
-        $filas = $this->filtrar($proveedor, $filtros);
-
         $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
+        $filas = $this->filtrar($proveedor, $filtros, $propios);
+
         $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes'], $propios), $filas);
 
         $orden = (string) ($filtros['orden'] ?? 'reciente');
@@ -84,9 +86,15 @@ final class MercadoDeSolicitudes
 
         $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
+        $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
+
+        // Misma regla que los avisos (ADR 0099, B): una solicitud de otro departamento sin ampliar no le corresponde, salvo que ya ofertó.
+        if ($negociacion === null && ! $this->leCorresponde($solicitud, $propios)) {
+            throw NegociacionInvalida::ajeno('solicitud_ajena');
+        }
 
         return [
-            ...$this->item($solicitud, $negociacion, $vigentes, $this->preferencias->departamentosDeTrabajo($usuarioId)),
+            ...$this->item($solicitud, $negociacion, $vigentes, $propios),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
             'urgente' => $solicitud->urgente,
@@ -129,9 +137,10 @@ final class MercadoDeSolicitudes
 
     /**
      * @param  array<string, mixed>  $filtros
+     * @param  list<string>  $departamentosPropios
      * @return list<array{solicitud: DatosSolicitudAbierta, negociacion: string|null, vigentes: int}>
      */
-    private function filtrar(DatosProveedor $proveedor, array $filtros): array
+    private function filtrar(DatosProveedor $proveedor, array $filtros, array $departamentosPropios): array
     {
         $abiertas = $this->mercado->abiertas($this->filtrosDeContenido($filtros));
         $ids = array_map(fn (DatosSolicitudAbierta $s): int => $s->id, $abiertas);
@@ -153,6 +162,10 @@ final class MercadoDeSolicitudes
             if ($bbox !== null && ($solicitud->centro === null
                 || $solicitud->centro['longitud'] < $bbox[0] || $solicitud->centro['latitud'] < $bbox[1]
                 || $solicitud->centro['longitud'] > $bbox[2] || $solicitud->centro['latitud'] > $bbox[3])) {
+                continue;
+            }
+
+            if (! isset($negociaciones[$solicitud->id]) && ! $this->leCorresponde($solicitud, $departamentosPropios)) {
                 continue;
             }
 
@@ -233,6 +246,22 @@ final class MercadoDeSolicitudes
             ->all();
     }
 
+    /** La regla de los avisos, en un solo lugar: sin departamentos declarados ve todo; si no, el suyo o uno ampliado por el cliente. */
+    /** @param  list<string>  $departamentosPropios */
+    private function leCorresponde(DatosSolicitudAbierta $s, array $departamentosPropios): bool
+    {
+        if ($departamentosPropios === []) {
+            return true;
+        }
+
+        return (new DepartamentosDeTrabajo)->admite($departamentosPropios, new SolicitudParaAviso(
+            hectareas: $s->hectareasSolicitadas,
+            departamentoCodigo: $s->departamentoCodigo,
+            tipoAplicacion: $s->tipoAplicacion,
+            ampliaAOtrosDepartamentos: $s->ampliaAOtrosDepartamentos,
+        ));
+    }
+
     /**
      * @param  list<string>  $departamentosPropios  Los departamentos donde trabaja la cuenta.
      * @return array<string, mixed>
@@ -247,7 +276,8 @@ final class MercadoDeSolicitudes
             'monto_estimado' => $s->montoEstimado,
             'departamento_codigo' => $s->departamentoCodigo,
             // Llega por ampliación del cliente: el operador declaró sus departamentos y este no es uno de ellos (ADR 0099, B).
-            'en_otro_departamento' => $departamentosPropios !== [] && $s->departamentoCodigo !== null && ! in_array($s->departamentoCodigo, $departamentosPropios, true),
+            'en_otro_departamento' => $departamentosPropios !== [] && $s->departamentoCodigo !== null && $s->ampliaAOtrosDepartamentos
+                && ! in_array($s->departamentoCodigo, $departamentosPropios, true),
             'provincia_codigo' => $s->provinciaCodigo,
             'cultivo' => $s->cultivo,
             'tipo_aplicacion' => $s->tipoAplicacion,

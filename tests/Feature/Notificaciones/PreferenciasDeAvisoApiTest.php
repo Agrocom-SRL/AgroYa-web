@@ -7,6 +7,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
@@ -199,8 +200,40 @@ it('marca en_otro_departamento en el listado y el detalle según los departament
 it('no le llega al operador una solicitud de otro departamento sin ampliar (ADR 0099)', function () {
     pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_trabajo' => ['07']]])->assertOk();
     $ajena = pdaSolicitud(pdaTerreno('03', '0301'), '03', '0301');
+    $propia = pdaSolicitud($this->terreno, '07', '0702');
+    $ampliada = pdaSolicitud(pdaTerreno('03', '0301'), '03', '0301', ['amplia_a_otros_departamentos' => true]);
+
+    $lista = collect(pdaComo($this->luis)->getJson('/api/solicitudes-abiertas')->assertOk()->json('solicitudes'))->keyBy('id');
+
+    expect($lista->keys()->all())->not->toContain($ajena)->toContain($propia)->toContain($ampliada)
+        ->and($lista[$propia]['en_otro_departamento'])->toBeFalse()
+        ->and($lista[$ampliada]['en_otro_departamento'])->toBeTrue();
+
+    pdaComo($this->luis)->getJson("/api/solicitudes-abiertas/{$ajena}")->assertNotFound();
+});
+
+it('un operador sin departamentos declarados ve todo, sin marca', function () {
+    $ajena = pdaSolicitud(pdaTerreno('03', '0301'), '03', '0301');
+
+    $lista = collect(pdaComo($this->luis)->getJson('/api/solicitudes-abiertas')->assertOk()->json('solicitudes'))->keyBy('id');
+
+    expect($lista[$ajena]['en_otro_departamento'])->toBeFalse();
+    pdaComo($this->luis)->getJson("/api/solicitudes-abiertas/{$ajena}")->assertOk()->assertJsonPath('solicitud.en_otro_departamento', false);
+});
+
+it('sigue viendo una solicitud de otro departamento donde ya tiene una oferta', function () {
+    pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_trabajo' => ['07']]])->assertOk();
+    $ajena = pdaSolicitud(pdaTerreno('03', '0301'), '03', '0301');
+
+    Schema::disableForeignKeyConstraints();
+    DB::table('neg_ofertas')->insert([
+        'uuid_cliente' => (string) Str::uuid(), 'solicitud_id' => $ajena, 'proveedor_id' => 7, 'numero' => 1, 'autor' => 'proveedor', 'tipo' => 'oferta',
+        'precio_ha' => '120.0000', 'monto_estimado' => '9600.00', 'estado' => 'vigente', 'vence_en' => now()->addDay(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    Schema::enableForeignKeyConstraints();
 
     $ids = collect(pdaComo($this->luis)->getJson('/api/solicitudes-abiertas')->assertOk()->json('solicitudes'))->pluck('id')->all();
 
-    expect($ids)->not->toContain($ajena);
-})->todo(note: 'Hallazgo: el listado del mercado no filtra por departamento; hoy la devuelve con en_otro_departamento true aunque no esté ampliada.');
+    expect($ids)->toContain($ajena);
+    pdaComo($this->luis)->getJson("/api/solicitudes-abiertas/{$ajena}")->assertOk()->assertJsonPath('solicitud.en_otro_departamento', false);
+});
