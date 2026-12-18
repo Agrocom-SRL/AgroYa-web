@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
+namespace App\Dominios\Verificacion\Infraestructura\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 

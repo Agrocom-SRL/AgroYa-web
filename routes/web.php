@@ -146,5 +146,6 @@ Route::middleware('auth:interno')->group(function () {
         require app_path('Dominios/Metricas/Infraestructura/Http/rutas-panel.php');
         require app_path('Dominios/Proveedores/Infraestructura/Http/rutas-panel.php');
         require app_path('Dominios/Flota/Infraestructura/Http/rutas-panel.php');
+        require app_path('Dominios/Verificacion/Infraestructura/Http/rutas-panel.php');
     });
 });

@@ -1,15 +1,12 @@
 <?php
 
-namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
+namespace App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
-use App\Dominios\Seguridad\Aplicacion\ColaDeSolicitudesDeCambioDeDatos;
-use App\Dominios\Seguridad\Aplicacion\ResolverSolicitudDeCambioDeDatos;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
-use App\Dominios\Seguridad\Dominio\EstadoDeSolicitudDeCambio;
-use App\Dominios\Seguridad\Dominio\Excepciones\CambioDeDatosRechazado;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecSolicitudCambioDatos;
-use App\Dominios\Seguridad\Infraestructura\Http\Requests\RechazarSolicitudCambioDatosRequest;
+use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
+use App\Dominios\Seguridad\Contratos\CambioDeDatosNoResuelto;
+use App\Dominios\Verificacion\Infraestructura\Http\Requests\RechazarSolicitudCambioDatosRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,7 +15,7 @@ use Illuminate\View\View;
  * Cola de las solicitudes de cambio de datos personales en el panel (ADR 0088, segundo paso): `GET /panel/verificacion/cambios-de-datos`
  * (las pendientes primero, con filtro por estado), `GET /panel/verificacion/cambios-de-datos/{solicitud}` (la persona, su cuenta, el motivo
  * y el antes y el después campo por campo), `POST .../aprobar` y `POST .../rechazar` (con motivo obligatorio). Las dos
- * resoluciones pasan por {@see ResolverSolicitudDeCambioDeDatos}; una ya resuelta responde 409.
+ * resoluciones pasan por {@see BandejaDeCambiosDeDatos}; una ya resuelta responde 409.
  *
  * Gateada por `seguridad.solicitud_datos.ver` (y `.resolver` para resolver), verificados DENTRO del controlador contra el
  * ROL ACTIVO, como el resto del panel. Una solicitud inexistente es 404.
@@ -31,22 +28,23 @@ final class SolicitudesCambioDatosController
 
     public function __construct(
         private readonly AutorizacionPanelWeb $autorizacion,
-        private readonly ColaDeSolicitudesDeCambioDeDatos $cola,
-        private readonly ResolverSolicitudDeCambioDeDatos $resolver,
+        private readonly BandejaDeCambiosDeDatos $bandeja,
     ) {}
 
     public function index(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
-        $estado = EstadoDeSolicitudDeCambio::tryFrom(TextoDeFiltro::de($request, 'estado'));
+        $estados = $this->bandeja->estados();
+        $estado = TextoDeFiltro::de($request, 'estado');
+        $estado = in_array($estado, $estados, true) ? $estado : null;
         $busqueda = TextoDeFiltro::de($request, 'q');
 
-        return view('seguridad::pages.solicitudes-cambio-datos.index', [
+        return view('verificacion::pages.solicitudes-cambio-datos.index', [
             ...$this->autorizacion->cascara($request),
-            'solicitudes' => $this->cola->listar($estado, $busqueda === '' ? null : $busqueda),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
-            'estadosFiltro' => array_map(static fn (EstadoDeSolicitudDeCambio $opcion): string => $opcion->value, EstadoDeSolicitudDeCambio::cases()),
+            'solicitudes' => $this->bandeja->listar($estado, $busqueda === '' ? null : $busqueda),
+            'filtros' => ['q' => $busqueda, 'estado' => $estado],
+            'estadosFiltro' => $estados,
         ]);
     }
 
@@ -56,11 +54,11 @@ final class SolicitudesCambioDatosController
 
         $solicitud = $this->solicitud($solicitud);
 
-        return view('seguridad::pages.solicitudes-cambio-datos.show', [
+        return view('verificacion::pages.solicitudes-cambio-datos.show', [
             ...$this->autorizacion->cascara($request),
             'solicitud' => $solicitud,
             'campos' => self::comparacion($solicitud),
-            'puedeResolver' => $solicitud->estado === EstadoDeSolicitudDeCambio::Pendiente
+            'puedeResolver' => $solicitud->estado->value === 'pendiente'
                 && $this->autorizacion->tienePermiso($request, self::PERMISO_RESOLVER),
         ]);
     }
@@ -71,8 +69,8 @@ final class SolicitudesCambioDatosController
         $this->solicitud($solicitud);
 
         try {
-            $this->resolver->aprobar($solicitud, $this->actorId($request));
-        } catch (CambioDeDatosRechazado $excepcion) {
+            $this->bandeja->aprobar($solicitud, $this->actorId($request));
+        } catch (CambioDeDatosNoResuelto $excepcion) {
             return $this->fallo($solicitud, $excepcion);
         }
 
@@ -85,8 +83,8 @@ final class SolicitudesCambioDatosController
         $this->solicitud($solicitud);
 
         try {
-            $this->resolver->rechazar($solicitud, $this->actorId($request), (string) $request->validated('motivo'));
-        } catch (CambioDeDatosRechazado $excepcion) {
+            $this->bandeja->rechazar($solicitud, $this->actorId($request), (string) $request->validated('motivo'));
+        } catch (CambioDeDatosNoResuelto $excepcion) {
             return $this->fallo($solicitud, $excepcion);
         }
 
@@ -98,7 +96,7 @@ final class SolicitudesCambioDatosController
      *
      * @return list<array{campo: string, antes: string, despues: string}>
      */
-    public static function comparacion(SecSolicitudCambioDatos $solicitud): array
+    public static function comparacion(object $solicitud): array
     {
         $campos = [];
         foreach ($solicitud->datos_propuestos as $campo => $despues) {
@@ -124,7 +122,7 @@ final class SolicitudesCambioDatosController
         return $valor === null || $valor === '' ? '—' : (string) $valor;
     }
 
-    private function fallo(int $solicitud, CambioDeDatosRechazado $excepcion): RedirectResponse
+    private function fallo(int $solicitud, CambioDeDatosNoResuelto $excepcion): RedirectResponse
     {
         // Ya resuelta (por otra persona o en otra pestaña): 409, como el caso de uso. Una regla de los datos que ya no se
         // cumple (p. ej. el documento ya es de otra persona) vuelve a la ficha con el mensaje.
@@ -133,9 +131,9 @@ final class SolicitudesCambioDatosController
         return redirect()->route('panel.verificacion.cambios-de-datos.show', $solicitud)->withErrors(['estado' => $excepcion->getMessage()]);
     }
 
-    private function solicitud(int $id): SecSolicitudCambioDatos
+    private function solicitud(int $id): object
     {
-        return $this->cola->solicitud($id) ?? abort(404);
+        return $this->bandeja->solicitud($id) ?? abort(404);
     }
 
     private function actorId(Request $request): int
