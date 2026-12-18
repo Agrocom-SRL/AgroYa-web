@@ -73,7 +73,7 @@ final class Esquema
         // Lo que lee el chat y la negociación (ADR 0047): el bloqueo entre las partes, los reportes y el mensaje oculto.
         $nombres = array_merge(...array_map(
             fn (string $nombre): array => match ($nombre) {
-                'create_neg_ofertas_table' => [$nombre, 'create_neg_bloqueos_table'],
+                'create_neg_ofertas_table' => [$nombre, 'create_neg_bloqueos_table', 'create_neg_solicitud_avisos_table'],
                 'create_neg_mensajes_table' => [$nombre, 'agrega_oculto_en_a_neg_mensajes', 'create_neg_reportes_table'],
                 default => [$nombre],
             },

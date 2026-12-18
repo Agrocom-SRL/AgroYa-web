@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Negociacion\Aplicacion\Avisador;
 use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
+use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -29,6 +30,7 @@ final class AvisarSolicitudEditada
         private readonly LecturaProveedores $proveedores,
         private readonly Avisador $avisos,
         private readonly DestinatariosDeNuevaSolicitud $destinatarios,
+        private readonly RegistroDeAvisos $registro,
     ) {}
 
     public function handle(SolicitudEditada $evento): void
@@ -95,6 +97,8 @@ final class AvisarSolicitudEditada
         if ($nuevos === []) {
             return;
         }
+
+        $this->registro->registrar($evento->solicitudId, $nuevos);
 
         // La misma clave del aviso original: quien ya lo recibió alguna vez no lo recibe de nuevo.
         $this->avisos->avisar('nueva_solicitud_abierta', "nueva_solicitud_abierta:{$evento->solicitudId}", [
