@@ -13,7 +13,13 @@ declare(strict_types=1);
  *   - un CHECK de ejemplo rechaza un valor fuera del catálogo;
  *   - los triggers de bitácora y de sesión validada inmutable actúan;
  *   - los nombres de tablas, columnas, índices, claves foráneas y CHECK
- *     siguen la convención (docs/base-de-datos/convencion.md).
+ *     siguen la convención (docs/base-de-datos/convencion.md);
+ *   - cada CHECK de `$checksDelCodigo` admite todos los valores que el código
+ *     puede escribir en esa columna (enum de PHP o lista de config).
+ *
+ * Al agregar un `case` a un enum que se guarda en una columna con CHECK, va
+ * en el mismo PR la migración que amplía la restricción; y si el par
+ * tabla.columna no está en `$checksDelCodigo`, se agrega allí.
  *
  *   php bin/probar-esquema-mariadb
  *
@@ -24,6 +30,13 @@ declare(strict_types=1);
  * las columnas obligatorias que el caso no fija.
  */
 
+use App\Dominios\Compartido\Dominio\TipoDocumento as TipoDocumentoDeProveedor;
+use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use App\Dominios\Proveedores\Dominio\TipoProveedor;
+use App\Dominios\Seguridad\Dominio\TipoDocumento as TipoDocumentoDePersona;
+use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Soporte\Dominio\CategoriaTicket;
+use App\Dominios\Soporte\Dominio\EstadoTicket;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -285,6 +298,52 @@ try {
     DB::rollBack();
     DB::statement('SET SESSION foreign_key_checks = 1');
     DB::statement('SET SESSION check_constraint_checks = 1');
+}
+
+/*
+ * CHECK contra los valores del código: Pest corre en SQLite, donde las migraciones
+ * saltan los ADD CONSTRAINT, así que solo aquí se ve que la restricción real de
+ * MariaDB rechaza un valor que el código sí escribe. Un solo sentido: código ⊆ CHECK
+ * (que la restricción admita de más no es falla). Cada par se declara solo si la
+ * columna guarda de verdad ese enum o lista (cast del modelo o escritura directa).
+ */
+echo "CHECK contra los valores del código\n";
+
+$valoresDe = fn (string $enum): array => array_map(fn (UnitEnum $c): string => (string) $c->value, $enum::cases());
+
+/** El grupo con que CuentasDeRevision escribe en plt_configuraciones (ADR 0097), leído de su código. */
+$gruposDeRevision = [];
+if (preg_match_all("/'grupo'\s*=>\s*'([a-z_]+)'/", (string) file_get_contents(__DIR__.'/../app/Dominios/Seguridad/Aplicacion/CuentasDeRevision.php'), $m) > 0) {
+    $gruposDeRevision = $m[1];
+}
+
+/** @var array<string, list<string>> $checksDelCodigo «tabla.columna» => valores que el código puede escribir */
+$checksDelCodigo = [
+    'sol_solicitudes_servicio.estado' => $valoresDe(EstadoSolicitud::class),
+    'sop_tickets.categoria' => $valoresDe(CategoriaTicket::class),
+    'sop_tickets.estado' => $valoresDe(EstadoTicket::class),
+    'ntf_notificaciones.tipo' => $valoresDe(TipoNotificacion::class),
+    'prv_documentos.tipo' => $valoresDe(TipoDocumentoDeProveedor::class),
+    'sec_personas.documento_tipo' => $valoresDe(TipoDocumentoDePersona::class),
+    'prv_proveedores.tipo' => $valoresDe(TipoProveedor::class),
+    'plt_configuraciones.grupo' => array_values(array_unique([...(array) config('configuracion.grupos'), ...$gruposDeRevision])),
+];
+
+foreach ($checksDelCodigo as $par => $valores) {
+    [$tabla, $columna] = explode('.', $par);
+    $clausulas = array_map(
+        fn (object $f): string => (string) $f->check_clause,
+        DB::select('select check_clause from information_schema.check_constraints
+            where constraint_schema = database() and table_name = ? and constraint_name = ?', [$p.$tabla, $p.$tabla.'_'.$columna.'_check'])
+    );
+    if ($clausulas === []) {
+        $verificar("{$par}: existe la restricción {$tabla}_{$columna}_check", false, 'no existe');
+
+        continue;
+    }
+    preg_match_all("/'([^']*)'/", $clausulas[0], $m);
+    $faltan = array_values(array_diff($valores, $m[1]));
+    $verificar("{$par}: el CHECK admite los ".count($valores).' valores del código', $faltan === [], 'el CHECK no admite: '.implode(', ', $faltan));
 }
 
 /*
