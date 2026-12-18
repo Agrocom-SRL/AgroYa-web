@@ -13,7 +13,7 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'TicketDeSoporte',
     title: 'Ticket de soporte',
-    description: 'Un ticket que la persona le escribe a soporte (ADR 0057): reclamo, queja, sugerencia, consulta o problema técnico. Distinto del reclamo de un servicio entre partes. '
+    description: 'Un ticket que la persona le escribe a soporte (ADR 0057): consulta, problema técnico, queja o sugerencia. `reclamo` solo aparece en tickets antiguos: un ticket nuevo ya no lo acepta y el reclamo sobre un trabajo se abre desde el trabajo. '
         .'`mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.',
     required: ['id', 'categoria', 'asunto', 'detalle', 'app', 'estado', 'creado_en', 'actualizado_en'],
     properties: [

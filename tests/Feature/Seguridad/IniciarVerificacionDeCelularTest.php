@@ -44,6 +44,9 @@ beforeEach(function () {
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
         'agrega_correo_a_sec_verificaciones_telefono',
+        'create_plt_bitacoras_table',
+        'create_plt_configuraciones_table',
+        'crea_sec_cuentas_revision',
     ]);
     EnviadorDeCelularDePrueba::$enviados = [];
     EnviadorDeCelularDePrueba::$disponible = true;

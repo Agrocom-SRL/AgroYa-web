@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 #[OA\Tag(
     name: 'Soporte',
-    description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).',
+    description: 'Tickets de soporte: consulta, problema técnico, queja o sugerencia, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).',
 )]
 final class TicketsController
 {
@@ -58,7 +58,7 @@ final class TicketsController
                 new OA\JsonContent(
                     required: ['categoria', 'asunto', 'detalle'],
                     properties: [
-                        new OA\Property(property: 'categoria', type: 'string', enum: ['reclamo', 'queja', 'sugerencia', 'consulta', 'problema_tecnico'], example: 'problema_tecnico'),
+                        new OA\Property(property: 'categoria', type: 'string', enum: ['consulta', 'problema_tecnico', 'queja', 'sugerencia'], example: 'problema_tecnico', description: '`reclamo` ya no se acepta (422): el reclamo sobre un trabajo se abre con «Reportar un problema» del trabajo.'),
                         new OA\Property(property: 'asunto', type: 'string', example: 'No me carga el mapa'),
                         new OA\Property(property: 'detalle', type: 'string', example: 'Desde ayer el mapa se queda en blanco al abrir la pantalla de solicitudes.'),
                         new OA\Property(property: 'app', type: 'string', enum: ['cliente', 'operador'], nullable: true),

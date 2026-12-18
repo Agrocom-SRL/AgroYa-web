@@ -1,8 +1,8 @@
 # Reorganización del panel: Cuentas, Verificación y Atención
 
-**Estado:** plan aprobado en su dirección por el dueño el 2026-12-17; la ejecución queda para el fin de semana. No es un ADR: la decisión final (y las preguntas abiertas del §6) se toma al ejecutarlo, y entonces se registra un ADR que cite este documento.
+**Estado:** plan aprobado por el dueño el 2026-12-18 y ajustado el mismo día con el análisis de las dos apps; lo registra el [ADR 0096](../decisiones/0096-reorganizacion-del-panel-cuentas-verificacion-atencion.md). Se ejecuta por fases (§5); cada fase entra en un PR propio contra `develop`, con sus pruebas, y deja el panel usable.
 
-Este documento es un plan de migración por fases. Cada fase entra en un PR propio contra `develop`, con sus pruebas, y deja el panel usable.
+Los principios son alta cohesión y bajo acoplamiento: cada módulo de dominio escribe sus tablas y se consulta por contrato; el menú agrupa por tarea de la oficina, no por módulo de código.
 
 ## 1. Problema actual
 
@@ -19,7 +19,7 @@ El menú vive en la base (`sec_menus`), lo siembra `database/seeders/Catalogo/Se
 | | `calificaciones` | Calificaciones | `panel.calificaciones.index` | `calificaciones.calificacion.ver` | `Calificaciones/…/Web/CalificacionesController` |
 | | `cultivos` | Cultivos | `panel.cultivos.index` | `solicitudes.cultivo.ver` | `Solicitudes/…/Web/CultivosController` |
 | | `sanciones` | Penalizaciones | `panel.sanciones.index` | `calificaciones.sancion.ver` | `Calificaciones/…/Web/SancionesController` |
-| Proveedores (`proveedores`) | `proveedores` | Cuentas | `panel.proveedores.index` | `proveedores.proveedor.ver` | `Proveedores/…/Web/ProveedoresController` (+ `AprobacionController`) |
+| Proveedores (`proveedores`) | `proveedores` | Cuentas (hoy se llama así el listado de proveedores) | `panel.proveedores.index` | `proveedores.proveedor.ver` | `Proveedores/…/Web/ProveedoresController` (+ `AprobacionController`) |
 | | `operadores` | Operadores | `panel.operadores.index` | `proveedores.operador.ver` | `Proveedores/…/Web/OperadoresController` (+ `AprobacionController`) |
 | | `drones_flota` | Drones | `panel.drones-flota.index` | `flota.dron.ver` | `Flota/…/Web/DronesController` |
 | | `documentos` | Documentos | `panel.documentos.index` | `proveedores.documento.ver` | `Proveedores/…/Web/DocumentosController` |
@@ -43,7 +43,8 @@ El menú vive en la base (`sec_menus`), lo siembra `database/seeders/Catalogo/Se
 2. **Proveedores › Documentos no es de proveedores.** `panel.documentos.index` (`app/Dominios/Proveedores/Infraestructura/Http/Controllers/Web/DocumentosController.php`) es la cola de revisión de **todos** los documentos de identidad: `prv_documentos` guarda `sujeto_tipo` (`cliente`, `proveedor`, `operador`) y `sujeto_id` (`database/migrations/2026_01_01_000056_create_prv_documentos_table.php`), y el controlador ya filtra por `sujeto_tipo` y enlaza a la ficha de cada tipo (`RUTA_FICHA`, líneas 52 a 57). El catálogo de requisitos también es por sujeto (`config/proveedores.php`, `documentos_requeridos`).
 3. **Las fotos de los drones no tienen bandeja.** Se revisan una por una dentro de la ficha del dron (`DronesController::revisarFoto`, `POST /panel/drones-flota/fotos/{foto}/revisar`, permiso `flota.dron.revisar_foto`). Para saber qué fotos esperan revisión hay que abrir dron por dron.
 4. **Soporte y Reclamos no distinguen quién los abrió.** Atienden a clientes y a cuentas de la app del proveedor (titulares y operadores), pero sus listados solo filtran por estado, categoría y texto (`Soporte/…/Web/TicketsController.php` líneas 53 a 55; `Reclamos/…/Web/ReclamosController.php` líneas 55 a 57). El dato ya existe: `sop_tickets.tipo_cuenta` y `sop_tickets.app` (`2026_12_29_100000_create_sop_tickets_table.php`) y `rcl_reclamos.abierta_por_rol` (`2026_01_01_000058_create_rcl_reclamos_table.php`).
-5. **Clientes vive en Atención, lejos de las demás cuentas.** Clientes, Proveedores y Operadores son cuentas con el mismo ciclo (alta, verificación, aprobación, suspensión, cambio de celular y de correo), pero una está en Atención y las otras dos en Proveedores. Atención mezcla «quién es la persona» con «qué pidió».
+5. **«Proveedores» y «Operadores» listan a la misma persona.** El independiente es titular y operador a la vez, y aparece en los dos listados con dos aprobaciones. El ítem «Proveedores» expone una tabla interna (`prv_proveedores`) como si fuera un tipo de cuenta, y el registro de la app no pide el tipo de proveedor (el servidor guarda `independiente`).
+6. **Clientes vive en Atención, lejos de las demás cuentas.** Clientes y operadores son cuentas con el mismo ciclo (alta, verificación, aprobación, suspensión, cambio de celular y de correo), pero una está en Atención y los operadores en Proveedores. Atención mezcla «quién es la persona» con «qué pidió».
 
 ## 2. Estructura objetivo
 
@@ -51,19 +52,45 @@ El menú vive en la base (`sec_menus`), lo siembra `database/seeders/Catalogo/Se
 |---|---|---|
 | **Inicio** | Tablero, Mapa | Igual que hoy. |
 | **Mercado** | Solicitudes, Métricas, Calificaciones, Sanciones, Cultivos | Igual que hoy, con Solicitudes primero. |
-| **Cuentas** (nuevo) | Clientes, Proveedores, Operadores, Drones | Cada ficha completa: datos, estado y aprobación, documentos, contacto (celular y correo), dispositivos e ingresos. |
-| **Verificación** (nuevo) | Documentos, Fotos de drones | Las bandejas de revisión: selfie y carnet de todas las cuentas, y la bandeja nueva de fotos de drones. |
-| **Atención** | Soporte, Reclamos, Reportes del chat, Solicitudes de datos | Lo que las personas piden o reportan, con un filtro nuevo «Cliente / Operador». |
+| **Cuentas** (nuevo) | Clientes, Propiedades, Operadores, Drones | Una fila por cuenta de app, más las propiedades del cliente y los drones del operador. Cada ficha sigue el principio rector (§2.1). |
+| **Verificación** (nuevo) | Documentos, Fotos de drones, Cambios de datos | Las bandejas de aprobación: selfie y documento de las dos apps, fotos de drones y cambios de datos de la cuenta. |
+| **Atención** | Soporte, Reclamos, Reportes del chat | Lo que las personas piden o reportan, con el filtro «Cliente / Operador» y avisos de respuesta. |
 | **Seguridad** | Usuarios, Roles, Bitácora | Igual que hoy. |
-| **Sistema** | Organización, Avisos, Configuración | Igual que hoy, sin el informe retirado. |
+| **Sistema** | Organización, Notificaciones, Configuración | Igual que hoy, sin el informe retirado. |
 
-El módulo raíz `proveedores` desaparece del riel. La fila del módulo se conserva y se renombra (ver §3.1) para que los ítems que cuelgan de ella mantengan su id, su permiso y su bitácora.
+El ítem «Proveedores» no existe como concepto visible. La tabla `prv_proveedores` sigue por dentro (ofertas, drones, calificaciones y bloqueos apuntan a ella) y el contrato de la API no cambia. El módulo raíz `proveedores` desaparece del riel; su fila se renombra (§3.1) para que los ítems conserven su id, su permiso y su bitácora.
 
-**Filtro «Cliente / Operador» de Atención.** En la base, las dos apps se distinguen por `sec_usuarios.tipo_cuenta` (`cliente` o `proveedor`); el titular de un proveedor y su operador usan la misma app (flavor `operador`) y la misma `tipo_cuenta = proveedor`. El filtro se basa en ese valor: «Cliente» = `cliente`, «Operador» = `proveedor` (la etiqueta visible dice «Operador» porque es el nombre de la app). En Soporte se filtra por `sop_tickets.tipo_cuenta`; en Reclamos, por `rcl_reclamos.abierta_por_rol`; en Reportes del chat y en Solicitudes de datos hay que confirmar la columna equivalente antes de implementarlo (si no existe, se resuelve por `sec_usuarios.tipo_cuenta` del autor, a través de un contrato de Seguridad).
+### 2.1 Principio rector y secciones de la ficha
+
+Todo lo que la persona crea o ve en las apps se puede ver en el panel. Cada ficha de cuenta tiene: Datos y empresa de referencia · Verificación y documentos · Propiedades (cliente) o Drones y operadores vinculados (operador) · Solicitudes u ofertas · Calificaciones y sanciones · Bloqueos del chat · Dispositivos y sesiones (de `sec_tokens_dispositivo` y `ntf_dispositivos`, con un botón para cerrar una sesión, auditado) · Notificaciones y disponibilidad (`ntf_preferencias_avisos` y `neg_preferencias`; del operador, disponibilidad y filtros de departamentos y hectáreas) · Términos aceptados (`sec_aceptaciones`) · Eliminación de cuenta (`sec_eliminaciones`).
+
+Hoy el panel no muestra: sesiones, aceptaciones, eliminaciones, preferencias, disponibilidad, filtros del operador, bloqueos, fotos del terreno, foto de perfil ni la lista de propiedades. Tampoco muestra las reprogramaciones y rescisiones mutuas, que además las apps no usan: son API sin uso en las apps, a revisar.
+
+### 2.2 Propiedades
+
+Ítem de Cuentas en `/panel/cuentas/propiedades`: listado, filtros por departamento y provincia, mapa y ficha con datos, punto en el mapa, cliente dueño, fotos del terreno y solicitudes de esa propiedad. La propiedad es del cliente igual que el dron es del operador. No hay control de duplicados: no se marca ni se bloquea nada por cercanía.
+
+### 2.3 Atención responde a las personas
+
+- Aviso por push y campana cuando soporte escribe en un reclamo (hoy no se envía).
+- Aviso a quien reportó en el chat cuando la oficina resuelve el reporte («Revisamos tu reporte», sin el detalle de la sanción).
+- Se quita la categoría «Reclamo» del ticket de soporte: un reclamo sobre un trabajo va solo por Reclamos. El ticket queda con consulta, problema técnico, queja y sugerencia.
+
+### 2.4 Documentos del cliente
+
+La app cliente pide selfie y documento en Perfil › «Verificación de identidad»; no los pide en el registro, pero sin aprobación no publica. Verificación › Documentos sirve para las dos apps.
+
+**Operadores.** El listado muestra una fila por cuenta de la app operador, sin duplicar al independiente. La ficha del operador absorbe lo que muestra hoy la ficha del proveedor: datos, documentos, drones, aprobación y, si es encargado de una empresa, sus operadores vinculados.
+
+**Aprobación única.** Aprobar al operador independiente (titular) aprueba en el mismo paso a su proveedor. El operador vinculado a una empresa tiene su propia aprobación.
+
+**Empresa.** Es un dato de referencia opcional que declara la persona, en las dos apps (cliente: razón social opcional; operador: «Empresa (opcional)»). No se exige registrar la organización y no se fusionan duplicados: dos personas pueden escribir la misma empresa con variantes. El panel la muestra y permite filtrar por persona o empresa. «Propio de Agrocom» lo marca solo la oficina en el panel; las apps nunca muestran ni mencionan a Agrocom (se corrigen el nombre de dispositivo «Agrocom cliente» y los textos «administrador de Agrocom» y «equipo de Agrocom»; los textos legales donde Agrocom SRL figura como titular no cambian).
+
+**Filtro «Cliente / Operador» de Atención.** Las dos apps se distinguen por `sec_usuarios.tipo_cuenta` (`cliente` o `proveedor`); el titular y su operador usan la misma app (flavor `operador`). «Cliente» = `cliente`, «Operador» = `proveedor` (la etiqueta visible es el nombre de la app). En Soporte se filtra por `sop_tickets.tipo_cuenta`; en Reclamos, por `rcl_reclamos.abierta_por_rol`; en Reportes del chat se confirma la columna equivalente al implementarlo y, si no existe, se resuelve por `sec_usuarios.tipo_cuenta` del autor mediante un contrato de Seguridad.
 
 ## 3. Tabla de migración por elemento
 
-Convenciones: las rutas viejas de `GET` responden `301` a la nueva (con la misma query string) durante al menos un release; las de `POST`, `PUT` y `DELETE` no se redirigen (un `301` convierte el método en `GET`): se renombran en el mismo PR que cambia los formularios que las llaman. Los **nombres** de ruta cambian con la URL; un alias del nombre viejo no hace falta porque todas las llamadas a `route()` están en el repo y se cambian juntas (se buscan con `git grep`).
+Convenciones: las rutas viejas de `GET` responden `301` a la nueva (con la misma query string) durante al menos un release; las de `POST`, `PUT` y `DELETE` no se redirigen (un `301` convierte el método en `GET`): se renombran en el mismo PR que cambia los formularios que las llaman. Los **nombres** de ruta cambian con la URL; no hace falta alias porque todas las llamadas a `route()` están en el repo y se cambian juntas (se buscan con `git grep`).
 
 ### 3.1 Menú
 
@@ -72,32 +99,44 @@ Convenciones: las rutas viejas de `GET` responden `301` a la nueva (con la misma
 | Módulo Cuentas | `menu.proveedores.label` | `menu.cuentas.label` | Se renombra la fila (mismo id). Tono en `ColorDeModulo`: hereda `info`. |
 | Módulo Verificación | — | `menu.verificacion.label` | Fila nueva; tono nuevo en `ColorDeModulo`. |
 | Clientes | `menu.atencion.items.clientes` | `menu.cuentas.items.clientes` | `SecMenuSeeder::mover()` a Cuentas, orden 1. |
-| Proveedores | `menu.proveedores.items.proveedores` | `menu.cuentas.items.proveedores` | Se mueve, orden 2. La etiqueta pasa de «Cuentas» a «Proveedores». |
-| Operadores | `menu.proveedores.items.operadores` | `menu.cuentas.items.operadores` | Se mueve, orden 3. |
-| Drones | `menu.proveedores.items.drones_flota` | `menu.cuentas.items.drones` | Se mueve, orden 4. |
+| Proveedores | `menu.proveedores.items.proveedores` | F1: `menu.cuentas.items.proveedores` (orden 2, transitorio). F5: se retira | En F5 se da de baja la fila (`RETIRADAS`) y sus rutas `GET` redirigen. |
+| Operadores | `menu.proveedores.items.operadores` | `menu.cuentas.items.operadores` | Se mueve, orden 3 con Propiedades (4 mientras exista Proveedores). |
+| Propiedades | — | `menu.cuentas.items.propiedades` | Ítem nuevo (F7), orden 2 entre Clientes y Operadores. |
+| Cambios de datos | `menu.atencion.items.solicitudes_datos` | `menu.verificacion.items.solicitudes_datos` | Se mueve a Verificación, orden 3 (F1). |
+| Drones | `menu.proveedores.items.drones_flota` | `menu.cuentas.items.drones` | Se mueve, orden 4 (5 mientras exista Proveedores). |
 | Documentos | `menu.proveedores.items.documentos` | `menu.verificacion.items.documentos` | Se mueve a Verificación, orden 1. |
 | Fotos de drones | — | `menu.verificacion.items.fotos_drones` | Ítem nuevo, orden 2. |
 | Solicitudes (Mercado) | orden 2 | orden 1 | Solo el orden; Métricas pasa a 2. |
 
-`SecMenuSeeder` ya sabe mover filas conservando su id (`mover()`) y dar de baja las retiradas (`RETIRADAS`). Como producción no vuelve a sembrar, cada fase trae además una **migración idempotente** que hace lo mismo sobre `sec_menus` (actualiza `label`, `padre_id` y `orden` por la etiqueta vieja, solo si la nueva no existe todavía; con `down()` que lo revierte). `lang/es/menu.php` gana `cuentas` y `verificacion` y pierde `proveedores`; `tests/Unit/MenuDelPanelTest.php` fija el orden nuevo y las etiquetas.
+`SecMenuSeeder` ya mueve filas conservando su id (`mover()`) y da de baja las retiradas (`RETIRADAS`). Como producción no vuelve a sembrar, cada fase trae una **migración idempotente** que hace lo mismo sobre `sec_menus` (actualiza `label`, `padre_id` y `orden` por la etiqueta vieja, solo si la nueva no existe; con `down()` que lo revierte). `lang/es/menu.php` gana `cuentas` y `verificacion` y pierde `proveedores`; `tests/Unit/MenuDelPanelTest.php` fija el orden y las etiquetas.
 
 ### 3.2 Rutas
 
 | Página | Módulo actual → nuevo | Ruta actual → nueva | Permiso actual → nuevo | Controlador / vista |
 |---|---|---|---|---|
-| Clientes (listado, ficha, alta) | Atención → Cuentas | `/panel/clientes…` → `/panel/cuentas/clientes…` (`panel.clientes.*` → `panel.cuentas.clientes.*`) | `solicitudes.cliente.*` (sin cambio) | `Solicitudes/…/Web/ClientesController`; vistas `solicitudes::pages.clientes.*`. La ficha deja de usar `proveedores::pages._documentos-sujeto` y usa el parcial que publique Verificación (fase 2). |
-| Proveedores | Proveedores → Cuentas | `/panel/proveedores…` → `/panel/cuentas/proveedores…` | `proveedores.proveedor.*` (sin cambio) | `Proveedores/…/Web/ProveedoresController`, `AprobacionController` (`/espera`, `/resolver`); vistas `proveedores::pages.proveedores.*`. |
-| Operadores | Proveedores → Cuentas | `/panel/operadores…` → `/panel/cuentas/operadores…` | `proveedores.operador.*` (sin cambio) | `Proveedores/…/Web/OperadoresController`, `AprobacionController`; vistas `proveedores::pages.operadores.*`. |
-| Drones | Proveedores → Cuentas | `/panel/drones-flota…` → `/panel/cuentas/drones…` | `flota.dron.*` (sin cambio) | `Flota/…/Web/DronesController`; vistas `flota::pages.drones.*`. La revisión de fotos sigue también en la ficha. |
-| Documentos | Proveedores → Verificación | `/panel/documentos…` → `/panel/verificacion/documentos…` | `proveedores.documento.{ver,revisar,descargar,eliminar,cargar_oficina}` → `verificacion.documento.*` (fase 4) | `Proveedores/…/Web/DocumentosController`; vistas `proveedores::pages.documentos.*`. Ver §5 sobre si el código se muda de módulo. |
-| Fotos de drones (nueva) | — → Verificación | `/panel/verificacion/fotos-drones` | `verificacion.foto_dron.ver` y `verificacion.foto_dron.revisar` (nuevos) | Controlador nuevo `Flota/…/Web/FotosDeDronesController` (lee `flo_dron_fotos` por `estado = en_revision`, con miniatura y enlace a la ficha del dron); reutiliza `GestionarFotosDeDron` para aprobar o rechazar. Vista nueva `flota::pages.fotos-drones.index`. |
-| Soporte | Atención (igual) | `/panel/soporte…` (igual) | `soporte.ticket.*` (igual) | `Soporte/…/Web/TicketsController::index()` gana el filtro `cuenta=cliente|proveedor`. |
-| Reclamos | Atención (igual) | `/panel/reclamos…` (igual) | `reclamos.reclamo.*` (igual) | `Reclamos/…/Web/ReclamosController::index()` gana el filtro por `abierta_por_rol`. |
-| Reportes del chat | Atención (igual) | igual | igual | `Negociacion/…/Web/ReportesDelChatController::index()`: filtro, si hay dato (§2). |
-| Solicitudes de datos | Atención (igual) | igual | igual | `Seguridad/…/Web/SolicitudesCambioDatosController::index()`: filtro, si hay dato (§2). |
+| Clientes (listado, ficha, alta) | Atención → Cuentas | `/panel/clientes…` → `/panel/cuentas/clientes…` (`panel.clientes.*` → `panel.cuentas.clientes.*`) | `solicitudes.cliente.*` (sin cambio) | `Solicitudes/…/Web/ClientesController`; vistas `solicitudes::pages.clientes.*`. La ficha deja de usar `proveedores::pages._documentos-sujeto` y usa el parcial que publica Verificación (F2a). |
+| Proveedores (transitorio) | Proveedores → Cuentas (F1) → sin ítem (F5) | F1: `/panel/proveedores…` → `/panel/cuentas/proveedores…`. F5: `GET` con `301` a la ficha del operador titular | `proveedores.proveedor.*` (sin cambio) | `Proveedores/…/Web/ProveedoresController`, `AprobacionController` (`/espera`, `/resolver`). En F5 su contenido pasa a la ficha del operador. |
+| Operadores | Proveedores → Cuentas | `/panel/operadores…` → `/panel/cuentas/operadores…` | `proveedores.operador.*` (sin cambio) | `Proveedores/…/Web/OperadoresController`, `AprobacionController`; vistas `proveedores::pages.operadores.*`. En F5 la ficha absorbe la del proveedor. |
+| Drones | Proveedores → Cuentas | `/panel/drones-flota…` → `/panel/cuentas/drones…` | `flota.dron.*` (sin cambio) | `Flota/…/Web/DronesController`; vistas `flota::pages.drones.*`. |
+| Documentos | Proveedores → Verificación | `/panel/documentos…` → `/panel/verificacion/documentos…` | `proveedores.documento.{ver,revisar,descargar,eliminar,cargar_oficina}` → `verificacion.documento.*` (F4) | F1: sigue en `Proveedores/…/Web/DocumentosController`. F2a: pasa al módulo `Verificacion`. |
+| Fotos de drones (nueva) | — → Verificación | `/panel/verificacion/fotos-drones` | `verificacion.foto_dron.ver` y `verificacion.foto_dron.revisar` (nuevos) | Controlador nuevo (lee `flo_dron_fotos` por `estado = en_revision`, con miniatura y enlace a la ficha del dron) que reutiliza `GestionarFotosDeDron`. Vista `flota::pages.fotos-drones.index` o la del módulo `Verificacion`, según el contrato definido en F2a. |
+| Propiedades (nueva) | — → Cuentas | `/panel/cuentas/propiedades` | `solicitudes.propiedad.ver` (a confirmar en F7) | Controlador y vistas nuevos; lee las propiedades del cliente y sus fotos. |
+| Soporte | Atención (igual) | igual | igual | `Soporte/…/Web/TicketsController::index()` gana el filtro `cuenta=cliente|proveedor`. |
+| Reclamos | Atención (igual) | igual | igual | `Reclamos/…/Web/ReclamosController::index()` gana el filtro por `abierta_por_rol`. |
+| Reportes del chat | Atención (igual) | igual | igual | `Negociacion/…/Web/ReportesDelChatController::index()`: filtro (§2) y aviso al resolver (F3). |
+| Cambios de datos | Atención → Verificación | `/panel/solicitudes-datos…` → `/panel/verificacion/cambios-de-datos…` | `seguridad.solicitud_datos.*` (sin cambio) | `Seguridad/…/Web/SolicitudesCambioDatosController` (F1). |
 | Resto (Inicio, Mercado, Seguridad, Sistema) | igual | igual | igual | Sin cambios. |
 
-**Otros lugares que enlazan a las rutas que cambian** (buscar con `git grep -nE "panel\.(clientes|proveedores|operadores|drones-flota|documentos)\."`): `DocumentosController::RUTA_FICHA`, `app/Dominios/Notificaciones/Infraestructura/DestinoDeNotificacion.php` (destino de los avisos de documentos: ruta y permiso), el buscador global (`BuscarEnElPanel`), el tablero, las fichas cruzadas (operador → proveedor, dron → proveedor), los enlaces de correo y las pruebas de `tests/Unit` y `tests/Feature` que llaman a esas URL. Los avisos ya guardados en `ntf_*` con una URL vieja siguen funcionando gracias al `301`.
+**Otros lugares que enlazan a las rutas que cambian** (buscar con `git grep -nE "panel\.(clientes|proveedores|operadores|drones-flota|documentos)\."`): `DocumentosController::RUTA_FICHA`, `app/Dominios/Notificaciones/Infraestructura/DestinoDeNotificacion.php` (ruta y permiso del destino de los avisos de documentos), el buscador global (`BuscarEnElPanel`), el tablero, las fichas cruzadas (operador → proveedor, dron → proveedor), los enlaces de correo y las pruebas de `tests/Unit` y `tests/Feature` que llaman a esas URL. Los avisos ya guardados en `ntf_*` con una URL vieja siguen funcionando por el `301`.
+
+### 3.3 Módulo `Verificacion` y su tabla
+
+El módulo de dominio `app/Dominios/Verificacion/` (con `Contratos/`, `Aplicacion/`, `Dominio/`, `Infraestructura/`) recibe el código de documentos de identidad que hoy vive en Proveedores: el modelo, la cola de revisión, la descarga auditada, la carga desde la oficina y el parcial de documentos de las fichas. Es el único escritor de sus tablas.
+
+- **Tabla:** `prv_documentos` pasa a `ver_documentos`, con el prefijo `ver_` del módulo según `docs/base-de-datos/convencion.md`. La fase agrega la fila `ver_` | Verificación | documentos (y, si se mudan, las fotos de dron en revisión) a la tabla de prefijos de la convención y a `ConvencionEsquema::PREFIJOS`. La migración renombra la tabla y sus índices y claves con los nombres que fija la convención (`<tabla>_<columnas>_unique|_index|_foreign|_check`, máximo 56 caracteres) y su `down()` lo revierte.
+- **Contrato:** Clientes y Proveedores consumen Verificación por una interfaz en `Verificacion/Contratos/` (documentos de un sujeto, faltantes, estado de verificación, parcial de la ficha). Ningún módulo importa vistas ni modelos de otro; `ArquitecturaModulosTest` lo vigila.
+- **Sujeto:** `sujeto_tipo` (`cliente`, `proveedor`, `operador`) y `sujeto_id` se conservan. El catálogo de requisitos por sujeto (`config/proveedores.php`, `documentos_requeridos`) pasa a la configuración del módulo.
+- **API:** el endpoint de las apps y su permiso `proveedores.documento.cargar` no cambian; solo cambia qué módulo implementa el caso de uso.
 
 ## 4. Permisos
 
@@ -110,81 +149,105 @@ Convenciones: las rutas viejas de `GET` responden `301` a la nueva (con la misma
 | `proveedores.documento.descargar` | `verificacion.documento.descargar` | Descargar el original (auditado). |
 | `proveedores.documento.eliminar` | `verificacion.documento.eliminar` | Borrado lógico con motivo. |
 | `proveedores.documento.cargar_oficina` | `verificacion.documento.cargar_oficina` | Subir desde la oficina. |
-| `proveedores.documento.cargar` | **sin cambio** | Es un permiso de las apps (`config/permisos_app.php`), no del panel; la API (`Proveedores/…/Api/DocumentosController`) lo sigue usando. |
+| `proveedores.documento.cargar` | **sin cambio** | Es un permiso de las apps (`config/permisos_app.php`), no del panel; la API lo sigue usando. |
 | — | `verificacion.foto_dron.ver` | Ver la bandeja de fotos de drones. |
-| — | `verificacion.foto_dron.revisar` | Aprobar o rechazar desde la bandeja. |
-| `flota.dron.revisar_foto` | **se conserva** en la fase 2 | Sigue rigiendo el botón dentro de la ficha del dron. Decidir en la fase 4 si se unifica con `verificacion.foto_dron.revisar` (recomendado: unificar, con la misma migración de copia). |
+| `flota.dron.revisar_foto` | `verificacion.foto_dron.revisar` | Se unifican: un solo permiso rige la bandeja y el botón de la ficha del dron. |
 
 ### 4.2 Migración de datos de permisos y roles
 
 El catálogo vive en `sec_permisos` (`code` único) y los otorgamientos en `sec_rol_permisos` (`rol_id`, `permiso_id`, con soft delete y unicidad sobre las filas vivas). Lo siembra `database/seeders/Catalogo/SeguridadSeeder.php` (`PERMISOS`, `PERMISOS_RETIRADOS`; el rol `administrador` recibe todo el catálogo del panel en cada corrida).
 
-Una migración por fase, idempotente, que para cada par (viejo → nuevo):
+Una migración idempotente por fase, que para cada par (viejo → nuevo):
 
-1. Crea el permiso nuevo en `sec_permisos` si no existe (misma `description` actualizada, `ambito = panel`, `state = true`).
-2. Por cada fila viva de `sec_rol_permisos` con el permiso viejo, inserta la fila con el permiso nuevo para el mismo `rol_id` si no hay una viva (así ningún rol pierde acceso).
-3. Para los permisos nuevos sin equivalente (`verificacion.foto_dron.*`), los otorga a todo rol vivo que tenga `flota.dron.revisar_foto` (y `.ver` a quien tenga `flota.dron.ver`), además del administrador.
+1. Crea el permiso nuevo en `sec_permisos` si no existe (`description` actualizada, `ambito = panel`, `state = true`).
+2. Por cada fila viva de `sec_rol_permisos` con el permiso viejo, inserta la fila con el permiso nuevo para el mismo `rol_id` si no hay una viva (ningún rol pierde acceso).
+3. Para `verificacion.foto_dron.ver` (sin equivalente), lo otorga a todo rol vivo que tenga `flota.dron.ver` o `flota.dron.revisar_foto`, además del administrador.
 4. Recién después da de baja (soft delete) las filas de `sec_rol_permisos` del permiso viejo y el permiso viejo en `sec_permisos`. `down()` hace el camino inverso.
 
-En el mismo PR: `SeguridadSeeder::PERMISOS` cambia los códigos, los viejos pasan a `PERMISOS_RETIRADOS`; cada `tienePermiso(…, 'proveedores.documento.*')` del código (fichas de cliente, proveedor y operador, `DocumentosController`, `DestinoDeNotificacion`) cambia al nuevo; `tests/Unit/Medios/DocumentosDelPanelTest.php`, `tests/Unit/Medios/EliminarDocumentoTest.php` y `tests/Unit/Seguridad/MatrizDeRolesTest.php` se ajustan. Probar la migración contra MariaDB con `bin/probar-esquema-mariadb` y con una base que tenga un rol creado a mano con permisos parciales.
+En el mismo PR: `SeguridadSeeder::PERMISOS` cambia los códigos y los viejos pasan a `PERMISOS_RETIRADOS`; cada `tienePermiso(…, 'proveedores.documento.*')` del código (fichas de cliente, proveedor y operador, el controlador de documentos, `DestinoDeNotificacion`) cambia al nuevo; `tests/Unit/Medios/DocumentosDelPanelTest.php`, `tests/Unit/Medios/EliminarDocumentoTest.php` y `tests/Unit/Seguridad/MatrizDeRolesTest.php` se ajustan. La migración se prueba contra MariaDB con `bin/probar-esquema-mariadb` y con una base que tenga un rol creado a mano con permisos parciales.
 
-## 5. Fases sugeridas
+## 5. Fases
 
-### Fase 1: navegación y rutas con redirecciones
-- **Qué:** módulos Cuentas y Verificación en el menú (seeder + migración de `sec_menus`), Clientes, Proveedores, Operadores y Drones bajo Cuentas, Documentos bajo Verificación (todavía con sus permisos `proveedores.documento.*`), rutas nuevas `/panel/cuentas/…` y `/panel/verificacion/documentos`, `301` desde las viejas de `GET`, textos de `lang/es/menu.php`, tonos de `ColorDeModulo`.
-- **Pruebas:** `MenuDelPanelTest`, `PaginasFueraDelMenuTest`, `PanelHomogeneoTest`, `ClavesDeIdiomaTest`, `RedaccionNeutraTest`, `ArquitecturaModulosTest`, una prueba nueva que recorra las rutas viejas de `GET` y espere `301` a la nueva; las pruebas de cada controlador movido.
-- **Riesgos:** enlaces internos rotos que no tienen prueba (correos, avisos, buscador). Mitigación: el `301`, y un `git grep` de las URL viejas en `app/`, `resources/` y `lang/` como paso de revisión. La matriz de roles cambia de agrupación (los permisos cuelgan del ítem nuevo): revisar `/panel/roles/{rol}/permisos` a mano.
+Cada fase es un PR.
 
-### Fase 2: Verificación y bandeja de fotos
-- **Qué:** bandeja `/panel/verificacion/fotos-drones` (permisos nuevos `verificacion.foto_dron.*`, creados y otorgados por migración como en §4.2, paso 3); el parcial de documentos de las fichas pasa a ser del módulo que gestiona los documentos y lo publican tanto la ficha de Clientes como las de Proveedores y Operadores sin importar vistas de otro módulo (por contrato o un componente compartido, según `docs/decisiones/0003-arquitectura-modular-clean-por-feature.md`). Decidir aquí si `prv_documentos` y su código se mudan a un módulo `Verificacion` o se quedan en `Proveedores` con otra navegación (recomendado: quedarse, para no mover tablas; el módulo de dominio no tiene que coincidir con el del menú).
-- **Pruebas:** prueba unitaria de la bandeja (solo fotos `en_revision`, sin fotos de drones dados de baja, revisión con y sin permiso), `ArquitecturaModulosTest` (ningún módulo lee modelos ajenos), `EscapePropsBladeTest`.
-- **Riesgos:** exponer fotos sin permiso (la bandeja usa la misma ruta de archivo con su control de acceso); doble revisión simultánea de la misma foto (la revisión debe ser idempotente).
+### F1: menú y rutas con 301
+- **Qué:** módulos Cuentas y Verificación en el menú (seeder y migración de `sec_menus`); Clientes, Proveedores (de forma transitoria), Operadores y Drones bajo Cuentas; Documentos bajo Verificación (todavía con sus permisos `proveedores.documento.*`); rutas nuevas `/panel/cuentas/…` y `/panel/verificacion/documentos`; `301` desde las viejas de `GET`; textos de `lang/es/menu.php`; tonos de `ColorDeModulo`.
+- **Pruebas:** `MenuDelPanelTest`, `PaginasFueraDelMenuTest`, `PanelHomogeneoTest`, `ClavesDeIdiomaTest`, `RedaccionNeutraTest`, `ArquitecturaModulosTest`, una prueba nueva que recorra las rutas viejas de `GET` y espere `301`, y las pruebas de cada controlador movido.
+- **Riesgos:** enlaces internos sin prueba (correos, avisos, buscador); se mitigan con el `301` y un `git grep` de las URL viejas en `app/`, `resources/` y `lang/`. La matriz de roles cambia de agrupación: revisar `/panel/roles/{rol}/permisos` a mano.
 
-### Fase 3: filtros de Atención
-- **Qué:** filtro «Cliente / Operador» en Soporte y Reclamos (y en Reportes del chat y Solicitudes de datos si el dato existe), con su contador por opción, como los demás filtros del panel.
-- **Pruebas:** unitarias de cada consulta filtrada; `PanelHomogeneoTest`.
-- **Riesgos:** filas viejas sin el dato (`app` nulo en tickets antiguos): definir que cuenten en «Todos» y no en ninguna opción.
+### F2a: módulo `Verificacion`
+- **Qué:** crear `app/Dominios/Verificacion/`, mover el código de documentos desde Proveedores, renombrar `prv_documentos` a `ver_documentos` (§3.3), publicar el contrato y el parcial que consumen las fichas de Clientes, Proveedores y Operadores.
+- **Pruebas:** `ArquitecturaModulosTest`, `ConvencionEsquemaTest`, pruebas de documentos del panel y de la API, migración con `bin/probar-esquema-mariadb` (el `down()` restituye el nombre).
+- **Riesgos:** consultas o vistas con el nombre viejo de la tabla (buscar con `git grep prv_documentos`); la API de las apps no debe cambiar de comportamiento.
 
-### Fase 4: permisos
-- **Qué:** `proveedores.documento.*` → `verificacion.documento.*` con la migración de §4.2; eventual unificación de `flota.dron.revisar_foto`.
-- **Pruebas:** `MatrizDeRolesTest`, `RolesDelPanelTest`, pruebas de documentos del panel, prueba de la migración (un rol con permisos parciales conserva exactamente su acceso).
-- **Riesgos:** un rol que pierde acceso si la migración borra antes de copiar (por eso el orden copiar → dar de baja); la guarda anti-escalada de `AsignarPermisosRol` (nadie concede lo que no tiene) puede bloquear la edición de un rol si el editor no recibió el permiso nuevo: la migración lo resuelve porque copia a todos los roles por igual.
+### F2b: bandeja de fotos de drones
+- **Qué:** `/panel/verificacion/fotos-drones` con los permisos `verificacion.foto_dron.ver` y `.revisar`, creados y otorgados por migración (§4.2, paso 3); mientras no llegue F4, el botón de la ficha conserva `flota.dron.revisar_foto`.
+- **Pruebas:** solo fotos `en_revision`, sin drones dados de baja, revisión con y sin permiso, `EscapePropsBladeTest`.
+- **Riesgos:** exponer fotos sin permiso (misma ruta de archivo con su control de acceso); doble revisión simultánea de la misma foto (la revisión debe ser idempotente).
 
-## 6. Preguntas abiertas para el dueño
+### F3: Atención
+- **Qué:** filtro «Cliente / Operador» en Soporte, Reclamos y Reportes del chat, con contador por opción; aviso por push y campana cuando soporte escribe en un reclamo; aviso a quien reportó cuando se resuelve un reporte del chat («Revisamos tu reporte», sin el detalle de la sanción); se quita la categoría «Reclamo» del ticket (queda consulta, problema técnico, queja y sugerencia).
+- **Pruebas:** unitarias de cada consulta filtrada, de cada aviso (destinatario y texto sin el detalle de la sanción) y de la validación de categorías; `PanelHomogeneoTest`.
+- **Riesgos:** filas viejas sin el dato (`app` nulo en tickets antiguos): cuentan en «Todos» y en ninguna opción; tickets existentes con la categoría retirada (se conservan y se muestran, sin ofrecerla al crear).
 
-### 6.1 Modelo de cuentas: «Personas» con organización o listados separados
+### F4: permisos
+- **Qué:** `proveedores.documento.*` → `verificacion.documento.*` y unificación de `flota.dron.revisar_foto` con `verificacion.foto_dron.revisar`, con la migración de §4.2.
+- **Pruebas:** `MatrizDeRolesTest`, `RolesDelPanelTest`, pruebas de documentos y de la bandeja, prueba de la migración (un rol con permisos parciales conserva exactamente su acceso).
+- **Riesgos:** un rol que pierde acceso si se borra antes de copiar (por eso el orden copiar → dar de baja); la guarda anti-escalada de `AsignarPermisosRol` puede bloquear la edición de un rol si el editor no recibió el permiso nuevo, y la migración lo resuelve copiando a todos los roles por igual.
 
-El dueño aclaró que operador y proveedor no son lo mismo: la idea es que una persona se registre y diga si forma parte de una organización, parecido a cliente y empresa.
+### F5: ficha única de Operadores y aprobación única
+- **Qué:** el listado Operadores muestra una fila por cuenta de la app operador; la ficha absorbe datos, documentos, drones, aprobación y, para el encargado de una empresa, sus operadores vinculados; aprobar al independiente aprueba también a su proveedor en el mismo paso (un solo caso de uso transaccional, con una sola entrada en la bitácora por cuenta); el ítem Proveedores sale del menú y sus rutas `GET` responden `301` a la ficha del operador titular.
+- **Pruebas:** aprobación única (el titular independiente aprueba a ambos; el vinculado a empresa se aprueba por separado), listado sin duplicados, `301` de cada ruta `GET` de Proveedores, `MenuDelPanelTest`.
+- **Riesgos:** proveedores sin operador titular visible (por ejemplo los creados por la oficina): definir en el PR a qué ficha redirigen y cubrirlo con una prueba; las rutas `POST` de Proveedores se renombran junto con los formularios.
 
-**Hoy:** `sec_usuarios.tipo_cuenta` es `panel`, `cliente` o `proveedor`. Un proveedor (`prv_proveedores`) tiene `tipo` (`propio`, `independiente`, `tercero`) y un `usuario_titular_id`; un operador (`prv_operadores`) tiene su `usuario_id` y su `proveedor_id`. El independiente es a la vez titular y operador (`app/Dominios/Proveedores/Dominio/TipoProveedor.php::titularEsOperador()`), y el tercero es una organización con operadores propios. El cliente puede ser persona o empresa (`TipoCliente`) con contactos de referencia.
+### F6: secciones de la ficha de cuenta
+- **Qué:** las secciones del principio rector (§2.1) que hoy faltan, en las fichas de Clientes y Operadores: Dispositivos y sesiones (nombre y plataforma, creación, último uso, vencimiento y revocación; vivas y revocadas; botón para cerrar una sesión, auditado), Notificaciones y disponibilidad, Bloqueos del chat, Términos aceptados, Eliminación de cuenta, foto de perfil y, en el operador, disponibilidad y filtros de departamentos y hectáreas; además la etiqueta «Nunca ingresó» (`correo_verificado_en` nulo) y «Datos complementarios» con «Sin completar» (solo informa, no bloquea la aprobación).
+- **Dónde están los datos:** `sec_tokens_dispositivo` (una sesión viva por usuario y dispositivo; `ListarDispositivosDeUsuario` da las vivas y el panel necesita una variante con las revocadas), `ntf_dispositivos`, `ntf_preferencias_avisos`, `neg_preferencias`, `sec_aceptaciones` y `sec_eliminaciones`.
+- **Pruebas:** etiqueta con y sin `correo_verificado_en`, lista de sesiones con una revocada, cierre de sesión con su entrada en la bitácora, ficha sin datos complementarios, permisos de cada sección.
+- **Riesgos:** no se guarda IP ni ciudad y el invariante 13 limita la ubicación: ninguna sección la muestra ni la agrega.
 
-**Opción A: «Personas» con su organización.** Un listado de personas (cada cuenta de app) que muestra a qué organización pertenece (proveedor tercero, empresa cliente) y una ficha de organización aparte.
-- A favor: refleja la idea del registro («soy persona y digo si pertenezco a una organización»); un solo lugar para buscar a alguien; la ficha de persona concentra documentos, dispositivos e ingresos.
-- En contra: el modelo de datos no está así (el independiente es proveedor y operador a la vez; el cliente empresa no tiene personas propias como cuentas); obliga a una capa de lectura que una cliente, titular y operador; aprobación y estados siguen siendo distintos por tipo, así que la ficha necesita variantes.
+### F7: Cuentas › Propiedades
+- **Qué:** `/panel/cuentas/propiedades` (§2.2) con listado, filtros por departamento y provincia, mapa y ficha con datos, punto, cliente dueño, fotos del terreno y solicitudes; la sección Propiedades de la ficha del cliente enlaza aquí. Sin control de duplicados.
+- **Pruebas:** listado y filtros, ficha con fotos y solicitudes, permiso del ítem, ausencia de cualquier marca por cercanía.
+- **Riesgos:** fotos del terreno sin control de acceso (misma ruta de archivo con permiso); mapa sin clave de Google (aviso «Mapa no disponible»).
 
-**Opción B: listados separados (Clientes, Proveedores, Operadores) dentro de Cuentas.** Es lo que propone el §2.
-- A favor: calza con las tablas y los permisos actuales; cada listado tiene sus filtros y su ciclo de aprobación; la migración es de navegación, no de modelo.
-- En contra: la misma persona puede aparecer en dos listados (titular independiente en Proveedores y en Operadores; cliente y proveedor con dos cuentas, ADR 0046); hay que enlazar las fichas entre sí para no perder el hilo.
+### F8: empresa opcional en el registro
+- **Qué:** campo opcional de empresa en el registro y en «Mis datos» (cliente: razón social; operador: «Empresa (opcional)»), primero en la API de `agroya-web` y su contrato, y después en las dos apps; el panel lo muestra en las fichas y lo usa en el filtro de Clientes y de Operadores. Solo la oficina marca «Propio de Agrocom».
+- **Pruebas:** contrato OpenAPI y ejemplos, validación del campo opcional, prueba de que ninguna respuesta de las apps expone «Agrocom».
+- **Riesgos:** el cambio de contrato debe publicarse antes que las apps; las apps ya publicadas no envían el campo, así que es opcional y con respuesta compatible.
 
-No se decide aquí. La opción B no cierra la puerta a la A: un buscador de personas sobre las tres listas puede llegar después.
+## 6. Decisiones
 
-### 6.2 Etiqueta «Nunca ingresó» y lista de dispositivos
+El dueño cerró el 2026-12-18 las preguntas del plan y las ajustó con el análisis de las dos apps. El ADR 0096 las registra.
 
-El código por correo cumple dos funciones: confirma que el correo existe y no es un bot, y autentica a la persona en cada dispositivo nuevo (no hay login con contraseña). Las cuentas creadas por la oficina, o por un proveedor para su operador, quedan con `sec_usuarios.correo_verificado_en` nulo hasta su primer ingreso (`database/migrations/2027_01_15_100100_agrega_correo_verificado_en_a_sec_usuarios.php`).
+1. **Modelo de cuentas: listados separados.** Cuentas lista Clientes, Operadores y Drones. No hay vista «Personas» con organización, y el panel no tiene un ítem «Proveedores»; el proveedor es un dato interno que la ficha del operador muestra.
+2. **Tipo de proveedor.** No lo declara la persona al registrarse ni lo pregunta la app; lo marca la oficina en el panel («Propio de Agrocom»). El registro no pide registrar la organización.
+3. **Empresa.** Dato de referencia opcional que declara la persona, en las dos apps; no se fusionan duplicados; el panel la muestra y filtra por persona o empresa. Las apps nunca mencionan a Agrocom.
+4. **Aprobación.** Una sola por cuenta: el titular independiente aprueba a su proveedor en el mismo paso; el operador vinculado a una empresa tiene la suya.
+5. **Documentos de identidad.** Módulo de dominio `Verificacion` (§3.3), con la tabla `ver_documentos`. Clientes y Proveedores lo consumen por contrato.
+6. **Permisos.** `proveedores.documento.*` pasa a `verificacion.documento.*`; `flota.dron.revisar_foto` se unifica con `verificacion.foto_dron.revisar`; se agrega `verificacion.foto_dron.ver` (§4).
+7. **«Nunca ingresó» y sesiones.** La etiqueta y la lista de sesiones (vivas y revocadas, con cierre auditado) entran; no hay historial de ingresos ni ubicación.
+8. **Datos complementarios.** La sección informa lo que falta y no bloquea la aprobación, que sigue exigiendo selfie y documento aprobados (o el motivo de la comprobación en persona, ADR 0046 punto 19).
+9. **Propiedades.** Ítem de Cuentas con fotos del terreno; sin control de duplicados.
+10. **Atención.** Avisos de respuesta en reclamos y reportes del chat; sin categoría «Reclamo» en el ticket.
+11. **Documentos del cliente.** Se piden en Perfil › «Verificación de identidad»; Verificación › Documentos sirve para las dos apps.
+12. **Las apps no mencionan a Agrocom.** Se corrigen los textos y el nombre de dispositivo; los textos legales no cambian.
 
-**Propuesta:** en los listados y fichas de Cuentas, una etiqueta «Nunca ingresó» cuando `correo_verificado_en` es nulo, y en la ficha una sección «Dispositivos e ingresos».
+## 7. Matriz apps ↔ panel
 
-**Dónde están los datos:**
-- `sec_tokens_dispositivo` (`database/migrations/2026_01_01_000071_create_sec_tokens_dispositivo_table.php`): una fila por sesión de dispositivo, con `uuid_dispositivo`, `nombre_dispositivo`, `last_used_at`, `expires_at`, `created_at` (cuándo ingresó en ese aparato) y `deleted_at` (sesión revocada). Hay una sola sesión viva por usuario y dispositivo (`EmitirTokenDispositivo`). Ya existe el caso de uso `app/Dominios/Seguridad/Aplicacion/ListarDispositivosDeUsuario.php` (sesiones vivas, para la app); para la ficha haría falta una variante del panel que incluya las revocadas, consultada siempre desde la relación del usuario.
-- `ntf_dispositivos` (`2026_01_01_000035_create_ntf_dispositivos_table.php` y `2026_12_31_100000_agrega_app_y_sesion_a_ntf_dispositivos.php`): el token de push con `plataforma` (Android o iOS), `app` y `token_dispositivo_id` (la sesión). Sirve para mostrar la plataforma de cada sesión.
-- `sec_aceptaciones` (`2026_01_01_000062_create_sec_aceptaciones_table.php`): la aceptación de términos y privacidad al registrarse, con `app`, `uuid_dispositivo` y `aceptado_en`. Es lo más cercano a «dónde se creó la cuenta»: el primer `uuid_dispositivo` aceptado identifica el aparato del registro.
-- `sec_verificaciones_telefono` guarda los códigos enviados (`correo`, `app`, `enviada_en`, `verificada_en`), pero se limpia: no sirve como historial.
-
-**Falta definir:** si «ingresos» es la lista de sesiones (alcanza con lo que hay) o un historial de cada ingreso con fecha (hoy no existe: una sesión repetida en el mismo aparato reemplaza la fila); si se muestra la ubicación (hoy no se guarda IP ni ciudad, y el invariante 13 limita la ubicación); y cuánto tiempo se conservan las sesiones revocadas.
-
-### 6.3 Datos complementarios del registro
-
-El complemento del registro en la app (los datos que ayudan a aprobar la cuenta, además de la selfie y el carnet) se puede omitir. Hay que definir cómo se ve en la ficha cuando falta:
-- Una sección «Datos complementarios» con estado «Sin completar» y la lista de lo que falta, como hoy se muestran los documentos faltantes (`documentosFaltantes` en la ficha de cliente).
-- Si la falta de esos datos bloquea la aprobación o solo la informa (hoy la aprobación exige selfie y documento aprobados, o el motivo de la comprobación en persona, ADR 0046 punto 19).
-- Si la oficina puede completarlos desde la ficha y cómo queda marcado («cargado por la oficina», como los documentos).
+| Función de la app | Dónde se ve en el panel (fase) |
+|---|---|
+| Datos de la cuenta, foto de perfil, empresa | Ficha de Clientes u Operadores (F6, F8) |
+| Selfie y documento de identidad | Verificación › Documentos y la ficha (F2a) |
+| Propiedades del cliente y fotos del terreno | Cuentas › Propiedades y ficha del cliente (F7) |
+| Drones y sus fotos | Cuentas › Drones; Verificación › Fotos de drones (F2b) |
+| Solicitudes, ofertas, trabajos | Mercado › Solicitudes y ficha de la cuenta (F6) |
+| Calificaciones y penalizaciones | Mercado › Calificaciones y Sanciones; ficha (F6) |
+| Bloqueos del chat y reportes | Ficha (F6); Atención › Reportes del chat (F3) |
+| Soporte y reclamos | Atención › Soporte y Reclamos, con avisos de respuesta (F3) |
+| Cambio de celular, correo o datos | Verificación › Cambios de datos (F1) |
+| Sesiones y dispositivos | Ficha › Dispositivos y sesiones, cierre auditado (F6) |
+| Preferencias de avisos, disponibilidad y filtros del operador | Ficha › Notificaciones y disponibilidad (F6) |
+| Términos aceptados | Ficha › Términos aceptados (F6) |
+| Eliminación de cuenta | Ficha › Eliminación de cuenta (F6) |
+| Reprogramaciones y rescisiones mutuas | Sin uso en las apps: API a revisar |

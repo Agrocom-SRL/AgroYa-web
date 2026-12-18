@@ -21,6 +21,9 @@
     siempre, alternados por clase — por eso el controlador arma
     `filasPorGrupo` para todos, no solo el activo.
 --}}
+@php
+    $puedeGestionarRevision = $puedeGestionarRevision ?? false;
+@endphp
 <x-templates.panel-shell :title="__('configuracion.titulo')" :tema="$tema">
     <x-templates.panel-layout
         :menu="$menu"
@@ -53,7 +56,7 @@
             @endif
 
             <x-molecules.tabs
-                :items="collect($grupos)->map(fn (array $g) => ['id' => 'ag-tab-'.$g['clave'], 'label' => $g['label'], 'active' => $g['active']])->all()"
+                :items="collect($grupos)->map(fn (array $g) => ['id' => 'ag-tab-'.$g['clave'], 'label' => $g['label'], 'active' => $g['active']])->when($puedeGestionarRevision, fn ($c) => $c->push(['id' => 'ag-tab-revision', 'label' => __('configuracion.grupo_revision'), 'active' => request('grupo') === 'revision']))->all()"
                 :aria-label="__('configuracion.tabs_aria')"
             />
 
@@ -105,6 +108,12 @@
                         @endif
                     </div>
                 @endforeach
+
+                @if ($puedeGestionarRevision)
+                    <div class="tab-pane fade {{ request('grupo') === 'revision' ? 'show active' : '' }}" id="ag-tab-revision" role="tabpanel" tabindex="0">
+                        @include('seguridad::pages.configuracion._revision')
+                    </div>
+                @endif
             </div>
         </div>
     </x-templates.panel-layout>

@@ -53,6 +53,12 @@ final class TicketInvalido extends RuntimeException
         return new self(Texto::de('soporte.errores.categoria_invalida'), false, false, 'categoria');
     }
 
+    /** `reclamo` ya no es categoría de ticket: el reclamo sobre un trabajo se abre desde el trabajo. */
+    public static function categoriaReclamo(): self
+    {
+        return new self(Texto::de('soporte.errores.categoria_reclamo'), false, false, 'categoria');
+    }
+
     public static function textoRequerido(string $campo): self
     {
         return new self(Texto::de('soporte.errores.texto_requerido'), false, false, $campo);

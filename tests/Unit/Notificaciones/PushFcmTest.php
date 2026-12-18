@@ -255,7 +255,12 @@ test('cada tipo de aviso que sale por push tiene canal, título y cuerpo', funct
         // Avisos del panel y del modelo anterior no salen por push.
         ->and(CanalPush::deTipo(TipoNotificacion::TicketCreado))->toBeNull()
         ->and(CanalPush::deTipo(TipoNotificacion::ProveedorRegistrado))->toBeNull()
-        ->and(CanalPush::deTipo(TipoNotificacion::ReclamoAbierto))->toBeNull()
+        // Los reclamos y la revisión de un reporte del chat salen por el canal cuenta.
+        ->and($canales['reclamo_abierto'])->toBe('cuenta')
+        ->and($canales['reclamo_resuelto'])->toBe('cuenta')
+        ->and($canales['reclamo_apelado'])->toBe('cuenta')
+        ->and($canales['reclamo_respondido'])->toBe('cuenta')
+        ->and($canales['reporte_revisado'])->toBe('cuenta')
         ->and($canales['solicitud_editada'])->toBe('ofertas');
 });
 

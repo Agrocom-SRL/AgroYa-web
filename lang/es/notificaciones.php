@@ -54,6 +54,8 @@ return [
         'reclamo_abierto' => 'Se abrió un reclamo por :motivo en el servicio #:solicitud. Responde antes del plazo.',
         'reclamo_resuelto' => 'El reclamo del servicio #:solicitud se cerró: :resultado. Reembolso: :monto.',
         'reclamo_apelado' => 'Se apeló la resolución del reclamo del servicio #:solicitud: vuelve a revisión.',
+        'reclamo_respondido' => 'Soporte escribió en el reclamo del servicio #:solicitud. Léelo y responde si hace falta.',
+        'reporte_revisado' => 'Revisamos tu reporte. Gracias por avisarnos.',
         // Soporte (ADR 0057).
         'ticket_creado' => 'Nuevo ticket de soporte (:categoria) desde la :app. Atiéndelo en el panel.',
         'ticket_respondido' => 'Soporte respondió tu ticket #:ticket. Léelo y contesta si hace falta.',

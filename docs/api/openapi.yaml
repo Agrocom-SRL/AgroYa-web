@@ -650,10 +650,11 @@ paths:
                       soporte_ticket: 5
                   peso_maximo_kb:
                     type: integer
-                    description: 'Peso máximo de una foto: la app la comprime antes de subirla.'
+                    description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron y del terreno usan `fotos_dron_y_terreno`.'
                     example: 300
                   formatos_imagen:
                     type: array
+                    description: 'Formatos de una foto del chat o de soporte.'
                     items:
                       type: string
                     example:
@@ -703,12 +704,36 @@ paths:
                       - formatos_imagen
                       - formatos_documento
                       - una_por_peticion
+                  fotos_dron_y_terreno:
+                    type: object
+                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`) y del terreno (`POST /api/terrenos/{id}/fotos`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.'
+                    properties:
+                      peso_maximo_kb:
+                        type: integer
+                        example: 51200
+                      formatos_imagen:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                          - jpg
+                          - jpeg
+                          - png
+                          - webp
+                          - heic
+                          - heif
+                          - avif
+                          - gif
+                    required:
+                      - peso_maximo_kb
+                      - formatos_imagen
                 required:
                   - por_subida
                   - por_entidad
                   - peso_maximo_kb
                   - formatos_imagen
                   - documentos
+                  - fotos_dron_y_terreno
         '401':
           description: 'Token ausente o revocado.'
       security:
@@ -1043,6 +1068,7 @@ paths:
                 archivo:
                   type: string
                   format: binary
+                  description: 'JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF hasta `fotos_dron_y_terreno.peso_maximo_kb` de `GET /api/medios/limites`.'
               required:
                 - archivo
         required: true
@@ -2881,6 +2907,7 @@ paths:
                           example: 71
                         tipo:
                           type: string
+                          description: 'Tipo del aviso. Entre ellos, `reclamo_respondido` (soporte escribió en un reclamo; `recurso_tipo` solicitud, `recurso_id` la solicitud y `datos.reclamo_id`) y `reporte_revisado` (soporte revisó un reporte del chat de quien lo lee; `recurso_tipo` solicitud, sin la resolución).'
                           example: sujeto_aprobado
                         titulo:
                           type: string
@@ -2899,7 +2926,7 @@ paths:
                           format: date-time
                         datos:
                           type: object
-                          description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible) y cultivo. Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.'
+                          description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible), cultivo y, en `reclamo_respondido`, reclamo_id (el reclamo de la solicitud de `recurso_id`). Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.'
                           nullable: true
                           example:
                             precio_por_hectarea: '117.0000'
@@ -7067,6 +7094,7 @@ paths:
                 archivo:
                   type: string
                   format: binary
+                  description: 'JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF hasta `fotos_dron_y_terreno.peso_maximo_kb` de `GET /api/medios/limites`.'
                 descripcion:
                   type: string
                   nullable: true
@@ -7795,12 +7823,12 @@ paths:
               properties:
                 categoria:
                   type: string
+                  description: '`reclamo` ya no se acepta (422): el reclamo sobre un trabajo se abre con «Reportar un problema» del trabajo.'
                   enum:
-                    - reclamo
-                    - queja
-                    - sugerencia
                     - consulta
                     - problema_tecnico
+                    - queja
+                    - sugerencia
                   example: problema_tecnico
                 asunto:
                   type: string
@@ -8695,11 +8723,13 @@ components:
           example: /api/drones/fotos/5/archivo
         url_miniatura:
           type: string
-          description: 'Derivado chico para listas; úsalo por defecto y pide el original solo en el visor.'
+          description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/drones/fotos/5/archivo?variante=miniatura'
         url_media:
           type: string
-          description: 'Derivado medio para la vista previa.'
+          description: 'Derivado medio para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/drones/fotos/5/archivo?variante=media'
       required:
         - id
@@ -11739,11 +11769,13 @@ components:
           example: '/api/terrenos/fotos/5/archivo?expires=1764000000&signature=ab12'
         url_miniatura:
           type: string
-          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor.'
+          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=miniatura&expires=1764000000&signature=cd34'
         url_media:
           type: string
-          description: 'Derivado medio, también firmado, para la vista previa.'
+          description: 'Derivado medio, también firmado, para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'
       required:
         - id
@@ -11751,7 +11783,7 @@ components:
     TicketDeSoporte:
       type: object
       title: 'Ticket de soporte'
-      description: 'Un ticket que la persona le escribe a soporte (ADR 0057): reclamo, queja, sugerencia, consulta o problema técnico. Distinto del reclamo de un servicio entre partes. `mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.'
+      description: 'Un ticket que la persona le escribe a soporte (ADR 0057): consulta, problema técnico, queja o sugerencia. `reclamo` solo aparece en tickets antiguos: un ticket nuevo ya no lo acepta y el reclamo sobre un trabajo se abre desde el trabajo. `mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.'
       properties:
         id:
           type: integer
@@ -11950,7 +11982,7 @@ tags:
     description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
   -
     name: Soporte
-    description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'
+    description: 'Tickets de soporte: consulta, problema técnico, queja o sugerencia, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'
   -
     name: Flota
     description: Flota

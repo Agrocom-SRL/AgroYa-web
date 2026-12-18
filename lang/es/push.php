@@ -49,6 +49,11 @@ return [
         'documentos_pendientes' => 'Falta subir tu documentación',
         'cambio_de_datos_aprobado' => 'Tus datos se actualizaron',
         'cambio_de_datos_rechazado' => 'Tu solicitud de cambio de datos fue rechazada',
+        'reclamo_abierto' => 'Hay un reclamo sobre un trabajo',
+        'reclamo_resuelto' => 'Se cerró un reclamo',
+        'reclamo_apelado' => 'Un reclamo vuelve a revisión',
+        'reclamo_respondido' => 'Soporte escribió en tu reclamo',
+        'reporte_revisado' => 'Revisamos tu reporte',
     ],
 
     // Una línea que invita a abrir la app; el detalle no sale en la notificación.
@@ -95,5 +100,10 @@ return [
         'documentos_pendientes' => 'Abre la app para subir tus documentos.',
         'cambio_de_datos_aprobado' => 'Aprobamos tu solicitud. Abre la app para ver tus datos.',
         'cambio_de_datos_rechazado' => 'Abre la app para ver el motivo.',
+        'reclamo_abierto' => 'Abre la app para ver el reclamo y responder a tiempo.',
+        'reclamo_resuelto' => 'Abre la app para ver el resultado.',
+        'reclamo_apelado' => 'Abre la app para ver el reclamo.',
+        'reclamo_respondido' => 'Abre la app para leer el mensaje.',
+        'reporte_revisado' => 'Gracias por avisarnos.',
     ],
 ];

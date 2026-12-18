@@ -60,6 +60,18 @@ final class GeneradorDeDerivados
         }
     }
 
+    /**
+     * Si una foto guardada con esa ruta tiene algo que pintar en una app o en el navegador: JPG, PNG, WebP y GIF se
+     * abren solos; HEIC, HEIF y AVIF solo si este servidor genera su derivado (Imagick con libheif). Si no, el
+     * original se guarda igual y la respuesta trae `url_miniatura` y `url_media` en `null`.
+     */
+    public static function conVistaPrevia(?string $ruta): bool
+    {
+        $extension = strtolower(pathinfo((string) $ruta, PATHINFO_EXTENSION));
+
+        return in_array($extension, [...self::FORMATOS_GD, 'gif'], true) || self::puedeTransformar($extension);
+    }
+
     /** @return list<string> */
     public static function extensionesTransformables(): array
     {
