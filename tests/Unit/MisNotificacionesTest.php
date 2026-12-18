@@ -18,7 +18,7 @@ it('la campana muestra 3 avisos', function () {
 
 it('la campana enlaza a Mis notificaciones y la ruta existe', function () use ($raiz) {
     $vista = (string) file_get_contents($raiz.'/resources/views/components/molecules/notifications-menu.blade.php');
-    $rutas = (string) file_get_contents($raiz.'/routes/web.php');
+    $rutas = implode("\n", array_map('file_get_contents', array_merge([$raiz.'/routes/web.php'], glob($raiz.'/app/Dominios/*/Infraestructura/Http/rutas-panel.php') ?: [])));
 
     expect($vista)->toContain("route('panel.notificaciones.index')");
     expect($rutas)->toContain("->name('panel.notificaciones.index')");
