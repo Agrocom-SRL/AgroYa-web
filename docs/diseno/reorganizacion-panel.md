@@ -135,6 +135,7 @@ El módulo de dominio `app/Dominios/Verificacion/` (con `Contratos/`, `Aplicacio
 
 - **Tabla:** `prv_documentos` pasa a `ver_documentos`, con el prefijo `ver_` del módulo según `docs/base-de-datos/convencion.md`. La fase agrega la fila `ver_` | Verificación | documentos (y, si se mudan, las fotos de dron en revisión) a la tabla de prefijos de la convención y a `ConvencionEsquema::PREFIJOS`. La migración renombra la tabla y sus índices y claves con los nombres que fija la convención (`<tabla>_<columnas>_unique|_index|_foreign|_check`, máximo 56 caracteres) y su `down()` lo revierte.
 - **Contrato:** Clientes y Proveedores consumen Verificación por una interfaz en `Verificacion/Contratos/` (documentos de un sujeto, faltantes, estado de verificación, parcial de la ficha). Ningún módulo importa vistas ni modelos de otro; `ArquitecturaModulosTest` lo vigila.
+- **Vigilancia del acoplamiento:** `AcoplamientoEntreModulosTest` falla si un módulo importa `Infraestructura\Http` de otro o si una vista Blade incluye vistas con el espacio de nombres de otro módulo; las infracciones previas viven en listas de excepciones que solo pueden achicarse (una excepción que ya no existe también falla).
 - **Sujeto:** `sujeto_tipo` (`cliente`, `proveedor`, `operador`) y `sujeto_id` se conservan. El catálogo de requisitos por sujeto (`config/proveedores.php`, `documentos_requeridos`) pasa a la configuración del módulo.
 - **API:** el endpoint de las apps y su permiso `proveedores.documento.cargar` no cambian; solo cambia qué módulo implementa el caso de uso.
 
