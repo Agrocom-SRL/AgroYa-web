@@ -1,5 +1,5 @@
 {{--
-    Page: operadores/create (GET /panel/operadores/crear, panel.operadores.create)
+    Page: operadores/create (GET /panel/cuentas/operadores/crear, panel.cuentas.operadores.create)
     Alta a mano de un operador de un proveedor tercero que ya existe: el
     formulario real vive en `_formulario.blade.php`.
 

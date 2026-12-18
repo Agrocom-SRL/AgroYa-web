@@ -2,6 +2,7 @@
 
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\CalificacionesController;
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Web\SancionesController;
+use App\Dominios\Compartido\Infraestructura\Http\Controllers\Web\RedireccionDeRutaMovida;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Web\DronesController as DronesFlotaController;
 use App\Dominios\Metricas\Infraestructura\Http\Controllers\Web\MetricasController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Web\IntervencionController;
@@ -102,6 +103,22 @@ Route::get('/restablecer/{token}', [RestablecerContrasenaController::class, 'cre
 Route::post('/restablecer', [RestablecerContrasenaController::class, 'store'])
     ->middleware('throttle:6,1')
     ->name('restablecer.store');
+
+// Reorganización del panel, fase 1 (`docs/diseno/reorganizacion-panel.md` §3.2): las URL viejas de `GET` de las cuentas y
+// de la cola de documentos responden 301 a las nuevas, con el mismo resto del camino y la misma query string, durante al
+// menos un release. Van antes de la autenticación: la URL nueva vuelve a pedirla.
+foreach ([
+    '/panel/clientes' => '/panel/cuentas/clientes',
+    '/panel/proveedores' => '/panel/cuentas/proveedores',
+    '/panel/operadores' => '/panel/cuentas/operadores',
+    '/panel/drones-flota' => '/panel/cuentas/drones',
+    '/panel/documentos' => '/panel/verificacion/documentos',
+] as $viejo => $nuevo) {
+    Route::get($viejo.'/{resto?}', RedireccionDeRutaMovida::class)
+        ->where('resto', '.*')
+        ->defaults('destino', $nuevo)
+        ->name('redireccion.'.trim(str_replace(['/panel/', '-'], ['', '_'], $viejo), '/'));
+}
 
 Route::middleware('auth:interno')->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
@@ -334,49 +351,49 @@ Route::middleware('auth:interno')->group(function () {
             ->whereNumber(['solicitud', 'proveedor'])
             ->name('panel.solicitudes.cerrar-negociacion');
 
-        Route::get('/panel/clientes', [ClientesController::class, 'index'])
-            ->name('panel.clientes.index');
+        Route::get('/panel/cuentas/clientes', [ClientesController::class, 'index'])
+            ->name('panel.cuentas.clientes.index');
 
         // Alta a mano para quien llega a la oficina (mismo caso de uso que el registro de la app).
-        Route::get('/panel/clientes/crear', [ClientesController::class, 'create'])
-            ->name('panel.clientes.create');
+        Route::get('/panel/cuentas/clientes/crear', [ClientesController::class, 'create'])
+            ->name('panel.cuentas.clientes.create');
 
-        Route::post('/panel/clientes', [ClientesController::class, 'store'])
-            ->name('panel.clientes.store');
+        Route::post('/panel/cuentas/clientes', [ClientesController::class, 'store'])
+            ->name('panel.cuentas.clientes.store');
 
-        Route::get('/panel/clientes/{cliente}', [ClientesController::class, 'show'])
+        Route::get('/panel/cuentas/clientes/{cliente}', [ClientesController::class, 'show'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.show');
+            ->name('panel.cuentas.clientes.show');
 
-        Route::post('/panel/clientes/{cliente}/aprobar', [ClientesController::class, 'aprobar'])
+        Route::post('/panel/cuentas/clientes/{cliente}/aprobar', [ClientesController::class, 'aprobar'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.aprobar');
+            ->name('panel.cuentas.clientes.aprobar');
 
-        Route::post('/panel/clientes/{cliente}/rechazar', [ClientesController::class, 'rechazar'])
+        Route::post('/panel/cuentas/clientes/{cliente}/rechazar', [ClientesController::class, 'rechazar'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.rechazar');
+            ->name('panel.cuentas.clientes.rechazar');
 
-        Route::post('/panel/clientes/{cliente}/suspender', [ClientesController::class, 'suspender'])
+        Route::post('/panel/cuentas/clientes/{cliente}/suspender', [ClientesController::class, 'suspender'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.suspender');
+            ->name('panel.cuentas.clientes.suspender');
 
-        Route::post('/panel/clientes/{cliente}/espera', [ClientesController::class, 'espera'])
+        Route::post('/panel/cuentas/clientes/{cliente}/espera', [ClientesController::class, 'espera'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.espera');
+            ->name('panel.cuentas.clientes.espera');
 
-        Route::post('/panel/clientes/{cliente}/reactivar', [ClientesController::class, 'reactivar'])
+        Route::post('/panel/cuentas/clientes/{cliente}/reactivar', [ClientesController::class, 'reactivar'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.reactivar');
+            ->name('panel.cuentas.clientes.reactivar');
 
         // La oficina carga o corrige el celular con el que el cliente entra a su app (ADR 0086, enmienda del 2026-12-16).
-        Route::post('/panel/clientes/{cliente}/celular', [ClientesController::class, 'cambiarCelular'])
+        Route::post('/panel/cuentas/clientes/{cliente}/celular', [ClientesController::class, 'cambiarCelular'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.celular');
+            ->name('panel.cuentas.clientes.celular');
 
         // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
-        Route::post('/panel/clientes/{cliente}/correo', [ClientesController::class, 'cambiarCorreo'])
+        Route::post('/panel/cuentas/clientes/{cliente}/correo', [ClientesController::class, 'cambiarCorreo'])
             ->whereNumber('cliente')
-            ->name('panel.clientes.correo');
+            ->name('panel.cuentas.clientes.correo');
 
         // Avisos que el sistema envió a clientes, proveedores y administradores
         // (`notificaciones.aviso.ver`). Solo lectura.
@@ -527,114 +544,114 @@ Route::middleware('auth:interno')->group(function () {
         // `.suspender`/`.dar_baja`, y sus pares de operador y
         // `flota.dron.*`), verificados DENTRO de cada controlador contra el ROL
         // ACTIVO. La ficha de cada uno ofrece las acciones que el rol puede hacer.
-        Route::get('/panel/proveedores', [ProveedoresController::class, 'index'])
-            ->name('panel.proveedores.index');
+        Route::get('/panel/cuentas/proveedores', [ProveedoresController::class, 'index'])
+            ->name('panel.cuentas.proveedores.index');
 
         // Alta a mano de proveedores, operadores y drones (pendientes de aprobación, como el registro de la app).
-        Route::get('/panel/proveedores/crear', [ProveedoresController::class, 'create'])
-            ->name('panel.proveedores.create');
+        Route::get('/panel/cuentas/proveedores/crear', [ProveedoresController::class, 'create'])
+            ->name('panel.cuentas.proveedores.create');
 
-        Route::post('/panel/proveedores', [ProveedoresController::class, 'store'])
-            ->name('panel.proveedores.store');
+        Route::post('/panel/cuentas/proveedores', [ProveedoresController::class, 'store'])
+            ->name('panel.cuentas.proveedores.store');
 
-        Route::get('/panel/proveedores/{proveedor}', [ProveedoresController::class, 'show'])
+        Route::get('/panel/cuentas/proveedores/{proveedor}', [ProveedoresController::class, 'show'])
             ->whereNumber('proveedor')
-            ->name('panel.proveedores.show');
+            ->name('panel.cuentas.proveedores.show');
 
-        Route::post('/panel/proveedores/{proveedor}/celular', [ProveedoresController::class, 'cambiarCelular'])
+        Route::post('/panel/cuentas/proveedores/{proveedor}/celular', [ProveedoresController::class, 'cambiarCelular'])
             ->whereNumber('proveedor')
-            ->name('panel.proveedores.celular');
+            ->name('panel.cuentas.proveedores.celular');
 
         // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
-        Route::post('/panel/proveedores/{proveedor}/correo', [ProveedoresController::class, 'cambiarCorreo'])
+        Route::post('/panel/cuentas/proveedores/{proveedor}/correo', [ProveedoresController::class, 'cambiarCorreo'])
             ->whereNumber('proveedor')
-            ->name('panel.proveedores.correo');
+            ->name('panel.cuentas.proveedores.correo');
 
-        Route::post('/panel/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
+        Route::post('/panel/cuentas/proveedores/{id}/espera', [AprobacionController::class, 'esperaProveedor'])
             ->whereNumber('id')
-            ->name('panel.proveedores.espera');
+            ->name('panel.cuentas.proveedores.espera');
 
-        Route::post('/panel/proveedores/{id}/resolver', [AprobacionController::class, 'proveedor'])
+        Route::post('/panel/cuentas/proveedores/{id}/resolver', [AprobacionController::class, 'proveedor'])
             ->whereNumber('id')
-            ->name('panel.proveedores.resolver');
+            ->name('panel.cuentas.proveedores.resolver');
 
-        Route::get('/panel/operadores', [OperadoresPanelController::class, 'index'])
-            ->name('panel.operadores.index');
+        Route::get('/panel/cuentas/operadores', [OperadoresPanelController::class, 'index'])
+            ->name('panel.cuentas.operadores.index');
 
-        Route::get('/panel/operadores/crear', [OperadoresPanelController::class, 'create'])
-            ->name('panel.operadores.create');
+        Route::get('/panel/cuentas/operadores/crear', [OperadoresPanelController::class, 'create'])
+            ->name('panel.cuentas.operadores.create');
 
-        Route::post('/panel/operadores', [OperadoresPanelController::class, 'store'])
-            ->name('panel.operadores.store');
+        Route::post('/panel/cuentas/operadores', [OperadoresPanelController::class, 'store'])
+            ->name('panel.cuentas.operadores.store');
 
-        Route::get('/panel/operadores/{operador}', [OperadoresPanelController::class, 'show'])
+        Route::get('/panel/cuentas/operadores/{operador}', [OperadoresPanelController::class, 'show'])
             ->whereNumber('operador')
-            ->name('panel.operadores.show');
+            ->name('panel.cuentas.operadores.show');
 
-        Route::post('/panel/operadores/{operador}/celular', [OperadoresPanelController::class, 'cambiarCelular'])
+        Route::post('/panel/cuentas/operadores/{operador}/celular', [OperadoresPanelController::class, 'cambiarCelular'])
             ->whereNumber('operador')
-            ->name('panel.operadores.celular');
+            ->name('panel.cuentas.operadores.celular');
 
         // La oficina carga o corrige el correo con el que entra a su app: el acceso es solo con el código por correo (ADR 0089).
-        Route::post('/panel/operadores/{operador}/correo', [OperadoresPanelController::class, 'cambiarCorreo'])
+        Route::post('/panel/cuentas/operadores/{operador}/correo', [OperadoresPanelController::class, 'cambiarCorreo'])
             ->whereNumber('operador')
-            ->name('panel.operadores.correo');
+            ->name('panel.cuentas.operadores.correo');
 
-        Route::post('/panel/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
+        Route::post('/panel/cuentas/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
             ->whereNumber('id')
-            ->name('panel.operadores.espera');
+            ->name('panel.cuentas.operadores.espera');
 
-        Route::post('/panel/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
+        Route::post('/panel/cuentas/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
             ->whereNumber('id')
-            ->name('panel.operadores.resolver');
+            ->name('panel.cuentas.operadores.resolver');
 
-        Route::get('/panel/drones-flota', [DronesFlotaController::class, 'index'])
-            ->name('panel.drones-flota.index');
+        Route::get('/panel/cuentas/drones', [DronesFlotaController::class, 'index'])
+            ->name('panel.cuentas.drones.index');
 
-        Route::get('/panel/drones-flota/fotos/{foto}/archivo', [DronesFlotaController::class, 'foto'])
+        Route::get('/panel/cuentas/drones/fotos/{foto}/archivo', [DronesFlotaController::class, 'foto'])
             ->whereNumber('foto')
-            ->name('panel.drones-flota.foto');
+            ->name('panel.cuentas.drones.foto');
 
-        Route::post('/panel/drones-flota/fotos/{foto}/revisar', [DronesFlotaController::class, 'revisarFoto'])
+        Route::post('/panel/cuentas/drones/fotos/{foto}/revisar', [DronesFlotaController::class, 'revisarFoto'])
             ->whereNumber('foto')
-            ->name('panel.drones-flota.foto-revisar');
+            ->name('panel.cuentas.drones.foto-revisar');
 
-        Route::get('/panel/drones-flota/crear', [DronesFlotaController::class, 'create'])
-            ->name('panel.drones-flota.create');
+        Route::get('/panel/cuentas/drones/crear', [DronesFlotaController::class, 'create'])
+            ->name('panel.cuentas.drones.create');
 
-        Route::post('/panel/drones-flota', [DronesFlotaController::class, 'store'])
-            ->name('panel.drones-flota.store');
+        Route::post('/panel/cuentas/drones', [DronesFlotaController::class, 'store'])
+            ->name('panel.cuentas.drones.store');
 
-        Route::get('/panel/drones-flota/{dron}', [DronesFlotaController::class, 'show'])
+        Route::get('/panel/cuentas/drones/{dron}', [DronesFlotaController::class, 'show'])
             ->whereNumber('dron')
-            ->name('panel.drones-flota.show');
+            ->name('panel.cuentas.drones.show');
 
-        Route::post('/panel/drones-flota/{dron}/resolver', [DronesFlotaController::class, 'resolver'])
+        Route::post('/panel/cuentas/drones/{dron}/resolver', [DronesFlotaController::class, 'resolver'])
             ->whereNumber('dron')
-            ->name('panel.drones-flota.resolver');
+            ->name('panel.cuentas.drones.resolver');
 
-        Route::get('/panel/documentos', [DocumentosPanelController::class, 'index'])
-            ->name('panel.documentos.index');
+        Route::get('/panel/verificacion/documentos', [DocumentosPanelController::class, 'index'])
+            ->name('panel.verificacion.documentos.index');
 
-        Route::get('/panel/documentos/{documento}/archivo', [DocumentosPanelController::class, 'archivo'])
+        Route::get('/panel/verificacion/documentos/{documento}/archivo', [DocumentosPanelController::class, 'archivo'])
             ->whereNumber('documento')
-            ->name('panel.documentos.archivo');
+            ->name('panel.verificacion.documentos.archivo');
 
-        Route::get('/panel/documentos/{documento}/descargar', [DocumentosPanelController::class, 'descargar'])
+        Route::get('/panel/verificacion/documentos/{documento}/descargar', [DocumentosPanelController::class, 'descargar'])
             ->whereNumber('documento')
             ->middleware('throttle:30,1')
-            ->name('panel.documentos.descargar');
+            ->name('panel.verificacion.documentos.descargar');
 
-        Route::delete('/panel/documentos/{documento}', [DocumentosPanelController::class, 'destroy'])
+        Route::delete('/panel/verificacion/documentos/{documento}', [DocumentosPanelController::class, 'destroy'])
             ->whereNumber('documento')
-            ->name('panel.documentos.destroy');
+            ->name('panel.verificacion.documentos.destroy');
 
-        Route::post('/panel/documentos/subir', [DocumentosPanelController::class, 'subir'])
+        Route::post('/panel/verificacion/documentos/subir', [DocumentosPanelController::class, 'subir'])
             ->middleware('throttle:120,1')
-            ->name('panel.documentos.subir');
+            ->name('panel.verificacion.documentos.subir');
 
-        Route::post('/panel/documentos/{documento}/revisar', [DocumentosPanelController::class, 'revisar'])
+        Route::post('/panel/verificacion/documentos/{documento}/revisar', [DocumentosPanelController::class, 'revisar'])
             ->whereNumber('documento')
-            ->name('panel.documentos.revisar');
+            ->name('panel.verificacion.documentos.revisar');
     });
 });

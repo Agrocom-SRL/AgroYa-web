@@ -8,7 +8,7 @@ use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Cuerpo de `POST /panel/clientes`: la oficina registra a mano a un cliente
+ * Cuerpo de `POST /panel/cuentas/clientes`: la oficina registra a mano a un cliente
  * (persona o empresa). Las reglas de la cuenta y del cliente son las del
  * registro público ({@see RegistrarClienteRequest::reglasDeRegistro()}); acá
  * solo se suma lo propio del formulario: una empresa exige al menos un

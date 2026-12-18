@@ -97,10 +97,10 @@
         return \Illuminate\Support\Facades\Route::has($ruta) ? route($ruta) : $ruta;
     };
 
-    // Un ítem de sec_menus solo registra la ruta de SU LISTADO ("panel.clientes.index"),
+    // Un ítem de sec_menus solo registra la ruta de SU LISTADO ("panel.cuentas.clientes.index"),
     // nunca la de sus sub-pantallas (crear/editar/show/...) — sembrarlas todas
     // sería repetir el árbol por cada acción. Sin esto, cualquier pantalla que
-    // no sea literalmente ese listado (p. ej. `panel.clientes.create`) no
+    // no sea literalmente ese listado (p. ej. `panel.cuentas.clientes.create`) no
     // igualaba ninguna ruta de sec_menus y el riel caía al primer módulo de la
     // lista por descarte — "Operación" quedaba resaltado por casualidad de
     // posición, no porque la pantalla fuera suya (bug real: tarea 33, HU-22,

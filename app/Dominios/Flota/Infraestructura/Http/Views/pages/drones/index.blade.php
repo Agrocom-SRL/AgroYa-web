@@ -1,5 +1,5 @@
 {{--
-    Page: drones/index (GET /panel/drones-flota, panel.drones-flota.index)
+    Page: drones/index (GET /panel/cuentas/drones, panel.cuentas.drones.index)
     Los drones del marketplace de todos los proveedores (ADR 0029): arquetipo
     Listado, §6.2 de docs/diseno/guia_pantalla_panel.md. Los pendientes de
     revisión primero. Se llama `drones-flota` para no chocar con el catálogo
@@ -34,7 +34,7 @@
             >
                 @if ($puedeCrear)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.drones-flota.create')" variant="primary" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.drones.create')" variant="primary" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
@@ -63,7 +63,7 @@
             @if ($hayFiltrosActivos || $drones->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.drones-flota.index')"
+                        :action="route('panel.cuentas.drones.index')"
                         :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
@@ -86,7 +86,7 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.drones-flota.index')"
+                        :action="route('panel.cuentas.drones.index')"
                         :value="$filtros['q']"
                         :placeholder="__('flota.drones.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
@@ -142,9 +142,9 @@
                                     :acciones="$accionesPorEstado[$dron->estado->value] ?? []"
                                     :estado="$dron->estado"
                                     :nombre="trim($dron->marca.' '.$dron->modelo)"
-                                    :url-resolver="route('panel.drones-flota.resolver', $dron)"
+                                    :url-resolver="route('panel.cuentas.drones.resolver', $dron)"
                                     :modal-base="'dron-'.$dron->id"
-                                    :href-ver="route('panel.drones-flota.show', $dron)"
+                                    :href-ver="route('panel.cuentas.drones.show', $dron)"
                                     :label-ver="__('proveedores.ver')"
                                 />
                             </span>

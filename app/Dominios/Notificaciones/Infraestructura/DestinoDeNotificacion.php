@@ -28,14 +28,14 @@ final class DestinoDeNotificacion
         [$ruta, $permiso, $conId] = match ($notificacion->recurso_tipo) {
             // El trabajo ya no tiene pantalla en el panel: el aviso cae en la primera pantalla visible.
             RecursoNotificable::Trabajo => [null, null, false],
-            RecursoNotificable::Proveedor => ['panel.proveedores.show', 'proveedores.proveedor.ver', true],
-            RecursoNotificable::Operador => ['panel.operadores.show', 'proveedores.operador.ver', true],
-            RecursoNotificable::Dron => ['panel.drones-flota.show', 'flota.dron.ver', true],
+            RecursoNotificable::Proveedor => ['panel.cuentas.proveedores.show', 'proveedores.proveedor.ver', true],
+            RecursoNotificable::Operador => ['panel.cuentas.operadores.show', 'proveedores.operador.ver', true],
+            RecursoNotificable::Dron => ['panel.cuentas.drones.show', 'flota.dron.ver', true],
             // La cola de documentos no tiene ficha por documento: lleva a la cola.
-            RecursoNotificable::Documento => ['panel.documentos.index', 'proveedores.documento.ver', false],
+            RecursoNotificable::Documento => ['panel.verificacion.documentos.index', 'proveedores.documento.ver', false],
             RecursoNotificable::Solicitud => ['panel.solicitudes.show', 'solicitudes.solicitud.ver', true],
             RecursoNotificable::Reclamo => ['panel.reclamos.show', 'reclamos.reclamo.ver', true],
-            RecursoNotificable::Cliente => ['panel.clientes.show', 'solicitudes.cliente.ver', true],
+            RecursoNotificable::Cliente => ['panel.cuentas.clientes.show', 'solicitudes.cliente.ver', true],
             RecursoNotificable::Ticket => ['panel.soporte.show', 'soporte.ticket.ver', true],
             RecursoNotificable::SolicitudCambioDatos => ['panel.solicitudes-datos.show', 'seguridad.solicitud_datos.ver', true],
         };

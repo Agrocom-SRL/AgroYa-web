@@ -1,5 +1,5 @@
 {{--
-    Page: proveedores/index (GET /panel/proveedores, panel.proveedores.index)
+    Page: proveedores/index (GET /panel/cuentas/proveedores, panel.cuentas.proveedores.index)
     Cola de proveedores del marketplace (ADR 0028 y 0032): arquetipo Listado,
     §6.2 de docs/diseno/guia_pantalla_panel.md — cabecera → toolbar → tabla →
     paginación. Los pendientes de revisión van primero, del más antiguo al más
@@ -40,7 +40,7 @@
             >
                 @if ($puedeCrear)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.proveedores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.proveedores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
@@ -69,7 +69,7 @@
             @if ($hayFiltrosActivos || $proveedores->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.proveedores.index')"
+                        :action="route('panel.cuentas.proveedores.index')"
                         :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
@@ -92,7 +92,7 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.proveedores.index')"
+                        :action="route('panel.cuentas.proveedores.index')"
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.proveedores.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
@@ -161,9 +161,9 @@
                                     :acciones="$accionesPorEstado[$proveedor->estado->value] ?? []"
                                     :estado="$proveedor->estado"
                                     :nombre="$proveedor->razon_social"
-                                    :url-resolver="route('panel.proveedores.resolver', $proveedor->id)"
+                                    :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor->id)"
                                     :modal-base="'proveedor-'.$proveedor->id"
-                                    :href-ver="route('panel.proveedores.show', $proveedor)"
+                                    :href-ver="route('panel.cuentas.proveedores.show', $proveedor)"
                                     :label-ver="__('proveedores.ver')"
                                 />
                             </span>

@@ -1,5 +1,5 @@
 {{--
-    Page: documentos/index (GET /panel/documentos, panel.documentos.index)
+    Page: documentos/index (GET /panel/verificacion/documentos, panel.verificacion.documentos.index)
     Cola de revisión de documentos de verificación (ADR 0032, punto 3): arquetipo
     Listado, §6.2 de docs/diseno/guia_pantalla_panel.md. Por defecto muestra lo
     que espera revisión, del más antiguo al más nuevo. Cada fila abre el archivo
@@ -64,9 +64,9 @@
             @if ($hayFiltrosActivos || $documentos->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.documentos.index')"
+                        :action="route('panel.verificacion.documentos.index')"
                         :active-count="$filtrosPanelActivos"
-                        :clear-url="route('panel.documentos.index', ['estado' => ''])"
+                        :clear-url="route('panel.verificacion.documentos.index', ['estado' => ''])"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -96,7 +96,7 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.documentos.index')"
+                        :action="route('panel.verificacion.documentos.index')"
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.documentos.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
@@ -176,7 +176,7 @@
                                     @endif
                                 </x-organisms.row-actions>
                                 @if ($puedeEliminar)
-                                    <form id="documento-eliminar-form-{{ $documento->id }}" method="POST" action="{{ route('panel.documentos.destroy', $documento) }}" hidden>
+                                    <form id="documento-eliminar-form-{{ $documento->id }}" method="POST" action="{{ route('panel.verificacion.documentos.destroy', $documento) }}" hidden>
                                         @csrf
                                         @method('DELETE')
                                     </form>

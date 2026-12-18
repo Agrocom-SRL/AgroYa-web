@@ -6,7 +6,7 @@
     que admiten altas) y $proveedorElegido (?int). Sin proveedores terceros no
     hay a quién sumarle un operador: se muestra el estado vacío con la salida.
 --}}
-<form method="POST" action="{{ route('panel.operadores.store') }}" class="ag-proveedores" novalidate>
+<form method="POST" action="{{ route('panel.cuentas.operadores.store') }}" class="ag-proveedores" novalidate>
     @csrf
 
     <x-organisms.page-header
@@ -14,7 +14,7 @@
         :subtitle="__('proveedores.alta_manual.operador_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.operadores.index')" :label="__('proveedores.operadores.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -72,7 +72,7 @@
 
             <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.operadores.index')" cancelar />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" cancelar />
                     <x-atoms.button type="submit" variant="primary">{{ __('proveedores.alta_manual.guardar') }}</x-atoms.button>
                 </x-slot:actions>
             </x-organisms.form-actions-bar>

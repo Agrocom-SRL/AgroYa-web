@@ -1,5 +1,5 @@
 {{--
-    Page: drones/show (GET /panel/drones-flota/{dron}, panel.drones-flota.show)
+    Page: drones/show (GET /panel/cuentas/drones/{dron}, panel.cuentas.drones.show)
     Ficha de revisión de un dron del marketplace — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones de
     aprobación que el rol activo puede hacer, KPIs (capacidad, ancho de pasada,
@@ -38,7 +38,7 @@
                     <x-atoms.badge :variant="$dron->estado->tono()">{{ __('aprobacion.estado.'.$dron->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.drones-flota.index')" :label="__('flota.drones.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" :label="__('flota.drones.volver')" />
                 @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'dron'])
                 </x-slot:actions>
             </x-organisms.page-header>
@@ -49,7 +49,7 @@
                 'acciones' => $acciones,
                 'estado' => $dron->estado,
                 'nombre' => $nombreDron,
-                'urlResolver' => route('panel.drones-flota.resolver', $dron),
+                'urlResolver' => route('panel.cuentas.drones.resolver', $dron),
                 'modalBase' => 'dron',
             ])
 
@@ -106,7 +106,7 @@
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_dueno') }}</p>
                         <p class="ag-detalle__campo-valor">
                             @if ($dueno && $puedeVerProveedor)
-                                <a href="{{ route('panel.proveedores.show', $dueno->id) }}">{{ $dueno->razonSocial }}</a>
+                                <a href="{{ route('panel.cuentas.proveedores.show', $dueno->id) }}">{{ $dueno->razonSocial }}</a>
                             @else
                                 {{ $dueno->razonSocial ?? __('proveedores.sin_dato') }}
                             @endif

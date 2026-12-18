@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Un archivo que la oficina sube en nombre de un cliente, operador o proveedor (`POST /panel/documentos/subir`).
+ * Un archivo que la oficina sube en nombre de un cliente, operador o proveedor (`POST /panel/verificacion/documentos/subir`).
  * Mismas reglas de formato y peso que la app; una petición por archivo (la carga múltiple las lanza una a una).
  */
 final class SubirDocumentoDePanelRequest extends FormRequest

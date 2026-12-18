@@ -19,7 +19,7 @@ use Tests\TestCase;
  *   página 2 pierden los filtros y la búsqueda;
  * - la molécula `pagination` sirve la página 2 con la consulta intacta cuando hay más filas que el
  *   tamaño de página;
- * - regresión de /panel/documentos: `?estado=` (todos) llega vacío, el middleware lo vuelve null y
+ * - regresión de /panel/verificacion/documentos: `?estado=` (todos) llega vacío, el middleware lo vuelve null y
  *   `withQueryString()` lo descartaba; la página 2 reaplicaba «En revisión» y salía vacía.
  */
 
@@ -75,7 +75,7 @@ it('la molécula pagination sirve la página 2 con filtros y búsqueda intactos'
 
 function paginaDeDocumentos(array $consulta): LengthAwarePaginator
 {
-    $peticion = Request::create('/panel/documentos', 'GET', $consulta);
+    $peticion = Request::create('/panel/verificacion/documentos', 'GET', $consulta);
     // Lo que hace el middleware ConvertEmptyStringsToNull en producción: `?estado=` llega como null.
     foreach ($consulta as $clave => $valor) {
         if ($valor === '') {

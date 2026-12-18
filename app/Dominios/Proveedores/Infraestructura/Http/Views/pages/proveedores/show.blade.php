@@ -1,5 +1,5 @@
 {{--
-    Page: proveedores/show (GET /panel/proveedores/{proveedor}, panel.proveedores.show)
+    Page: proveedores/show (GET /panel/cuentas/proveedores/{proveedor}, panel.cuentas.proveedores.show)
     Ficha de revisión de un proveedor — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones
     de aprobación que el rol activo puede hacer (aprobar, rechazar, suspender,
@@ -37,12 +37,12 @@
                     <x-atoms.badge :variant="$proveedor->estado->tono()">{{ __('aprobacion.estado.'.$proveedor->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
                     @if ($puedeRegistrarOperador)
-                        <x-atoms.button :href="route('panel.operadores.create', ['proveedor' => $proveedor->id])" variant="outline" icon="person_add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.operadores.create', ['proveedor' => $proveedor->id])" variant="outline" icon="person_add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
                     @endif
                     @if ($puedeRegistrarDron)
-                        <x-atoms.button :href="route('panel.drones-flota.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.drones.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
                     @endif
                 @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'proveedor'])
                 </x-slot:actions>
@@ -54,7 +54,7 @@
                 'acciones' => $acciones,
                 'estado' => $proveedor->estado,
                 'nombre' => $proveedor->razon_social,
-                'urlResolver' => route('panel.proveedores.resolver', $proveedor),
+                'urlResolver' => route('panel.cuentas.proveedores.resolver', $proveedor),
                 'modalBase' => 'proveedor',
             ])
 
@@ -180,7 +180,7 @@
                                             @if ($puedeVerOperadores)
                                                 <x-organisms.row-actions>
                                                     <x-slot:ver>
-                                                        <x-molecules.row-action kind="ver" :href="route('panel.operadores.show', $operador)" icon="visibility" :label="__('proveedores.ver')" />
+                                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.operadores.show', $operador)" icon="visibility" :label="__('proveedores.ver')" />
                                                     </x-slot:ver>
                                                 </x-organisms.row-actions>
                                             @endif

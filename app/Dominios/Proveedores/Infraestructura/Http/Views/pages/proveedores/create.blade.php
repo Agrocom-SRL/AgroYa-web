@@ -1,5 +1,5 @@
 {{--
-    Page: proveedores/create (GET /panel/proveedores/crear, panel.proveedores.create)
+    Page: proveedores/create (GET /panel/cuentas/proveedores/crear, panel.cuentas.proveedores.create)
     Alta a mano de un proveedor independiente o tercero para quien llega a la
     oficina: el formulario real vive en `_formulario.blade.php`.
 

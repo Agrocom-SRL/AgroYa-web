@@ -1,5 +1,5 @@
 {{--
-    Page: drones/create (GET /panel/drones-flota/crear, panel.drones-flota.create)
+    Page: drones/create (GET /panel/cuentas/drones/crear, panel.cuentas.drones.create)
     Alta a mano del dron de un proveedor que ya existe: el formulario real
     vive en `_formulario.blade.php`.
 

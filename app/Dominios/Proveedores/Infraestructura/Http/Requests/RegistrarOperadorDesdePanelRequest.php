@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Cuerpo de `POST /panel/operadores`: la oficina suma un operador a un proveedor
+ * Cuerpo de `POST /panel/cuentas/operadores`: la oficina suma un operador a un proveedor
  * tercero que ya existe. Las reglas del operador son las del registro por la API
  * ({@see RegistrarOperadorRequest::reglasDeRegistro()}), más la casilla de mayoría de edad.
  */
