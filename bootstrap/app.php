@@ -4,6 +4,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
 use App\Dominios\Compartido\Infraestructura\Http\ErroresHttpEnEspanol;
+use App\Dominios\Compartido\Infraestructura\Http\Middleware\ExigirVersionMinimaDeLaApp;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaSinEliminacion;
@@ -43,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'cuenta.sin-eliminacion' => ExigirCuentaSinEliminacion::class,
             'contrasena.cambiada' => ExigirCambioDeContrasena::class,
         ]);
+
+        // Actualización forzada de las apps (ADR 0099): 426 bajo la versión mínima.
+        $middleware->api(prepend: [ExigirVersionMinimaDeLaApp::class]);
 
         // Sin sesión, el panel va al formulario de ingreso.
         $middleware->redirectGuestsTo(fn (): string => route('login.form'));

@@ -321,12 +321,12 @@ Route::middleware('auth:interno')->group(function () {
             ->name('panel.configuracion.revision.quitar');
 
         Route::post('/panel/configuracion/{grupo}', [ConfiguracionController::class, 'actualizar'])
-            ->where('grupo', 'mapas|correo')
+            ->where('grupo', 'mapas|correo|apps')
             ->name('panel.configuracion.actualizar');
 
         // «Quitar» de un solo campo (con confirmación): el controlador valida que la clave sea del grupo.
         Route::delete('/panel/configuracion/{grupo}/{clave}', [ConfiguracionController::class, 'eliminar'])
-            ->where('grupo', 'mapas|correo')
+            ->where('grupo', 'mapas|correo|apps')
             ->where('clave', '[a-z0-9_.]+')
             ->name('panel.configuracion.eliminar');
 

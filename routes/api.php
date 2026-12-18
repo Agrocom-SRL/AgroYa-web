@@ -4,6 +4,7 @@ use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\Calificacio
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelProveedorController;
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\PenalizacionesController;
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
+use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\VersionDeLasAppsController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
@@ -93,6 +94,11 @@ Route::post('/proveedores/registro-por-celular', [RegistroProveedorPorCelularCon
 
 // Versiones vigentes de los términos y la privacidad, con sus páginas (ADR 0046, punto 31): la app las muestra en el
 // registro y envía las que la persona aceptó. Solo lectura y sin token.
+// Versión mínima y recomendada de las apps (ADR 0099, paso 1). Pública; exenta de la compuerta 426.
+Route::get('/apps/version', [VersionDeLasAppsController::class, 'version'])
+    ->middleware('throttle:60,1')
+    ->name('api.apps.version');
+
 Route::get('/legal/vigentes', [LegalController::class, 'vigentes'])
     ->middleware('throttle:60,1')
     ->name('api.legal.vigentes');
