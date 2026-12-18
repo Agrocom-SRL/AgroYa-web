@@ -88,7 +88,8 @@ test('JPG, PNG, WebP y GIF siempre tienen vista previa; HEIC, HEIF y AVIF solo s
         expect(GeneradorDeDerivados::conVistaPrevia("a.{$extension}"))->toBe(GeneradorDeDerivados::puedeTransformar($extension));
     }
 
-    expect(GeneradorDeDerivados::conVistaPrevia('a.pdf'))->toBeFalse();
+    // Un PDF no llega como foto (lo rechaza `mimes`, prueba «rechaza un PDF»); su vista previa depende solo de Imagick.
+    expect(GeneradorDeDerivados::conVistaPrevia('a.pdf'))->toBe(GeneradorDeDerivados::puedeTransformar('pdf'));
 });
 
 test('las URL de una foto del terreno traen los derivados o null si no hay vista previa', function () {
