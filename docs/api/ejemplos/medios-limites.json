@@ -48,6 +48,19 @@
                     "pdf"
                 ],
                 "una_por_peticion": true
+            },
+            "fotos_dron_y_terreno": {
+                "peso_maximo_kb": 51200,
+                "formatos_imagen": [
+                    "jpg",
+                    "jpeg",
+                    "png",
+                    "webp",
+                    "heic",
+                    "heif",
+                    "avif",
+                    "gif"
+                ]
             }
         }
     }
