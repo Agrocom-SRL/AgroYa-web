@@ -9,8 +9,8 @@ use Illuminate\Database\Seeder;
 /**
  * Catálogo del menú de tres niveles del panel (módulos raíz en el riel de nivel
  * 1, ítems hijos en el sidebar de nivel 2), según
- * `docs/especificacion/marketplace.md` §10.4: Inicio (acceso directo), Mercado, Proveedores,
- * Atención, Seguridad y Sistema (16 ítems). El mercado de fumigación es de negociación: no hay trabajos
+ * `docs/especificacion/marketplace.md` §10.4: Inicio, Mercado, Cuentas, Verificación,
+ * Atención, Seguridad y Sistema. El mercado de fumigación es de negociación: no hay trabajos
  * internos, cuadrillas, bases, personal propio, baterías ni fichas de dron.
  *
  * Corre en todos los entornos, producción incluida — igual que
@@ -113,15 +113,19 @@ class SecMenuSeeder extends Seeder
         $inicio = $this->modulo('inicio', 'home', 0);
         $this->desconectarRutaDeModulo($inicio);
         $mercado = $this->modulo('solicitudes', 'storefront', 1);
-        $proveedores = $this->modulo('proveedores', 'local_shipping', 2);
-        $atencion = $this->modulo('atencion', 'support_agent', 3);
-        $seguridad = $this->modulo('seguridad', 'admin_panel_settings', 4);
-        $sistema = $this->modulo('sistema', 'tune', 5);
+        // Cuentas (reorganización del panel, fase 1): es la fila del viejo módulo Proveedores, renombrada con su mismo id.
+        $this->renombrarModulo('proveedores', 'cuentas');
+        $cuentas = $this->modulo('cuentas', 'manage_accounts', 2);
+        // Verificación: las bandejas de revisión de identidad de todas las cuentas.
+        $verificacion = $this->modulo('verificacion', 'verified_user', 3);
+        $atencion = $this->modulo('atencion', 'support_agent', 4);
+        $seguridad = $this->modulo('seguridad', 'admin_panel_settings', 5);
+        $sistema = $this->modulo('sistema', 'tune', 6);
 
         // Las pantallas que cambian de módulo conservan su fila (id, permiso y
         // bitácora intactos). El tablero vivía dentro de Mercado y de
         // «Operación»: su fila vieja se da de baja y Inicio ocupa su lugar.
-        $this->mover('menu.solicitudes.items.clientes', 'menu.atencion.items.clientes', $atencion, 1);
+        $this->mover('menu.solicitudes.items.clientes', 'menu.cuentas.items.clientes', $cuentas, 1);
         $this->mover('menu.solicitudes.items.reclamos', 'menu.atencion.items.reclamos', $atencion, 2);
         // Calificaciones vivió en Atención; opinar de un servicio es parte del
         // mercado y va en Mercado. Conserva su fila (id, permiso y bitácora).
@@ -129,6 +133,15 @@ class SecMenuSeeder extends Seeder
         $this->mover('menu.seguridad.items.organizacion', 'menu.sistema.items.organizacion', $sistema, 2);
         $this->mover('menu.seguridad.items.configuracion', 'menu.sistema.items.configuracion', $sistema, 3);
         $this->mover('menu.solicitudes.items.avisos', 'menu.sistema.items.avisos', $sistema, 4);
+        // Fase 1 de la reorganización del panel (`docs/diseno/reorganizacion-panel.md`): las cuentas juntas en Cuentas y la
+        // cola de documentos en Verificación. La migración `2027_01_23_100000_reorganiza_el_menu_en_cuentas_y_verificacion` hace
+        // lo mismo en una base ya sembrada.
+        $this->mover('menu.atencion.items.clientes', 'menu.cuentas.items.clientes', $cuentas, 1);
+        $this->mover('menu.proveedores.items.operadores', 'menu.cuentas.items.operadores', $cuentas, 2);
+        $this->mover('menu.proveedores.items.proveedores', 'menu.cuentas.items.proveedores', $cuentas, 3);
+        $this->mover('menu.proveedores.items.drones_flota', 'menu.cuentas.items.drones', $cuentas, 4);
+        $this->mover('menu.proveedores.items.documentos', 'menu.verificacion.items.documentos', $verificacion, 1);
+        $this->mover('menu.atencion.items.solicitudes_datos', 'menu.verificacion.items.cambios_de_datos', $verificacion, 2);
         $this->retirarEntradas(self::RETIRADAS);
 
         $this->item($inicio, 'inicio', 'tablero', 'dashboard', 1, ruta: 'panel.dashboard', codigoPermiso: 'seguridad.dashboard.ver');
@@ -138,35 +151,35 @@ class SecMenuSeeder extends Seeder
         // Mercado (ADR 0027, 0031, 0033, 0039): el ciclo de la solicitud y su
         // medición. Cada ítem va gateado por el permiso de LISTADO (`ver`);
         // cancelar rige el botón de cada pantalla, no la visibilidad del ítem.
-        // Métricas primero (el pulso del mercado), luego las solicitudes y, al
-        // final, lo que opinan los clientes y proveedores de cada servicio.
-        $this->item($mercado, 'solicitudes', 'metricas', 'insights', 1, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
-        $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 2, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
+        // Las solicitudes primero (lo que se atiende a diario), luego las métricas y,
+        // al final, lo que opinan los clientes y proveedores de cada servicio.
+        $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 1, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
+        $this->item($mercado, 'solicitudes', 'metricas', 'insights', 2, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
         $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 4, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
         $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 6, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
         // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
         $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 5, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
-        // Proveedores (ADR 0032): el directorio de proveedores y, debajo, quienes
-        // los operan (operadores y drones). Documentos va al final: es la cola de
-        // revisión que se abre desde la ficha o cuando llega algo. Aprobar,
-        // suspender y eliminar rigen los botones de la ficha, no la visibilidad
-        // del ítem. El equipo de un operador se ve en su ficha, no en un ítem propio.
-        $this->item($proveedores, 'proveedores', 'proveedores', 'local_shipping', 1, ruta: 'panel.proveedores.index', codigoPermiso: 'proveedores.proveedor.ver');
-        $this->item($proveedores, 'proveedores', 'operadores', 'sports_esports', 2, ruta: 'panel.operadores.index', codigoPermiso: 'proveedores.operador.ver');
-        $this->item($proveedores, 'proveedores', 'drones_flota', 'airplanemode_active', 3, ruta: 'panel.drones-flota.index', codigoPermiso: 'flota.dron.ver');
-        $this->item($proveedores, 'proveedores', 'documentos', 'folder_open', 4, ruta: 'panel.documentos.index', codigoPermiso: 'proveedores.documento.ver');
+        // Cuentas: cada tipo de cuenta de las apps con su ficha (datos, estado y aprobación, documentos y contacto).
+        // Proveedores queda de forma transitoria: una fase posterior lo absorbe en la ficha de Operadores. Aprobar,
+        // suspender y eliminar rigen los botones de la ficha, no la visibilidad del ítem.
+        $this->item($cuentas, 'cuentas', 'clientes', 'agriculture', 1, ruta: 'panel.cuentas.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
+        $this->item($cuentas, 'cuentas', 'operadores', 'sports_esports', 2, ruta: 'panel.cuentas.operadores.index', codigoPermiso: 'proveedores.operador.ver');
+        $this->item($cuentas, 'cuentas', 'proveedores', 'local_shipping', 3, ruta: 'panel.cuentas.proveedores.index', codigoPermiso: 'proveedores.proveedor.ver');
+        $this->item($cuentas, 'cuentas', 'drones', 'airplanemode_active', 4, ruta: 'panel.cuentas.drones.index', codigoPermiso: 'flota.dron.ver');
 
-        // Atención: la relación con quienes usan la plataforma. Los clientes y lo
-        // que reclaman (reclamos) y lo que le escriben a soporte (tickets). Tickets va
-        // último: es lo que se atiende cuando llega.
-        $this->item($atencion, 'atencion', 'clientes', 'agriculture', 1, ruta: 'panel.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
+        // Verificación: la cola de revisión de la selfie y el documento de todas las cuentas (todavía con los permisos
+        // `proveedores.documento.*`).
+        $this->item($verificacion, 'verificacion', 'documentos', 'folder_open', 1, ruta: 'panel.verificacion.documentos.index', codigoPermiso: 'proveedores.documento.ver');
+        // Cambios de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición; se
+        // revisa contra su identidad, como los documentos.
+        $this->item($verificacion, 'verificacion', 'cambios_de_datos', 'manage_accounts', 2, ruta: 'panel.verificacion.cambios-de-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
+
+        // Atención: lo que las personas piden o reportan: tickets de soporte, reclamos y reportes del chat.
+        $this->item($atencion, 'atencion', 'soporte', 'support_agent', 1, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
         $this->item($atencion, 'atencion', 'reclamos', 'report', 2, ruta: 'panel.reclamos.index', codigoPermiso: 'reclamos.reclamo.ver');
-        $this->item($atencion, 'atencion', 'soporte', 'support_agent', 3, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
         // Reportes del chat (ADR 0047): lo que las personas reportan de una conversación, para moderar.
-        $this->item($atencion, 'atencion', 'reportes_chat', 'flag', 4, ruta: 'panel.reportes-chat.index', codigoPermiso: 'negociacion.reporte.ver');
-        // Solicitudes de cambio de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición.
-        $this->item($atencion, 'atencion', 'solicitudes_datos', 'manage_accounts', 5, ruta: 'panel.solicitudes-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
+        $this->item($atencion, 'atencion', 'reportes_chat', 'flag', 3, ruta: 'panel.reportes-chat.index', codigoPermiso: 'negociacion.reporte.ver');
 
         // Seguridad: quién es (usuarios), qué puede (permisos) y qué hizo (bitácora).
         $this->item($seguridad, 'seguridad', 'usuarios', 'group', 1, ruta: 'panel.usuarios.index', codigoPermiso: 'seguridad.usuario.ver');
@@ -205,9 +218,24 @@ class SecMenuSeeder extends Seeder
         }
     }
 
+    /** Renombra la fila de un módulo raíz (mismo id) si la clave nueva todavía no existe. */
+    private function renombrarModulo(string $claveVieja, string $claveNueva): void
+    {
+        $fila = SecMenu::query()->whereNull('padre_id')->where('label', "menu.{$claveVieja}.label")->first();
+
+        if ($fila === null || SecMenu::query()->whereNull('padre_id')->where('label', "menu.{$claveNueva}.label")->exists()) {
+            return;
+        }
+
+        $fila->label = "menu.{$claveNueva}.label";
+        $fila->descripcion = "menu.{$claveNueva}.descripcion";
+        $fila->icono = 'manage_accounts';
+        $fila->save();
+    }
+
     private function modulo(string $clave, string $icono, int $orden): SecMenu
     {
-        return SecMenu::query()->firstOrCreate(
+        $fila = SecMenu::query()->firstOrCreate(
             ['label' => "menu.{$clave}.label", 'padre_id' => null],
             [
                 'descripcion' => "menu.{$clave}.descripcion",
@@ -217,6 +245,15 @@ class SecMenuSeeder extends Seeder
                 'permiso_id' => null,
             ],
         );
+
+        // El orden y el ícono de los módulos también se sincronizan (Cuentas y Verificación entraron en medio del riel).
+        if ($fila->orden !== $orden || $fila->icono !== $icono) {
+            $fila->orden = $orden;
+            $fila->icono = $icono;
+            $fila->save();
+        }
+
+        return $fila;
     }
 
     /**
@@ -301,7 +338,9 @@ class SecMenuSeeder extends Seeder
             ],
         );
 
-        $activaRuta = $fila->ruta === null && $ruta !== null;
+        // La ruta se sincroniza cuando cambia (fase 1 de la reorganización: las pantallas de Cuentas y Verificación
+        // cambiaron de nombre de ruta), no solo cuando faltaba.
+        $activaRuta = $ruta !== null && $fila->ruta !== $ruta;
         $activaPermiso = $fila->permiso_id === null && $permissionId !== null;
         // A diferencia de `ruta`/`permiso_id`, estas dos SÍ se sincronizan
         // siempre: no son placeholders que el catálogo va completando, son
@@ -324,7 +363,7 @@ class SecMenuSeeder extends Seeder
         $ajustaIcono = $fila->icono !== $icono;
 
         if ($activaRuta || $activaPermiso || $ajustaRequisito || $ajustaOrden || $ajustaIcono) {
-            $fila->ruta ??= $ruta;
+            $fila->ruta = $ruta ?? $fila->ruta;
             $fila->permiso_id ??= $permissionId;
             $fila->requiere_persona = $requierePersona;
             $fila->orden = $orden;

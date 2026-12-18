@@ -1,5 +1,5 @@
 {{--
-    Page: clientes/create (GET /panel/clientes/crear, panel.clientes.create)
+    Page: clientes/create (GET /panel/cuentas/clientes/crear, panel.cuentas.clientes.create)
     Alta a mano de un cliente para quien llega a la oficina: el formulario real
     vive en `_formulario.blade.php`.
 

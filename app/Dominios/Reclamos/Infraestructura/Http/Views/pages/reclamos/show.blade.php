@@ -170,7 +170,7 @@
                         <p class="ag-detalle__campo-label">{{ __('reclamos.panel.campo_proveedor') }}</p>
                         <p class="ag-detalle__campo-valor">
                             @if ($proveedor !== null)
-                                <a class="ag-dash__link" href="{{ route('panel.proveedores.show', $proveedor->id) }}">{{ $proveedor->razonSocial }}</a>
+                                <a class="ag-dash__link" href="{{ route('panel.cuentas.proveedores.show', $proveedor->id) }}">{{ $proveedor->razonSocial }}</a>
                             @else
                                 —
                             @endif

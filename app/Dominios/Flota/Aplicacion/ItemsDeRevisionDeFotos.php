@@ -31,8 +31,8 @@ final class ItemsDeRevisionDeFotos
                 mime: null,
                 peso: null,
                 url: static fn (VarianteDeMedio $variante): string => $variante === VarianteDeMedio::Original
-                    ? route('panel.drones-flota.foto', ['foto' => $foto->id], false)
-                    : route('panel.drones-flota.foto', ['foto' => $foto->id, 'variante' => $variante->value], false),
+                    ? route('panel.cuentas.drones.foto', ['foto' => $foto->id], false)
+                    : route('panel.cuentas.drones.foto', ['foto' => $foto->id, 'variante' => $variante->value], false),
             );
 
             return (new ItemDeRevisionDeMedio(
@@ -49,7 +49,7 @@ final class ItemsDeRevisionDeFotos
                 pendiente: $foto->estado === 'en_revision',
                 puedeAprobar: $puedeRevisar && $foto->estado !== 'aprobada',
                 puedeRechazar: $puedeRevisar && $foto->estado === 'en_revision',
-                urlRevisar: route('panel.drones-flota.foto-revisar', ['foto' => $foto->id], false),
+                urlRevisar: route('panel.cuentas.drones.foto-revisar', ['foto' => $foto->id], false),
                 fecha: $foto->created_at === null ? null : Carbon::parse($foto->created_at)->format('d/m/Y'),
                 motivo: $foto->motivo,
             ))->aArray();

@@ -1,5 +1,5 @@
 {{--
-    Page: operadores/show (GET /panel/operadores/{operador}, panel.operadores.show)
+    Page: operadores/show (GET /panel/cuentas/operadores/{operador}, panel.cuentas.operadores.show)
     Ficha de revisión de un operador — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones de
     aprobación que el rol activo puede hacer, KPIs, los datos de la licencia, los
@@ -38,7 +38,7 @@
                     <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.operadores.index')" :label="__('proveedores.operadores.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
                     @if ($aprobarPorOficina)
                         <x-atoms.button type="button" variant="primary" icon="verified_user" data-bs-toggle="modal" data-bs-target="#operador-aprobar-modal">
                             {{ __('proveedores.aprobacion.oficina.boton') }}
@@ -55,7 +55,7 @@
                 'estado' => $operador->estado,
                 'nombre' => $nombreOperador,
                 'aprobarPorOficina' => $aprobarPorOficina,
-                'urlResolver' => route('panel.operadores.resolver', $operador),
+                'urlResolver' => route('panel.cuentas.operadores.resolver', $operador),
                 'modalBase' => 'operador',
             ])
 
@@ -128,7 +128,7 @@
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_proveedor') }}</p>
                         <p class="ag-detalle__campo-valor">
                             @if ($puedeVerProveedor)
-                                <a href="{{ route('panel.proveedores.show', $operador->proveedor) }}">{{ $operador->proveedor->razon_social }}</a>
+                                <a href="{{ route('panel.cuentas.proveedores.show', $operador->proveedor) }}">{{ $operador->proveedor->razon_social }}</a>
                             @else
                                 {{ $operador->proveedor->razon_social }}
                             @endif

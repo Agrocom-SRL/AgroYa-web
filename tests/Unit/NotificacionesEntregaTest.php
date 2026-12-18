@@ -743,9 +743,9 @@ test('el click lleva al recurso si el rol activo puede verlo y, si no, a su prim
     expect($conPermiso)->toBe(route($rutaEsperada, 42))
         ->and($sinPermiso)->toBe('http://localhost/panel/dashboard');
 })->with([
-    'cliente' => [RecursoNotificable::Cliente, 'solicitudes.cliente.ver', 'panel.clientes.show'],
+    'cliente' => [RecursoNotificable::Cliente, 'solicitudes.cliente.ver', 'panel.cuentas.clientes.show'],
     'solicitud' => [RecursoNotificable::Solicitud, 'solicitudes.solicitud.ver', 'panel.solicitudes.show'],
-    'proveedor' => [RecursoNotificable::Proveedor, 'proveedores.proveedor.ver', 'panel.proveedores.show'],
+    'proveedor' => [RecursoNotificable::Proveedor, 'proveedores.proveedor.ver', 'panel.cuentas.proveedores.show'],
 ]);
 
 test('cada recurso que un aviso puede nombrar tiene destino: el match del destino cubre todos los casos', function () {

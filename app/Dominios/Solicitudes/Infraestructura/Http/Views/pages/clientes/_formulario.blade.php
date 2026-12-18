@@ -19,7 +19,7 @@
     $opcionesPrincipal = collect(range(0, $filasDeContacto - 1))->mapWithKeys(fn ($indice) => [$indice => __('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])])->all();
 @endphp
 
-<form method="POST" action="{{ route('panel.clientes.store') }}" class="ag-solicitudes" novalidate>
+<form method="POST" action="{{ route('panel.cuentas.clientes.store') }}" class="ag-solicitudes" novalidate>
     @csrf
 
     <x-organisms.page-header
@@ -27,7 +27,7 @@
         :subtitle="__('solicitudes.clientes.registrar_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+            <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -179,7 +179,7 @@
 
         <x-organisms.form-actions-bar :status="__('solicitudes.clientes.estado_form')">
             <x-slot:actions>
-                <x-molecules.boton-volver :href="route('panel.clientes.index')" cancelar />
+                <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" cancelar />
                 <x-atoms.button type="submit" variant="primary">{{ __('solicitudes.clientes.guardar') }}</x-atoms.button>
             </x-slot:actions>
         </x-organisms.form-actions-bar>

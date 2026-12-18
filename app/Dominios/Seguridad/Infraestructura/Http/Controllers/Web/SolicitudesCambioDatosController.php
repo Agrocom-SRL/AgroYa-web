@@ -15,8 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Cola de las solicitudes de cambio de datos personales en el panel (ADR 0088, segundo paso): `GET /panel/solicitudes-datos`
- * (las pendientes primero, con filtro por estado), `GET /panel/solicitudes-datos/{solicitud}` (la persona, su cuenta, el motivo
+ * Cola de las solicitudes de cambio de datos personales en el panel (ADR 0088, segundo paso): `GET /panel/verificacion/cambios-de-datos`
+ * (las pendientes primero, con filtro por estado), `GET /panel/verificacion/cambios-de-datos/{solicitud}` (la persona, su cuenta, el motivo
  * y el antes y el después campo por campo), `POST .../aprobar` y `POST .../rechazar` (con motivo obligatorio). Las dos
  * resoluciones pasan por {@see ResolverSolicitudDeCambioDeDatos}; una ya resuelta responde 409.
  *
@@ -76,7 +76,7 @@ final class SolicitudesCambioDatosController
             return $this->fallo($solicitud, $excepcion);
         }
 
-        return redirect()->route('panel.solicitudes-datos.index')->with('estado', __('seguridad.solicitudes_datos.aprobada'));
+        return redirect()->route('panel.verificacion.cambios-de-datos.index')->with('estado', __('seguridad.solicitudes_datos.aprobada'));
     }
 
     public function rechazar(RechazarSolicitudCambioDatosRequest $request, int $solicitud): RedirectResponse
@@ -90,7 +90,7 @@ final class SolicitudesCambioDatosController
             return $this->fallo($solicitud, $excepcion);
         }
 
-        return redirect()->route('panel.solicitudes-datos.index')->with('estado', __('seguridad.solicitudes_datos.rechazada'));
+        return redirect()->route('panel.verificacion.cambios-de-datos.index')->with('estado', __('seguridad.solicitudes_datos.rechazada'));
     }
 
     /**
@@ -130,7 +130,7 @@ final class SolicitudesCambioDatosController
         // cumple (p. ej. el documento ya es de otra persona) vuelve a la ficha con el mensaje.
         abort_if($excepcion->estadoHttp === 409, 409, $excepcion->getMessage());
 
-        return redirect()->route('panel.solicitudes-datos.show', $solicitud)->withErrors(['estado' => $excepcion->getMessage()]);
+        return redirect()->route('panel.verificacion.cambios-de-datos.show', $solicitud)->withErrors(['estado' => $excepcion->getMessage()]);
     }
 
     private function solicitud(int $id): SecSolicitudCambioDatos

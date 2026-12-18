@@ -145,7 +145,7 @@ function ceDocumento(string $tipo, string $estado): void
 // ── Panel: poner y quitar de espera ──────────────────────────────────────────
 
 test('el panel pone al operador en espera con motivo, queda quién y cuándo, y avisa a la cuenta y a la app abierta', function () {
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '  Documentos dudosos  '])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '  Documentos dudosos  '])->assertRedirect();
 
     $operador = ceOperador();
     expect($operador->en_espera_desde)->not->toBeNull()
@@ -162,8 +162,8 @@ test('el panel pone al operador en espera con motivo, queda quién y cuándo, y 
 });
 
 test('el panel quita al operador de espera con motivo y vuelve a avisar', function () {
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'Todo en orden'])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'Todo en orden'])->assertRedirect();
 
     expect(ceOperador()->en_espera_desde)->toBeNull()
         ->and(ceOperador()->en_espera_motivo)->toBeNull();
@@ -177,10 +177,10 @@ test('el listado de operadores filtra a los que están en espera', function () {
         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     cePermisos(['proveedores.operador.suspender', 'proveedores.operador.ver']);
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
 
     $listado = fn (array $query): array => app(OperadoresController::class)
-        ->index(Request::create('/panel/operadores', 'GET', $query), app(LecturaCuentas::class))
+        ->index(Request::create('/panel/cuentas/operadores', 'GET', $query), app(LecturaCuentas::class))
         ->getData()['operadores']->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
 
     expect($listado(['en_espera' => '1']))->toBe([CE_OPERADOR_ID])
@@ -188,15 +188,15 @@ test('el listado de operadores filtra a los que están en espera', function () {
 });
 
 test('sin motivo no se pone ni se quita, y poner dos veces o quitar sin espera se rechaza', function () {
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '   ']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '   ']);
     expect(ceError('motivo'))->not->toBeEmpty();
     expect(ceOperador()->en_espera_desde)->toBeNull();
 
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'x']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'x']);
     expect(ceError('aprobacion'))->toBe('La cuenta no está en espera.');
 
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Primera']);
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Segunda']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Primera']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Segunda']);
     expect(ceError('aprobacion'))->toBe('La cuenta ya está en espera.');
 
     expect(ceOperador()->en_espera_motivo)->toBe('Primera');
@@ -205,21 +205,21 @@ test('sin motivo no se pone ni se quita, y poner dos veces o quitar sin espera s
 test('sin el permiso de suspender el panel responde 403 y no cambia nada', function () {
     cePermisos(['proveedores.operador.ver']);
 
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
 
     expect(ceOperador()->en_espera_desde)->toBeNull();
 });
 
 test('el titular del proveedor también se pone en espera, y el proveedor propio sin cuenta no', function () {
-    $this->post(route('panel.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
+    $this->post(route('panel.cuentas.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
 
     cePermisos(['proveedores.proveedor.suspender']);
-    $this->post(route('panel.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+    $this->post(route('panel.cuentas.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
 
     expect(DB::table('prv_proveedores')->where('id', 1)->value('en_espera_desde'))->not->toBeNull();
 
     DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => null, 'tipo' => 'propio', 'razon_social' => 'Agrocom', 'documento_fiscal' => '2222', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
-    $this->post(route('panel.proveedores.espera', 2), ['accion' => 'poner', 'motivo' => 'Revisión']);
+    $this->post(route('panel.cuentas.proveedores.espera', 2), ['accion' => 'poner', 'motivo' => 'Revisión']);
     expect(ceError('aprobacion'))->toContain('no tiene una cuenta');
 });
 

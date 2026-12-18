@@ -1,5 +1,5 @@
 {{--
-    Page: clientes/show (GET /panel/clientes/{cliente}, panel.clientes.show)
+    Page: clientes/show (GET /panel/cuentas/clientes/{cliente}, panel.cuentas.clientes.show)
     Ficha de un cliente — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y la acción de
     aprobar o rechazar (un cliente pendiente) o suspender o reactivar (con motivo,
@@ -43,11 +43,11 @@
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
                     {{-- Aprobación (ADR 0046): un cliente pendiente espera una decisión. --}}
                     @if ($puedeAprobar && $pendiente)
                         @if ($documentosFaltantes === [])
-                            <form method="POST" action="{{ route('panel.clientes.aprobar', $cliente) }}">
+                            <form method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}">
                                 @csrf
                                 <x-atoms.button type="submit" variant="primary" icon="check_circle">{{ __('solicitudes.clientes.aprobar') }}</x-atoms.button>
                             </form>
@@ -63,7 +63,7 @@
                     @endif
                     @if ($puedeSuspender)
                         @if ($suspendido)
-                            <form method="POST" action="{{ route('panel.clientes.reactivar', $cliente) }}">
+                            <form method="POST" action="{{ route('panel.cuentas.clientes.reactivar', $cliente) }}">
                                 @csrf
                                 <x-atoms.button type="submit" variant="primary" icon="lock_open">{{ __('solicitudes.clientes.reactivar') }}</x-atoms.button>
                             </form>
@@ -77,7 +77,7 @@
             </x-organisms.page-header>
 
             @if ($puedeAprobar && $pendiente && $documentosFaltantes !== [])
-                <form id="cliente-aprobar-oficina-form" method="POST" action="{{ route('panel.clientes.aprobar', $cliente) }}" hidden>
+                <form id="cliente-aprobar-oficina-form" method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}" hidden>
                     @csrf
                 </form>
 
@@ -102,7 +102,7 @@
             @endif
 
             @if ($puedeAprobar && $pendiente)
-                <form id="cliente-rechazar-form" method="POST" action="{{ route('panel.clientes.rechazar', $cliente) }}" hidden>
+                <form id="cliente-rechazar-form" method="POST" action="{{ route('panel.cuentas.clientes.rechazar', $cliente) }}" hidden>
                     @csrf
                 </form>
 
@@ -127,7 +127,7 @@
             @endif
 
             @if ($puedeSuspender && $aprobado)
-                <form id="cliente-suspender-form" method="POST" action="{{ route('panel.clientes.suspender', $cliente) }}" hidden>
+                <form id="cliente-suspender-form" method="POST" action="{{ route('panel.cuentas.clientes.suspender', $cliente) }}" hidden>
                     @csrf
                 </form>
 

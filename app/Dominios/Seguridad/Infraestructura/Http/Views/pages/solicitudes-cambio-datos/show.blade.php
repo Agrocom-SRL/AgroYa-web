@@ -1,5 +1,5 @@
 {{--
-    Page: solicitudes-cambio-datos/show (GET /panel/solicitudes-datos/{solicitud}, panel.solicitudes-datos.show)
+    Page: solicitudes-cambio-datos/show (GET /panel/verificacion/cambios-de-datos/{solicitud}, panel.verificacion.cambios-de-datos.show)
     Ficha de una solicitud de cambio de datos personales (ADR 0088, segundo paso) — arquetipo Detalle, §6.4 de
     docs/diseno/guia_pantalla_panel.md: la persona, su cuenta (cliente o proveedor), el motivo y el antes y el después
     campo por campo. Aprobar aplica los datos propuestos; rechazar pide el motivo que la persona ve en la app.
@@ -36,7 +36,7 @@
                     <x-atoms.badge :variant="$varianteEstado">{{ __('seguridad.solicitudes_datos.estado.'.$solicitud->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.solicitudes-datos.index')" :label="__('seguridad.solicitudes_datos.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.verificacion.cambios-de-datos.index')" :label="__('seguridad.solicitudes_datos.volver')" />
                     @if ($puedeResolver)
                         <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#solicitud-rechazar-modal" variant="warning-outline" icon="close">
                             {{ __('seguridad.solicitudes_datos.rechazar') }}
@@ -49,7 +49,7 @@
             </x-organisms.page-header>
 
             @if ($puedeResolver)
-                <form id="solicitud-aprobar-form" method="POST" action="{{ route('panel.solicitudes-datos.aprobar', $solicitud->id) }}" hidden>
+                <form id="solicitud-aprobar-form" method="POST" action="{{ route('panel.verificacion.cambios-de-datos.aprobar', $solicitud->id) }}" hidden>
                     @csrf
                 </form>
                 <x-molecules.confirm-modal
@@ -61,7 +61,7 @@
                     tone="success"
                 />
 
-                <form id="solicitud-rechazar-form" method="POST" action="{{ route('panel.solicitudes-datos.rechazar', $solicitud->id) }}" hidden>
+                <form id="solicitud-rechazar-form" method="POST" action="{{ route('panel.verificacion.cambios-de-datos.rechazar', $solicitud->id) }}" hidden>
                     @csrf
                 </form>
                 <x-molecules.confirm-modal

@@ -149,8 +149,8 @@ test('la separación de funciones también frena la vía de la oficina', functio
 });
 
 test('el controlador pasa motivo_oficina y aprueba al operador al que le faltan documentos', function () {
-    $this->post('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'Verificado en persona'])
-        ->assertRedirect(route('panel.operadores.show', AO_OPERADOR_ID))
+    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'Verificado en persona'])
+        ->assertRedirect(route('panel.cuentas.operadores.show', AO_OPERADOR_ID))
         ->assertSessionHas('estado');
 
     expect(aoOperador()->estado)->toBe('aprobado')
@@ -158,7 +158,7 @@ test('el controlador pasa motivo_oficina y aprueba al operador al que le faltan 
 });
 
 test('el controlador sin motivo_oficina devuelve el error de documentos incompletos y no aprueba', function () {
-    $this->post('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar'])
+    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar'])
         ->assertRedirect();
     expect(session()->get('errors')->first('aprobacion'))->toContain('Faltan documentos');
 
@@ -166,7 +166,7 @@ test('el controlador sin motivo_oficina devuelve el error de documentos incomple
 });
 
 test('el motivo de la oficina de más de 255 caracteres se rechaza', function () {
-    $this->postJson('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => str_repeat('a', 256)])
+    $this->postJson('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => str_repeat('a', 256)])
         ->assertJsonValidationErrors('motivo_oficina');
 
     expect(aoOperador()->estado)->toBe('pendiente');
@@ -175,7 +175,7 @@ test('el motivo de la oficina de más de 255 caracteres se rechaza', function ()
 test('sin el permiso de aprobar el controlador responde 403', function () {
     aoPermisos([]);
 
-    $this->post('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'x'])->assertForbidden();
+    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'x'])->assertForbidden();
 
     expect(aoOperador()->estado)->toBe('pendiente');
 });

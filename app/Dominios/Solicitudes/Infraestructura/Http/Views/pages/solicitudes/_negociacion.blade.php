@@ -20,7 +20,7 @@
             <article class="ag-solicitudes__negociacion">
                 <header class="ag-solicitudes__negociacion-cabecera">
                     <h3 class="ag-solicitudes__negociacion-titulo">
-                        <a class="ag-dash__link" href="{{ route('panel.proveedores.show', $negociacion['proveedor_id']) }}">{{ $negociacion['proveedor'] }}</a>
+                        <a class="ag-dash__link" href="{{ route('panel.cuentas.proveedores.show', $negociacion['proveedor_id']) }}">{{ $negociacion['proveedor'] }}</a>
                     </h3>
                     <span class="ag-solicitudes__sub">{{ trans_choice('solicitudes.panel.neg_rondas', count($negociacion['ofertas']), ['cantidad' => count($negociacion['ofertas'])]) }}</span>
 

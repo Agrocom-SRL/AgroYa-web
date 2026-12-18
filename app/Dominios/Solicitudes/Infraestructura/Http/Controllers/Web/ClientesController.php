@@ -42,8 +42,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Los clientes del marketplace en el panel: `GET /panel/clientes` (cola y búsqueda),
- * `GET /panel/clientes/{cliente}` (ficha con su reputación y sus solicitudes) y la
+ * Los clientes del marketplace en el panel: `GET /panel/cuentas/clientes` (cola y búsqueda),
+ * `GET /panel/cuentas/clientes/{cliente}` (ficha con su reputación y sus solicitudes) y la
  * suspensión o reactivación con motivo. El cliente se registra solo desde la app o,
  * para quien llega a la oficina, lo carga a mano el panel con el mismo caso de uso
  * ({@see RegistrarCliente}); el panel no lo edita.
@@ -98,7 +98,7 @@ final class ClientesController
         ]);
     }
 
-    /** `GET /panel/clientes/crear`: el formulario de alta a mano. */
+    /** `GET /panel/cuentas/clientes/crear`: el formulario de alta a mano. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
@@ -111,7 +111,7 @@ final class ClientesController
     }
 
     /**
-     * `POST /panel/clientes`: registra al cliente con el mismo caso de uso que el alta
+     * `POST /panel/cuentas/clientes`: registra al cliente con el mismo caso de uso que el alta
      * pública. El autor queda en `created_by` y en la bitácora; el cliente nace activo,
      * como el que se registra solo (no hay aprobación de clientes).
      */
@@ -180,13 +180,13 @@ final class ClientesController
                 'motivo' => $cliente->en_espera_motivo,
                 'por' => $cliente->en_espera_por === null ? null : ($cuentas->porIds([$cliente->en_espera_por])[$cliente->en_espera_por]->nombre ?? "#{$cliente->en_espera_por}"),
                 'puede' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
-                'url' => route('panel.clientes.espera', $cliente),
+                'url' => route('panel.cuentas.clientes.espera', $cliente),
             ],
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
-                ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.clientes.celular', $cliente)]
+                ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.celular', $cliente)]
                 : null,
             'correo' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
-                ? ['actual' => $correo->actual($cliente->usuario_id), 'url' => route('panel.clientes.correo', $cliente)]
+                ? ['actual' => $correo->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.correo', $cliente)]
                 : null,
         ]);
     }
@@ -217,7 +217,7 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.reactivado'));
     }
 
-    /** `POST /panel/clientes/{cliente}/aprobar`: el cliente pendiente pasa a aprobado y puede publicar y negociar. */
+    /** `POST /panel/cuentas/clientes/{cliente}/aprobar`: el cliente pendiente pasa a aprobado y puede publicar y negociar. */
     public function aprobar(Request $request, Cliente $cliente, CambiarEstadoDeCliente $cambiar): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
@@ -234,7 +234,7 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.aprobado'));
     }
 
-    /** `POST /panel/clientes/{cliente}/rechazar`: con motivo; el cliente lo ve en su app y puede corregir y reenviar. */
+    /** `POST /panel/cuentas/clientes/{cliente}/rechazar`: con motivo; el cliente lo ve en su app y puede corregir y reenviar. */
     public function rechazar(SuspenderClienteRequest $request, Cliente $cliente, CambiarEstadoDeCliente $cambiar): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
@@ -248,7 +248,7 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.rechazado'));
     }
 
-    /** `POST /panel/clientes/{cliente}/espera`: pone o quita al cliente de espera, con motivo obligatorio (ADR 0066). */
+    /** `POST /panel/cuentas/clientes/{cliente}/espera`: pone o quita al cliente de espera, con motivo obligatorio (ADR 0066). */
     public function espera(Request $request, Cliente $cliente, CambiarEsperaDeCliente $cambiar): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER), 403);
@@ -271,7 +271,7 @@ final class ClientesController
     }
 
     /**
-     * `POST /panel/clientes/{cliente}/celular`: la oficina carga o corrige el celular con el que el cliente entra a su
+     * `POST /panel/cuentas/clientes/{cliente}/celular`: la oficina carga o corrige el celular con el que el cliente entra a su
      * app (ADR 0082, enmienda del 2026-12-16). Queda sin verificar y se cierran sus sesiones abiertas.
      */
     public function cambiarCelular(Request $request, Cliente $cliente, CambiarCelularDeCliente $cambiar): RedirectResponse
@@ -285,15 +285,15 @@ final class ClientesController
         try {
             $cambio = $cambiar->ejecutar($cliente->id, $telefono);
         } catch (CuentaYaRegistrada) {
-            return redirect()->route('panel.clientes.show', $cliente)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_cliente')]);
+            return redirect()->route('panel.cuentas.clientes.show', $cliente)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_cliente')]);
         }
 
-        return redirect()->route('panel.clientes.show', $cliente)
+        return redirect()->route('panel.cuentas.clientes.show', $cliente)
             ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
     }
 
     /**
-     * `POST /panel/clientes/{cliente}/correo`: la oficina carga o corrige el correo con el que el cliente entra a su
+     * `POST /panel/cuentas/clientes/{cliente}/correo`: la oficina carga o corrige el correo con el que el cliente entra a su
      * app (acompaña al ADR 0089: acceso solo con el código por correo). Queda sin verificar y
      * se cierran sus sesiones abiertas.
      */
@@ -308,10 +308,10 @@ final class ClientesController
         try {
             $cambio = $cambiar->ejecutar($cliente->id, $correo);
         } catch (CuentaYaRegistrada) {
-            return redirect()->route('panel.clientes.show', $cliente)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_cliente')]);
+            return redirect()->route('panel.cuentas.clientes.show', $cliente)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_cliente')]);
         }
 
-        return redirect()->route('panel.clientes.show', $cliente)
+        return redirect()->route('panel.cuentas.clientes.show', $cliente)
             ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
     }
 
@@ -319,8 +319,8 @@ final class ClientesController
     private function volver(Request $request, Cliente $cliente): RedirectResponse
     {
         return $request->input('desde') === 'listado'
-            ? redirect()->to(url()->previous(route('panel.clientes.index')))
-            : redirect()->route('panel.clientes.show', $cliente);
+            ? redirect()->to(url()->previous(route('panel.cuentas.clientes.index')))
+            : redirect()->route('panel.cuentas.clientes.show', $cliente);
     }
 
     /**

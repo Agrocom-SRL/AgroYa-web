@@ -31,17 +31,17 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * `GET /panel/proveedores` y `GET /panel/proveedores/{proveedor}`: la cola de
+ * `GET /panel/cuentas/proveedores` y `GET /panel/cuentas/proveedores/{proveedor}`: la cola de
  * proveedores y su ficha de revisión (ADR 0032). Cuatro estados de aprobación
  * y tres tipos; la ficha reúne datos, documentos, personal, flota e historial,
  * y ofrece las acciones de aprobación que el rol activo puede hacer.
  *
- * También el alta a mano para quien llega a la oficina (`GET /panel/proveedores/crear`,
- * `POST /panel/proveedores`): reutiliza {@see RegistrarProveedor}, deja al proveedor
+ * También el alta a mano para quien llega a la oficina (`GET /panel/cuentas/proveedores/crear`,
+ * `POST /panel/cuentas/proveedores`): reutiliza {@see RegistrarProveedor}, deja al proveedor
  * `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
  *
  * Gateada por `proveedores.proveedor.ver`; el alta, por `proveedores.proveedor.crear`, y el cambio del celular
- * del titular (`POST /panel/proveedores/{proveedor}/celular`, ADR 0082, enmienda del 2026-12-16), por
+ * del titular (`POST /panel/cuentas/proveedores/{proveedor}/celular`, ADR 0082, enmienda del 2026-12-16), por
  * `proveedores.proveedor.cambiar_celular`,
  * verificados DENTRO del controlador contra el ROL ACTIVO (invariante 10).
  */
@@ -89,7 +89,7 @@ final class ProveedoresController
         ]);
     }
 
-    /** `GET /panel/proveedores/crear`: el formulario de alta a mano. */
+    /** `GET /panel/cuentas/proveedores/crear`: el formulario de alta a mano. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
@@ -101,7 +101,7 @@ final class ProveedoresController
     }
 
     /**
-     * `POST /panel/proveedores`: registra al proveedor (y, si es independiente, a su operador)
+     * `POST /panel/cuentas/proveedores`: registra al proveedor (y, si es independiente, a su operador)
      * con el mismo caso de uso que el registro de la app. Queda `pendiente`: otra persona de
      * la oficina lo aprueba, con sus documentos.
      */
@@ -119,7 +119,7 @@ final class ProveedoresController
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.proveedores.show', $proveedor)->with('estado', __('proveedores.alta_manual.registrado'));
+        return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->with('estado', __('proveedores.alta_manual.registrado'));
     }
 
     public function show(
@@ -152,7 +152,7 @@ final class ProveedoresController
         return view('proveedores::pages.proveedores.show', [
             ...$cascara,
             'proveedor' => $proveedor,
-            'espera' => $proveedor->usuario_titular_id === null ? null : $this->datosDeEspera($request, $this->autorizacion, $cuentas, $proveedor, 'proveedores.proveedor.suspender', route('panel.proveedores.espera', $proveedor)),
+            'espera' => $proveedor->usuario_titular_id === null ? null : $this->datosDeEspera($request, $this->autorizacion, $cuentas, $proveedor, 'proveedores.proveedor.suspender', route('panel.cuentas.proveedores.espera', $proveedor)),
             'titular' => $titular,
             'operadores' => $operadores,
             'nombres' => $nombres,
@@ -172,16 +172,16 @@ final class ProveedoresController
             'puedeVerOperadores' => $this->autorizacion->tienePermiso($request, 'proveedores.operador.ver'),
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
             'celular' => $proveedor->usuario_titular_id !== null && $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
-                ? ['actual' => $celular->actual($proveedor->usuario_titular_id), 'url' => route('panel.proveedores.celular', $proveedor)]
+                ? ['actual' => $celular->actual($proveedor->usuario_titular_id), 'url' => route('panel.cuentas.proveedores.celular', $proveedor)]
                 : null,
             'correo' => $proveedor->usuario_titular_id !== null && $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
-                ? ['actual' => $correo->actual($proveedor->usuario_titular_id), 'url' => route('panel.proveedores.correo', $proveedor)]
+                ? ['actual' => $correo->actual($proveedor->usuario_titular_id), 'url' => route('panel.cuentas.proveedores.correo', $proveedor)]
                 : null,
         ]);
     }
 
     /**
-     * `POST /panel/proveedores/{proveedor}/celular`: la oficina carga o corrige el celular con el que el titular entra
+     * `POST /panel/cuentas/proveedores/{proveedor}/celular`: la oficina carga o corrige el celular con el que el titular entra
      * a su app (ADR 0082, enmienda del 2026-12-16). Queda sin verificar y se cierran sus sesiones abiertas.
      */
     public function cambiarCelular(Request $request, Proveedor $proveedor, CambiarCelularDeProveedorOOperador $cambiar): RedirectResponse
@@ -193,21 +193,21 @@ final class ProveedoresController
         ])['telefono'];
 
         if ($proveedor->usuario_titular_id === null) {
-            return redirect()->route('panel.proveedores.show', $proveedor)->withErrors(['telefono' => __('proveedores.celular.sin_titular')]);
+            return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->withErrors(['telefono' => __('proveedores.celular.sin_titular')]);
         }
 
         try {
             $cambio = $cambiar->deProveedor($proveedor->id, $telefono);
         } catch (CuentaYaRegistrada) {
-            return redirect()->route('panel.proveedores.show', $proveedor)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_proveedor')]);
+            return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_proveedor')]);
         }
 
-        return redirect()->route('panel.proveedores.show', $proveedor)
+        return redirect()->route('panel.cuentas.proveedores.show', $proveedor)
             ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
     }
 
     /**
-     * `POST /panel/proveedores/{proveedor}/correo`: la oficina carga o corrige el correo con el que el titular entra
+     * `POST /panel/cuentas/proveedores/{proveedor}/correo`: la oficina carga o corrige el correo con el que el titular entra
      * a su app (acompaña al ADR 0089: acceso solo con el código por correo). Queda sin verificar y
      * se cierran sus sesiones abiertas.
      */
@@ -220,16 +220,16 @@ final class ProveedoresController
         ])['correo'];
 
         if ($proveedor->usuario_titular_id === null) {
-            return redirect()->route('panel.proveedores.show', $proveedor)->withErrors(['correo' => __('proveedores.correo.sin_titular')]);
+            return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->withErrors(['correo' => __('proveedores.correo.sin_titular')]);
         }
 
         try {
             $cambio = $cambiar->deProveedor($proveedor->id, $correo);
         } catch (CuentaYaRegistrada) {
-            return redirect()->route('panel.proveedores.show', $proveedor)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_proveedor')]);
+            return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_proveedor')]);
         }
 
-        return redirect()->route('panel.proveedores.show', $proveedor)
+        return redirect()->route('panel.cuentas.proveedores.show', $proveedor)
             ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
     }
 }

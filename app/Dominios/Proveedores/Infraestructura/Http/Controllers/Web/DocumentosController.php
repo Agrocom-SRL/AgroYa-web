@@ -50,10 +50,10 @@ final class DocumentosController
     private const PERMISO_DESCARGAR = 'proveedores.documento.descargar';
 
     private const RUTA_FICHA = [
-        'proveedor' => 'panel.proveedores.show',
-        'operador' => 'panel.operadores.show',
-        'dron' => 'panel.drones-flota.show',
-        'cliente' => 'panel.clientes.show',
+        'proveedor' => 'panel.cuentas.proveedores.show',
+        'operador' => 'panel.cuentas.operadores.show',
+        'dron' => 'panel.cuentas.drones.show',
+        'cliente' => 'panel.cuentas.clientes.show',
     ];
 
     public function __construct(
@@ -183,7 +183,7 @@ final class DocumentosController
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR), 403);
 
-        $volver = redirect()->back(fallback: route('panel.documentos.index'));
+        $volver = redirect()->back(fallback: route('panel.verificacion.documentos.index'));
         $actor = (int) Auth::guard('interno')->id();
 
         try {
@@ -245,7 +245,7 @@ final class DocumentosController
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_ELIMINAR), 403);
 
-        $volver = redirect()->back(fallback: route('panel.documentos.index'));
+        $volver = redirect()->back(fallback: route('panel.verificacion.documentos.index'));
 
         try {
             $eliminar->ejecutar($documento->id, (int) Auth::guard('interno')->id(), $request->validated('motivo'));
