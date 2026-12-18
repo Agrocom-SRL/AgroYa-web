@@ -8,6 +8,12 @@ pruebas que comparten la regla escrita en `bin/lib/ConvencionEsquema.php`:
   real (job de CI `esquema-mariadb`), incluidos los nombres que Laravel genera solo y las columnas de cada
   CHECK.
 
+`bin/probar-esquema-mariadb` también tiene la sección «CHECK contra los valores del código»: para cada par
+`tabla.columna` del mapa `$checksDelCodigo` comprueba que la restricción real admita todos los valores del
+enum de PHP (o de la lista de `config`) que el código escribe allí; Pest corre en SQLite, que no ve esos
+CHECK. Al agregar un `case` a un enum que se guarda en una columna con CHECK, va en el mismo PR la migración
+que amplía la restricción; y si el par no está en el mapa, se agrega.
+
 Si la convención cambia, cambian este documento, `ConvencionEsquema.php` y las migraciones en el mismo
 commit.
 
