@@ -40,6 +40,10 @@ final class AbrirTicket
         }
 
         $categoriaTicket = CategoriaTicket::tryFrom($categoria) ?? throw TicketInvalido::categoriaInvalida();
+
+        if (! $categoriaTicket->admiteTicketsNuevos()) {
+            throw TicketInvalido::categoriaReclamo();
+        }
         $asunto = trim($asunto);
         $detalle = trim($detalle);
 
