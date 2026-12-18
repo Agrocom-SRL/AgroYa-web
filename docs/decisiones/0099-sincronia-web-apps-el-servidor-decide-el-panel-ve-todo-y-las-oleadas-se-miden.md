@@ -1,6 +1,6 @@
 # ADR 0099 — Sincronía web ↔ apps: el servidor decide, el panel ve todo y las oleadas se miden
 
-**Estado:** Propuesta (en revisión del dueño) · **Fecha:** 2026-12-18 · **Decide:** el dueño · **Enmienda:** ADR 0045 (oleadas y filtros del operador), ADR 0047 (impedimentos para eliminar la cuenta), ADR 0072 (preferencias de aviso), ADR 0077 (aceptación de los documentos legales) · **Relacionada con:** ADR 0058 (penalizaciones escalonadas), ADR 0068 (alarma de nueva solicitud), ADR 0096 (reorganización del panel y matriz apps ↔ panel).
+**Estado:** Aceptada · **Fecha:** 2026-12-18 · **Decide:** el dueño · **Enmienda:** ADR 0045 (oleadas y filtros del operador), ADR 0047 (impedimentos para eliminar la cuenta), ADR 0072 (preferencias de aviso), ADR 0077 (aceptación de los documentos legales) · **Relacionada con:** ADR 0058 (penalizaciones escalonadas), ADR 0068 (alarma de nueva solicitud), ADR 0096 (reorganización del panel y matriz apps ↔ panel).
 
 ## Contexto
 
@@ -11,7 +11,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 3. El contenido legal y el contacto viven en código y en `.env`, no en el panel.
 4. Las dos apps tienen flujos asimétricos.
 5. Los módulos están acoplados: Clientes depende de Proveedores para los documentos.
-6. El contrato no tiene política de compatibilidad: los PR #625 y #624 rompen la app instalada.
+6. El contrato no tiene versión mínima: la app instalada no sabe cuándo debe actualizarse, y los cambios de contrato (PR #625 y #624) llegan sin que la web y las apps salgan juntas.
 7. No hay un tren de entregas probado en teléfono.
 
 ### Estado actual verificado
@@ -36,7 +36,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 2. **Todo dato que nace en una app tiene una vista en el panel**, o figura como excepción declarada en la matriz del ADR 0096. Una prueba de CI lo vigila.
 3. **Contenido legal, soporte y contacto se editan desde el panel**, con versiones, y los consumen la web pública y las apps.
 4. **Los flujos compartidos son iguales en las dos apps** y viven en `nucleo` de la app: registro con aceptación previa, estado de la cuenta, verificación y eliminación.
-5. **Compatibilidad del contrato.** El servidor informa una versión mínima de cada app y, durante un periodo de compatibilidad, acepta la forma vieja del contrato.
+5. **Versión mínima.** El servidor informa una versión mínima y una recomendada por app y por plataforma. Bajo la mínima, la app se bloquea con una pantalla «Actualiza AgroYa» que lleva a la tienda, y la API responde `426`; bajo la recomendada, la app muestra un aviso que se puede cerrar. No hay forma vieja del contrato que conservar: el producto está en beta y nada está lanzado, así que los cambios de contrato se aplican directos, con la web y las dos apps en PR gemelos.
 6. **Tren de release.** La web y las apps salen juntas, con prueba en teléfono antes de `master`.
 7. **Las apps nunca muestran Agrocom ni «propio».** La prioridad de los proveedores propios existe solo en el servidor y en el panel.
 
@@ -61,7 +61,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 ### C. Notificaciones
 
 - **Una sola pantalla de avisos en cada app**, servida por `GET/PUT /api/preferencias/avisos`: interruptor general y categorías.
-- Se retiran los booleanos `ofertas`, `mensajes`, `avance` y `calificaciones` de `neg_preferencias` y de `/api/notificaciones/preferencias`, con un periodo de compatibilidad (principio 5).
+- Se retiran los booleanos `ofertas`, `mensajes`, `avance` y `calificaciones` de `neg_preferencias` y de `/api/notificaciones/preferencias`, directo y sin periodo de compatibilidad (principio 5).
 - La pantalla del operador «Solicitudes que quiero recibir» tiene solo filtros que el servidor respeta: recibir, hectáreas mínimas, departamentos donde trabajo y tipos de aplicación.
 - El horario de silencio pasa al servidor (capítulo B).
 - El tema y el idioma de la app se guardan en `sec_usuario_preferencias`.
@@ -70,7 +70,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 
 | Capa | Qué cambia |
 |---|---|
-| API | `GET/PUT /api/preferencias/avisos` como única fuente; retiro con compatibilidad de los cuatro booleanos; tema e idioma en `sec_usuario_preferencias`. |
+| API | `GET/PUT /api/preferencias/avisos` como única fuente; retiro directo de los cuatro booleanos; tema e idioma en `sec_usuario_preferencias`. |
 | App cliente | Una pantalla: interruptor general y categorías leídas del servidor; tema e idioma guardados en el servidor. |
 | App operador | Lo mismo, más «Solicitudes que quiero recibir» con los cuatro filtros que el servidor respeta. |
 | Panel | Sección «Notificaciones» de solo lectura en la ficha de cada cuenta. |
@@ -110,7 +110,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 
 Cada punto es una o más tareas con su PR; ninguno empieza antes que el que lo sostiene.
 
-1. **Compatibilidad del contrato y versión mínima.** Base de todo lo demás.
+1. **Versión mínima.** Base de todo lo demás.
 2. **Registro de avisos, «Omitir», departamentos donde trabajo y horario en el servidor.** Se mide antes de castigar. Depende de 1.
 3. **Oleadas reales.** Depende de 2.
 4. **Penalización por prioridad y Panel › Mercado › Avisos.** Depende de 2 y 3, y de la decisión sobre la escala de la tasa (pendiente 1).
@@ -122,18 +122,16 @@ Cada punto es una o más tareas con su PR; ninguno empieza antes que el que lo s
 ## Pendiente por decidir
 
 1. Cómo baja la prioridad un operador con tasa baja: a qué oleada pasa y si el escalón es fijo o proporcional a la tasa. El ADR fija solo el umbral inicial (50 % en 30 días) y que es configurable.
-2. El valor de T por anillo, normal y urgente, y cómo se arma cada anillo dentro del departamento.
+2. Cómo se arma cada anillo dentro del departamento. T es corto porque hay pocos operadores y son de temporada; su valor inicial es 5 minutos en una solicitud normal y 2 minutos en una urgente, configurable desde el panel.
 3. Los filtros propios del cliente en la pantalla de avisos.
 4. Si los impedimentos «incidencia grave o de emergencia abierta» y «registros del lote sin sincronizar» se quitan de la política o se implementan.
-5. La duración del periodo de compatibilidad del contrato y cómo la app informa que debe actualizarse.
-6. Qué hace la app cuando su versión es menor que la mínima.
-7. La prueba de CI que vigila el principio 2: su forma y dónde vive la matriz que lee.
-8. Si el tiempo «en visto» se mide también al operador que no tiene ningún dispositivo con push.
+5. La prueba de CI que vigila el principio 2: su forma y dónde vive la matriz que lee.
+6. Si el tiempo «en visto» se mide también al operador que no tiene ningún dispositivo con push.
 
 ## Consecuencias
 
 - Las apps dejan de tener listas fijas: un catálogo nuevo se publica en el servidor y aparece sin una versión nueva de la app.
-- Los cambios de contrato de este ADR conviven con la forma vieja durante el periodo de compatibilidad; ninguno rompe la app instalada.
+- Los cambios de contrato de este ADR se aplican directos, sin forma vieja que conservar, con la web y las dos apps en PR gemelos; la versión mínima bloquea la app que quedó atrás.
 - La penalización por no responder no altera la reputación pública: el promedio de estrellas sigue siendo el de las calificaciones y las penalizaciones por rescisión.
 - El panel pasa a ver lo que hoy solo vive en el teléfono (horario, filtros, preferencias) y lo que hoy no se registra (entrega, visto y resultado de cada aviso).
 - `docs/especificacion/marketplace.md`, `docs/politicas/eliminacion_de_cuenta.md` y los textos legales se actualizan junto con el capítulo que los toca.
