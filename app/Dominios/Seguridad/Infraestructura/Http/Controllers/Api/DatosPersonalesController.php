@@ -120,7 +120,7 @@ final class DatosPersonalesController
             new OA\Property(property: 'nombres', type: 'string', maxLength: 80, minLength: 2, example: 'Rosa María'),
             new OA\Property(property: 'apellidos', type: 'string', maxLength: 80, minLength: 2, example: 'Condori Vargas'),
             new OA\Property(property: 'documento_identidad', properties: [
-                new OA\Property(property: 'tipo', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], example: 'ci'),
+                new OA\Property(property: 'tipo', type: 'string', description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.', enum: ['ci'], example: 'ci'),
                 new OA\Property(property: 'numero', type: 'string', maxLength: 20, minLength: 4, example: '7654321 LP'),
             ], type: 'object'),
             new OA\Property(property: 'telefono', description: 'Celular; se guarda en E.164 (Bolivia por defecto).', type: 'string', maxLength: 30, example: '+59170012345'),

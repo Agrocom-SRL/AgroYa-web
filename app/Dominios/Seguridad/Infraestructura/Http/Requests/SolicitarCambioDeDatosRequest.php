@@ -21,7 +21,7 @@ final class SolicitarCambioDeDatosRequest extends FormRequest
             'datos.nombres' => ['sometimes', 'string', 'min:2', 'max:80'],
             'datos.apellidos' => ['sometimes', 'string', 'min:2', 'max:80'],
             'datos.documento_identidad' => ['sometimes', 'array:tipo,numero'],
-            'datos.documento_identidad.tipo' => ['required_with:datos.documento_identidad', 'string', Rule::enum(TipoDocumento::class)],
+            'datos.documento_identidad.tipo' => ['required_with:datos.documento_identidad', 'string', Rule::in(TipoDocumento::aceptadosEnAltas())],
             'datos.documento_identidad.numero' => ['required_with:datos.documento_identidad', 'string', 'min:4', 'max:20', 'regex:/^[\pL\pN .\-]+$/u'],
         ];
     }

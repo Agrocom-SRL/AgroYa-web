@@ -252,7 +252,7 @@ it('aprobada, pide un cambio, una sola pendiente, y un administrador la aprueba'
 it('rechazada, la persona ve el motivo y los datos no cambian', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
     aprobarParaDatosPersonales('rosa');
-    $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Cambié de documento hace poco.', 'datos' => ['documento_identidad' => ['tipo' => 'pasaporte', 'numero' => 'AB12345']]])->assertCreated();
+    $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Cambié de documento hace poco.', 'datos' => ['documento_identidad' => ['tipo' => 'ci', 'numero' => '7654399']]])->assertCreated();
 
     app(ResolverSolicitudDeCambioDeDatos::class)->rechazar((int) DB::table('sec_solicitudes_cambio_datos')->value('id'), 1, 'Sube una foto del pasaporte primero.');
 
