@@ -3,7 +3,7 @@
     Las acciones de fila de un sujeto con la máquina de estados de aprobación
     (proveedor, operador, dron; ADR 0032): Ver, Aprobar, las transiciones que el estado
     y el permiso admiten y, al final, Eliminar (dar de baja). Arma sus propios
-    `<form>` y modales de confirmación (los mismos de la ficha, `_modales-aprobacion`)
+    `<form>` y modales de confirmación (los mismos de la ficha, `organisms/cuentas/modales-aprobacion`)
     FUERA de `organisms/row-actions` y delega en él el orden y el formato.
 
     No decide ninguna transición: `$acciones` ya llega filtrada por estado, permiso y
@@ -44,14 +44,7 @@
 @endphp
 
 @if ($acciones !== [])
-    @include('proveedores::pages._modales-aprobacion', [
-        'acciones' => $acciones,
-        'estado' => $estado,
-        'nombre' => $nombre,
-        'urlResolver' => $urlResolver,
-        'modalBase' => $modalBase,
-        'desde' => 'listado',
-    ])
+    <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$estado" :nombre="$nombre" :url-resolver="$urlResolver" :modal-base="$modalBase" desde="listado" />
 @endif
 
 <x-organisms.row-actions>

@@ -294,7 +294,7 @@ test('el administrador recibe los permisos de cambiar el correo', function () {
 });
 
 test('la ficha ofrece el formulario «Cambiar correo» con el correo actual', function () {
-    $html = view('proveedores::pages._cambiar-correo', [
+    $html = view('components.organisms.cuentas.cambiar-correo', [
         'correo' => ['actual' => 'luis@ejemplo.com', 'url' => '/panel/cuentas/clientes/7/correo'],
         'modalBase' => 'cliente',
         'nombre' => 'Luis Antelo',

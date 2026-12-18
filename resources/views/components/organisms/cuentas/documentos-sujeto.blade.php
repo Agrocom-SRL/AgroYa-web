@@ -1,5 +1,5 @@
 {{--
-    Partial: sección «Documentos» de una ficha de aprobación (ADR 0032). Los documentos del sujeto como
+    Componente: sección «Documentos» de una ficha de aprobación (ADR 0032). Los documentos del sujeto como
     cuadrícula de bloques (`organisms/cuadricula-medios`): la miniatura, el tipo y el estado. Revisar un
     documento (aprobar, rechazar con motivo, descargar el original) se hace en el modal de la cuadrícula, que
     muestra el archivo completo; en el bloque no hay acciones. Avisa los documentos obligatorios que faltan.
@@ -13,6 +13,7 @@
       sección ofrece subir varios archivos a la vez (`organisms/carga-documentos`).
     - $idCuadricula (string, opcional): id de la cuadrícula (default «documentos»).
 --}}
+@props(['itemsDocumentos', 'documentos', 'documentosFaltantes', 'puedeVerDocumentos', 'puedeSubirDocumentos' => false, 'sujetoTipo' => null, 'sujetoId' => null, 'idCuadricula' => 'documentos'])
 <x-molecules.form-section accent="info" :title="__('proveedores.documentos.titulo')" :count="(string) count($documentos)">
     @if ($documentosFaltantes !== [])
         <div class="ag-form-section__field--full">
@@ -32,7 +33,7 @@
         </div>
     @elseif ($puedeVerDocumentos)
         <div class="ag-form-section__field--full">
-            <x-organisms.cuadricula-medios :id="$idCuadricula ?? 'documentos'" :items="$itemsDocumentos" :label="__('proveedores.documentos.titulo')" />
+            <x-organisms.cuadricula-medios :id="$idCuadricula" :items="$itemsDocumentos" :label="__('proveedores.documentos.titulo')" />
         </div>
     @else
         <div class="ag-form-section__field--full">
@@ -47,7 +48,7 @@
         </div>
     @endif
 
-    @if (($puedeSubirDocumentos ?? false) && isset($sujetoTipo, $sujetoId))
+    @if ($puedeSubirDocumentos && isset($sujetoTipo, $sujetoId))
         <div class="ag-form-section__field--full">
             <x-organisms.carga-documentos
                 :url="route('panel.verificacion.documentos.subir', [], false)"

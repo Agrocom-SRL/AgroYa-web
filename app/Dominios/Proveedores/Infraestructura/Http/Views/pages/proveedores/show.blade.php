@@ -44,19 +44,13 @@
                     @if ($puedeRegistrarDron)
                         <x-atoms.button :href="route('panel.cuentas.drones.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
                     @endif
-                @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'proveedor'])
+                <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="proveedor" />
                 </x-slot:actions>
             </x-organisms.page-header>
 
-            @include('proveedores::pages._maquina-estado-aprobacion', ['acciones' => $acciones, 'estado' => $proveedor->estado, 'modalBase' => 'proveedor'])
+            <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$acciones" :estado="$proveedor->estado" modal-base="proveedor" />
 
-            @include('proveedores::pages._modales-aprobacion', [
-                'acciones' => $acciones,
-                'estado' => $proveedor->estado,
-                'nombre' => $proveedor->razon_social,
-                'urlResolver' => route('panel.cuentas.proveedores.resolver', $proveedor),
-                'modalBase' => 'proveedor',
-            ])
+            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$proveedor->estado" :nombre="$proveedor->razon_social" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
@@ -65,15 +59,15 @@
             @endif
 
             @isset($espera)
-                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="proveedor" :nombre="$proveedor->razon_social" />
             @endisset
 
             @isset($celular)
-                @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="proveedor" :nombre="$proveedor->razon_social" />
             @endisset
 
             @isset($correo)
-                @include('proveedores::pages._cambiar-correo', ['correo' => $correo, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="proveedor" :nombre="$proveedor->razon_social" />
             @endisset
 
             @if (session('estado'))
@@ -149,13 +143,7 @@
                     </div>
 </x-molecules.form-section>
 
-                @include('proveedores::pages._documentos-sujeto', [
-                    'documentos' => $documentos,
-                    'documentosFaltantes' => $documentosFaltantes,
-                    'puedeVerDocumentos' => $puedeVerDocumentos,
-                    'itemsDocumentos' => $itemsDocumentos,
-                    'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
-                ])
+                <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" />
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('proveedores.proveedores.seccion_operadores')" :count="(string) $operadores->count()">
                     @if ($operadores->isEmpty())

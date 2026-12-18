@@ -141,14 +141,14 @@ test('Suspender, bloquear y ocultar van en gris (neutral), no en rojo', function
 
 test('la máquina de estados de una ficha no ofrece la baja como paso y el encabezado trae Eliminar', function () {
     $raiz = dirname(__DIR__, 2).'/app/Dominios';
-    $maquina = (string) file_get_contents($raiz.'/Proveedores/Infraestructura/Http/Views/pages/_maquina-estado-aprobacion.blade.php');
+    $maquina = (string) file_get_contents(dirname(__DIR__, 2).'/resources/views/components/organisms/cuentas/maquina-estado-aprobacion.blade.php');
 
     expect($maquina)->toContain('! in_array($hacia, [EstadoAprobacion::Pendiente, EstadoAprobacion::Baja], true)');
 
     foreach (['Proveedores/Infraestructura/Http/Views/pages/proveedores/show', 'Proveedores/Infraestructura/Http/Views/pages/operadores/show', 'Flota/Infraestructura/Http/Views/pages/drones/show'] as $ficha) {
         $contenido = (string) file_get_contents($raiz.'/'.$ficha.'.blade.php');
         $volver = strpos($contenido, 'boton-volver');
-        $eliminar = strpos($contenido, '_boton-eliminar-aprobacion');
+        $eliminar = strpos($contenido, 'cuentas.boton-eliminar-aprobacion');
 
         expect($volver)->not->toBeFalse()
             ->and($eliminar)->not->toBeFalse()
@@ -156,7 +156,7 @@ test('la máquina de estados de una ficha no ofrece la baja como paso y el encab
             ->and($eliminar)->toBeLessThan((int) strpos($contenido, '</x-slot:actions>'));
     }
 
-    $boton = (string) file_get_contents($raiz.'/Proveedores/Infraestructura/Http/Views/pages/_boton-eliminar-aprobacion.blade.php');
+    $boton = (string) file_get_contents(dirname(__DIR__, 2).'/resources/views/components/molecules/cuentas/boton-eliminar-aprobacion.blade.php');
     expect($boton)->toContain('variant="danger"')->toContain('AccionAprobacion::DarDeBaja');
 });
 

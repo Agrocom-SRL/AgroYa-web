@@ -164,15 +164,15 @@
             @endif
 
             @isset($espera)
-                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="cliente" :nombre="$cliente->razon_social" />
             @endisset
 
             @isset($celular)
-                @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" />
             @endisset
 
             @isset($correo)
-                @include('proveedores::pages._cambiar-correo', ['correo' => $correo, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" />
             @endisset
 
             @if ($suspendido && $cliente->motivo_estado)
@@ -233,15 +233,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                @include('proveedores::pages._documentos-sujeto', [
-                    'documentos' => $documentos,
-                    'documentosFaltantes' => $documentosFaltantes,
-                    'puedeVerDocumentos' => $puedeVerDocumentos,
-                    'itemsDocumentos' => $itemsDocumentos,
-                    'puedeSubirDocumentos' => $puedeSubirDocumentos,
-                    'sujetoTipo' => 'cliente',
-                    'sujetoId' => $cliente->id,
-                ])
+                <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="cliente" :sujeto-id="$cliente->id" />
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.seccion_contactos')" :count="(string) $contactos->count()">
                     <div class="ag-form-section__field--full">

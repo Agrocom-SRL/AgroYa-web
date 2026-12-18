@@ -39,19 +39,13 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.drones.index')" :label="__('flota.drones.volver')" />
-                @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'dron'])
+                <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="dron" />
                 </x-slot:actions>
             </x-organisms.page-header>
 
-            @include('proveedores::pages._maquina-estado-aprobacion', ['acciones' => $acciones, 'estado' => $dron->estado, 'modalBase' => 'dron'])
+            <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$acciones" :estado="$dron->estado" modal-base="dron" />
 
-            @include('proveedores::pages._modales-aprobacion', [
-                'acciones' => $acciones,
-                'estado' => $dron->estado,
-                'nombre' => $nombreDron,
-                'urlResolver' => route('panel.cuentas.drones.resolver', $dron),
-                'modalBase' => 'dron',
-            ])
+            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$dron->estado" :nombre="$nombreDron" :url-resolver="route('panel.cuentas.drones.resolver', $dron)" modal-base="dron" />
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
