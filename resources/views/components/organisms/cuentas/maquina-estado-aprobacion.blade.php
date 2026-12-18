@@ -1,8 +1,8 @@
 {{--
-    Partial: máquina de estados de aprobación de una ficha (ADR 0032), dibujada
+    Componente: máquina de estados de aprobación de una ficha (ADR 0032), dibujada
     con `molecules/step-arrow` en vez de una fila de botones. Cada paso al que
     el rol activo puede pasar abre el modal de confirmación de su acción (ver
-    `_modales-aprobacion`); el resto queda bloqueado o sin permiso, con su pista.
+    `organisms/cuentas/modales-aprobacion`); el resto queda bloqueado o sin permiso, con su pista.
 
     Lo que se dibuja sale de `TransicionesAprobacion` (la tabla de la propia
     máquina) y de las acciones que el servidor ya filtró por estado, permiso y
@@ -12,8 +12,9 @@
     Espera:
     - $acciones (list<AccionAprobacion>): las acciones que el rol activo puede hacer ahora.
     - $estado (EstadoAprobacion): estado actual del sujeto.
-    - $modalBase (string): prefijo del id de los modales (el de `_modales-aprobacion`).
+    - $modalBase (string): prefijo del id de los modales (el de `organisms/cuentas/modales-aprobacion`).
 --}}
+@props(['acciones', 'estado', 'modalBase'])
 @php
     use App\Dominios\Compartido\Dominio\EstadoAprobacion;
     use App\Dominios\Compartido\Dominio\TransicionesAprobacion;

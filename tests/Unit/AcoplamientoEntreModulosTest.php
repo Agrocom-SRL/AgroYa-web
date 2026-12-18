@@ -19,15 +19,8 @@
 const EXCEPCIONES_HTTP_AJENO = [
 ];
 
-/** Vistas ajenas (Flota y Solicitudes usan parciales de Proveedores). Ordenada; solo puede achicarse. */
+/** Vistas ajenas. Hoy vacía; solo puede achicarse. */
 const EXCEPCIONES_VISTA_AJENA = [
-    'app/Dominios/Flota/Infraestructura/Http/Views/pages/drones/show.blade.php => proveedores::pages._boton-eliminar-aprobacion',
-    'app/Dominios/Flota/Infraestructura/Http/Views/pages/drones/show.blade.php => proveedores::pages._maquina-estado-aprobacion',
-    'app/Dominios/Flota/Infraestructura/Http/Views/pages/drones/show.blade.php => proveedores::pages._modales-aprobacion',
-    'app/Dominios/Solicitudes/Infraestructura/Http/Views/pages/clientes/show.blade.php => proveedores::pages._cambiar-celular',
-    'app/Dominios/Solicitudes/Infraestructura/Http/Views/pages/clientes/show.blade.php => proveedores::pages._cambiar-correo',
-    'app/Dominios/Solicitudes/Infraestructura/Http/Views/pages/clientes/show.blade.php => proveedores::pages._documentos-sujeto',
-    'app/Dominios/Solicitudes/Infraestructura/Http/Views/pages/clientes/show.blade.php => proveedores::pages._espera-de-cuenta',
 ];
 
 /**

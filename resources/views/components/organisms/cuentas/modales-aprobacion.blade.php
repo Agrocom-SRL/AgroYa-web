@@ -1,5 +1,5 @@
 {{--
-    Partial: formularios y modales de confirmación de las acciones de aprobación
+    Componente: formularios y modales de confirmación de las acciones de aprobación
     de una ficha (ADR 0032). Cada acción tiene su `<form>` oculto y su
     `confirm-modal` con la ficha «estado actual → estado destino»; rechazar,
     suspender y dar de baja piden el motivo, que viaja con el form por el
@@ -8,12 +8,13 @@
     Espera:
     - $acciones (list<AccionAprobacion>), $estado (EstadoAprobacion), $nombre (string).
     - $urlResolver (string): a dónde se envía la decisión (POST).
-    - $modalBase (string): prefijo del id de los modales (el mismo de `_maquina-estado-aprobacion`).
+    - $modalBase (string): prefijo del id de los modales (el mismo de `organisms/cuentas/maquina-estado-aprobacion`).
     - $aprobarPorOficina (bool|null): el operador tiene documentos faltantes; el modal de «aprobar» pide entonces el
       motivo de la oficina (`motivo_oficina`) y el servidor aprueba marcándolo «verificado por la oficina» (ADR 0062).
     - $desde (string|null): `listado` cuando las acciones salen de una fila del listado; el servidor
       vuelve entonces al listado y no a la ficha.
 --}}
+@props(['acciones', 'estado', 'nombre', 'urlResolver', 'modalBase', 'aprobarPorOficina' => false, 'desde' => null])
 @php
     $tonoPorAccion = [
         'aprobar' => 'success',
@@ -27,12 +28,12 @@
     @php
         $formId = "{$modalBase}-{$accion->value}-form";
         $destino = $accion->estadoDestino();
-        $porOficina = ($aprobarPorOficina ?? false) && $accion === \App\Dominios\Compartido\Dominio\AccionAprobacion::Aprobar;
+        $porOficina = $aprobarPorOficina && $accion === \App\Dominios\Compartido\Dominio\AccionAprobacion::Aprobar;
     @endphp
     <form id="{{ $formId }}" method="POST" action="{{ $urlResolver }}" hidden>
         @csrf
         <input type="hidden" name="accion" value="{{ $accion->value }}">
-        @if (($desde ?? null) !== null)
+        @if ($desde !== null)
             <input type="hidden" name="desde" value="{{ $desde }}">
         @endif
     </form>

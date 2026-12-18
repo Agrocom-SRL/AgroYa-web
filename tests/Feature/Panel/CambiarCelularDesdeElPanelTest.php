@@ -336,7 +336,7 @@ test('el administrador recibe los permisos de cambiar el celular', function () {
 });
 
 test('la ficha ofrece el formulario «Cambiar celular» con el celular actual', function () {
-    $html = view('proveedores::pages._cambiar-celular', [
+    $html = view('components.organisms.cuentas.cambiar-celular', [
         'celular' => ['actual' => '+59172288410', 'url' => '/panel/cuentas/clientes/7/celular'],
         'modalBase' => 'cliente',
         'nombre' => 'Luis Antelo',

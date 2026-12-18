@@ -1,11 +1,12 @@
 {{--
-    Partial: celular con el que la cuenta entra a su app y botón «Cambiar celular» (ADR 0082, enmienda del
+    Componente: celular con el que la cuenta entra a su app y botón «Cambiar celular» (ADR 0082, enmienda del
     2026-12-16), compartido por las fichas de cliente, operador y proveedor.
 
     Datos esperados: $celular {actual (?string, E.164), url}, $modalBase (`cliente`, `operador` o `proveedor`) y $nombre.
     El controlador solo lo pasa si el rol activo tiene el permiso `*.cambiar_celular` del tipo.
     Un error de validación o un celular repetido vuelve a la ficha y se lee en el aviso de errores.
 --}}
+@props(['celular', 'modalBase', 'nombre'])
 @php
     $idForm = "{$modalBase}-celular-form";
 @endphp

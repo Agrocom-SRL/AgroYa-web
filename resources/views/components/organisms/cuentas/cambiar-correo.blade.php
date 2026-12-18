@@ -1,11 +1,12 @@
 {{--
-    Partial: correo con el que la cuenta entra a su app y botón «Cambiar correo» (acompaña al ADR 0089: acceso
+    Componente: correo con el que la cuenta entra a su app y botón «Cambiar correo» (acompaña al ADR 0089: acceso
     solo con el código por correo), compartido por las fichas de cliente, operador y proveedor.
 
     Datos esperados: $correo {actual (?string), url}, $modalBase (`cliente`, `operador` o `proveedor`) y $nombre.
     El controlador solo lo pasa si el rol activo tiene el permiso `*.cambiar_correo` del tipo.
     Un error de validación o un correo repetido vuelve a la ficha y se lee en el aviso de errores.
 --}}
+@props(['correo', 'modalBase', 'nombre'])
 @php
     $idForm = "{$modalBase}-correo-form";
 @endphp

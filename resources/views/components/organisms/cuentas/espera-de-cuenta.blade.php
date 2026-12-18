@@ -1,9 +1,10 @@
 {{--
-    Partial: marca «en espera» y botón para ponerla o quitarla (ADR 0066), compartido por las fichas de cliente, operador y proveedor.
+    Componente: marca «en espera» y botón para ponerla o quitarla (ADR 0066), compartido por las fichas de cliente, operador y proveedor.
 
     Datos esperados: $espera {desde, motivo, por, puede, url}, $modalBase (`cliente`, `operador` o `proveedor`) y $nombre.
     El permiso lo verifica el controlador; acá solo se dibuja lo que $espera['puede'] deja ver.
 --}}
+@props(['espera', 'modalBase', 'nombre'])
 @php
     $enEspera = $espera['desde'] !== null;
     $lado = $modalBase === 'cliente' ? 'cliente' : 'proveedor';
