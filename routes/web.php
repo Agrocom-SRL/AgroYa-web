@@ -290,6 +290,18 @@ Route::middleware('auth:interno')->group(function () {
             ->middleware('throttle:5,1')
             ->name('panel.configuracion.correo.prueba');
 
+        // Cuentas de revisión de las tiendas (ADR 0097).
+        Route::post('/panel/configuracion/revision/interruptor', [ConfiguracionController::class, 'interruptorRevision'])
+            ->name('panel.configuracion.revision.interruptor');
+        Route::post('/panel/configuracion/revision', [ConfiguracionController::class, 'agregarRevision'])
+            ->name('panel.configuracion.revision.agregar');
+        Route::post('/panel/configuracion/revision/{id}/codigo', [ConfiguracionController::class, 'regenerarRevision'])
+            ->whereNumber('id')
+            ->name('panel.configuracion.revision.regenerar');
+        Route::delete('/panel/configuracion/revision/{id}', [ConfiguracionController::class, 'quitarRevision'])
+            ->whereNumber('id')
+            ->name('panel.configuracion.revision.quitar');
+
         Route::post('/panel/configuracion/{grupo}', [ConfiguracionController::class, 'actualizar'])
             ->where('grupo', 'mapas|correo')
             ->name('panel.configuracion.actualizar');
