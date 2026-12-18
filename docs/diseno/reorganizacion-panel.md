@@ -8,7 +8,7 @@ Los principios son alta cohesión y bajo acoplamiento: cada módulo de dominio e
 
 ### 1.1 Inventario del sidebar
 
-El menú vive en la base (`sec_menus`), lo siembra `database/seeders/Catalogo/SecMenuSeeder.php` (método `run()`, líneas 105 a 179), sus textos están en `lang/es/menu.php` y sus rutas en `routes/web.php`. El tono de cada módulo en la matriz de permisos sale de `app/Dominios/Seguridad/Infraestructura/Http/Presentacion/ColorDeModulo.php`, y la matriz agrupa los permisos por el ítem del menú del que cuelgan (`app/Dominios/Seguridad/Aplicacion/CatalogoDePermisos.php::arbolDeConcesiones()`).
+El menú vive en la base (`sec_menus`), lo siembra `database/seeders/Catalogo/SecMenuSeeder.php` (método `run()`, líneas 105 a 179), sus textos están en `lang/es/menu.php` y sus rutas en `rutas-panel.php` de cada módulo (`app/Dominios/<Modulo>/Infraestructura/Http/`), que `routes/web.php` carga dentro del grupo de middleware del panel. El tono de cada módulo en la matriz de permisos sale de `app/Dominios/Seguridad/Infraestructura/Http/Presentacion/ColorDeModulo.php`, y la matriz agrupa los permisos por el ítem del menú del que cuelgan (`app/Dominios/Seguridad/Aplicacion/CatalogoDePermisos.php::arbolDeConcesiones()`).
 
 | Módulo (clave) | Ítem (clave) | Etiqueta | Ruta | Permiso del ítem | Controlador |
 |---|---|---|---|---|---|

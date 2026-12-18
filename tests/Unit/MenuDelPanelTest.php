@@ -112,7 +112,7 @@ it('cada ítem del menú tiene su texto y su módulo tiene etiqueta y descripci�
 
 it('cada ítem apunta a una ruta que existe', function () use ($raiz) {
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
-    $rutas = (string) file_get_contents($raiz.'/routes/web.php');
+    $rutas = implode("\n", array_map('file_get_contents', array_merge([$raiz.'/routes/web.php'], glob($raiz.'/app/Dominios/*/Infraestructura/Http/rutas-panel.php') ?: [])));
 
     preg_match_all('/ruta: \'([^\']+)\'/', $codigo, $m);
     $huerfanas = array_values(array_filter(
