@@ -69,6 +69,7 @@ class SeguridadSeeder extends Seeder
         'seguridad.organizacion.editar' => 'Editar los datos fiscales de la empresa (pestaña Facturación)',
         'seguridad.configuracion.ver' => 'Ver la configuración del sistema (claves y tokens)',
         'seguridad.configuracion.editar' => 'Editar la configuración del sistema (claves y tokens)',
+        'seguridad.cuenta_revision.gestionar' => 'Gestionar las cuentas de revisión de las tiendas',
         // Solicitudes de cambio de datos personales (ADR 0088, segundo paso): la cola del panel.
         'seguridad.solicitud_datos.ver' => 'Ver las solicitudes de cambio de datos personales, con el antes y el después',
         'seguridad.solicitud_datos.resolver' => 'Aprobar (aplica los datos) o rechazar con motivo una solicitud de cambio de datos personales',
