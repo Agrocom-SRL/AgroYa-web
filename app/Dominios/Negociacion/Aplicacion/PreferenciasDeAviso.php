@@ -2,10 +2,12 @@
 
 namespace App\Dominios\Negociacion\Aplicacion;
 
+use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\DepartamentosDeTrabajo;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\FiltrosDeProveedor;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
+use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +27,7 @@ final class PreferenciasDeAviso
     public function __construct(
         private readonly FiltrosDeProveedor $filtros,
         private readonly PreferenciasDeCategorias $categorias,
+        private readonly LecturaUbicaciones $ubicaciones,
     ) {}
 
     /** @return array{nuevas_solicitudes: array<string, mixed>, ofertas: bool, mensajes: bool, avance: bool, calificaciones: bool, filtros_disponibles: list<array{clave: string, tipo: string}>} */
@@ -61,6 +64,13 @@ final class PreferenciasDeAviso
         $nuevas = is_array($datos['nuevas_solicitudes'] ?? null) ? $datos['nuevas_solicitudes'] : [];
         $recibidos = array_diff_key($nuevas, ['activo' => true]);
 
+        // Los departamentos donde trabaja deben existir en el catálogo oficial (ADR 0099, B).
+        foreach ((array) ($recibidos[DepartamentosDeTrabajo::CLAVE] ?? []) as $codigo) {
+            if (! is_string($codigo) || $this->ubicaciones->nombreDeDepartamento($codigo) === null) {
+                throw NegociacionInvalida::dato('filtro_invalido', 'nuevas_solicitudes.'.DepartamentosDeTrabajo::CLAVE);
+            }
+        }
+
         $filtros = $this->filtros->aplicar($fila === null ? [] : $this->guardados($fila), $recibidos);
 
         // El interruptor de las nuevas solicitudes vive en las preferencias de aviso de Notificaciones (ADR 0072); la columna vieja queda sin uso.
@@ -88,6 +98,18 @@ final class PreferenciasDeAviso
     public function permite(int $usuarioId, string $categoria): bool
     {
         return $this->de($usuarioId)[$categoria] ?? true;
+    }
+
+    /**
+     * Los departamentos donde la cuenta declaró trabajar; vacío si aún no eligió.
+     *
+     * @return list<string>
+     */
+    public function departamentosDeTrabajo(int $usuarioId): array
+    {
+        $fila = DB::table('neg_preferencias')->where('usuario_id', $usuarioId)->first();
+
+        return $fila === null ? [] : array_values(array_map('strval', (array) ($this->guardados($fila)[DepartamentosDeTrabajo::CLAVE] ?? [])));
     }
 
     /** ¿Una nueva solicitud así le interesa a la cuenta? Excluida por un filtro suyo, no. Apagar el aviso solo calla el push (ADR 0072). */

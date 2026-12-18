@@ -58,7 +58,10 @@ final class Esquema
                 // La factory de cuentas llena `contrasena_cambiada_en` (ADR 0083): toda prueba con cuentas la necesita.
                 'create_sec_usuarios_table' => [$nombre, 'agrega_contrasena_cambiada_en_a_sec_usuarios'],
                 // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
-                'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table'],
+                'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table', 'agrega_silencio_a_ntf_preferencias_avisos'],
+                'create_ntf_preferencias_avisos_table' => [$nombre, 'agrega_silencio_a_ntf_preferencias_avisos'],
+                // La marca de ampliación a otros departamentos (ADR 0099, B) la escribe y lee el modelo de la solicitud.
+                'create_sol_solicitudes_servicio_table' => [$nombre, 'agrega_amplia_a_otros_departamentos_a_sol_solicitudes_servicio'],
                 // Cada archivo de `prv_documentos` es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 // El dron ya no tiene número de serie, año ni ancho de pasada (ADR 0090): toda prueba con drones usa la tabla sin ellos.

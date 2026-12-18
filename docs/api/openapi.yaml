@@ -2763,7 +2763,7 @@ paths:
       tags:
         - Preferencias
       summary: 'Guardar mis preferencias de aviso'
-      description: 'Guarda las preferencias; lo que no se envía conserva su valor. Un proveedor activa o desactiva los avisos de nuevas solicitudes y los filtra (`hectareas_minimas`, `departamentos_excluidos`, `tipos_aplicacion_excluidos`); enviar un filtro como null o vacío lo quita. Un proveedor no disponible (`ocupado` o `en_trabajo`) no recibe avisos aunque este activo.'
+      description: 'Guarda las preferencias; lo que no se envía conserva su valor. Un proveedor activa o desactiva los avisos de nuevas solicitudes y los filtra (`hectareas_minimas`, `departamentos_trabajo`, `tipos_aplicacion_excluidos`); enviar un filtro como null o vacío lo quita. Un proveedor no disponible (`ocupado` o `en_trabajo`) no recibe avisos aunque este activo.'
       operationId: guardarPreferenciasDeAviso
       requestBody:
         content:
@@ -6359,6 +6359,10 @@ paths:
                     - cosecha
                     - clima
                     - otro
+                amplia_a_otros_departamentos:
+                  type: boolean
+                  description: 'Abre la solicitud a operadores de otros departamentos. Por defecto false.'
+                  nullable: true
                 limpieza:
                   type: string
                   description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.'
@@ -6528,7 +6532,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Editar una solicitud antes de adjudicar'
-      description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. **Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. **Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.'
+      description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. **Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. **Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, `amplia_a_otros_departamentos`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.'
       operationId: editarSolicitud
       parameters:
         -
@@ -6618,6 +6622,8 @@ paths:
                     - cosecha
                     - clima
                     - otro
+                amplia_a_otros_departamentos:
+                  type: boolean
                 limpieza:
                   type: string
                   nullable: true
@@ -9161,6 +9167,10 @@ components:
           description: 'Código INE del departamento de la solicitud (`GET /api/catalogos/ubicaciones`).'
           nullable: true
           example: '07'
+        en_otro_departamento:
+          type: boolean
+          description: 'true si la solicitud llega por ampliación del cliente: la cuenta declaró sus departamentos (`nuevas_solicitudes.departamentos_trabajo`) y el de la solicitud no es uno de ellos. Calculado por el servidor para la cuenta que pregunta.'
+          example: false
         provincia_codigo:
           type: string
           description: 'Código INE de la provincia, del mismo departamento.'
@@ -9476,14 +9486,14 @@ components:
               description: 'No avisar de solicitudes con menos hectáreas. Decimal exacto en string (hasta 4 decimales); null no restringe.'
               nullable: true
               example: '50.0000'
-            departamentos_excluidos:
+            departamentos_trabajo:
               type: array
-              description: 'Códigos de departamento (dos dígitos, del catálogo de ubicaciones) de los que no se avisa.'
+              description: 'Departamentos donde trabaja el operador (códigos de dos dígitos del catálogo de ubicaciones, ADR 0099). Solo se avisa de solicitudes de esos departamentos o ampliadas por el cliente a otros. Al guardar: al menos uno y todos del catálogo; sin declarar no restringe; null lo quita.'
               items:
                 type: string
-                example: '09'
+                example: '07'
               example:
-                - '04'
+                - '07'
                 - '09'
             tipos_aplicacion_excluidos:
               type: array
@@ -9569,6 +9579,26 @@ components:
           type: boolean
           description: 'Interruptor general: apagado, ningún aviso suena salvo las categorías con `ignora_general`.'
           example: true
+        silencio:
+          type: object
+          description: 'Horario de silencio guardado en el servidor (ADR 0099, B): apagado por defecto. Mientras rige no suena ningún push, salvo las categorías con `ignora_general`; el aviso queda en la campana. Si `desde` es mayor que `hasta` cruza la medianoche. Aplica también a las solicitudes urgentes.'
+          properties:
+            activo:
+              type: boolean
+              example: false
+            desde:
+              type: string
+              description: 'Hora de inicio HH:MM.'
+              example: '22:00'
+            hasta:
+              type: string
+              description: 'Hora de fin HH:MM.'
+              example: '06:00'
+            zona:
+              type: string
+              description: 'Zona horaria del horario. Solo en la respuesta.'
+              readOnly: true
+              example: America/La_Paz
         categorias:
           type: array
           description: 'Las categorías del rol del token, en el orden en que se muestran. Una categoría nueva nace `activo: true`.'
@@ -9600,6 +9630,7 @@ components:
               - ignora_general
       required:
         - general
+        - silencio
         - categorias
     GuardarPreferenciasDeAvisos:
       type: object
@@ -9609,6 +9640,19 @@ components:
         general:
           type: boolean
           example: false
+        silencio:
+          type: object
+          description: 'Parcial: `activo`, `desde` y `hasta` (HH:MM, distintas entre sí); lo que no se envía conserva su valor.'
+          properties:
+            activo:
+              type: boolean
+              example: true
+            desde:
+              type: string
+              example: '22:00'
+            hasta:
+              type: string
+              example: '06:00'
         categorias:
           type: object
           description: 'Mapa `id de categoría => activo`. Un id que no es de tu rol responde 422.'
@@ -11617,6 +11661,10 @@ components:
           nullable: true
           minimum: 1
           example: 2
+        amplia_a_otros_departamentos:
+          type: boolean
+          description: 'El cliente abrió la solicitud a operadores de otros departamentos (ADR 0099, B); por defecto false. Con false, el aviso solo sale a quienes declararon el departamento de la solicitud entre los suyos.'
+          example: false
         limpieza:
           type: string
           description: 'Limpieza del terreno (HU-73), congelada en la solicitud: la que envía el cliente o, si no, la del terreno.'

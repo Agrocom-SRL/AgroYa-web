@@ -25,7 +25,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'nuevas_solicitudes', description: 'Solo aplica a cuentas de proveedor. Además de `activo`, cada filtro del proveedor es una clave (ADR 0045): vacío o ausente no restringe, y gobiernan solo los avisos, no el mapa. La lista de filtros no está cerrada: `filtros_disponibles` dice cuáles conoce el servidor; una clave que no conoce se rechaza con 422 al guardar.', properties: [
             new OA\Property(property: 'activo', type: 'boolean', example: true),
             new OA\Property(property: 'hectareas_minimas', description: 'No avisar de solicitudes con menos hectáreas. Decimal exacto en string (hasta 4 decimales); null no restringe.', type: 'string', nullable: true, example: '50.0000'),
-            new OA\Property(property: 'departamentos_excluidos', description: 'Códigos de departamento (dos dígitos, del catálogo de ubicaciones) de los que no se avisa.', type: 'array', items: new OA\Items(type: 'string', example: '09'), example: ['04', '09']),
+            new OA\Property(property: 'departamentos_trabajo', description: 'Departamentos donde trabaja el operador (códigos de dos dígitos del catálogo de ubicaciones, ADR 0099). Solo se avisa de solicitudes de esos departamentos o ampliadas por el cliente a otros. Al guardar: al menos uno y todos del catálogo; sin declarar no restringe; null lo quita.', type: 'array', items: new OA\Items(type: 'string', example: '07'), example: ['07', '09']),
             new OA\Property(property: 'tipos_aplicacion_excluidos', description: 'Tipos de aplicación de los que no se avisa (`herbicida`, `desecante`…).', type: 'array', items: new OA\Items(type: 'string'), example: ['desecante']),
         ], type: 'object'),
         new OA\Property(property: 'ofertas', type: 'boolean'),
@@ -71,7 +71,7 @@ final class PreferenciasController
     #[OA\Put(
         path: '/api/notificaciones/preferencias',
         operationId: 'guardarPreferenciasDeAviso',
-        description: 'Guarda las preferencias; lo que no se envía conserva su valor. Un proveedor activa o desactiva los avisos de nuevas solicitudes y los filtra (`hectareas_minimas`, `departamentos_excluidos`, `tipos_aplicacion_excluidos`); enviar un filtro como null o vacío lo quita. Un proveedor no disponible (`ocupado` o `en_trabajo`) no recibe avisos aunque este activo.',
+        description: 'Guarda las preferencias; lo que no se envía conserva su valor. Un proveedor activa o desactiva los avisos de nuevas solicitudes y los filtra (`hectareas_minimas`, `departamentos_trabajo`, `tipos_aplicacion_excluidos`); enviar un filtro como null o vacío lo quita. Un proveedor no disponible (`ocupado` o `en_trabajo`) no recibe avisos aunque este activo.',
         summary: 'Guardar mis preferencias de aviso',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/PreferenciasDeAviso')),

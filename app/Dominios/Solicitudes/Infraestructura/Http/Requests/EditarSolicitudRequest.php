@@ -42,6 +42,7 @@ final class EditarSolicitudRequest extends FormRequest
             'urgente' => ['sometimes', 'nullable', 'boolean'],
             'fecha_limite' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'motivo_urgencia' => ['sometimes', 'nullable', Rule::enum(MotivoUrgencia::class)],
+            'amplia_a_otros_departamentos' => ['sometimes', 'boolean'],
             'limpieza' => ['sometimes', 'nullable', Rule::enum(LimpiezaTerreno::class)],
             'observaciones' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'precio_ha_propuesto' => ['sometimes', 'required', 'numeric', 'gt:0', 'max:99999999', 'decimal:0,4'],

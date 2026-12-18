@@ -17,7 +17,7 @@ final class CamposEditables
     public const array SUSTANCIALES = ['terreno_id', 'hectareas_solicitadas', 'tipo_aplicacion', 'cultivo', 'numero_aplicaciones', 'tipo_insumo'];
 
     /** @var list<string> Cambiarlos deja vivas las ofertas y avisa a quienes ofertaron. */
-    public const array MENORES = ['productos', 'producto_indicado', 'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'fecha_limite', 'motivo_urgencia', 'limpieza', 'observaciones', 'precio_ha_propuesto', 'justificacion_precio'];
+    public const array MENORES = ['productos', 'producto_indicado', 'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'fecha_limite', 'motivo_urgencia', 'limpieza', 'amplia_a_otros_departamentos', 'observaciones', 'precio_ha_propuesto', 'justificacion_precio'];
 
     /** @return list<string> */
     public static function todos(): array

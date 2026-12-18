@@ -13,7 +13,7 @@
                 "nuevas_solicitudes": {
                     "activo": true,
                     "hectareas_minimas": null,
-                    "departamentos_excluidos": [],
+                    "departamentos_trabajo": [],
                     "tipos_aplicacion_excluidos": []
                 },
                 "ofertas": true,
@@ -26,7 +26,7 @@
                         "tipo": "decimal"
                     },
                     {
-                        "clave": "departamentos_excluidos",
+                        "clave": "departamentos_trabajo",
                         "tipo": "departamentos"
                     },
                     {

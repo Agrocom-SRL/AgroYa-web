@@ -9,7 +9,7 @@
             "nuevas_solicitudes": {
                 "activo": true,
                 "hectareas_minimas": "50.0000",
-                "departamentos_excluidos": [
+                "departamentos_trabajo": [
                     "09"
                 ],
                 "tipos_aplicacion_excluidos": [
@@ -29,7 +29,7 @@
                 "nuevas_solicitudes": {
                     "activo": true,
                     "hectareas_minimas": "50.0000",
-                    "departamentos_excluidos": [
+                    "departamentos_trabajo": [
                         "09"
                     ],
                     "tipos_aplicacion_excluidos": [
@@ -46,7 +46,7 @@
                         "tipo": "decimal"
                     },
                     {
-                        "clave": "departamentos_excluidos",
+                        "clave": "departamentos_trabajo",
                         "tipo": "departamentos"
                     },
                     {

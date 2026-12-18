@@ -28,6 +28,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '125.0000'),
         new OA\Property(property: 'monto_estimado', description: 'Total estimado: hectáreas por precio propuesto. Lo calcula el servidor y es de solo lectura.', type: 'string', nullable: true, example: '10000.00'),
         new OA\Property(property: 'departamento_codigo', description: 'Código INE del departamento de la solicitud (`GET /api/catalogos/ubicaciones`).', type: 'string', nullable: true, example: '07'),
+        new OA\Property(property: 'en_otro_departamento', description: 'true si la solicitud llega por ampliación del cliente: la cuenta declaró sus departamentos (`nuevas_solicitudes.departamentos_trabajo`) y el de la solicitud no es uno de ellos. Calculado por el servidor para la cuenta que pregunta.', type: 'boolean', example: false),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia, del mismo departamento.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'cultivo', type: 'string', nullable: true),
         new OA\Property(property: 'tipo_aplicacion', type: 'string'),

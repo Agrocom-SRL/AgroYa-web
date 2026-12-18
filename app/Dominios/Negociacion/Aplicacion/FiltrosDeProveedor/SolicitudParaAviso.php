@@ -12,5 +12,6 @@ final readonly class SolicitudParaAviso
         public string $hectareas,
         public ?string $departamentoCodigo = null,
         public ?string $tipoAplicacion = null,
+        public bool $ampliaAOtrosDepartamentos = false,
     ) {}
 }

@@ -25,7 +25,7 @@ final class AvisarNuevaSolicitud
     public function handle(SolicitudAbierta $evento): void
     {
         $usuarios = $this->destinatarios->de(
-            new SolicitudParaAviso($evento->hectareas, $evento->departamentoCodigo, $evento->tipoAplicacion),
+            new SolicitudParaAviso($evento->hectareas, $evento->departamentoCodigo, $evento->tipoAplicacion, $evento->amplia),
             $evento->clienteUsuarioId,
             $evento->proveedorExcluidoId,
         );

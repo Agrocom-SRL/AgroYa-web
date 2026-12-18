@@ -129,6 +129,7 @@ return [
         'historial' => 'Editada: :campos',
         'oferta_cerrada' => 'la solicitud cambió y tu oferta se cerró; puedes volver a ofertar',
         'campos' => [
+            'amplia_a_otros_departamentos' => 'alcance a otros departamentos',
             'terreno_id' => 'terreno',
             'hectareas_solicitadas' => 'hectáreas',
             'tipo_aplicacion' => 'tipo de aplicación',
