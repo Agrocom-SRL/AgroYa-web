@@ -40,7 +40,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'aprobado_en', description: 'Cuándo la aprobó un administrador.', type: 'string', format: 'date-time', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'verificacion', description: 'Lo que falta de la verificación de identidad y los documentos obligatorios. No incluye imágenes.', properties: [
-            new OA\Property(property: 'documentos_faltantes', description: 'Tipos obligatorios sin una foto aprobada y vigente.', type: 'array', items: new OA\Items(type: 'string'), example: ['selfie', 'documento_identidad']),
+            new OA\Property(property: 'documentos_faltantes', description: 'Tipos obligatorios sin una foto aprobada y vigente.', type: 'array', items: new OA\Items(type: 'string'), example: ['selfie', 'cedula_anverso', 'cedula_reverso']),
             new OA\Property(property: 'verificada_por_oficina', description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.', type: 'boolean', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'cliente', description: 'Ficha de cliente; `null` en una cuenta de proveedor.', properties: [
@@ -55,7 +55,7 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'documento_fiscal', description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.', type: 'string', nullable: true),
         ], type: 'object', nullable: true),
         new OA\Property(property: 'estado', description: 'Estado de aprobación de la cuenta (el mismo de `aprobacion.estado`), a la mano para decidir la pantalla de inicio; `null` si la cuenta no tiene ficha. Entrar a la app no exige documentos completos.', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'], nullable: true, example: 'aprobado'),
-        new OA\Property(property: 'documentos_faltantes', description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.', type: 'array', items: new OA\Items(type: 'string'), example: ['selfie', 'documento_identidad']),
+        new OA\Property(property: 'documentos_faltantes', description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.', type: 'array', items: new OA\Items(type: 'string'), example: ['selfie', 'cedula_anverso', 'cedula_reverso']),
         new OA\Property(property: 'verificada_por_oficina', description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.', type: 'boolean', example: false),
         new OA\Property(property: 'en_espera', description: 'Un administrador puso la cuenta «en espera» (ADR 0066); `null` si no lo está. No es un bloqueo: el cliente no publica solicitudes nuevas y el proveedor u operador no recibe ni ofrece sobre solicitudes nuevas; todo lo demás sigue igual.', properties: [
             new OA\Property(property: 'desde', type: 'string', format: 'date-time'),

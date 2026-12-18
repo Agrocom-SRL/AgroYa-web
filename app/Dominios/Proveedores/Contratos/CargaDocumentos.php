@@ -27,7 +27,7 @@ interface CargaDocumentos
      * tipo tenía todavía `en_revision` se reemplaza (su archivo se borra); lo ya aprobado o rechazado no se reescribe.
      *
      * @param  string  $sujetoTipo  `cliente`.
-     * @param  string  $tipo  `selfie` o `documento_identidad`.
+     * @param  string  $tipo  `selfie`, `cedula_anverso` o `cedula_reverso`.
      * @param  CarbonInterface|null  $capturadaEn  Cuándo se tomó la foto con la cámara; solo la selfie.
      * @return int Id del documento, que queda `en_revision`.
      *

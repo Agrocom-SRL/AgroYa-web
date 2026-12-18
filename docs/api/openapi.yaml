@@ -7672,8 +7672,8 @@ paths:
     put:
       tags:
         - Clientes
-      summary: 'Subir el documento de mi verificación'
-      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
+      summary: 'Subir un lado de la cédula de mi verificación'
+      description: 'Sube una foto de un lado de la cédula de identidad (`tipo`: `cedula_anverso` o `cedula_reverso`, ADR 0098; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB, igual que el operador), tomada con la cámara. La licencia de conducir y el pasaporte ya no se aceptan: otro `tipo` responde 422 en `tipo`. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
       operationId: subirDocumentoDeVerificacion
       requestBody:
         content:
@@ -7681,10 +7681,18 @@ paths:
             schema:
               type: object
               properties:
+                tipo:
+                  type: string
+                  description: 'Qué lado de la cédula es.'
+                  enum:
+                    - cedula_anverso
+                    - cedula_reverso
+                  example: cedula_anverso
                 archivo:
                   type: string
                   format: binary
               required:
+                - tipo
                 - archivo
         required: true
       responses:
@@ -7706,7 +7714,7 @@ paths:
         '404':
           description: 'La cuenta no tiene ficha de cliente.'
         '422':
-          description: 'Archivo inválido o cuenta suspendida o dada de baja.'
+          description: 'Tipo ausente o no aceptado (`errors.tipo`), archivo inválido o cuenta suspendida o dada de baja.'
           content:
             application/json:
               schema:
@@ -10253,7 +10261,8 @@ components:
                 type: string
               example:
                 - selfie
-                - documento_identidad
+                - cedula_anverso
+                - cedula_reverso
             verificada_por_oficina:
               type: boolean
               description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
@@ -10317,7 +10326,8 @@ components:
             type: string
           example:
             - selfie
-            - documento_identidad
+            - cedula_anverso
+            - cedula_reverso
         verificada_por_oficina:
           type: boolean
           description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.'
@@ -11024,15 +11034,18 @@ components:
     DocumentoDeVerificacion:
       type: object
       title: 'Foto de la verificación de identidad'
-      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.'
+      description: 'La selfie o un lado de la cédula que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.'
       properties:
         id:
           type: integer
           example: 41
         tipo:
           type: string
+          description: '`selfie`, `cedula_anverso` o `cedula_reverso`. `documento_identidad` es el documento histórico (carnet, licencia de conducir o pasaporte) de una cuenta aprobada antes del ADR 0098: ya no se sube, pero sigue valiendo.'
           enum:
             - selfie
+            - cedula_anverso
+            - cedula_reverso
             - documento_identidad
           example: selfie
         estado:
@@ -11100,22 +11113,24 @@ components:
           example: subir_documentos
         documentos_faltantes:
           type: array
-          description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.'
+          description: 'Tipos obligatorios sin una foto aprobada y vigente, de `selfie`, `cedula_anverso` y `cedula_reverso` (ADR 0098), los mismos del operador. Un `documento_identidad` histórico aprobado cubre el anverso y el reverso: una cuenta aprobada con él no los tiene como faltantes.'
           items:
             type: string
             enum:
               - selfie
-              - documento_identidad
+              - cedula_anverso
+              - cedula_reverso
           example:
             - selfie
-            - documento_identidad
+            - cedula_anverso
+            - cedula_reverso
         verificada_por_oficina:
           type: boolean
-          description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.'
+          description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni cédula: la app le pide completarlos al entrar. No bloquea la cuenta.'
           example: false
         requisitos:
           type: array
-          description: 'La selfie y el documento con sus versiones (ADR 0073): la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.'
+          description: 'Un requisito por foto pedida (`selfie`, `cedula_anverso`, `cedula_reverso`; ADR 0098), con su `estado` (`sin_subir`, `pendiente_verificacion` (en revisión), `aprobado`, `rechazado` con `version_actual.motivo_rechazo`, o `vencido`) y sus versiones (ADR 0073). Un requisito cubierto por un `documento_identidad` histórico aprobado no aparece: aparece el histórico, aprobado y no obligatorio. Cada requisito trae la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.'
           items:
             $ref: '#/components/schemas/RequisitoDocumental'
         documentos:

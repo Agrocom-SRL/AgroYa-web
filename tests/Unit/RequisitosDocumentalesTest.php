@@ -21,7 +21,7 @@ test('cada sujeto exige sus documentos obligatorios', function () {
 
     expect($requisitos->paraSujeto(TipoSujeto::Operador))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso])
         ->and($requisitos->paraSujeto(TipoSujeto::Dron))->toBe([])
-        ->and($requisitos->paraSujeto(TipoSujeto::Cliente))->toBe([TipoDocumento::Selfie, TipoDocumento::DocumentoIdentidad])
+        ->and($requisitos->paraSujeto(TipoSujeto::Cliente))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso])
         ->and($requisitos->paraSujeto(TipoSujeto::Proveedor))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso]);
 });
 

@@ -102,7 +102,7 @@ return [
             'selfie' => 'Selfie',
             'cedula_anverso' => 'Cédula de identidad (anverso)',
             'cedula_reverso' => 'Cédula de identidad (reverso)',
-            'documento_identidad' => 'Documento de identidad (carnet, licencia de conducir o pasaporte)',
+            'documento_identidad' => 'Documento de identidad anterior (carnet, licencia o pasaporte)',
         ],
         'estado' => [
             'en_revision' => 'En revisión',
