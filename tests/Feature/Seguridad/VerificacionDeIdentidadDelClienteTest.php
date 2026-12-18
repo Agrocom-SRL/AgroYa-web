@@ -93,9 +93,19 @@ function fotoDeVerificacion(): UploadedFile
     return UploadedFile::fake()->image('foto.jpg', 640, 480);
 }
 
-/** @param  array<string, mixed>  $extra */
+/**
+ * Sube la selfie o la cédula. `documento` sin `tipo` sube los dos lados de la cédula (ADR 0098) y devuelve la respuesta del reverso.
+ *
+ * @param  array<string, mixed>  $extra
+ */
 function subirVerificacion(string $token, string $que, array $extra = [])
 {
+    if ($que === 'documento' && ! array_key_exists('tipo', $extra)) {
+        subirVerificacion($token, 'documento', ['tipo' => 'cedula_anverso', ...$extra]);
+
+        return subirVerificacion($token, 'documento', ['tipo' => 'cedula_reverso', ...$extra]);
+    }
+
     app('auth')->forgetGuards();
 
     return test()->call('PUT', "/api/verificacion/{$que}", $extra, [], ['archivo' => fotoDeVerificacion()], ['HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => "Bearer {$token}"]);
@@ -118,7 +128,7 @@ it('un cliente nuevo ve su verificación pendiente, con la selfie y el documento
         ->assertOk()
         ->assertJsonPath('verificacion.estado', 'pendiente')
         ->assertJsonPath('verificacion.siguiente_paso', 'subir_documentos')
-        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad'])
+        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'cedula_anverso', 'cedula_reverso'])
         ->assertJsonPath('verificacion.verificada_por_oficina', false)
         ->assertJsonPath('verificacion.documentos', []);
 });
@@ -154,10 +164,11 @@ it('sube la selfie y el documento al disco privado, quedan en revisión y la res
     expect($respuesta->getContent())->not->toContain('archivo_ref')->not->toContain('clientes/');
 
     $documentos = Documento::query()->where('sujeto_tipo', 'cliente')->where('sujeto_id', $cliente->id)->orderBy('id')->get();
-    expect($documentos)->toHaveCount(2)
+    expect($documentos)->toHaveCount(3)
         ->and($documentos[0]->tipo->value)->toBe('selfie')
         ->and($documentos[0]->capturada_en)->not->toBeNull()
-        ->and($documentos[1]->tipo->value)->toBe('documento_identidad')
+        ->and($documentos[1]->tipo->value)->toBe('cedula_anverso')
+        ->and($documentos[2]->tipo->value)->toBe('cedula_reverso')
         ->and($documentos[1]->capturada_en)->toBeNull()
         ->and($documentos[0]->archivo_ref)->toStartWith("clientes/{$cliente->id}/documentos/");
 
@@ -189,7 +200,7 @@ it('otra cuenta no ve la vista previa de la foto ajena: sin la firma que solo re
     $luis = clienteConToken('luis.antelo', '70012345');
     $rosa = clienteConToken('rosa.condori', '70054321');
     subirVerificacion($luis, 'selfie', selfieReciente())->assertOk();
-    subirVerificacion($rosa, 'documento')->assertOk();
+    subirVerificacion($rosa, 'documento', ['tipo' => 'cedula_anverso'])->assertOk();
     $deLuis = Documento::query()->where('sujeto_id', clienteDe('luis.antelo')->id)->firstOrFail();
     $deRosa = Documento::query()->where('sujeto_id', clienteDe('rosa.condori')->id)->firstOrFail();
 
@@ -311,7 +322,7 @@ it('el rechazo de una foto avisa a la cuenta con el motivo y la foto se sube de 
     comoDispositivo($token)->getJson('/api/verificacion')
         ->assertOk()
         ->assertJsonPath('verificacion.siguiente_paso', 'subir_documentos')
-        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad'])
+        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'cedula_anverso', 'cedula_reverso'])
         ->assertJsonFragment(['tipo' => 'selfie', 'estado' => 'rechazado', 'motivo_rechazo' => 'La selfie sale borrosa']);
 
     subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonPath('verificacion.siguiente_paso', 'inicio');
@@ -347,7 +358,7 @@ it('el cliente ve y sube solo lo suyo: la verificación de otro no aparece', fun
 
     comoDispositivo($rosa)->getJson('/api/verificacion')->assertOk()->assertJsonPath('verificacion.documentos', []);
 
-    subirVerificacion($rosa, 'documento')->assertOk();
+    subirVerificacion($rosa, 'documento', ['tipo' => 'cedula_anverso'])->assertOk();
     expect(Documento::query()->where('sujeto_id', clienteDe('rosa.condori')->id)->count())->toBe(1)
         ->and(Documento::query()->where('sujeto_id', clienteDe('luis.antelo')->id)->count())->toBe(1);
 });
@@ -377,7 +388,7 @@ it('la cuenta verificada por la oficina completa su selfie y su documento sin pe
         ->assertJsonPath('verificacion.estado', 'aprobado')
         ->assertJsonPath('verificacion.siguiente_paso', 'listo')
         ->assertJsonPath('verificacion.verificada_por_oficina', true)
-        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'documento_identidad']);
+        ->assertJsonPath('verificacion.documentos_faltantes', ['selfie', 'cedula_anverso', 'cedula_reverso']);
 
     subirVerificacion($token, 'selfie', selfieReciente())->assertOk()->assertJsonPath('verificacion.estado', 'aprobado');
     subirVerificacion($token, 'documento')->assertOk();

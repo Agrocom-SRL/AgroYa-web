@@ -20,8 +20,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 
 /**
- * La verificación de identidad del cliente (ADR 0046, puntos 13 a 16; ADR 0060): la selfie, tomada con la cámara en el momento, y
- * un documento de identidad (carnet, licencia de conducir o pasaporte). Cada cuenta sube la suya: nada se reutiliza de la otra.
+ * La verificación de identidad del cliente (ADR 0046, puntos 13 a 16; ADR 0060; ADR 0098): la selfie, tomada con la cámara en el momento, y
+ * la cédula de identidad por los dos lados (`cedula_anverso` y `cedula_reverso`), lo mismo que el operador. Cada cuenta sube la suya: nada
+ * se reutiliza de la otra. El `documento_identidad` histórico (carnet, licencia o pasaporte) aprobado antes del ADR 0098 sigue valiendo por los dos lados.
  *
  * El mecanismo es el del proveedor: las fotos van a `prv_documentos` por el contrato {@see CargaDocumentos}, al disco privado
  * con ruta por objeto, quedan `en_revision` y las aprueba o rechaza un administrador desde el panel. Este caso de uso solo sabe de
@@ -57,7 +58,7 @@ final class VerificacionDeCliente
      * aprobada (vigente), la nueva queda pendiente de verificación y la vigente sigue valiendo, sin cambiar el estado de la cuenta (ADR 0073).
      * Un cliente rechazado que completa lo que le faltaba vuelve solo a la cola de revisión.
      *
-     * @param  string  $tipo  `selfie` o `documento_identidad`.
+     * @param  string  $tipo  `selfie`, `cedula_anverso` o `cedula_reverso`.
      * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
      *
      * @throws SolicitudInvalida si la cuenta está suspendida o dada de baja, o la selfie no es reciente.

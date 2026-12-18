@@ -18,7 +18,21 @@ final class RequisitosDocumentales
         'proveedor' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
         'operador' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
         'dron' => [],
-        'cliente' => ['selfie', 'documento_identidad'],
+        'cliente' => ['selfie', 'cedula_anverso', 'cedula_reverso'],
+    ];
+
+    /**
+     * Documentos históricos que cubren un requisito vigente (ADR 0098): el `documento_identidad` (carnet, licencia de
+     * conducir o pasaporte) que un administrador aprobó a un cliente antes de pedir la cédula por los dos lados sigue
+     * valiendo por el anverso y el reverso. Solo cuenta si está aprobado y vigente: uno en revisión o rechazado no cubre nada.
+     *
+     * @var array<string, array<string, string>>
+     */
+    public const array SUSTITUTOS = [
+        'cliente' => [
+            'cedula_anverso' => 'documento_identidad',
+            'cedula_reverso' => 'documento_identidad',
+        ],
     ];
 
     /** @param  array<string, list<string>>  $porSujeto */
@@ -49,10 +63,36 @@ final class RequisitosDocumentales
             }
         }
 
+        $sustitutos = self::SUSTITUTOS[$sujeto->value] ?? [];
+
         return array_values(array_filter(
             $this->paraSujeto($sujeto),
-            static fn (TipoDocumento $tipo): bool => ! isset($vigentes[$tipo->value]),
+            static fn (TipoDocumento $tipo): bool => ! isset($vigentes[$tipo->value])
+                && ! (isset($sustitutos[$tipo->value]) && isset($vigentes[$sustitutos[$tipo->value]])),
         ));
+    }
+
+    /**
+     * Requisitos que cubre un documento histórico aprobado y vigente ({@see self::SUSTITUTOS}): no se piden ni se muestran como pendientes.
+     *
+     * @param  list<array{tipo: string, estado: string, vence_en: ?string}>  $documentos
+     * @return list<string> valores de `TipoDocumento`
+     */
+    public function cubiertosPorHistoricos(TipoSujeto $sujeto, array $documentos, DateTimeImmutable $hoy): array
+    {
+        $sustitutos = self::SUSTITUTOS[$sujeto->value] ?? [];
+        $cubiertos = [];
+
+        foreach ($sustitutos as $requisito => $historico) {
+            foreach ($documentos as $documento) {
+                if ($documento['tipo'] === $historico && self::estaVigente($documento['estado'], $documento['vence_en'], $hoy)) {
+                    $cubiertos[] = $requisito;
+                    break;
+                }
+            }
+        }
+
+        return $cubiertos;
     }
 
     /** Un documento cuenta solo si está aprobado y no venció (el día de vencimiento aún vale). */

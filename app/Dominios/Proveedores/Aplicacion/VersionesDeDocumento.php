@@ -12,6 +12,7 @@ use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\ReglasDeVersionesDeDocumento;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use DateTimeImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,14 @@ final class VersionesDeDocumento implements VersionesDeDocumentos
 
         /** @var Collection<int, Documento> $todos */
         $todos = Documento::query()->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->orderByDesc('id')->get();
-        $obligatorios = array_map(static fn ($tipo): string => $tipo->value, $this->documentos->requisitos()->paraSujeto($sujeto));
+        $catalogo = $this->documentos->requisitos();
+        // Un requisito que cubre un documento histórico aprobado (ADR 0098) no se lista como pendiente: el histórico se ve como aprobado.
+        $cubiertos = $catalogo->cubiertosPorHistoricos($sujeto, $todos->map(static fn (Documento $d): array => [
+            'tipo' => $d->tipo->value,
+            'estado' => $d->estado->value,
+            'vence_en' => $d->vence_en?->format('Y-m-d'),
+        ])->values()->all(), new DateTimeImmutable('today'));
+        $obligatorios = array_values(array_diff(array_map(static fn ($tipo): string => $tipo->value, $catalogo->paraSujeto($sujeto)), $cubiertos));
         $tipos = array_values(array_unique([...$obligatorios, ...$todos->map(static fn (Documento $d): string => $d->tipo->value)->all()]));
 
         $requisitos = [];

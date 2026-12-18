@@ -107,7 +107,7 @@ it('el cliente ve sus propios datos aunque su cuenta no esté aprobada', functio
         ->and($datos['correo_respaldo'])->toBe('rosa.cliente@correo.test')
         ->and($datos['registrado_en'])->not->toBeNull()
         ->and($datos['aprobacion'])->toBe(['estado' => 'pendiente', 'motivo' => null, 'aprobado_en' => null])
-        ->and($datos['verificacion']['documentos_faltantes'])->toBe(['selfie', 'documento_identidad'])
+        ->and($datos['verificacion']['documentos_faltantes'])->toBe(['selfie', 'cedula_anverso', 'cedula_reverso'])
         ->and($datos['cliente']['tipo'])->toBe('persona')
         ->and($datos['proveedor'])->toBeNull();
 });
@@ -318,7 +318,7 @@ it('trae el estado de la cuenta a la vista: estado, faltantes, espera y permisos
 
     $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
 
-    expect($datos)->toMatchArray(['estado' => 'pendiente', 'documentos_faltantes' => ['selfie', 'documento_identidad'], 'verificada_por_oficina' => false, 'en_espera' => null])
+    expect($datos)->toMatchArray(['estado' => 'pendiente', 'documentos_faltantes' => ['selfie', 'cedula_anverso', 'cedula_reverso'], 'verificada_por_oficina' => false, 'en_espera' => null])
         ->and($datos['permisos'])->toBe(['puede_publicar' => false, 'recibe_solicitudes' => false, 've_solicitudes' => false, 'puede_ofertar' => false]);
 
     // Aprobada, publica; en espera, no (y el motivo y la fecha llegan para mostrarlos).

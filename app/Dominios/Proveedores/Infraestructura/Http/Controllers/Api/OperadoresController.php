@@ -90,7 +90,7 @@ final class OperadoresController
                     new OA\Property(property: 'licencia_numero', type: 'string', example: 'RPA-2291'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
                     new OA\Property(property: 'telefono', description: 'Celular del operador, dato de contacto sin verificar. Se guarda en E.164 y es único entre las cuentas de proveedor.', type: 'string', example: '+591 70012345'),
-                    new OA\Property(property: 'documento_tipo', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], nullable: true),
+                    new OA\Property(property: 'documento_tipo', type: 'string', description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.', enum: ['ci'], nullable: true),
                     new OA\Property(property: 'documento_numero', description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.', type: 'string', nullable: true),
                     new OA\Property(property: 'nombres', type: 'string', nullable: true),
                     new OA\Property(property: 'apellidos', type: 'string', nullable: true),
