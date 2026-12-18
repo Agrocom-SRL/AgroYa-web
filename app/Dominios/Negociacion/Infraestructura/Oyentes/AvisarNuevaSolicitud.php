@@ -5,6 +5,7 @@ namespace App\Dominios\Negociacion\Infraestructura\Oyentes;
 use App\Dominios\Negociacion\Aplicacion\Avisador;
 use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
+use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 
 /**
@@ -18,6 +19,7 @@ final class AvisarNuevaSolicitud
     public function __construct(
         private readonly DestinatariosDeNuevaSolicitud $destinatarios,
         private readonly Avisador $avisos,
+        private readonly RegistroDeAvisos $registro,
     ) {}
 
     public function handle(SolicitudAbierta $evento): void
@@ -27,6 +29,9 @@ final class AvisarNuevaSolicitud
             $evento->clienteUsuarioId,
             $evento->proveedorExcluidoId,
         );
+
+        // Un registro por cuenta avisada (ADR 0099, B), antes del aviso para que la app ya lo encuentre al acusarlo.
+        $this->registro->registrar($evento->solicitudId, $usuarios);
 
         $this->avisos->avisar('nueva_solicitud_abierta', "nueva_solicitud_abierta:{$evento->solicitudId}", [
             'solicitud' => $evento->solicitudId,

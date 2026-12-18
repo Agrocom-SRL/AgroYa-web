@@ -31,6 +31,7 @@ declare(strict_types=1);
  */
 
 use App\Dominios\Compartido\Dominio\TipoDocumento as TipoDocumentoDeProveedor;
+use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Seguridad\Dominio\TipoDocumento as TipoDocumentoDePersona;
@@ -322,6 +323,7 @@ $checksDelCodigo = [
     'sol_solicitudes_servicio.estado' => $valoresDe(EstadoSolicitud::class),
     'sop_tickets.categoria' => $valoresDe(CategoriaTicket::class),
     'sop_tickets.estado' => $valoresDe(EstadoTicket::class),
+    'neg_solicitud_avisos.resultado' => $valoresDe(ResultadoDeAviso::class),
     'ntf_notificaciones.tipo' => $valoresDe(TipoNotificacion::class),
     'prv_documentos.tipo' => $valoresDe(TipoDocumentoDeProveedor::class),
     'sec_personas.documento_tipo' => $valoresDe(TipoDocumentoDePersona::class),

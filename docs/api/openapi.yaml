@@ -1268,6 +1268,117 @@ paths:
       security:
         -
           tokenDispositivo: []
+  '/api/solicitudes/{id}/aviso/entregado':
+    post:
+      tags:
+        - 'Avisos de solicitud'
+      summary: 'Acusar que el aviso llegó'
+      description: 'La app avisa que recibió el aviso de la solicitud. Marca `entregado_en` solo la primera vez; repetirlo no cambia nada.'
+      operationId: acusarEntregaDeAviso
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El aviso con su estado actual.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aviso:
+                    $ref: '#/components/schemas/AvisoDeSolicitud'
+                required:
+                  - aviso
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de proveedor.'
+        '404':
+          description: 'La cuenta no recibió un aviso de esa solicitud (`aviso_ajeno`).'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/aviso/visto':
+    post:
+      tags:
+        - 'Avisos de solicitud'
+      summary: 'Acusar que el operador vio el aviso'
+      description: 'El operador abrió el aviso. Marca `visto_en` solo la primera vez (y `entregado_en` si faltaba); no cambia el resultado.'
+      operationId: acusarVistoDeAviso
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El aviso con su estado actual.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aviso:
+                    $ref: '#/components/schemas/AvisoDeSolicitud'
+                required:
+                  - aviso
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de proveedor.'
+        '404':
+          description: 'La cuenta no recibió un aviso de esa solicitud (`aviso_ajeno`).'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/aviso/omitir':
+    post:
+      tags:
+        - 'Avisos de solicitud'
+      summary: 'Omitir la solicitud'
+      description: 'El operador descarta la solicitud: el resultado pasa a `omitio` y `respondido_en` a ahora. Repetirlo no cambia nada. Si ya ofertó responde 409 `aviso_ya_ofertado`.'
+      operationId: omitirAviso
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El aviso con su estado actual.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aviso:
+                    $ref: '#/components/schemas/AvisoDeSolicitud'
+                required:
+                  - aviso
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de proveedor.'
+        '404':
+          description: 'La cuenta no recibió un aviso de esa solicitud (`aviso_ajeno`).'
+        '409':
+          description: 'Ya ofertó en esta solicitud (`aviso_ya_ofertado`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
   /api/broadcasting/auth:
     post:
       tags:
@@ -8883,6 +8994,52 @@ components:
         - operador_id
         - dron_id
         - vigente_desde
+    AvisoDeSolicitud:
+      type: object
+      title: 'Aviso de solicitud'
+      description: "Acuses del aviso de «nueva solicitud» que hace el operador: llegó a la app, lo abrió o lo omitió (ADR 0099, B).\nSolo sobre sus propios avisos; el de otra cuenta responde 404. Ofertar lo marca el propio flujo de ofertas."
+      properties:
+        solicitud_id:
+          type: integer
+        ciclo:
+          type: integer
+          description: 'Cuántas veces se avisó esta solicitud a la cuenta; 1 es el primer aviso.'
+          example: 1
+        paso:
+          type: integer
+          description: 'Escalón de la escalera de oleadas en que se avisó; hoy siempre 1.'
+          example: 1
+        avisado_en:
+          type: string
+          format: date-time
+        entregado_en:
+          type: string
+          format: date-time
+          nullable: true
+        visto_en:
+          type: string
+          format: date-time
+          nullable: true
+        respondido_en:
+          type: string
+          format: date-time
+          nullable: true
+        resultado:
+          type: string
+          enum:
+            - pendiente
+            - oferto
+            - omitio
+            - en_visto
+      required:
+        - solicitud_id
+        - ciclo
+        - paso
+        - avisado_en
+        - entregado_en
+        - visto_en
+        - respondido_en
+        - resultado
     Mensaje:
       type: object
       title: 'Mensaje del chat'
@@ -12004,6 +12161,9 @@ tags:
   -
     name: Apps
     description: 'Versión mínima y recomendada de las apps (ADR 0099). Bajo la mínima, cualquier ruta `/api/*` responde `426 actualizacion_requerida` si la app envía `X-App`, `X-App-Plataforma` y `X-App-Version`.'
+  -
+    name: 'Avisos de solicitud'
+    description: 'Registro de cada aviso de nueva solicitud: entrega, visto y «Omitir». Las marcas de fecha se escriben solo la primera vez.'
   -
     name: Mensajes
     description: 'Mensajes entre el cliente y el proveedor adjudicado, desde la adjudicación. Texto de hasta 1000 caracteres, fotos de menos de 300 KB y líneas de sistema que el servidor escribe al cambiar la solicitud.'

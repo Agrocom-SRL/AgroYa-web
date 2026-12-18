@@ -57,6 +57,7 @@ final class Negociar
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly Bloqueos $bloqueos,
+        private readonly RegistroDeAvisos $registroDeAvisos,
     ) {}
 
     /**
@@ -87,7 +88,7 @@ final class Negociar
         }
 
         try {
-            return [DB::transaction(function () use ($proveedor, $solicitudId, $datos): Oferta {
+            return [DB::transaction(function () use ($usuarioId, $proveedor, $solicitudId, $datos): Oferta {
                 $solicitud = $this->bloquear($solicitudId, true);
 
                 // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
@@ -121,6 +122,7 @@ final class Negociar
                 ]);
 
                 $this->solicitudes->marcarConOfertas($solicitudId);
+                $this->registroDeAvisos->oferto($usuarioId, $solicitudId);
 
                 $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$oferta->id}", [
                     'solicitud' => $solicitudId,
@@ -195,6 +197,10 @@ final class Negociar
                 'oferta_anterior_id' => $actual->id,
                 'vence_en' => $this->venceEn(),
             ]);
+
+            if ($lado === self::LADO_PROVEEDOR) {
+                $this->registroDeAvisos->oferto($usuarioId, $solicitud->id);
+            }
 
             $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$nueva->id}", [
                 'solicitud' => $solicitud->id,

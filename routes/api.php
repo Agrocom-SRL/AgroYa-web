@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\VersionDeLasApp
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\AvisosDeSolicitudController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
@@ -284,6 +285,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::get('/solicitudes/{id}/ofertas', [OfertasController::class, 'deLaSolicitud'])
         ->whereNumber('id')
         ->name('api.solicitudes.ofertas.index');
+
+    // Registro del aviso de nueva solicitud (ADR 0099, B): acuse de entrega y de visto, y «Omitir».
+    Route::post('/solicitudes/{id}/aviso/entregado', [AvisosDeSolicitudController::class, 'entregado'])->whereNumber('id')->name('api.solicitudes.aviso.entregado');
+    Route::post('/solicitudes/{id}/aviso/visto', [AvisosDeSolicitudController::class, 'visto'])->whereNumber('id')->name('api.solicitudes.aviso.visto');
+    Route::post('/solicitudes/{id}/aviso/omitir', [AvisosDeSolicitudController::class, 'omitir'])->whereNumber('id')->name('api.solicitudes.aviso.omitir');
 
     // Tras adjudicar la única salida del proveedor es rescindir (ADR 0052): este camino solo responde `usar_rescindir`.
     Route::post('/solicitudes/{id}/cancelar-proveedor', [ProveedorController::class, 'cancelarProveedor'])

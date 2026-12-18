@@ -330,3 +330,117 @@ test('el proveedor que rescindió la solicitud de origen no recibe el aviso de l
     $avisos = collect(avsAvisos('nueva_solicitud_abierta'))->firstWhere(0, "nueva_solicitud_abierta:{$copia}");
     expect($avisos[1])->toContain(AVS_TITULAR_8)->not->toContain(AVS_TITULAR_7);
 });
+
+/* Registro de cada aviso de nueva solicitud (ADR 0099, B): una fila por cuenta avisada, y ofertar la responde. */
+
+use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
+use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
+use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
+use App\Dominios\Negociacion\Infraestructura\Eloquent\AvisoDeSolicitud;
+
+/** Abre una solicitud y entrega su `SolicitudAbierta` al oyente, como lo haría el despachador de eventos. */
+function avsAvisarAbierta(): int
+{
+    $id = avsAbierta();
+    $evento = Event::dispatched(SolicitudAbierta::class)->map(fn (array $llamada): SolicitudAbierta => $llamada[0])->last(fn (SolicitudAbierta $e): bool => $e->solicitudId === $id);
+    expect($evento)->not->toBeNull();
+    app(AvisarNuevaSolicitud::class)->handle($evento);
+
+    return $id;
+}
+
+test('al avisar una nueva solicitud queda un registro pendiente por cada cuenta avisada, y reavisar no lo duplica', function () {
+    avsMundo();
+    $solicitud = avsAvisarAbierta();
+
+    $filas = AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->orderBy('usuario_id')->get();
+    expect($filas->pluck('usuario_id')->all())->toBe([AVS_TITULAR_7, AVS_TITULAR_8, AVS_OPERADOR_7])
+        ->and($filas->pluck('proveedor_id')->all())->toBe([7, 8, 7])
+        ->and($filas->every(fn (AvisoDeSolicitud $f): bool => $f->ciclo === 1 && $f->paso === 1 && $f->resultado === ResultadoDeAviso::Pendiente && $f->avisado_en !== null && $f->entregado_en === null && $f->visto_en === null && $f->respondido_en === null))->toBeTrue();
+
+    app(RegistroDeAvisos::class)->registrar($solicitud, [AVS_TITULAR_7, AVS_TITULAR_8, AVS_OPERADOR_7]);
+    expect(AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->count())->toBe(3);
+});
+
+test('ofertar o contraofertar pasa el aviso de la cuenta a oferto con su fecha, y no toca el de las demás', function () {
+    avsMundo();
+    $solicitud = avsAvisarAbierta();
+
+    avsOfertar(AVS_TITULAR_7, $solicitud);
+
+    $siete = AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->where('usuario_id', AVS_TITULAR_7)->firstOrFail();
+    $ocho = AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->where('usuario_id', AVS_TITULAR_8)->firstOrFail();
+    expect($siete->resultado)->toBe(ResultadoDeAviso::Oferto)->and($siete->respondido_en)->not->toBeNull()
+        ->and($ocho->resultado)->toBe(ResultadoDeAviso::Pendiente)->and($ocho->respondido_en)->toBeNull();
+
+    // La contraoferta del proveedor conserva el resultado ya registrado.
+    $oferta = Oferta::query()->where('solicitud_id', $solicitud)->firstOrFail();
+    app(Negociar::class)->contraofertar('cliente', AVS_CLIENTE, $oferta->id, '140', null, null);
+    app(Negociar::class)->contraofertar('proveedor', AVS_TITULAR_7, (int) Oferta::query()->where('solicitud_id', $solicitud)->latest('id')->value('id'), '130', null, null);
+    expect($siete->refresh()->resultado)->toBe(ResultadoDeAviso::Oferto);
+});
+
+test('un aviso en visto que oferta pasa a oferto, y uno ya omitido no se pisa', function () {
+    avsMundo();
+    $solicitud = avsAvisarAbierta();
+    AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_7)->update(['resultado' => 'en_visto']);
+
+    app(RegistroDeAvisos::class)->oferto(AVS_TITULAR_7, $solicitud);
+    app(RegistroDeAvisos::class)->omitir(AVS_TITULAR_8, $solicitud);
+    app(RegistroDeAvisos::class)->oferto(AVS_TITULAR_8, $solicitud);
+
+    expect(AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_7)->value('resultado'))->toBe(ResultadoDeAviso::Oferto)
+        ->and(AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_8)->value('resultado'))->toBe(ResultadoDeAviso::Omitio);
+});
+
+test('entregado y visto marcan la fecha solo la primera vez', function () {
+    avsMundo();
+    $solicitud = avsAvisarAbierta();
+    $registro = app(RegistroDeAvisos::class);
+
+    $registro->entregado(AVS_TITULAR_7, $solicitud);
+    $primera = AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_7)->firstOrFail()->entregado_en;
+    Carbon::setTestNow(Carbon::parse('2026-12-10 10:00:00'));
+    $registro->entregado(AVS_TITULAR_7, $solicitud);
+    $registro->visto(AVS_TITULAR_7, $solicitud);
+    Carbon::setTestNow(Carbon::parse('2026-12-10 11:00:00'));
+    $registro->visto(AVS_TITULAR_7, $solicitud);
+
+    $fila = AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_7)->firstOrFail();
+    expect($fila->entregado_en->equalTo($primera))->toBeTrue()
+        ->and($fila->visto_en->toDateTimeString())->toBe('2026-12-10 10:00:00')
+        ->and($fila->resultado)->toBe(ResultadoDeAviso::Pendiente);
+});
+
+test('omitir marca omitio con su fecha, es repetible y no se puede tras ofertar', function () {
+    avsMundo();
+    $solicitud = avsAvisarAbierta();
+    $registro = app(RegistroDeAvisos::class);
+
+    $registro->omitir(AVS_TITULAR_8, $solicitud);
+    $fila = AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_8)->firstOrFail();
+    expect($fila->resultado)->toBe(ResultadoDeAviso::Omitio)->and($fila->respondido_en->toDateTimeString())->toBe('2026-12-10 09:00:00');
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 12:00:00'));
+    $registro->omitir(AVS_TITULAR_8, $solicitud);
+    expect($fila->refresh()->respondido_en->toDateTimeString())->toBe('2026-12-10 09:00:00');
+
+    avsOfertar(AVS_TITULAR_7, $solicitud);
+    expect(fn () => $registro->omitir(AVS_TITULAR_7, $solicitud))->toThrow(NegociacionInvalida::class);
+});
+
+test('el aviso de otra cuenta o de una solicitud sin aviso no existe', function () {
+    avsMundo();
+    $solicitud = avsAvisarAbierta();
+    $registro = app(RegistroDeAvisos::class);
+
+    foreach (['entregado', 'visto', 'omitir'] as $accion) {
+        try {
+            $registro->{$accion}(AVS_OTRO_CLIENTE, $solicitud);
+            $codigo = null;
+        } catch (NegociacionInvalida $e) {
+            $codigo = [$e->estatus, $e->codigo];
+        }
+        expect($codigo)->toBe([404, 'aviso_ajeno']);
+    }
+});
