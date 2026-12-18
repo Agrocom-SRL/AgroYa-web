@@ -111,6 +111,7 @@ function negMundo(): void
         ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
+    DB::table('sol_departamentos')->insertOrIgnore(['codigo' => '09', 'nombre' => 'Pando', 'created_at' => now(), 'updated_at' => now()]);
 
     foreach (['sol_cliente_cambios_estado', 'sol_terreno_fotos', 'neg_preferencias', 'neg_mensajes', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
@@ -674,11 +675,11 @@ test('las preferencias activan, filtran por hectáreas y apagan los avisos de nu
     expect($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['activo'])->toBeTrue()
         ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('10')))->toBeTrue();
 
-    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['hectareas_minimas' => '50', 'departamentos_excluidos' => ['09']]]);
+    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['hectareas_minimas' => '50', 'departamentos_trabajo' => ['09']]]);
 
     expect($preferencias->coincide(NEG_TITULAR_7, $solicitud('49')))->toBeFalse()
-        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('50', '07')))->toBeTrue()
-        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500', '09')))->toBeFalse()
+        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('50', '09')))->toBeTrue()
+        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500', '07')))->toBeFalse()
         ->and($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['hectareas_minimas'])->toBe('50.0000')
         ->and(negCodigo(fn () => $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['macrorregiones' => ['valles']]])))->toBe('filtro_desconocido:422');
 

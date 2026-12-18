@@ -103,7 +103,9 @@ final class PublicarSolicitud
             $abierta->hectareas_solicitadas,
             (string) $abierta->precio_ha_propuesto,
             $abierta->tipo_aplicacion->value,
+            $abierta->departamento_codigo,
             proveedorExcluidoId: $proveedorExcluidoId,
+            amplia: (bool) $abierta->amplia_a_otros_departamentos,
         ));
 
         return $abierta->load(['terreno', 'historial']);

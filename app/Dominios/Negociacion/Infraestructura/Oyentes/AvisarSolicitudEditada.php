@@ -108,9 +108,9 @@ final class AvisarSolicitudEditada
         ], $evento->solicitudId, $nuevos, null, [$evento->clienteUsuarioId]);
     }
 
-    /** @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string}  $datos */
+    /** @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos?: bool}  $datos */
     private function paraAviso(array $datos): SolicitudParaAviso
     {
-        return new SolicitudParaAviso($datos['hectareas'], $datos['departamento_codigo'], $datos['tipo_aplicacion']);
+        return new SolicitudParaAviso($datos['hectareas'], $datos['departamento_codigo'], $datos['tipo_aplicacion'], $datos['amplia_a_otros_departamentos'] ?? false);
     }
 }

@@ -252,6 +252,7 @@ test('cada campo de fondo y cada campo menor se clasifican como corresponde', fu
     'productos (menor)' => [['productos' => ['herbicida', 'coadyuvante']], false],
     'producto indicado (menor)' => [['producto_indicado' => 'Glifosato 360'], false],
     'justificación (menor)' => [['justificacion_precio' => 'Es la tarifa de la zona'], false],
+    'ampliar a otros departamentos (menor)' => [['amplia_a_otros_departamentos' => true], false],
 ]);
 
 test('un cambio de precio reutiliza el aviso de precio cambiado y no manda otro de edición', function () {
@@ -331,6 +332,22 @@ test('un operador que antes no coincidía con sus filtros y ahora sí recibe el 
     expect($nuevas)->toHaveCount(1)
         ->and($nuevas[0]->usuarios)->toBe([EDITAR_USUARIO_A])
         ->and($nuevas[0]->claveEvento)->toBe("nueva_solicitud_abierta:{$id}");
+});
+
+test('ampliar a otros departamentos avisa de «nueva solicitud» al operador que declaró solo otros departamentos; sin ampliar no', function () {
+    $id = editarSolicitud($this->clienteAna, $this->terreno, 'abierta');
+    // Los dos trabajan en Cochabamba; la solicitud es de Santa Cruz, así que antes de la ampliación ninguno la recibía.
+    DB::table('neg_preferencias')->insert(['usuario_id' => EDITAR_USUARIO_A, 'nuevas_solicitudes' => true, 'filtros' => json_encode(['departamentos_trabajo' => ['03']]), 'created_at' => now(), 'updated_at' => now()]);
+
+    editarComo($this->ana)->patchJson("/api/solicitudes/{$id}", ['observaciones' => 'Otra'])->assertOk();
+    expect(editarAvisos('nueva_solicitud_abierta'))->toBe([]);
+
+    editarComo($this->ana)->patchJson("/api/solicitudes/{$id}", ['amplia_a_otros_departamentos' => true])->assertOk();
+
+    $nuevas = editarAvisos('nueva_solicitud_abierta');
+    expect($nuevas)->toHaveCount(1)
+        ->and($nuevas[0]->usuarios)->toContain(EDITAR_USUARIO_A)
+        ->and((bool) DB::table('sol_solicitudes_servicio')->where('id', $id)->value('amplia_a_otros_departamentos'))->toBeTrue();
 });
 
 test('la edición de una republicación no avisa de «nueva solicitud» al proveedor que rescindió la solicitud origen', function () {

@@ -22,6 +22,10 @@ final class GuardarPreferenciasDeAvisosRequest extends FormRequest
             'general' => ['sometimes', 'boolean'],
             'categorias' => ['sometimes', 'array'],
             'categorias.*' => ['boolean'],
+            'silencio' => ['sometimes', 'array'],
+            'silencio.activo' => ['sometimes', 'boolean'],
+            'silencio.desde' => ['sometimes', 'date_format:H:i', 'different:silencio.hasta'],
+            'silencio.hasta' => ['sometimes', 'date_format:H:i'],
         ];
     }
 }

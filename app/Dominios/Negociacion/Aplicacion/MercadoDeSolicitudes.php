@@ -28,6 +28,7 @@ final class MercadoDeSolicitudes
         private readonly SinAutocontratacion $autocontratacion,
         private readonly CumplimientoDeLasPartes $cumplimiento,
         private readonly Bloqueos $bloqueos,
+        private readonly PreferenciasDeAviso $preferencias,
     ) {}
 
     /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
@@ -46,7 +47,8 @@ final class MercadoDeSolicitudes
 
         $filas = $this->filtrar($proveedor, $filtros);
 
-        $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes']), $filas);
+        $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
+        $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes'], $propios), $filas);
 
         $orden = (string) ($filtros['orden'] ?? 'reciente');
         usort($items, match ($orden) {
@@ -84,7 +86,7 @@ final class MercadoDeSolicitudes
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
 
         return [
-            ...$this->item($solicitud, $negociacion, $vigentes),
+            ...$this->item($solicitud, $negociacion, $vigentes, $this->preferencias->departamentosDeTrabajo($usuarioId)),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
             'urgente' => $solicitud->urgente,
@@ -231,8 +233,11 @@ final class MercadoDeSolicitudes
             ->all();
     }
 
-    /** @return array<string, mixed> */
-    private function item(DatosSolicitudAbierta $s, ?string $negociacion, int $vigentes): array
+    /**
+     * @param  list<string>  $departamentosPropios  Los departamentos donde trabaja la cuenta.
+     * @return array<string, mixed>
+     */
+    private function item(DatosSolicitudAbierta $s, ?string $negociacion, int $vigentes, array $departamentosPropios): array
     {
         return [
             'id' => $s->id,
@@ -241,6 +246,8 @@ final class MercadoDeSolicitudes
             'precio_ha_propuesto' => $s->precioHaPropuesto,
             'monto_estimado' => $s->montoEstimado,
             'departamento_codigo' => $s->departamentoCodigo,
+            // Llega por ampliación del cliente: el operador declaró sus departamentos y este no es uno de ellos (ADR 0099, B).
+            'en_otro_departamento' => $departamentosPropios !== [] && $s->departamentoCodigo !== null && ! in_array($s->departamentoCodigo, $departamentosPropios, true),
             'provincia_codigo' => $s->provinciaCodigo,
             'cultivo' => $s->cultivo,
             'tipo_aplicacion' => $s->tipoAplicacion,

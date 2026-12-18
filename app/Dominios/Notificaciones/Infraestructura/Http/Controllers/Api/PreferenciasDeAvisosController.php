@@ -19,9 +19,15 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'PreferenciasDeAvisos',
     title: 'Preferencias de avisos por categoría',
-    required: ['general', 'categorias'],
+    required: ['general', 'silencio', 'categorias'],
     properties: [
         new OA\Property(property: 'general', description: 'Interruptor general: apagado, ningún aviso suena salvo las categorías con `ignora_general`.', type: 'boolean', example: true),
+        new OA\Property(property: 'silencio', description: 'Horario de silencio guardado en el servidor (ADR 0099, B): apagado por defecto. Mientras rige no suena ningún push, salvo las categorías con `ignora_general`; el aviso queda en la campana. Si `desde` es mayor que `hasta` cruza la medianoche. Aplica también a las solicitudes urgentes.', properties: [
+            new OA\Property(property: 'activo', type: 'boolean', example: false),
+            new OA\Property(property: 'desde', description: 'Hora de inicio HH:MM.', type: 'string', example: '22:00'),
+            new OA\Property(property: 'hasta', description: 'Hora de fin HH:MM.', type: 'string', example: '06:00'),
+            new OA\Property(property: 'zona', description: 'Zona horaria del horario. Solo en la respuesta.', type: 'string', example: 'America/La_Paz', readOnly: true),
+        ], type: 'object'),
         new OA\Property(property: 'categorias', description: 'Las categorías del rol del token, en el orden en que se muestran. Una categoría nueva nace `activo: true`.', type: 'array', items: new OA\Items(
             required: ['id', 'titulo', 'descripcion', 'activo', 'ignora_general'],
             properties: [
@@ -42,6 +48,11 @@ use OpenApi\Attributes as OA;
     description: 'Parcial: lo que no se envía conserva su valor.',
     properties: [
         new OA\Property(property: 'general', type: 'boolean', example: false),
+        new OA\Property(property: 'silencio', description: 'Parcial: `activo`, `desde` y `hasta` (HH:MM, distintas entre sí); lo que no se envía conserva su valor.', properties: [
+            new OA\Property(property: 'activo', type: 'boolean', example: true),
+            new OA\Property(property: 'desde', type: 'string', example: '22:00'),
+            new OA\Property(property: 'hasta', type: 'string', example: '06:00'),
+        ], type: 'object'),
         new OA\Property(property: 'categorias', description: 'Mapa `id de categoría => activo`. Un id que no es de tu rol responde 422.', type: 'object', example: ['cancelaciones' => false, 'mensajes' => true], additionalProperties: new OA\AdditionalProperties(type: 'boolean')),
     ],
     type: 'object',
@@ -101,7 +112,7 @@ final class PreferenciasDeAvisosController
 
         $general = $request->has('general') ? $request->boolean('general') : null;
 
-        return response()->json($this->preferencias->guardar($this->usuarioId(), $rol, $general, $categorias));
+        return response()->json($this->preferencias->guardar($this->usuarioId(), $rol, $general, $categorias, (array) $request->validated('silencio', [])));
     }
 
     private function usuarioId(): int

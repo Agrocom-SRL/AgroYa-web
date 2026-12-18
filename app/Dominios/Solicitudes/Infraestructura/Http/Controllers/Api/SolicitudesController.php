@@ -106,6 +106,7 @@ final class SolicitudesController
                     new OA\Property(property: 'urgente', description: 'La declara el cliente; el servidor nunca la deduce de la fecha.', type: 'boolean', nullable: true),
                     new OA\Property(property: 'fecha_limite', description: 'Obligatoria si `urgente`: desde hoy hasta `negociacion.urgencia.dias_maximos` (14) días, y no anterior a la fecha deseada. Sin `urgente` se ignora y queda nula.', type: 'string', format: 'date', nullable: true, example: '2026-12-08'),
                     new OA\Property(property: 'motivo_urgencia', description: 'Opcional, del catálogo `GET /api/catalogos/urgencia`. Sin `urgente` se ignora y queda nulo.', type: 'string', enum: ['plaga', 'siembra', 'cosecha', 'clima', 'otro'], nullable: true),
+                    new OA\Property(property: 'amplia_a_otros_departamentos', description: 'Abre la solicitud a operadores de otros departamentos. Por defecto false.', type: 'boolean', nullable: true),
                     new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
                     new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                     new OA\Property(property: 'precio_ha_propuesto', type: 'string', nullable: true, example: '125'),
@@ -234,7 +235,7 @@ final class SolicitudesController
         description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). '
             .'Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. '
             .'**Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. '
-            .'**Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. '
+            .'**Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, `amplia_a_otros_departamentos`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. '
             .'Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. '
             .'Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.',
         summary: 'Editar una solicitud antes de adjudicar',
@@ -256,6 +257,7 @@ final class SolicitudesController
                 new OA\Property(property: 'urgente', type: 'boolean', nullable: true),
                 new OA\Property(property: 'fecha_limite', type: 'string', format: 'date', nullable: true),
                 new OA\Property(property: 'motivo_urgencia', type: 'string', enum: ['plaga', 'siembra', 'cosecha', 'clima', 'otro'], nullable: true),
+                new OA\Property(property: 'amplia_a_otros_departamentos', type: 'boolean'),
                 new OA\Property(property: 'limpieza', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
                 new OA\Property(property: 'observaciones', type: 'string', nullable: true),
                 new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '130'),

@@ -44,6 +44,7 @@ final class CrearSolicitudRequest extends FormRequest
             'motivo_urgencia' => ['nullable', Rule::enum(MotivoUrgencia::class)],
             // Si no vienen, se copian del terreno.
             'limpieza' => ['nullable', Rule::enum(LimpiezaTerreno::class)],
+            'amplia_a_otros_departamentos' => ['nullable', 'boolean'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
             'precio_ha_propuesto' => ['nullable', 'numeric', 'gt:0', 'max:99999999', 'decimal:0,4'],
             'justificacion_precio' => ['nullable', 'string', 'max:500'],

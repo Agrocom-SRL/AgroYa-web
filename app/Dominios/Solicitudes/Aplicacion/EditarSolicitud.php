@@ -158,6 +158,7 @@ final class EditarSolicitud
             'fecha_limite' => $solicitud->fecha_limite?->toDateString(),
             'motivo_urgencia' => $solicitud->motivo_urgencia?->value,
             'limpieza' => $solicitud->limpieza?->value,
+            'amplia_a_otros_departamentos' => (bool) $solicitud->amplia_a_otros_departamentos,
             'observaciones' => $this->texto($solicitud->observaciones),
             'precio_ha_propuesto' => $this->decimal($solicitud->precio_ha_propuesto),
             'justificacion_precio' => TextoLibre::sanear($solicitud->justificacion_precio),
@@ -187,7 +188,7 @@ final class EditarSolicitud
                 'limpieza' => $valor === null ? null : LimpiezaTerreno::from((string) $valor)->value,
                 'numero_aplicaciones' => $valor === null ? null : (int) $valor,
                 'productos' => $this->productos((array) ($valor ?? [])),
-                'urgente' => (bool) $valor,
+                'urgente', 'amplia_a_otros_departamentos' => (bool) $valor,
                 'justificacion_precio' => TextoLibre::sanear($valor === null ? null : (string) $valor),
                 default => $valor === null ? null : $this->texto((string) $valor),
             };
@@ -318,7 +319,7 @@ final class EditarSolicitud
     /**
      * Lo que miran los filtros de aviso del operador.
      *
-     * @return array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string}
+     * @return array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos: bool}
      */
     private function paraFiltros(SolicitudServicio $solicitud): array
     {
@@ -326,6 +327,7 @@ final class EditarSolicitud
             'hectareas' => (string) $solicitud->hectareas_solicitadas,
             'departamento_codigo' => $solicitud->departamento_codigo,
             'tipo_aplicacion' => $solicitud->tipo_aplicacion->value,
+            'amplia_a_otros_departamentos' => (bool) $solicitud->amplia_a_otros_departamentos,
         ];
     }
 

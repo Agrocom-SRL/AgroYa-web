@@ -24,5 +24,6 @@ final readonly class SolicitudAbierta implements ShouldDispatchAfterCommit
         public ?string $tipoAplicacion = null,
         public ?string $departamentoCodigo = null,
         public ?int $proveedorExcluidoId = null,
+        public bool $amplia = false,
     ) {}
 }

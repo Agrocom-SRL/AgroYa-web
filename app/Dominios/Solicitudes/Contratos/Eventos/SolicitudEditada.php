@@ -18,8 +18,8 @@ final readonly class SolicitudEditada implements ShouldDispatchAfterCommit
     /**
      * @param  list<string>  $camposCambiados
      * @param  list<int>  $proveedoresCerradosIds
-     * @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string}  $antes
-     * @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string}  $despues
+     * @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos?: bool}  $antes
+     * @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos?: bool}  $despues
      */
     public function __construct(
         public int $solicitudId,

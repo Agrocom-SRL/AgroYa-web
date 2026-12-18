@@ -16,7 +16,7 @@ final class FiltrosDeProveedor
     /** @var list<class-string<FiltroDeProveedor>> */
     public const array CATALOGO = [
         HectareasMinimas::class,
-        DepartamentosExcluidos::class,
+        DepartamentosDeTrabajo::class,
         TiposAplicacionExcluidos::class,
     ];
 
