@@ -43,14 +43,35 @@ final class ActualizarConfiguracionRequest extends FormRequest
 
     /**
      * Errores de las claves que se validan una por una: una clave inválida no se guarda, pero tampoco impide que se
-     * guarden las demás del mismo formulario. Hoy ninguna clave lo necesita (el Phone Number ID de WhatsApp se retiró
-     * con el ADR 0086); el punto de extensión queda para la próxima integración.
+     * guarden las demás del mismo formulario. Las del grupo `apps` (ADR 0099): versiones `x.y.z` y enlaces de tienda.
      *
      * @return array<string, string> clave del catálogo => mensaje
      */
     public function erroresPorClave(): array
     {
-        return [];
+        if ($this->route('grupo') !== 'apps') {
+            return [];
+        }
+
+        $errores = [];
+
+        foreach ((array) $this->input('valores', []) as $clave => $valor) {
+            $valor = trim((string) $valor);
+
+            if ($valor === '') {
+                continue;
+            }
+
+            if (str_ends_with((string) $clave, '_url_tienda')) {
+                if (! preg_match('#^https?://\S+$#', $valor)) {
+                    $errores[(string) $clave] = 'Escribe un enlace que empiece con http:// o https://.';
+                }
+            } elseif (! preg_match('/^\d+\.\d+\.\d+$/', $valor)) {
+                $errores[(string) $clave] = 'Escribe la versión con tres números, por ejemplo 1.2.0.';
+            }
+        }
+
+        return $errores;
     }
 
     /** Si la validación falla, vuelve a la pestaña del grupo que se envió (y no a la primera). */

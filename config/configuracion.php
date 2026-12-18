@@ -69,6 +69,20 @@ return [
             'respaldo' => null,
             'predeterminado' => 'AgroYa',
         ],
+
+        // Versión mínima y recomendada de cada app y plataforma, y su enlace a la tienda (ADR 0099, paso 1).
+        'apps.cliente_android_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.android.minima'],
+        'apps.cliente_android_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.android.recomendada'],
+        'apps.cliente_android_url_tienda' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'largo', 'respaldo' => 'apps.cliente.android.url_tienda'],
+        'apps.cliente_ios_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.ios.minima'],
+        'apps.cliente_ios_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.ios.recomendada'],
+        'apps.cliente_ios_url_tienda' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'largo', 'respaldo' => 'apps.cliente.ios.url_tienda'],
+        'apps.operador_android_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.android.minima'],
+        'apps.operador_android_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.android.recomendada'],
+        'apps.operador_android_url_tienda' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'largo', 'respaldo' => 'apps.operador.android.url_tienda'],
+        'apps.operador_ios_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.ios.minima'],
+        'apps.operador_ios_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.ios.recomendada'],
+        'apps.operador_ios_url_tienda' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'largo', 'respaldo' => 'apps.operador.ios.url_tienda'],
     ],
 
     // Conexión fija del correo saliente: Gmail o Google Workspace (mismo servidor), SMTP con SSL desde el
@@ -80,6 +94,6 @@ return [
 
     // Sectores de la pantalla, en el orden en que se pintan. El sector `integraciones` se retiró junto con WhatsApp
     // (ADR 0086): un sector nuevo se agrega aquí cuando tenga claves en el catálogo.
-    'grupos' => ['mapas', 'correo'],
+    'grupos' => ['mapas', 'correo', 'apps'],
 
 ];

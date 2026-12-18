@@ -739,6 +739,61 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/apps/version:
+    get:
+      tags:
+        - Apps
+      summary: 'Versión mínima y recomendada de la app'
+      description: 'Versión mínima (obligatoria) y recomendada (opcional) de la app y plataforma indicadas, y el enlace a su tienda. La app la consulta al abrir. Además, la app envía en cada petición las cabeceras `X-App` (`cliente` u `operador`), `X-App-Plataforma` (`android` o `ios`) y `X-App-Version` (`x.y.z`, con o sin `+build`): si su versión es menor que la mínima, el servidor responde `426` con `{"message", "codigo": "actualizacion_requerida", "minima", "url_tienda"}` en cualquier ruta `/api/*` salvo esta. Sin esas cabeceras no se comprueba nada. Solo lectura y sin token.'
+      operationId: verVersionDeLaApp
+      parameters:
+        -
+          name: app
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - cliente
+              - operador
+        -
+          name: plataforma
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - android
+              - ios
+      responses:
+        '200':
+          description: 'Versiones vigentes de esa app y plataforma.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  minima:
+                    type: string
+                    description: 'SemVer `x.y.z`. Bajo esta versión la app debe actualizarse para seguir.'
+                    example: 1.0.0
+                  recomendada:
+                    type: string
+                    description: 'SemVer `x.y.z`. Bajo esta versión la app invita a actualizar sin bloquear.'
+                    example: 1.2.0
+                  url_tienda:
+                    type: string
+                    format: uri
+                    description: 'Página de la app en Google Play o App Store.'
+                    nullable: true
+                required:
+                  - minima
+                  - recomendada
+                  - url_tienda
+        '422':
+          description: 'Falta `app` o `plataforma`, o su valor no es uno de los permitidos.'
+        '429':
+          description: 'Demasiadas consultas desde la misma IP.'
   /api/proveedores/drones:
     get:
       tags:
@@ -11946,6 +12001,9 @@ tags:
   -
     name: Medios
     description: 'Archivos multimedia: límites por subida y por entidad, y los derivados reducidos (`url_miniatura`, `url_media`) que las apps usan por defecto.'
+  -
+    name: Apps
+    description: 'Versión mínima y recomendada de las apps (ADR 0099). Bajo la mínima, cualquier ruta `/api/*` responde `426 actualizacion_requerida` si la app envía `X-App`, `X-App-Plataforma` y `X-App-Version`.'
   -
     name: Mensajes
     description: 'Mensajes entre el cliente y el proveedor adjudicado, desde la adjudicación. Texto de hasta 1000 caracteres, fotos de menos de 300 KB y líneas de sistema que el servidor escribe al cambiar la solicitud.'
