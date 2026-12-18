@@ -240,6 +240,18 @@ try {
     }
     DB::statement('ROLLBACK TO SAVEPOINT caso');
 
+    // El interruptor de las cuentas de revisión escribe grupo = 'revision' (ADR 0097): el CHECK debe admitirlo.
+    foreach (['revision' => true, 'inventado' => false] as $grupo => $admitido) {
+        DB::statement('SAVEPOINT caso');
+        try {
+            $insertar('plt_configuraciones', ['clave' => 'prueba.'.$grupo, 'valor' => '1', 'grupo' => $grupo, 'es_secreto' => 0]);
+            $verificar("plt_configuraciones_grupo_check ".($admitido ? 'admite' : 'rechaza')." el grupo {$grupo}", $admitido, 'se insertó');
+        } catch (QueryException $e) {
+            $verificar("plt_configuraciones_grupo_check ".($admitido ? 'admite' : 'rechaza')." el grupo {$grupo}", ! $admitido && str_contains($e->getMessage(), 'plt_configuraciones_grupo_check'), $e->getMessage());
+        }
+        DB::statement('ROLLBACK TO SAVEPOINT caso');
+    }
+
     echo "Triggers\n";
     DB::statement('SAVEPOINT caso');
     $antes = DB::table('plt_bitacoras')->where('tabla', 'ope_pausas')->count();
