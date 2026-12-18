@@ -14,6 +14,7 @@ use App\Dominios\Reclamos\Aplicacion\RetirarReclamo;
 use App\Dominios\Reclamos\Aplicacion\TomarReclamo;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoAbierto;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoApelado;
+use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoResuelto;
 use App\Dominios\Reclamos\Dominio\EstadoReclamo;
 use App\Dominios\Reclamos\Dominio\Excepciones\ReclamoInvalido;
@@ -326,6 +327,22 @@ test('las partes y soporte escriben mientras el reclamo está viva, y nadie ajen
     }
 
     expect(fn () => app(AgregarMensajeDeReclamo::class)->comoParte(RCL_CLIENTE, ParteDeReclamo::Cliente, $reclamo->id, ' '))->toRechazarCon(ReclamoInvalido::class, 'reclamos.errores.texto_requerido');
+});
+
+test('un mensaje de soporte avisa a las dos partes, y un pedido de información solo a la contraparte de quien abrió', function () {
+    Event::fake([ReclamoRespondido::class]);
+    rclMundo();
+    $reclamo = rclAbrirComoCliente(rclSolicitud('finalizada'));
+
+    $mensaje = app(AgregarMensajeDeReclamo::class)->comoSoporte(RCL_ADMIN, $reclamo->id, 'Estamos revisando el caso');
+    $pedido = app(AgregarMensajeDeReclamo::class)->comoSoporte(RCL_ADMIN, $reclamo->id, '¿Tienen el registro del dron?', true);
+    app(AgregarMensajeDeReclamo::class)->comoParte(RCL_CLIENTE, ParteDeReclamo::Cliente, $reclamo->id, 'Gracias');
+
+    Event::assertDispatchedTimes(ReclamoRespondido::class, 2);
+    Event::assertDispatched(ReclamoRespondido::class, fn (ReclamoRespondido $e): bool => $e->mensajeId === $mensaje->id
+        && $e->reclamoId === $reclamo->id && $e->solicitudId === $reclamo->solicitud_id && $e->usuariosDestinatarios === [RCL_CLIENTE, RCL_TITULAR, RCL_OPERADOR]);
+    Event::assertDispatched(ReclamoRespondido::class, fn (ReclamoRespondido $e): bool => $e->mensajeId === $pedido->id
+        && $e->usuariosDestinatarios === [RCL_TITULAR, RCL_OPERADOR]);
 });
 
 test('soporte toma el reclamo una sola vez y queda registrado quién lo atiende', function () {

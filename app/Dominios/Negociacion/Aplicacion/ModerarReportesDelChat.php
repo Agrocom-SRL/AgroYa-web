@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosReporte;
+use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatRevisado;
 use App\Dominios\Negociacion\Dominio\EstadoDeReporte;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Dominio\ObjetoDeReporte;
@@ -109,7 +110,8 @@ final class ModerarReportesDelChat
 
     /**
      * Cierra el reporte con la decisión de soporte. `contenido_ocultado` oculta el mensaje o la foto reportados y solo vale para
-     * un reporte de mensaje. Resolver libera la clave: quien reportó puede volver a reportar lo mismo.
+     * un reporte de mensaje. Resolver libera la clave: quien reportó puede volver a reportar lo mismo. A quien reportó le llega
+     * `reporte_revisado`, sin la resolución.
      *
      * @throws NegociacionInvalida `reporte_ajeno` (404), `reporte_resuelto` (409), `resolucion_invalida` o `motivo_requerido` (422)
      */
@@ -133,7 +135,11 @@ final class ModerarReportesDelChat
                 Mensaje::query()->whereKey($reporte->mensaje_id)->update(['oculto_en' => Carbon::now()]);
             }
 
-            return $this->estados->resolver($reporte, $decision, $motivo, $actorUsuarioId);
+            $resuelto = $this->estados->resolver($reporte, $decision, $motivo, $actorUsuarioId);
+
+            event(new ReporteDelChatRevisado($resuelto->id, $resuelto->solicitud_id, $resuelto->reportante_usuario_id));
+
+            return $resuelto;
         });
     }
 
