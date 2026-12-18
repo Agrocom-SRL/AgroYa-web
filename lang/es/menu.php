@@ -56,21 +56,21 @@ return [
     // Las bandejas de revisión de identidad de todas las cuentas.
     'verificacion' => [
         'label' => 'Verificación',
-        'descripcion' => 'La revisión de la selfie y el documento de identidad de todas las cuentas.',
+        'descripcion' => 'La revisión de la selfie y el documento de identidad de todas las cuentas, y de los cambios de datos personales que piden.',
         'items' => [
             'documentos' => 'Documentos',
+            'cambios_de_datos' => 'Cambios de datos',
         ],
     ],
 
     // Lo que las personas piden o reportan.
     'atencion' => [
         'label' => 'Atención',
-        'descripcion' => 'Reclamos, tickets de soporte, reportes del chat y cambios de datos de quienes usan la plataforma.',
+        'descripcion' => 'Tickets de soporte, reclamos y reportes del chat de quienes usan la plataforma.',
         'items' => [
-            'reclamos' => 'Reclamos',
             'soporte' => 'Soporte',
+            'reclamos' => 'Reclamos',
             'reportes_chat' => 'Reportes del chat',
-            'solicitudes_datos' => 'Cambios de datos',
         ],
     ],
 

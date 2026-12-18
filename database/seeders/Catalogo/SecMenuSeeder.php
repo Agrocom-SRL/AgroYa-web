@@ -141,6 +141,7 @@ class SecMenuSeeder extends Seeder
         $this->mover('menu.proveedores.items.proveedores', 'menu.cuentas.items.proveedores', $cuentas, 3);
         $this->mover('menu.proveedores.items.drones_flota', 'menu.cuentas.items.drones', $cuentas, 4);
         $this->mover('menu.proveedores.items.documentos', 'menu.verificacion.items.documentos', $verificacion, 1);
+        $this->mover('menu.atencion.items.solicitudes_datos', 'menu.verificacion.items.cambios_de_datos', $verificacion, 2);
         $this->retirarEntradas(self::RETIRADAS);
 
         $this->item($inicio, 'inicio', 'tablero', 'dashboard', 1, ruta: 'panel.dashboard', codigoPermiso: 'seguridad.dashboard.ver');
@@ -170,14 +171,15 @@ class SecMenuSeeder extends Seeder
         // Verificación: la cola de revisión de la selfie y el documento de todas las cuentas (todavía con los permisos
         // `proveedores.documento.*`).
         $this->item($verificacion, 'verificacion', 'documentos', 'folder_open', 1, ruta: 'panel.verificacion.documentos.index', codigoPermiso: 'proveedores.documento.ver');
+        // Cambios de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición; se
+        // revisa contra su identidad, como los documentos.
+        $this->item($verificacion, 'verificacion', 'cambios_de_datos', 'manage_accounts', 2, ruta: 'panel.verificacion.cambios-de-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
 
-        // Atención: lo que las personas piden o reportan: reclamos, tickets de soporte, reportes del chat y cambios de datos.
-        $this->item($atencion, 'atencion', 'reclamos', 'report', 1, ruta: 'panel.reclamos.index', codigoPermiso: 'reclamos.reclamo.ver');
-        $this->item($atencion, 'atencion', 'soporte', 'support_agent', 2, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
+        // Atención: lo que las personas piden o reportan: tickets de soporte, reclamos y reportes del chat.
+        $this->item($atencion, 'atencion', 'soporte', 'support_agent', 1, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');
+        $this->item($atencion, 'atencion', 'reclamos', 'report', 2, ruta: 'panel.reclamos.index', codigoPermiso: 'reclamos.reclamo.ver');
         // Reportes del chat (ADR 0047): lo que las personas reportan de una conversación, para moderar.
         $this->item($atencion, 'atencion', 'reportes_chat', 'flag', 3, ruta: 'panel.reportes-chat.index', codigoPermiso: 'negociacion.reporte.ver');
-        // Solicitudes de cambio de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición.
-        $this->item($atencion, 'atencion', 'solicitudes_datos', 'manage_accounts', 4, ruta: 'panel.solicitudes-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
 
         // Seguridad: quién es (usuarios), qué puede (permisos) y qué hizo (bitácora).
         $this->item($seguridad, 'seguridad', 'usuarios', 'group', 1, ruta: 'panel.usuarios.index', codigoPermiso: 'seguridad.usuario.ver');

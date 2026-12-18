@@ -1,5 +1,5 @@
 {{--
-    Page: solicitudes-cambio-datos/index (GET /panel/solicitudes-datos, panel.solicitudes-datos.index)
+    Page: solicitudes-cambio-datos/index (GET /panel/verificacion/cambios-de-datos, panel.verificacion.cambios-de-datos.index)
     Cola de las solicitudes de cambio de datos personales (ADR 0088, segundo paso): arquetipo Listado, §6.2 de
     docs/diseno/guia_pantalla_panel.md — cabecera → toolbar → tabla → paginación. Lo pendiente va primero, el más
     viejo antes.
@@ -49,7 +49,7 @@
             @if ($hayFiltrosActivos || $solicitudes->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.solicitudes-datos.index')"
+                        :action="route('panel.verificacion.cambios-de-datos.index')"
                         :active-count="$filtros['estado'] !== null ? 1 : 0"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
@@ -64,7 +64,7 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.solicitudes-datos.index')"
+                        :action="route('panel.verificacion.cambios-de-datos.index')"
                         :value="$filtros['q']"
                         :placeholder="__('seguridad.solicitudes_datos.buscador_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
@@ -117,7 +117,7 @@
                             <span role="cell" class="ag-index-table__acciones">
                                 <x-organisms.row-actions>
                                     <x-slot:ver>
-                                        <x-molecules.row-action kind="ver" :href="route('panel.solicitudes-datos.show', $solicitud->id)" icon="visibility" :label="__('seguridad.solicitudes_datos.ver')" />
+                                        <x-molecules.row-action kind="ver" :href="route('panel.verificacion.cambios-de-datos.show', $solicitud->id)" icon="visibility" :label="__('seguridad.solicitudes_datos.ver')" />
                                     </x-slot:ver>
                                 </x-organisms.row-actions>
                             </span>

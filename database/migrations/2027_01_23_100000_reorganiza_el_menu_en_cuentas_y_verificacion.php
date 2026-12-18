@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Fase 1 de la reorganización del panel (`docs/diseno/reorganizacion-panel.md`, §3.1 y §5): agrupa las cuentas de las
  * apps en el módulo Cuentas (Clientes, Operadores, Proveedores y Drones) y la cola de documentos en el módulo nuevo
- * Verificación, y pone Solicitudes primero en Mercado. `SecMenuSeeder` hace lo mismo, pero producción no vuelve a
+ * Verificación junto con los cambios de datos personales (que salen de Atención), y pone Solicitudes primero en Mercado
+ * y Soporte primero en Atención. `SecMenuSeeder` hace lo mismo, pero producción no vuelve a
  * sembrar: esta migración ajusta las bases ya sembradas.
  *
  * El módulo Cuentas es la fila del viejo módulo Proveedores, renombrada con su mismo id, y cada ítem conserva su fila
@@ -23,6 +24,7 @@ return new class extends Migration
         'menu.proveedores.items.proveedores' => ['menu.cuentas.items.proveedores', 'menu.cuentas.label', 3, 'panel.cuentas.proveedores.index', 1, 'panel.proveedores.index'],
         'menu.proveedores.items.drones_flota' => ['menu.cuentas.items.drones', 'menu.cuentas.label', 4, 'panel.cuentas.drones.index', 3, 'panel.drones-flota.index'],
         'menu.proveedores.items.documentos' => ['menu.verificacion.items.documentos', 'menu.verificacion.label', 1, 'panel.verificacion.documentos.index', 4, 'panel.documentos.index'],
+        'menu.atencion.items.solicitudes_datos' => ['menu.verificacion.items.cambios_de_datos', 'menu.verificacion.label', 2, 'panel.verificacion.cambios-de-datos.index', 5, 'panel.solicitudes-datos.index'],
     ];
 
     /** Orden de los módulos raíz: etiqueta → [nuevo, viejo]. */
@@ -36,10 +38,9 @@ return new class extends Migration
     private const ORDEN_ITEMS = [
         'menu.solicitudes.items.solicitudes' => [1, 2],
         'menu.solicitudes.items.metricas' => [2, 1],
-        'menu.atencion.items.reclamos' => [1, 2],
-        'menu.atencion.items.soporte' => [2, 3],
+        'menu.atencion.items.soporte' => [1, 3],
+        'menu.atencion.items.reclamos' => [2, 2],
         'menu.atencion.items.reportes_chat' => [3, 4],
-        'menu.atencion.items.solicitudes_datos' => [4, 5],
     ];
 
     public function up(): void

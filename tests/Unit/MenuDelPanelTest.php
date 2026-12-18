@@ -46,8 +46,8 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
         'inicio' => ['tablero', 'mapas'],
         'solicitudes' => ['solicitudes', 'metricas', 'calificaciones', 'cultivos', 'sanciones'],
         'cuentas' => ['clientes', 'operadores', 'proveedores', 'drones'],
-        'verificacion' => ['documentos'],
-        'atencion' => ['reclamos', 'soporte', 'reportes_chat', 'solicitudes_datos'],
+        'verificacion' => ['documentos', 'cambios_de_datos'],
+        'atencion' => ['soporte', 'reclamos', 'reportes_chat'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
         'sistema' => ['organizacion', 'avisos', 'configuracion'],
     ]);
@@ -146,11 +146,13 @@ it('renombra el módulo Proveedores a Cuentas con su misma fila y mueve los íte
         ->toContain("\$this->renombrarModulo('proveedores', 'cuentas');")
         ->toContain("\$this->mover('menu.atencion.items.clientes', 'menu.cuentas.items.clientes', \$cuentas, 1);")
         ->toContain("\$this->mover('menu.proveedores.items.drones_flota', 'menu.cuentas.items.drones', \$cuentas, 4);")
-        ->toContain("\$this->mover('menu.proveedores.items.documentos', 'menu.verificacion.items.documentos', \$verificacion, 1);");
+        ->toContain("\$this->mover('menu.proveedores.items.documentos', 'menu.verificacion.items.documentos', \$verificacion, 1);")
+        ->toContain("\$this->mover('menu.atencion.items.solicitudes_datos', 'menu.verificacion.items.cambios_de_datos', \$verificacion, 2);");
 
     $migracion = (string) file_get_contents($raiz.'/database/migrations/2027_01_23_100000_reorganiza_el_menu_en_cuentas_y_verificacion.php');
 
     expect($migracion)
         ->toContain('public function down(): void')
-        ->toContain("'menu.proveedores.items.documentos' => ['menu.verificacion.items.documentos', 'menu.verificacion.label', 1, 'panel.verificacion.documentos.index'");
+        ->toContain("'menu.proveedores.items.documentos' => ['menu.verificacion.items.documentos', 'menu.verificacion.label', 1, 'panel.verificacion.documentos.index'")
+        ->toContain("'menu.atencion.items.solicitudes_datos' => ['menu.verificacion.items.cambios_de_datos', 'menu.verificacion.label', 2, 'panel.verificacion.cambios-de-datos.index'");
 });
