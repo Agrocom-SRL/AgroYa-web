@@ -71,7 +71,7 @@ final class TicketsController
             'autores' => $this->nombresDeAutores($tickets->getCollection()->all()),
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'categoria' => $categoria?->value],
             'estadosFiltro' => EstadoTicket::cases(),
-            'categoriasFiltro' => CategoriaTicket::cases(),
+            'categoriasFiltro' => CategoriaTicket::vigentes(),
         ]);
     }
 

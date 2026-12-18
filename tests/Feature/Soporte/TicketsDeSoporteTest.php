@@ -237,6 +237,7 @@ it('rechaza datos inválidos con 422 y el campo', function (array $cuerpo, strin
     ])->assertUnprocessable()->assertJsonValidationErrors($campo);
 })->with([
     'categoría fuera del catálogo' => [['categoria' => 'chisme'], 'categoria'],
+    'reclamo ya no es categoría de ticket' => [['categoria' => 'reclamo'], 'categoria'],
     'detalle demasiado corto' => [['detalle' => 'corto'], 'detalle'],
     'sin asunto' => [['asunto' => ''], 'asunto'],
     'app que no es de la cuenta' => [['app' => 'operador'], 'app'],

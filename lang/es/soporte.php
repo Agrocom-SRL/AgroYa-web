@@ -49,6 +49,7 @@ return [
         'sin_cuenta_de_app' => 'Solo las cuentas de las apps escriben a soporte.',
         'app_incorrecta' => 'Esta cuenta escribe desde la app «:app».',
         'categoria_invalida' => 'Elige una categoría de la lista.',
+        'categoria_reclamo' => 'Para un reclamo sobre un trabajo, abre el trabajo y usa «Reportar un problema».',
         'texto_requerido' => 'Escribe el texto.',
         'limite_de_abiertos' => 'Ya tienes :maximo tickets sin cerrar. Cierra alguno o espera la respuesta de soporte antes de enviar otro.',
         'no_admite_mensajes' => 'El ticket está cerrado: reábrelo para escribir.',

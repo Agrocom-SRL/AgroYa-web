@@ -178,6 +178,8 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'reclamo_abierto' => ['solicitud', 'motivo'],
         'reclamo_resuelto' => ['solicitud', 'resultado', 'monto'],
         'reclamo_apelado' => ['solicitud'],
+        'reclamo_respondido' => ['solicitud', 'reclamo'],
+        'reporte_revisado' => ['solicitud', 'reporte'],
         'cliente_con_aviso' => ['promedio'],
         'publicacion_limitada' => ['cliente', 'promedio'],
         'equipo_en_camino' => ['solicitud'],
