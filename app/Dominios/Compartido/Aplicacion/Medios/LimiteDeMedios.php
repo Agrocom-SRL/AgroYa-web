@@ -32,7 +32,7 @@ final class LimiteDeMedios
         return $existentes + $nuevos > $this->porEntidad($categoria);
     }
 
-    /** @return array{por_subida: int, por_entidad: array<string, int>, peso_maximo_kb: int, formatos_imagen: list<string>, documentos: array{peso_maximo_kb: int, formatos_imagen: list<string>, formatos_documento: list<string>, una_por_peticion: bool}} */
+    /** @return array{por_subida: int, por_entidad: array<string, int>, peso_maximo_kb: int, formatos_imagen: list<string>, documentos: array{peso_maximo_kb: int, formatos_imagen: list<string>, formatos_documento: list<string>, una_por_peticion: bool}, fotos_dron_y_terreno: array{peso_maximo_kb: int, formatos_imagen: list<string>}} */
     public function resumen(): array
     {
         $porEntidad = [];
@@ -51,6 +51,11 @@ final class LimiteDeMedios
                 'formatos_imagen' => FormatosDeDocumento::imagenes(),
                 'formatos_documento' => FormatosDeDocumento::documentos(),
                 'una_por_peticion' => true,
+            ],
+            // Fotos del dron y del terreno: los formatos de imagen y el tope de los documentos (ADR 0070, enmienda).
+            'fotos_dron_y_terreno' => [
+                'peso_maximo_kb' => FormatosDeDocumento::maxKb(),
+                'formatos_imagen' => FormatosDeDocumento::imagenes(),
             ],
         ];
     }
