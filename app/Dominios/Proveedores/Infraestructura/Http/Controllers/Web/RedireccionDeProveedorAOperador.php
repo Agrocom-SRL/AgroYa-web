@@ -27,10 +27,10 @@ final class RedireccionDeProveedorAOperador
                 ->where('usuario_id', $proveedor->usuario_titular_id)
                 ->firstOrFail();
 
-            return redirect()->route('panel.cuentas.operadores.show', $operadorTitular, permanent: true);
+            return redirect()->route('panel.cuentas.operadores.show', $operadorTitular)->setStatusCode(301);
         }
 
         // Si no tiene titular, redirigir a la lista de operadores.
-        return redirect()->route('panel.cuentas.operadores.index', permanent: true);
+        return redirect()->route('panel.cuentas.operadores.index')->setStatusCode(301);
     }
 }
