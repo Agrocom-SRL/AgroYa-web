@@ -4,6 +4,7 @@ use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\AprobacionCont
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController as DocumentosPanelController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\OperadoresController as OperadoresPanelController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\ProveedoresController;
+use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\RedireccionDeProveedorAOperador;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,7 +28,10 @@ Route::get('/panel/cuentas/proveedores/crear', [ProveedoresController::class, 'c
 Route::post('/panel/cuentas/proveedores', [ProveedoresController::class, 'store'])
     ->name('panel.cuentas.proveedores.store');
 
-Route::get('/panel/cuentas/proveedores/{proveedor}', [ProveedoresController::class, 'show'])
+// F5: La ruta GET de Proveedores show redirige a la ficha del operador titular (301 Moved Permanently).
+// La ruta sigue aquí para mantener su nombre para referencias en la bitácora y tests, pero la vista
+// se absorbe en la de Operadores.
+Route::get('/panel/cuentas/proveedores/{proveedor}', RedireccionDeProveedorAOperador::class)
     ->whereNumber('proveedor')
     ->name('panel.cuentas.proveedores.show');
 

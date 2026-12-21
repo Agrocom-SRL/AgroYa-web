@@ -5,6 +5,7 @@ namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
+use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
@@ -72,11 +73,17 @@ final class OperadoresController
             ->paginate(15)
             ->withQueryString();
 
+        // F5: Absorber datos del proveedor (razón social, estado) en el listado de operadores.
+        // Cargar proveedores y datos relacionados en una sola consulta.
+        $proveedoresIds = $operadores->getCollection()->pluck('proveedor_id')->unique()->all();
+        $proveedores = Proveedor::query()->whereIn('id', $proveedoresIds)->get()->keyBy('id');
+
         return view('proveedores::pages.operadores.index', [
             ...$this->autorizacion->cascara($request),
             'operadores' => $operadores,
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
-            'proveedores' => Proveedor::query()->whereIn('id', $operadores->getCollection()->pluck('proveedor_id')->unique())->pluck('razon_social', 'id'),
+            'proveedores' => $proveedores->pluck('razon_social', 'id')->all(),
+            'proveedoresObjetos' => $proveedores,
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
@@ -120,11 +127,14 @@ final class OperadoresController
         return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('proveedores.alta_manual.operador_registrado'));
     }
 
-    public function show(Request $request, Operador $operador, LecturaCuentas $cuentas, EstadoDocumentalDeSujeto $estadoDocumental, CambioDeCelular $celular, CambioDeCorreo $correo): View
+    public function show(Request $request, Operador $operador, LecturaCuentas $cuentas, EstadoDocumentalDeSujeto $estadoDocumental, CambioDeCelular $celular, CambioDeCorreo $correo, LecturaEquipos $equipos): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $cascara = $this->autorizacion->cascara($request);
+
+        $operador->load('proveedor');
+        $proveedor = $operador->proveedor;
 
         $historial = HistorialEstado::query()
             ->where('sujeto_tipo', TipoSujeto::Operador->value)
@@ -139,9 +149,24 @@ final class OperadoresController
         $acciones = $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.operador', $operador->estado);
         $autorOficina = $operador->verificada_por_oficina_por;
 
+        // F5: Absorber datos del proveedor. Si el operador es titular (independiente), mostrar datos del proveedor.
+        // Si el operador es vinculado a empresa, mostrar el proveedor empresa y sus otros operadores.
+        $esIndependiente = $proveedor->tipo === TipoProveedor::Independiente;
+        $operadoresVinculados = [];
+        if (! $esIndependiente && $proveedor->tipo === TipoProveedor::Tercero) {
+            $operadoresVinculados = Operador::query()
+                ->where('proveedor_id', $proveedor->id)
+                ->where('id', '!=', $operador->id)
+                ->orderBy('id')
+                ->get();
+        }
+        $nombresOperadores = $cuentas->porIds($operadoresVinculados->pluck('usuario_id')->all());
+
         return view('proveedores::pages.operadores.show', [
             ...$cascara,
-            'operador' => $operador->load('proveedor'),
+            'operador' => $operador,
+            'proveedor' => $proveedor,
+            'esIndependiente' => $esIndependiente,
             'cuenta' => $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id] ?? null,
             'documentos' => $documentos,
             'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
@@ -155,6 +180,11 @@ final class OperadoresController
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
             'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.cargar_oficina'),
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
+            'puedeRegistrarOperador' => ! $esIndependiente && $this->autorizacion->tienePermiso($request, 'proveedores.operador.crear'),
+            'puedeRegistrarDron' => $this->autorizacion->tienePermiso($request, 'flota.dron.crear'),
+            'operadoresVinculados' => $operadoresVinculados,
+            'nombresOperadores' => $nombresOperadores,
+            'aptoParaOfertas' => $equipos->tieneEquipoApto($proveedor->id),
             'lineaDeTiempo' => $this->lineaDeTiempo($historial, $cuentas, $cascara['zonaHoraria'] ?? null),
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($operador->usuario_id), 'url' => route('panel.cuentas.operadores.celular', $operador)]
