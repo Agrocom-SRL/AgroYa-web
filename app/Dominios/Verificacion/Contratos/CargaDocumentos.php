@@ -24,10 +24,11 @@ interface CargaDocumentos
     public function cargar(string $sujetoTipo, int $sujetoId, string $tipo, UploadedFile $archivo, ?string $venceEn, int $usuarioId): int;
 
     /**
-     * Carga la selfie o el documento de identidad de la verificación de un sujeto (el cliente, de `Solicitudes`). Lo que ese
-     * tipo tenía todavía `en_revision` se reemplaza (su archivo se borra); lo ya aprobado o rechazado no se reescribe.
+     * Carga la selfie o un lado de la cédula de la verificación de identidad de un sujeto: cliente, proveedor u
+     * operador (ADR 0100, F-C; antes de esa fase solo la usaba el cliente, de `Solicitudes`). Lo que ese tipo
+     * tenía todavía `en_revision` se reemplaza (su archivo se borra); lo ya aprobado o rechazado no se reescribe.
      *
-     * @param  string  $sujetoTipo  `cliente`.
+     * @param  string  $sujetoTipo  `cliente`, `proveedor` u `operador`.
      * @param  string  $tipo  `selfie`, `cedula_anverso` o `cedula_reverso`.
      * @param  CarbonInterface|null  $capturadaEn  Cuándo se tomó la foto con la cámara; solo la selfie.
      * @return int Id del documento, que queda `en_revision`.

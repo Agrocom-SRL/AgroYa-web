@@ -8,6 +8,7 @@ use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
 use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\ResolucionDeServicioPorMaquina;
 use App\Dominios\Solicitudes\Contratos\CierreDeServicios;
+use App\Dominios\Solicitudes\Contratos\FichaDeCuentaCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
@@ -57,6 +58,8 @@ final class SolicitudesServiceProvider extends ServiceProvider
         $this->app->bind(LecturaEstadoDeCliente::class, LecturaEstadoDeClienteEloquent::class);
         $this->app->bind(LecturaDeDatosPropiosDelCliente::class, LecturaDeDatosPropiosDelClienteEloquent::class);
         $this->app->bind(LecturaDeFichaDeCliente::class, LecturaDeFichaDeClienteEloquent::class);
+        // `Verificacion` resuelve el sujeto de verificación de una cuenta de cliente por acá (ADR 0100, F-C): nunca por `ClienteDeLaCuenta` (es de `Aplicacion`).
+        $this->app->bind(FichaDeCuentaCliente::class, FichaDeCuentaClienteEloquent::class);
 
         // Buscador global (`busqueda.proveedores`): el agregador de Seguridad
         // no conoce estas clases, las recibe por tag.

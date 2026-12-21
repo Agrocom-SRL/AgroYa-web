@@ -13,4 +13,13 @@ interface AlcanceDeSujetoProveedor
 {
     /** @param  string  $sujetoTipo  `proveedor` u `operador`; cualquier otro valor (`dron`, `cliente`) no es de este módulo y no gestiona nada. */
     public function puedeGestionar(int $usuarioId, string $sujetoTipo, int $sujetoId): bool;
+
+    /**
+     * El sujeto propio de esta cuenta, sin que llegue ningún id desde la app (ADR 0100, punto B.7): su operador si
+     * es un operador, o su proveedor si es el titular. `Verificacion` lo pide cuando `GET /api/verificacion` o
+     * `POST /api/verificacion/documentos` llegan sin `sujeto_tipo`/`sujeto_id` (el caso normal de la app).
+     *
+     * @return array{tipo: string, id: int}|null `null` si la cuenta no es titular de un proveedor ni operador de ninguno.
+     */
+    public function sujetoPropio(int $usuarioId): ?array;
 }
