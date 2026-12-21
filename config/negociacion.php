@@ -55,6 +55,18 @@ return [
 
     /** Oleadas de aviso y comparador (ADR 0045). */
     'oleadas' => [
+        /** Minutos entre un anillo de avisos y el siguiente en una solicitud normal (editable en Panel › Configuración › Oleadas de avisos). */
+        'minutos_normal' => (int) env('NEGOCIACION_OLEADAS_MINUTOS_NORMAL', 5),
+
+        /** Lo mismo en una solicitud urgente. */
+        'minutos_urgente' => (int) env('NEGOCIACION_OLEADAS_MINUTOS_URGENTE', 2),
+
+        /** Cuentas por anillo. Valor inicial revisable (ADR 0099, pendiente 2). */
+        'tamano_anillo' => (int) env('NEGOCIACION_OLEADAS_TAMANO_ANILLO', 5),
+
+        /** Horas sin ofertar ni omitir tras las que un aviso pasa a «en visto», sin contar el horario de silencio (ADR 0099, B). */
+        'horas_en_visto' => (int) env('NEGOCIACION_OLEADAS_HORAS_EN_VISTO', 24),
+
         /** Cuántas calificaciones necesita un proveedor para que su promedio cuente en el orden recomendado; con menos va al final de su grupo. */
         'calificaciones_minimas_para_contar' => (int) env('NEGOCIACION_CALIFICACIONES_MINIMAS_PARA_CONTAR', 3),
     ],

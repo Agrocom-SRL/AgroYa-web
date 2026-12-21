@@ -49,6 +49,20 @@ final class ActualizarConfiguracionRequest extends FormRequest
      */
     public function erroresPorClave(): array
     {
+        if ($this->route('grupo') === 'oleadas') {
+            $errores = [];
+
+            foreach ((array) $this->input('valores', []) as $clave => $valor) {
+                $valor = trim((string) $valor);
+
+                if ($valor !== '' && ! preg_match('/^[1-9]\d{0,3}$/', $valor)) {
+                    $errores[(string) $clave] = __('configuracion.errores.entero_positivo');
+                }
+            }
+
+            return $errores;
+        }
+
         if ($this->route('grupo') !== 'apps') {
             return [];
         }
@@ -64,10 +78,10 @@ final class ActualizarConfiguracionRequest extends FormRequest
 
             if (str_ends_with((string) $clave, '_url_tienda')) {
                 if (! preg_match('#^https?://\S+$#', $valor)) {
-                    $errores[(string) $clave] = 'Escribe un enlace que empiece con http:// o https://.';
+                    $errores[(string) $clave] = __('configuracion.errores.enlace');
                 }
             } elseif (! preg_match('/^\d+\.\d+\.\d+$/', $valor)) {
-                $errores[(string) $clave] = 'Escribe la versión con tres números, por ejemplo 1.2.0.';
+                $errores[(string) $clave] = __('configuracion.errores.version');
             }
         }
 

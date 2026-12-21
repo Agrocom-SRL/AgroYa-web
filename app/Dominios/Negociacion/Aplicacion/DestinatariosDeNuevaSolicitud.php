@@ -4,7 +4,6 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
-use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 
 /**
@@ -21,38 +20,61 @@ final class DestinatariosDeNuevaSolicitud
         private readonly Bloqueos $bloqueos,
     ) {}
 
-    /** @return list<int> */
+    /** @return list<int> los que reciben el aviso de entrada: sin los de prioridad baja, en el orden de los anillos */
     public function de(SolicitudParaAviso $solicitud, int $clienteUsuarioId, ?int $proveedorExcluidoId = null): array
     {
-        $usuarios = [];
+        return array_values(array_map(
+            static fn (array $c): int => $c['usuario'],
+            array_filter($this->ordenados($solicitud, $clienteUsuarioId, $proveedorExcluidoId), static fn (array $c): bool => ! $c['baja']),
+        ));
+    }
 
-        /** @var list<DatosProveedor> $aprobados */
-        $aprobados = [...$this->proveedores->aprobadosDelGrupo('propio'), ...$this->proveedores->aprobadosDelGrupo('tercero')];
+    /**
+     * Todos los elegibles en el orden de los anillos (ADR 0099, B): primero los proveedores propios y después los demás, cada
+     * grupo por calificación (el promedio solo cuenta con las calificaciones mínimas) y, a igualdad, por cuenta; al final, quienes
+     * tienen prioridad baja (`baja`), que solo se avisan cuando ya no queda nadie más.
+     *
+     * @return list<array{usuario: int, baja: bool}>
+     */
+    public function ordenados(SolicitudParaAviso $solicitud, int $clienteUsuarioId, ?int $proveedorExcluidoId = null): array
+    {
+        $minimas = max(0, (int) config('negociacion.oleadas.calificaciones_minimas_para_contar', 3));
+        $candidatos = [];
 
-        foreach ($aprobados as $proveedor) {
-            // El proveedor que rescindió la solicitud de la que esta es una republicación no recibe el aviso (ADR 0064).
-            if ($proveedor->id === $proveedorExcluidoId) {
-                continue;
-            }
+        foreach (['propio', 'tercero'] as $grupo) {
+            foreach ($this->proveedores->aprobadosDelGrupo($grupo) as $proveedor) {
+                // El proveedor que rescindió la solicitud de la que esta es una republicación no recibe el aviso (ADR 0064).
+                if ($proveedor->id === $proveedorExcluidoId) {
+                    continue;
+                }
 
-            // Ni el que tiene un bloqueo vigente con el cliente, lo haya hecho quien lo haya hecho (ADR 0047, punto 18).
-            if ($this->bloqueos->hayEntre($clienteUsuarioId, $proveedor->id)) {
-                continue;
-            }
+                // Ni el que tiene un bloqueo vigente con el cliente, lo haya hecho quien lo haya hecho (ADR 0047, punto 18).
+                if ($this->bloqueos->hayEntre($clienteUsuarioId, $proveedor->id)) {
+                    continue;
+                }
 
-            // Solo cuentas disponibles (ADR 0045, punto 8): ocupado o en trabajo no recibe aviso, y al volver no hay avisos atrasados.
-            foreach ($this->proveedores->usuariosParaAvisoDeNuevasSolicitudes($proveedor->id) as $usuarioId) {
-                // Un operador con 3 o más puntos de reincidencia queda fuera de la primera oleada (ADR 0058, punto 7) y uno suspendido
-                // no recibe avisos de lo que no puede ofertar; ambos siguen viendo la solicitud en el mapa.
-                if ($usuarioId !== $clienteUsuarioId
-                    && ! $this->restricciones->tienePrioridadBaja($usuarioId)
-                    && $this->restricciones->restriccionVigente($usuarioId) === null
-                    && $this->preferencias->coincide($usuarioId, $solicitud)) {
-                    $usuarios[] = $usuarioId;
+                $calificacion = $proveedor->calificacionesConteo >= $minimas ? (float) $proveedor->calificacionPromedio : 0.0;
+
+                // Solo cuentas disponibles (ADR 0045, punto 8): ocupado o en trabajo no recibe aviso, y al volver no hay avisos atrasados.
+                foreach ($this->proveedores->usuariosParaAvisoDeNuevasSolicitudes($proveedor->id) as $usuarioId) {
+                    // Uno suspendido no recibe avisos de lo que no puede ofertar; sigue viendo la solicitud en el mapa.
+                    if ($usuarioId !== $clienteUsuarioId
+                        && $this->restricciones->restriccionVigente($usuarioId) === null
+                        && $this->preferencias->coincide($usuarioId, $solicitud)) {
+                        $candidatos[$usuarioId] ??= [
+                            'usuario' => $usuarioId,
+                            'baja' => $this->restricciones->tienePrioridadBaja($usuarioId),
+                            'propio' => $grupo === 'propio',
+                            'calificacion' => $calificacion,
+                        ];
+                    }
                 }
             }
         }
 
-        return $usuarios;
+        usort($candidatos, static fn (array $a, array $b): int => [$a['baja'], ! $a['propio'], -$a['calificacion'], $a['usuario']]
+            <=> [$b['baja'], ! $b['propio'], -$b['calificacion'], $b['usuario']]);
+
+        return array_map(static fn (array $c): array => ['usuario' => $c['usuario'], 'baja' => $c['baja']], $candidatos);
     }
 }

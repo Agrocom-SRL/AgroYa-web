@@ -12,6 +12,7 @@ return [
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
     'grupo_apps' => 'Versiones de las apps',
+    'grupo_oleadas' => 'Oleadas de avisos',
 
     'guardada' => 'Configuración actualizada.',
     'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',
@@ -50,6 +51,10 @@ return [
         'apps.operador_ios_minima' => 'Versión mínima, app Operador en iOS',
         'apps.operador_ios_recomendada' => 'Versión recomendada, app Operador en iOS',
         'apps.operador_ios_url_tienda' => 'Enlace a la tienda, app Operador en iOS',
+        'oleadas.minutos_normal' => 'Minutos entre anillos, solicitud normal',
+        'oleadas.minutos_urgente' => 'Minutos entre anillos, solicitud urgente',
+        'oleadas.tamano_anillo' => 'Cuentas por anillo',
+        'oleadas.horas_en_visto' => 'Horas sin respuesta para «en visto»',
     ],
 
     // Nombres de los campos del correo en los mensajes de validación (ver ActualizarConfiguracionRequest).
@@ -82,6 +87,13 @@ return [
             'cifrado' => 'No se pudo asegurar la conexión con Gmail. Revisa que el servidor tenga salida a internet por el puerto 465 y vuelve a intentarlo.',
             'desconocido' => 'No se pudo enviar el correo de prueba. Revisa los datos del correo e intenta de nuevo.',
         ],
+    ],
+
+    // Errores por campo de los grupos «apps» y «oleadas» (ver ActualizarConfiguracionRequest::erroresPorClave()).
+    'errores' => [
+        'entero_positivo' => 'Escribe un número entero mayor que cero.',
+        'enlace' => 'Escribe un enlace que empiece con http:// o https://.',
+        'version' => 'Escribe la versión con tres números, por ejemplo 1.2.0.',
     ],
 
     'grupo_revision' => 'Cuentas de revisión',
