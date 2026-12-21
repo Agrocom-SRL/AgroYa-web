@@ -41,7 +41,7 @@ Otros: #642 sube `mtdowling/jmespath.php` a 2.11.0 (GHSA-c9fr-hwjh-j52m bloqueab
 | F5 | Ficha única de Operadores; «Proveedores» sale del menú con 301 | ✅ #647 — `index` y `show` de Proveedores quedan como 301 con su nombre de ruta; el alta de proveedor (`create`) sigue viva como «Registrar proveedor», con botón en la cola de Operadores |
 | F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — el montaje en Operadores: 🟡 en curso |
 | F7 | Cuentas › Propiedades | 🟡 en curso |
-| F8 | Empresa opcional en el registro (contrato antes que las apps) | 🟡 en curso la parte de API y contrato; mostrar y filtrar la empresa en las fichas va después |
+| F8 | Empresa opcional en el registro (contrato antes que las apps) | ✅ API y contrato en #653: columna `empresa` nullable en `sol_clientes` y `prv_proveedores` (distinta de `razon_social`, que es el nombre para mostrar), aceptada en el registro por celular de las dos apps y devuelta en `/clientes/mi`, `/proveedores/mi` y `GET /api/cuenta/mis-datos`. Pendiente: editarla por `PATCH /api/cuenta/mis-datos` (necesita un contrato de escritura de Seguridad hacia Solicitudes y Proveedores), mostrarla y filtrar por ella en las fichas del panel, y el campo en las apps |
 
 ## ADR 0100 — un solo endpoint de verificación (agroya-web)
 
