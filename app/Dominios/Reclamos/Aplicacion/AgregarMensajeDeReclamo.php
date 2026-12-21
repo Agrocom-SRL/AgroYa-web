@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Reclamos\Aplicacion;
 
+use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
 use App\Dominios\Reclamos\Dominio\Excepciones\ReclamoInvalido;
 use App\Dominios\Reclamos\Dominio\ParteDeReclamo;
 use App\Dominios\Reclamos\Infraestructura\Eloquent\MensajeDeReclamo;
@@ -30,7 +31,8 @@ final class AgregarMensajeDeReclamo
 
     /**
      * Soporte escribe a las partes; con `$pideInformacion` el mensaje queda marcado como
-     * solicitud de información a la contraparte (que responde en 48 horas).
+     * solicitud de información a la contraparte (que responde en 48 horas). Avisa a las partes a las que va el mensaje
+     * (`reclamo_respondido`): a las dos, o solo a la contraparte de quien abrió el reclamo cuando le pide información.
      *
      * @throws ReclamoInvalido
      */
@@ -38,7 +40,16 @@ final class AgregarMensajeDeReclamo
     {
         $reclamo = Reclamo::query()->find($reclamoId) ?? throw ReclamoInvalido::reclamoAjeno();
 
-        return $this->agregar($reclamo, $actorUsuarioId, 'soporte', $pideInformacion ? 'informacion' : 'mensaje', $texto);
+        $mensaje = $this->agregar($reclamo, $actorUsuarioId, 'soporte', $pideInformacion ? 'informacion' : 'mensaje', $texto);
+
+        $partes = $pideInformacion
+            ? [$reclamo->abierta_por_rol->contraparte()]
+            : [ParteDeReclamo::Cliente, ParteDeReclamo::Proveedor];
+        $usuarios = array_merge(...array_map(fn (ParteDeReclamo $parte): array => $this->participantes->usuariosDe($reclamo, $parte), $partes));
+
+        event(new ReclamoRespondido($reclamo->id, $reclamo->solicitud_id, $mensaje->id, array_values(array_unique($usuarios))));
+
+        return $mensaje;
     }
 
     private function agregar(Reclamo $reclamo, int $usuarioId, string $rol, string $tipo, string $texto): MensajeDeReclamo

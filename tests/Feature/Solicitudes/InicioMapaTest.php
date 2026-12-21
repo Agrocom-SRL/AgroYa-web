@@ -156,7 +156,7 @@ test('la solicitud trae lo del popup, sin color de cliente; la propiedad, su col
         ->and($features['solicitud']['properties'])->not->toHaveKey('color_cliente')
         ->and($features['propiedad']['properties'])->toMatchArray([
             'color_cliente' => ColorDeCliente::de($this->clienteId), 'cliente' => 'Agro San Rafael', 'hectareas' => '100,00',
-            'solicitudes' => 1, 'url' => route('panel.clientes.show', $this->clienteId),
+            'solicitudes' => 1, 'url' => route('panel.cuentas.clientes.show', $this->clienteId),
         ]);
 });
 

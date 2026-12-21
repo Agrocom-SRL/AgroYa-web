@@ -57,6 +57,7 @@ final class Negociar
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly Bloqueos $bloqueos,
+        private readonly RegistroDeAvisos $registroDeAvisos,
     ) {}
 
     /**
@@ -87,7 +88,7 @@ final class Negociar
         }
 
         try {
-            return [DB::transaction(function () use ($proveedor, $solicitudId, $datos): Oferta {
+            return [DB::transaction(function () use ($usuarioId, $proveedor, $solicitudId, $datos): Oferta {
                 $solicitud = $this->bloquear($solicitudId, true);
 
                 // Con un bloqueo vigente entre las partes la solicitud no existe para el proveedor (ADR 0047, punto 18).
@@ -121,12 +122,13 @@ final class Negociar
                 ]);
 
                 $this->solicitudes->marcarConOfertas($solicitudId);
+                $this->registroDeAvisos->oferto($usuarioId, $solicitudId);
 
                 $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$oferta->id}", [
                     'solicitud' => $solicitudId,
                     'proveedor' => $proveedor->razonSocial,
                     'precio' => $precio,
-                ], $solicitudId, [$solicitud->clienteUsuarioId], 'ofertas', $this->usuariosDe($proveedor->id));
+                ], $solicitudId, [$solicitud->clienteUsuarioId], $this->usuariosDe($proveedor->id));
 
                 return $oferta;
             }), true];
@@ -196,11 +198,15 @@ final class Negociar
                 'vence_en' => $this->venceEn(),
             ]);
 
+            if ($lado === self::LADO_PROVEEDOR) {
+                $this->registroDeAvisos->oferto($usuarioId, $solicitud->id);
+            }
+
             $this->avisos->avisar('oferta_recibida', "oferta_recibida:{$nueva->id}", [
                 'solicitud' => $solicitud->id,
                 'proveedor' => $this->nombreDeProveedor($actual->proveedor_id),
                 'precio' => $precio,
-            ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+            ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $nueva;
         }), true];
@@ -290,7 +296,7 @@ final class Negociar
             $this->estados->transicionar($actual, EstadoOferta::Rechazada);
             $this->reabrirSiNoQuedan($solicitud->id);
 
-            $this->avisos->avisar('oferta_rechazada', "oferta_rechazada:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($actual->autor, $solicitud, $actual), 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+            $this->avisos->avisar('oferta_rechazada', "oferta_rechazada:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($actual->autor, $solicitud, $actual), [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $actual;
         });
@@ -318,7 +324,7 @@ final class Negociar
             $this->reabrirSiNoQuedan($solicitud->id);
 
             $contraparte = $actual->autor === self::LADO_CLIENTE ? self::LADO_PROVEEDOR : self::LADO_CLIENTE;
-            $this->avisos->avisar('oferta_retirada_por_autor', "oferta_retirada_por_autor:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($contraparte, $solicitud, $actual), 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+            $this->avisos->avisar('oferta_retirada_por_autor', "oferta_retirada_por_autor:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($contraparte, $solicitud, $actual), [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $actual;
         });

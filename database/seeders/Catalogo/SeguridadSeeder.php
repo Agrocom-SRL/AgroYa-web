@@ -69,10 +69,16 @@ class SeguridadSeeder extends Seeder
         'seguridad.organizacion.editar' => 'Editar los datos fiscales de la empresa (pestaña Facturación)',
         'seguridad.configuracion.ver' => 'Ver la configuración del sistema (claves y tokens)',
         'seguridad.configuracion.editar' => 'Editar la configuración del sistema (claves y tokens)',
+        'seguridad.cuenta_revision.gestionar' => 'Gestionar las cuentas de revisión de las tiendas',
         // Solicitudes de cambio de datos personales (ADR 0088, segundo paso): la cola del panel.
         'seguridad.solicitud_datos.ver' => 'Ver las solicitudes de cambio de datos personales, con el antes y el después',
         'seguridad.solicitud_datos.resolver' => 'Aprobar (aplica los datos) o rechazar con motivo una solicitud de cambio de datos personales',
         'seguridad.bitacora.ver' => 'Ver la bitácora de auditoría (quién hizo qué, cuándo y en qué zona horaria)',
+        // Sesiones de dispositivos del usuario (ADR 0096 F6): ver y cerrar sesiones desde el panel.
+        // Son datos de seguridad de la cuenta (sesiones, términos aceptados, eliminación), no el
+        // expediente comercial que ya ve `*.cliente.ver` / `*.operador.ver` — permiso aparte.
+        'seguridad.sesion.ver' => 'Ver las sesiones de dispositivo, los términos aceptados y el estado de eliminación de una cuenta de app',
+        'seguridad.sesion.cerrar' => 'Cerrar una sesión activa de un usuario (revocación auditada)',
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a mano a un proveedor que llega a la oficina (queda pendiente; quien lo registra no lo aprueba)',
         'proveedores.operador.crear' => 'Registrar a mano a un operador de un proveedor tercero (queda pendiente)',
@@ -89,16 +95,17 @@ class SeguridadSeeder extends Seeder
         'proveedores.operador.aprobar' => 'Aprobar o rechazar a un operador y rehabilitar a uno suspendido',
         'proveedores.operador.suspender' => 'Suspender a un operador, con motivo',
         'proveedores.operador.dar_baja' => 'Eliminar a un operador, con motivo',
-        'proveedores.documento.ver' => 'Ver los documentos por revisar y abrir su archivo en el visor (acceso restringido; cada apertura del original queda en la bitácora)',
-        'proveedores.documento.descargar' => 'Descargar el ORIGINAL de un documento (queda en la bitácora: quién, qué y cuándo)',
-        'proveedores.documento.eliminar' => 'Eliminar un documento, con motivo (borrado lógico: se retira el archivo y queda constancia en la bitácora de quién y cuándo, sin el contenido)',
-        'proveedores.documento.cargar_oficina' => 'Subir desde la oficina los documentos de identidad de un cliente, operador o proveedor (quedan marcados como subidos por la oficina)',
-        'proveedores.documento.revisar' => 'Aprobar o rechazar un documento, con motivo en el rechazo',
+        'verificacion.documento.ver' => 'Ver los documentos por revisar y abrir su archivo en el visor (acceso restringido; cada apertura del original queda en la bitácora)',
+        'verificacion.documento.descargar' => 'Descargar el ORIGINAL de un documento (queda en la bitácora: quién, qué y cuándo)',
+        'verificacion.documento.eliminar' => 'Eliminar un documento, con motivo (borrado lógico: se retira el archivo y queda constancia en la bitácora de quién y cuándo, sin el contenido)',
+        'verificacion.documento.cargar_oficina' => 'Subir desde la oficina los documentos de identidad de un cliente, operador o proveedor (quedan marcados como subidos por la oficina)',
+        'verificacion.documento.revisar' => 'Aprobar o rechazar un documento, con motivo en el rechazo',
         'flota.dron.ver' => 'Ver el listado y la ficha de drones del marketplace',
         'flota.dron.aprobar' => 'Aprobar o rechazar un dron y rehabilitar a uno suspendido',
         'flota.dron.suspender' => 'Suspender un dron, con motivo',
         'flota.dron.dar_baja' => 'Eliminar un dron, con motivo',
-        'flota.dron.revisar_foto' => 'Aprobar o rechazar las fotos de un dron, con motivo en el rechazo',
+        'verificacion.foto_dron.ver' => 'Ver la bandeja de fotos de drones que esperan revisión',
+        'verificacion.foto_dron.revisar' => 'Aprobar o rechazar las fotos de un dron, con motivo en el rechazo',
         // Marketplace, lado app (token de dispositivo): lo que cada rol hace sobre lo SUYO. El alcance lo hacen los casos de uso; el permiso es la puerta.
         'proveedores.cuenta.gestionar' => 'Gestionar su propio proveedor desde la app: operadores, drones, equipos y documentos',
         'proveedores.disponibilidad.gestionar' => 'Cambiar su propia disponibilidad (disponible, ocupado, en trabajo) para recibir o no avisos de nuevas solicitudes desde la app',
@@ -116,6 +123,7 @@ class SeguridadSeeder extends Seeder
         'solicitudes.cliente.ver' => 'Ver el listado y la ficha de los clientes del marketplace',
         'solicitudes.cliente.aprobar' => 'Aprobar o rechazar a un cliente pendiente, con motivo en el rechazo',
         'solicitudes.cliente.suspender' => 'Suspender a un cliente o reactivarlo, con motivo',
+        'solicitudes.propiedad.ver' => 'Ver el listado y la ficha de las propiedades (terrenos) de los clientes, con sus fotos',
         'solicitudes.solicitud.ver_seguimiento' => 'Ver el chat entre el cliente y el proveedor de una solicitud',
         'solicitudes.cultivo.ver' => 'Ver el catálogo de cultivos que la app del cliente sugiere',
         'solicitudes.cultivo.gestionar' => 'Crear, renombrar, activar, desactivar y eliminar cultivos del catálogo',
@@ -180,6 +188,11 @@ class SeguridadSeeder extends Seeder
      *   `negociacion.pago.confirmar` y `negociacion.precio_final.confirmar`: la
      *   ejecución (inicio, avance, fotos, cierre, ubicación), el pago confirmado y el
      *   precio final por hectáreas ejecutadas salieron de la API (ADR 0052).
+     * - `proveedores.documento.{ver,revisar,descargar,eliminar,cargar_oficina}` y
+     *   `flota.dron.revisar_foto`: pasan a `verificacion.documento.*` y
+     *   `verificacion.foto_dron.revisar` (ADR 0096, F4); la migración
+     *   `unifica_los_permisos_de_verificacion` copia los otorgamientos vivos al
+     *   permiso nuevo antes de dar de baja el viejo, así que ningún rol pierde acceso.
      *
      * @var list<string>
      */
@@ -324,6 +337,13 @@ class SeguridadSeeder extends Seeder
         'mantenimiento.ficha_dron.crear',
         'mantenimiento.ficha_dron.editar',
         'mantenimiento.ficha_dron.eliminar',
+        // Permisos de verificación unificados (ADR 0096, F4): ver nota de arriba.
+        'proveedores.documento.ver',
+        'proveedores.documento.descargar',
+        'proveedores.documento.eliminar',
+        'proveedores.documento.cargar_oficina',
+        'proveedores.documento.revisar',
+        'flota.dron.revisar_foto',
     ];
 
     /**

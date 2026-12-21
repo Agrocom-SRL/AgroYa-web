@@ -11,6 +11,7 @@ use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\PerfilSonoroPush;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Schema;
@@ -224,6 +225,48 @@ test('sin preferencias guardadas todo sale por push', function () {
 
     expect($enviador->enviados)->toHaveCount(1)
         ->and($enviador->enviados[0]->categoria)->toBe(CategoriaDeAviso::Cancelaciones);
+});
+
+// ── El horario de silencio vive en el servidor (ADR 0099, B) ────────────────
+
+test('el horario de silencio nace apagado, se guarda parcial en hora de La Paz y cruza la medianoche', function () {
+    categoriasMundo();
+    $preferencias = app(PreferenciasDeAvisos::class);
+
+    expect($preferencias->de(10, CategoriaDeAviso::ROL_OPERADOR)['silencio'])->toBe(['activo' => false, 'desde' => '22:00', 'hasta' => '06:00', 'zona' => 'America/La_Paz'])
+        ->and($preferencias->enSilencio(10))->toBeFalse();
+
+    $guardado = $preferencias->guardar(10, CategoriaDeAviso::ROL_OPERADOR, null, [], ['activo' => true, 'desde' => '21:30']);
+    expect($guardado['silencio'])->toBe(['activo' => true, 'desde' => '21:30', 'hasta' => '06:00', 'zona' => 'America/La_Paz']);
+
+    // 21:30 a 06:00 de La Paz (UTC-4): 02:00 UTC es 22:00 en La Paz (dentro); 12:00 UTC es 08:00 (fuera).
+    expect($preferencias->enSilencio(10, Carbon::parse('2026-12-18 02:00:00', 'UTC')))->toBeTrue()
+        ->and($preferencias->enSilencio(10, Carbon::parse('2026-12-18 09:59:00', 'UTC')))->toBeTrue()
+        ->and($preferencias->enSilencio(10, Carbon::parse('2026-12-18 10:00:00', 'UTC')))->toBeFalse()
+        ->and($preferencias->enSilencio(10, Carbon::parse('2026-12-18 12:00:00', 'UTC')))->toBeFalse();
+
+    $preferencias->guardar(10, CategoriaDeAviso::ROL_OPERADOR, null, ['mensajes' => false]);
+    expect($preferencias->silencio(10)['desde'])->toBe('21:30');
+});
+
+test('en silencio no sale push pero el aviso queda en la campana; lo crítico sigue sonando', function () {
+    $enviador = categoriasMundo();
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+    $preferencias = app(PreferenciasDeAvisos::class);
+    $preferencias->guardar(10, CategoriaDeAviso::ROL_OPERADOR, null, [], ['activo' => true, 'desde' => '00:00', 'hasta' => '23:59']);
+    Carbon::setTestNow(Carbon::parse('2026-12-18 15:00:00', 'UTC'));
+
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:20', ['solicitud' => 1], 1, [10]));
+
+    expect($enviador->enviados)->toBe([])
+        ->and(DB::table('ntf_notificaciones')->where('usuario_id', 10)->where('tipo', 'mensaje_nuevo')->count())->toBe(1)
+        ->and($preferencias->permitePush(10, TipoNotificacion::SujetoAprobado))->toBeTrue();
+
+    $preferencias->guardar(10, CategoriaDeAviso::ROL_OPERADOR, null, [], ['activo' => false]);
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:21', ['solicitud' => 1], 1, [10]));
+
+    expect($enviador->enviados)->toHaveCount(1);
+    Carbon::setTestNow();
 });
 
 // ── La migración del valor viejo ────────────────────────────────────────────

@@ -1,5 +1,5 @@
 {{--
-    Page: proveedores/show (GET /panel/proveedores/{proveedor}, panel.proveedores.show)
+    Page: proveedores/show (GET /panel/cuentas/proveedores/{proveedor}, panel.cuentas.proveedores.show)
     Ficha de revisión de un proveedor — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones
     de aprobación que el rol activo puede hacer (aprobar, rechazar, suspender,
@@ -37,26 +37,17 @@
                     <x-atoms.badge :variant="$proveedor->estado->tono()">{{ __('aprobacion.estado.'.$proveedor->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
-                    @if ($puedeRegistrarOperador)
-                        <x-atoms.button :href="route('panel.operadores.create', ['proveedor' => $proveedor->id])" variant="outline" icon="person_add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
-                    @endif
+                    <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
                     @if ($puedeRegistrarDron)
-                        <x-atoms.button :href="route('panel.drones-flota.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.drones.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
                     @endif
-                @include('proveedores::pages._boton-eliminar-aprobacion', ['acciones' => $acciones, 'modalBase' => 'proveedor'])
+                <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$acciones" modal-base="proveedor" />
                 </x-slot:actions>
             </x-organisms.page-header>
 
-            @include('proveedores::pages._maquina-estado-aprobacion', ['acciones' => $acciones, 'estado' => $proveedor->estado, 'modalBase' => 'proveedor'])
+            <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$acciones" :estado="$proveedor->estado" modal-base="proveedor" />
 
-            @include('proveedores::pages._modales-aprobacion', [
-                'acciones' => $acciones,
-                'estado' => $proveedor->estado,
-                'nombre' => $proveedor->razon_social,
-                'urlResolver' => route('panel.proveedores.resolver', $proveedor),
-                'modalBase' => 'proveedor',
-            ])
+            <x-organisms.cuentas.modales-aprobacion :acciones="$acciones" :estado="$proveedor->estado" :nombre="$proveedor->razon_social" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
 
             @if ($errors->any())
                 <x-molecules.alert-strip variant="danger" icon="error">
@@ -65,15 +56,15 @@
             @endif
 
             @isset($espera)
-                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="proveedor" :nombre="$proveedor->razon_social" />
             @endisset
 
             @isset($celular)
-                @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="proveedor" :nombre="$proveedor->razon_social" />
             @endisset
 
             @isset($correo)
-                @include('proveedores::pages._cambiar-correo', ['correo' => $correo, 'modalBase' => 'proveedor', 'nombre' => $proveedor->razon_social])
+                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="proveedor" :nombre="$proveedor->razon_social" />
             @endisset
 
             @if (session('estado'))
@@ -149,13 +140,7 @@
                     </div>
 </x-molecules.form-section>
 
-                @include('proveedores::pages._documentos-sujeto', [
-                    'documentos' => $documentos,
-                    'documentosFaltantes' => $documentosFaltantes,
-                    'puedeVerDocumentos' => $puedeVerDocumentos,
-                    'itemsDocumentos' => $itemsDocumentos,
-                    'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
-                ])
+                <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" />
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('proveedores.proveedores.seccion_operadores')" :count="(string) $operadores->count()">
                     @if ($operadores->isEmpty())
@@ -164,23 +149,21 @@
                         </div>
                     @else
                         <div class="ag-form-section__field--full">
-                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                                 <x-slot:head>
                                     <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
-                                    <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
                                     <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
                                     <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                                 </x-slot:head>
                                 @foreach ($operadores as $operador)
                                     <div class="ag-index-table__row" role="row">
                                         <span role="cell">{{ $nombres[$operador->usuario_id]->nombre ?? "#{$operador->usuario_id}" }}</span>
-                                        <span role="cell">{{ $operador->licencia_numero ? $operador->licencia_numero.' · '.$operador->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
                                         <span role="cell"><x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge></span>
                                         <span role="cell" class="ag-index-table__acciones">
                                             @if ($puedeVerOperadores)
                                                 <x-organisms.row-actions>
                                                     <x-slot:ver>
-                                                        <x-molecules.row-action kind="ver" :href="route('panel.operadores.show', $operador)" icon="visibility" :label="__('proveedores.ver')" />
+                                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.operadores.show', $operador)" icon="visibility" :label="__('proveedores.ver')" />
                                                     </x-slot:ver>
                                                 </x-organisms.row-actions>
                                             @endif

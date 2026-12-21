@@ -3,16 +3,16 @@
 use App\Dominios\Compartido\Contratos\Eventos\AvisoDeSujeto;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
-use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
-use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
-use App\Dominios\Proveedores\Contratos\VersionesDeDocumentos;
-use App\Dominios\Proveedores\Dominio\EstadoDocumento;
-use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
-use App\Dominios\Proveedores\Dominio\ReglasDeVersionesDeDocumento;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Dominio\TransicionesDocumento;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\RevisarDocumento;
+use App\Dominios\Verificacion\Contratos\DocumentoInvalido;
+use App\Dominios\Verificacion\Contratos\VersionesDeDocumentos;
+use App\Dominios\Verificacion\Dominio\EstadoDocumento;
+use App\Dominios\Verificacion\Dominio\Excepciones\RegistroInvalido;
+use App\Dominios\Verificacion\Dominio\ReglasDeVersionesDeDocumento;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
+use App\Dominios\Verificacion\Dominio\TransicionesDocumento;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -57,19 +57,18 @@ beforeEach(function () {
         'agrega_verificacion_por_oficina_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => VD_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
-        'id' => VD_OPERADOR, 'proveedor_id' => 1, 'usuario_id' => VD_OPERADOR_USUARIO, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
-        'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => VD_OPERADOR, 'proveedor_id' => 1, 'usuario_id' => VD_OPERADOR_USUARIO,         'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     Storage::fake('local');

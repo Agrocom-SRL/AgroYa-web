@@ -92,7 +92,7 @@ final class LimpiarBaseCommand extends Command
      */
     private const array ARCHIVOS_POR_TABLA = [
         'prv_proveedores' => ['columnas' => ['foto_perfil'], 'disco' => null],
-        'prv_documentos' => ['columnas' => ['archivo_ref'], 'disco' => 'proveedores.disco_documentos'],
+        'ver_documentos' => ['columnas' => ['archivo_ref'], 'disco' => 'proveedores.disco_documentos'],
         'flo_dron_fotos' => ['columnas' => ['archivo'], 'disco' => null],
         'sol_terreno_fotos' => ['columnas' => ['archivo'], 'disco' => null],
         'neg_mensajes' => ['columnas' => ['archivo'], 'disco' => null],

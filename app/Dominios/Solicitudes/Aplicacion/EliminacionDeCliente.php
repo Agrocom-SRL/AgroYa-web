@@ -4,13 +4,13 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
-use App\Dominios\Proveedores\Contratos\RetiroDeDocumentos;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
+use App\Dominios\Verificacion\Contratos\RetiroDeDocumentos;
 use Illuminate\Support\Facades\DB;
 
 /**

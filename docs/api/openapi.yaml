@@ -650,10 +650,11 @@ paths:
                       soporte_ticket: 5
                   peso_maximo_kb:
                     type: integer
-                    description: 'Peso máximo de una foto: la app la comprime antes de subirla.'
+                    description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron y del terreno usan `fotos_dron_y_terreno`.'
                     example: 300
                   formatos_imagen:
                     type: array
+                    description: 'Formatos de una foto del chat o de soporte.'
                     items:
                       type: string
                     example:
@@ -703,17 +704,96 @@ paths:
                       - formatos_imagen
                       - formatos_documento
                       - una_por_peticion
+                  fotos_dron_y_terreno:
+                    type: object
+                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`) y del terreno (`POST /api/terrenos/{id}/fotos`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.'
+                    properties:
+                      peso_maximo_kb:
+                        type: integer
+                        example: 51200
+                      formatos_imagen:
+                        type: array
+                        items:
+                          type: string
+                        example:
+                          - jpg
+                          - jpeg
+                          - png
+                          - webp
+                          - heic
+                          - heif
+                          - avif
+                          - gif
+                    required:
+                      - peso_maximo_kb
+                      - formatos_imagen
                 required:
                   - por_subida
                   - por_entidad
                   - peso_maximo_kb
                   - formatos_imagen
                   - documentos
+                  - fotos_dron_y_terreno
         '401':
           description: 'Token ausente o revocado.'
       security:
         -
           tokenDispositivo: []
+  /api/apps/version:
+    get:
+      tags:
+        - Apps
+      summary: 'Versión mínima y recomendada de la app'
+      description: 'Versión mínima (obligatoria) y recomendada (opcional) de la app y plataforma indicadas, y el enlace a su tienda. La app la consulta al abrir. Además, la app envía en cada petición las cabeceras `X-App` (`cliente` u `operador`), `X-App-Plataforma` (`android` o `ios`) y `X-App-Version` (`x.y.z`, con o sin `+build`): si su versión es menor que la mínima, el servidor responde `426` con `{"message", "codigo": "actualizacion_requerida", "minima", "url_tienda"}` en cualquier ruta `/api/*` salvo esta. Sin esas cabeceras no se comprueba nada. Solo lectura y sin token.'
+      operationId: verVersionDeLaApp
+      parameters:
+        -
+          name: app
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - cliente
+              - operador
+        -
+          name: plataforma
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - android
+              - ios
+      responses:
+        '200':
+          description: 'Versiones vigentes de esa app y plataforma.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  minima:
+                    type: string
+                    description: 'SemVer `x.y.z`. Bajo esta versión la app debe actualizarse para seguir.'
+                    example: 1.0.0
+                  recomendada:
+                    type: string
+                    description: 'SemVer `x.y.z`. Bajo esta versión la app invita a actualizar sin bloquear.'
+                    example: 1.2.0
+                  url_tienda:
+                    type: string
+                    format: uri
+                    description: 'Página de la app en Google Play o App Store.'
+                    nullable: true
+                required:
+                  - minima
+                  - recomendada
+                  - url_tienda
+        '422':
+          description: 'Falta `app` o `plataforma`, o su valor no es uno de los permitidos.'
+        '429':
+          description: 'Demasiadas consultas desde la misma IP.'
   /api/proveedores/drones:
     get:
       tags:
@@ -1043,6 +1123,7 @@ paths:
                 archivo:
                   type: string
                   format: binary
+                  description: 'JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF hasta `fotos_dron_y_terreno.peso_maximo_kb` de `GET /api/medios/limites`.'
               required:
                 - archivo
         required: true
@@ -1184,6 +1265,162 @@ paths:
           description: 'Token ausente o revocado.'
         '404':
           description: 'No existe o no es visible para la cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  /api/legal/documentos:
+    get:
+      tags:
+        - Legal
+      summary: 'Documentos legales vigentes'
+      description: 'La versión vigente de cada documento legal y de ayuda (términos, privacidad, eliminación de cuenta, preguntas frecuentes y soporte). Solo lectura y sin token.'
+      operationId: listarDocumentosLegalesVigentes
+      responses:
+        '200':
+          description: 'Mapa clave => documento vigente. Una clave sin ninguna versión publicada no aparece.'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/DocumentoLegal'
+  '/api/legal/documentos/{clave}':
+    get:
+      tags:
+        - Legal
+      summary: 'Documento legal vigente'
+      description: 'La versión vigente de un documento legal o de ayuda puntual. Solo lectura y sin token.'
+      operationId: verDocumentoLegalVigente
+      parameters:
+        -
+          name: clave
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - terminos
+              - privacidad
+              - eliminacion_cuenta
+              - preguntas_frecuentes
+              - soporte
+      responses:
+        '200':
+          description: 'Documento vigente.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentoLegal'
+        '404':
+          description: 'La clave no existe o todavía no tiene ninguna versión publicada.'
+  '/api/solicitudes/{id}/aviso/entregado':
+    post:
+      tags:
+        - 'Avisos de solicitud'
+      summary: 'Acusar que el aviso llegó'
+      description: 'La app avisa que recibió el aviso de la solicitud. Marca `entregado_en` solo la primera vez; repetirlo no cambia nada.'
+      operationId: acusarEntregaDeAviso
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El aviso con su estado actual.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aviso:
+                    $ref: '#/components/schemas/AvisoDeSolicitud'
+                required:
+                  - aviso
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de proveedor.'
+        '404':
+          description: 'La cuenta no recibió un aviso de esa solicitud (`aviso_ajeno`).'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/aviso/visto':
+    post:
+      tags:
+        - 'Avisos de solicitud'
+      summary: 'Acusar que el operador vio el aviso'
+      description: 'El operador abrió el aviso. Marca `visto_en` solo la primera vez (y `entregado_en` si faltaba); no cambia el resultado.'
+      operationId: acusarVistoDeAviso
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El aviso con su estado actual.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aviso:
+                    $ref: '#/components/schemas/AvisoDeSolicitud'
+                required:
+                  - aviso
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de proveedor.'
+        '404':
+          description: 'La cuenta no recibió un aviso de esa solicitud (`aviso_ajeno`).'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/aviso/omitir':
+    post:
+      tags:
+        - 'Avisos de solicitud'
+      summary: 'Omitir la solicitud'
+      description: 'El operador descarta la solicitud: el resultado pasa a `omitio` y `respondido_en` a ahora. Repetirlo no cambia nada. Si ya ofertó responde 409 `aviso_ya_ofertado`.'
+      operationId: omitirAviso
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'El aviso con su estado actual.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aviso:
+                    $ref: '#/components/schemas/AvisoDeSolicitud'
+                required:
+                  - aviso
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de proveedor.'
+        '404':
+          description: 'La cuenta no recibió un aviso de esa solicitud (`aviso_ajeno`).'
+        '409':
+          description: 'Ya ofertó en esta solicitud (`aviso_ya_ofertado`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
       security:
         -
           tokenDispositivo: []
@@ -1577,7 +1814,7 @@ paths:
       tags:
         - Mercado
       summary: 'Mapa de solicitudes abiertas'
-      description: 'Las solicitudes `abierta` y `con_ofertas`, para pintar el mapa. Todos los filtros son del usuario: no hay un radio fijo de operación. Paginación por cursor opaco (`siguiente_cursor`). Solo cuentas de proveedor habilitadas (aprobadas y con un equipo apto); si no, 403 `proveedor_no_habilitado`.'
+      description: 'Las solicitudes `abierta` y `con_ofertas`, para pintar el mapa. Todos los filtros son del usuario: no hay un radio fijo de operación. Paginación por cursor opaco (`siguiente_cursor`). Lo ve la cuenta de proveedor u operador aprobada, en revisión (`pendiente`) o con algo por corregir (`rechazado`), tenga o no un equipo apto (ADR 0094): la aprobación solo frena ofertar (`cuenta_no_aprobada`). Una cuenta suspendida, dada de baja o que no es de proveedor responde 403 `proveedor_no_habilitado`.'
       operationId: listarSolicitudesAbiertas
       parameters:
         -
@@ -1676,7 +1913,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -1695,7 +1932,7 @@ paths:
       tags:
         - Mercado
       summary: 'Detalle de una solicitud abierta'
-      description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación.'
+      description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación. Lo ve también la cuenta en revisión o rechazada (ADR 0094), con los mismos datos.'
       operationId: verSolicitudAbierta
       parameters:
         -
@@ -1719,7 +1956,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
+          description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).'
           content:
             application/json:
               schema:
@@ -2571,7 +2808,7 @@ paths:
       tags:
         - Preferencias
       summary: 'Guardar mis preferencias de aviso'
-      description: 'Guarda las preferencias; lo que no se envía conserva su valor. Un proveedor activa o desactiva los avisos de nuevas solicitudes y los filtra (`hectareas_minimas`, `departamentos_excluidos`, `tipos_aplicacion_excluidos`); enviar un filtro como null o vacío lo quita. Un proveedor no disponible (`ocupado` o `en_trabajo`) no recibe avisos aunque este activo.'
+      description: 'Guarda las preferencias; lo que no se envía conserva su valor. Un proveedor activa o desactiva los avisos de nuevas solicitudes y los filtra (`hectareas_minimas`, `departamentos_trabajo`, `tipos_aplicacion_excluidos`); enviar un filtro como null o vacío lo quita. Un proveedor no disponible (`ocupado` o `en_trabajo`) no recibe avisos aunque este activo.'
       operationId: guardarPreferenciasDeAviso
       requestBody:
         content:
@@ -2881,6 +3118,7 @@ paths:
                           example: 71
                         tipo:
                           type: string
+                          description: 'Tipo del aviso. Entre ellos, `reclamo_respondido` (soporte escribió en un reclamo; `recurso_tipo` solicitud, `recurso_id` la solicitud y `datos.reclamo_id`) y `reporte_revisado` (soporte revisó un reporte del chat de quien lo lee; `recurso_tipo` solicitud, sin la resolución).'
                           example: sujeto_aprobado
                         titulo:
                           type: string
@@ -2899,7 +3137,7 @@ paths:
                           format: date-time
                         datos:
                           type: object
-                          description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible) y cultivo. Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.'
+                          description: 'Datos exactos del aviso para la app, solo lo que la cuenta ya lee en el texto: precio_por_hectarea y hectareas (decimales como texto), proveedor (nombre visible), cultivo y, en `reclamo_respondido`, reclamo_id (el reclamo de la solicitud de `recurso_id`). Cada clave aparece solo si el aviso la trae; nulo en los avisos que no hablan de una oferta y en los entregados antes de este campo.'
                           nullable: true
                           example:
                             precio_por_hectarea: '117.0000'
@@ -3058,234 +3296,6 @@ paths:
       security:
         -
           tokenDispositivo: []
-  /api/proveedores/documentos:
-    get:
-      tags:
-        - Proveedores
-      summary: 'Documentos de un sujeto'
-      description: 'Documentos de un sujeto que la cuenta gestiona, del más reciente al más antiguo, con su estado de revisión. El archivo no se descarga por la API.'
-      operationId: listarDocumentosProveedor
-      parameters:
-        -
-          name: sujeto_tipo
-          in: query
-          required: true
-          schema:
-            type: string
-            enum:
-              - proveedor
-              - operador
-        -
-          name: sujeto_id
-          in: query
-          required: true
-          schema:
-            type: integer
-        -
-          name: historial
-          in: query
-          description: 'Con `1` incluye también las versiones `anulado` y `archivado`; por defecto no salen.'
-          required: false
-          schema:
-            type: boolean
-      responses:
-        '200':
-          description: Documentos.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/DocumentoProveedor'
-                required:
-                  - data
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no carga documentos.'
-        '404':
-          description: 'El sujeto no existe o no es de esta cuenta.'
-      security:
-        -
-          tokenDispositivo: []
-    post:
-      tags:
-        - Proveedores
-      summary: 'Carga un documento de verificación'
-      description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. La fecha de vencimiento es opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como `multipart/form-data`.'
-      operationId: cargarDocumentoProveedor
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                sujeto_tipo:
-                  type: string
-                  enum:
-                    - proveedor
-                    - operador
-                sujeto_id:
-                  type: integer
-                  example: 5
-                tipo:
-                  type: string
-                  enum:
-                    - selfie
-                    - cedula_anverso
-                    - cedula_reverso
-                archivo:
-                  type: string
-                  format: binary
-                vence_en:
-                  type: string
-                  format: date
-                  nullable: true
-                pagina:
-                  type: integer
-                  nullable: true
-                  minimum: 1
-                  example: 1
-              required:
-                - sujeto_tipo
-                - sujeto_id
-                - tipo
-                - archivo
-        required: true
-      responses:
-        '201':
-          description: 'Documento cargado `en_revision`.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  documento:
-                    $ref: '#/components/schemas/DocumentoProveedor'
-                  siguiente_paso:
-                    type: string
-                    description: '`inicio` (terminal) cuando al sujeto ya no le queda nada por subir; si no, `subir_documentos`.'
-                    enum:
-                      - inicio
-                      - subir_documentos
-                    example: inicio
-                  documentos_por_subir:
-                    type: array
-                    description: 'Tipos obligatorios que todavía faltan por subir (sin aprobar ni en revisión).'
-                    items:
-                      type: string
-                    example: []
-                required:
-                  - documento
-                  - siguiente_paso
-                  - documentos_por_subir
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no carga documentos.'
-        '404':
-          description: 'El sujeto no existe o no es de esta cuenta.'
-        '422':
-          description: 'Archivo o datos inválidos, o el sujeto ya tiene el máximo de documentos en revisión (`GET /api/medios/limites`).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
-  /api/proveedores/documentos/resumen:
-    get:
-      tags:
-        - Proveedores
-      summary: 'Documentos por requisito con sus versiones'
-      description: 'Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia. Cada versión trae URL firmadas y de corta vida de vista previa y las `acciones` que el servidor permite. Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente.'
-      operationId: resumenDeDocumentosProveedor
-      parameters:
-        -
-          name: sujeto_tipo
-          in: query
-          required: true
-          schema:
-            type: string
-            enum:
-              - proveedor
-              - operador
-        -
-          name: sujeto_id
-          in: query
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 'Un elemento por requisito y página.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/RequisitoDocumental'
-                required:
-                  - data
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no carga documentos.'
-        '404':
-          description: 'El sujeto no existe o no es de esta cuenta.'
-      security:
-        -
-          tokenDispositivo: []
-  '/api/proveedores/documentos/{id}':
-    delete:
-      tags:
-        - Proveedores
-      summary: 'Anula una versión sin revisar'
-      description: 'Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría.'
-      operationId: anularDocumentoProveedor
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        '200':
-          description: 'Versión anulada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/RequisitoDocumental'
-                required:
-                  - data
-        '401':
-          description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no carga documentos.'
-        '404':
-          description: 'El documento no existe o no es de esta cuenta.'
-        '422':
-          description: 'La versión ya no se puede anular (ya fue revisada, es la vigente, o es una primera versión de una cuenta aprobada).'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
-      security:
-        -
-          tokenDispositivo: []
   /api/proveedores/mi:
     get:
       tags:
@@ -3309,14 +3319,21 @@ paths:
                     items:
                       type: string
                       example: selfie
+                  documentos_por_subir:
+                    type: array
+                    description: 'Lo que la persona todavía tiene que subir: los `documentos_faltantes` sin una foto en revisión. Una foto enviada sale de esta lista al instante (ya espera a la oficina); vuelve si la oficina la rechaza. Es lo que la app muestra como pendiente.'
+                    items:
+                      type: string
+                      example: selfie
                   siguiente_paso:
                     type: string
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (pendiente con `documentos_faltantes`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (pendiente, documentos al día y sin ningún dron; `POST /api/proveedores/drones`), `subir_fotos_dron` (pendiente con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron` y `subir_fotos_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador de una empresa o de Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     enum:
                       - listo
                       - subir_documentos
                       - registrar_dron
                       - subir_fotos_dron
+                      - esperar_revision_dron
                       - en_revision
                       - corregir
                       - suspendido
@@ -3332,6 +3349,7 @@ paths:
                 required:
                   - proveedor
                   - documentos_faltantes
+                  - documentos_por_subir
                   - apto_para_ofertas
                   - disponibilidad
                   - disponibilidad_empresa
@@ -3459,95 +3477,18 @@ paths:
     post:
       tags:
         - Proveedores
-      summary: 'Registra un operador de mi proveedor'
-      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el código que le llega al correo (ADR 0089), por eso el `email` es obligatorio (se guarda en minúsculas, único entre las cuentas de proveedor, sin verificar hasta su primera entrada; sin él o repetido responde `422` con el error en `email`). El celular también es obligatorio, como contacto. Un `username` o `password` enviado se ignora.'
+      summary: 'Ruta retirada: ya no se registran operadores desde la app'
+      description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen empresas (`tercero`) con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en vez de un `404` sin explicación.'
       operationId: registrarOperador
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nombre:
-                  type: string
-                  example: 'Marcelo Terrazas'
-                email:
-                  type: string
-                  format: email
-                  description: 'Correo con el que el operador entra a su app (ahí le llega el código). Se guarda en minúsculas y es único entre las cuentas de proveedor.'
-                  example: marcelo@example.com
-                licencia_numero:
-                  type: string
-                  example: RPA-2291
-                mayor_de_edad:
-                  type: boolean
-                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.'
-                  example: true
-                telefono:
-                  type: string
-                  description: 'Celular del operador, dato de contacto sin verificar. Se guarda en E.164 y es único entre las cuentas de proveedor.'
-                  example: '+591 70012345'
-                documento_tipo:
-                  type: string
-                  nullable: true
-                  enum:
-                    - ci
-                    - pasaporte
-                    - licencia_conducir
-                documento_numero:
-                  type: string
-                  description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.'
-                  nullable: true
-                nombres:
-                  type: string
-                  nullable: true
-                apellidos:
-                  type: string
-                  nullable: true
-                licencia_vence:
-                  type: string
-                  format: date
-                  example: '2027-06-30'
-                categoria_habilitacion:
-                  type: string
-                  example: 'RPAS agrícola'
-              required:
-                - nombre
-                - email
-                - telefono
-                - mayor_de_edad
-                - licencia_numero
-                - licencia_vence
-                - categoria_habilitacion
-        required: true
       responses:
-        '201':
-          description: 'Operador creado `pendiente`.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  operador:
-                    $ref: '#/components/schemas/Operador'
-                required:
-                  - operador
         '401':
           description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-        '409':
-          description: 'Ese teléfono o esa persona (documento) ya tiene una cuenta de proveedor: `codigo: cuenta_ya_registrada`.'
+        '410':
+          description: 'Ruta retirada: `codigo: ruta_retirada`.'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CuentaYaRegistrada'
-        '422':
-          description: 'Datos inválidos (falta el teléfono o no es válido), correo ya registrado, o el proveedor no admite operadores.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
+                $ref: '#/components/schemas/ErrorDeCodigo'
       security:
         -
           tokenDispositivo: []
@@ -3674,17 +3615,22 @@ paths:
                 apellido:
                   type: string
                   example: Mamani
+                empresa:
+                  type: string
+                  description: '«Empresa (opcional)»: dato de referencia que declara el titular independiente, sin exigir una organización formal (ADR 0096); no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.'
+                  nullable: true
+                  maxLength: 150
+                  example: 'Agroservicios del Sur'
                 documento_identidad:
                   type: object
-                  description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional (`ci` por defecto; también `pasaporte` o `licencia_conducir`); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
+                  description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
                   properties:
                     tipo:
                       type: string
+                      description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.'
                       nullable: true
                       enum:
                         - ci
-                        - pasaporte
-                        - licencia_conducir
                       example: ci
                     numero:
                       type: string
@@ -3693,11 +3639,8 @@ paths:
                       example: '7654321 LP'
                 tipo:
                   type: string
-                  description: '`independiente` (por defecto: es su propio operador) o `tercero`.'
+                  description: 'Ya no elige nada (ADR 0101, decisión del dueño del 2026-12-21): toda cuenta nueva es independiente, su propio operador. Se acepta cualquier valor de una app vieja, incluido `tercero`, y se ignora sin error.'
                   nullable: true
-                  enum:
-                    - independiente
-                    - tercero
                   example: independiente
                 mayor_de_edad:
                   type: boolean
@@ -3771,6 +3714,7 @@ paths:
                       - subir_documentos
                       - registrar_dron
                       - subir_fotos_dron
+                      - esperar_revision_dron
                       - en_revision
                       - corregir
                       - suspendido
@@ -3817,53 +3761,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
-  '/api/documentos/{documento}/vista':
-    get:
-      tags:
-        - Proveedores
-      summary: 'Vista previa de un documento (URL firmada)'
-      description: 'Vista previa (miniatura o tamaño medio, WebP o JPEG) de una versión de documento, con URL firmada de corta vida. La URL la entrega el resumen de documentos (`url_miniatura`, `url_media`); no hace falta token porque la firma lo reemplaza. Un archivo sin vista previa en el servidor (por ejemplo, un HEIC sin conversión) responde 404: la app muestra un ícono.'
-      operationId: verVistaPreviaDeDocumento
-      parameters:
-        -
-          name: documento
-          in: path
-          required: true
-          schema:
-            type: integer
-        -
-          name: variante
-          in: query
-          required: false
-          schema:
-            type: string
-            enum:
-              - miniatura
-              - media
-        -
-          name: expires
-          in: query
-          required: true
-          schema:
-            type: integer
-        -
-          name: signature
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: 'La imagen.'
-          content:
-            image/webp:
-              schema:
-                type: string
-                format: binary
-        '403':
-          description: 'Firma inválida o vencida.'
-        '404':
-          description: 'El documento ya no existe o no tiene vista previa.'
   '/api/solicitudes/{id}/reclamos':
     post:
       tags:
@@ -4453,10 +4350,9 @@ paths:
                   properties:
                     tipo:
                       type: string
+                      description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.'
                       enum:
                         - ci
-                        - pasaporte
-                        - licencia_conducir
                       example: ci
                     numero:
                       type: string
@@ -4594,7 +4490,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Estado de la eliminación de mi cuenta'
-      description: 'Estado de la eliminación de la cuenta del token y lo que la impediría hoy. Responde también con la cuenta ya en eliminación (es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `impedimentos` lista los motivos por los que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `operadores_vinculados`.'
+      description: 'Estado de la eliminación de la cuenta del token y la pantalla de bloqueo de lo que la impediría hoy (ADR 0099 §D). Responde también con la cuenta ya en eliminación (es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `pendientes` lista cada motivo por el que pedirla respondería `409 eliminacion_bloqueada`, con la `accion` que lo resuelve: `servicio_en_curso` es `dar_de_baja_trabajos` (operador: `GET`/`POST /api/cuenta/trabajos-en-curso/baja`) o `finalizar_o_rescindir_servicio` (cliente, servicio por servicio); `reclamo_propio_abierto` es `retirar_reclamo` (`POST /api/reclamos/{id}/retirar`); `reclamo_de_contraparte_abierto` es `esperar_reclamo` (sin acción: espera la resolución); `operadores_vinculados` es `pedir_cambio_de_encargado` (sin acción propia: pide a un administrador el cambio de encargado).'
       operationId: verEliminacionDeMiCuenta
       responses:
         '200':
@@ -4609,18 +4505,14 @@ paths:
                     allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                  impedimentos:
+                  pendientes:
                     type: array
                     items:
-                      type: string
-                      enum:
-                        - servicio_en_curso
-                        - reclamo_abierto
-                        - operadores_vinculados
+                      $ref: '#/components/schemas/PendienteDeEliminacion'
                     example: []
                 required:
                   - eliminacion
-                  - impedimentos
+                  - pendientes
         '401':
           description: 'Token ausente o revocado.'
       security:
@@ -4660,7 +4552,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '409':
-          description: '`eliminacion_bloqueada`: algo la impide; la app explica cada motivo y su salida.'
+          description: '`eliminacion_bloqueada`: algo la impide; `pendientes` trae la misma lista con acción de `GET /api/cuenta/eliminacion`.'
           content:
             application/json:
               schema:
@@ -4674,20 +4566,14 @@ paths:
                     enum:
                       - eliminacion_bloqueada
                     example: eliminacion_bloqueada
-                  motivos:
+                  pendientes:
                     type: array
                     items:
-                      type: string
-                      enum:
-                        - servicio_en_curso
-                        - reclamo_abierto
-                        - operadores_vinculados
-                    example:
-                      - servicio_en_curso
+                      $ref: '#/components/schemas/PendienteDeEliminacion'
                 required:
                   - message
                   - codigo
-                  - motivos
+                  - pendientes
         '422':
           description: '`codigo_invalido` o datos inválidos (sin código).'
           content:
@@ -4978,7 +4864,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Editar mis datos'
-      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). `empresa` (ADR 0096, punto 3) es opcional, nula o hasta 150 caracteres, y la edita el cliente y el proveedor titular en cualquier estado; un operador de una empresa no tiene una propia y responde `422 no_editable`. Se escribe por los contratos de `Solicitudes` o `Proveedores` según el tipo de cuenta, nunca por un modelo ajeno (ADR 0003). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta y, en `empresa`, su dato de referencia opcional). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
       operationId: editarMisDatos
       requestBody:
         content:
@@ -4998,6 +4884,12 @@ paths:
                   type: string
                   format: email
                   example: camila.nuevo@example.com
+                empresa:
+                  type: string
+                  description: 'Dato de referencia opcional (ADR 0096, punto 3); no exige una organización formal. Envía `null` para borrarla.'
+                  nullable: true
+                  maxLength: 150
+                  example: 'Agropecuaria Los Andes'
                 password:
                   type: string
                   format: password
@@ -5022,7 +4914,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -5036,6 +4928,7 @@ paths:
                     enum:
                       - identidad_verificada
                       - ultimo_contacto_verificado
+                      - no_editable
                       - edicion_agotada
                     example: identidad_verificada
                   errors:
@@ -5051,6 +4944,75 @@ paths:
                 type: integer
                 minimum: 1
                 example: 30
+      security:
+        -
+          tokenDispositivo: []
+  /api/preferencias/app:
+    get:
+      tags:
+        - Preferencias
+      summary: 'Mi tema e idioma'
+      description: 'El tema y el idioma de la app de la cuenta del token, guardados en el servidor para que valgan en cualquier teléfono.'
+      operationId: verPreferenciasDeApp
+      responses:
+        '200':
+          description: 'Tema e idioma.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferencias:
+                    $ref: '#/components/schemas/PreferenciasDeApp'
+                required:
+                  - preferencias
+        '401':
+          description: 'Token ausente o revocado.'
+      security:
+        -
+          tokenDispositivo: []
+    put:
+      tags:
+        - Preferencias
+      summary: 'Guardar mi tema e idioma'
+      description: 'Guarda el tema y/o el idioma de la app; lo que no se envía conserva su valor.'
+      operationId: guardarPreferenciasDeApp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tema:
+                  type: string
+                  enum:
+                    - claro
+                    - oscuro
+                idioma:
+                  type: string
+                  enum:
+                    - es
+        required: true
+      responses:
+        '200':
+          description: 'Tema e idioma guardados.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferencias:
+                    $ref: '#/components/schemas/PreferenciasDeApp'
+                required:
+                  - preferencias
+        '401':
+          description: 'Token ausente o revocado.'
+        '422':
+          description: 'Tema o idioma no admitidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
       security:
         -
           tokenDispositivo: []
@@ -5465,6 +5427,101 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
+  /api/cuenta/trabajos-en-curso/baja:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Vista previa de dar de baja todos mis trabajos'
+      description: 'La consecuencia sumada de «Dar de baja todos mis trabajos», antes de confirmar (ADR 0099 §D): cuántos trabajos adjudicados o en ejecución tiene la cuenta de proveedor y la penalización provisional (causa `baja_de_la_cuenta`) que resultaría en cada uno. Solo lee, no registra nada. `trabajos: 0` si no hay ninguno.'
+      operationId: vistaPreviaDeDarDeBajaTodosMisTrabajos
+      responses:
+        '200':
+          description: 'La consecuencia sumada.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trabajos:
+                    type: integer
+                    example: 2
+                  puntos:
+                    type: integer
+                    description: 'Puntos de reincidencia que sumaría si quedan firmes (ADR 0058).'
+                    example: 2
+                  peso:
+                    type: integer
+                    description: 'Estrellas de 1 que sumarían al promedio si quedan firmes.'
+                    example: 2
+                  detalle:
+                    type: array
+                    items:
+                      type: object
+                required:
+                  - trabajos
+                  - puntos
+                  - peso
+                  - detalle
+        '401':
+          description: 'Token ausente o revocado.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Seguridad
+      summary: 'Dar de baja todos mis trabajos'
+      description: 'Rescinde de una sola vez, con un motivo común, todos los trabajos adjudicados o en ejecución de la cuenta de proveedor (ADR 0047 y 0099 §D): todo o nada, en una sola transacción. Cada trabajo queda `cancelado` con causa `baja_de_la_cuenta` (penalización provisional: firme si la persona conserva la cuenta, se descarta si la eliminación se ejecuta) y avisa a la contraparte; la solicitud del cliente se republica sola. Sin trabajos en curso no es un error: `dados_de_baja: []`.'
+      operationId: darDeBajaTodosMisTrabajos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  description: 'De 10 a 500 caracteres.'
+                  example: 'Dejo de operar en la plataforma: elimino mi cuenta.'
+              required:
+                - motivo
+        required: true
+      responses:
+        '200':
+          description: 'Dados de baja (puede ser una lista vacía).'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados_de_baja:
+                    type: array
+                    items:
+                      type: integer
+                    example:
+                      - 101
+                      - 102
+                required:
+                  - dados_de_baja
+        '401':
+          description: 'Token ausente o revocado.'
+        '422':
+          description: 'Motivo ausente o demasiado corto (menos de 10 caracteres).'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  errors:
+                    type: object
+                required:
+                  - message
+                  - errors
+      security:
+        -
+          tokenDispositivo: []
   /api/catalogos/ubicaciones:
     get:
       tags:
@@ -5862,17 +5919,22 @@ paths:
                 apellido:
                   type: string
                   example: Condori
+                empresa:
+                  type: string
+                  description: 'Dato de referencia opcional, sin exigir una organización formal (ADR 0096): no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.'
+                  nullable: true
+                  maxLength: 150
+                  example: 'Agropecuaria Los Andes'
                 documento_identidad:
                   type: object
-                  description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional (`ci` por defecto; también `pasaporte` o `licencia_conducir`); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
+                  description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
                   properties:
                     tipo:
                       type: string
+                      description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.'
                       nullable: true
                       enum:
                         - ci
-                        - pasaporte
-                        - licencia_conducir
                       example: ci
                     numero:
                       type: string
@@ -6163,6 +6225,10 @@ paths:
                     - cosecha
                     - clima
                     - otro
+                amplia_a_otros_departamentos:
+                  type: boolean
+                  description: 'Abre la solicitud a operadores de otros departamentos. Por defecto false.'
+                  nullable: true
                 limpieza:
                   type: string
                   description: 'Limpieza del terreno (HU-73). Si no viene, se copia la del terreno.'
@@ -6332,7 +6398,7 @@ paths:
       tags:
         - Solicitudes
       summary: 'Editar una solicitud antes de adjudicar'
-      description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. **Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. **Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.'
+      description: 'El cliente edita su solicitud hasta antes de adjudicar (ADR 0065): en `borrador`, `abierta` y `con_ofertas`. Desde `adjudicada` responde 409 con `codigo: estado_no_permite_edicion` (ahí se rescinde y se vuelve a publicar, `POST /api/solicitudes/{id}/republicar`). Es parcial: solo cambia lo que llega; una clave con `null` limpia un campo opcional. El servidor dice qué se puede editar en `acciones.puede_editar` y `acciones.campos_editables` de la solicitud. **Cambio de fondo** (`terreno_id`, `hectareas_solicitadas`, `tipo_aplicacion`, `cultivo`, `numero_aplicaciones`, `tipo_insumo`): las ofertas vigentes se cierran en la misma transacción (la solicitud vuelve a `abierta` si era `con_ofertas`) y se avisa a esos operadores que puede volver a ofertar. **Cambio menor** (los demás campos: fecha deseada, urgencia, observaciones, productos, `producto_indicado`, `aporta_producto`, `limpieza`, `amplia_a_otros_departamentos`, precio y su justificación): las ofertas siguen y se avisa solo a quienes ofertaron. Si cambia el terreno, la ubicación congelada se recalcula como al publicar. Sin cambios reales responde 200 sin historial ni avisos. Una edición no repite el aviso de «nueva solicitud» a todos los operadores: solo lo recibe quien ahora coincide con sus filtros y antes no. Cada edición deja un paso en el historial con `motivo` «Editada: campos…» y el mismo estado como anterior y nuevo. Una solicitud ajena responde 404.'
       operationId: editarSolicitud
       parameters:
         -
@@ -6422,6 +6488,8 @@ paths:
                     - cosecha
                     - clima
                     - otro
+                amplia_a_otros_departamentos:
+                  type: boolean
                 limpieza:
                   type: string
                   nullable: true
@@ -7060,6 +7128,7 @@ paths:
                 archivo:
                   type: string
                   format: binary
+                  description: 'JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF hasta `fotos_dron_y_terreno.peso_maximo_kb` de `GET /api/medios/limites`.'
                 descripcion:
                   type: string
                   nullable: true
@@ -7584,10 +7653,26 @@ paths:
   /api/verificacion:
     get:
       tags:
-        - Clientes
+        - Verificación
       summary: 'Mi verificación de identidad'
-      description: 'Estado de la verificación de identidad de la cuenta de cliente: el estado de la cuenta, lo que falta subir, qué sigue y las fotos con su revisión. Es la misma forma que usa el proveedor (`siguiente_paso`, `documentos_faltantes`). Solo cuentas de cliente; una de proveedor recibe 403. Responde aunque la cuenta no esté aprobada.'
+      description: 'Estado de la verificación de identidad del sujeto: el estado de la cuenta, lo que falta subir, qué sigue y las fotos con su revisión. Una cuenta de cliente siempre ve la suya (ignora `sujeto_tipo`/`sujeto_id` si llegan). Una cuenta de campo (proveedor u operador) ve la suya si no manda nada, o la de un operador que gestiona (`sujeto_tipo=operador`) si lo manda. Responde aunque la cuenta no esté aprobada.'
       operationId: verMiVerificacion
+      parameters:
+        -
+          name: sujeto_tipo
+          in: query
+          description: 'Solo `operador`; lo ignora una cuenta de cliente. Sin este parámetro, el servidor resuelve el sujeto propio.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - operador
+        -
+          name: sujeto_id
+          in: query
+          required: false
+          schema:
+            type: integer
       responses:
         '200':
           description: 'Estado de la verificación.'
@@ -7603,9 +7688,9 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'La cuenta no es de cliente.'
+          description: 'El rol del token no tiene el permiso.'
         '404':
-          description: 'La cuenta no tiene ficha de cliente.'
+          description: 'El sujeto pedido no existe o no es de esta cuenta, o la cuenta no tiene ningún sujeto de verificación.'
       security:
         -
           tokenDispositivo: []
@@ -7665,8 +7750,8 @@ paths:
     put:
       tags:
         - Clientes
-      summary: 'Subir el documento de mi verificación'
-      description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
+      summary: 'Subir un lado de la cédula de mi verificación'
+      description: 'Sube una foto de un lado de la cédula de identidad (`tipo`: `cedula_anverso` o `cedula_reverso`, ADR 0098; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB, igual que el operador), tomada con la cámara. La licencia de conducir y el pasaporte ya no se aceptan: otro `tipo` responde 422 en `tipo`. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.'
       operationId: subirDocumentoDeVerificacion
       requestBody:
         content:
@@ -7674,10 +7759,18 @@ paths:
             schema:
               type: object
               properties:
+                tipo:
+                  type: string
+                  description: 'Qué lado de la cédula es.'
+                  enum:
+                    - cedula_anverso
+                    - cedula_reverso
+                  example: cedula_anverso
                 archivo:
                   type: string
                   format: binary
               required:
+                - tipo
                 - archivo
         required: true
       responses:
@@ -7699,7 +7792,7 @@ paths:
         '404':
           description: 'La cuenta no tiene ficha de cliente.'
         '422':
-          description: 'Archivo inválido o cuenta suspendida o dada de baja.'
+          description: 'Tipo ausente o no aceptado (`errors.tipo`), archivo inválido o cuenta suspendida o dada de baja.'
           content:
             application/json:
               schema:
@@ -7710,7 +7803,7 @@ paths:
   '/api/verificacion/documentos/{id}':
     delete:
       tags:
-        - Clientes
+        - Verificación
       summary: 'Anula una foto sin revisar'
       description: 'Anula (retira) una foto que nadie revisó todavía: un reemplazo pendiente siempre (cancela el pedido y la vigente sigue valiendo); una primera foto, solo mientras la cuenta no está aprobada. La foto vigente aprobada no se anula. Responde la verificación actualizada.'
       operationId: anularDocumentoDeVerificacion
@@ -7736,7 +7829,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'La cuenta no es de cliente.'
+          description: 'El rol del token no tiene el permiso.'
         '404':
           description: 'La foto no existe o no es de esta cuenta.'
         '422':
@@ -7788,12 +7881,12 @@ paths:
               properties:
                 categoria:
                   type: string
+                  description: '`reclamo` ya no se acepta (422): el reclamo sobre un trabajo se abre con «Reportar un problema» del trabajo.'
                   enum:
-                    - reclamo
-                    - queja
-                    - sugerencia
                     - consulta
                     - problema_tecnico
+                    - queja
+                    - sugerencia
                   example: problema_tecnico
                 asunto:
                   type: string
@@ -8132,6 +8225,356 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/proveedores/documentos:
+    get:
+      tags:
+        - Proveedores
+      summary: 'Documentos de un sujeto'
+      description: 'Documentos de un sujeto que la cuenta gestiona, del más reciente al más antiguo, con su estado de revisión. El archivo no se descarga por la API.'
+      operationId: listarDocumentosProveedor
+      parameters:
+        -
+          name: sujeto_tipo
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - proveedor
+              - operador
+        -
+          name: sujeto_id
+          in: query
+          required: true
+          schema:
+            type: integer
+        -
+          name: historial
+          in: query
+          description: 'Con `1` incluye también las versiones `anulado` y `archivado`; por defecto no salen.'
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Documentos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DocumentoProveedor'
+                required:
+                  - data
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no carga documentos.'
+        '404':
+          description: 'El sujeto no existe o no es de esta cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Proveedores
+      summary: 'Carga un documento de verificación'
+      description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. `vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Va como `multipart/form-data`.'
+      operationId: cargarDocumentoProveedor
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                sujeto_tipo:
+                  type: string
+                  enum:
+                    - proveedor
+                    - operador
+                sujeto_id:
+                  type: integer
+                  example: 5
+                tipo:
+                  type: string
+                  enum:
+                    - selfie
+                    - cedula_anverso
+                    - cedula_reverso
+                archivo:
+                  type: string
+                  format: binary
+                vence_en:
+                  type: string
+                  format: date
+                  description: 'Obsoleto: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Se acepta por compatibilidad con la app instalada y se ignora: no se graba.'
+                  nullable: true
+                  deprecated: true
+                pagina:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  example: 1
+              required:
+                - sujeto_tipo
+                - sujeto_id
+                - tipo
+                - archivo
+        required: true
+      responses:
+        '201':
+          description: 'Documento cargado `en_revision`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documento:
+                    $ref: '#/components/schemas/DocumentoProveedor'
+                  siguiente_paso:
+                    type: string
+                    description: '`inicio` (terminal) cuando al sujeto ya no le queda nada por subir; si no, `subir_documentos`.'
+                    enum:
+                      - inicio
+                      - subir_documentos
+                    example: inicio
+                  documentos_por_subir:
+                    type: array
+                    description: 'Tipos obligatorios que todavía faltan por subir (sin aprobar ni en revisión).'
+                    items:
+                      type: string
+                    example: []
+                required:
+                  - documento
+                  - siguiente_paso
+                  - documentos_por_subir
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no carga documentos.'
+        '404':
+          description: 'El sujeto no existe o no es de esta cuenta.'
+        '422':
+          description: 'Archivo o datos inválidos, o el sujeto ya tiene el máximo de documentos en revisión (`GET /api/medios/limites`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/proveedores/documentos/resumen:
+    get:
+      tags:
+        - Proveedores
+      summary: 'Documentos por requisito con sus versiones'
+      description: 'Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia. Cada versión trae URL firmadas y de corta vida de vista previa y las `acciones` que el servidor permite. Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente.'
+      operationId: resumenDeDocumentosProveedor
+      parameters:
+        -
+          name: sujeto_tipo
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - proveedor
+              - operador
+        -
+          name: sujeto_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Un elemento por requisito y página.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequisitoDocumental'
+                required:
+                  - data
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no carga documentos.'
+        '404':
+          description: 'El sujeto no existe o no es de esta cuenta.'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/proveedores/documentos/{id}':
+    delete:
+      tags:
+        - Proveedores
+      summary: 'Anula una versión sin revisar'
+      description: 'Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría.'
+      operationId: anularDocumentoProveedor
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Versión anulada.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RequisitoDocumental'
+                required:
+                  - data
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no carga documentos.'
+        '404':
+          description: 'El documento no existe o no es de esta cuenta.'
+        '422':
+          description: 'La versión ya no se puede anular (ya fue revisada, es la vigente, o es una primera versión de una cuenta aprobada).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/verificacion/documentos:
+    post:
+      tags:
+        - Verificación
+      summary: 'Sube una foto de mi verificación'
+      description: 'Sube la selfie (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF; tomada con la cámara en el momento, no hay galería para ella) o un lado de la cédula de identidad (imagen o PDF, ADR 0070) del sujeto: `sujeto_tipo`/`sujeto_id` opcionales (sin ellos, el sujeto propio); una cuenta de cliente los ignora siempre. `capturada_en` es obligatoria para la selfie (máximo 10 minutos de antigüedad, nunca del futuro) y se exige sin importar el tipo de cuenta (ADR 0100, punto 13). `vence_en` no se admite: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Reemplaza a `PUT /api/verificacion/selfie`, `/documento` y a `POST /api/proveedores/documentos` (ADR 0100, punto B.6). Queda `en_revision`; si el requisito ya tiene una versión vigente aprobada, la nueva no la reemplaza (queda pendiente de verificación, ADR 0073). Va como `multipart/form-data`.'
+      operationId: cargarDocumentoDeVerificacion
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                sujeto_tipo:
+                  type: string
+                  nullable: true
+                  enum:
+                    - operador
+                sujeto_id:
+                  type: integer
+                  nullable: true
+                  example: 5
+                tipo:
+                  type: string
+                  enum:
+                    - selfie
+                    - cedula_anverso
+                    - cedula_reverso
+                archivo:
+                  type: string
+                  format: binary
+                capturada_en:
+                  type: string
+                  format: date-time
+                  description: 'Obligatoria con `tipo=selfie`; no se admite con la cédula.'
+                  nullable: true
+                  example: '2026-12-21T10:15:00-04:00'
+                pagina:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  example: 1
+              required:
+                - tipo
+                - archivo
+        required: true
+      responses:
+        '200':
+          description: 'Foto recibida, en revisión. Devuelve el estado de la verificación.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                required:
+                  - verificacion
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no tiene el permiso.'
+        '404':
+          description: 'El sujeto pedido no existe o no es de esta cuenta.'
+        '422':
+          description: 'Archivo o datos inválidos (selfie no reciente, `vence_en` presente, u otro).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/documentos/{documento}/vista':
+    get:
+      tags:
+        - Proveedores
+      summary: 'Vista previa de un documento (URL firmada)'
+      description: 'Vista previa (miniatura o tamaño medio, WebP o JPEG) de una versión de documento, con URL firmada de corta vida. La URL la entrega el resumen de documentos (`url_miniatura`, `url_media`); no hace falta token porque la firma lo reemplaza. Un archivo sin vista previa en el servidor (por ejemplo, un HEIC sin conversión) responde 404: la app muestra un ícono.'
+      operationId: verVistaPreviaDeDocumento
+      parameters:
+        -
+          name: documento
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+        -
+          name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+        -
+          name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'La imagen.'
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: 'Firma inválida o vencida.'
+        '404':
+          description: 'El documento ya no existe o no tiene vista previa.'
 components:
   schemas:
     ErrorDeDatosPersonales:
@@ -8663,6 +9106,32 @@ components:
         - ejecutar_desde
         - cancelada_en
         - motivo_posposicion
+    PendienteDeEliminacion:
+      type: object
+      title: 'Pendiente de la pantalla de bloqueo al eliminar la cuenta'
+      description: 'Un impedimento para eliminar la cuenta con la acción que lo resuelve (ADR 0099 §D). La pantalla de bloqueo es esta lista, no solo un aviso.'
+      properties:
+        motivo:
+          type: string
+          enum:
+            - servicio_en_curso
+            - reclamo_propio_abierto
+            - reclamo_de_contraparte_abierto
+            - operadores_vinculados
+          example: servicio_en_curso
+        accion:
+          type: string
+          description: '`dar_de_baja_trabajos`: cuenta de proveedor, `GET`/`POST /api/cuenta/trabajos-en-curso/baja`. `finalizar_o_rescindir_servicio`: cuenta de cliente, servicio por servicio. `retirar_reclamo`: `POST /api/reclamos/{id}/retirar`. `esperar_reclamo` y `pedir_cambio_de_encargado`: sin acción propia en la API.'
+          enum:
+            - dar_de_baja_trabajos
+            - finalizar_o_rescindir_servicio
+            - retirar_reclamo
+            - esperar_reclamo
+            - pedir_cambio_de_encargado
+          example: dar_de_baja_trabajos
+      required:
+        - motivo
+        - accion
     FotoDeDron:
       type: object
       title: 'Foto de un dron'
@@ -8688,11 +9157,13 @@ components:
           example: /api/drones/fotos/5/archivo
         url_miniatura:
           type: string
-          description: 'Derivado chico para listas; úsalo por defecto y pide el original solo en el visor.'
+          description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/drones/fotos/5/archivo?variante=miniatura'
         url_media:
           type: string
-          description: 'Derivado medio para la vista previa.'
+          description: 'Derivado medio para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/drones/fotos/5/archivo?variante=media'
       required:
         - id
@@ -8787,6 +9258,81 @@ components:
         - operador_id
         - dron_id
         - vigente_desde
+    DocumentoLegal:
+      type: object
+      title: 'Documento legal vigente'
+      description: "Documentos legales y de ayuda versionados (ADR 0099 punto 7): términos, privacidad, eliminación de cuenta,\npreguntas frecuentes y soporte. La web pública y las dos apps leen de acá su versión vigente (= la última\npublicada). Solo lectura y sin token."
+      properties:
+        clave:
+          type: string
+          enum:
+            - terminos
+            - privacidad
+            - eliminacion_cuenta
+            - preguntas_frecuentes
+            - soporte
+        version:
+          type: string
+          description: 'Versión vigente (`AAAA-N`).'
+          example: 2026-11
+        vigente_desde:
+          type: string
+          format: date
+          example: '2026-12-21'
+        contenido:
+          type: object
+          description: 'Título, introducción y secciones del documento (ver `docs/decisiones/0099-*.md` §E).'
+      required:
+        - clave
+        - version
+        - vigente_desde
+        - contenido
+    AvisoDeSolicitud:
+      type: object
+      title: 'Aviso de solicitud'
+      description: "Acuses del aviso de «nueva solicitud» que hace el operador: llegó a la app, lo abrió o lo omitió (ADR 0099, B).\nSolo sobre sus propios avisos; el de otra cuenta responde 404. Ofertar lo marca el propio flujo de ofertas."
+      properties:
+        solicitud_id:
+          type: integer
+        ciclo:
+          type: integer
+          description: 'Cuántas veces se avisó esta solicitud a la cuenta; 1 es el primer aviso.'
+          example: 1
+        paso:
+          type: integer
+          description: 'Escalón de la escalera de oleadas en que se avisó; hoy siempre 1.'
+          example: 1
+        avisado_en:
+          type: string
+          format: date-time
+        entregado_en:
+          type: string
+          format: date-time
+          nullable: true
+        visto_en:
+          type: string
+          format: date-time
+          nullable: true
+        respondido_en:
+          type: string
+          format: date-time
+          nullable: true
+        resultado:
+          type: string
+          enum:
+            - pendiente
+            - oferto
+            - omitio
+            - en_visto
+      required:
+        - solicitud_id
+        - ciclo
+        - paso
+        - avisado_en
+        - entregado_en
+        - visto_en
+        - respondido_en
+        - resultado
     Mensaje:
       type: object
       title: 'Mensaje del chat'
@@ -8908,6 +9454,10 @@ components:
           description: 'Código INE del departamento de la solicitud (`GET /api/catalogos/ubicaciones`).'
           nullable: true
           example: '07'
+        en_otro_departamento:
+          type: boolean
+          description: 'true si la solicitud llega por ampliación del cliente: la cuenta declaró sus departamentos (`nuevas_solicitudes.departamentos_trabajo`) y el de la solicitud no es uno de ellos. Calculado por el servidor para la cuenta que pregunta.'
+          example: false
         provincia_codigo:
           type: string
           description: 'Código INE de la provincia, del mismo departamento.'
@@ -9209,7 +9759,7 @@ components:
     PreferenciasDeAviso:
       type: object
       title: 'Preferencias de aviso'
-      description: "Preferencias de aviso (`negociacion-contrato.md` §7): el operador activa o desactiva los\navisos de nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de\ntrabajo) y cada cuenta elige qué categorías recibe. Las obligatorias no se apagan."
+      description: "«Solicitudes que quiero recibir» (`negociacion-contrato.md` §7, ADR 0099 §C): el operador activa o desactiva los avisos de\nnuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de trabajo). Las categorías de aviso de la\ncuenta (ofertas, mensajes, calificaciones…) se leen y guardan solo en `/api/preferencias/avisos`."
       properties:
         nuevas_solicitudes:
           type: object
@@ -9223,14 +9773,14 @@ components:
               description: 'No avisar de solicitudes con menos hectáreas. Decimal exacto en string (hasta 4 decimales); null no restringe.'
               nullable: true
               example: '50.0000'
-            departamentos_excluidos:
+            departamentos_trabajo:
               type: array
-              description: 'Códigos de departamento (dos dígitos, del catálogo de ubicaciones) de los que no se avisa.'
+              description: 'Departamentos donde trabaja el operador (códigos de dos dígitos del catálogo de ubicaciones, ADR 0099). Solo se avisa de solicitudes de esos departamentos o ampliadas por el cliente a otros. Al guardar: al menos uno y todos del catálogo; sin declarar no restringe; null lo quita.'
               items:
                 type: string
-                example: '09'
+                example: '07'
               example:
-                - '04'
+                - '07'
                 - '09'
             tipos_aplicacion_excluidos:
               type: array
@@ -9239,14 +9789,6 @@ components:
                 type: string
               example:
                 - desecante
-        ofertas:
-          type: boolean
-        mensajes:
-          type: boolean
-        avance:
-          type: boolean
-        calificaciones:
-          type: boolean
         filtros_disponibles:
           type: array
           description: 'Solo en la respuesta: los filtros que el servidor conoce y el tipo de su valor (`decimal`, `departamentos`, `tipos_aplicacion`), para que la app pinte los que sabe y ignore los que no.'
@@ -9262,10 +9804,6 @@ components:
           readOnly: true
       required:
         - nuevas_solicitudes
-        - ofertas
-        - mensajes
-        - avance
-        - calificaciones
     ErrorConflicto:
       type: object
       title: 'Conflicto de estado'
@@ -9316,6 +9854,26 @@ components:
           type: boolean
           description: 'Interruptor general: apagado, ningún aviso suena salvo las categorías con `ignora_general`.'
           example: true
+        silencio:
+          type: object
+          description: 'Horario de silencio guardado en el servidor (ADR 0099, B): apagado por defecto. Mientras rige no suena ningún push, salvo las categorías con `ignora_general`; el aviso queda en la campana. Si `desde` es mayor que `hasta` cruza la medianoche. Aplica también a las solicitudes urgentes.'
+          properties:
+            activo:
+              type: boolean
+              example: false
+            desde:
+              type: string
+              description: 'Hora de inicio HH:MM.'
+              example: '22:00'
+            hasta:
+              type: string
+              description: 'Hora de fin HH:MM.'
+              example: '06:00'
+            zona:
+              type: string
+              description: 'Zona horaria del horario. Solo en la respuesta.'
+              readOnly: true
+              example: America/La_Paz
         categorias:
           type: array
           description: 'Las categorías del rol del token, en el orden en que se muestran. Una categoría nueva nace `activo: true`.'
@@ -9347,6 +9905,7 @@ components:
               - ignora_general
       required:
         - general
+        - silencio
         - categorias
     GuardarPreferenciasDeAvisos:
       type: object
@@ -9356,6 +9915,19 @@ components:
         general:
           type: boolean
           example: false
+        silencio:
+          type: object
+          description: 'Parcial: `activo`, `desde` y `hasta` (HH:MM, distintas entre sí); lo que no se envía conserva su valor.'
+          properties:
+            activo:
+              type: boolean
+              example: true
+            desde:
+              type: string
+              example: '22:00'
+            hasta:
+              type: string
+              example: '06:00'
         categorias:
           type: object
           description: 'Mapa `id de categoría => activo`. Un id que no es de tu rol responde 422.'
@@ -9395,94 +9967,6 @@ components:
         - cambiada_en
         - cambiada_por_usuario_id
         - cambiada_por_propia
-    DocumentoProveedor:
-      type: object
-      title: 'Documento de verificación'
-      description: 'Documento con vencimiento de un proveedor, operador o dron. El archivo no se descarga por la API.'
-      properties:
-        id:
-          type: integer
-          example: 40
-        sujeto_tipo:
-          type: string
-          enum:
-            - proveedor
-            - operador
-            - dron
-          example: operador
-        sujeto_id:
-          type: integer
-          example: 5
-        tipo:
-          type: string
-          enum:
-            - selfie
-            - cedula_anverso
-            - cedula_reverso
-          example: cedula_anverso
-        estado:
-          type: string
-          enum:
-            - en_revision
-            - aprobado
-            - rechazado
-            - vencido
-            - anulado
-            - archivado
-          example: en_revision
-        version:
-          type: string
-          description: 'El estado como versión (ADR 0073): `pendiente_verificacion` es `en_revision`.'
-          enum:
-            - pendiente_verificacion
-            - aprobado
-            - rechazado
-            - vencido
-            - anulado
-            - archivado
-          example: pendiente_verificacion
-        pagina:
-          type: integer
-          example: 1
-        es_reemplazo:
-          type: boolean
-          description: 'Pide reemplazar a la versión vigente `reemplaza_a_id`, que sigue valiendo hasta que se apruebe.'
-        reemplaza_a_id:
-          type: integer
-          nullable: true
-        subido_por:
-          type: string
-          description: 'Quién la subió: `usuario` (la app) u `oficina` (el panel).'
-          enum:
-            - usuario
-            - oficina
-          example: usuario
-        verificado_en:
-          type: string
-          format: date-time
-          nullable: true
-        vence_en:
-          type: string
-          format: date
-          nullable: true
-        motivo_rechazo:
-          type: string
-          nullable: true
-        nombre_original:
-          type: string
-          nullable: true
-        bytes:
-          type: integer
-          example: 182044
-        subido_en:
-          type: string
-          format: date-time
-      required:
-        - id
-        - sujeto_tipo
-        - sujeto_id
-        - tipo
-        - estado
     AccionesDeVersion:
       type: object
       description: 'Lo que el servidor permite hacer con esta versión; la app muestra o esconde los botones según esto y no replica reglas.'
@@ -9654,20 +10138,6 @@ components:
         nombre:
           type: string
           example: 'Marcelo Terrazas'
-        licencia_numero:
-          type: string
-          description: 'Nulo si el operador no registró su licencia (es opcional).'
-          nullable: true
-          example: RPA-2291
-        licencia_vence:
-          type: string
-          format: date
-          nullable: true
-          example: '2027-06-30'
-        categoria_habilitacion:
-          type: string
-          nullable: true
-          example: 'RPAS agrícola'
         estado:
           type: string
           enum:
@@ -9708,6 +10178,11 @@ components:
         razon_social:
           type: string
           example: 'Fumigaciones del Oriente SRL'
+        empresa:
+          type: string
+          description: 'Dato de referencia opcional que declaró el titular independiente al registrarse o en «Mis datos» (ADR 0096); no es una organización formal ni se fusiona con otras. `null` si no la declaró o si es un proveedor `tercero` (su razón social ya es la de una empresa).'
+          nullable: true
+          example: 'Agroservicios del Sur'
         documento_fiscal:
           type: string
           nullable: true
@@ -10241,12 +10716,22 @@ components:
           properties:
             documentos_faltantes:
               type: array
-              description: 'Tipos obligatorios sin una foto aprobada y vigente.'
+              description: 'Tipos obligatorios sin una foto aprobada y vigente. Incluye los que ya se subieron y esperan revisión: para saber qué queda realmente por subir, usa `documentos_por_subir`.'
               items:
                 type: string
               example:
                 - selfie
-                - documento_identidad
+                - cedula_anverso
+                - cedula_reverso
+            documentos_por_subir:
+              type: array
+              description: 'Lo que todavía hay que subir de verdad: los `documentos_faltantes` sin una foto en revisión. Una foto enviada sale de esta lista al instante (ya espera a la oficina); vuelve si la oficina la rechaza.'
+              items:
+                type: string
+              example:
+                - selfie
+                - cedula_anverso
+                - cedula_reverso
             verificada_por_oficina:
               type: boolean
               description: 'La oficina comprobó la identidad en persona y aprobó la cuenta sin todos sus documentos, y todavía le faltan (cliente, ADR 0046; operador de una empresa, ADR 0062). `null` en el titular de un proveedor y si no hay ficha.'
@@ -10265,6 +10750,11 @@ components:
             razon_social:
               type: string
               example: 'Camila Rojas Pinto'
+            empresa:
+              type: string
+              description: 'Dato de referencia opcional que la persona declaró al registrarse o editó desde acá (ADR 0096); no es una organización formal. `null` si no la declaró.'
+              nullable: true
+              example: 'Agropecuaria Los Andes'
             documento_fiscal:
               type: string
               nullable: true
@@ -10288,10 +10778,29 @@ components:
             razon_social:
               type: string
               example: 'Drones del Valle'
+            empresa:
+              type: string
+              description: 'Dato de referencia opcional que declaró el titular al registrarse o editó desde acá (ADR 0096); no es una organización formal. Siempre `null` para un operador vinculado a una empresa: ya pertenece a una.'
+              nullable: true
+              example: 'Agroservicios del Sur'
             documento_fiscal:
               type: string
               description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.'
               nullable: true
+            siguiente_paso:
+              type: string
+              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador de una empresa o de Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.'
+              enum:
+                - listo
+                - subir_documentos
+                - registrar_dron
+                - subir_fotos_dron
+                - esperar_revision_dron
+                - en_revision
+                - corregir
+                - suspendido
+                - baja
+              example: subir_documentos
         estado:
           type: string
           description: 'Estado de aprobación de la cuenta (el mismo de `aprobacion.estado`), a la mano para decidir la pantalla de inicio; `null` si la cuenta no tiene ficha. Entrar a la app no exige documentos completos.'
@@ -10305,12 +10814,37 @@ components:
           example: aprobado
         documentos_faltantes:
           type: array
-          description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.'
+          description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha): sin una foto aprobada y vigente, aunque ya haya una subida y en revisión. Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.'
           items:
             type: string
           example:
             - selfie
-            - documento_identidad
+            - cedula_anverso
+            - cedula_reverso
+        documentos_por_subir:
+          type: array
+          description: 'Los mismos tipos de `verificacion.documentos_por_subir` (vacío si no hay ficha): lo que todavía hay que subir de verdad, sin contar lo que ya espera revisión. Un documento rechazado sigue contando. Es lo que la app debería mostrar como pendiente, en vez de `documentos_faltantes`.'
+          items:
+            type: string
+          example:
+            - selfie
+            - cedula_anverso
+            - cedula_reverso
+        siguiente_paso:
+          type: string
+          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para cualquier cuenta que opere drones (titular u operador, de una empresa o de Agrocom, ADR 0101), también con la cuenta ya `aprobado` si agrega un dron nuevo.'
+          nullable: true
+          enum:
+            - listo
+            - subir_documentos
+            - registrar_dron
+            - subir_fotos_dron
+            - esperar_revision_dron
+            - en_revision
+            - corregir
+            - suspendido
+            - baja
+          example: subir_documentos
         verificada_por_oficina:
           type: boolean
           description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.'
@@ -10329,7 +10863,7 @@ components:
               nullable: true
         permisos:
           type: object
-          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes`, de proveedor u operador (aprobada, sin espera ni restricción). Cada uno es falso en el otro tipo de cuenta.'
+          description: 'Lo que la cuenta puede hacer hoy, calculado por el servidor: la app solo habilita o deshabilita. `puede_publicar` es de cliente (aprobada, sin espera, sin publicación limitada ni restricción); `recibe_solicitudes` (el aviso de solicitudes nuevas) y `puede_ofertar` son de proveedor u operador (aprobada, sin espera ni restricción); `ve_solicitudes`, de proveedor u operador sin espera y aprobada, en revisión o rechazada (ADR 0094: la cuenta en revisión ve el mapa y el detalle, pero no oferta). Cada uno es falso en el otro tipo de cuenta.'
           properties:
             puede_publicar:
               type: boolean
@@ -10337,12 +10871,18 @@ components:
             recibe_solicitudes:
               type: boolean
               example: false
+            ve_solicitudes:
+              type: boolean
+              example: false
+            puede_ofertar:
+              type: boolean
+              example: false
           required:
             - puede_publicar
             - recibe_solicitudes
         edicion:
           type: object
-          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. Los datos de la empresa de un proveedor no se editan por acá.'
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin depender de la aprobación; un operador de una empresa no tiene una propia que editar.'
           properties:
             nombres:
               $ref: '#/components/schemas/CampoEditable'
@@ -10363,6 +10903,8 @@ components:
                   type: boolean
                   description: 'Siempre `false` (ADR 0082); se conserva por compatibilidad.'
                   example: false
+            empresa:
+              $ref: '#/components/schemas/CampoEditable'
             documento_identidad:
               $ref: '#/components/schemas/CampoEditable'
             username:
@@ -10386,6 +10928,8 @@ components:
         - proveedor
         - estado
         - documentos_faltantes
+        - documentos_por_subir
+        - siguiente_paso
         - verificada_por_oficina
         - en_espera
         - permisos
@@ -10406,6 +10950,27 @@ components:
       required:
         - editable
         - motivo
+    PreferenciasDeApp:
+      type: object
+      title: 'Tema e idioma de la app'
+      description: "Tema e idioma de la app, guardados en el servidor (ADR 0099 §C). El alcance sale del token: cada cuenta lee y escribe solo\nlo suyo."
+      properties:
+        tema:
+          type: string
+          description: 'Tema de color de la app. Sin nada guardado, `claro`.'
+          enum:
+            - claro
+            - oscuro
+          example: oscuro
+        idioma:
+          type: string
+          description: 'Idioma de la app. Por ahora solo `es`.'
+          enum:
+            - es
+          example: es
+      required:
+        - tema
+        - idioma
     Dispositivo:
       type: object
       title: 'Dispositivo con sesión'
@@ -11011,15 +11576,18 @@ components:
     DocumentoDeVerificacion:
       type: object
       title: 'Foto de la verificación de identidad'
-      description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.'
+      description: 'La selfie o un lado de la cédula que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.'
       properties:
         id:
           type: integer
           example: 41
         tipo:
           type: string
+          description: '`selfie`, `cedula_anverso` o `cedula_reverso`. `documento_identidad` es el documento histórico (carnet, licencia de conducir o pasaporte) de una cuenta aprobada antes del ADR 0098: ya no se sube, pero sigue valiendo.'
           enum:
             - selfie
+            - cedula_anverso
+            - cedula_reverso
             - documento_identidad
           example: selfie
         estado:
@@ -11087,22 +11655,24 @@ components:
           example: subir_documentos
         documentos_faltantes:
           type: array
-          description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.'
+          description: 'Tipos obligatorios sin una foto aprobada y vigente, de `selfie`, `cedula_anverso` y `cedula_reverso` (ADR 0098), los mismos del operador. Un `documento_identidad` histórico aprobado cubre el anverso y el reverso: una cuenta aprobada con él no los tiene como faltantes.'
           items:
             type: string
             enum:
               - selfie
-              - documento_identidad
+              - cedula_anverso
+              - cedula_reverso
           example:
             - selfie
-            - documento_identidad
+            - cedula_anverso
+            - cedula_reverso
         verificada_por_oficina:
           type: boolean
-          description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.'
+          description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni cédula: la app le pide completarlos al entrar. No bloquea la cuenta.'
           example: false
         requisitos:
           type: array
-          description: 'La selfie y el documento con sus versiones (ADR 0073): la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.'
+          description: 'Un requisito por foto pedida (`selfie`, `cedula_anverso`, `cedula_reverso`; ADR 0098), con su `estado` (`sin_subir`, `pendiente_verificacion` (en revisión), `aprobado`, `rechazado` con `version_actual.motivo_rechazo`, o `vencido`) y sus versiones (ADR 0073). Un requisito cubierto por un `documento_identidad` histórico aprobado no aparece: aparece el histórico, aprobado y no obligatorio. Cada requisito trae la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.'
           items:
             $ref: '#/components/schemas/RequisitoDocumental'
         documentos:
@@ -11162,6 +11732,11 @@ components:
         razon_social:
           type: string
           example: 'Agropecuaria San Rafael SRL'
+        empresa:
+          type: string
+          description: 'Dato de referencia opcional que la persona declaró al registrarse o en «Mis datos» (ADR 0096); no es una organización formal ni se fusiona con otras. `null` si no la declaró.'
+          nullable: true
+          example: 'Agropecuaria Los Andes'
         documento_fiscal:
           type: string
           nullable: true
@@ -11351,6 +11926,10 @@ components:
           nullable: true
           minimum: 1
           example: 2
+        amplia_a_otros_departamentos:
+          type: boolean
+          description: 'El cliente abrió la solicitud a operadores de otros departamentos (ADR 0099, B); por defecto false. Con false, el aviso solo sale a quienes declararon el departamento de la solicitud entre los suyos.'
+          example: false
         limpieza:
           type: string
           description: 'Limpieza del terreno (HU-73), congelada en la solicitud: la que envía el cliente o, si no, la del terreno.'
@@ -11726,11 +12305,13 @@ components:
           example: '/api/terrenos/fotos/5/archivo?expires=1764000000&signature=ab12'
         url_miniatura:
           type: string
-          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor.'
+          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=miniatura&expires=1764000000&signature=cd34'
         url_media:
           type: string
-          description: 'Derivado medio, también firmado, para la vista previa.'
+          description: 'Derivado medio, también firmado, para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'
       required:
         - id
@@ -11738,7 +12319,7 @@ components:
     TicketDeSoporte:
       type: object
       title: 'Ticket de soporte'
-      description: 'Un ticket que la persona le escribe a soporte (ADR 0057): reclamo, queja, sugerencia, consulta o problema técnico. Distinto del reclamo de un servicio entre partes. `mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.'
+      description: 'Un ticket que la persona le escribe a soporte (ADR 0057): consulta, problema técnico, queja o sugerencia. `reclamo` solo aparece en tickets antiguos: un ticket nuevo ya no lo acepta y el reclamo sobre un trabajo se abre desde el trabajo. `mensajes` y `capturas` solo viajan en el detalle y en las respuestas que lo devuelven; la lista trae el resumen. Las capturas se piden con el token de la cuenta en `url`, `url_miniatura` o `url_media`.'
       properties:
         id:
           type: integer
@@ -11878,6 +12459,94 @@ components:
         - url
         - url_miniatura
         - url_media
+    DocumentoProveedor:
+      type: object
+      title: 'Documento de verificación'
+      description: 'Documento con vencimiento de un proveedor, operador o dron. El archivo no se descarga por la API.'
+      properties:
+        id:
+          type: integer
+          example: 40
+        sujeto_tipo:
+          type: string
+          enum:
+            - proveedor
+            - operador
+            - dron
+          example: operador
+        sujeto_id:
+          type: integer
+          example: 5
+        tipo:
+          type: string
+          enum:
+            - selfie
+            - cedula_anverso
+            - cedula_reverso
+          example: cedula_anverso
+        estado:
+          type: string
+          enum:
+            - en_revision
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+          example: en_revision
+        version:
+          type: string
+          description: 'El estado como versión (ADR 0073): `pendiente_verificacion` es `en_revision`.'
+          enum:
+            - pendiente_verificacion
+            - aprobado
+            - rechazado
+            - vencido
+            - anulado
+            - archivado
+          example: pendiente_verificacion
+        pagina:
+          type: integer
+          example: 1
+        es_reemplazo:
+          type: boolean
+          description: 'Pide reemplazar a la versión vigente `reemplaza_a_id`, que sigue valiendo hasta que se apruebe.'
+        reemplaza_a_id:
+          type: integer
+          nullable: true
+        subido_por:
+          type: string
+          description: 'Quién la subió: `usuario` (la app) u `oficina` (el panel).'
+          enum:
+            - usuario
+            - oficina
+          example: usuario
+        verificado_en:
+          type: string
+          format: date-time
+          nullable: true
+        vence_en:
+          type: string
+          format: date
+          nullable: true
+        motivo_rechazo:
+          type: string
+          nullable: true
+        nombre_original:
+          type: string
+          nullable: true
+        bytes:
+          type: integer
+          example: 182044
+        subido_en:
+          type: string
+          format: date-time
+      required:
+        - id
+        - sujeto_tipo
+        - sujeto_id
+        - tipo
+        - estado
   securitySchemes:
     tokenDispositivo:
       type: http
@@ -11890,6 +12559,15 @@ tags:
   -
     name: Medios
     description: 'Archivos multimedia: límites por subida y por entidad, y los derivados reducidos (`url_miniatura`, `url_media`) que las apps usan por defecto.'
+  -
+    name: Apps
+    description: 'Versión mínima y recomendada de las apps (ADR 0099). Bajo la mínima, cualquier ruta `/api/*` responde `426 actualizacion_requerida` si la app envía `X-App`, `X-App-Plataforma` y `X-App-Version`.'
+  -
+    name: Legal
+    description: 'Documentos legales públicos de AgroYa: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
+  -
+    name: 'Avisos de solicitud'
+    description: 'Registro de cada aviso de nueva solicitud: entrega, visto y «Omitir». Las marcas de fecha se escriben solo la primera vez.'
   -
     name: Mensajes
     description: 'Mensajes entre el cliente y el proveedor adjudicado, desde la adjudicación. Texto de hasta 1000 caracteres, fotos de menos de 300 KB y líneas de sistema que el servidor escribe al cambiar la solicitud.'
@@ -11904,7 +12582,7 @@ tags:
     description: 'El proveedor ofrece su precio por hectárea, cada parte contraoferta a la otra y el cliente elige: aceptar una oferta adjudica la solicitud.'
   -
     name: Preferencias
-    description: 'Qué avisos recibe la cuenta. Las categorías obligatorias (adjudicación, cierre, cuenta y aprobación, reclamos, emergencias) no aparecen y no se pueden desactivar.'
+    description: 'Qué nuevas solicitudes quiere recibir el operador. Las categorías de aviso de la cuenta viven en `/api/preferencias/avisos`.'
   -
     name: Proveedor
     description: 'Reputación del proveedor y la cancelación de un servicio adjudicado, que ahora se rescinde (ADR 0052).'
@@ -11914,9 +12592,6 @@ tags:
   -
     name: Reclamos
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
-  -
-    name: Legal
-    description: 'Documentos legales públicos de AgroYa: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
   -
     name: Seguridad
     description: 'Sesión de la app de campo por token de dispositivo (especificación §13).'
@@ -11937,7 +12612,7 @@ tags:
     description: 'El trabajo adjudicado: vista previa de la consecuencia de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo (ADR 0058). Las dos partes.'
   -
     name: Soporte
-    description: 'Tickets de soporte: reclamo, queja, sugerencia, consulta o problema técnico, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'
+    description: 'Tickets de soporte: consulta, problema técnico, queja o sugerencia, con capturas opcionales. Soporte responde desde el panel y avisas en la campana (`ticket_respondido`). No es el reclamo de un servicio entre partes (`/api/reclamos`).'
   -
     name: Flota
     description: Flota
@@ -11947,3 +12622,6 @@ tags:
   -
     name: Proveedores
     description: Proveedores
+  -
+    name: Verificación
+    description: Verificación

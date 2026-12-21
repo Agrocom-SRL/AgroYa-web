@@ -11,6 +11,8 @@ return [
 
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
+    'grupo_apps' => 'Versiones de las apps',
+    'grupo_oleadas' => 'Oleadas de avisos',
 
     'guardada' => 'Configuración actualizada.',
     'eliminada' => 'Se eliminó «:campo». El sistema usa el valor del servidor, si lo hay.',
@@ -37,6 +39,22 @@ return [
         'correo.password' => 'Contraseña de aplicación',
         'correo.remitente' => 'Correo de Gmail del remitente',
         'correo.remitente_nombre' => 'Nombre visible del remitente',
+        'apps.cliente_android_minima' => 'Versión mínima, app Cliente en Android',
+        'apps.cliente_android_recomendada' => 'Versión recomendada, app Cliente en Android',
+        'apps.cliente_android_url_tienda' => 'Enlace a la tienda, app Cliente en Android',
+        'apps.cliente_ios_minima' => 'Versión mínima, app Cliente en iOS',
+        'apps.cliente_ios_recomendada' => 'Versión recomendada, app Cliente en iOS',
+        'apps.cliente_ios_url_tienda' => 'Enlace a la tienda, app Cliente en iOS',
+        'apps.operador_android_minima' => 'Versión mínima, app Operador en Android',
+        'apps.operador_android_recomendada' => 'Versión recomendada, app Operador en Android',
+        'apps.operador_android_url_tienda' => 'Enlace a la tienda, app Operador en Android',
+        'apps.operador_ios_minima' => 'Versión mínima, app Operador en iOS',
+        'apps.operador_ios_recomendada' => 'Versión recomendada, app Operador en iOS',
+        'apps.operador_ios_url_tienda' => 'Enlace a la tienda, app Operador en iOS',
+        'oleadas.minutos_normal' => 'Minutos entre anillos, solicitud normal',
+        'oleadas.minutos_urgente' => 'Minutos entre anillos, solicitud urgente',
+        'oleadas.tamano_anillo' => 'Cuentas por anillo',
+        'oleadas.horas_en_visto' => 'Horas sin respuesta para «en visto»',
     ],
 
     // Nombres de los campos del correo en los mensajes de validación (ver ActualizarConfiguracionRequest).
@@ -71,4 +89,33 @@ return [
         ],
     ],
 
+    // Errores por campo de los grupos «apps» y «oleadas» (ver ActualizarConfiguracionRequest::erroresPorClave()).
+    'errores' => [
+        'entero_positivo' => 'Escribe un número entero mayor que cero.',
+        'enlace' => 'Escribe un enlace que empiece con http:// o https://.',
+        'version' => 'Escribe la versión con tres números, por ejemplo 1.2.0.',
+    ],
+
+    'grupo_revision' => 'Cuentas de revisión',
+    'revision' => [
+        'titulo' => 'Cuentas de revisión de las tiendas',
+        'ayuda' => 'Los correos de esta lista entran a la app con su código fijo, sin recibir correo, solo mientras «Activas» está encendido. Cada ingreso queda en la bitácora.',
+        'activas' => 'Activas',
+        'insignia' => 'Revisión de tiendas',
+        'correo' => 'Correo',
+        'app' => 'App',
+        'app_cliente' => 'Cliente',
+        'app_proveedor' => 'Operador',
+        'nota' => 'Nota (opcional)',
+        'codigo' => 'Código fijo',
+        'ingresos' => 'Ingresos',
+        'agregar' => 'Agregar cuenta',
+        'regenerar' => 'Generar otro código',
+        'quitar' => 'Quitar',
+        'vacio' => 'Todavía no hay cuentas de revisión.',
+        'agregada' => 'Cuenta de revisión guardada.',
+        'regenerado' => 'Código nuevo generado. El anterior ya no vale.',
+        'quitada' => 'Cuenta de revisión quitada y sus sesiones cerradas.',
+        'interruptor_guardado' => 'Interruptor de las cuentas de revisión guardado.',
+    ],
 ];

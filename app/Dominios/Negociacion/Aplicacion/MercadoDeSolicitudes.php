@@ -4,7 +4,8 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\CumplimientoDeLasPartes;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
-use App\Dominios\Flota\Contratos\LecturaEquipos;
+use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\DepartamentosDeTrabajo;
+use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
@@ -17,7 +18,8 @@ use Illuminate\Support\Carbon;
 /**
  * El mapa de solicitudes abiertas del operador (`negociacion-contrato.md` §8): todas las
  * solicitudes `abierta` y `con_ofertas` de Santa Cruz, con filtros del usuario y sin
- * radio fijo de operación ni división por zonas. Solo cuentas de proveedor habilitadas. Nunca devuelve nombre, teléfono,
+ * radio fijo de operación ni división por zonas. Lo ve la cuenta de proveedor u operador aprobada, en revisión o rechazada que
+ * no esté en espera (ADR 0094): la aprobación solo frena ofertar. Nunca devuelve nombre, teléfono,
  * documento ni dirección del cliente (§3.4), ni precios de las ofertas de otros proveedores.
  */
 final class MercadoDeSolicitudes
@@ -25,10 +27,10 @@ final class MercadoDeSolicitudes
     public function __construct(
         private readonly LecturaMercado $mercado,
         private readonly LecturaProveedores $proveedores,
-        private readonly LecturaEquipos $equipos,
         private readonly SinAutocontratacion $autocontratacion,
         private readonly CumplimientoDeLasPartes $cumplimiento,
         private readonly Bloqueos $bloqueos,
+        private readonly PreferenciasDeAviso $preferencias,
     ) {}
 
     /** @var array<int, array{porcentaje: ?string, trabajos: int, nivel: string}> el cumplimiento de cada cliente, calculado una vez por pedido. */
@@ -45,9 +47,10 @@ final class MercadoDeSolicitudes
     {
         $proveedor = $this->habilitado($usuarioId);
 
-        $filas = $this->filtrar($proveedor, $filtros);
+        $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
+        $filas = $this->filtrar($proveedor, $filtros, $propios);
 
-        $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes']), $filas);
+        $items = array_map(fn (array $fila): array => $this->item($fila['solicitud'], $fila['negociacion'], $fila['vigentes'], $propios), $filas);
 
         $orden = (string) ($filtros['orden'] ?? 'reciente');
         usort($items, match ($orden) {
@@ -83,9 +86,15 @@ final class MercadoDeSolicitudes
 
         $negociacion = $this->negociacionDe($proveedor->id, [$solicitudId])[$solicitudId] ?? null;
         $vigentes = $this->vigentesPorSolicitud([$solicitudId])[$solicitudId] ?? 0;
+        $propios = $this->preferencias->departamentosDeTrabajo($usuarioId);
+
+        // Misma regla que los avisos (ADR 0099, B): una solicitud de otro departamento sin ampliar no le corresponde, salvo que ya ofertó.
+        if ($negociacion === null && ! $this->leCorresponde($solicitud, $propios)) {
+            throw NegociacionInvalida::ajeno('solicitud_ajena');
+        }
 
         return [
-            ...$this->item($solicitud, $negociacion, $vigentes),
+            ...$this->item($solicitud, $negociacion, $vigentes, $propios),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
             'urgente' => $solicitud->urgente,
@@ -102,7 +111,11 @@ final class MercadoDeSolicitudes
     }
 
     /**
-     * @throws NegociacionInvalida `proveedor_no_habilitado` (403)
+     * Quién ve el mercado (ADR 0094): la cuenta de proveedor u operador aprobada, en revisión (`pendiente`) o con algo por corregir
+     * (`rechazado`), tenga o no un equipo apto. Una suspendida o dada de baja no lo ve. Ofertar sigue
+     * exigiendo la cuenta aprobada (`cuenta_no_aprobada`) y un equipo apto (`proveedor_no_habilitado`); eso lo decide {@see Negociar}.
+     *
+     * @throws NegociacionInvalida `proveedor_no_habilitado` (403): la cuenta no es de proveedor ni de operador, o está suspendida o dada de baja.
      * @throws CuentaEnEspera `cuenta_en_espera` (403): un administrador puso la cuenta en espera y no ve solicitudes nuevas (ADR 0066).
      */
     private function habilitado(int $usuarioId): DatosProveedor
@@ -115,7 +128,7 @@ final class MercadoDeSolicitudes
 
         $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
 
-        if ($proveedor === null || ! $proveedor->estaAprobado() || ! $this->equipos->tieneEquipoApto($proveedor->id)) {
+        if ($proveedor === null || ! $proveedor->veElMercado()) {
             throw NegociacionInvalida::prohibido('proveedor_no_habilitado');
         }
 
@@ -124,9 +137,10 @@ final class MercadoDeSolicitudes
 
     /**
      * @param  array<string, mixed>  $filtros
+     * @param  list<string>  $departamentosPropios
      * @return list<array{solicitud: DatosSolicitudAbierta, negociacion: string|null, vigentes: int}>
      */
-    private function filtrar(DatosProveedor $proveedor, array $filtros): array
+    private function filtrar(DatosProveedor $proveedor, array $filtros, array $departamentosPropios): array
     {
         $abiertas = $this->mercado->abiertas($this->filtrosDeContenido($filtros));
         $ids = array_map(fn (DatosSolicitudAbierta $s): int => $s->id, $abiertas);
@@ -148,6 +162,10 @@ final class MercadoDeSolicitudes
             if ($bbox !== null && ($solicitud->centro === null
                 || $solicitud->centro['longitud'] < $bbox[0] || $solicitud->centro['latitud'] < $bbox[1]
                 || $solicitud->centro['longitud'] > $bbox[2] || $solicitud->centro['latitud'] > $bbox[3])) {
+                continue;
+            }
+
+            if (! isset($negociaciones[$solicitud->id]) && ! $this->leCorresponde($solicitud, $departamentosPropios)) {
                 continue;
             }
 
@@ -228,8 +246,27 @@ final class MercadoDeSolicitudes
             ->all();
     }
 
-    /** @return array<string, mixed> */
-    private function item(DatosSolicitudAbierta $s, ?string $negociacion, int $vigentes): array
+    /** La regla de los avisos, en un solo lugar: sin departamentos declarados ve todo; si no, el suyo o uno ampliado por el cliente. */
+    /** @param  list<string>  $departamentosPropios */
+    private function leCorresponde(DatosSolicitudAbierta $s, array $departamentosPropios): bool
+    {
+        if ($departamentosPropios === []) {
+            return true;
+        }
+
+        return (new DepartamentosDeTrabajo)->admite($departamentosPropios, new SolicitudParaAviso(
+            hectareas: $s->hectareasSolicitadas,
+            departamentoCodigo: $s->departamentoCodigo,
+            tipoAplicacion: $s->tipoAplicacion,
+            ampliaAOtrosDepartamentos: $s->ampliaAOtrosDepartamentos,
+        ));
+    }
+
+    /**
+     * @param  list<string>  $departamentosPropios  Los departamentos donde trabaja la cuenta.
+     * @return array<string, mixed>
+     */
+    private function item(DatosSolicitudAbierta $s, ?string $negociacion, int $vigentes, array $departamentosPropios): array
     {
         return [
             'id' => $s->id,
@@ -238,6 +275,9 @@ final class MercadoDeSolicitudes
             'precio_ha_propuesto' => $s->precioHaPropuesto,
             'monto_estimado' => $s->montoEstimado,
             'departamento_codigo' => $s->departamentoCodigo,
+            // Llega por ampliación del cliente: el operador declaró sus departamentos y este no es uno de ellos (ADR 0099, B).
+            'en_otro_departamento' => $departamentosPropios !== [] && $s->departamentoCodigo !== null && $s->ampliaAOtrosDepartamentos
+                && ! in_array($s->departamentoCodigo, $departamentosPropios, true),
             'provincia_codigo' => $s->provinciaCodigo,
             'cultivo' => $s->cultivo,
             'tipo_aplicacion' => $s->tipoAplicacion,

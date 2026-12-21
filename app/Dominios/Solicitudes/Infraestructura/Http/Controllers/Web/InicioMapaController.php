@@ -107,7 +107,7 @@ final class InicioMapaController
                     'ubicacion' => $ubicacion($propiedad['municipio'], $propiedad['provincia_codigo'], $propiedad['departamento_codigo']),
                     'hectareas' => $propiedad['hectareas'] === null ? null : number_format((float) $propiedad['hectareas'], 2, ',', '.'),
                     'solicitudes' => $propiedad['solicitudes'],
-                    'url' => route('panel.clientes.show', $propiedad['cliente_id']),
+                    'url' => route('panel.cuentas.clientes.show', $propiedad['cliente_id']),
                 ],
             ];
         }

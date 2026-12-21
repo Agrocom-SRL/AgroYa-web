@@ -31,9 +31,9 @@ final class AccesosRapidos
     private const POR_ROL = [
         'administrador' => [
             'panel.solicitudes.index',
-            'panel.proveedores.index',
-            'panel.documentos.index',
-            'panel.drones-flota.index',
+            'panel.cuentas.proveedores.index',
+            'panel.verificacion.documentos.index',
+            'panel.cuentas.drones.index',
             'panel.reclamos.index',
             'panel.usuarios.index',
         ],

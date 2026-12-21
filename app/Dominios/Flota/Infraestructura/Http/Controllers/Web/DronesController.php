@@ -37,19 +37,25 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * `GET /panel/drones-flota` y su ficha: los drones del marketplace de todos los
+ * `GET /panel/cuentas/drones` y su ficha: los drones del marketplace de todos los
  * proveedores, con su dueño, su estado de aprobación y sus ciclos de batería
  * (ADR 0029) y la revisión de sus fotos (ADR 0042).
  *
- * También el alta a mano del dron de un proveedor (`GET /panel/drones-flota/crear`,
- * `POST /panel/drones-flota`), con el mismo caso de uso que la app ({@see RegistrarDron}).
+ * También el alta a mano del dron de un proveedor (`GET /panel/cuentas/drones/crear`,
+ * `POST /panel/cuentas/drones`), con el mismo caso de uso que la app ({@see RegistrarDron}).
  *
- * Gateada por `flota.dron.ver`; las acciones, por `.crear`, `.aprobar`, `.suspender`,
- * `.dar_baja` y `.revisar_foto`, todas contra el ROL ACTIVO.
+ * Gateada por `flota.dron.ver`; las acciones, por `.crear`, `.aprobar`, `.suspender` y
+ * `.dar_baja`, todas contra el ROL ACTIVO. Revisar las fotos exige `verificacion.foto_dron.revisar`
+ * (unificado con la bandeja de Verificación, ADR 0096 F4); servir la miniatura (`foto()`, consumida
+ * también por esa bandeja) acepta además `verificacion.foto_dron.ver`.
  */
 final class DronesController
 {
     private const PERMISO_VER = 'flota.dron.ver';
+
+    private const PERMISO_VER_FOTO_VERIFICACION = 'verificacion.foto_dron.ver';
+
+    private const PERMISO_REVISAR_FOTO = 'verificacion.foto_dron.revisar';
 
     private const PERMISO_CREAR = RegistrarDronDesdePanelRequest::PERMISO;
 
@@ -113,7 +119,7 @@ final class DronesController
         return $porEstado;
     }
 
-    /** `GET /panel/drones-flota/crear`: el formulario de alta a mano; `?proveedor=` preselecciona al proveedor. */
+    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?proveedor=` preselecciona al proveedor. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
@@ -125,7 +131,7 @@ final class DronesController
         ]);
     }
 
-    /** `POST /panel/drones-flota`: registra el dron `pendiente`; quien lo carga no podrá aprobarlo. */
+    /** `POST /panel/cuentas/drones`: registra el dron `pendiente`; quien lo carga no podrá aprobarlo. */
     public function store(RegistrarDronDesdePanelRequest $request, RegistrarDron $registrar): RedirectResponse
     {
         $datos = $request->validated();
@@ -138,7 +144,7 @@ final class DronesController
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.drones-flota.show', $dron)->with('estado', __('flota.alta_manual.registrado'));
+        return redirect()->route('panel.cuentas.drones.show', $dron)->with('estado', __('flota.alta_manual.registrado'));
     }
 
     public function show(Request $request, Dron $dron, LecturaCuentas $cuentas, FotosObligatorias $fotosObligatorias): View
@@ -162,7 +168,7 @@ final class DronesController
             $operadores[$equipo->operador_id] = $this->proveedores->operador($equipo->operador_id)->nombre ?? "#{$equipo->operador_id}";
         }
 
-        $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, 'flota.dron.revisar_foto');
+        $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO);
 
         return view('flota::pages.drones.show', [
             ...$cascara,
@@ -204,8 +210,8 @@ final class DronesController
 
         // Desde una fila del listado se vuelve al listado, con sus filtros; desde la ficha, a la ficha.
         $volver = $request->input('desde') === 'listado'
-            ? redirect()->to(url()->previous(route('panel.drones-flota.index')))
-            : redirect()->route('panel.drones-flota.show', $dron);
+            ? redirect()->to(url()->previous(route('panel.cuentas.drones.index')))
+            : redirect()->route('panel.cuentas.drones.show', $dron);
 
         try {
             $resolver->ejecutar($dron->id, $accion, (int) Auth::guard('interno')->id(), $request->validated('motivo'));
@@ -217,12 +223,16 @@ final class DronesController
     }
 
     /**
-     * `GET /panel/drones-flota/fotos/{foto}/archivo`: la foto, desde el disco privado (nunca una URL pública).
+     * `GET /panel/cuentas/drones/fotos/{foto}/archivo`: la foto, desde el disco privado (nunca una URL pública).
      * `?variante=miniatura|media` entrega el derivado reducido; sin variante, el original.
      */
     public function foto(Request $request, int $foto): StreamedResponse
     {
-        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+        abort_unless(
+            $this->autorizacion->tienePermiso($request, self::PERMISO_VER)
+                || $this->autorizacion->tienePermiso($request, self::PERMISO_VER_FOTO_VERIFICACION),
+            403,
+        );
 
         $fila = DB::table('flo_dron_fotos')->whereNull('deleted_at')->where('id', $foto)->first();
 
@@ -233,10 +243,10 @@ final class DronesController
         return $respuesta;
     }
 
-    /** `POST /panel/drones-flota/fotos/{foto}/revisar`: aprueba o rechaza una foto (el rechazo lleva motivo). */
+    /** `POST /panel/cuentas/drones/fotos/{foto}/revisar`: aprueba o rechaza una foto (el rechazo lleva motivo). */
     public function revisarFoto(Request $request, int $foto, GestionarFotosDeDron $fotos): RedirectResponse
     {
-        abort_unless($this->autorizacion->tienePermiso($request, 'flota.dron.revisar_foto'), 403);
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO), 403);
 
         $datos = $request->validate([
             'decision' => ['required', 'in:aprobar,rechazar'],
@@ -248,7 +258,7 @@ final class DronesController
         $dronId = (int) DB::table('flo_dron_fotos')->whereNull('deleted_at')->where('id', $foto)->value('dron_id');
         abort_if($dronId === 0, 404);
 
-        $volver = redirect()->route('panel.drones-flota.show', $dronId);
+        $volver = redirect()->route('panel.cuentas.drones.show', $dronId);
         $aprobar = $datos['decision'] === 'aprobar';
 
         try {

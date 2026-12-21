@@ -1,5 +1,5 @@
 {{--
-    Page: clientes/index (GET /panel/clientes, panel.clientes.index)
+    Page: clientes/index (GET /panel/cuentas/clientes, panel.cuentas.clientes.index)
     Los clientes del marketplace: arquetipo Listado, §6.2 de
     docs/diseno/guia_pantalla_panel.md — cabecera → toolbar → tabla → paginación.
     Los suspendidos van primero. El cliente se registra solo desde la app o lo carga
@@ -32,7 +32,7 @@
             >
                 @if ($puedeCrear)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.clientes.create')" variant="primary" icon="person_add">{{ __('solicitudes.clientes.registrar') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.clientes.create')" variant="primary" icon="person_add">{{ __('solicitudes.clientes.registrar') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
@@ -57,7 +57,7 @@
             @if ($hayFiltrosActivos || $clientes->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.clientes.index')"
+                        :action="route('panel.cuentas.clientes.index')"
                         :active-count="($filtros['estado'] ? 1 : 0) + ($filtros['en_espera'] ? 1 : 0)"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
@@ -80,7 +80,7 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.clientes.index')"
+                        :action="route('panel.cuentas.clientes.index')"
                         :value="$filtros['q']"
                         :placeholder="__('solicitudes.clientes.buscar_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
@@ -147,11 +147,11 @@
 
                                 {{-- Forms y modales FUERA de row-actions (ver su docblock). --}}
                                 @if ($conAprobar)
-                                    <form id="cliente-aprobar-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.clientes.aprobar', $cliente) }}" hidden>
+                                    <form id="cliente-aprobar-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}" hidden>
                                         @csrf
                                         <input type="hidden" name="desde" value="listado">
                                     </form>
-                                    <form id="cliente-rechazar-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.clientes.rechazar', $cliente) }}" hidden>
+                                    <form id="cliente-rechazar-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.cuentas.clientes.rechazar', $cliente) }}" hidden>
                                         @csrf
                                         <input type="hidden" name="desde" value="listado">
                                     </form>
@@ -176,7 +176,7 @@
                                 @endif
 
                                 @if ($conSuspender)
-                                    <form id="cliente-suspender-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.clientes.suspender', $cliente) }}" hidden>
+                                    <form id="cliente-suspender-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.cuentas.clientes.suspender', $cliente) }}" hidden>
                                         @csrf
                                         <input type="hidden" name="desde" value="listado">
                                     </form>
@@ -201,7 +201,7 @@
                                 @endif
 
                                 @if ($conReactivar)
-                                    <form id="cliente-reactivar-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.clientes.reactivar', $cliente) }}" hidden>
+                                    <form id="cliente-reactivar-form-{{ $cliente->id }}" method="POST" action="{{ route('panel.cuentas.clientes.reactivar', $cliente) }}" hidden>
                                         @csrf
                                         <input type="hidden" name="desde" value="listado">
                                     </form>
@@ -209,7 +209,7 @@
 
                                 <x-organisms.row-actions>
                                     <x-slot:ver>
-                                        <x-molecules.row-action kind="ver" :href="route('panel.clientes.show', $cliente)" icon="visibility" :label="__('solicitudes.clientes.ver')" />
+                                        <x-molecules.row-action kind="ver" :href="route('panel.cuentas.clientes.show', $cliente)" icon="visibility" :label="__('solicitudes.clientes.ver')" />
                                     </x-slot:ver>
 
                                     @if ($conAprobar)

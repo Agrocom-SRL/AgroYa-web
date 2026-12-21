@@ -28,6 +28,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'precio_ha_propuesto', type: 'string', example: '125.0000'),
         new OA\Property(property: 'monto_estimado', description: 'Total estimado: hectáreas por precio propuesto. Lo calcula el servidor y es de solo lectura.', type: 'string', nullable: true, example: '10000.00'),
         new OA\Property(property: 'departamento_codigo', description: 'Código INE del departamento de la solicitud (`GET /api/catalogos/ubicaciones`).', type: 'string', nullable: true, example: '07'),
+        new OA\Property(property: 'en_otro_departamento', description: 'true si la solicitud llega por ampliación del cliente: la cuenta declaró sus departamentos (`nuevas_solicitudes.departamentos_trabajo`) y el de la solicitud no es uno de ellos. Calculado por el servidor para la cuenta que pregunta.', type: 'boolean', example: false),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia, del mismo departamento.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'cultivo', type: 'string', nullable: true),
         new OA\Property(property: 'tipo_aplicacion', type: 'string'),
@@ -67,7 +68,7 @@ final class MercadoController
         path: '/api/solicitudes-abiertas',
         operationId: 'listarSolicitudesAbiertas',
         description: 'Las solicitudes `abierta` y `con_ofertas`, para pintar el mapa. Todos los filtros son del usuario: no hay un radio fijo de operación. Paginación por cursor opaco (`siguiente_cursor`). '
-            .'Solo cuentas de proveedor habilitadas (aprobadas y con un equipo apto); si no, 403 `proveedor_no_habilitado`.',
+            .'Lo ve la cuenta de proveedor u operador aprobada, en revisión (`pendiente`) o con algo por corregir (`rechazado`), tenga o no un equipo apto (ADR 0094): la aprobación solo frena ofertar (`cuenta_no_aprobada`). Una cuenta suspendida, dada de baja o que no es de proveedor responde 403 `proveedor_no_habilitado`.',
         summary: 'Mapa de solicitudes abiertas',
         security: [['tokenDispositivo' => []]],
         tags: ['Mercado'],
@@ -87,7 +88,7 @@ final class MercadoController
         responses: [
             new OA\Response(response: 200, description: 'Solicitudes del mapa.', content: new OA\JsonContent(required: ['solicitudes', 'siguiente_cursor'], properties: [new OA\Property(property: 'solicitudes', type: 'array', items: new OA\Items(ref: '#/components/schemas/SolicitudAbierta')), new OA\Property(property: 'siguiente_cursor', type: 'string', nullable: true)], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 422, description: 'Encuadre inválido.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
@@ -107,7 +108,7 @@ final class MercadoController
     #[OA\Get(
         path: '/api/solicitudes-abiertas/{id}',
         operationId: 'verSolicitudAbierta',
-        description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación.',
+        description: 'El detalle previo a ofertar: los lotes como polígonos GeoJSON, el estado del terreno, el cultivo, el producto y las observaciones. No incluye nombre, teléfono ni documento del cliente: esos datos se entregan solo tras la adjudicación. Lo ve también la cuenta en revisión o rechazada (ADR 0094), con los mismos datos.',
         summary: 'Detalle de una solicitud abierta',
         security: [['tokenDispositivo' => []]],
         tags: ['Mercado'],
@@ -115,7 +116,7 @@ final class MercadoController
         responses: [
             new OA\Response(response: 200, description: 'La solicitud.', content: new OA\JsonContent(required: ['solicitud'], properties: [new OA\Property(property: 'solicitud', ref: '#/components/schemas/SolicitudAbierta')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol no ve el mapa, el proveedor no está habilitado (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
+            new OA\Response(response: 403, description: 'El rol no ve el mapa, la cuenta no es de proveedor ni de operador o está suspendida o dada de baja (`proveedor_no_habilitado`) o un administrador puso la cuenta en espera (`cuenta_en_espera`, ADR 0066: no ve solicitudes nuevas; el cuerpo es `CuentaEnEspera`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
             new OA\Response(response: 404, description: 'No existe o ya no está abierta.'),
         ],
     )]

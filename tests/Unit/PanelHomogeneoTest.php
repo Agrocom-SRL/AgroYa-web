@@ -75,11 +75,21 @@ function panelHomogeneoVistas(string $raiz): array
  * 124): el arquetipo Detalle se adopta en todo el sistema — ver
  * `panelHomogeneoPantallas()` y `panelHomogeneoViolacionesFicha()`.
  *
+ * `Verificacion/fotos-de-drones/index.blade.php` (ADR 0096, F2b) tampoco es un
+ * listado de filas: es la misma galería de miniaturas (`x-organisms.cuadricula-medios`)
+ * que ya usa la ficha del dron (`Flota/drones/show.blade.php`, un `show` y por
+ * eso fuera de esta regla sin necesitar exclusión) — revisar fotos es elegir un
+ * bloque, no leer una tabla de columnas.
+ *
  * @param  array{ruta: string, modulo: string, directorio: string, archivo: string, absoluta: string}  $vista
  */
 function panelHomogeneoExcluida(array $vista): bool
 {
     if ($vista['modulo'] === 'Portal') {
+        return true;
+    }
+
+    if ($vista['ruta'] === 'Verificacion/fotos-de-drones/index.blade.php') {
         return true;
     }
 
@@ -118,6 +128,7 @@ function panelHomogeneoListadosSinBuscador(): array
 {
     return [
         'Metricas/metricas/index.blade.php' => 'ranking de solo lectura: se lee entero, no se filtra',
+        'Legal/legal/index.blade.php' => 'catálogo fijo de 5 documentos (ADR 0099 punto 7): no hay nada que buscar ni filtrar',
     ];
 }
 

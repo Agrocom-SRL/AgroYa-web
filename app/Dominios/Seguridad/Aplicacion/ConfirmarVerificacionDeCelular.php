@@ -21,7 +21,10 @@ final class ConfirmarVerificacionDeCelular
 {
     public const INTENTOS_MAXIMOS = 5;
 
-    public function __construct(private readonly CodigosDeVerificacion $codigos) {}
+    public function __construct(
+        private readonly CodigosDeVerificacion $codigos,
+        private readonly CuentasDeRevision $revision,
+    ) {}
 
     /**
      * @return array{token_de_verificacion: string, token_vence_en: CarbonInterface, app: string}
@@ -52,6 +55,15 @@ final class ConfirmarVerificacionDeCelular
                 $registro->save();
 
                 return null;
+            }
+
+            // Un ingreso con el código fijo de una cuenta de revisión queda en la bitácora (ADR 0097).
+            if ($registro->correo !== null) {
+                $fijo = $this->revision->codigoPara((string) $registro->correo, (string) $registro->app);
+
+                if ($fijo !== null && hash_equals($fijo, trim($codigo))) {
+                    $this->revision->registrarIngreso((string) $registro->correo, (string) $registro->app);
+                }
             }
 
             $token = Str::random(40);

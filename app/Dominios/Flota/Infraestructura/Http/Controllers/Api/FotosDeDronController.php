@@ -28,8 +28,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
         new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobada', 'rechazada']),
         new OA\Property(property: 'motivo', description: 'Motivo del rechazo.', type: 'string', nullable: true),
         new OA\Property(property: 'url', description: 'El original; se pide con el mismo token.', type: 'string', example: '/api/drones/fotos/5/archivo'),
-        new OA\Property(property: 'url_miniatura', description: 'Derivado chico para listas; úsalo por defecto y pide el original solo en el visor.', type: 'string', example: '/api/drones/fotos/5/archivo?variante=miniatura'),
-        new OA\Property(property: 'url_media', description: 'Derivado medio para la vista previa.', type: 'string', example: '/api/drones/fotos/5/archivo?variante=media'),
+        new OA\Property(property: 'url_miniatura', description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).', type: 'string', nullable: true, example: '/api/drones/fotos/5/archivo?variante=miniatura'),
+        new OA\Property(property: 'url_media', description: 'Derivado medio para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).', type: 'string', nullable: true, example: '/api/drones/fotos/5/archivo?variante=media'),
     ],
     type: 'object',
 )]
@@ -49,7 +49,7 @@ final class FotosDeDronController
         summary: 'Subir una foto del dron',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
-            new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
+            new OA\Property(property: 'archivo', description: 'JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF hasta `fotos_dron_y_terreno.peso_maximo_kb` de `GET /api/medios/limites`.', type: 'string', format: 'binary'),
         ], type: 'object'))),
         tags: ['Flota'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],

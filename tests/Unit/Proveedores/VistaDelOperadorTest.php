@@ -34,12 +34,13 @@ function pvMundo(): void
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_prv_auxiliares_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_flo_drones_table',
         'create_flo_equipos_table',
+        'create_flo_dron_fotos_table',
     ]);
 
-    foreach (['flo_equipos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -49,11 +50,16 @@ function pvMundo(): void
         ['id' => 2, 'usuario_titular_id' => 999, 'tipo' => 'tercero', 'razon_social' => 'Otro Proveedor', 'documento_fiscal' => '2222', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
     DB::table('prv_operadores')->insert([
-        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_OPERADOR, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_OPERADOR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
     foreach ([[1, 1, 'Agras T40'], [2, 1, 'Agras T25'], [3, 2, 'Dron ajeno']] as [$id, $proveedor, $modelo]) {
         DB::table('flo_drones')->insert(['id' => $id, 'dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => $modelo, 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'flota_agrocom', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    }
+    // Los dos drones de Agrocom ya tienen su foto aprobada (ADR 0101: el operador también recorre los pasos de
+    // dron en `siguiente_paso`; estas pruebas giran en torno a los documentos, no al dron).
+    foreach ([1, 2] as $dronId) {
+        DB::table('flo_dron_fotos')->insert(['dron_id' => $dronId, 'archivo' => 'foto.jpg', 'estado' => 'aprobada', 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
     // El operador 11 opera solo el dron 2; el dron 1 de Agrocom está en un equipo de otro operador.
     DB::table('flo_equipos')->insert([
@@ -186,4 +192,30 @@ test('el permiso de ver lo tiene el operador y no el cliente', function () {
         ->and($de('proveedor'))->not->toContain('proveedores.cuenta.ver')
         ->and($de('cliente'))->not->toContain('proveedores.cuenta.ver')
         ->and($de('operador'))->not->toContain('proveedores.cuenta.gestionar');
+});
+
+test('una foto enviada sale de lo que falta subir y el paso pasa a revisión cuando no queda nada', function () {
+    pvMundo();
+    DB::table('prv_operadores')->where('id', 11)->update(['estado' => 'pendiente']);
+    $ahora = now();
+    $subir = fn (string $tipo, string $estado) => DB::table('ver_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => 11, 'tipo' => $tipo, 'archivo_ref' => "documentos/{$tipo}.jpg", 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => $estado, 'subido_por' => PV_OPERADOR, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    $leer = fn (): array => json_decode((string) pvMi(PV_OPERADOR, ['proveedores.cuenta.ver'])->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+    $subir('cedula_anverso', 'en_revision');
+    $datos = $leer();
+
+    expect($datos['documentos_faltantes'])->toBe(['selfie', 'cedula_anverso', 'cedula_reverso'])
+        ->and($datos['documentos_por_subir'])->toBe(['selfie', 'cedula_reverso'])
+        ->and($datos['siguiente_paso'])->toBe('subir_documentos');
+
+    $subir('selfie', 'en_revision');
+    $subir('cedula_reverso', 'rechazado');
+
+    expect($leer()['documentos_por_subir'])->toBe(['cedula_reverso']);
+
+    $subir('cedula_reverso', 'en_revision');
+    $datos = $leer();
+
+    expect($datos['documentos_por_subir'])->toBe([])
+        ->and($datos['siguiente_paso'])->toBe('en_revision');
 });

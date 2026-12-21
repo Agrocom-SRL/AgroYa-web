@@ -28,8 +28,18 @@ beforeEach(fn () => app()->setLocale('es'));
  */
 function rutasDelPanelQueNoSonPagina(string $nombre): bool
 {
+    // F5 (ADR 0096): las rutas GET del listado y la ficha de Proveedores quedan como `301` hacia
+    // Operadores (ninguna pinta una página propia); el nombre se conserva a propósito para que
+    // la bitácora, los avisos guardados y los enlaces de otros módulos sigan resolviendo
+    // `route('panel.cuentas.proveedores.*')` (ver RedireccionDeProveedorAOperador).
+    $redireccionesConNombreConservado = [
+        'panel.cuentas.proveedores.index',
+        'panel.cuentas.proveedores.show',
+    ];
+
     return $nombre === 'panel.dashboard'
         || $nombre === 'panel.rol-activo.selector'
+        || in_array($nombre, $redireccionesConNombreConservado, true)
         || (bool) preg_match('/\.(archivo|foto|abrir)$/', $nombre);
 }
 

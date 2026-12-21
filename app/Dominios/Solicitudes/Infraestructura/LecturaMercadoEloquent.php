@@ -81,8 +81,9 @@ final class LecturaMercadoEloquent implements LecturaMercado
             productos: $solicitud->productos ?? [],
             numeroAplicaciones: $solicitud->numero_aplicaciones,
             limpieza: $solicitud->limpieza?->value,
+            ampliaAOtrosDepartamentos: (bool) $solicitud->amplia_a_otros_departamentos,
             clienteId: $solicitud->cliente_id,
-            fotoPortadaUrl: ($portada = $terreno->fotos->first()) === null ? null : GestionarFotosDeTerreno::urls($portada->id)['url_media'],
+            fotoPortadaUrl: ($portada = $terreno->fotos->first()) === null ? null : GestionarFotosDeTerreno::urls($portada->id, $portada->archivo)['url_media'],
             terreno: $conTerreno ? [
                 'nombre' => $terreno->nombre,
                 'hectareas' => $terreno->hectareas,
@@ -94,7 +95,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
                 'fotos' => $terreno->fotos->map(fn (TerrenoFoto $foto): array => [
                     'id' => $foto->id,
                     'descripcion' => $foto->descripcion,
-                    ...GestionarFotosDeTerreno::urls($foto->id),
+                    ...GestionarFotosDeTerreno::urls($foto->id, $foto->archivo),
                 ])->all(),
             ] : ['nombre' => $terreno->nombre],
         );

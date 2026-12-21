@@ -47,7 +47,7 @@ final class BusquedaProveedores extends BusquedaEloquent
 
     protected function rutaListado(): string
     {
-        return 'panel.proveedores.index';
+        return 'panel.cuentas.proveedores.index';
     }
 
     /** @param Proveedor $modelo */
@@ -56,7 +56,7 @@ final class BusquedaProveedores extends BusquedaEloquent
         return new ResultadoBusqueda(
             titulo: $modelo->razon_social,
             detalle: $modelo->documento_fiscal,
-            href: route('panel.proveedores.show', $modelo),
+            href: route('panel.cuentas.proveedores.show', $modelo),
         );
     }
 }

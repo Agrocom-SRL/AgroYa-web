@@ -46,9 +46,6 @@ final class RegistrarOperadorRequest extends FormRequest
             'documento_numero' => ['nullable', 'required_with:nombres,apellidos', 'string', 'max:40'],
             'nombres' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],
             'apellidos' => ['nullable', 'required_with:documento_numero', 'string', 'max:80'],
-            'licencia_numero' => ['required', 'string', 'max:40'],
-            'licencia_vence' => ['required', 'date', 'after:today'],
-            'categoria_habilitacion' => ['required', 'string', 'max:40'],
         ];
     }
 

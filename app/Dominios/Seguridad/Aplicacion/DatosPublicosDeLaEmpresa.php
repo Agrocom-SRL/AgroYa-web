@@ -48,6 +48,9 @@ final class DatosPublicosDeLaEmpresa
             'razon_social' => $dato('empresa', 'razon_social', config('legal.empresa.razon_social')),
             'nit' => $dato('empresa', 'nit', config('legal.empresa.nit')),
             'jurisdiccion' => $dato('empresa', 'jurisdiccion', config('legal.empresa.jurisdiccion')),
+            // Contacto único (ADR 0099 punto 7): `config('legal.contacto.*')` ya no tiene valor por defecto
+            // (retirado de `config/legal.php` y de `.env.example`, invariante: ya no depende de `LEGAL_CONTACTO_*`);
+            // queda solo como gancho de prueba para humos que no tocan la base (`tests/Feature/Legal/PaginasLegalesTest.php`).
             'correo' => $dato('empresa', 'email', config('legal.contacto.correo')),
             'telefono' => $dato('empresa', 'telefono', config('legal.contacto.telefono')),
             'direccion' => $dato('empresa', 'direccion', config('legal.direccion')),

@@ -1,9 +1,9 @@
 <?php
 
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Dominio\VencimientoDocumento;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
+use App\Dominios\Verificacion\Dominio\VencimientoDocumento;
 
 /*
  * Política de verificación de proveedores (docs/politicas/verificacion_proveedores.md,
@@ -21,7 +21,7 @@ test('cada sujeto exige sus documentos obligatorios', function () {
 
     expect($requisitos->paraSujeto(TipoSujeto::Operador))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso])
         ->and($requisitos->paraSujeto(TipoSujeto::Dron))->toBe([])
-        ->and($requisitos->paraSujeto(TipoSujeto::Cliente))->toBe([TipoDocumento::Selfie, TipoDocumento::DocumentoIdentidad])
+        ->and($requisitos->paraSujeto(TipoSujeto::Cliente))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso])
         ->and($requisitos->paraSujeto(TipoSujeto::Proveedor))->toBe([TipoDocumento::Selfie, TipoDocumento::CedulaAnverso, TipoDocumento::CedulaReverso]);
 });
 

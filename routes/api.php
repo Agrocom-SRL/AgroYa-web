@@ -4,9 +4,12 @@ use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\Calificacio
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\CalificacionesDelProveedorController;
 use App\Dominios\Calificaciones\Infraestructura\Http\Controllers\Api\PenalizacionesController;
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\LimitesDeMediosController;
+use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\VersionDeLasAppsController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
+use App\Dominios\Legal\Infraestructura\Http\Controllers\Api\DocumentosLegalesController;
+use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\AvisosDeSolicitudController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MercadoController;
@@ -17,11 +20,9 @@ use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorContr
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
@@ -31,9 +32,11 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCue
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\PreferenciasDeAppController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\BajaMasivaDeTrabajosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -44,6 +47,9 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosContro
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\VerificacionDeIdentidadController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\DocumentosController;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\VerificacionController;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -93,9 +99,24 @@ Route::post('/proveedores/registro-por-celular', [RegistroProveedorPorCelularCon
 
 // Versiones vigentes de los términos y la privacidad, con sus páginas (ADR 0046, punto 31): la app las muestra en el
 // registro y envía las que la persona aceptó. Solo lectura y sin token.
+// Versión mínima y recomendada de las apps (ADR 0099, paso 1). Pública; exenta de la compuerta 426.
+Route::get('/apps/version', [VersionDeLasAppsController::class, 'version'])
+    ->middleware('throttle:60,1')
+    ->name('api.apps.version');
+
 Route::get('/legal/vigentes', [LegalController::class, 'vigentes'])
     ->middleware('throttle:60,1')
     ->name('api.legal.vigentes');
+
+// Documentos legales y de ayuda versionados (ADR 0099 punto 7): la web pública y las apps leen su versión vigente.
+// Solo lectura y sin token.
+Route::get('/legal/documentos', [DocumentosLegalesController::class, 'index'])
+    ->middleware('throttle:60,1')
+    ->name('api.legal.documentos.index');
+
+Route::get('/legal/documentos/{clave}', [DocumentosLegalesController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('api.legal.documentos.show');
 
 // Catálogo oficial de departamentos y provincias de Bolivia (ADR 0045): solo
 // lectura y sin token, lo usan las dos apps para ubicar un terreno.
@@ -176,9 +197,17 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'store'])->middleware('throttle:5,1')->name('api.cuenta.eliminacion.solicitar');
     Route::post('/cuenta/eliminacion/cancelar', [EliminacionDeCuentaController::class, 'cancelar'])->name('api.cuenta.eliminacion.cancelar');
 
+    // «Dar de baja todos mis trabajos» (ADR 0047 y 0099 §D): vista previa y ejecución, todo o nada.
+    Route::get('/cuenta/trabajos-en-curso/baja', [BajaMasivaDeTrabajosController::class, 'vistaPrevia'])->name('api.cuenta.trabajos_en_curso.baja.vista_previa');
+    Route::post('/cuenta/trabajos-en-curso/baja', [BajaMasivaDeTrabajosController::class, 'ejecutar'])->middleware('throttle:5,1')->name('api.cuenta.trabajos_en_curso.baja.ejecutar');
+
     // Foto de perfil de la propia cuenta (cliente, proveedor o operador).
     Route::put('/perfil/foto', [FotoDePerfilController::class, 'update'])->name('api.perfil.foto.update');
     Route::delete('/perfil/foto', [FotoDePerfilController::class, 'destroy'])->name('api.perfil.foto.destroy');
+
+    // Tema e idioma de la app, guardados en el servidor (ADR 0099 §C).
+    Route::get('/preferencias/app', [PreferenciasDeAppController::class, 'show'])->name('api.preferencias.app.show');
+    Route::put('/preferencias/app', [PreferenciasDeAppController::class, 'update'])->middleware('throttle:30,1')->name('api.preferencias.app.update');
 
     // Dispositivos del propio operario. El scoping vive en los casos de uso
     // (consultan desde la relación del usuario del token, nunca desde la
@@ -205,7 +234,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
     Route::get('/proveedores/operadores', [OperadoresController::class, 'index'])->name('api.proveedores.operadores.index');
-    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->middleware('sondeo.cuentas')->name('api.proveedores.operadores.store');
+    // Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad, ya no nacen
+    // empresas con varios operadores por aquí. Sigue registrada para responder 410 `ruta_retirada` a una app vieja.
+    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->name('api.proveedores.operadores.store');
     Route::put('/proveedores/operadores/{id}/disponibilidad', [OperadoresController::class, 'cambiarDisponibilidad'])
         ->whereNumber('id')
         ->name('api.proveedores.operadores.disponibilidad');
@@ -279,6 +310,11 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.solicitudes.ofertas.index');
 
+    // Registro del aviso de nueva solicitud (ADR 0099, B): acuse de entrega y de visto, y «Omitir».
+    Route::post('/solicitudes/{id}/aviso/entregado', [AvisosDeSolicitudController::class, 'entregado'])->whereNumber('id')->name('api.solicitudes.aviso.entregado');
+    Route::post('/solicitudes/{id}/aviso/visto', [AvisosDeSolicitudController::class, 'visto'])->whereNumber('id')->name('api.solicitudes.aviso.visto');
+    Route::post('/solicitudes/{id}/aviso/omitir', [AvisosDeSolicitudController::class, 'omitir'])->whereNumber('id')->name('api.solicitudes.aviso.omitir');
+
     // Tras adjudicar la única salida del proveedor es rescindir (ADR 0052): este camino solo responde `usar_rescindir`.
     Route::post('/solicitudes/{id}/cancelar-proveedor', [ProveedorController::class, 'cancelarProveedor'])
         ->whereNumber('id')
@@ -331,11 +367,15 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     // Cliente: su propio perfil (el alta es pública, arriba).
     Route::get('/clientes/mi', [ClientesController::class, 'show'])->name('api.clientes.mi');
-    // Su verificación de identidad (ADR 0046, puntos 13 a 16): estado, selfie con la cámara y documento. Las ve solo quien revisa, en el panel.
-    Route::get('/verificacion', [VerificacionDeIdentidadController::class, 'show'])->name('api.verificacion.show');
+    // Su verificación de identidad (ADR 0100, F-C): una sola fachada para cliente, proveedor y operador, sobre
+    // `Verificacion\Infraestructura\Http\Controllers\Api\VerificacionController`. Las rutas viejas de carga del
+    // cliente (`PUT /selfie` y `/documento`) siguen en `Solicitudes\...\VerificacionDeIdentidadController` (ADR
+    // 0100, punto E.1: mismo cuerpo, llamando a los casos de uso de `Verificacion`). Las ve solo quien revisa, en el panel.
+    Route::get('/verificacion', [VerificacionController::class, 'show'])->name('api.verificacion.show');
+    Route::post('/verificacion/documentos', [VerificacionController::class, 'store'])->middleware('throttle:20,1')->name('api.verificacion.documentos.store');
     Route::put('/verificacion/selfie', [VerificacionDeIdentidadController::class, 'selfie'])->middleware('throttle:20,1')->name('api.verificacion.selfie');
     Route::put('/verificacion/documento', [VerificacionDeIdentidadController::class, 'documento'])->middleware('throttle:20,1')->name('api.verificacion.documento');
-    Route::delete('/verificacion/documentos/{id}', [VerificacionDeIdentidadController::class, 'anular'])->whereNumber('id')->name('api.verificacion.documentos.anular');
+    Route::delete('/verificacion/documentos/{id}', [VerificacionController::class, 'destroy'])->whereNumber('id')->name('api.verificacion.documentos.anular');
 
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');

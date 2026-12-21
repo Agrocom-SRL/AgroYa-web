@@ -34,7 +34,7 @@ final class RegistrarClientePorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{cliente: Cliente, sesion: array<string, mixed>}
      *
      * @throws VersionLegalDesactualizada si una versión aceptada ya no es la vigente.
@@ -64,10 +64,13 @@ final class RegistrarClientePorCelular
             $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
 
             // Nace `pendiente` (ADR 0046): arma sus terrenos y borradores, pero no publica ni negocia hasta la aprobación.
+            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
+
             $cliente = $this->estados->registrar([
                 'usuario_id' => $usuarioId,
                 'tipo' => TipoCliente::Persona,
                 'razon_social' => $nombreCompleto,
+                'empresa' => $empresa,
                 'documento_fiscal' => null,
                 'telefono' => $telefono,
                 'created_by' => $usuarioId,

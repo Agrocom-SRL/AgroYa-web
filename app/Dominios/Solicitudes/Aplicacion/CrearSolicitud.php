@@ -36,7 +36,7 @@ final class CrearSolicitud
     ) {}
 
     /**
-     * @param  array{uuid_cliente: string, terreno_id: int, contacto_id?: ?int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string}  $datos
+     * @param  array{uuid_cliente: string, terreno_id: int, contacto_id?: ?int, tipo_aplicacion: string, hectareas_solicitadas: string|int|float, cultivo?: ?string, producto_indicado?: ?string, aporta_producto?: ?string, amplia_a_otros_departamentos?: bool, ventana_desde?: ?string, ventana_hasta?: ?string, urgente?: ?bool, observaciones?: ?string, precio_ha_propuesto?: string|int|float|null, justificacion_precio?: ?string, tipo_insumo?: ?string, productos?: ?list<string>, numero_aplicaciones?: ?int, fecha_limite?: ?string, motivo_urgencia?: ?string, limpieza?: ?string}  $datos
      * @return array{0: SolicitudServicio, 1: bool} la solicitud y si se creó ahora (`false` = reintento).
      *
      * @throws SolicitudInvalida
@@ -63,7 +63,7 @@ final class CrearSolicitud
             throw SolicitudInvalida::hectareasExcedenTerreno((string) $hectareas, $terreno->hectareas);
         }
 
-        PublicarSolicitud::validarVentanaDe($datos['ventana_hasta'] ?? null);
+        PublicarSolicitud::validarVentanaDe($datos['ventana_hasta'] ?? null, $datos['ventana_desde'] ?? null);
 
         $urgente = (bool) ($datos['urgente'] ?? false);
         $urgencia = UrgenciaDeSolicitud::validar(
@@ -99,6 +99,7 @@ final class CrearSolicitud
             'ventana_desde' => $datos['ventana_desde'] ?? null,
             'ventana_hasta' => $datos['ventana_hasta'] ?? null,
             'urgente' => $urgente,
+            'amplia_a_otros_departamentos' => (bool) ($datos['amplia_a_otros_departamentos'] ?? false),
             'observaciones' => $datos['observaciones'] ?? null,
             'precio_ha_propuesto' => $precio,
         ];

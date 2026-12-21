@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Lo que Flota aporta a la eliminación de una cuenta de proveedor (ADR 0047, punto 6; política de eliminación de
  * cuenta: «documentos y fotos del dron … se borran»): al ejecutarla se borran las fotos y los documentos de los
  * drones del proveedor, con su archivo original y sus derivados. El dron y su historial se conservan porque las ofertas
- * y los servicios lo referencian. Los documentos del dron viven en `prv_documentos` (Proveedores) pero cuelgan del dron,
+ * y los servicios lo referencian. Los documentos del dron viven en `ver_documentos` (Verificacion) pero cuelgan del dron,
  * que solo Flota conoce: por eso los borra este participante.
  */
 final class EliminacionDeFlota implements ParticipanteDeEliminacion
@@ -39,9 +39,9 @@ final class EliminacionDeFlota implements ParticipanteDeEliminacion
         $drones = DB::table('flo_drones')->where('dueno_proveedor_id', $proveedor->id)->pluck('id');
         $disco = (string) config('proveedores.disco_documentos', 'local');
 
-        foreach (DB::table('prv_documentos')->where('sujeto_tipo', 'dron')->whereIn('sujeto_id', $drones)->get(['id', 'archivo_ref']) as $documento) {
+        foreach (DB::table('ver_documentos')->where('sujeto_tipo', 'dron')->whereIn('sujeto_id', $drones)->get(['id', 'archivo_ref']) as $documento) {
             $this->almacen->borrar($documento->archivo_ref, $disco);
-            DB::table('prv_documentos')->where('id', $documento->id)->delete();
+            DB::table('ver_documentos')->where('id', $documento->id)->delete();
         }
 
         foreach (DB::table('flo_dron_fotos')->whereIn('dron_id', $drones)->get(['id', 'archivo']) as $foto) {

@@ -2,15 +2,15 @@
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\RegistrarAccesoAMedio;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
-use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
-use App\Dominios\Proveedores\Aplicacion\ResolverSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController;
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\SubirDocumentoDePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\ItemsDeRevisionDeDocumentos;
+use App\Dominios\Verificacion\Aplicacion\ResolverSujeto;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController;
+use App\Dominios\Verificacion\Infraestructura\Http\Requests\SubirDocumentoDePanelRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -60,9 +60,12 @@ function oficinaPanel(array $permisos): AutorizacionPanelWeb
 
 function oficinaMundo(): void
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    // `create_prv_operadores_table`: un proveedor independiente es también su propio operador
+    // ({@see \App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes}), así que la tabla tiene que existir
+    // aunque esta prueba no cargue ningún operador.
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -75,7 +78,7 @@ function oficinaMundo(): void
 
 function oficinaSubir(array $permisos, array $campos = [], ?UploadedFile $archivo = null): JsonResponse
 {
-    $peticion = SubirDocumentoDePanelRequest::create('/panel/documentos/subir', 'POST', ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', ...$campos], [], ['archivo' => $archivo ?? UploadedFile::fake()->image('c.jpg', 900, 600)]);
+    $peticion = SubirDocumentoDePanelRequest::create('/panel/verificacion/documentos/subir', 'POST', ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', ...$campos], [], ['archivo' => $archivo ?? UploadedFile::fake()->image('c.jpg', 900, 600)]);
     $peticion->setContainer(app())->setRedirector(app('redirect'))->validateResolved();
     $controlador = new DocumentosController(oficinaPanel($permisos), app(AlmacenDeMedios::class), app(RegistrarAccesoAMedio::class));
 
@@ -85,14 +88,14 @@ function oficinaSubir(array $permisos, array $campos = [], ?UploadedFile $archiv
 test('subir desde la oficina exige su propio permiso: ver y revisar no alcanzan', function () {
     oficinaMundo();
 
-    expect(fn () => oficinaSubir(['proveedores.documento.ver', 'proveedores.documento.revisar']))->toThrow(HttpException::class)
+    expect(fn () => oficinaSubir(['verificacion.documento.ver', 'verificacion.documento.revisar']))->toThrow(HttpException::class)
         ->and(Documento::query()->count())->toBe(0);
 });
 
 test('el archivo subido por la oficina queda en revisión y marcado como de la oficina', function () {
     oficinaMundo();
 
-    $respuesta = oficinaSubir(['proveedores.documento.cargar_oficina']);
+    $respuesta = oficinaSubir(['verificacion.documento.cargar_oficina']);
     $documento = Documento::query()->firstOrFail();
 
     expect($respuesta->getStatusCode())->toBe(201)
@@ -103,10 +106,10 @@ test('el archivo subido por la oficina queda en revisión y marcado como de la o
 
 test('subir sobre un documento aprobado crea un reemplazo pendiente y deja vigente al anterior', function () {
     oficinaMundo();
-    oficinaSubir(['proveedores.documento.cargar_oficina']);
+    oficinaSubir(['verificacion.documento.cargar_oficina']);
     Documento::query()->update(['estado' => 'aprobado']);
 
-    $respuesta = oficinaSubir(['proveedores.documento.cargar_oficina']);
+    $respuesta = oficinaSubir(['verificacion.documento.cargar_oficina']);
 
     expect($respuesta->getData(true)['es_reemplazo'])->toBeTrue()
         ->and(Documento::query()->where('estado', 'aprobado')->count())->toBe(1)
@@ -115,9 +118,9 @@ test('subir sobre un documento aprobado crea un reemplazo pendiente y deja vigen
 
 test('el ítem del reemplazo pendiente trae la versión vigente para verla al lado', function () {
     oficinaMundo();
-    oficinaSubir(['proveedores.documento.cargar_oficina']);
+    oficinaSubir(['verificacion.documento.cargar_oficina']);
     Documento::query()->update(['estado' => 'aprobado']);
-    oficinaSubir(['proveedores.documento.cargar_oficina']);
+    oficinaSubir(['verificacion.documento.cargar_oficina']);
 
     $pendiente = Documento::query()->where('estado', 'en_revision')->firstOrFail();
     $item = ItemsDeRevisionDeDocumentos::de($pendiente, true, false);
@@ -132,7 +135,7 @@ test('el ítem del reemplazo pendiente trae la versión vigente para verla al la
 
 test('la subida rechaza el sujeto de otro tipo, un PDF de selfie y un formato no admitido', function () {
     oficinaMundo();
-    $permisos = ['proveedores.documento.cargar_oficina'];
+    $permisos = ['verificacion.documento.cargar_oficina'];
 
     expect(fn () => oficinaSubir($permisos, ['sujeto_tipo' => 'dron']))->toThrow(ValidationException::class)
         ->and(fn () => oficinaSubir($permisos, ['tipo' => 'selfie'], UploadedFile::fake()->create('s.pdf', 10, 'application/pdf')))->toThrow(ValidationException::class)
@@ -142,10 +145,10 @@ test('la subida rechaza el sujeto de otro tipo, un PDF de selfie y un formato no
 test('un sujeto que no existe responde 404 sin guardar nada', function () {
     oficinaMundo();
 
-    expect(oficinaSubir(['proveedores.documento.cargar_oficina'], ['sujeto_id' => 999])->getStatusCode())->toBe(404)
+    expect(oficinaSubir(['verificacion.documento.cargar_oficina'], ['sujeto_id' => 999])->getStatusCode())->toBe(404)
         ->and(Documento::query()->count())->toBe(0);
 });
 
 test('el permiso de subir desde la oficina es sensible', function () {
-    expect(PermisosReservados::esSensible('proveedores.documento.cargar_oficina'))->toBeTrue();
+    expect(PermisosReservados::esSensible('verificacion.documento.cargar_oficina'))->toBeTrue();
 });

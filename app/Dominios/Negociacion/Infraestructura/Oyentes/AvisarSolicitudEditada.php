@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Negociacion\Aplicacion\Avisador;
 use App\Dominios\Negociacion\Aplicacion\DestinatariosDeNuevaSolicitud;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
+use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -29,6 +30,7 @@ final class AvisarSolicitudEditada
         private readonly LecturaProveedores $proveedores,
         private readonly Avisador $avisos,
         private readonly DestinatariosDeNuevaSolicitud $destinatarios,
+        private readonly RegistroDeAvisos $registro,
     ) {}
 
     public function handle(SolicitudEditada $evento): void
@@ -41,12 +43,12 @@ final class AvisarSolicitudEditada
             $this->avisos->avisar('oferta_retirada', $clave, [
                 'solicitud' => $evento->solicitudId,
                 'motivo' => Texto::de('solicitudes.edicion.oferta_cerrada'),
-            ], $evento->solicitudId, $ofertantes, 'ofertas', [$evento->clienteUsuarioId]);
+            ], $evento->solicitudId, $ofertantes, [$evento->clienteUsuarioId]);
         } elseif ($campos !== []) {
             $this->avisos->avisar('solicitud_editada', $clave, [
                 'solicitud' => $evento->solicitudId,
                 'campos' => implode(', ', $campos),
-            ], $evento->solicitudId, $ofertantes, 'ofertas', [$evento->clienteUsuarioId]);
+            ], $evento->solicitudId, $ofertantes, [$evento->clienteUsuarioId]);
         } else {
             // Solo cambió el precio: el aviso lo da el cambio de precio; acá solo se refrescan las pantallas.
             $this->avisos->sincronizar('solicitud_editada', $evento->solicitudId, array_values(array_unique([$evento->clienteUsuarioId, ...$ofertantes])));
@@ -96,17 +98,19 @@ final class AvisarSolicitudEditada
             return;
         }
 
+        $this->registro->registrar($evento->solicitudId, $nuevos);
+
         // La misma clave del aviso original: quien ya lo recibió alguna vez no lo recibe de nuevo.
         $this->avisos->avisar('nueva_solicitud_abierta', "nueva_solicitud_abierta:{$evento->solicitudId}", [
             'solicitud' => $evento->solicitudId,
             'hectareas' => $evento->despues['hectareas'],
             'precio' => $evento->precioHa,
-        ], $evento->solicitudId, $nuevos, null, [$evento->clienteUsuarioId]);
+        ], $evento->solicitudId, $nuevos, [$evento->clienteUsuarioId]);
     }
 
-    /** @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string}  $datos */
+    /** @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos?: bool}  $datos */
     private function paraAviso(array $datos): SolicitudParaAviso
     {
-        return new SolicitudParaAviso($datos['hectareas'], $datos['departamento_codigo'], $datos['tipo_aplicacion']);
+        return new SolicitudParaAviso($datos['hectareas'], $datos['departamento_codigo'], $datos['tipo_aplicacion'], $datos['amplia_a_otros_departamentos'] ?? false);
     }
 }

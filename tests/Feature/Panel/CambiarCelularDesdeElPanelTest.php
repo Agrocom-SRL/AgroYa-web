@@ -1,6 +1,8 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
+use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -68,7 +70,7 @@ beforeEach(function () {
         'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_versiones_a_prv_documentos',
         'create_prv_operadores_table',
         'create_flo_drones_table',
@@ -80,7 +82,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['plt_bitacoras', 'sec_eliminaciones', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
+    foreach (['plt_bitacoras', 'sec_eliminaciones', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -168,29 +170,36 @@ function ccpEntrar(string $telefono, string $app): TestResponse
 
 function ccpCliente(string $telefono = '72288410'): int
 {
-    test()->post('/panel/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
+    test()->post('/panel/cuentas/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
 
     return (int) DB::table('sol_clientes')->orderByDesc('id')->value('id');
 }
 
+/**
+ * Decisión del dueño (2026-12-21, ADR 0101): el panel ya no ofrece ni acepta `tipo=tercero`
+ * (`RegistrarProveedorDesdePanelRequest`); estas pruebas de cambio de celular siguen necesitando un proveedor
+ * `tercero` existente (el que ya tenían de antes de esta decisión), así que lo arman invocando el mismo caso de uso
+ * que usaba el formulario, sin pasar por esa validación.
+ */
 function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
-    test()->post('/panel/proveedores', [
+    return app(RegistrarProveedor::class)->ejecutar([
         'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
-        'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1', 'mayor_de_edad' => '1',
-    ])->assertRedirect();
-
-    return (int) DB::table('prv_proveedores')->orderByDesc('id')->value('id');
+        'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
+        'registrado_por' => CCP_OFICINA,
+    ])->id;
 }
 
+/**
+ * Decisión del dueño (2026-12-21, ADR 0101): el alta de un operador bajo una empresa ya existente se retiró
+ * del panel (ya no nacen empresas con varios operadores por ahí); estas pruebas de cambio de celular siguen
+ * necesitando esa cuenta, así que la arman invocando el mismo caso de uso que usaba esa ruta.
+ */
 function ccpOperador(int $proveedorId, string $telefono = '70099887'): int
 {
-    test()->post('/panel/operadores', [
-        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono, 'licencia_numero' => 'L-2',
-        'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
-    ])->assertRedirect();
-
-    return (int) DB::table('prv_operadores')->orderByDesc('id')->value('id');
+    return app(RegistrarOperador::class)->ejecutarParaProveedor($proveedorId, CCP_OFICINA, [
+        'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
+    ])->id;
 }
 
 function ccpCuenta(string $tabla, int $id, string $columna = 'usuario_id'): object
@@ -211,8 +220,8 @@ test('la oficina cambia el celular de un cliente: queda sin verificar, se cierra
 
     app('auth')->forgetGuards();
     $this->actingAs((new SecUser)->forceFill(['id' => CCP_OFICINA, 'name' => 'Oficina']), 'interno');
-    $this->post("/panel/clientes/{$clienteId}/celular", ['telefono' => '+591 7333 4444'])
-        ->assertRedirect("/panel/clientes/{$clienteId}")
+    $this->post("/panel/cuentas/clientes/{$clienteId}/celular", ['telefono' => '+591 7333 4444'])
+        ->assertRedirect("/panel/cuentas/clientes/{$clienteId}")
         ->assertSessionHas('estado', __('proveedores.celular.cambiado'));
 
     $cuenta = ccpCuenta('sol_clientes', $clienteId);
@@ -235,7 +244,7 @@ test('la oficina cambia el celular de un cliente: queda sin verificar, se cierra
 test('la oficina cambia el celular del titular de un proveedor', function () {
     $proveedorId = ccpProveedor();
 
-    $this->post("/panel/proveedores/{$proveedorId}/celular", ['telefono' => '73334445'])->assertRedirect("/panel/proveedores/{$proveedorId}");
+    $this->post("/panel/cuentas/proveedores/{$proveedorId}/celular", ['telefono' => '73334445'])->assertRedirect("/panel/cuentas/proveedores/{$proveedorId}");
 
     $cuenta = ccpCuenta('prv_proveedores', $proveedorId, 'usuario_titular_id');
     expect($cuenta->telefono)->toBe('+59173334445')
@@ -253,7 +262,7 @@ test('la oficina cambia el celular de un operador y cierra sus sesiones', functi
 
     app('auth')->forgetGuards();
     $this->actingAs((new SecUser)->forceFill(['id' => CCP_OFICINA, 'name' => 'Oficina']), 'interno');
-    $this->post("/panel/operadores/{$operadorId}/celular", ['telefono' => '73334446'])->assertRedirect("/panel/operadores/{$operadorId}");
+    $this->post("/panel/cuentas/operadores/{$operadorId}/celular", ['telefono' => '73334446'])->assertRedirect("/panel/cuentas/operadores/{$operadorId}");
 
     $cuenta = ccpCuenta('prv_operadores', $operadorId);
     expect($cuenta->telefono)->toBe('+59173334446')
@@ -266,8 +275,8 @@ test('la oficina cambia el celular de un operador y cierra sus sesiones', functi
 test('un celular que no es válido no se guarda', function () {
     $clienteId = ccpCliente();
 
-    $this->postJson("/panel/clientes/{$clienteId}/celular", ['telefono' => '12'])->assertJsonValidationErrors('telefono');
-    $this->postJson("/panel/clientes/{$clienteId}/celular", [])->assertJsonValidationErrors('telefono');
+    $this->postJson("/panel/cuentas/clientes/{$clienteId}/celular", ['telefono' => '12'])->assertJsonValidationErrors('telefono');
+    $this->postJson("/panel/cuentas/clientes/{$clienteId}/celular", [])->assertJsonValidationErrors('telefono');
 
     expect(ccpCuenta('sol_clientes', $clienteId)->telefono)->toBe('+59172288410');
 });
@@ -276,18 +285,18 @@ test('un celular que ya tiene otra cuenta del mismo tipo vuelve a la ficha con e
     $primero = ccpCliente('72288410');
     $segundo = ccpCliente('72288411');
 
-    $this->post("/panel/clientes/{$segundo}/celular", ['telefono' => '+591 72288410'])
-        ->assertRedirect("/panel/clientes/{$segundo}")
+    $this->post("/panel/cuentas/clientes/{$segundo}/celular", ['telefono' => '+591 72288410'])
+        ->assertRedirect("/panel/cuentas/clientes/{$segundo}")
         ->assertSessionHasErrors(['telefono' => __('proveedores.celular.ya_registrado_cliente')]);
     expect(ccpCuenta('sol_clientes', $segundo)->telefono)->toBe('+59172288411');
 
     $tercero = ccpProveedor('tercero', '70011223', '5566');
     $operadorId = ccpOperador($tercero, '70099887');
-    $this->post("/panel/operadores/{$operadorId}/celular", ['telefono' => '70011223'])
+    $this->post("/panel/cuentas/operadores/{$operadorId}/celular", ['telefono' => '70011223'])
         ->assertSessionHasErrors(['telefono' => __('proveedores.celular.ya_registrado_proveedor')]);
 
     // El mismo número sirve a una cuenta de cliente y a una de proveedor.
-    $this->post("/panel/proveedores/{$tercero}/celular", ['telefono' => '72288410'])->assertSessionHasNoErrors();
+    $this->post("/panel/cuentas/proveedores/{$tercero}/celular", ['telefono' => '72288410'])->assertSessionHasNoErrors();
     expect(ccpCuenta('sol_clientes', $primero)->telefono)->toBe('+59172288410');
 });
 
@@ -297,7 +306,7 @@ test('el mismo celular que ya tiene la cuenta no cambia nada ni cierra sesiones'
 
     app('auth')->forgetGuards();
     $this->actingAs((new SecUser)->forceFill(['id' => CCP_OFICINA, 'name' => 'Oficina']), 'interno');
-    $this->post("/panel/clientes/{$clienteId}/celular", ['telefono' => '72288410'])
+    $this->post("/panel/cuentas/clientes/{$clienteId}/celular", ['telefono' => '72288410'])
         ->assertSessionHas('estado', __('proveedores.celular.sin_cambios'));
 
     $cuenta = ccpCuenta('sol_clientes', $clienteId);
@@ -309,21 +318,11 @@ test('sin el permiso de cambiar el celular responde 403', function () {
     $operadorId = ccpOperador($proveedorId = ccpProveedor());
     ccpPermisos([]);
 
-    $this->post("/panel/clientes/{$clienteId}/celular", ['telefono' => '73334444'])->assertForbidden();
-    $this->post("/panel/proveedores/{$proveedorId}/celular", ['telefono' => '73334445'])->assertForbidden();
-    $this->post("/panel/operadores/{$operadorId}/celular", ['telefono' => '73334446'])->assertForbidden();
+    $this->post("/panel/cuentas/clientes/{$clienteId}/celular", ['telefono' => '73334444'])->assertForbidden();
+    $this->post("/panel/cuentas/proveedores/{$proveedorId}/celular", ['telefono' => '73334445'])->assertForbidden();
+    $this->post("/panel/cuentas/operadores/{$operadorId}/celular", ['telefono' => '73334446'])->assertForbidden();
 
     expect(DB::table('sec_usuarios')->where('telefono', 'like', '+5917333444%')->count())->toBe(0);
-});
-
-test('el alta de un operador con un celular repetido muestra el aviso de la oficina', function () {
-    $tercero = ccpProveedor('tercero', '70011223', '5566');
-
-    $this->from('/panel/operadores/crear')->post('/panel/operadores', [
-        'proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70011223', 'licencia_numero' => 'L-2',
-        'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
-    ])->assertRedirect('/panel/operadores/crear')
-        ->assertSessionHasErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
 });
 
 test('el administrador recibe los permisos de cambiar el celular', function () {
@@ -336,14 +335,14 @@ test('el administrador recibe los permisos de cambiar el celular', function () {
 });
 
 test('la ficha ofrece el formulario «Cambiar celular» con el celular actual', function () {
-    $html = view('proveedores::pages._cambiar-celular', [
-        'celular' => ['actual' => '+59172288410', 'url' => '/panel/clientes/7/celular'],
+    $html = view('components.organisms.cuentas.cambiar-celular', [
+        'celular' => ['actual' => '+59172288410', 'url' => '/panel/cuentas/clientes/7/celular'],
         'modalBase' => 'cliente',
         'nombre' => 'Luis Antelo',
         'errors' => new ViewErrorBag,
     ])->render();
 
-    expect($html)->toContain('action="/panel/clientes/7/celular"')
+    expect($html)->toContain('action="/panel/cuentas/clientes/7/celular"')
         ->and($html)->toContain('name="telefono"')
         ->and($html)->toContain('form="cliente-celular-form"')
         ->and($html)->toContain('+59172288410')

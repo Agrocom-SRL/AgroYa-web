@@ -182,11 +182,11 @@ test('abrir o descargar un original deja constancia en la bitácora sin contenid
     DB::table('sec_usuarios')->insert(['id' => 5, 'name' => 'Ana', 'username' => 'ana', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     Esquema::migrar(['create_sec_usuario_preferencias_table']);
 
-    app(RegistrarAccesoAMedio::class)->ejecutar(5, 'prv_documentos', 41, 'descargado');
+    app(RegistrarAccesoAMedio::class)->ejecutar(5, 'ver_documentos', 41, 'descargado');
 
     $fila = Bitacora::query()->latest('id')->first();
 
     expect($fila->accion)->toBe(AccionBitacora::Descargado)
-        ->and($fila->usuario_id)->toBe(5)->and($fila->tabla)->toBe('prv_documentos')->and($fila->registro_id)->toBe(41)
+        ->and($fila->usuario_id)->toBe(5)->and($fila->tabla)->toBe('ver_documentos')->and($fila->registro_id)->toBe(41)
         ->and($fila->despues)->toBe(['medio' => 'descargado'])->and($fila->antes)->toBeNull();
 });

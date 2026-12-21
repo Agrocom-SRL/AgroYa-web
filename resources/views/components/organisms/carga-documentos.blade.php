@@ -7,7 +7,7 @@
     reemplazo pendiente de verificación.
 
     Props:
-    - url (requerido): ruta de `POST panel.documentos.subir`.
+    - url (requerido): ruta de `POST panel.verificacion.documentos.subir`.
     - sujetoTipo, sujetoId (requeridos): a quién pertenecen los documentos.
     - tipos (requerido): mapa valor => etiqueta de los documentos que se pueden subir.
     - maxMb (requerido): peso máximo por archivo.

@@ -4,11 +4,11 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
-use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\VerificacionDeCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CargarVerificacionDeClienteRequest;
+use App\Dominios\Verificacion\Contratos\DocumentoInvalido;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,11 +23,11 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'DocumentoDeVerificacion',
     title: 'Foto de la verificación de identidad',
-    description: 'La selfie o el documento que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.',
+    description: 'La selfie o un lado de la cédula que la cuenta subió, con el estado de su revisión y su vista previa. El original no se descarga por la API.',
     required: ['id', 'tipo', 'estado', 'motivo_rechazo', 'subido_en', 'url_miniatura', 'url_media'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 41),
-        new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'documento_identidad'], example: 'selfie'),
+        new OA\Property(property: 'tipo', description: '`selfie`, `cedula_anverso` o `cedula_reverso`. `documento_identidad` es el documento histórico (carnet, licencia de conducir o pasaporte) de una cuenta aprobada antes del ADR 0098: ya no se sube, pero sigue valiendo.', type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso', 'documento_identidad'], example: 'selfie'),
         new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobado', 'rechazado', 'vencido'], example: 'en_revision'),
         new OA\Property(property: 'motivo_rechazo', description: 'Por qué se rechazó la foto; `null` si no fue rechazada.', type: 'string', nullable: true),
         new OA\Property(property: 'subido_en', type: 'string', format: 'date-time'),
@@ -45,9 +45,9 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'estado', description: 'Estado de aprobación de la cuenta (ADR 0046): solo `aprobado` publica y negocia.', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'], example: 'pendiente'),
         new OA\Property(property: 'motivo_rechazo', description: 'Motivo con que un administrador rechazó la cuenta; solo con `estado` `rechazado`.', type: 'string', nullable: true),
         new OA\Property(property: 'siguiente_paso', description: '`subir_documentos` (falta subir la selfie o el documento, o hay que subir de nuevo una rechazada), `en_revision` (todo subido: espera a un administrador), `corregir` (cuenta rechazada: sube de nuevo lo observado y vuelve sola a revisión al completarlo), `suspendido`, `baja` o `listo` (aprobada). `inicio` es terminal y solo lo responde la subida de una foto (`PUT /api/verificacion/selfie` y `/documento`) cuando la cuenta, pendiente o aprobada, ya no tiene nada más por subir: la app sigue al inicio sin esperar la revisión (entrar no exige documentos aprobados, ADR 0066).', type: 'string', enum: ['listo', 'subir_documentos', 'en_revision', 'corregir', 'suspendido', 'baja', 'inicio'], example: 'subir_documentos'),
-        new OA\Property(property: 'documentos_faltantes', description: 'Tipos obligatorios sin una foto aprobada y vigente: `selfie` y `documento_identidad`.', type: 'array', items: new OA\Items(type: 'string', enum: ['selfie', 'documento_identidad']), example: ['selfie', 'documento_identidad']),
-        new OA\Property(property: 'verificada_por_oficina', description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni documento: la app le pide completarlos al entrar. No bloquea la cuenta.', type: 'boolean', example: false),
-        new OA\Property(property: 'requisitos', description: 'La selfie y el documento con sus versiones (ADR 0073): la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.', type: 'array', items: new OA\Items(ref: '#/components/schemas/RequisitoDocumental')),
+        new OA\Property(property: 'documentos_faltantes', description: 'Tipos obligatorios sin una foto aprobada y vigente, de `selfie`, `cedula_anverso` y `cedula_reverso` (ADR 0098), los mismos del operador. Un `documento_identidad` histórico aprobado cubre el anverso y el reverso: una cuenta aprobada con él no los tiene como faltantes.', type: 'array', items: new OA\Items(type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso']), example: ['selfie', 'cedula_anverso', 'cedula_reverso']),
+        new OA\Property(property: 'verificada_por_oficina', description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni cédula: la app le pide completarlos al entrar. No bloquea la cuenta.', type: 'boolean', example: false),
+        new OA\Property(property: 'requisitos', description: 'Un requisito por foto pedida (`selfie`, `cedula_anverso`, `cedula_reverso`; ADR 0098), con su `estado` (`sin_subir`, `pendiente_verificacion` (en revisión), `aprobado`, `rechazado` con `version_actual.motivo_rechazo`, o `vencido`) y sus versiones (ADR 0073). Un requisito cubierto por un `documento_identidad` histórico aprobado no aparece: aparece el histórico, aprobado y no obligatorio. Cada requisito trae la vigente aprobada, el reemplazo pendiente de verificación (no reemplaza a la vigente hasta que un administrador lo apruebe y no cambia el estado de la cuenta), las URL firmadas de vista previa y las `acciones` que permite el servidor.', type: 'array', items: new OA\Items(ref: '#/components/schemas/RequisitoDocumental')),
         new OA\Property(property: 'documentos', description: 'Fotos subidas, la más reciente primero (sin las anuladas ni archivadas). Una foto nueva reemplaza a la que nadie revisó todavía; si ya hay una vigente aprobada, queda pendiente de verificación.', type: 'array', items: new OA\Items(ref: '#/components/schemas/DocumentoDeVerificacion')),
     ],
     type: 'object',
@@ -117,12 +117,13 @@ final class VerificacionDeIdentidadController
     #[OA\Put(
         path: '/api/verificacion/documento',
         operationId: 'subirDocumentoDeVerificacion',
-        description: 'Sube una foto del documento de identidad de la verificación (carnet, licencia de conducir o pasaporte; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB), tomada con la cámara. '
-            .'Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). '
+        description: 'Sube una foto de un lado de la cédula de identidad (`tipo`: `cedula_anverso` o `cedula_reverso`, ADR 0098; imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF, o PDF, hasta 50 MB, igual que el operador), tomada con la cámara. '
+            .'La licencia de conducir y el pasaporte ya no se aceptan: otro `tipo` responde 422 en `tipo`. Va como `multipart/form-data` y queda `en_revision`. Reemplaza al documento que nadie revisó todavía; si ya hay uno aprobado (vigente), el nuevo queda pendiente de verificación y el vigente sigue valiendo (ADR 0073). '
             .'Una cuenta rechazada que completa lo que le faltaba vuelve sola a la cola de revisión. Cada cuenta sube su propio documento. La copia local de la app se borra al subirlo.',
-        summary: 'Subir el documento de mi verificación',
+        summary: 'Subir un lado de la cédula de mi verificación',
         security: [['tokenDispositivo' => []]],
-        requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
+        requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['tipo', 'archivo'], properties: [
+            new OA\Property(property: 'tipo', description: 'Qué lado de la cédula es.', type: 'string', enum: ['cedula_anverso', 'cedula_reverso'], example: 'cedula_anverso'),
             new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
         ], type: 'object'))),
         tags: ['Clientes'],
@@ -131,12 +132,12 @@ final class VerificacionDeIdentidadController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'La cuenta no es de cliente.'),
             new OA\Response(response: 404, description: 'La cuenta no tiene ficha de cliente.'),
-            new OA\Response(response: 422, description: 'Archivo inválido o cuenta suspendida o dada de baja.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Tipo ausente o no aceptado (`errors.tipo`), archivo inválido o cuenta suspendida o dada de baja.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function documento(CargarVerificacionDeClienteRequest $request): JsonResponse
     {
-        return $this->cargar($request, TipoDocumento::DocumentoIdentidad);
+        return $this->cargar($request, TipoDocumento::from((string) $request->validated('tipo')));
     }
 
     #[OA\Delete(

@@ -32,7 +32,8 @@ final class ColorDeModulo
     public const POR_MODULO = [
         'menu.inicio.label' => 'distintivo-4',
         'menu.solicitudes.label' => 'success',
-        'menu.proveedores.label' => 'info',
+        'menu.cuentas.label' => 'info',
+        'menu.verificacion.label' => 'distintivo-5',
         'menu.atencion.label' => 'distintivo-2',
         'menu.seguridad.label' => 'distintivo-1',
         'menu.sistema.label' => 'warning',
@@ -40,7 +41,7 @@ final class ColorDeModulo
     ];
 
     /** @var list<string> Tonos para un módulo que todavía no tiene el suyo. */
-    public const RESERVA = ['distintivo-4', 'distintivo-5'];
+    public const RESERVA = ['distintivo-4', 'distintivo-5', 'accent'];
 
     /**
      * Tono de cada módulo dado, sin repetir ninguno.

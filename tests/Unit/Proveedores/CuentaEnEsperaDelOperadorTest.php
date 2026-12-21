@@ -6,17 +6,18 @@ use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Notificaciones\Infraestructura\Broadcast\CuentaActualizada;
 use App\Dominios\Notificaciones\Infraestructura\EmitirCuentaActualizada;
-use App\Dominios\Proveedores\Aplicacion\AnunciarDocumentosDeCuenta;
 use App\Dominios\Proveedores\Aplicacion\CambiarEsperaDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\RecordarDocumentosDeOperadores;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\OperadoresController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Verificacion\Aplicacion\AnunciarDocumentosDeCuenta;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -60,19 +61,22 @@ beforeEach(function () {
         'agrega_verificacion_por_oficina_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
+        // `ResolverAprobacion` aprueba a este operador (destino `aprobado`): el oyente de `Flota` que
+        // cascadea sus drones pendientes reacciona al evento real, así que la tabla tiene que existir aunque
+        // esta prueba no tenga ningún dron (ADR 0101).
+        'create_flo_drones_table', 'create_flo_equipos_table', 'create_flo_dron_fotos_table', 'create_flo_dron_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => CE_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
-        'id' => CE_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => CE_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
-        'estado' => 'aprobado', 'verificada_por_oficina_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => CE_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => CE_OPERADOR,         'estado' => 'aprobado', 'verificada_por_oficina_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     Event::fake([AvisoDeSujeto::class, EstadoDeCuentaCambio::class, CuentaActualizada::class]);
@@ -139,13 +143,13 @@ function ceError(string $campo): ?string
 
 function ceDocumento(string $tipo, string $estado): void
 {
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => CE_OPERADOR_ID, 'tipo' => $tipo, 'archivo_ref' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => $estado, 'subido_por' => CE_OPERADOR, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => CE_OPERADOR_ID, 'tipo' => $tipo, 'archivo_ref' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => $estado, 'subido_por' => CE_OPERADOR, 'created_at' => now(), 'updated_at' => now()]);
 }
 
 // ── Panel: poner y quitar de espera ──────────────────────────────────────────
 
 test('el panel pone al operador en espera con motivo, queda quién y cuándo, y avisa a la cuenta y a la app abierta', function () {
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '  Documentos dudosos  '])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '  Documentos dudosos  '])->assertRedirect();
 
     $operador = ceOperador();
     expect($operador->en_espera_desde)->not->toBeNull()
@@ -162,8 +166,8 @@ test('el panel pone al operador en espera con motivo, queda quién y cuándo, y 
 });
 
 test('el panel quita al operador de espera con motivo y vuelve a avisar', function () {
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'Todo en orden'])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'Todo en orden'])->assertRedirect();
 
     expect(ceOperador()->en_espera_desde)->toBeNull()
         ->and(ceOperador()->en_espera_motivo)->toBeNull();
@@ -173,14 +177,13 @@ test('el panel quita al operador de espera con motivo y vuelve a avisar', functi
 
 test('el listado de operadores filtra a los que están en espera', function () {
     DB::table('prv_operadores')->insert([
-        'id' => 12, 'proveedor_id' => 1, 'usuario_id' => 803, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
-        'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+        'id' => 12, 'proveedor_id' => 1, 'usuario_id' => 803,         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     cePermisos(['proveedores.operador.suspender', 'proveedores.operador.ver']);
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
 
     $listado = fn (array $query): array => app(OperadoresController::class)
-        ->index(Request::create('/panel/operadores', 'GET', $query), app(LecturaCuentas::class))
+        ->index(Request::create('/panel/cuentas/operadores', 'GET', $query), app(LecturaCuentas::class))
         ->getData()['operadores']->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
 
     expect($listado(['en_espera' => '1']))->toBe([CE_OPERADOR_ID])
@@ -188,15 +191,15 @@ test('el listado de operadores filtra a los que están en espera', function () {
 });
 
 test('sin motivo no se pone ni se quita, y poner dos veces o quitar sin espera se rechaza', function () {
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '   ']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => '   ']);
     expect(ceError('motivo'))->not->toBeEmpty();
     expect(ceOperador()->en_espera_desde)->toBeNull();
 
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'x']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'quitar', 'motivo' => 'x']);
     expect(ceError('aprobacion'))->toBe('La cuenta no está en espera.');
 
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Primera']);
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Segunda']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Primera']);
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Segunda']);
     expect(ceError('aprobacion'))->toBe('La cuenta ya está en espera.');
 
     expect(ceOperador()->en_espera_motivo)->toBe('Primera');
@@ -205,21 +208,21 @@ test('sin motivo no se pone ni se quita, y poner dos veces o quitar sin espera s
 test('sin el permiso de suspender el panel responde 403 y no cambia nada', function () {
     cePermisos(['proveedores.operador.ver']);
 
-    $this->post(route('panel.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
+    $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
 
     expect(ceOperador()->en_espera_desde)->toBeNull();
 });
 
 test('el titular del proveedor también se pone en espera, y el proveedor propio sin cuenta no', function () {
-    $this->post(route('panel.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
+    $this->post(route('panel.cuentas.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertForbidden();
 
     cePermisos(['proveedores.proveedor.suspender']);
-    $this->post(route('panel.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
+    $this->post(route('panel.cuentas.proveedores.espera', 1), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();
 
     expect(DB::table('prv_proveedores')->where('id', 1)->value('en_espera_desde'))->not->toBeNull();
 
     DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => null, 'tipo' => 'propio', 'razon_social' => 'Agrocom', 'documento_fiscal' => '2222', 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
-    $this->post(route('panel.proveedores.espera', 2), ['accion' => 'poner', 'motivo' => 'Revisión']);
+    $this->post(route('panel.cuentas.proveedores.espera', 2), ['accion' => 'poner', 'motivo' => 'Revisión']);
     expect(ceError('aprobacion'))->toContain('no tiene una cuenta');
 });
 
@@ -230,14 +233,14 @@ test('en espera no recibe avisos de solicitudes nuevas, pero la cuenta sigue apr
     expect($lectura->usuariosParaAvisoDeNuevasSolicitudes(1))->toContain(CE_OPERADOR)->toContain(CE_TITULAR)
         ->and($lectura->esperaDeLaCuenta(CE_OPERADOR))->toBeNull();
 
-    app(CambiarEsperaDeSujeto::class)->poner(TipoSujeto::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
+    app(CambiarEsperaDeSujeto::class)->poner(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
 
     expect($lectura->usuariosParaAvisoDeNuevasSolicitudes(1))->not->toContain(CE_OPERADOR)->toContain(CE_TITULAR)
         ->and($lectura->esperaDeLaCuenta(CE_OPERADOR)->motivo)->toBe('Revisión')
         // Los avisos de lo que ya negocia siguen llegando a todos.
         ->and($lectura->usuariosDeAviso(1))->toContain(CE_OPERADOR);
 
-    app(CambiarEsperaDeSujeto::class)->quitar(TipoSujeto::Operador, CE_OPERADOR_ID, 'Listo', CE_ADMIN);
+    app(CambiarEsperaDeSujeto::class)->quitar(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, 'Listo', CE_ADMIN);
 
     expect($lectura->usuariosParaAvisoDeNuevasSolicitudes(1))->toContain(CE_OPERADOR);
 });
@@ -247,7 +250,7 @@ test('«mis datos» del operador trae la espera y los permisos calculados por el
 
     expect($lectura->de(CE_OPERADOR))->toMatchObject(['recibeSolicitudes' => true, 'enEsperaDesde' => null, 'verificadaPorOficina' => true]);
 
-    app(CambiarEsperaDeSujeto::class)->poner(TipoSujeto::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
+    app(CambiarEsperaDeSujeto::class)->poner(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
 
     expect($lectura->de(CE_OPERADOR))->toMatchObject(['recibeSolicitudes' => false, 'enEsperaMotivo' => 'Revisión', 'estado' => 'aprobado'])
         ->and($lectura->de(CE_OPERADOR)->enEsperaDesde)->not->toBeNull();
@@ -262,7 +265,7 @@ test('«mis datos» del operador trae la espera y los permisos calculados por el
 test('al aprobar por la oficina sale el primer recordatorio y la app abierta se entera', function () {
     DB::table('prv_operadores')->where('id', CE_OPERADOR_ID)->update(['estado' => 'pendiente', 'verificada_por_oficina_en' => null]);
 
-    app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Operador, CE_OPERADOR_ID, AccionAprobacion::Aprobar, CE_ADMIN, motivoDeLaOficina: 'Vino a la oficina');
+    app(ResolverAprobacion::class)->ejecutar(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, AccionAprobacion::Aprobar, CE_ADMIN, motivoDeLaOficina: 'Vino a la oficina');
 
     Event::assertDispatched(AvisoDeSujeto::class, fn (AvisoDeSujeto $aviso) => $aviso->tipo === 'documentos_pendientes' && $aviso->claveEvento === 'documentos_pendientes:operador-'.CE_OPERADOR_ID.':1' && $aviso->usuarios === [CE_OPERADOR]);
     Event::assertDispatched(EstadoDeCuentaCambio::class, fn (EstadoDeCuentaCambio $hecho) => $hecho->motivo === EstadoDeCuentaCambio::APROBACION && $hecho->estado === 'aprobado' && ! $hecho->documentosCompletos);

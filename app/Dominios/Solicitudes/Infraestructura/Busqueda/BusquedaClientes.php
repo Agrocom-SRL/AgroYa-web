@@ -47,7 +47,7 @@ final class BusquedaClientes extends BusquedaEloquent
 
     protected function rutaListado(): string
     {
-        return 'panel.clientes.index';
+        return 'panel.cuentas.clientes.index';
     }
 
     /** @param Cliente $modelo */
@@ -56,7 +56,7 @@ final class BusquedaClientes extends BusquedaEloquent
         return new ResultadoBusqueda(
             titulo: $modelo->razon_social,
             detalle: $modelo->documento_fiscal,
-            href: route('panel.clientes.show', $modelo),
+            href: route('panel.cuentas.clientes.show', $modelo),
         );
     }
 }

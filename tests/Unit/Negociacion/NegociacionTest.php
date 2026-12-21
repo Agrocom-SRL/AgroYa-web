@@ -92,7 +92,7 @@ function negMundo(): void
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'agrega_cuenta_en_espera_a_sol_clientes',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_solicitud_cambios_estado_table',
@@ -111,6 +111,7 @@ function negMundo(): void
         ...Esquema::PENALIZACIONES,
     ]);
     Ubicaciones::sembrar();
+    DB::table('sol_departamentos')->insertOrIgnore(['codigo' => '09', 'nombre' => 'Pando', 'created_at' => now(), 'updated_at' => now()]);
 
     foreach (['sol_cliente_cambios_estado', 'sol_terreno_fotos', 'neg_preferencias', 'neg_mensajes', 'neg_cancelaciones', 'neg_ofertas', 'sol_solicitud_cambios_estado', 'sol_solicitudes_servicio', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
@@ -198,6 +199,11 @@ function negMundo(): void
         }
 
         public function tieneDronConFotosSubidas(int $proveedorId): bool
+        {
+            return true;
+        }
+
+        public function tieneDronAprobado(int $proveedorId): bool
         {
             return true;
         }
@@ -674,21 +680,21 @@ test('las preferencias activan, filtran por hectáreas y apagan los avisos de nu
     expect($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['activo'])->toBeTrue()
         ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('10')))->toBeTrue();
 
-    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['hectareas_minimas' => '50', 'departamentos_excluidos' => ['09']]]);
+    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['hectareas_minimas' => '50', 'departamentos_trabajo' => ['09']]]);
 
     expect($preferencias->coincide(NEG_TITULAR_7, $solicitud('49')))->toBeFalse()
-        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('50', '07')))->toBeTrue()
-        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500', '09')))->toBeFalse()
+        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('50', '09')))->toBeTrue()
+        ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500', '07')))->toBeFalse()
         ->and($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['hectareas_minimas'])->toBe('50.0000')
         ->and(negCodigo(fn () => $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['macrorregiones' => ['valles']]])))->toBe('filtro_desconocido:422');
 
-    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['activo' => false], 'mensajes' => false]);
+    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['activo' => false]]);
 
     // Apagar las nuevas solicitudes solo calla el push (ADR 0072): el aviso sigue llegando a la campana.
     expect($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['activo'])->toBeFalse()
         ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500')))->toBeTrue()
-        ->and($preferencias->permite(NEG_TITULAR_7, 'mensajes'))->toBeFalse()
-        ->and($preferencias->permite(NEG_TITULAR_7, 'ofertas'))->toBeTrue();
+        // Los booleanos de categoría se retiraron (ADR 0099 §C): las categorías viven en `/api/preferencias/avisos`.
+        ->and(array_keys($preferencias->de(NEG_TITULAR_7)))->toBe(['nuevas_solicitudes', 'filtros_disponibles']);
 });
 
 test('los montos y las hectáreas son decimales exactos con redondeo a 2 decimales mitad hacia arriba', function () {
@@ -798,6 +804,27 @@ test('un proveedor que no está aprobado entra pero no ofrece: 403 cuenta_no_apr
     expect(negCompuerta(fn () => negOfertar(NEG_TITULAR_7, $solicitud)))->toBe(['codigo' => 'cuenta_no_aprobada', 'estado' => $estado])
         ->and(Oferta::query()->count())->toBe(0);
 })->with(['pendiente', 'rechazado', 'suspendido', 'baja']);
+
+test('la cuenta en revisión o con algo por corregir ve el mapa y el detalle, sin datos del cliente (ADR 0094)', function (string $estado) {
+    negMundo();
+    $solicitud = negAbierta();
+    negProveedorEn($estado);
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    $detalle = $mercado->detalle(NEG_TITULAR_7, $solicitud);
+
+    expect($mercado->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(1)
+        ->and($detalle['id'])->toBe($solicitud)
+        ->and($detalle)->not->toHaveKeys(['cliente', 'telefono', 'nombre_cliente', 'documento']);
+})->with(['pendiente', 'rechazado']);
+
+test('la cuenta suspendida o dada de baja no ve el mapa (ADR 0094)', function (string $estado) {
+    negMundo();
+    negAbierta();
+    negProveedorEn($estado);
+
+    expect(negCodigo(fn () => app(MercadoDeSolicitudes::class)->listar(NEG_TITULAR_7, [])))->toBe('proveedor_no_habilitado:403');
+})->with(['suspendido', 'baja']);
 
 test('el rechazo de la compuerta sale como 403 con el estado y lo que falta', function () {
     $excepcion = new CuentaNoAprobada(EstadoAprobacion::Pendiente, ['verificacion']);

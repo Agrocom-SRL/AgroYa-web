@@ -12,16 +12,24 @@ use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
+use App\Dominios\Seguridad\Aplicacion\ObtenerAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Aplicacion\ObtenerEliminacionDeUsuario;
+use App\Dominios\Seguridad\Aplicacion\ObtenerSesionesDeUsuario;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
+use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
+use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
@@ -94,6 +102,8 @@ final class SeguridadServiceProvider extends ServiceProvider
         // `SecUser`.
         $this->app->bind(RegistroCuentas::class, RegistroCuentasEloquent::class);
         $this->app->bind(LecturaCuentas::class, RegistroCuentasEloquent::class);
+        // La bandeja «Cambios de datos» vive en Verificación (ADR 0096, F2a) y la consulta por este contrato.
+        $this->app->bind(BandejaDeCambiosDeDatos::class, BandejaDeCambiosDeDatosEloquent::class);
         // La oficina corrige el celular de una cuenta de app desde la ficha (ADR 0086, enmienda del 2026-12-16).
         $this->app->bind(CambioDeCelular::class, CambiarCelularDeCuenta::class);
         // Y el correo, que es con lo que se entra a las apps (ADR 0089).
@@ -117,6 +127,7 @@ final class SeguridadServiceProvider extends ServiceProvider
             $app->make(RevocarTokensDeCuenta::class),
             $app->make(MaquinaEstadosEliminacion::class),
             $app->tagged('eliminacion.participantes'),
+            $app->make(ConfirmacionDePenalizacionesPorEliminacion::class),
         ));
         $this->app->bind(EjecutarEliminacionesDeCuenta::class, static fn ($app): EjecutarEliminacionesDeCuenta => new EjecutarEliminacionesDeCuenta(
             $app->tagged('eliminacion.participantes'),
@@ -126,6 +137,11 @@ final class SeguridadServiceProvider extends ServiceProvider
 
         // Foto de perfil de la cuenta: otros módulos piden solo su URL firmada.
         $this->app->bind(FotosDePerfil::class, GestionarFotoDePerfil::class);
+
+        // Lectura de sesiones, aceptaciones y eliminaciones del usuario (ADR 0096 F6).
+        $this->app->bind(LecturaSesionesDeUsuario::class, ObtenerSesionesDeUsuario::class);
+        $this->app->bind(LecturaAceptacionesDeUsuario::class, ObtenerAceptacionesDeUsuario::class);
+        $this->app->bind(LecturaEliminacionDeUsuario::class, ObtenerEliminacionDeUsuario::class);
 
         // Buscador global: el agregador recibe TODOS los proveedores que cada
         // módulo taggeó, sin conocer ninguno (ADR 0003, regla 2 — acá el

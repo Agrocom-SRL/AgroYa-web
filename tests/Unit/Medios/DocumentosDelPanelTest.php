@@ -5,13 +5,13 @@ use App\Dominios\Compartido\Aplicacion\Medios\RegistrarAccesoAMedio;
 use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
-use App\Dominios\Proveedores\Aplicacion\MedioDeDocumento;
-use App\Dominios\Proveedores\Contratos\DocumentoInvalido;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\MedioDeDocumento;
+use App\Dominios\Verificacion\Contratos\DocumentoInvalido;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -61,9 +61,12 @@ function docPanel(array $permisos): AutorizacionPanelWeb
 
 function docMundo(): Documento
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    // `create_prv_operadores_table`: un proveedor independiente es también su propio operador
+    // ({@see \App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes}), así que la tabla tiene que existir
+    // aunque esta prueba no cargue ningún operador.
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -73,7 +76,7 @@ function docMundo(): Documento
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'proveedores/1/documentos');
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     return Documento::query()->firstOrFail();
 }
@@ -85,13 +88,13 @@ function docControlador(array $permisos): DocumentosController
 
 function docPeticion(string $variante = ''): Request
 {
-    return Request::create('/panel/documentos/1/archivo', 'GET', $variante === '' ? [] : ['variante' => $variante]);
+    return Request::create('/panel/verificacion/documentos/1/archivo', 'GET', $variante === '' ? [] : ['variante' => $variante]);
 }
 
 test('el visor sirve el original con encabezados seguros y deja constancia; la miniatura no la deja', function () {
     $documento = docMundo();
     Auth::guard('interno')->setUser(SecUser::query()->findOrFail(9));
-    $controlador = docControlador(['proveedores.documento.ver']);
+    $controlador = docControlador(['verificacion.documento.ver']);
 
     $original = $controlador->archivo(docPeticion(), $documento);
     $miniatura = $controlador->archivo(docPeticion('miniatura'), $documento);
@@ -102,14 +105,14 @@ test('el visor sirve el original con encabezados seguros y deja constancia; la m
 
     $filas = Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->get();
     expect($filas)->toHaveCount(1)
-        ->and($filas[0]->usuario_id)->toBe(9)->and($filas[0]->tabla)->toBe('prv_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
+        ->and($filas[0]->usuario_id)->toBe(9)->and($filas[0]->tabla)->toBe('ver_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
         ->and($filas[0]->despues)->toBe(['medio' => 'visto']);
 });
 
 test('descargar exige su propio permiso: ver no alcanza', function () {
     $documento = docMundo();
 
-    expect(fn () => docControlador(['proveedores.documento.ver'])->descargar(docPeticion(), $documento))->toThrow(HttpException::class)
+    expect(fn () => docControlador(['verificacion.documento.ver'])->descargar(docPeticion(), $documento))->toThrow(HttpException::class)
         ->and(fn () => docControlador([])->archivo(docPeticion(), $documento))->toThrow(HttpException::class)
         ->and(Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->count())->toBe(0);
 });
@@ -118,7 +121,7 @@ test('la descarga del original sale como adjunto con un nombre armado por el ser
     $documento = docMundo();
     Auth::guard('interno')->setUser(SecUser::query()->findOrFail(9));
 
-    $respuesta = docControlador(['proveedores.documento.descargar'])->descargar(docPeticion(), $documento);
+    $respuesta = docControlador(['verificacion.documento.descargar'])->descargar(docPeticion(), $documento);
     $disposicion = (string) $respuesta->headers->get('Content-Disposition');
 
     expect($disposicion)->toStartWith('attachment')->toContain("cedula_anverso-{$documento->id}.jpg")
@@ -135,7 +138,7 @@ test('si el archivo ya no está, el visor y la descarga responden 404 sin error 
     Storage::disk('local')->delete($documento->archivo_ref);
     Auth::guard('interno')->setUser(SecUser::query()->findOrFail(9));
 
-    foreach ([fn () => docControlador(['proveedores.documento.ver'])->archivo(docPeticion(), $documento), fn () => docControlador(['proveedores.documento.descargar'])->descargar(docPeticion(), $documento)] as $intento) {
+    foreach ([fn () => docControlador(['verificacion.documento.ver'])->archivo(docPeticion(), $documento), fn () => docControlador(['verificacion.documento.descargar'])->descargar(docPeticion(), $documento)] as $intento) {
         try {
             $intento();
             $codigo = 200;
@@ -156,11 +159,11 @@ test('MedioDeDocumento arma el contrato con las rutas del panel y la descarga so
     $sin = MedioDeDocumento::de($documento)->aArray();
     $con = MedioDeDocumento::de($documento, true)->aArray();
 
-    expect($sin['url_original'])->toBe("/panel/documentos/{$documento->id}/archivo")
-        ->and($sin['url_miniatura'])->toBe("/panel/documentos/{$documento->id}/archivo?variante=miniatura")
-        ->and($sin['url_media'])->toBe("/panel/documentos/{$documento->id}/archivo?variante=media")
+    expect($sin['url_original'])->toBe("/panel/verificacion/documentos/{$documento->id}/archivo")
+        ->and($sin['url_miniatura'])->toBe("/panel/verificacion/documentos/{$documento->id}/archivo?variante=miniatura")
+        ->and($sin['url_media'])->toBe("/panel/verificacion/documentos/{$documento->id}/archivo?variante=media")
         ->and($sin['url_descarga'])->toBeNull()
-        ->and($con['url_descarga'])->toBe("/panel/documentos/{$documento->id}/descargar")
+        ->and($con['url_descarga'])->toBe("/panel/verificacion/documentos/{$documento->id}/descargar")
         ->and($sin)->toMatchArray(['existe' => true, 'tipo' => 'imagen', 'tiene_vista_previa' => true, 'mime' => 'image/jpeg', 'peso' => 900, 'nombre_visible' => 'Cédula de identidad (anverso)']);
     expect(VarianteDeMedio::desde('media'))->toBe(VarianteDeMedio::Media)->and(VarianteDeMedio::desde('cualquier cosa'))->toBe(VarianteDeMedio::Original);
 });

@@ -45,7 +45,7 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'create_prv_documentos_table',
         'create_flo_drones_table',
-        'agrega_verificacion_de_cliente',
+        'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_cuenta_en_espera_a_sol_clientes',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',
@@ -53,7 +53,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_solicitudes_cambio_datos', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['sec_solicitudes_cambio_datos', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -252,7 +252,7 @@ it('aprobada, pide un cambio, una sola pendiente, y un administrador la aprueba'
 it('rechazada, la persona ve el motivo y los datos no cambian', function () {
     $sesion = sesionParaDatosPersonales('rosa', '7654321');
     aprobarParaDatosPersonales('rosa');
-    $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Cambié de documento hace poco.', 'datos' => ['documento_identidad' => ['tipo' => 'pasaporte', 'numero' => 'AB12345']]])->assertCreated();
+    $this->withToken($sesion)->postJson('/api/cuenta/datos/solicitudes', ['motivo' => 'Cambié de documento hace poco.', 'datos' => ['documento_identidad' => ['tipo' => 'ci', 'numero' => '7654399']]])->assertCreated();
 
     app(ResolverSolicitudDeCambioDeDatos::class)->rechazar((int) DB::table('sec_solicitudes_cambio_datos')->value('id'), 1, 'Sube una foto del pasaporte primero.');
 

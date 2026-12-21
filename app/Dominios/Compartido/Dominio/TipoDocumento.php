@@ -23,4 +23,17 @@ enum TipoDocumento: string
     {
         return array_map(static fn (self $tipo): string => $tipo->value, self::cases());
     }
+
+    /**
+     * Si este tipo de documento tiene fecha de vencimiento (ADR 0032, punto 4, modificado por ADR 0100, punto 15
+     * y fase F-G): la plataforma no controla el vencimiento de la cédula de identidad, así que ningún documento de
+     * este catálogo (todos de identidad) vence. Un documento futuro que sí venza lo declara en `true` acá, no con
+     * un `if` suelto en quien lo use.
+     */
+    public function vence(): bool
+    {
+        return match ($this) {
+            self::Selfie, self::CedulaAnverso, self::CedulaReverso, self::DocumentoIdentidad => false,
+        };
+    }
 }

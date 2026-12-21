@@ -49,6 +49,7 @@ Un mismo mecanismo sirve al acceso, a la verificación del correo desde el perfi
 - **El código**: 6 dígitos, guardado con hash, vence a los 10 minutos (`verificacion.codigo.vigencia_minutos`), un solo uso, 5 intentos, un código vigente por cuenta y propósito (pedir otro anula el anterior), máximo 3 envíos por hora y 10 por día por cuenta, más el límite por IP. No se escribe en logs, bitácora ni respuestas; la fila guarda cuándo se pidió y cuándo se confirmó.
 - **Canal probado**: confirmar un código marca `email_verificado_en`.
 - **Modo de desarrollo**: `VERIFICACION_MODO_DESARROLLO=true` fija el código en `000000` y solo se respeta con `APP_ENV` en `local` o `testing`.
+- **Cuentas de revisión de las tiendas** (ADR 0097): los correos que la oficina lista en Configuración > Cuentas de revisión entran con un código fijo propio de 6 dígitos, solo en la app de su lista y solo con el interruptor «Activas» encendido (apagado por defecto), en cualquier entorno. A esos correos no se envía ningún correo; se respetan la espera entre envíos, la vigencia y los 5 intentos. El código se guarda cifrado y no entra a la bitácora; cada ingreso con él suma uno al contador de la cuenta y deja su fila en la bitácora. Un correo que no está en la lista nunca acepta un código fijo, y el `000000` sigue valiendo solo en `local` y `testing`. Lo gestiona quien tiene `seguridad.cuenta_revision.gestionar` (el administrador).
 
 ## Recuperar el acceso y cambiar el correo
 

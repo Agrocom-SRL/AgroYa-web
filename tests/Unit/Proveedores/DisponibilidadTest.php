@@ -48,7 +48,7 @@ function dsMundo(): void
         'create_plt_bitacoras_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_sec_usuario_preferencias_table',
         'create_neg_preferencias_table',
         'create_flo_drones_table',
@@ -59,7 +59,7 @@ function dsMundo(): void
         'create_flo_dron_fotos_table',
     ]);
 
-    foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -73,7 +73,7 @@ function dsMundo(): void
     ]);
 
     foreach ([[11, 1, DS_OPERADOR], [12, 1, DS_OPERADOR_B], [21, 2, DS_OPERADOR_AJENO], [31, 3, DS_INDEPENDIENTE]] as [$id, $proveedor, $usuario]) {
-        DB::table('prv_operadores')->insert(['id' => $id, 'proveedor_id' => $proveedor, 'usuario_id' => $usuario, 'licencia_numero' => "RPA-{$id}", 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('prv_operadores')->insert(['id' => $id, 'proveedor_id' => $proveedor, 'usuario_id' => $usuario, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 
     app()->instance(LecturaEquipos::class, new class implements LecturaEquipos

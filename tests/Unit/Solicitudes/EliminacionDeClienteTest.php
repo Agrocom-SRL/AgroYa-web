@@ -28,10 +28,10 @@ function ecMundo(): void
         'create_sol_cliente_contactos_table',
         'create_flo_drones_table',
         'create_prv_documentos_table',
-        'agrega_verificacion_de_cliente',
+        'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
     ]);
 
-    foreach (['prv_documentos', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_cliente_contactos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
+    foreach (['ver_documentos', 'sol_solicitudes_servicio', 'sol_terreno_fotos', 'sol_cliente_contactos', 'sol_terrenos', 'sol_clientes'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

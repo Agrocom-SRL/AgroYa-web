@@ -2,6 +2,8 @@
 
 **Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0041 y 0045 (mapa de abiertas), ADR 0003 (módulos), ADR 0055 (MariaDB)
 
+> **Enmienda 2026-12-17:** la propiedad se registra con un punto (su ubicación), no con un polígono; nadie dibuja lotes (ver ADR 0095).
+
 ## Contexto
 
 `sol_terrenos.geometria` es un GeoJSON en JSON: sirve para dibujar, no para filtrar. El mapa del panel necesita pedir «los terrenos dentro de esta área» en SQL, sin leer y recorrer el JSON de cada fila. El centro del terreno ya se calculaba, pero dentro de `LecturaMercadoEloquent`, sin que nadie más pudiera usarlo.

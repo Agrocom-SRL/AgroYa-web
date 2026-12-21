@@ -31,7 +31,7 @@ test('ninguna tarjeta de cifra lleva texto, fechas ni listas en su valor', funct
                 continue;
             }
 
-            if (preg_match('~__\(|->format\(|implode\(|->value\b|->nombre\b|->licencia_numero\b~', $valor[1]) === 1) {
+            if (preg_match('~__\(|->format\(|implode\(|->value\b|->nombre\b~', $valor[1]) === 1) {
                 $violaciones[] = str_replace($raiz.'/', '', $vista).' → value="'.trim($valor[1]).'"';
             }
         }

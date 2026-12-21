@@ -34,7 +34,7 @@ Los pasos 2 y 3 los pide solo el titular que opera drones propios (proveedor ind
 La persona sube, desde la app de su cuenta:
 
 1. **Una selfie tomada con la cámara en ese momento.** La app no permite elegirla de la galería, y es distinta de la foto de perfil. Solo la ve quien revisa; las otras partes ven únicamente la insignia «Verificado».
-2. **Un documento que demuestre que es una persona real:** el carnet de identidad, la licencia de conducir o el pasaporte declarados al registrarse.
+2. **La cédula de identidad, por los dos lados** (`cedula_anverso` y `cedula_reverso`), fotografiada con la cámara. Es lo mismo para el cliente y para el proveedor (ADR 0098): ya no se aceptan la licencia de conducir ni el pasaporte. El cliente aprobado antes del ADR 0098 con su documento de identidad anterior (`documento_identidad`: carnet, licencia o pasaporte) lo conserva: ese documento aprobado sigue valiendo por los dos lados y no se le pide la cédula; al cliente pendiente o rechazado sí.
 
 Quien revisa compara la selfie con el documento y con los datos declarados, y aprueba o rechaza con motivo. Un rechazo permite reenviar; lo ya revisado no se reescribe, se envía uno nuevo. **Cada cuenta sube su propia selfie y su propio documento**, aunque la persona ya esté verificada con su otra cuenta: así se prueba que quien maneja esta cuenta es la persona. Si la otra cuenta ya está aprobada, la ficha muestra su selfie y su documento al lado de los nuevos para que la comparación sea rápida. La selfie y el documento los ve solo quien tiene el permiso sensible para revisarlos, y cada vez que alguien los abre queda registrado quién, cuándo y de qué verificación.
 
@@ -54,6 +54,7 @@ Cada archivo es una versión del requisito (ADR 0073): con la cuenta aprobada, s
 |---|---|
 | Proveedor | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias); documento fiscal si es empresa y domicilio de operación como datos del registro |
 | Operador | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias) |
+| Cliente | Las fotos de su selfie y de su cédula de identidad, anverso y reverso (obligatorias, ADR 0098), las mismas que el operador, por `PUT /api/verificacion/selfie` y `PUT /api/verificacion/documento` con `tipo` |
 | Dron | Marca, modelo, capacidad del tanque y las fotos del equipo que el proveedor elija (al menos una; ADR 0091). El dron no lleva documentos: no hay matrícula, habilitación ni seguro |
 
 La identidad del titular y del operador la cubre además la verificación de identidad (selfie y documento). El operador registra nombres, apellidos, teléfono y foto de perfil como parte de los datos de su persona. Un proveedor puede aprobarse con su cédula, su verificación de identidad aprobada, un operador y un dron con al menos una foto aprobada; el catálogo de documentos se ajusta por parámetro (`proveedores.documentos_requeridos`).

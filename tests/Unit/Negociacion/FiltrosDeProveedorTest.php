@@ -1,7 +1,7 @@
 <?php
 
 use App\Dominios\Negociacion\Aplicacion\Avisador;
-use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\DepartamentosExcluidos;
+use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\DepartamentosDeTrabajo;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\FiltroDeProveedor;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\FiltrosDeProveedor;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\HectareasMinimas;
@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
+use Tests\Soporte\Ubicaciones;
 use Tests\TestCase;
 
 /*
@@ -54,6 +55,10 @@ function fpMundo(): void
 {
     Esquema::migrar(['create_neg_ofertas_table', 'create_neg_cancelaciones_table', 'create_neg_mensajes_table', 'create_neg_preferencias_table', 'create_flo_dron_fotos_table', ...Esquema::PENALIZACIONES]);
     DB::table('neg_preferencias')->delete();
+    Ubicaciones::sembrar();
+    foreach ([['04', 'Oruro'], ['09', 'Pando']] as [$codigo, $nombre]) {
+        DB::table('sol_departamentos')->insertOrIgnore(['codigo' => $codigo, 'nombre' => $nombre, 'created_at' => now(), 'updated_at' => now()]);
+    }
 }
 
 test('todo filtro del catálogo está registrado y tiene prueba propia en este archivo', function () {
@@ -61,7 +66,7 @@ test('todo filtro del catálogo está registrado y tiene prueba propia en este a
     $claves = array_column($registro->disponibles(), 'clave');
     $cuerpo = (string) file_get_contents(__FILE__);
 
-    expect($claves)->toBe(['hectareas_minimas', 'departamentos_excluidos', 'tipos_aplicacion_excluidos']);
+    expect($claves)->toBe(['hectareas_minimas', 'departamentos_trabajo', 'tipos_aplicacion_excluidos']);
 
     foreach (FiltrosDeProveedor::CATALOGO as $clase) {
         expect(is_subclass_of($clase, FiltroDeProveedor::class))->toBeTrue()
@@ -83,17 +88,19 @@ test('hectareas_minimas: decimal exacto, no avisa por debajo del mínimo y recha
         ->and(fpCodigo(fn () => $filtro->normalizar(['1'])))->toBe('filtro_invalido:422:nuevas_solicitudes.hectareas_minimas');
 });
 
-test('departamentos_excluidos: códigos de dos dígitos, no avisa del excluido y un dato desconocido no excluye', function () {
-    $filtro = new DepartamentosExcluidos;
+test('departamentos_trabajo: códigos de dos dígitos, al menos uno, avisa del propio o de lo ampliado y un dato desconocido no excluye', function () {
+    $filtro = new DepartamentosDeTrabajo;
 
     expect($filtro->normalizar(['04', '09', '04']))->toBe(['04', '09'])
-        ->and($filtro->normalizar([]))->toBeNull()
-        ->and($filtro->admite(['09'], fpSolicitud('10', '09')))->toBeFalse()
-        ->and($filtro->admite(['09'], fpSolicitud('10', '07')))->toBeTrue()
+        ->and($filtro->normalizar(null))->toBeNull()
+        ->and($filtro->admite(['09'], fpSolicitud('10', '09')))->toBeTrue()
+        ->and($filtro->admite(['09'], fpSolicitud('10', '07')))->toBeFalse()
         ->and($filtro->admite(['09'], fpSolicitud('10', null)))->toBeTrue()
-        ->and(fpCodigo(fn () => $filtro->normalizar(['Pando'])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_excluidos')
-        ->and(fpCodigo(fn () => $filtro->normalizar('09')))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_excluidos')
-        ->and(fpCodigo(fn () => $filtro->normalizar([9])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_excluidos');
+        ->and($filtro->admite(['09'], new SolicitudParaAviso('10', '07', null, true)))->toBeTrue()
+        ->and(fpCodigo(fn () => $filtro->normalizar([])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo')
+        ->and(fpCodigo(fn () => $filtro->normalizar(['Pando'])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo')
+        ->and(fpCodigo(fn () => $filtro->normalizar('09')))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo')
+        ->and(fpCodigo(fn () => $filtro->normalizar([9])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo');
 });
 
 test('tipos_aplicacion_excluidos: no avisa del tipo excluido, uno nuevo que el servidor no conoce no coincide', function () {
@@ -109,18 +116,18 @@ test('tipos_aplicacion_excluidos: no avisa del tipo excluido, uno nuevo que el s
 test('el registro combina con Y, quita con null, conserva lo no enviado y rechaza una clave desconocida al guardar', function () {
     $registro = new FiltrosDeProveedor;
 
-    $guardados = $registro->aplicar([], ['hectareas_minimas' => '50', 'departamentos_excluidos' => ['09'], 'tipos_aplicacion_excluidos' => ['desecante']]);
+    $guardados = $registro->aplicar([], ['hectareas_minimas' => '50', 'departamentos_trabajo' => ['09'], 'tipos_aplicacion_excluidos' => ['desecante']]);
 
-    expect($registro->admite($guardados, fpSolicitud('100', '07', 'herbicida')))->toBeTrue()
-        ->and($registro->admite($guardados, fpSolicitud('10', '07', 'herbicida')))->toBeFalse()
-        ->and($registro->admite($guardados, fpSolicitud('100', '09', 'herbicida')))->toBeFalse()
-        ->and($registro->admite($guardados, fpSolicitud('100', '07', 'desecante')))->toBeFalse();
+    expect($registro->admite($guardados, fpSolicitud('100', '09', 'herbicida')))->toBeTrue()
+        ->and($registro->admite($guardados, fpSolicitud('10', '09', 'herbicida')))->toBeFalse()
+        ->and($registro->admite($guardados, fpSolicitud('100', '07', 'herbicida')))->toBeFalse()
+        ->and($registro->admite($guardados, fpSolicitud('100', '09', 'desecante')))->toBeFalse();
 
     $sinMinimo = $registro->aplicar($guardados, ['hectareas_minimas' => null]);
 
     expect($sinMinimo)->not->toHaveKey('hectareas_minimas')
-        ->and($sinMinimo['departamentos_excluidos'])->toBe(['09'])
-        ->and($registro->admite($sinMinimo, fpSolicitud('1', '07', 'herbicida')))->toBeTrue()
+        ->and($sinMinimo['departamentos_trabajo'])->toBe(['09'])
+        ->and($registro->admite($sinMinimo, fpSolicitud('1', '09', 'herbicida')))->toBeTrue()
         ->and(fpCodigo(fn () => $registro->aplicar([], ['cultivo_excluido' => ['soya']])))->toBe('filtro_desconocido:422:nuevas_solicitudes.cultivo_excluido');
 });
 
@@ -129,7 +136,7 @@ test('una clave desconocida ya guardada se ignora al evaluar y se conserva (un c
     $guardados = ['filtro_del_futuro' => ['x'], 'hectareas_minimas' => '50.0000'];
 
     expect($registro->admite($guardados, fpSolicitud('60')))->toBeTrue()
-        ->and($registro->aplicar($guardados, ['departamentos_excluidos' => ['09']]))->toHaveKey('filtro_del_futuro');
+        ->and($registro->aplicar($guardados, ['departamentos_trabajo' => ['09']]))->toHaveKey('filtro_del_futuro');
 });
 
 test('el mecanismo es extensible: un filtro nuevo se suma sin tocar el registro ni la base', function () {
@@ -174,19 +181,18 @@ test('las preferencias guardan los filtros en `filtros`, los devuelven con sus p
     $preferencias = app(PreferenciasDeAviso::class);
 
     $porDefecto = $preferencias->de(FP_TITULAR);
-    expect($porDefecto['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => null, 'departamentos_excluidos' => [], 'tipos_aplicacion_excluidos' => []])
-        ->and(array_column($porDefecto['filtros_disponibles'], 'tipo', 'clave'))->toBe(['hectareas_minimas' => 'decimal', 'departamentos_excluidos' => 'departamentos', 'tipos_aplicacion_excluidos' => 'tipos_aplicacion']);
+    expect($porDefecto['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => null, 'departamentos_trabajo' => [], 'tipos_aplicacion_excluidos' => []])
+        ->and(array_column($porDefecto['filtros_disponibles'], 'tipo', 'clave'))->toBe(['hectareas_minimas' => 'decimal', 'departamentos_trabajo' => 'departamentos', 'tipos_aplicacion_excluidos' => 'tipos_aplicacion']);
 
-    $guardadas = $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['hectareas_minimas' => '50', 'departamentos_excluidos' => ['04', '09']]]);
+    $guardadas = $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['hectareas_minimas' => '50', 'departamentos_trabajo' => ['04', '09']]]);
 
-    expect($guardadas['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_excluidos' => ['04', '09'], 'tipos_aplicacion_excluidos' => []])
-        ->and(json_decode((string) DB::table('neg_preferencias')->where('usuario_id', FP_TITULAR)->value('filtros'), true))->toBe(['hectareas_minimas' => '50.0000', 'departamentos_excluidos' => ['04', '09']]);
+    expect($guardadas['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_trabajo' => ['04', '09'], 'tipos_aplicacion_excluidos' => []])
+        ->and(json_decode((string) DB::table('neg_preferencias')->where('usuario_id', FP_TITULAR)->value('filtros'), true))->toBe(['hectareas_minimas' => '50.0000', 'departamentos_trabajo' => ['04', '09']]);
 
-    // Lo no enviado se conserva; null quita; los filtros no tocan las categorías.
-    $luego = $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['tipos_aplicacion_excluidos' => ['desecante'], 'hectareas_minimas' => null], 'mensajes' => false]);
+    // Lo no enviado se conserva; null quita.
+    $luego = $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['tipos_aplicacion_excluidos' => ['desecante'], 'hectareas_minimas' => null]]);
 
-    expect($luego['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => null, 'departamentos_excluidos' => ['04', '09'], 'tipos_aplicacion_excluidos' => ['desecante']])
-        ->and($luego['mensajes'])->toBeFalse()
+    expect($luego['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => null, 'departamentos_trabajo' => ['04', '09'], 'tipos_aplicacion_excluidos' => ['desecante']])
         ->and(fpCodigo(fn () => $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['zonas' => [1]]])))->toBe('filtro_desconocido:422:nuevas_solicitudes.zonas');
 });
 
@@ -228,15 +234,19 @@ test('el aviso de nueva solicitud llega solo a cuentas disponibles que los filtr
 
     expect(fpAvisados($lectura))->toBe([FP_TITULAR]);
 
-    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_excluidos' => ['09']]]);
+    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_trabajo' => ['07']]]);
     Event::fake([AvisoDeNegociacion::class]);
     app()->instance(LecturaProveedores::class, $lectura);
     app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta(6, 1, FP_CLIENTE, '100', '120.0000', 'herbicida', '09'));
     Event::assertNotDispatched(AvisoDeNegociacion::class);
 
-    // El filtro nunca se relaja: sin oferta y aunque pase el tiempo, quien excluyó Pando no recibe Pando.
+    // El departamento no es suyo y el cliente no amplió: no hay aviso. Si el cliente amplía, sí.
     expect(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, fpSolicitud('100', '09')))->toBeFalse()
-        ->and(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, fpSolicitud('100', '07')))->toBeTrue();
+        ->and(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, fpSolicitud('100', '07')))->toBeTrue()
+        ->and(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, new SolicitudParaAviso('100', '09', 'herbicida', true)))->toBeTrue();
+
+    app(AvisarNuevaSolicitud::class)->handle(new SolicitudAbierta(9, 1, FP_CLIENTE, '100', '120.0000', 'herbicida', '09', amplia: true));
+    Event::assertDispatched(AvisoDeNegociacion::class);
 });
 
 test('un proveedor ocupado o en trabajo no recibe el aviso; el operador ocupado silencia solo a él', function () {
@@ -278,14 +288,12 @@ test('el aviso de una solicitud republicada no llega al proveedor que rescindió
     expect($avisados)->toBe([FP_TITULAR + 1]);
 });
 
-test('el Avisador sigue entregando las categorías de las preferencias (ofertas, mensajes) sin tocar los filtros', function () {
+test('el Avisador entrega a la bandeja sin filtrar por categoría ni por los filtros del proveedor (ADR 0099 §C)', function () {
     fpMundo();
-    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_excluidos' => ['09']], 'ofertas' => false]);
+    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_trabajo' => ['09']]]);
     Event::fake([AvisoDeNegociacion::class]);
 
-    app(Avisador::class)->avisar('oferta_recibida', 'k1', [], 5, [FP_TITULAR], 'ofertas');
-    Event::assertNotDispatched(AvisoDeNegociacion::class);
+    app(Avisador::class)->avisar('oferta_recibida', 'k1', [], 5, [FP_TITULAR]);
 
-    app(Avisador::class)->avisar('solicitud_adjudicada', 'k2', [], 5, [FP_TITULAR]);
-    Event::assertDispatched(AvisoDeNegociacion::class);
+    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->usuarios === [FP_TITULAR]);
 });

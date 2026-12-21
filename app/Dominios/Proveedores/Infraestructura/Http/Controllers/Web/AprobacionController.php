@@ -10,7 +10,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Proveedores\Aplicacion\CambiarEsperaDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\ResolverAprobacionRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use Illuminate\Http\RedirectResponse;
@@ -34,13 +34,13 @@ final class AprobacionController
     ];
 
     private const RUTA_LISTADO_POR_SUJETO = [
-        'proveedor' => 'panel.proveedores.index',
-        'operador' => 'panel.operadores.index',
+        'proveedor' => 'panel.cuentas.proveedores.index',
+        'operador' => 'panel.cuentas.operadores.index',
     ];
 
     private const RUTA_POR_SUJETO = [
-        'proveedor' => 'panel.proveedores.show',
-        'operador' => 'panel.operadores.show',
+        'proveedor' => 'panel.cuentas.proveedores.show',
+        'operador' => 'panel.cuentas.operadores.show',
     ];
 
     public function __construct(

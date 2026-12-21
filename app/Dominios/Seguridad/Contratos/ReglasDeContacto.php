@@ -123,10 +123,15 @@ final class ReglasDeContacto
         }
     }
 
-    /** @return list<string> `ci`, `pasaporte`, `licencia_conducir`. */
+    /**
+     * Los tipos de documento que acepta un alta o una edición nueva: solo `ci` (ADR 0098), para el cliente, el proveedor y el
+     * operador. `pasaporte` y `licencia_conducir` siguen en {@see TipoDocumento} para leer a las personas ya guardadas con ellos.
+     *
+     * @return list<string>
+     */
     public static function tiposDeDocumento(): array
     {
-        return array_map(static fn (TipoDocumento $tipo): string => $tipo->value, TipoDocumento::cases());
+        return TipoDocumento::aceptadosEnAltas();
     }
 
     /**

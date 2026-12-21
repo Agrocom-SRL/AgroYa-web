@@ -1,8 +1,8 @@
 <?php
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
-use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Aplicacion\ItemsDeRevisionDeDocumentos;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +20,9 @@ uses(TestCase::class);
 function cuadriculaMundo(): void
 {
     app()->setLocale('es');
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['ver_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -34,7 +34,7 @@ function cuadriculaMundo(): void
     $imagen = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('carnet.jpg', 900, 600), 'proveedores/1/documentos');
     $pdf = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->create('licencia.pdf', 20, 'application/pdf'), 'proveedores/1/documentos');
 
-    DB::table('prv_documentos')->insert([
+    DB::table('ver_documentos')->insert([
         ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $imagen, 'nombre_original' => 'carnet.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
         ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'selfie', 'archivo_ref' => $pdf, 'nombre_original' => 'licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 20000, 'estado' => 'aprobado', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],
         ['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => 'proveedores/1/documentos/no-existe.jpg', 'nombre_original' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora],

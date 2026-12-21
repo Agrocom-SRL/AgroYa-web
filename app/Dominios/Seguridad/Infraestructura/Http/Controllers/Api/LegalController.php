@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Seguridad\Aplicacion\DatosPublicosDeLaEmpresa;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
@@ -57,7 +58,10 @@ use OpenApi\Attributes as OA;
 )]
 final class LegalController
 {
-    public function __construct(private readonly AceptacionesLegales $aceptaciones) {}
+    public function __construct(
+        private readonly AceptacionesLegales $aceptaciones,
+        private readonly DatosPublicosDeLaEmpresa $empresa,
+    ) {}
 
     #[OA\Get(
         path: '/api/legal/vigentes',
@@ -95,11 +99,14 @@ final class LegalController
     )]
     public function vigentes(): JsonResponse
     {
+        $empresa = $this->empresa->todos();
+
         return response()->json([
             ...$this->aceptaciones->vigentes()->comoArreglo(),
+            // Contacto único de Panel › Organización (ADR 0099 punto 7): ya no sale de `LEGAL_CONTACTO_*` del entorno.
             'contacto' => [
-                'correo' => config('legal.contacto.correo'),
-                'telefono' => config('legal.contacto.telefono'),
+                'correo' => $empresa['correo'],
+                'telefono' => $empresa['telefono'],
             ],
         ]);
     }

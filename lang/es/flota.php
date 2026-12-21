@@ -127,4 +127,20 @@ return [
         'rechazada' => 'Rechazaste la foto. El proveedor ve el motivo.',
         'motivo_requerido' => 'Escribe el motivo del rechazo.',
     ],
+
+    // Verificación › Fotos de drones (ADR 0096, F2b).
+    'bandeja_fotos' => [
+        'titulo' => 'Fotos de drones',
+        'subtitulo' => 'Las fotos que suben los operadores de sus drones. El cliente ve las aprobadas al comparar ofertas, y un dron necesita al menos una aprobada para aprobarse.',
+        'filtro_estado' => 'Estado',
+        'filtro_todos' => 'Todos',
+        'buscador_placeholder' => 'Buscar por marca o modelo',
+        'vacio_titulo' => 'No hay fotos de drones',
+        'vacio_detalle' => 'Cuando un operador suba fotos de su dron, aparecerán aquí para revisarlas.',
+        'filtro_vacio_titulo' => 'Ninguna foto coincide',
+        'filtro_vacio_detalle' => 'Cambia el estado o la búsqueda para ver otras fotos.',
+        'cuadricula_aria' => 'Fotos de drones',
+        'paginacion_aria' => 'Páginas de fotos de drones',
+        'dron_sin_nombre' => 'Dron sin marca ni modelo',
+    ],
 ];

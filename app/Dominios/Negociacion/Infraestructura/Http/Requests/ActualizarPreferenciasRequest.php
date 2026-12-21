@@ -24,10 +24,6 @@ final class ActualizarPreferenciasRequest extends FormRequest
         return [
             'nuevas_solicitudes' => ['sometimes', 'array'],
             'nuevas_solicitudes.activo' => ['sometimes', 'boolean'],
-            'ofertas' => ['sometimes', 'boolean'],
-            'mensajes' => ['sometimes', 'boolean'],
-            'avance' => ['sometimes', 'boolean'],
-            'calificaciones' => ['sometimes', 'boolean'],
         ];
     }
 }

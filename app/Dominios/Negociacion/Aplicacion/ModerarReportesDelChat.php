@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosReporte;
+use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatRevisado;
 use App\Dominios\Negociacion\Dominio\EstadoDeReporte;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Dominio\ObjetoDeReporte;
@@ -29,6 +30,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class ModerarReportesDelChat
 {
+    /** Los valores válidos de `reportante_rol`: un valor ajeno al filtro se ignora, como con `estado`. */
+    private const array ROLES_REPORTANTE = ['cliente', 'proveedor'];
+
     public function __construct(
         private readonly AlmacenDeMedios $almacen,
         private readonly MaquinaEstadosReporte $estados,
@@ -36,11 +40,11 @@ final class ModerarReportesDelChat
 
     /**
      * La cola: lo abierto primero (el más viejo antes) y luego lo resuelto (lo último antes). La búsqueda es por número de
-     * reporte, de servicio o por el detalle.
+     * reporte, de servicio o por el detalle. Se puede filtrar por quien reportó (cliente o proveedor).
      *
      * @return LengthAwarePaginator<int, Reporte>
      */
-    public function listar(?string $estado, ?string $busqueda = null, int $porPagina = 20): LengthAwarePaginator
+    public function listar(?string $estado, ?string $busqueda = null, ?string $reportantePor = null, int $porPagina = 20): LengthAwarePaginator
     {
         return Reporte::query()
             ->when(EstadoDeReporte::tryFrom((string) $estado) !== null, fn ($q) => $q->where('estado', $estado))
@@ -48,6 +52,7 @@ final class ModerarReportesDelChat
                 ->where('id', ctype_digit($busqueda) ? (int) $busqueda : 0)
                 ->orWhere('solicitud_id', ctype_digit($busqueda) ? (int) $busqueda : 0)
                 ->orWhere('detalle', 'like', '%'.addcslashes($busqueda, '%_\\').'%')))
+            ->when(in_array($reportantePor, self::ROLES_REPORTANTE, true), fn ($q) => $q->where('reportante_rol', $reportantePor))
             ->orderByRaw("CASE WHEN estado = 'abierto' THEN 0 ELSE 1 END")
             ->orderByRaw("CASE WHEN estado = 'abierto' THEN id ELSE -id END")
             ->paginate($porPagina);
@@ -109,7 +114,8 @@ final class ModerarReportesDelChat
 
     /**
      * Cierra el reporte con la decisión de soporte. `contenido_ocultado` oculta el mensaje o la foto reportados y solo vale para
-     * un reporte de mensaje. Resolver libera la clave: quien reportó puede volver a reportar lo mismo.
+     * un reporte de mensaje. Resolver libera la clave: quien reportó puede volver a reportar lo mismo. A quien reportó le llega
+     * `reporte_revisado`, sin la resolución.
      *
      * @throws NegociacionInvalida `reporte_ajeno` (404), `reporte_resuelto` (409), `resolucion_invalida` o `motivo_requerido` (422)
      */
@@ -133,7 +139,11 @@ final class ModerarReportesDelChat
                 Mensaje::query()->whereKey($reporte->mensaje_id)->update(['oculto_en' => Carbon::now()]);
             }
 
-            return $this->estados->resolver($reporte, $decision, $motivo, $actorUsuarioId);
+            $resuelto = $this->estados->resolver($reporte, $decision, $motivo, $actorUsuarioId);
+
+            event(new ReporteDelChatRevisado($resuelto->id, $resuelto->solicitud_id, $resuelto->reportante_usuario_id));
+
+            return $resuelto;
         });
     }
 

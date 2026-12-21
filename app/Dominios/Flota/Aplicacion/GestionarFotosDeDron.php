@@ -3,6 +3,7 @@
 namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\GeneradorDeDerivados;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosFotoDeDron;
@@ -133,14 +134,17 @@ final class GestionarFotosDeDron
     /** @return array<string, mixed> */
     private function armar(object $foto): array
     {
+        $vistaPrevia = GeneradorDeDerivados::conVistaPrevia((string) $foto->archivo);
+
         return [
             'id' => (int) $foto->id,
             'dron_id' => (int) $foto->dron_id,
             'estado' => (string) $foto->estado,
             'motivo' => $foto->motivo,
             'url' => "/api/drones/fotos/{$foto->id}/archivo",
-            'url_miniatura' => "/api/drones/fotos/{$foto->id}/archivo?variante=miniatura",
-            'url_media' => "/api/drones/fotos/{$foto->id}/archivo?variante=media",
+            // HEIC, HEIF o AVIF sin derivado posible en este servidor: el original se guarda, pero no hay vista previa.
+            'url_miniatura' => $vistaPrevia ? "/api/drones/fotos/{$foto->id}/archivo?variante=miniatura" : null,
+            'url_media' => $vistaPrevia ? "/api/drones/fotos/{$foto->id}/archivo?variante=media" : null,
         ];
     }
 }

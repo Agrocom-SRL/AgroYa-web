@@ -22,9 +22,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * Registro del proveedor por celular, sin usuario ni contraseña (ADR 0082). En una sola transacción canjea el token de
  * la verificación (app `proveedor`; el teléfono sale de él), crea la cuenta con el teléfono verificado, las aceptaciones
- * legales, la ficha del proveedor `pendiente` (y, si es independiente, su propio operador) y la sesión del dispositivo.
+ * legales, la ficha del proveedor `pendiente` con su propio operador, y la sesión del dispositivo.
  * Si algo falla, nada queda escrito y el token no se gasta. El documento, el correo y lo demás se completan con la
  * sesión abierta. El registro con usuario y contraseña ({@see RegistrarProveedor}) ya no tiene ruta pública: queda para el alta del panel.
+ *
+ * Decisión del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero` — toda
+ * cuenta que se registra por su cuenta es `independiente` (su propio operador), sin importar lo que `tipo`
+ * traiga en el cuerpo (una app vieja puede seguir mandando `tercero`: se ignora, sin error).
  */
 final class RegistrarProveedorPorCelular
 {
@@ -36,7 +40,7 @@ final class RegistrarProveedorPorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{proveedor: Proveedor, sesion: array<string, mixed>}
      *
      * @throws VersionLegalDesactualizada si una versión aceptada ya no es la vigente.
@@ -45,11 +49,8 @@ final class RegistrarProveedorPorCelular
      */
     public function ejecutar(array $datos): array
     {
-        $tipo = TipoProveedor::from($datos['tipo'] ?? TipoProveedor::Independiente->value);
-
-        if (! $tipo->seRegistraPorSiMismo()) {
-            throw new \InvalidArgumentException('El proveedor propio no se registra por la API.');
-        }
+        // `$datos['tipo']` ya no se usa: toda alta pública es independiente (ver nota de clase).
+        $tipo = TipoProveedor::Independiente;
 
         $constancia = new ConstanciaDeRegistro($datos['acepta_terminos_version'], $datos['acepta_privacidad_version'], TipoCuenta::Proveedor, $datos['uuid_dispositivo']);
         $this->aceptaciones->exigirVigentes($constancia);
@@ -73,11 +74,14 @@ final class RegistrarProveedorPorCelular
             $this->celular->marcarContactoVerificado($usuarioId, $contacto);
             $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
 
+            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
+
             // Nace `pendiente`: nadie opera sin la aprobación de un administrador.
             $proveedor = $this->estados->registrarProveedor([
                 'usuario_titular_id' => $usuarioId,
                 'tipo' => $tipo,
                 'razon_social' => $nombreCompleto,
+                'empresa' => $empresa,
                 'documento_fiscal' => null,
                 'telefono' => $telefono,
                 'nombres' => $datos['nombre'],

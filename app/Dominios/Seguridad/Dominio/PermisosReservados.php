@@ -56,12 +56,14 @@ final class PermisosReservados
     /** @var list<string> */
     public const SENSIBLES = [
         'seguridad.verificacion.ver',
-        'proveedores.documento.ver',
-        'proveedores.documento.descargar',
-        'proveedores.documento.eliminar',
-        'proveedores.documento.cargar_oficina',
+        'verificacion.documento.ver',
+        'verificacion.documento.descargar',
+        'verificacion.documento.eliminar',
+        'verificacion.documento.cargar_oficina',
         'solicitudes.solicitud.ver_seguimiento',
         'seguridad.bitacora.ver',
+        'seguridad.sesion.ver',
+        'seguridad.sesion.cerrar',
     ];
 
     public static function esReservado(string $codigoPermiso): bool

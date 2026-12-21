@@ -8,6 +8,7 @@ use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
+use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\DestinoDeCodigo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
@@ -54,6 +55,18 @@ final class ParticipanteDePrueba implements ParticipanteDeEliminacion
     }
 }
 
+/** Confirmación de penalizaciones de mentira: recuerda cada llamada (ADR 0099 §D; los módulos reales se prueban aparte). */
+final class ConfirmacionDePenalizacionesDePrueba implements ConfirmacionDePenalizacionesPorEliminacion
+{
+    /** @var list<int> */
+    public static array $confirmadas = [];
+
+    public function confirmarPorConservarLaCuenta(int $usuarioId): void
+    {
+        self::$confirmadas[] = $usuarioId;
+    }
+}
+
 /** Correo de mentira: guarda los códigos enviados. */
 final class CorreoDePruebaEliminacion implements EnviadorDeCodigo
 {
@@ -79,6 +92,7 @@ beforeEach(function () {
     Event::fake([ProveedorRegistrado::class]);
     ParticipanteDePrueba::$impedimentos = [];
     ParticipanteDePrueba::$llamadas = [];
+    ConfirmacionDePenalizacionesDePrueba::$confirmadas = [];
     CorreoDePruebaEliminacion::$codigos = [];
     config(['verificacion.celular.activo' => false, 'verificacion.modo_desarrollo' => false, 'verificacion.codigo.intervalo_reenvio_segundos' => 0]);
     app()->instance(EnviadorDeCodigo::class, new CorreoDePruebaEliminacion);
@@ -115,7 +129,7 @@ beforeEach(function () {
     DB::table('sec_roles')->insert(['name' => 'cliente', 'description' => 'cliente', 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
 
     // Solo el participante de mentira: los módulos reales se prueban en sus propias pruebas.
-    app()->bind(EliminarMiCuenta::class, fn ($app) => new EliminarMiCuenta($app->make(CodigosDeVerificacion::class), $app->make(RevocarTokensDeCuenta::class), $app->make(MaquinaEstadosEliminacion::class), [new ParticipanteDePrueba]));
+    app()->bind(EliminarMiCuenta::class, fn ($app) => new EliminarMiCuenta($app->make(CodigosDeVerificacion::class), $app->make(RevocarTokensDeCuenta::class), $app->make(MaquinaEstadosEliminacion::class), [new ParticipanteDePrueba], new ConfirmacionDePenalizacionesDePrueba));
     app()->bind(EjecutarEliminacionesDeCuenta::class, fn ($app) => new EjecutarEliminacionesDeCuenta([new ParticipanteDePrueba], $app->make(AnonimizarCuentaDeSeguridad::class), $app->make(MaquinaEstadosEliminacion::class)));
 
     Autorregistro::cliente(['email' => 'luis@correo.test', 'nombre' => 'Luis Antelo', 'username' => 'luis.antelo', 'password' => 'abcd', 'telefono' => '+59170012345']);
@@ -135,12 +149,14 @@ function pedirEliminacion(string $token): TestResponse
     return comoDispositivo($token)->postJson('/api/cuenta/eliminacion', ['codigo' => (string) $codigo]);
 }
 
-it('informa que no hay eliminación pedida y lo que la impediría', function () {
+it('informa que no hay eliminación pedida y lo que la impediría, con su acción (ADR 0099 §D)', function () {
     $token = entrarParaEliminar();
-    ParticipanteDePrueba::$impedimentos = ['reclamo_abierto'];
+    ParticipanteDePrueba::$impedimentos = ['servicio_en_curso'];
 
     comoDispositivo($token)->getJson('/api/cuenta/eliminacion')
-        ->assertOk()->assertJsonPath('eliminacion', null)->assertJsonPath('impedimentos', ['reclamo_abierto']);
+        ->assertOk()->assertJsonPath('eliminacion', null)
+        // La cuenta es de cliente: la acción de `servicio_en_curso` es resolverlo servicio por servicio, no la baja masiva del operador.
+        ->assertJsonPath('pendientes', [['motivo' => 'servicio_en_curso', 'accion' => 'finalizar_o_rescindir_servicio']]);
 });
 
 it('sin código no acepta nada, y una contraseña ya no sirve', function () {
@@ -153,12 +169,16 @@ it('sin código no acepta nada, y una contraseña ya no sirve', function () {
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
 });
 
-it('algo que la impide responde 409 con los motivos y no cambia nada', function () {
+it('algo que la impide responde 409 con los pendientes y no cambia nada', function () {
     $token = entrarParaEliminar();
     ParticipanteDePrueba::$impedimentos = ['servicio_en_curso', 'operadores_vinculados'];
 
     pedirEliminacion($token)
-        ->assertStatus(409)->assertJsonPath('codigo', 'eliminacion_bloqueada')->assertJsonPath('motivos', ['servicio_en_curso', 'operadores_vinculados']);
+        ->assertStatus(409)->assertJsonPath('codigo', 'eliminacion_bloqueada')
+        ->assertJsonPath('pendientes', [
+            ['motivo' => 'servicio_en_curso', 'accion' => 'finalizar_o_rescindir_servicio'],
+            ['motivo' => 'operadores_vinculados', 'accion' => 'pedir_cambio_de_encargado'],
+        ]);
 
     expect(DB::table('sec_eliminaciones')->count())->toBe(0);
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
@@ -199,13 +219,15 @@ it('la sesión de una cuenta en eliminación solo ve el estado, cancela y cierra
     comoDispositivo($token)->deleteJson('/api/auth/token')->assertNoContent();
 });
 
-it('dentro de la gracia la persona conserva su cuenta y vuelve a operar', function () {
+it('dentro de la gracia la persona conserva su cuenta, vuelve a operar y confirma sus penalizaciones provisionales', function () {
     pedirEliminacion(entrarParaEliminar());
+    $id = DB::table('sec_usuarios')->value('id');
     $token = entrarParaEliminar();
 
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/cancelar')->assertOk()->assertJsonPath('eliminacion.estado', 'cancelada');
     comoDispositivo($token)->getJson('/api/dispositivos')->assertOk();
     comoDispositivo($token)->postJson('/api/cuenta/eliminacion/cancelar')->assertStatus(404);
+    expect(ConfirmacionDePenalizacionesDePrueba::$confirmadas)->toBe([$id]);
 
     $this->artisan('cuentas:ejecutar-eliminaciones')->assertSuccessful();
     expect(DB::table('sec_usuarios')->where('username', 'luis.antelo')->exists())->toBeTrue();

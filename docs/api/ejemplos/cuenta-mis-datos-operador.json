@@ -27,6 +27,7 @@
                 },
                 "verificacion": {
                     "documentos_faltantes": [],
+                    "documentos_por_subir": [],
                     "verificada_por_oficina": false
                 },
                 "cliente": null,
@@ -34,7 +35,8 @@
                     "rol": "operador",
                     "tipo": "propio",
                     "razon_social": "Agrocom SRL",
-                    "documento_fiscal": null
+                    "documento_fiscal": null,
+                    "siguiente_paso": "listo"
                 },
                 "en_espera": null,
                 "permisos": {
@@ -43,6 +45,8 @@
                 },
                 "estado": "aprobado",
                 "documentos_faltantes": [],
+                "documentos_por_subir": [],
+                "siguiente_paso": "listo",
                 "verificada_por_oficina": false,
                 "edicion": {
                     "nombres": {
@@ -57,6 +61,10 @@
                         "editable": true,
                         "motivo": null,
                         "requiere_password": true
+                    },
+                    "empresa": {
+                        "editable": false,
+                        "motivo": "La empresa de referencia es de quien gestiona el proveedor. Si hay un error, escribe a soporte."
                     },
                     "documento_identidad": {
                         "editable": false,

@@ -3,6 +3,7 @@
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
+use App\Dominios\Negociacion\Contratos\Eventos\ReporteDelChatRevisado;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Bloqueo;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Reporte;
@@ -407,6 +408,21 @@ it('resolver exige permiso y motivo, cierra el acceso de soporte y libera el rep
     // Resuelto: quien reportó puede volver a reportar lo mismo.
     comoDispositivo(rbcToken($this->rosa))->postJson("/api/mensajes/{$mensaje->id}/reportar", rbcReporte())->assertCreated();
     expect(Reporte::query()->count())->toBe(2);
+});
+
+it('resolver avisa a quien reportó que se revisó, sin la resolución ni el motivo', function () {
+    Event::fake([ReporteDelChatRevisado::class]);
+    $mensaje = rbcMensaje($this->luis->id, 'proveedor', 'Eres un inútil');
+    comoDispositivo(rbcToken($this->rosa))->postJson("/api/mensajes/{$mensaje->id}/reportar", rbcReporte())->assertCreated();
+    $reporte = Reporte::query()->firstOrFail();
+    rbcEntrarAlPanel($this, $this->admin);
+
+    $this->post("/panel/reportes-chat/{$reporte->id}/resolver", ['resolucion' => 'advertencia', 'motivo' => 'Lenguaje inapropiado'])->assertRedirect();
+
+    Event::assertDispatchedTimes(ReporteDelChatRevisado::class, 1);
+    Event::assertDispatched(ReporteDelChatRevisado::class, fn (ReporteDelChatRevisado $e): bool => $e->reporteId === $reporte->id
+        && $e->solicitudId === $reporte->solicitud_id && $e->reportanteUsuarioId === $this->rosa->id
+        && ! str_contains(json_encode(get_object_vars($e), JSON_THROW_ON_ERROR), 'advertencia'));
 });
 
 it('resolver con contenido ocultado oculta el mensaje y la foto en el chat de las dos partes', function () {

@@ -671,10 +671,10 @@ return [
             'per_accesorios' => 'Accesorios',
             'per_equipo_accesorios' => 'Accesorios de equipo',
             'prv_auxiliares' => 'Auxiliares',
-            'prv_documentos' => 'Documentos de proveedor',
             'prv_cambios_estado' => 'Historial de estados del proveedor',
             'prv_operadores' => 'Operadores',
             'prv_proveedores' => 'Proveedores',
+            'ver_documentos' => 'Documentos de verificación',
             'rcl_reclamo_cambios_estado' => 'Historial de reclamos',
             'rcl_mensajes' => 'Mensajes de reclamo',
             'rcl_reclamos' => 'Reclamos',
@@ -811,7 +811,8 @@ return [
         'username' => 'Tu usuario no se puede cambiar.',
         'telefono' => 'El teléfono se cambia desde «Cambiar teléfono».',
         'no_editable' => 'Este dato no se puede cambiar desde la app.',
-        'sin_cambios' => 'Envía al menos un dato para cambiar: nombres, apellidos o correo_respaldo.',
+        'empresa_operador' => 'La empresa de referencia es de quien gestiona el proveedor. Si hay un error, escribe a soporte.',
+        'sin_cambios' => 'Envía al menos un dato para cambiar: nombres, apellidos, correo_respaldo o empresa.',
         'correo_cambiado_asunto' => 'Cambiaron tu correo de respaldo',
         'correo_cambiado_saludo' => 'Hola, :nombre',
         'correo_cambiado_linea' => 'El correo de respaldo de tu cuenta de AgroYa se cambió por otro. Los códigos para recuperar tu acceso ya no llegarán a este correo.',
@@ -915,6 +916,8 @@ return [
         'terreno_anonimo' => 'Terreno eliminado',
         'mensaje_borrado' => '[mensaje eliminado]',
         'motivo_borrado' => '[motivo eliminado]',
+        'penalizacion_confirmada_por_conservar' => 'La persona conservó la cuenta: la penalización de la baja masiva queda firme.',
+        'penalizacion_descartada_por_eliminacion' => 'La eliminación de la cuenta se ejecutó: la penalización de la baja masiva se descarta.',
     ],
 
     // Tipo de cuenta (ADR 0046), tal como se le nombra a quien ingresó en la app equivocada.
@@ -922,6 +925,11 @@ return [
         'panel' => 'panel',
         'cliente' => 'cliente',
         'proveedor' => 'proveedor',
+    ],
+
+    // Sesiones: cierre auditado (ADR 0096 F6).
+    'sesion' => [
+        'cerrada' => 'Sesión cerrada.',
     ],
 
     // Respuestas del sistema.

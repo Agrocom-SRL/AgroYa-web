@@ -71,6 +71,14 @@
     --ag-modulo-fill: var(--ag-color-distintivo-5-contrast-fill);
 }
 
+.ag-modulo-tono--accent {
+    --ag-modulo: var(--ag-color-accent);
+    --ag-modulo-subtle: var(--ag-color-accent-subtle);
+    --ag-modulo-strong: var(--ag-color-accent-emphasis);
+    --ag-modulo-border: var(--ag-color-accent-border-subtle);
+    --ag-modulo-fill: var(--ag-color-accent-contrast-fill);
+}
+
 .ag-modulo-tono--neutral {
     --ag-modulo: var(--ag-color-text-muted);
     --ag-modulo-subtle: var(--ag-color-neutral-subtle);

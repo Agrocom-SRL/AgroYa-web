@@ -15,9 +15,6 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $proveedor_id
  * @property int $usuario_id
- * @property string|null $licencia_numero
- * @property Carbon|null $licencia_vence
- * @property string|null $categoria_habilitacion
  * @property EstadoAprobacion $estado
  * @property string|null $motivo_estado
  * @property Carbon|null $aprobado_en
@@ -42,9 +39,6 @@ class Operador extends ModeloDominio
     protected $fillable = [
         'proveedor_id',
         'usuario_id',
-        'licencia_numero',
-        'licencia_vence',
-        'categoria_habilitacion',
         'estado',
         'motivo_estado',
         'aprobado_por',
@@ -61,7 +55,6 @@ class Operador extends ModeloDominio
             'estado' => EstadoAprobacion::class,
             'proveedor_id' => 'integer',
             'usuario_id' => 'integer',
-            'licencia_vence' => 'date',
             'aprobado_en' => 'datetime',
             'verificada_por_oficina_en' => 'datetime',
             'en_espera_desde' => 'datetime',

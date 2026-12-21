@@ -30,6 +30,10 @@
                         "selfie",
                         "documento_identidad"
                     ],
+                    "documentos_por_subir": [
+                        "selfie",
+                        "documento_identidad"
+                    ],
                     "verificada_por_oficina": false
                 },
                 "cliente": {
@@ -48,6 +52,11 @@
                     "selfie",
                     "documento_identidad"
                 ],
+                "documentos_por_subir": [
+                    "selfie",
+                    "documento_identidad"
+                ],
+                "siguiente_paso": "listo",
                 "verificada_por_oficina": false,
                 "edicion": {
                     "nombres": {
@@ -62,6 +71,10 @@
                         "editable": true,
                         "motivo": null,
                         "requiere_password": true
+                    },
+                    "empresa": {
+                        "editable": true,
+                        "motivo": null
                     },
                     "documento_identidad": {
                         "editable": false,

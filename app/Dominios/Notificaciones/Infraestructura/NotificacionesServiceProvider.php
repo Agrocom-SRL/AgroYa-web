@@ -5,6 +5,7 @@ namespace App\Dominios\Notificaciones\Infraestructura;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Notificaciones\Aplicacion\EliminacionDeNotificaciones;
+use App\Dominios\Notificaciones\Aplicacion\ObtenerPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeCuenta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaAvisoDeNegociacion;
@@ -21,7 +22,9 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaProveedorRegistrado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaPublicacionLimitada;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoAbierto;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoApelado;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoRespondido;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReclamoResuelto;
+use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaReporteDelChatRevisado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketConRespuesta;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketCreado;
 use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTicketRespondido;
@@ -29,6 +32,7 @@ use App\Dominios\Notificaciones\Aplicacion\Reglas\ReglaTrabajoCerrado;
 use App\Dominios\Notificaciones\Aplicacion\ReglasDeNotificacion;
 use App\Dominios\Notificaciones\Contratos\EnviadorDePush;
 use App\Dominios\Notificaciones\Contratos\LecturaNotificaciones;
+use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
 use App\Dominios\Notificaciones\Dominio\ReglaNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
@@ -68,6 +72,8 @@ final class NotificacionesServiceProvider extends ServiceProvider
         ReglaReclamoAbierto::class,
         ReglaReclamoResuelto::class,
         ReglaReclamoApelado::class,
+        ReglaReclamoRespondido::class,
+        ReglaReporteDelChatRevisado::class,
         ReglaClienteConAviso::class,
         ReglaPublicacionLimitada::class,
         ReglaTicketCreado::class,
@@ -89,6 +95,7 @@ final class NotificacionesServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(LecturaNotificaciones::class, LecturaNotificacionesEloquent::class);
+        $this->app->bind(LecturaPreferenciasDeAvisosDeUsuario::class, ObtenerPreferenciasDeAvisosDeUsuario::class);
         $this->app->bind(PreferenciasDeCategorias::class, PreferenciasDeAvisos::class);
         // Con credencial de Firebase en el entorno el envío es real; sin ella (local, CI) es un no-op registrado (ADR 0059).
         $this->app->singleton(EnviadorDePush::class, static function (): EnviadorDePush {

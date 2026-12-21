@@ -308,16 +308,16 @@ return [
         'sin_acceso' => [
             'titulo' => 'Si no puedes entrar a la app',
             'texto' => 'Si ya no tienes acceso a tu correo, acércate a la oficina con tu documento: el equipo verifica tu identidad y registra la solicitud.',
-            'correo' => 'También puedes escribirnos a :correo desde el correo registrado en tu cuenta, indicando qué app usas.',
+            'correo' => 'También puedes escribirnos a :valor desde el correo registrado en tu cuenta, indicando qué app usas.',
         ],
 
         'impedimentos' => [
             'titulo' => 'Cuándo todavía no se puede',
             'texto' => 'La app te explica el motivo y qué hacer:',
             'items' => [
-                'Tienes un servicio adjudicado: finalízalo (si eres el cliente) o rescíndelo primero.',
-                'Tienes un reclamo abierto o en revisión: espera a que se resuelva.',
-                'Eres el encargado de una empresa con operadores vinculados: libéralos o pide el cambio de encargado.',
+                'Tienes un servicio adjudicado: finalízalo si eres el cliente; si eres operador, rescíndelos todos de una sola vez con «Rescindir todos mis trabajos».',
+                'Tienes un reclamo abierto: si lo abriste tú, retíralo; si lo abrió la otra parte, espera a que se resuelva.',
+                'Eres el encargado de una cuenta de operador con otros operadores vinculados: pide a un administrador el cambio de encargado.',
             ],
             'nota' => 'Si después de pedirla se abre un reclamo, la eliminación espera a que se resuelva y se ejecuta luego.',
         ],

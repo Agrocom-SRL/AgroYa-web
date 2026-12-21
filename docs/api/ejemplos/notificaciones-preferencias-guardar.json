@@ -9,17 +9,13 @@
             "nuevas_solicitudes": {
                 "activo": true,
                 "hectareas_minimas": "50.0000",
-                "departamentos_excluidos": [
+                "departamentos_trabajo": [
                     "09"
                 ],
                 "tipos_aplicacion_excluidos": [
                     "desecante"
                 ]
-            },
-            "ofertas": true,
-            "mensajes": true,
-            "avance": true,
-            "calificaciones": true
+            }
         }
     },
     "respuesta": {
@@ -29,24 +25,20 @@
                 "nuevas_solicitudes": {
                     "activo": true,
                     "hectareas_minimas": "50.0000",
-                    "departamentos_excluidos": [
+                    "departamentos_trabajo": [
                         "09"
                     ],
                     "tipos_aplicacion_excluidos": [
                         "desecante"
                     ]
                 },
-                "ofertas": true,
-                "mensajes": true,
-                "avance": true,
-                "calificaciones": true,
                 "filtros_disponibles": [
                     {
                         "clave": "hectareas_minimas",
                         "tipo": "decimal"
                     },
                     {
-                        "clave": "departamentos_excluidos",
+                        "clave": "departamentos_trabajo",
                         "tipo": "departamentos"
                     },
                     {

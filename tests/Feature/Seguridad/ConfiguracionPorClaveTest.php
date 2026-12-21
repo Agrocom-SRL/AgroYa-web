@@ -178,7 +178,7 @@ it('«Eliminar» rechaza una clave fuera del catálogo o de otro grupo', functio
 });
 
 it('sin WhatsApp no queda la pestaña Integraciones ni su ruta (ADR 0086)', function () {
-    expect(config('configuracion.grupos'))->toBe(['mapas', 'correo'])
+    expect(config('configuracion.grupos'))->toBe(['mapas', 'correo', 'apps', 'oleadas'])
         ->and(array_filter(array_keys((array) config('configuracion.claves')), fn (string $clave): bool => str_starts_with($clave, 'integraciones.')))->toBe([]);
 
     $this->post('/panel/configuracion/integraciones', ['valores' => ['integraciones.whatsapp_token' => 'x']])->assertNotFound();

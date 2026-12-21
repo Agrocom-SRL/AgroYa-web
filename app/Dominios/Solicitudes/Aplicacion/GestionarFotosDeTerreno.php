@@ -3,6 +3,7 @@
 namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\GeneradorDeDerivados;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -91,15 +92,19 @@ final class GestionarFotosDeTerreno
 
     /**
      * Las tres URL firmadas de una foto: `url` (original, como siempre) y los derivados para listas y vistas previas.
+     * Con la ruta del archivo, una foto HEIC, HEIF o AVIF que este servidor no puede convertir trae los derivados en
+     * `null` (el original se guarda igual).
      *
-     * @return array{url: string, url_miniatura: string, url_media: string}
+     * @return array{url: string, url_miniatura: ?string, url_media: ?string}
      */
-    public static function urls(int $fotoId): array
+    public static function urls(int $fotoId, ?string $archivo = null): array
     {
+        $vistaPrevia = $archivo === null || GeneradorDeDerivados::conVistaPrevia($archivo);
+
         return [
             'url' => self::url($fotoId),
-            'url_miniatura' => self::url($fotoId, VarianteDeMedio::Miniatura),
-            'url_media' => self::url($fotoId, VarianteDeMedio::Media),
+            'url_miniatura' => $vistaPrevia ? self::url($fotoId, VarianteDeMedio::Miniatura) : null,
+            'url_media' => $vistaPrevia ? self::url($fotoId, VarianteDeMedio::Media) : null,
         ];
     }
 }

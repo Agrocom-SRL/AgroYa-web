@@ -61,7 +61,7 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'create_prv_documentos_table',
         'create_flo_drones_table',
-        'agrega_verificacion_de_cliente',
+        'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_cuenta_en_espera_a_sol_clientes',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',
@@ -69,7 +69,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_solicitudes_cambio_datos', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['sec_solicitudes_cambio_datos', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -157,23 +157,23 @@ function cdpSesionDeCliente(string $usuario, string $documento): string
 it('manda al login a quien no tiene sesión del panel', function (string $metodo, string $ruta) {
     $this->call($metodo, $ruta)->assertRedirect();
 })->with([
-    ['GET', '/panel/solicitudes-datos'],
-    ['GET', '/panel/solicitudes-datos/1'],
-    ['POST', '/panel/solicitudes-datos/1/aprobar'],
-    ['POST', '/panel/solicitudes-datos/1/rechazar'],
+    ['GET', '/panel/verificacion/cambios-de-datos'],
+    ['GET', '/panel/verificacion/cambios-de-datos/1'],
+    ['POST', '/panel/verificacion/cambios-de-datos/1/aprobar'],
+    ['POST', '/panel/verificacion/cambios-de-datos/1/rechazar'],
 ]);
 
 it('lista las solicitudes, primero las pendientes, con filtro por estado', function () {
     cdpEntrar($this, $this->admin);
 
-    $this->get('/panel/solicitudes-datos')->assertOk()->assertSee('Rosa Condori Vargas')->assertSee('Pendiente')->assertSee('Apellidos');
-    $this->get('/panel/solicitudes-datos?estado=aprobada')->assertOk()->assertDontSee('Rosa Condori Vargas');
+    $this->get('/panel/verificacion/cambios-de-datos')->assertOk()->assertSee('Rosa Condori Vargas')->assertSee('Pendiente')->assertSee('Apellidos');
+    $this->get('/panel/verificacion/cambios-de-datos?estado=aprobada')->assertOk()->assertDontSee('Rosa Condori Vargas');
 });
 
 it('la ficha muestra la persona, su cuenta, el motivo y el antes y el después', function () {
     cdpEntrar($this, $this->admin);
 
-    $this->get("/panel/solicitudes-datos/{$this->solicitudId}")
+    $this->get("/panel/verificacion/cambios-de-datos/{$this->solicitudId}")
         ->assertOk()
         ->assertSee('Me equivoqué en el apellido materno')
         ->assertSee('Cliente')
@@ -181,13 +181,13 @@ it('la ficha muestra la persona, su cuenta, el motivo y el antes y el después',
         ->assertSee('Aprobar')
         ->assertSee('Rechazar');
 
-    $this->get('/panel/solicitudes-datos/999999')->assertNotFound();
+    $this->get('/panel/verificacion/cambios-de-datos/999999')->assertNotFound();
 });
 
 it('aprobar aplica los datos propuestos y avisa a la persona', function () {
     cdpEntrar($this, $this->admin);
 
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/aprobar")->assertRedirect('/panel/solicitudes-datos');
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/aprobar")->assertRedirect('/panel/verificacion/cambios-de-datos');
 
     expect(DB::table('sec_solicitudes_cambio_datos')->where('id', $this->solicitudId)->value('estado'))->toBe('aprobada')
         ->and(DB::table('sec_personas')->value('apellidos'))->toBe('Condori Quispe');
@@ -198,10 +198,10 @@ it('aprobar aplica los datos propuestos y avisa a la persona', function () {
 it('rechazar sin motivo responde 422 y con motivo lo guarda y avisa a la persona', function () {
     cdpEntrar($this, $this->admin);
 
-    $this->postJson("/panel/solicitudes-datos/{$this->solicitudId}/rechazar", ['motivo' => ''])->assertStatus(422)->assertJsonValidationErrors('motivo');
+    $this->postJson("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/rechazar", ['motivo' => ''])->assertStatus(422)->assertJsonValidationErrors('motivo');
     expect(DB::table('sec_solicitudes_cambio_datos')->where('id', $this->solicitudId)->value('estado'))->toBe('pendiente');
 
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/rechazar", ['motivo' => 'El documento no coincide con la selfie'])->assertRedirect('/panel/solicitudes-datos');
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/rechazar", ['motivo' => 'El documento no coincide con la selfie'])->assertRedirect('/panel/verificacion/cambios-de-datos');
 
     expect(DB::table('sec_solicitudes_cambio_datos')->where('id', $this->solicitudId)->value('motivo_rechazo'))->toBe('El documento no coincide con la selfie')
         ->and(DB::table('sec_personas')->value('apellidos'))->toBe('Condori Vargas');
@@ -212,14 +212,14 @@ it('rechazar sin motivo responde 422 y con motivo lo guarda y avisa a la persona
 it('sin permiso responde 403: quien no ve no lista, y quien solo ve no resuelve', function () {
     cdpEntrar($this, $this->lector, 'lector');
 
-    $this->get('/panel/solicitudes-datos')->assertOk();
-    $this->get("/panel/solicitudes-datos/{$this->solicitudId}")->assertOk()->assertDontSee('solicitud-aprobar-form');
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/aprobar")->assertForbidden();
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/rechazar", ['motivo' => 'No corresponde'])->assertForbidden();
+    $this->get('/panel/verificacion/cambios-de-datos')->assertOk();
+    $this->get("/panel/verificacion/cambios-de-datos/{$this->solicitudId}")->assertOk()->assertDontSee('solicitud-aprobar-form');
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/aprobar")->assertForbidden();
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/rechazar", ['motivo' => 'No corresponde'])->assertForbidden();
 
     DB::table('sec_rol_permisos')->where('rol_id', SecRole::query()->where('name', 'lector')->value('id'))->delete();
-    $this->get('/panel/solicitudes-datos')->assertForbidden();
-    $this->get("/panel/solicitudes-datos/{$this->solicitudId}")->assertForbidden();
+    $this->get('/panel/verificacion/cambios-de-datos')->assertForbidden();
+    $this->get("/panel/verificacion/cambios-de-datos/{$this->solicitudId}")->assertForbidden();
 
     expect(DB::table('sec_solicitudes_cambio_datos')->where('id', $this->solicitudId)->value('estado'))->toBe('pendiente');
 });
@@ -227,9 +227,9 @@ it('sin permiso responde 403: quien no ve no lista, y quien solo ve no resuelve'
 it('una solicitud ya resuelta responde 409 al resolverla de nuevo', function () {
     cdpEntrar($this, $this->admin);
 
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/aprobar")->assertRedirect();
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/aprobar")->assertStatus(409);
-    $this->post("/panel/solicitudes-datos/{$this->solicitudId}/rechazar", ['motivo' => 'Ya no corresponde'])->assertStatus(409);
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/aprobar")->assertRedirect();
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/aprobar")->assertStatus(409);
+    $this->post("/panel/verificacion/cambios-de-datos/{$this->solicitudId}/rechazar", ['motivo' => 'Ya no corresponde'])->assertStatus(409);
 });
 
 it('el aviso va solo a la persona, con el motivo del rechazo y hacia su solicitud', function () {

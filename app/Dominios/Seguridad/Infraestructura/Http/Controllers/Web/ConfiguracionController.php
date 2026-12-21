@@ -5,6 +5,7 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Aplicacion\EnviarCorreoDePrueba;
 use App\Dominios\Compartido\Aplicacion\GuardarConfiguracion;
 use App\Dominios\Compartido\Aplicacion\ListarConfiguracionPorGrupo;
+use App\Dominios\Seguridad\Aplicacion\CuentasDeRevision;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Presentacion\CascaraPanel;
@@ -40,11 +41,14 @@ final class ConfiguracionController
 
     private const PERMISO_EDITAR = 'seguridad.configuracion.editar';
 
+    private const PERMISO_REVISION = 'seguridad.cuenta_revision.gestionar';
+
     public function index(
         Request $request,
         AutorizacionPanelWeb $autorizacion,
         CascaraPanel $cascara,
         ListarConfiguracionPorGrupo $listar,
+        CuentasDeRevision $revision,
     ): View {
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -66,6 +70,10 @@ final class ConfiguracionController
                     ->mapWithKeys(fn (string $grupo): array => [$grupo => $listar->ejecutar($grupo)])
                     ->all(),
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
+                // Pestaña «Cuentas de revisión» (ADR 0097): solo con su permiso; los códigos se muestran para copiarlos a las tiendas.
+                'puedeGestionarRevision' => $puedeRevision = $autorizacion->tienePermiso($request, self::PERMISO_REVISION),
+                'cuentasDeRevision' => $puedeRevision ? $revision->listar() : collect(),
+                'revisionActivas' => $puedeRevision && $revision->activas(),
             ],
         ));
     }
@@ -155,9 +163,60 @@ final class ConfiguracionController
             ]);
     }
 
+    /** `POST /panel/configuracion/revision/interruptor`: enciende o apaga todas las cuentas de revisión (ADR 0097). */
+    public function interruptorRevision(Request $request, AutorizacionPanelWeb $autorizacion, CuentasDeRevision $revision): RedirectResponse
+    {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_REVISION), 403);
+
+        $revision->cambiarInterruptor($request->boolean('activas'));
+
+        return $this->volverARevision(__('configuracion.revision.interruptor_guardado'));
+    }
+
+    /** `POST /panel/configuracion/revision`: agrega una cuenta de revisión con su código fijo. */
+    public function agregarRevision(Request $request, AutorizacionPanelWeb $autorizacion, CuentasDeRevision $revision): RedirectResponse
+    {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_REVISION), 403);
+
+        $datos = $request->validate([
+            'correo' => ['required', 'email', 'max:190'],
+            'app' => ['required', 'in:cliente,proveedor'],
+            'nota' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $revision->agregar($datos['correo'], $datos['app'], $datos['nota'] ?? null);
+
+        return $this->volverARevision(__('configuracion.revision.agregada'));
+    }
+
+    /** `POST /panel/configuracion/revision/{id}/codigo`: genera un código nuevo; el anterior deja de valer. */
+    public function regenerarRevision(Request $request, int $id, AutorizacionPanelWeb $autorizacion, CuentasDeRevision $revision): RedirectResponse
+    {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_REVISION), 403);
+
+        $revision->regenerar($id);
+
+        return $this->volverARevision(__('configuracion.revision.regenerado'));
+    }
+
+    /** `DELETE /panel/configuracion/revision/{id}`: quita la cuenta de la lista y revoca sus sesiones. */
+    public function quitarRevision(Request $request, int $id, AutorizacionPanelWeb $autorizacion, CuentasDeRevision $revision): RedirectResponse
+    {
+        abort_unless($autorizacion->tienePermiso($request, self::PERMISO_REVISION), 403);
+
+        $revision->quitar($id);
+
+        return $this->volverARevision(__('configuracion.revision.quitada'));
+    }
+
+    private function volverARevision(string $mensaje): RedirectResponse
+    {
+        return redirect()->route('panel.configuracion.index', ['grupo' => 'revision'])->with('estado', $mensaje);
+    }
+
     private function grupoActivo(Request $request): string
     {
-        $grupos = config('configuracion.grupos');
+        $grupos = [...config('configuracion.grupos'), 'revision'];
         $solicitado = $request->query('grupo');
 
         return in_array($solicitado, $grupos, true) ? $solicitado : $grupos[0];

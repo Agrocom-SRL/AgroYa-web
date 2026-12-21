@@ -11,9 +11,9 @@ use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use Illuminate\Support\Carbon;
 
 /**
- * Emite un {@see AvisoDeNegociacion} a las cuentas que lo quieren: filtra por la
- * categoría que cada una dejó activa en sus preferencias. Una categoría `null` es
- * obligatoria (adjudicación, cierre) y llega siempre.
+ * Emite un {@see AvisoDeNegociacion} a las cuentas que lo reciben. El aviso llega siempre a la bandeja; si sale también como
+ * push lo deciden el interruptor general y la categoría de la cuenta en Notificaciones (`/api/preferencias/avisos`, ADR 0072 y
+ * ADR 0099 §C), no este emisor.
  *
  * También deja listo lo que el texto muestra: las cifras con formato («Bs 117», «100 ha») y la
  * referencia a la solicitud, distinta para cada cuenta: el cliente lee su cultivo y su propiedad;
@@ -25,22 +25,18 @@ final class Avisador
     private const CON_PROPIEDAD_PARA_PROVEEDOR = ['solicitud_adjudicada', 'solicitud_finalizada', 'solicitud_rescindida'];
 
     public function __construct(
-        private readonly PreferenciasDeAviso $preferencias,
         private readonly LecturaContextoSolicitudes $contexto,
         private readonly LecturaUbicaciones $ubicaciones,
     ) {}
 
     /**
      * @param  array<string, string|int>  $parametros
-     * @param  list<int>  $usuarios  Quienes reciben el aviso (según sus preferencias).
+     * @param  list<int>  $usuarios  Quienes reciben el aviso.
      * @param  list<int>  $sincronizarTambien  Cuentas que solo sincronizan pantalla (p. ej. quien hizo la acción, sus otros dispositivos).
      */
-    public function avisar(string $tipo, string $claveEvento, array $parametros, int $solicitudId, array $usuarios, ?string $categoria = null, array $sincronizarTambien = []): void
+    public function avisar(string $tipo, string $claveEvento, array $parametros, int $solicitudId, array $usuarios, array $sincronizarTambien = []): void
     {
-        $destinatarios = array_values(array_filter(
-            array_unique($usuarios),
-            fn (int $usuarioId): bool => $categoria === null || $this->preferencias->permite($usuarioId, $categoria),
-        ));
+        $destinatarios = array_values(array_unique($usuarios));
 
         // Primero el aviso de la bandeja (y su push), después el evento en vivo: cuando el socket avisa, la API ya responde completo.
         if ($destinatarios !== []) {
@@ -134,7 +130,7 @@ final class Avisador
     }
 
     /**
-     * Estado de pantalla para el tiempo real: sale antes del filtro de preferencias y aunque nadie reciba el aviso.
+     * Estado de pantalla para el tiempo real: sale aunque nadie reciba el aviso.
      *
      * @param  list<int>  $usuarios
      */

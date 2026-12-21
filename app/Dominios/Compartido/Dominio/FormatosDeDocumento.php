@@ -42,6 +42,17 @@ final class FormatosDeDocumento
         return ['file', 'mimes:'.implode(',', $extensiones), 'max:'.self::maxKb()];
     }
 
+    /**
+     * Reglas de una foto del dron o del terreno: los mismos formatos de imagen y el mismo tope que los documentos de
+     * identidad (ADR 0070, enmienda del 2026-12-18), sin PDF.
+     *
+     * @return list<string>
+     */
+    public static function reglasDeFoto(): array
+    {
+        return self::reglas(soloImagen: true);
+    }
+
     public static function maxKb(): int
     {
         return max(1, (int) config('proveedores.documento_max_kb'));

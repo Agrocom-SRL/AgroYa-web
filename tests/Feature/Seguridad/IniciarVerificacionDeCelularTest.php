@@ -44,6 +44,9 @@ beforeEach(function () {
         'create_sec_verificaciones_telefono_table',
         'agrega_columnas_de_codigo_a_sec_verificaciones_telefono',
         'agrega_correo_a_sec_verificaciones_telefono',
+        'create_plt_bitacoras_table',
+        'create_plt_configuraciones_table',
+        'crea_sec_cuentas_revision',
     ]);
     EnviadorDeCelularDePrueba::$enviados = [];
     EnviadorDeCelularDePrueba::$disponible = true;
@@ -112,6 +115,8 @@ it('la espera y la vigencia son por app: el mismo correo puede pedir en la otra 
 });
 
 it('responde con la misma forma para un correo con cuenta y para uno sin cuenta', function () {
+    // Reloj fijo: sin él, cruzar un cambio de segundo entre las dos llamadas daba 570 contra 571.
+    $this->freezeTime();
     $a = app(IniciarVerificacionDeCelular::class)->ejecutar('ana@example.com', 'cliente');
     $b = app(IniciarVerificacionDeCelular::class)->ejecutar('otra@example.com', 'cliente');
 

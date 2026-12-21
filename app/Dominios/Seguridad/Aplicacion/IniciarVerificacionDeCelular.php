@@ -35,7 +35,10 @@ final class IniciarVerificacionDeCelular
     /** Segundos que se pide esperar si otra petición del mismo correo y app tiene el candado. */
     private const ESPERA_POR_CANDADO = 3;
 
-    public function __construct(private readonly EnviadorDeCodigo $enviador) {}
+    public function __construct(
+        private readonly EnviadorDeCodigo $enviador,
+        private readonly CuentasDeRevision $revision,
+    ) {}
 
     /**
      * @param  string  $app  `cliente` o `proveedor`.
@@ -59,12 +62,16 @@ final class IniciarVerificacionDeCelular
             throw new InvalidArgumentException('App inválida.');
         }
 
-        if (! $this->enviador->disponible($canal)) {
+        // Cuenta de revisión de las tiendas (ADR 0097): su código fijo, sin enviar ningún correo real.
+        $codigoDeRevision = $this->revision->codigoPara($destino, $app);
+
+        if ($codigoDeRevision === null && ! $this->enviador->disponible($canal)) {
             throw new CanalNoDisponible($canal);
         }
 
         $desarrollo = $this->modoDeDesarrollo();
-        $codigo = $desarrollo ? CodigosDeVerificacion::CODIGO_DE_DESARROLLO : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $codigo = $codigoDeRevision ?? ($desarrollo ? CodigosDeVerificacion::CODIGO_DE_DESARROLLO : str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT));
+        $enviar = ! $desarrollo && $codigoDeRevision === null;
 
         // Un solo código vigente por destino y app aun con dos peticiones simultáneas: el candado serializa el caso de uso.
         // La clave lleva el destino y la app, nunca el código.
@@ -79,7 +86,7 @@ final class IniciarVerificacionDeCelular
         try {
             $registro = $this->crear($columna, $destino, $canal, $app, $codigo);
 
-            if (! $desarrollo) {
+            if ($enviar) {
                 try {
                     $this->enviador->enviar(new DestinoDeCodigo($canal, $destino, ''), $codigo, PropositoDeCodigo::VerificarTelefono);
                 } catch (Throwable $falla) {

@@ -5,7 +5,6 @@ namespace App\Console\Demo;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Flota\Aplicacion\CrearEquipo;
 use App\Dominios\Flota\Aplicacion\GestionarFotosDeDron;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
@@ -13,12 +12,9 @@ use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
-use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
@@ -34,8 +30,11 @@ use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\RevisarDocumento;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -72,7 +71,6 @@ final class AltaDeCuentasDemo
         private readonly RegistrarDron $registrarDron,
         private readonly GestionarFotosDeDron $fotosDeDron,
         private readonly ResolverAprobacionDron $resolverAprobacionDron,
-        private readonly CrearEquipo $crearEquipo,
         private readonly GestionarTerrenos $terrenos,
         private readonly CrearSolicitud $crearSolicitud,
         private readonly PublicarSolicitud $publicarSolicitud,
@@ -172,9 +170,11 @@ final class AltaDeCuentasDemo
 
     /**
      * Registra al proveedor independiente como en el alta del panel y hace lo que el administrador hace en el
-     * panel: carga y aprueba la verificación (archivos marcador), aprueba al proveedor y a su operador, registra y
-     * aprueba el dron con dos fotos y arma el equipo operador + dron. La disponibilidad nace
-     * `disponible` y, sin preferencias guardadas, el operador recibe avisos de todos los departamentos.
+     * panel: carga y aprueba la verificación (archivos marcador), aprueba al proveedor y a su operador, y
+     * registra y aprueba el dron con dos fotos. El equipo operador + dron lo arma solo el sistema al
+     * registrar y al aprobar el dron (ADR 0101, `GarantizaEquipoDeIndependiente`); armarlo también
+     * acá chocaría con ese equipo ya abierto. La disponibilidad nace `disponible` y, sin preferencias
+     * guardadas, el operador recibe avisos de todos los departamentos.
      *
      * @param  array<string, mixed>  $datos  los del alta del panel ({@see RegistrarProveedor::ejecutar()})
      */
@@ -185,15 +185,21 @@ final class AltaDeCuentasDemo
         $titularId = (int) $proveedor->usuario_titular_id;
         $disco = (string) config('proveedores.disco_documentos', 'local');
 
-        foreach ([[TipoSujeto::Proveedor, $proveedor->id], [TipoSujeto::Operador, $operador->id]] as [$sujeto, $id]) {
-            foreach (RequisitosDocumentales::POR_DEFECTO[$sujeto->value] as $tipo) {
-                $documento = $this->cargarDocumento->ejecutar($sujeto, $id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
+        // El sujeto se recorre como string ('proveedor'/'operador') porque `CargarDocumento` (Verificacion) y
+        // `ResolverAprobacion` (Proveedores) ya no comparten un mismo enum desde la F-A del ADR 0100.
+        foreach ([['proveedor', $proveedor->id], ['operador', $operador->id]] as [$sujetoTipo, $id]) {
+            foreach (RequisitosDocumentales::POR_DEFECTO[$sujetoTipo] as $tipo) {
+                $documento = $this->cargarDocumento->ejecutar(TipoSujeto::from($sujetoTipo), $id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
                 $this->archivos[] = [$disco, (string) $documento->archivo_ref];
                 $this->revisarDocumento->aprobar($documento->id, $adminId);
             }
-
-            $this->resolverAprobacion->ejecutar($sujeto, $id, AccionAprobacion::Aprobar, $adminId, $motivo);
         }
+
+        // ADR 0096, punto 2 (aprobación única): este proveedor es independiente, así que aprobar a su
+        // operador aprueba en el mismo paso a su fila de proveedor (misma persona, `ResolverAprobacion`
+        // sincroniza las dos). Una sola llamada — repetirla por el otro lado, ya aprobado, fallaría
+        // (`TransicionDeAprobacionInvalida`: no hay "aprobar" desde "aprobado").
+        $this->resolverAprobacion->ejecutar(TipoSujetoProveedor::Operador, $operador->id, AccionAprobacion::Aprobar, $adminId, $motivo);
 
         $dron = $this->registrarDron->ejecutarParaProveedor($proveedor->id, $adminId, [
             'marca' => 'DJI',
@@ -209,9 +215,6 @@ final class AltaDeCuentasDemo
         }
 
         $this->resolverAprobacionDron->ejecutar($dron->id, AccionAprobacion::Aprobar, $adminId, $motivo);
-
-        // El equipo lo arma el titular del proveedor (el caso de uso parte de su cuenta); la bitácora registra al administrador.
-        $this->crearEquipo->ejecutar($titularId, $operador->id, $dron->id, Carbon::today()->toDateString());
 
         return $proveedor;
     }

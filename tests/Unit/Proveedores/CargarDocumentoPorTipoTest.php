@@ -1,6 +1,6 @@
 <?php
 
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\CargarDocumentoRequest;
+use App\Dominios\Verificacion\Infraestructura\Http\Requests\CargarDocumentoRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;

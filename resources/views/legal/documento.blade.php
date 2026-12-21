@@ -5,22 +5,25 @@
     sitio público (`templates/sitio-layout`): misma cabecera, pie y tema que el
     inicio, soporte y eliminar cuenta.
 
-    Datos:
-    - $documento ('terminos' | 'privacidad'): qué documento se muestra. Su texto
-      vive en `lang/es/legal.php`; su versión y su vigencia, en `config/legal.php`.
+    Datos (ADR 0099 punto 7, `App\Dominios\Legal\Infraestructura\Http\Controllers\Web\DocumentoPublicoController`):
+    - $documento ('terminos' | 'privacidad'): qué documento se muestra.
+    - $version (App\Dominios\Legal\Contratos\VersionLegalVigente): la versión vigente (= la última publicada) leída
+      del módulo Legal (`leg_documentos`/`leg_versiones`). `$version->contenido` trae `titulo`, `titulo_pestana?`,
+      `introduccion` (lista de párrafos) y `secciones` (cada una con `titulo`, `parrafos`, `items`, `preguntas`,
+      `condicionales` y `parrafos_finales`, todos opcionales). Un condicional es `['si' => clave, 'texto' => ...]`:
+      se muestra solo si el dato de esa clave está configurado (`jurisdiccion`, `redes`, `correo`, `telefono`) y
+      reemplaza `:valor` por él.
 
-    Los marcadores del texto (`:producto`, `:titular`, `:meses`…) se reemplazan
-    con `config/legal.php`. Razón social, NIT, domicilio, ciudad, sitio y canales
-    de contacto salen de `$empresa` (Sistema › Datos de la empresa, con los valores
-    de entorno de respaldo; view composer de `DatosPublicosDeLaEmpresa`). Cada sección puede traer `condicionales`: líneas que
-    solo salen si el dato de contacto está configurado. La última sección,
-    «Contacto y datos del titular», se arma con lo que esté configurado y omite
-    lo nulo. El texto se escapa siempre: no hay HTML crudo.
+    Los marcadores del texto (`:producto`, `:titular`, `:sitio`, `:sitio_empresa`, `:direccion`, `:meses`…) se
+    reemplazan con `config/legal.php`. Razón social, NIT, domicilio, ciudad, sitio y canales de contacto salen de
+    $empresa (Sistema › Datos de la empresa, con los valores de entorno de respaldo; view composer de
+    `DatosPublicosDeLaEmpresa`). La última sección, «Contacto y datos del titular», se arma con lo que esté
+    configurado y omite lo nulo. El texto se escapa siempre: no hay HTML crudo.
 --}}
 @php
     $otro = $documento === 'terminos' ? 'privacidad' : 'terminos';
-    $config = config("legal.documentos.{$documento}");
-    $vigencia = \Illuminate\Support\Carbon::parse($config['vigente_desde'])
+    $contenido = $version->contenido;
+    $vigencia = \Illuminate\Support\Carbon::parse($version->vigenteDesde)
         ->locale(app()->getLocale())
         ->translatedFormat('j \d\e F \d\e Y');
 
@@ -63,7 +66,7 @@
         return preg_replace('/(?<!\.)\.\.(?!\.)/', '.', strtr($texto, $reemplazos));
     };
 
-    $secciones = __("legal.{$documento}.secciones");
+    $secciones = $contenido['secciones'] ?? [];
 
     // Sección final de contacto: etiqueta => valor, sin nulos.
     $contacto = array_filter([
@@ -80,8 +83,9 @@
         'redes' => $valores['redes'] ?? null,
     ], $presente);
     $numeroContacto = count($secciones) + 1;
-    $tituloPestana = __("legal.{$documento}.titulo_pestana").' · '.$producto;
-    $descripcion = __("legal.{$documento}.titulo").' · '.$producto;
+    $titulo = (string) ($contenido['titulo'] ?? '');
+    $tituloPestana = (string) ($contenido['titulo_pestana'] ?? $titulo).' · '.$producto;
+    $descripcion = $titulo.' · '.$producto;
 @endphp
 <x-templates.sitio-layout
     :titulo="$tituloPestana"
@@ -91,9 +95,9 @@
     <section class="s-pagina-cabecera">
         <div class="s-contenedor">
             <div class="s-pagina__cuerpo">
-                <h1 class="s-pagina__titulo">{{ __("legal.{$documento}.titulo") }}</h1>
+                <h1 class="s-pagina__titulo">{{ $titulo }}</h1>
                 <p class="s-pagina-cabecera__meta" data-ag-legal-version>
-                    <span>{{ __('legal.comun.version', ['version' => $config['version']]) }}</span>
+                    <span>{{ __('legal.comun.version', ['version' => $version->version]) }}</span>
                     <span aria-hidden="true">·</span>
                     <span>{{ __('legal.comun.vigente_desde', ['fecha' => $vigencia]) }}</span>
                 </p>
@@ -103,7 +107,7 @@
 
     <div class="s-contenedor s-pagina">
         <article class="s-documento">
-            @foreach (__("legal.{$documento}.introduccion") as $parrafo)
+            @foreach ($contenido['introduccion'] ?? [] as $parrafo)
                 <p class="s-pagina__intro">{{ $sinHuecos($parrafo) }}</p>
             @endforeach
 
@@ -124,6 +128,7 @@
                         ->map(fn ($c) => $sinHuecos(strtr($c['texto'], [':valor' => $valores[$c['si']]])))
                         ->values();
                     $conLista = ! empty($seccion['items']);
+                    $preguntas = $seccion['preguntas'] ?? [];
                 @endphp
                 <section class="s-documento__seccion" id="seccion-{{ $indice + 1 }}" aria-labelledby="seccion-{{ $indice + 1 }}-titulo">
                     <h2 id="seccion-{{ $indice + 1 }}-titulo">{{ $indice + 1 }}. {{ $sinHuecos($seccion['titulo']) }}</h2>
@@ -147,6 +152,19 @@
                         @endforeach
                     @endif
 
+                    @if ($preguntas !== [])
+                        <div class="s-preguntas">
+                            @foreach ($preguntas as $pregunta)
+                                <details class="s-pregunta">
+                                    <summary>{{ $sinHuecos($pregunta['pregunta']) }}</summary>
+                                    <div class="s-pregunta__respuesta">
+                                        <p>{{ $sinHuecos($pregunta['respuesta']) }}</p>
+                                    </div>
+                                </details>
+                            @endforeach
+                        </div>
+                    @endif
+
                     @foreach ($seccion['parrafos_finales'] ?? [] as $parrafo)
                         <p>{{ $sinHuecos($parrafo) }}</p>
                     @endforeach
@@ -165,7 +183,7 @@
 
             <nav class="s-documento__pie" aria-label="{{ __('legal.comun.pie_aria_label') }}">
                 <span>{{ __('legal.comun.otro_documento') }}</span>
-                <a href="{{ route("legal.{$otro}") }}">{{ __("legal.{$documento}.enlace_otro") }}</a>
+                <a href="{{ route("legal.{$otro}") }}">{{ __("legal.comun.enlace_otro.{$otro}") }}</a>
             </nav>
         </article>
     </div>

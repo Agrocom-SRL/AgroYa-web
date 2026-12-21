@@ -233,26 +233,18 @@ it('el número de documento se normaliza igual en un solo lugar', function () {
         ->and(TipoDocumento::normalizarNombre('  Rosa   MARÍA '))->toBe('rosa maría');
 });
 
-it('el independiente se registra sin licencia y su operador queda sin ella', function () {
-    Autorregistro::proveedor(datosDeProveedor('rosa.sinlicencia', '+59170000011'));
+it('el independiente se registra sin licencia ni categoría (ADR 0101): ya no son columnas del operador', function () {
+    $proveedor = Autorregistro::proveedor(datosDeProveedor('rosa.sinlicencia', '+59170000011'));
 
-    $operador = DB::table('prv_operadores')->first();
-
-    expect($operador->licencia_numero)->toBeNull()
-        ->and($operador->licencia_vence)->toBeNull()
-        ->and($operador->categoria_habilitacion)->toBeNull();
+    expect($proveedor->id)->not->toBeNull();
 });
 
-it('los datos de licencia que envíe una app anterior no se guardan (ADR 0054)', function () {
+it('los datos de licencia que envíe una app anterior no se guardan ni rompen el registro (ADR 0054, ADR 0101)', function () {
     $datos = datosDeProveedor('rosa.conlicencia', '+59170000012', [
         'licencia_numero' => 'L-100', 'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A',
     ]);
 
-    Autorregistro::proveedor($datos);
+    $proveedor = Autorregistro::proveedor($datos);
 
-    $operador = DB::table('prv_operadores')->first();
-
-    expect($operador->licencia_numero)->toBeNull()
-        ->and($operador->licencia_vence)->toBeNull()
-        ->and($operador->categoria_habilitacion)->toBeNull();
+    expect($proveedor->id)->not->toBeNull();
 });

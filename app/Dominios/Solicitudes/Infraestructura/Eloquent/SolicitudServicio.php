@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $cultivo
  * @property string $producto_indicado
  * @property AportaProducto $aporta_producto
+ * @property bool $amplia_a_otros_departamentos El cliente abre la solicitud a operadores de otros departamentos (ADR 0099, B).
  * @property Carbon|null $ventana_desde fecha deseada (opcional; no vence nada)
  * @property Carbon|null $ventana_hasta
  * @property bool $urgente
@@ -114,6 +115,7 @@ class SolicitudServicio extends ModeloDominio
         'productos',
         'numero_aplicaciones',
         'limpieza',
+        'amplia_a_otros_departamentos',
         'observaciones',
         'precio_ha_propuesto',
         'justificacion_precio',
@@ -130,6 +132,7 @@ class SolicitudServicio extends ModeloDominio
             'equipo_id' => 'integer',
             'tipo_aplicacion' => TipoAplicacionServicio::class,
             'aporta_producto' => AportaProducto::class,
+            'amplia_a_otros_departamentos' => 'boolean',
             'estado' => EstadoSolicitud::class,
             'cancelada_por' => ActorSolicitud::class,
             'rescindida_por' => ActorSolicitud::class,

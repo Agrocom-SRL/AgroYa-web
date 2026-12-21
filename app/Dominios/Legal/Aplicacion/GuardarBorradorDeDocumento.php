@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Dominios\Legal\Aplicacion;
+
+use App\Dominios\Legal\Dominio\Excepciones\VersionYaPublicada;
+use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
+use App\Dominios\Legal\Infraestructura\Eloquent\LegVersion;
+use Illuminate\Support\Carbon;
+
+/**
+ * Crea o actualiza el borrador (`publicada_en` NULL) de un documento legal (ADR 0099 punto 7). Un documento tiene
+ * a lo sumo un borrador a la vez: si ya existe, esta operación lo reemplaza; si no, crea uno nuevo con la versión
+ * siguiente (`AAAA-N`, año y número de versión del documento en ese año). Nunca toca una versión ya publicada
+ * (invariante 2 de `CLAUDE.md`, en espíritu).
+ */
+final class GuardarBorradorDeDocumento
+{
+    /** @param  array<string, mixed>  $contenido */
+    public function ejecutar(string $documentoClave, array $contenido): LegVersion
+    {
+        $documento = LegDocumento::query()->where('clave', $documentoClave)->firstOrFail();
+
+        $borrador = $documento->versiones()->borradores()->latest('id')->first();
+
+        if ($borrador !== null) {
+            $borrador->update(['contenido' => $contenido]);
+
+            return $borrador->fresh();
+        }
+
+        return LegVersion::query()->create([
+            'documento_id' => $documento->id,
+            'version' => $this->siguienteVersion($documento),
+            'contenido' => $contenido,
+        ]);
+    }
+
+    /**
+     * Edita el contenido de una versión que todavía no se publicó.
+     *
+     * @param  array<string, mixed>  $contenido
+     *
+     * @throws VersionYaPublicada si la versión ya está publicada.
+     */
+    public function editar(int $versionId, array $contenido): LegVersion
+    {
+        $version = LegVersion::query()->findOrFail($versionId);
+
+        if (! $version->esBorrador()) {
+            throw new VersionYaPublicada;
+        }
+
+        $version->update(['contenido' => $contenido]);
+
+        return $version->fresh();
+    }
+
+    private function siguienteVersion(LegDocumento $documento): string
+    {
+        $anio = (int) Carbon::now()->format('Y');
+
+        $numero = $documento->versiones()
+            ->get()
+            ->filter(fn (LegVersion $version): bool => str_starts_with($version->version, "{$anio}-"))
+            ->map(fn (LegVersion $version): int => (int) (explode('-', $version->version)[1] ?? 0))
+            ->max() ?? 0;
+
+        return "{$anio}-".($numero + 1);
+    }
+}

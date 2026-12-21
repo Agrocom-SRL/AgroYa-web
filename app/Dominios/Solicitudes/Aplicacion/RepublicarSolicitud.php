@@ -117,6 +117,7 @@ final class RepublicarSolicitud
             'productos' => $origen->productos,
             'numero_aplicaciones' => $origen->numero_aplicaciones,
             'limpieza' => $origen->limpieza,
+            'amplia_a_otros_departamentos' => $origen->amplia_a_otros_departamentos,
             'observaciones' => $origen->observaciones,
             'precio_ha_propuesto' => $origen->precio_ha_propuesto,
             'justificacion_precio' => $origen->justificacion_precio,
@@ -128,7 +129,7 @@ final class RepublicarSolicitud
         ];
 
         try {
-            PublicarSolicitud::validarVentanaDe($atributos['ventana_hasta']);
+            PublicarSolicitud::validarVentanaDe($atributos['ventana_hasta'], $atributos['ventana_desde']);
         } catch (SolicitudInvalida) {
             $atributos['ventana_desde'] = $atributos['ventana_hasta'] = null;
         }

@@ -5,7 +5,7 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use Illuminate\Http\Request;
@@ -47,17 +47,17 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'agrega_verificacion_por_oficina_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_operadores',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_operadores')->insert(['id' => AO_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => AO_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_operadores')->insert(['id' => AO_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => AO_OPERADOR, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     Event::fake([EstadoDeAprobacionCambiado::class]);
 
@@ -98,7 +98,7 @@ function aoOperador(): object
 function aoDocumentosCompletos(): void
 {
     foreach (['selfie', 'cedula_anverso', 'cedula_reverso'] as $tipo) {
-        DB::table('prv_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => AO_OPERADOR_ID, 'tipo' => $tipo, 'archivo_ref' => 'x.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'estado' => 'aprobado', 'subido_por' => AO_TITULAR, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('ver_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => AO_OPERADOR_ID, 'tipo' => $tipo, 'archivo_ref' => 'x.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'estado' => 'aprobado', 'subido_por' => AO_TITULAR, 'created_at' => now(), 'updated_at' => now()]);
     }
 }
 
@@ -149,8 +149,8 @@ test('la separación de funciones también frena la vía de la oficina', functio
 });
 
 test('el controlador pasa motivo_oficina y aprueba al operador al que le faltan documentos', function () {
-    $this->post('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'Verificado en persona'])
-        ->assertRedirect(route('panel.operadores.show', AO_OPERADOR_ID))
+    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'Verificado en persona'])
+        ->assertRedirect(route('panel.cuentas.operadores.show', AO_OPERADOR_ID))
         ->assertSessionHas('estado');
 
     expect(aoOperador()->estado)->toBe('aprobado')
@@ -158,7 +158,7 @@ test('el controlador pasa motivo_oficina y aprueba al operador al que le faltan 
 });
 
 test('el controlador sin motivo_oficina devuelve el error de documentos incompletos y no aprueba', function () {
-    $this->post('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar'])
+    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar'])
         ->assertRedirect();
     expect(session()->get('errors')->first('aprobacion'))->toContain('Faltan documentos');
 
@@ -166,7 +166,7 @@ test('el controlador sin motivo_oficina devuelve el error de documentos incomple
 });
 
 test('el motivo de la oficina de más de 255 caracteres se rechaza', function () {
-    $this->postJson('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => str_repeat('a', 256)])
+    $this->postJson('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => str_repeat('a', 256)])
         ->assertJsonValidationErrors('motivo_oficina');
 
     expect(aoOperador()->estado)->toBe('pendiente');
@@ -175,7 +175,7 @@ test('el motivo de la oficina de más de 255 caracteres se rechaza', function ()
 test('sin el permiso de aprobar el controlador responde 403', function () {
     aoPermisos([]);
 
-    $this->post('/panel/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'x'])->assertForbidden();
+    $this->post('/panel/cuentas/operadores/'.AO_OPERADOR_ID.'/resolver', ['accion' => 'aprobar', 'motivo_oficina' => 'x'])->assertForbidden();
 
     expect(aoOperador()->estado)->toBe('pendiente');
 });

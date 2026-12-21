@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int $usuario_id
  * @property TipoCliente $tipo
  * @property string $razon_social
+ * @property string|null $empresa Dato de referencia opcional que la persona declara (ADR 0096, punto 3); no se fusionan duplicados.
  * @property string|null $documento_fiscal
  * @property string|null $telefono
  * @property EstadoAprobacion $estado Ciclo único de aprobación (ADR 0046): nace `pendiente`; solo `aprobado` publica y negocia.
@@ -46,6 +47,7 @@ class Cliente extends ModeloDominio
         'usuario_id',
         'tipo',
         'razon_social',
+        'empresa',
         'documento_fiscal',
         'telefono',
         'estado',

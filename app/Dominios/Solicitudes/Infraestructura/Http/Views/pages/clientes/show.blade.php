@@ -1,5 +1,5 @@
 {{--
-    Page: clientes/show (GET /panel/clientes/{cliente}, panel.clientes.show)
+    Page: clientes/show (GET /panel/cuentas/clientes/{cliente}, panel.cuentas.clientes.show)
     Ficha de un cliente — arquetipo Detalle (§6.4 de
     docs/diseno/guia_pantalla_panel.md): cabecera con el estado y la acción de
     aprobar o rechazar (un cliente pendiente) o suspender o reactivar (con motivo,
@@ -7,8 +7,9 @@
 
     Datos esperados (ver ClientesController::show()): la cáscara de CascaraPanel,
     más $cliente, $cuenta (?DatosCuenta), $contactos (Collection<ClienteContacto>), $solicitudes (Collection<SolicitudServicio>),
-    $totalSolicitudes, $totalTerrenos, $puedeSuspender, $puedeAprobar y $puedeVerSolicitudes, más su verificación de
-    identidad: $documentos, $itemsDocumentos, $documentosFaltantes y $puedeVerDocumentos.
+    $totalSolicitudes, $totalTerrenos, $puedeSuspender, $puedeAprobar, $puedeVerSolicitudes y $puedeVerPropiedades
+    (ADR 0096 F7: el KPI de propiedades enlaza a Cuentas › Propiedades filtrado por este cliente), más su
+    verificación de identidad: $documentos, $itemsDocumentos, $documentosFaltantes y $puedeVerDocumentos.
 
     Gateada por `solicitudes.cliente.ver`; suspender y reactivar exigen además
     `solicitudes.cliente.suspender`, y aprobar y rechazar `solicitudes.cliente.aprobar`,
@@ -43,11 +44,11 @@
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
                 </x-slot:chip>
                 <x-slot:actions>
-                    <x-molecules.boton-volver :href="route('panel.clientes.index')" :label="__('solicitudes.clientes.volver')" />
+                    <x-molecules.boton-volver :href="route('panel.cuentas.clientes.index')" :label="__('solicitudes.clientes.volver')" />
                     {{-- Aprobación (ADR 0046): un cliente pendiente espera una decisión. --}}
                     @if ($puedeAprobar && $pendiente)
                         @if ($documentosFaltantes === [])
-                            <form method="POST" action="{{ route('panel.clientes.aprobar', $cliente) }}">
+                            <form method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}">
                                 @csrf
                                 <x-atoms.button type="submit" variant="primary" icon="check_circle">{{ __('solicitudes.clientes.aprobar') }}</x-atoms.button>
                             </form>
@@ -63,7 +64,7 @@
                     @endif
                     @if ($puedeSuspender)
                         @if ($suspendido)
-                            <form method="POST" action="{{ route('panel.clientes.reactivar', $cliente) }}">
+                            <form method="POST" action="{{ route('panel.cuentas.clientes.reactivar', $cliente) }}">
                                 @csrf
                                 <x-atoms.button type="submit" variant="primary" icon="lock_open">{{ __('solicitudes.clientes.reactivar') }}</x-atoms.button>
                             </form>
@@ -77,7 +78,7 @@
             </x-organisms.page-header>
 
             @if ($puedeAprobar && $pendiente && $documentosFaltantes !== [])
-                <form id="cliente-aprobar-oficina-form" method="POST" action="{{ route('panel.clientes.aprobar', $cliente) }}" hidden>
+                <form id="cliente-aprobar-oficina-form" method="POST" action="{{ route('panel.cuentas.clientes.aprobar', $cliente) }}" hidden>
                     @csrf
                 </form>
 
@@ -102,7 +103,7 @@
             @endif
 
             @if ($puedeAprobar && $pendiente)
-                <form id="cliente-rechazar-form" method="POST" action="{{ route('panel.clientes.rechazar', $cliente) }}" hidden>
+                <form id="cliente-rechazar-form" method="POST" action="{{ route('panel.cuentas.clientes.rechazar', $cliente) }}" hidden>
                     @csrf
                 </form>
 
@@ -127,7 +128,7 @@
             @endif
 
             @if ($puedeSuspender && $aprobado)
-                <form id="cliente-suspender-form" method="POST" action="{{ route('panel.clientes.suspender', $cliente) }}" hidden>
+                <form id="cliente-suspender-form" method="POST" action="{{ route('panel.cuentas.clientes.suspender', $cliente) }}" hidden>
                     @csrf
                 </form>
 
@@ -164,15 +165,15 @@
             @endif
 
             @isset($espera)
-                @include('proveedores::pages._espera-de-cuenta', ['espera' => $espera, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="cliente" :nombre="$cliente->razon_social" />
             @endisset
 
             @isset($celular)
-                @include('proveedores::pages._cambiar-celular', ['celular' => $celular, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" />
             @endisset
 
             @isset($correo)
-                @include('proveedores::pages._cambiar-correo', ['correo' => $correo, 'modalBase' => 'cliente', 'nombre' => $cliente->razon_social])
+                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" />
             @endisset
 
             @if ($suspendido && $cliente->motivo_estado)
@@ -206,14 +207,26 @@
                     state="warning"
                 />
                 <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="info" />
-                <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
+                @if ($puedeVerPropiedades)
+                    {{-- F7 (ADR 0096): el KPI de propiedades lleva a Cuentas › Propiedades, ya filtrado por este cliente. --}}
+                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}">
+                        <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
+                    </a>
+                @else
+                    <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
+                @endif
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 6])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_razon_social') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona, distinto de la razón social. --}}
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_empresa') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cliente->empresa ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_documento') }}</p>
@@ -233,15 +246,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                @include('proveedores::pages._documentos-sujeto', [
-                    'documentos' => $documentos,
-                    'documentosFaltantes' => $documentosFaltantes,
-                    'puedeVerDocumentos' => $puedeVerDocumentos,
-                    'itemsDocumentos' => $itemsDocumentos,
-                    'puedeSubirDocumentos' => $puedeSubirDocumentos,
-                    'sujetoTipo' => 'cliente',
-                    'sujetoId' => $cliente->id,
-                ])
+                <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="cliente" :sujeto-id="$cliente->id" />
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.seccion_contactos')" :count="(string) $contactos->count()">
                     <div class="ag-form-section__field--full">
@@ -312,6 +317,30 @@
                         @endif
                     </div>
                 </x-molecules.form-section>
+
+                {{-- Secciones de F6: dispositivos, términos y eliminación piden su propio permiso de lectura
+                     (seguridad.sesion.ver): no son el expediente comercial de la ficha, son datos de
+                     seguridad de la cuenta. Componentes compartidos con la ficha de Operadores: viven en
+                     resources/views/components, no en este módulo (AcoplamientoEntreModulosTest). --}}
+                @if ($puedeVerSesiones)
+                    <x-organisms.cuentas.seccion-dispositivos-y-sesiones
+                        :sesiones-vivas="$sesionesVivas"
+                        :sesiones-revocadas="$sesionesRevocadas"
+                        :usuario-id="$cliente->usuario_id"
+                        :puede-cerrar-sesion="$puedeCerrarSesion"
+                        ruta-cerrar-sesion="panel.cuentas.clientes.cerrar-sesion"
+                    />
+
+                    <x-organisms.cuentas.seccion-terminos-aceptados :aceptaciones="$aceptaciones" />
+
+                    <x-organisms.cuentas.seccion-eliminacion-de-cuenta :eliminacion="$eliminacion" />
+                @endif
+
+                <x-organisms.cuentas.seccion-notificaciones-y-disponibilidad
+                    :preferencia-avisos="$preferenciaAvisos"
+                    :preferencia-operador="null"
+                    :es-operador="false"
+                />
                 <x-slot:aside>
                     <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_relacionado')">
                         <div class="ag-form-section__field--full">

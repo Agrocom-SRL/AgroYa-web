@@ -4,11 +4,11 @@ namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\CambiarEsperaDeCuenta;
 use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
 /**
  * Un administrador pone o quita de «en espera» a un operador o al titular de un proveedor (ADR 0066): deja de recibir avisos de solicitudes
@@ -18,27 +18,26 @@ use InvalidArgumentException;
  */
 final class CambiarEsperaDeSujeto
 {
-    public function __construct(private readonly CambiarEsperaDeCuenta $espera, private readonly EstadoDocumentalDeSujeto $documentos) {}
+    public function __construct(private readonly CambiarEsperaDeCuenta $espera, private readonly VerificacionDocumental $documentos) {}
 
     /** @throws EsperaInvalida */
-    public function poner(TipoSujeto $tipo, int $sujetoId, string $motivo, int $actorUsuarioId): void
+    public function poner(TipoSujetoProveedor $tipo, int $sujetoId, string $motivo, int $actorUsuarioId): void
     {
         $this->cambiar($tipo, $sujetoId, true, $motivo, $actorUsuarioId);
     }
 
     /** @throws EsperaInvalida */
-    public function quitar(TipoSujeto $tipo, int $sujetoId, string $motivo, int $actorUsuarioId): void
+    public function quitar(TipoSujetoProveedor $tipo, int $sujetoId, string $motivo, int $actorUsuarioId): void
     {
         $this->cambiar($tipo, $sujetoId, false, $motivo, $actorUsuarioId);
     }
 
-    private function cambiar(TipoSujeto $tipo, int $sujetoId, bool $poner, string $motivo, int $actorUsuarioId): void
+    private function cambiar(TipoSujetoProveedor $tipo, int $sujetoId, bool $poner, string $motivo, int $actorUsuarioId): void
     {
         DB::transaction(function () use ($tipo, $sujetoId, $poner, $motivo, $actorUsuarioId): void {
             $ficha = match ($tipo) {
-                TipoSujeto::Operador => Operador::query()->lockForUpdate()->findOrFail($sujetoId),
-                TipoSujeto::Proveedor => Proveedor::query()->lockForUpdate()->findOrFail($sujetoId),
-                TipoSujeto::Dron, TipoSujeto::Cliente => throw new InvalidArgumentException('Solo el operador y el titular del proveedor se ponen en espera aquí.'),
+                TipoSujetoProveedor::Operador => Operador::query()->lockForUpdate()->findOrFail($sujetoId),
+                TipoSujetoProveedor::Proveedor => Proveedor::query()->lockForUpdate()->findOrFail($sujetoId),
             };
 
             $usuarioId = $ficha instanceof Operador ? $ficha->usuario_id : $ficha->usuario_titular_id;
@@ -54,6 +53,7 @@ final class CambiarEsperaDeSujeto
                 $usuarioId,
                 $ficha->estado,
                 $this->documentos->sinSubir($tipo->value, $sujetoId) === [],
+                // ^ `sinSubir()` es el contrato `VerificacionDocumental`, cuyo método ya era por cadena (igual que hoy): sin cambio de comportamiento.
                 $poner,
                 $motivo,
                 $actorUsuarioId,

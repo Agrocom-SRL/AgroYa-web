@@ -15,9 +15,6 @@
                     "proveedor_id": 2,
                     "usuario_id": 4,
                     "nombre": "Carlos Mamani Quispe",
-                    "licencia_numero": null,
-                    "licencia_vence": null,
-                    "categoria_habilitacion": null,
                     "estado": "aprobado",
                     "motivo_estado": null,
                     "disponibilidad": {

@@ -15,6 +15,9 @@ use Illuminate\Support\Carbon;
  * @property int $usuario_id
  * @property string $documento `terminos` o `privacidad`.
  * @property string $version
+ * @property int|null $version_legal_id La versión de `leg_versiones` (módulo `Legal`, ADR 0099 punto 7) que se
+ *                                      aceptó. Nula en las aceptaciones sembradas antes de ese módulo: `documento`/`version` siguen siendo la
+ *                                      fuente de verdad para ellas.
  * @property Carbon $aceptado_en
  * @property string $app `cliente` o `proveedor`: la app desde la que se aceptó.
  * @property string|null $uuid_dispositivo
@@ -28,7 +31,7 @@ class SecAceptacion extends ModeloDominio
     protected $table = 'sec_aceptaciones';
 
     /** @var list<string> */
-    protected $fillable = ['usuario_id', 'documento', 'version', 'aceptado_en', 'app', 'uuid_dispositivo'];
+    protected $fillable = ['usuario_id', 'documento', 'version', 'version_legal_id', 'aceptado_en', 'app', 'uuid_dispositivo'];
 
     /** @return array<string, mixed> */
     protected function casts(): array

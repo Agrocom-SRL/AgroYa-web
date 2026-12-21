@@ -11,15 +11,16 @@ use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
-use App\Dominios\Proveedores\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
-use App\Dominios\Proveedores\Contratos\LecturaDocumentos;
-use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
+use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
+use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Solicitudes\Aplicacion\CambiarCelularDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\CambiarCorreoDeCliente;
@@ -35,6 +36,9 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RegistrarClienteDesdePanelRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\SuspenderClienteRequest;
+use App\Dominios\Verificacion\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
+use App\Dominios\Verificacion\Contratos\LecturaDocumentos;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -42,8 +46,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Los clientes del marketplace en el panel: `GET /panel/clientes` (cola y búsqueda),
- * `GET /panel/clientes/{cliente}` (ficha con su reputación y sus solicitudes) y la
+ * Los clientes del marketplace en el panel: `GET /panel/cuentas/clientes` (cola y búsqueda),
+ * `GET /panel/cuentas/clientes/{cliente}` (ficha con su reputación y sus solicitudes) y la
  * suspensión o reactivación con motivo. El cliente se registra solo desde la app o,
  * para quien llega a la oficina, lo carga a mano el panel con el mismo caso de uso
  * ({@see RegistrarCliente}); el panel no lo edita.
@@ -67,6 +71,9 @@ final class ClientesController
 
     private const PERMISO_CAMBIAR_CORREO = 'solicitudes.cliente.cambiar_correo';
 
+    /** Lectura de sesiones, términos aceptados y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
+    private const PERMISO_VER_SESIONES = 'seguridad.sesion.ver';
+
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
     public function index(Request $request): View
@@ -79,7 +86,8 @@ final class ClientesController
 
         $clientes = Cliente::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'documento_fiscal', 'telefono'], $busqueda))
+            // «empresa» (ADR 0096, punto 3): la referencia opcional que la persona declaró, junto al nombre.
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'empresa', 'documento_fiscal', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             // La cola primero: lo que espera una decisión, luego lo suspendido.
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")
@@ -98,7 +106,7 @@ final class ClientesController
         ]);
     }
 
-    /** `GET /panel/clientes/crear`: el formulario de alta a mano. */
+    /** `GET /panel/cuentas/clientes/crear`: el formulario de alta a mano. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
@@ -111,7 +119,7 @@ final class ClientesController
     }
 
     /**
-     * `POST /panel/clientes`: registra al cliente con el mismo caso de uso que el alta
+     * `POST /panel/cuentas/clientes`: registra al cliente con el mismo caso de uso que el alta
      * pública. El autor queda en `created_by` y en la bitácora; el cliente nace activo,
      * como el que se registra solo (no hay aprobación de clientes).
      */
@@ -142,12 +150,16 @@ final class ClientesController
         ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
+        LecturaSesionesDeUsuario $sesiones,
+        LecturaAceptacionesDeUsuario $aceptaciones,
+        LecturaEliminacionDeUsuario $eliminaciones,
+        LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         // Su verificación de identidad (selfie y documento) vive con los documentos del proveedor y se revisa con el mismo permiso.
         $documentos = $lecturaDocumentos->de('cliente', $cliente->id);
-        $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.revisar');
+        $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'verificacion.documento.revisar');
 
         $solicitudes = SolicitudServicio::query()
             ->where('cliente_id', $cliente->id)
@@ -157,6 +169,12 @@ final class ClientesController
             ->get();
 
         $cascara = $this->autorizacion->cascara($request);
+
+        // Sesiones, aceptaciones y eliminación (ADR 0096 F6): detrás de su propio permiso de lectura,
+        // no del genérico de ver la ficha (son datos de seguridad de la cuenta, no el expediente comercial).
+        $puedeVerSesiones = $this->autorizacion->tienePermiso($request, self::PERMISO_VER_SESIONES);
+        $sesionesVivas = $puedeVerSesiones ? collect($sesiones->vivasDelUsuario($cliente->usuario_id)) : collect();
+        $sesionesRevocadas = $puedeVerSesiones ? collect($sesiones->revocadasDelUsuario($cliente->usuario_id)) : collect();
 
         return view('solicitudes::pages.clientes.show', [
             ...$cascara,
@@ -170,24 +188,34 @@ final class ClientesController
             'puedeSuspender' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
             'puedeAprobar' => $this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR),
             'puedeVerSolicitudes' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
+            // F7 (ADR 0096): el KPI de propiedades enlaza a Cuentas › Propiedades, filtrado por este cliente.
+            'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
             'documentos' => $documentos,
-            'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
+            'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
             'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
-            'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
-            'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.cargar_oficina'),
+            'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
+            'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.cargar_oficina'),
             'espera' => [
                 'desde' => $cliente->en_espera_desde,
                 'motivo' => $cliente->en_espera_motivo,
                 'por' => $cliente->en_espera_por === null ? null : ($cuentas->porIds([$cliente->en_espera_por])[$cliente->en_espera_por]->nombre ?? "#{$cliente->en_espera_por}"),
                 'puede' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
-                'url' => route('panel.clientes.espera', $cliente),
+                'url' => route('panel.cuentas.clientes.espera', $cliente),
             ],
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
-                ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.clientes.celular', $cliente)]
+                ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.celular', $cliente)]
                 : null,
             'correo' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
-                ? ['actual' => $correo->actual($cliente->usuario_id), 'url' => route('panel.clientes.correo', $cliente)]
+                ? ['actual' => $correo->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.correo', $cliente)]
                 : null,
+            // F6: Secciones nuevas
+            'puedeVerSesiones' => $puedeVerSesiones,
+            'sesionesVivas' => $sesionesVivas,
+            'sesionesRevocadas' => $sesionesRevocadas,
+            'puedeCerrarSesion' => $puedeVerSesiones && $this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'),
+            'aceptaciones' => $puedeVerSesiones ? collect($aceptaciones->delUsuario($cliente->usuario_id)) : collect(),
+            'eliminacion' => $puedeVerSesiones ? $eliminaciones->delUsuario($cliente->usuario_id) : null,
+            'preferenciaAvisos' => $preferenciasAvisos->delUsuario($cliente->usuario_id, 'cliente'),
         ]);
     }
 
@@ -217,7 +245,7 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.reactivado'));
     }
 
-    /** `POST /panel/clientes/{cliente}/aprobar`: el cliente pendiente pasa a aprobado y puede publicar y negociar. */
+    /** `POST /panel/cuentas/clientes/{cliente}/aprobar`: el cliente pendiente pasa a aprobado y puede publicar y negociar. */
     public function aprobar(Request $request, Cliente $cliente, CambiarEstadoDeCliente $cambiar): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
@@ -234,7 +262,7 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.aprobado'));
     }
 
-    /** `POST /panel/clientes/{cliente}/rechazar`: con motivo; el cliente lo ve en su app y puede corregir y reenviar. */
+    /** `POST /panel/cuentas/clientes/{cliente}/rechazar`: con motivo; el cliente lo ve en su app y puede corregir y reenviar. */
     public function rechazar(SuspenderClienteRequest $request, Cliente $cliente, CambiarEstadoDeCliente $cambiar): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_APROBAR), 403);
@@ -248,7 +276,7 @@ final class ClientesController
         return $this->volver($request, $cliente)->with('estado', __('solicitudes.clientes.rechazado'));
     }
 
-    /** `POST /panel/clientes/{cliente}/espera`: pone o quita al cliente de espera, con motivo obligatorio (ADR 0066). */
+    /** `POST /panel/cuentas/clientes/{cliente}/espera`: pone o quita al cliente de espera, con motivo obligatorio (ADR 0066). */
     public function espera(Request $request, Cliente $cliente, CambiarEsperaDeCliente $cambiar): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER), 403);
@@ -271,7 +299,7 @@ final class ClientesController
     }
 
     /**
-     * `POST /panel/clientes/{cliente}/celular`: la oficina carga o corrige el celular con el que el cliente entra a su
+     * `POST /panel/cuentas/clientes/{cliente}/celular`: la oficina carga o corrige el celular con el que el cliente entra a su
      * app (ADR 0082, enmienda del 2026-12-16). Queda sin verificar y se cierran sus sesiones abiertas.
      */
     public function cambiarCelular(Request $request, Cliente $cliente, CambiarCelularDeCliente $cambiar): RedirectResponse
@@ -285,15 +313,15 @@ final class ClientesController
         try {
             $cambio = $cambiar->ejecutar($cliente->id, $telefono);
         } catch (CuentaYaRegistrada) {
-            return redirect()->route('panel.clientes.show', $cliente)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_cliente')]);
+            return redirect()->route('panel.cuentas.clientes.show', $cliente)->withInput()->withErrors(['telefono' => __('proveedores.celular.ya_registrado_cliente')]);
         }
 
-        return redirect()->route('panel.clientes.show', $cliente)
+        return redirect()->route('panel.cuentas.clientes.show', $cliente)
             ->with('estado', __($cambio ? 'proveedores.celular.cambiado' : 'proveedores.celular.sin_cambios'));
     }
 
     /**
-     * `POST /panel/clientes/{cliente}/correo`: la oficina carga o corrige el correo con el que el cliente entra a su
+     * `POST /panel/cuentas/clientes/{cliente}/correo`: la oficina carga o corrige el correo con el que el cliente entra a su
      * app (acompaña al ADR 0089: acceso solo con el código por correo). Queda sin verificar y
      * se cierran sus sesiones abiertas.
      */
@@ -308,19 +336,42 @@ final class ClientesController
         try {
             $cambio = $cambiar->ejecutar($cliente->id, $correo);
         } catch (CuentaYaRegistrada) {
-            return redirect()->route('panel.clientes.show', $cliente)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_cliente')]);
+            return redirect()->route('panel.cuentas.clientes.show', $cliente)->withInput()->withErrors(['correo' => __('proveedores.correo.ya_registrado_cliente')]);
         }
 
-        return redirect()->route('panel.clientes.show', $cliente)
+        return redirect()->route('panel.cuentas.clientes.show', $cliente)
             ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
+    }
+
+    /**
+     * `POST /panel/cuentas/clientes/{usuarioId}/cerrar-sesion/{tokenId}`: revoca una sesión (F6, ADR 0096).
+     * El cierre queda auditado (invariante 9).
+     */
+    public function cerrarSesion(
+        Request $request,
+        int $usuarioId,
+        int $tokenId,
+        LecturaSesionesDeUsuario $sesiones,
+    ): RedirectResponse {
+        abort_unless($this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'), 403);
+
+        // {$usuarioId} es sec_usuarios.id (Cliente::usuario_id), no el id propio de sol_clientes. Resolverlo
+        // primero exige además que sea una cuenta de cliente real antes de tocar ninguna sesión.
+        $cliente = Cliente::query()->where('usuario_id', $usuarioId)->firstOrFail();
+
+        // Revoca solo si el token es de este usuario: uno ajeno pasado por la URL responde 404 (ModelNotFoundException),
+        // no se revoca. Revocar una sesión ya revocada no es un error (dos personas del panel pueden pulsar el mismo botón).
+        $sesiones->revocar($tokenId, $usuarioId, (int) Auth::guard('interno')->id());
+
+        return $this->volver($request, $cliente)->with('estado', __('seguridad.sesion.cerrada'));
     }
 
     /** Desde una fila del listado se vuelve al listado, con sus filtros; desde la ficha, a la ficha. */
     private function volver(Request $request, Cliente $cliente): RedirectResponse
     {
         return $request->input('desde') === 'listado'
-            ? redirect()->to(url()->previous(route('panel.clientes.index')))
-            : redirect()->route('panel.clientes.show', $cliente);
+            ? redirect()->to(url()->previous(route('panel.cuentas.clientes.index')))
+            : redirect()->route('panel.cuentas.clientes.show', $cliente);
     }
 
     /**

@@ -26,6 +26,7 @@ final class ConvencionEsquema
         'cal' => 'Calificaciones',
         'dis' => 'Distribución del APK',
         'flo' => 'Flota',
+        'leg' => 'Legal',
         'man' => 'Mantenimiento (sistema anterior)',
         'mez' => 'Mezclas (sistema anterior)',
         'neg' => 'Negociacion',
@@ -38,6 +39,7 @@ final class ConvencionEsquema
         'sec' => 'Seguridad',
         'sol' => 'Solicitudes',
         'sop' => 'Soporte',
+        'ver' => 'Verificacion',
         'respaldo' => 'Respaldo de datos retirados (invariante 15)',
     ];
 

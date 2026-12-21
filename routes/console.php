@@ -43,6 +43,15 @@ Schedule::command('negociacion:procesar')
     ->onOneServer();
 
 /*
+ * Oleadas de avisos (ADR 0099, B): cada minuto avisa al siguiente anillo de operadores de las solicitudes abiertas a ofertas
+ * cuando pasó T (Panel › Configuración › Oleadas de avisos) y marca «en visto» los avisos vencidos. Idempotente; con candado por solicitud.
+ */
+Schedule::command('negociacion:avanzar-oleadas')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+/*
  * Plazos del trabajo adjudicado (ADR 0058): vence las propuestas de reprogramación y de rescisión de común acuerdo sin
  * respuesta en 48 h y avisa a las dos partes cuando el rango de inicio pasó sin «Trabajo iniciado». Idempotente.
  */

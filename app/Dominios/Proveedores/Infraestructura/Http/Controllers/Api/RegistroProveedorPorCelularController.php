@@ -2,10 +2,9 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api;
 
-use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedorPorCelular;
 use App\Dominios\Proveedores\Dominio\SiguientePasoDelRegistro;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorPorCelularRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\ProveedorResource;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
@@ -13,6 +12,7 @@ use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
@@ -22,7 +22,7 @@ use OpenApi\Attributes as OA;
  */
 final class RegistroProveedorPorCelularController
 {
-    public function __construct(private readonly EstadoDocumentalDeSujeto $estadoDocumental) {}
+    public function __construct(private readonly VerificacionDocumental $estadoDocumental) {}
 
     #[OA\Post(
         path: '/api/proveedores/registro-por-celular',
@@ -44,11 +44,12 @@ final class RegistroProveedorPorCelularController
                     new OA\Property(property: 'correo', description: 'Se ignora: el correo de la cuenta es el del token.', type: 'string', format: 'email', maxLength: 255, nullable: true, example: 'rosa@correo.com'),
                     new OA\Property(property: 'nombre', type: 'string', example: 'Carlos'),
                     new OA\Property(property: 'apellido', type: 'string', example: 'Mamani'),
-                    new OA\Property(property: 'documento_identidad', description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional (`ci` por defecto; también `pasaporte` o `licencia_conducir`); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).', properties: [
-                        new OA\Property(property: 'tipo', type: 'string', enum: ['ci', 'pasaporte', 'licencia_conducir'], nullable: true, example: 'ci'),
+                    new OA\Property(property: 'empresa', description: '«Empresa (opcional)»: dato de referencia que declara el titular independiente, sin exigir una organización formal (ADR 0096); no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.', type: 'string', maxLength: 150, nullable: true, example: 'Agroservicios del Sur'),
+                    new OA\Property(property: 'documento_identidad', description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).', properties: [
+                        new OA\Property(property: 'tipo', type: 'string', description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.', enum: ['ci'], nullable: true, example: 'ci'),
                         new OA\Property(property: 'numero', type: 'string', maxLength: 20, minLength: 4, example: '7654321 LP'),
                     ], type: 'object'),
-                    new OA\Property(property: 'tipo', description: '`independiente` (por defecto: es su propio operador) o `tercero`.', type: 'string', enum: ['independiente', 'tercero'], nullable: true, example: 'independiente'),
+                    new OA\Property(property: 'tipo', description: 'Ya no elige nada (ADR 0101, decisión del dueño del 2026-12-21): toda cuenta nueva es independiente, su propio operador. Se acepta cualquier valor de una app vieja, incluido `tercero`, y se ignora sin error.', type: 'string', nullable: true, example: 'independiente'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
                     new OA\Property(property: 'acepta_terminos_version', description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).', type: 'string', example: '2026-2'),
                     new OA\Property(property: 'acepta_privacidad_version', description: 'Versión de la privacidad aceptada; debe ser la vigente.', type: 'string', example: '2026-2'),
@@ -74,7 +75,7 @@ final class RegistroProveedorPorCelularController
                         new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
                         new OA\Property(property: 'legal_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/LegalPendiente')]),
                         new OA\Property(property: 'proveedor', ref: '#/components/schemas/Proveedor'),
-                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro, igual que en `GET /api/proveedores/mi`: en la cuenta recién creada, `subir_documentos`.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
+                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro, igual que en `GET /api/proveedores/mi`: en la cuenta recién creada, `subir_documentos`.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'esperar_revision_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
                     ],
                     type: 'object',
                 ),
@@ -104,10 +105,7 @@ final class RegistroProveedorPorCelularController
         }
 
         $proveedor = $resultado['proveedor'];
-        $faltantes = array_map(
-            static fn ($tipo): string => $tipo->value,
-            $this->estadoDocumental->faltantesDe(TipoSujeto::Proveedor, $proveedor->id),
-        );
+        $faltantes = $this->estadoDocumental->faltantes(TipoSujeto::Proveedor->value, $proveedor->id);
 
         return response()->json([
             ...$resultado['sesion'],

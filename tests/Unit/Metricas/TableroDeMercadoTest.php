@@ -25,7 +25,7 @@ function tableroEsquema(): void
         'create_flo_drones_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_cal_calificaciones_table',
         'create_neg_ofertas_table',
         'create_neg_cancelaciones_table',

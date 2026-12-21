@@ -2,9 +2,9 @@
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\RegistrarAccesoAMedio;
-use App\Dominios\Proveedores\Aplicacion\ResolverSujeto;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Verificacion\Aplicacion\ResolverSujeto;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
@@ -19,7 +19,7 @@ use Tests\TestCase;
  *   página 2 pierden los filtros y la búsqueda;
  * - la molécula `pagination` sirve la página 2 con la consulta intacta cuando hay más filas que el
  *   tamaño de página;
- * - regresión de /panel/documentos: `?estado=` (todos) llega vacío, el middleware lo vuelve null y
+ * - regresión de /panel/verificacion/documentos: `?estado=` (todos) llega vacío, el middleware lo vuelve null y
  *   `withQueryString()` lo descartaba; la página 2 reaplicaba «En revisión» y salía vacía.
  */
 
@@ -75,7 +75,7 @@ it('la molécula pagination sirve la página 2 con filtros y búsqueda intactos'
 
 function paginaDeDocumentos(array $consulta): LengthAwarePaginator
 {
-    $peticion = Request::create('/panel/documentos', 'GET', $consulta);
+    $peticion = Request::create('/panel/verificacion/documentos', 'GET', $consulta);
     // Lo que hace el middleware ConvertEmptyStringsToNull en producción: `?estado=` llega como null.
     foreach ($consulta as $clave => $valor) {
         if ($valor === '') {
@@ -113,9 +113,9 @@ function paginaDeDocumentos(array $consulta): LengthAwarePaginator
 }
 
 it('la cola de documentos sirve la página 2 con «todos» (?estado=) sin reaplicar En revisión', function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['ver_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -124,7 +124,7 @@ it('la cola de documentos sirve la página 2 con «todos» (?estado=) sin reapli
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     foreach (range(1, 20) as $n) {
-        DB::table('prv_documentos')->insert([
+        DB::table('ver_documentos')->insert([
             'sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => "x/{$n}.jpg",
             'nombre_original' => "carnet-{$n}.jpg", 'mime' => 'image/jpeg', 'bytes' => 10,
             'estado' => $n <= 3 ? 'en_revision' : 'aprobado', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora,

@@ -74,6 +74,6 @@ final class CerrarNegociacionPorCancelacion
             $sincronizar[] = $cliente->clienteUsuarioId;
         }
 
-        $this->avisos->avisar('solicitud_cancelada', "solicitud_cancelada:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId], $evento->solicitudId, $usuarios, null, $sincronizar);
+        $this->avisos->avisar('solicitud_cancelada', "solicitud_cancelada:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId], $evento->solicitudId, $usuarios, $sincronizar);
     }
 }

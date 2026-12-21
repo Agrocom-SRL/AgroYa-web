@@ -8,6 +8,12 @@ pruebas que comparten la regla escrita en `bin/lib/ConvencionEsquema.php`:
   real (job de CI `esquema-mariadb`), incluidos los nombres que Laravel genera solo y las columnas de cada
   CHECK.
 
+`bin/probar-esquema-mariadb` también tiene la sección «CHECK contra los valores del código»: para cada par
+`tabla.columna` del mapa `$checksDelCodigo` comprueba que la restricción real admita todos los valores del
+enum de PHP (o de la lista de `config`) que el código escribe allí; Pest corre en SQLite, que no ve esos
+CHECK. Al agregar un `case` a un enum que se guarda en una columna con CHECK, va en el mismo PR la migración
+que amplía la restricción; y si el par no está en el mapa, se agrega.
+
 Si la convención cambia, cambian este documento, `ConvencionEsquema.php` y las migraciones en el mismo
 commit.
 
@@ -30,14 +36,16 @@ tablas):
 | `cal_` | Calificaciones | calificaciones, moderaciones, penalizaciones |
 | `dis_` | Distribución del APK | versiones del APK |
 | `flo_` | Flota | drones, fotos, equipos, cambios de estado |
+| `leg_` | Legal | documentos legales versionados (ADR 0099 punto 7) |
 | `neg_` | Negociacion | ofertas, mensajes, cancelaciones, preferencias |
 | `ntf_` | Notificaciones | notificaciones, dispositivos |
 | `plt_` | Compartido (plataforma) | bitácoras, configuraciones |
-| `prv_` | Proveedores | proveedores, operadores, auxiliares, documentos, cambios de estado |
+| `prv_` | Proveedores | proveedores, operadores, auxiliares, cambios de estado |
 | `rcl_` | Reclamos | reclamos, mensajes, resoluciones, cambios de estado |
 | `sop_` | Soporte | tickets, mensajes, adjuntos, cambios de estado |
 | `sec_` | Seguridad | usuarios, roles, permisos, menús, personas, tokens, preferencias… |
 | `sol_` | Solicitudes | clientes, terrenos, solicitudes, catálogos de ubicación y cultivos |
+| `ver_` | Verificacion | documentos de identidad (ADR 0096, ADR 0100) |
 | `ope_`, `man_`, `mez_`, `per_` | Sistema anterior (Operaciones, Mantenimiento, Mezclas, Personal) | ver abajo |
 | `respaldo_` | Datos retirados (invariante 15) | copia de la tabla original |
 

@@ -49,7 +49,7 @@ final class RegistrarProveedor
      * Sin `username` ni `password` (alta desde el panel, ADR 0086, enmienda del 2026-12-16) la cuenta nace solo con
      * el celular y entra con el código de un solo uso (`POST /api/sesion/por-celular`).
      *
-     * @param  array{tipo: string, nombre: string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, razon_social: string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * @param  array{tipo: string, nombre: string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, razon_social: string, empresa?: ?string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
@@ -95,11 +95,16 @@ final class RegistrarProveedor
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).
             $autorId = $datos['registrado_por'] ?? $usuarioId;
 
+            // Dato de referencia opcional (ADR 0096, punto 3), distinto de `razon_social`; no se exige una
+            // organización formal ni se fusionan duplicados.
+            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
+
             try {
                 $proveedor = $this->estados->registrarProveedor([
                     'usuario_titular_id' => $usuarioId,
                     'tipo' => $tipo,
                     'razon_social' => $datos['razon_social'],
+                    'empresa' => $empresa,
                     'documento_fiscal' => $datos['documento_fiscal'] ?? null,
                     'telefono' => $telefono ?? ($datos['telefono'] ?? null),
                     'nombres' => $datos['nombres'] ?? null,

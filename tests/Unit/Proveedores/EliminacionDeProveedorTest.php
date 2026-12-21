@@ -18,22 +18,22 @@ const EP_OPERADOR = 602;
 
 function epMundo(string $estadoDelOtroOperador = 'aprobado'): void
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => EP_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Mamani Agroservicios', 'documento_fiscal' => '4521897012', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
-        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => EP_TITULAR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 12, 'proveedor_id' => 1, 'usuario_id' => EP_OPERADOR, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => $estadoDelOtroOperador, 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => EP_TITULAR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 12, 'proveedor_id' => 1, 'usuario_id' => EP_OPERADOR, 'estado' => $estadoDelOtroOperador, 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
 
     Storage::fake('local');
     Storage::disk('local')->put('proveedores/1/documentos/licencia.pdf', 'x');
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'selfie', 'archivo_ref' => 'proveedores/1/documentos/licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 1, 'estado' => 'aprobado', 'subido_por' => EP_TITULAR, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'selfie', 'archivo_ref' => 'proveedores/1/documentos/licencia.pdf', 'mime' => 'application/pdf', 'bytes' => 1, 'estado' => 'aprobado', 'subido_por' => EP_TITULAR, 'created_at' => $ahora, 'updated_at' => $ahora]);
 }
 
 it('un operador vinculado activo impide que el titular elimine su cuenta', function () {
@@ -55,9 +55,8 @@ it('al ejecutar borra los documentos con su archivo y los datos personales de la
 
     app(EliminacionDeProveedor::class)->anonimizar(EP_TITULAR);
 
-    expect(DB::table('prv_documentos')->count())->toBe(0);
+    expect(DB::table('ver_documentos')->count())->toBe(0);
     Storage::disk('local')->assertMissing('proveedores/1/documentos/licencia.pdf');
     $ficha = DB::table('prv_proveedores')->first();
     expect($ficha->razon_social)->toBe('Cuenta eliminada')->and($ficha->documento_fiscal)->toBeNull()->and($ficha->telefono)->toBeNull();
-    expect(DB::table('prv_operadores')->where('id', 11)->value('licencia_numero'))->toBe('-');
 });

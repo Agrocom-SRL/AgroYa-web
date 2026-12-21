@@ -44,6 +44,11 @@ final class LecturaDronesEloquent implements LecturaDrones
             ->exists();
     }
 
+    public function tieneDronAprobado(int $proveedorId): bool
+    {
+        return $this->dronesVivosDe($proveedorId)->where('estado', EstadoAprobacion::Aprobado->value)->exists();
+    }
+
     /** @return Builder<Dron> */
     private function dronesVivosDe(int $proveedorId): Builder
     {

@@ -1,13 +1,14 @@
 {{--
-    Page: operadores/index (GET /panel/operadores, panel.operadores.index)
+    Page: operadores/index (GET /panel/cuentas/operadores, panel.cuentas.operadores.index)
     Cola de operadores de todos los proveedores (ADR 0032): arquetipo Listado, §6.2
     de docs/diseno/guia_pantalla_panel.md. Los pendientes primero. La aprobación
     vive en la ficha (`show`): decidir exige ver la licencia y los documentos.
 
     Datos esperados (ver OperadoresController::index()): la cáscara de CascaraPanel,
     más $operadores (LengthAwarePaginator<Operador>), $nombres (array<int, DatosCuenta>),
-    $proveedores (Collection<int, string>), $filtros (array{q: string, estado: ?string})
-    y $estadosFiltro (list<EstadoAprobacion>).
+    $proveedores (Collection<int, string>), $filtros (array{q: string, estado: ?string, proveedor: ?int})
+    y $estadosFiltro (list<EstadoAprobacion>). F5: $empresaFiltrada (?Proveedor) cuando la ficha de un
+    proveedor sin operador redirigió acá filtrado por su `?proveedor=`.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el controlador.
     Estilos en resources/css/pages/proveedores.css — cero color hardcodeado
@@ -31,9 +32,12 @@
                 :title="__('proveedores.operadores.titulo')"
                 :subtitle="__('proveedores.operadores.subtitulo')"
             >
-                @if ($puedeCrear)
+                @if ($puedeCrearProveedor)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.operadores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
+                        {{-- F5 (ADR 0096): "Proveedores" ya no tiene ítem propio en el menú; su alta se ofrece acá.
+                             «Registrar operador» bajo una empresa ya existente se retiró (decisión del dueño,
+                             2026-12-21, ADR 0101): dar de alta una cuenta operadora nueva es siempre esta. --}}
+                        <x-atoms.button :href="route('panel.cuentas.proveedores.create')" variant="primary" icon="domain_add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>
@@ -50,6 +54,12 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @if ($empresaFiltrada)
+                <x-molecules.alert-strip variant="info" icon="filter_alt">
+                    {{ __('proveedores.operadores.filtro_empresa', ['empresa' => $empresaFiltrada->razon_social]) }}
+                </x-molecules.alert-strip>
+            @endif
+
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
                 $filtrosPanelActivos = collect(['estado', 'en_espera'])
@@ -61,10 +71,13 @@
             @if ($hayFiltrosActivos || $operadores->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
-                        :action="route('panel.operadores.index')"
+                        :action="route('panel.cuentas.operadores.index')"
                         :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                        @if ($filtros['proveedor'])
+                            <input type="hidden" name="proveedor" value="{{ $filtros['proveedor'] }}">
+                        @endif
                         <x-atoms.select
                             name="estado"
                             id="filtro-estado"
@@ -84,10 +97,11 @@
                     </x-organisms.filter-panel>
 
                     <x-molecules.table-search
-                        :action="route('panel.operadores.index')"
+                        :action="route('panel.cuentas.operadores.index')"
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.operadores.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
+                        :preserve="['proveedor' => $filtros['proveedor']]"
                     />
                 </div>
             @endif
@@ -107,12 +121,11 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_proveedor') }}</span>
-                        <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
@@ -124,15 +137,8 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? "#{$fila->usuario_id}" }}</span>
-                                <span class="ag-proveedores__sub">{{ $fila->categoria_habilitacion }}</span>
                             </span>
                             <span role="cell">{{ $proveedores[$fila->proveedor_id] ?? "#{$fila->proveedor_id}" }}</span>
-                            <span role="cell">
-                                {{ $fila->licencia_numero ?? __('proveedores.sin_dato') }}
-                                @if ($fila->licencia_vence)
-                                    <span class="ag-proveedores__sub">{{ __('proveedores.operadores.licencia_vence', ['fecha' => $fila->licencia_vence->format('d/m/Y')]) }}</span>
-                                @endif
-                            </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>
                             </span>
@@ -141,9 +147,9 @@
                                     :acciones="$accionesPorEstado[$fila->estado->value] ?? []"
                                     :estado="$fila->estado"
                                     :nombre="$nombres[$fila->usuario_id]->nombre ?? '#'.$fila->usuario_id"
-                                    :url-resolver="route('panel.operadores.resolver', $fila->id)"
+                                    :url-resolver="route('panel.cuentas.operadores.resolver', $fila->id)"
                                     :modal-base="'operador-'.$fila->id"
-                                    :href-ver="route('panel.operadores.show', $fila)"
+                                    :href-ver="route('panel.cuentas.operadores.show', $fila)"
                                     :label-ver="__('proveedores.ver')"
                                 />
                             </span>

@@ -16,7 +16,7 @@ use App\Dominios\Compartido\Dominio\TerminosBusqueda;
  * Es también donde se respeta la invariante 10 de CLAUDE.md: `permiso()`
  * declara qué hace falta para VER estos resultados, y el agregador lo evalúa
  * contra el ROL ACTIVO de la sesión, nunca contra la unión de roles. Un rol
- * que no entra a `/panel/clientes` tampoco encuentra clientes acá.
+ * que no entra a `/panel/cuentas/clientes` tampoco encuentra clientes acá.
  */
 interface ProveedorBusqueda
 {

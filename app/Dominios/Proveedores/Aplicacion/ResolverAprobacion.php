@@ -12,15 +12,17 @@ use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
+use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
 /**
  * Único camino para cambiar el estado de aprobación de un proveedor o operador
@@ -31,17 +33,40 @@ use InvalidArgumentException;
  * anuncia {@see EstadoDeAprobacionCambiado}. Todo en una transacción, con la
  * fila bloqueada: dos administradores decidiendo a la vez no se pisan.
  *
+ * **Aprobación única del independiente (ADR 0096, punto 2).** Un proveedor independiente es su propio
+ * operador: la misma persona tiene dos filas, `prv_proveedores` y `prv_operadores`
+ * ({@see SujetosEquivalentes::otro()}). Pedir una acción sobre cualquiera de las dos aplica la MISMA
+ * transición a la otra, en esta misma transacción y con las dos filas bloqueadas: se escribe un historial
+ * por cada fila que de verdad cambia de estado y se avisa una sola vez (el destinatario es la misma persona
+ * de los dos lados, así que un único evento alcanza). Si el otro lado ya está en el estado destino —por
+ * ejemplo, quedaron desparejos por el bug corregido en el PR #658, antes de que existiera esta
+ * sincronización—, no se lo toca: nada que mutar, ni historial, ni aviso para ese lado; la próxima acción
+ * sobre cualquiera de los dos los deja alineados. Si en cambio el otro lado está en un estado desde el que
+ * esta acción no corresponde (desincronizados de verdad, no solo adelantados), la operación entera no se
+ * aplica —ni siquiera al sujeto pedido—: la transacción se revierte y la excepción indica cuál de los dos lo
+ * impide. Un operador de una empresa (`tercero`) o de Agrocom (`propio`) no tiene fila de proveedor propia:
+ * para ellos esto no cambia nada de lo que ya hacía.
+ *
  * Quién puede decidir (el permiso por acción) lo verifica el controlador contra
  * el rol activo; quién puede reenviar (el solicitante) lo verifica el alcance
- * de la API. Acá solo se aplican las reglas del dominio.
+ * de la API. Acá solo se aplican las reglas del dominio. El cliente y el dron no pasan por acá: se resuelven en
+ * `Solicitudes` (`CambiarEstadoDeCliente`) y en `Flota` (`ResolverAprobacionDron`).
+ *
+ * **Aprobación en cascada (decisión del dueño, 2026-12-21; ADR 0101).** «Aprobar» —nunca rechazar, suspender
+ * ni rehabilitar— aprueba también, en la misma transacción, los documentos que la persona tiene en revisión
+ * (por contrato, {@see VerificacionDocumental::aprobarEnRevision()}), para que el documento obligatorio que
+ * falta siga frenando la aprobación solo cuando de verdad no se subió nada. Sus drones pendientes los aprueba
+ * `Flota`, reaccionando después a `EstadoDeAprobacionCambiado` (ver `FlotaServiceProvider`): no se pide por
+ * contrato para no acoplar este módulo a Flota.
  */
 final class ResolverAprobacion
 {
     public function __construct(
-        private readonly EstadoDocumentalDeSujeto $documentos,
-        private readonly ResolverSujeto $sujetos,
+        private readonly VerificacionDocumental $documentos,
+        private readonly LecturaCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
         private readonly RecordarDocumentosDeOperadores $recordatorio,
+        private readonly SujetosEquivalentes $equivalentes,
     ) {}
 
     /**
@@ -55,7 +80,7 @@ final class ResolverAprobacion
      * y motivo. Sin motivo, faltar documentos sigue impidiendo aprobar.
      */
     public function ejecutar(
-        TipoSujeto $tipo,
+        TipoSujetoProveedor $tipo,
         int $sujetoId,
         AccionAprobacion $accion,
         ?int $actorUsuarioId,
@@ -63,14 +88,6 @@ final class ResolverAprobacion
         OrigenCambio $origen = OrigenCambio::Administrador,
         ?string $motivoDeLaOficina = null,
     ): void {
-        if ($tipo === TipoSujeto::Cliente) {
-            throw new InvalidArgumentException('El cliente se resuelve en Solicitudes (CambiarEstadoDeCliente).');
-        }
-
-        if ($tipo === TipoSujeto::Dron) {
-            throw new InvalidArgumentException('El dron se resuelve en Flota (ResolverAprobacionDron).');
-        }
-
         DB::transaction(function () use ($tipo, $sujetoId, $accion, $actorUsuarioId, $motivo, $origen, $motivoDeLaOficina): void {
             $sujeto = $this->bloquear($tipo, $sujetoId);
             $anterior = $sujeto->estado;
@@ -83,14 +100,47 @@ final class ResolverAprobacion
             $marcarPorOficina = false;
 
             if ($destino === EstadoAprobacion::Aprobado) {
-                $faltantes = $this->documentos->faltantesDe($tipo, $sujetoId);
-                $porOficina = $tipo === TipoSujeto::Operador && $accion === AccionAprobacion::Aprobar && $motivoDeLaOficina !== '';
+                // Decisión del dueño (2026-12-21): aprobar a un proveedor o a un operador aprueba en
+                // cascada, en la misma operación, los documentos que la persona ya subió y están en
+                // revisión — así el chequeo de faltantes que sigue ya los cuenta y el panel no tiene que
+                // aprobarlos aparte para destrabar al sujeto. Sus drones pendientes los aprueba `Flota`,
+                // reaccionando a `EstadoDeAprobacionCambiado` más abajo (ver `FlotaServiceProvider`): no se
+                // pide por contrato para no acoplar esta clase a Flota. Rechazar, suspender y rehabilitar no
+                // cascadean; esto es solo para «aprobar».
+                if ($accion === AccionAprobacion::Aprobar && $actorUsuarioId !== null) {
+                    $this->documentos->aprobarEnRevision($tipo->value, $sujetoId, $actorUsuarioId);
+                }
+
+                $faltantes = array_map(
+                    static fn (string $valor): TipoDocumento => TipoDocumento::from($valor),
+                    $this->documentos->faltantes($tipo->value, $sujetoId),
+                );
+                $porOficina = $tipo === TipoSujetoProveedor::Operador && $accion === AccionAprobacion::Aprobar && $motivoDeLaOficina !== '';
 
                 if ($faltantes !== [] && ! $porOficina) {
                     throw new DocumentosIncompletos($faltantes);
                 }
 
                 $marcarPorOficina = $faltantes !== [];
+            }
+
+            // ADR 0096, punto 2: si `$sujeto` es la persona de un proveedor independiente, el otro lado
+            // (proveedor↔operador) se bloquea y se valida ACÁ, antes de escribir nada: si de verdad no
+            // corresponde (más allá de que ya haya llegado a destino), la transacción entera se revierte.
+            $par = $this->equivalentes->otro($tipo, $sujetoId);
+
+            /** @var array{sujeto: Proveedor|Operador, anterior: EstadoAprobacion, tipo: TipoSujetoProveedor, id: int}|null $sincronizacion */
+            $sincronizacion = null;
+
+            if ($par !== null) {
+                $otroSujeto = $this->bloquear($par['tipo'], $par['id']);
+
+                if ($otroSujeto->estado !== $destino) {
+                    $this->estados->destino($otroSujeto, $accion, $motivo);
+                    SeparacionDeFunciones::exigir($accion, $otroSujeto->created_by, $actorUsuarioId);
+
+                    $sincronizacion = ['sujeto' => $otroSujeto, 'anterior' => $otroSujeto->estado, 'tipo' => $par['tipo'], 'id' => $par['id']];
+                }
             }
 
             $this->estados->aplicar($sujeto, $accion, $destino, $actorUsuarioId, $motivo);
@@ -115,7 +165,23 @@ final class ResolverAprobacion
             ]);
             $historial->save();
 
-            $this->anunciar($tipo, $sujetoId, $historial->id, $accion, $motivo, $origen);
+            if ($sincronizacion !== null) {
+                $this->estados->aplicar($sincronizacion['sujeto'], $accion, $destino, $actorUsuarioId, $motivo);
+
+                (new HistorialEstado([
+                    'sujeto_tipo' => $sincronizacion['tipo'],
+                    'sujeto_id' => $sincronizacion['id'],
+                    'estado_anterior' => $sincronizacion['anterior'],
+                    'estado_nuevo' => $destino,
+                    'accion' => $accion,
+                    'origen' => $origen,
+                    'actor_usuario_id' => $actorUsuarioId,
+                    'motivo' => $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
+                ]))->save();
+            }
+
+            // Un solo aviso: la persona de los dos lados es la misma (`anunciar()` ya deduplica sus cuentas).
+            $this->anunciar($tipo, $sujeto, $historial->id, $accion, $motivo, $origen, $actorUsuarioId);
             $this->anunciarEnVivo($tipo, $sujeto);
 
             // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).
@@ -125,19 +191,18 @@ final class ResolverAprobacion
         });
     }
 
-    private function bloquear(TipoSujeto $tipo, int $id): Proveedor|Operador
+    private function bloquear(TipoSujetoProveedor $tipo, int $id): Proveedor|Operador
     {
         $consulta = match ($tipo) {
-            TipoSujeto::Proveedor => Proveedor::query(),
-            TipoSujeto::Operador => Operador::query(),
-            TipoSujeto::Dron, TipoSujeto::Cliente => throw new InvalidArgumentException('El dron se resuelve en Flota y el cliente en Solicitudes.'),
+            TipoSujetoProveedor::Proveedor => Proveedor::query(),
+            TipoSujetoProveedor::Operador => Operador::query(),
         };
 
         return $consulta->lockForUpdate()->findOrFail($id);
     }
 
     /** La app que tiene abierta la cuenta del sujeto se entera al instante del cambio de estado (ADR 0066). */
-    private function anunciarEnVivo(TipoSujeto $tipo, Proveedor|Operador $sujeto): void
+    private function anunciarEnVivo(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto): void
     {
         $usuarioId = $sujeto instanceof Operador ? $sujeto->usuario_id : $sujeto->usuario_titular_id;
 
@@ -148,19 +213,41 @@ final class ResolverAprobacion
         event(new EstadoDeCuentaCambio($usuarioId, EstadoDeCuentaCambio::APROBACION, $sujeto->estado->value, $sujeto->en_espera_desde !== null, $this->documentos->sinSubir($tipo->value, $sujeto->id) === []));
     }
 
-    private function anunciar(TipoSujeto $tipo, int $id, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen): void
+    /**
+     * Nombre y cuentas a avisar, igual que antes resolvía `Verificacion\Aplicacion\ResolverSujeto` (hoy inalcanzable
+     * desde acá: los documentos y su resolución de sujeto se mudaron a `Verificacion` en la F-A del ADR 0100). Con
+     * `$sujeto` ya bloqueado en la transacción no hace falta pedirlo de nuevo por contrato.
+     */
+    private function anunciar(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen, ?int $actorUsuarioId): void
     {
-        $sujeto = $this->sujetos->ejecutar($tipo, $id);
+        [$nombre, $usuariosAAvisar] = $sujeto instanceof Proveedor
+            ? [$sujeto->razon_social, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
+            : [$this->nombreDeCuenta($sujeto->usuario_id), $this->cuentasUnicas([$sujeto->usuario_id, $sujeto->proveedor->usuario_titular_id])];
 
         event(new EstadoDeAprobacionCambiado(
             sujetoTipo: $tipo->value,
-            sujetoId: $id,
-            nombre: $sujeto->nombre ?? "#{$id}",
+            sujetoId: $sujeto->id,
+            nombre: $nombre,
             historialId: $historialId,
             accion: $accion,
             motivo: $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
-            usuariosDestinatarios: $sujeto->usuariosAAvisar ?? [],
+            usuariosDestinatarios: $usuariosAAvisar,
             porElSistema: $origen === OrigenCambio::Sistema,
+            actorUsuarioId: $actorUsuarioId,
         ));
+    }
+
+    /**
+     * @param  list<int|null>  $ids
+     * @return list<int>
+     */
+    private function cuentasUnicas(array $ids): array
+    {
+        return array_values(array_unique(array_filter($ids, static fn (?int $id): bool => $id !== null)));
+    }
+
+    private function nombreDeCuenta(int $usuarioId): string
+    {
+        return ($this->cuentas->porIds([$usuarioId])[$usuarioId] ?? null)->nombre ?? "#{$usuarioId}";
     }
 }

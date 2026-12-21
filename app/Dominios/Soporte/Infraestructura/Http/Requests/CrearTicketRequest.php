@@ -4,6 +4,7 @@ namespace App\Dominios\Soporte\Infraestructura\Http\Requests;
 
 use App\Dominios\Soporte\Aplicacion\ParametrosDeSoporte;
 use App\Dominios\Soporte\Dominio\CategoriaTicket;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,15 @@ final class CrearTicketRequest extends FormRequest
         $parametros = app(ParametrosDeSoporte::class);
 
         return [
-            'categoria' => ['required', 'string', Rule::enum(CategoriaTicket::class)],
+            'categoria' => [
+                'bail', 'required', 'string',
+                static function (string $atributo, mixed $valor, Closure $fallar): void {
+                    if ($valor === CategoriaTicket::Reclamo->value) {
+                        $fallar(__('soporte.errores.categoria_reclamo'));
+                    }
+                },
+                Rule::enum(CategoriaTicket::class)->only(CategoriaTicket::vigentes()),
+            ],
             'asunto' => ['required', 'string', 'min:3', 'max:'.$parametros->asuntoMax()],
             'detalle' => ['required', 'string', 'min:'.$parametros->textoMin(), 'max:'.$parametros->textoMax()],
             'app' => ['nullable', 'string', Rule::in(['cliente', 'operador'])],

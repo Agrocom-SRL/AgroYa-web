@@ -26,12 +26,12 @@ final class LimitesDeMediosController
                 response: 200,
                 description: 'Los límites vigentes.',
                 content: new OA\JsonContent(
-                    required: ['por_subida', 'por_entidad', 'peso_maximo_kb', 'formatos_imagen', 'documentos'],
+                    required: ['por_subida', 'por_entidad', 'peso_maximo_kb', 'formatos_imagen', 'documentos', 'fotos_dron_y_terreno'],
                     properties: [
                         new OA\Property(property: 'por_subida', type: 'integer', example: 10),
                         new OA\Property(property: 'por_entidad', type: 'object', example: ['dron_fotos' => 10, 'terreno_fotos' => 10, 'documentos' => 10, 'servicio_chat' => 10, 'soporte_ticket' => 5], additionalProperties: new OA\AdditionalProperties(type: 'integer')),
-                        new OA\Property(property: 'peso_maximo_kb', description: 'Peso máximo de una foto: la app la comprime antes de subirla.', type: 'integer', example: 300),
-                        new OA\Property(property: 'formatos_imagen', type: 'array', items: new OA\Items(type: 'string'), example: ['jpg', 'jpeg', 'png', 'webp']),
+                        new OA\Property(property: 'peso_maximo_kb', description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron y del terreno usan `fotos_dron_y_terreno`.', type: 'integer', example: 300),
+                        new OA\Property(property: 'formatos_imagen', description: 'Formatos de una foto del chat o de soporte.', type: 'array', items: new OA\Items(type: 'string'), example: ['jpg', 'jpeg', 'png', 'webp']),
                         new OA\Property(
                             property: 'documentos',
                             description: 'Documentos de identidad (selfie, cédula, documento de la verificación; ADR 0070). Una petición lleva UN solo archivo de hasta `peso_maximo_kb`. La selfie acepta solo `formatos_imagen`; el resto de documentos, `formatos_documento` (imágenes y PDF). El servidor valida el contenido real del archivo, no solo la extensión, y genera la vista previa de HEIC, HEIF, AVIF y PDF.',
@@ -41,6 +41,16 @@ final class LimitesDeMediosController
                                 new OA\Property(property: 'formatos_imagen', type: 'array', items: new OA\Items(type: 'string'), example: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif']),
                                 new OA\Property(property: 'formatos_documento', type: 'array', items: new OA\Items(type: 'string'), example: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif', 'pdf']),
                                 new OA\Property(property: 'una_por_peticion', type: 'boolean', example: true),
+                            ],
+                            type: 'object',
+                        ),
+                        new OA\Property(
+                            property: 'fotos_dron_y_terreno',
+                            description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`) y del terreno (`POST /api/terrenos/{id}/fotos`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.',
+                            required: ['peso_maximo_kb', 'formatos_imagen'],
+                            properties: [
+                                new OA\Property(property: 'peso_maximo_kb', type: 'integer', example: 51200),
+                                new OA\Property(property: 'formatos_imagen', type: 'array', items: new OA\Items(type: 'string'), example: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif']),
                             ],
                             type: 'object',
                         ),
