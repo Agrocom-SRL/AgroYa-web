@@ -69,7 +69,7 @@ final class ProcesarNegociacion
                         $solicitudesAfectadas[$oferta->solicitud_id] = true;
 
                         if ($solicitud !== null) {
-                            $this->avisos->avisar('oferta_vencida', "oferta_vencida:{$actual->id}", ['solicitud' => $actual->solicitud_id], $actual->solicitud_id, [$solicitud->clienteUsuarioId, ...$this->proveedores->usuariosDeAviso($actual->proveedor_id)], 'ofertas');
+                            $this->avisos->avisar('oferta_vencida', "oferta_vencida:{$actual->id}", ['solicitud' => $actual->solicitud_id], $actual->solicitud_id, [$solicitud->clienteUsuarioId, ...$this->proveedores->usuariosDeAviso($actual->proveedor_id)]);
                         }
                     }
                 });

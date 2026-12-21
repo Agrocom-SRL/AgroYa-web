@@ -46,6 +46,6 @@ final class CerrarNegociacionPorRescision
             ? ($evento->proveedorId === null ? [] : $this->proveedores->usuariosDeAviso($evento->proveedorId))
             : [$evento->clienteUsuarioId];
 
-        $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId, 'motivo' => $evento->motivo], $evento->solicitudId, $contraparte, null, $partes);
+        $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId, 'motivo' => $evento->motivo], $evento->solicitudId, $contraparte, $partes);
     }
 }

@@ -9472,7 +9472,7 @@ components:
     PreferenciasDeAviso:
       type: object
       title: 'Preferencias de aviso'
-      description: "Preferencias de aviso (`negociacion-contrato.md` §7): el operador activa o desactiva los\navisos de nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de\ntrabajo) y cada cuenta elige qué categorías recibe. Las obligatorias no se apagan."
+      description: "«Solicitudes que quiero recibir» (`negociacion-contrato.md` §7, ADR 0099 §C): el operador activa o desactiva los avisos de\nnuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de trabajo). Las categorías de aviso de la\ncuenta (ofertas, mensajes, calificaciones…) se leen y guardan solo en `/api/preferencias/avisos`."
       properties:
         nuevas_solicitudes:
           type: object
@@ -9502,14 +9502,6 @@ components:
                 type: string
               example:
                 - desecante
-        ofertas:
-          type: boolean
-        mensajes:
-          type: boolean
-        avance:
-          type: boolean
-        calificaciones:
-          type: boolean
         filtros_disponibles:
           type: array
           description: 'Solo en la respuesta: los filtros que el servidor conoce y el tipo de su valor (`decimal`, `departamentos`, `tipos_aplicacion`), para que la app pinte los que sabe y ignore los que no.'
@@ -9525,10 +9517,6 @@ components:
           readOnly: true
       required:
         - nuevas_solicitudes
-        - ofertas
-        - mensajes
-        - avance
-        - calificaciones
     ErrorConflicto:
       type: object
       title: 'Conflicto de estado'
@@ -12226,7 +12214,7 @@ tags:
     description: 'El proveedor ofrece su precio por hectárea, cada parte contraoferta a la otra y el cliente elige: aceptar una oferta adjudica la solicitud.'
   -
     name: Preferencias
-    description: 'Qué avisos recibe la cuenta. Las categorías obligatorias (adjudicación, cierre, cuenta y aprobación, reclamos, emergencias) no aparecen y no se pueden desactivar.'
+    description: 'Qué nuevas solicitudes quiere recibir el operador. Las categorías de aviso de la cuenta viven en `/api/preferencias/avisos`.'
   -
     name: Proveedor
     description: 'Reputación del proveedor y la cancelación de un servicio adjudicado, que ahora se rescinde (ADR 0052).'

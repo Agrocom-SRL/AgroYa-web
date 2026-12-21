@@ -189,11 +189,10 @@ test('las preferencias guardan los filtros en `filtros`, los devuelven con sus p
     expect($guardadas['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_trabajo' => ['04', '09'], 'tipos_aplicacion_excluidos' => []])
         ->and(json_decode((string) DB::table('neg_preferencias')->where('usuario_id', FP_TITULAR)->value('filtros'), true))->toBe(['hectareas_minimas' => '50.0000', 'departamentos_trabajo' => ['04', '09']]);
 
-    // Lo no enviado se conserva; null quita; los filtros no tocan las categorías.
-    $luego = $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['tipos_aplicacion_excluidos' => ['desecante'], 'hectareas_minimas' => null], 'mensajes' => false]);
+    // Lo no enviado se conserva; null quita.
+    $luego = $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['tipos_aplicacion_excluidos' => ['desecante'], 'hectareas_minimas' => null]]);
 
     expect($luego['nuevas_solicitudes'])->toBe(['activo' => true, 'hectareas_minimas' => null, 'departamentos_trabajo' => ['04', '09'], 'tipos_aplicacion_excluidos' => ['desecante']])
-        ->and($luego['mensajes'])->toBeFalse()
         ->and(fpCodigo(fn () => $preferencias->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['zonas' => [1]]])))->toBe('filtro_desconocido:422:nuevas_solicitudes.zonas');
 });
 
@@ -289,14 +288,12 @@ test('el aviso de una solicitud republicada no llega al proveedor que rescindió
     expect($avisados)->toBe([FP_TITULAR + 1]);
 });
 
-test('el Avisador sigue entregando las categorías de las preferencias (ofertas, mensajes) sin tocar los filtros', function () {
+test('el Avisador entrega a la bandeja sin filtrar por categoría ni por los filtros del proveedor (ADR 0099 §C)', function () {
     fpMundo();
-    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_trabajo' => ['09']], 'ofertas' => false]);
+    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_trabajo' => ['09']]]);
     Event::fake([AvisoDeNegociacion::class]);
 
-    app(Avisador::class)->avisar('oferta_recibida', 'k1', [], 5, [FP_TITULAR], 'ofertas');
-    Event::assertNotDispatched(AvisoDeNegociacion::class);
+    app(Avisador::class)->avisar('oferta_recibida', 'k1', [], 5, [FP_TITULAR]);
 
-    app(Avisador::class)->avisar('solicitud_adjudicada', 'k2', [], 5, [FP_TITULAR]);
-    Event::assertDispatched(AvisoDeNegociacion::class);
+    Event::assertDispatched(AvisoDeNegociacion::class, fn (AvisoDeNegociacion $e): bool => $e->usuarios === [FP_TITULAR]);
 });

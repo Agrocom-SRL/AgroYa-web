@@ -12,15 +12,15 @@ use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
 /**
- * Preferencias de aviso (`negociacion-contrato.md` §7): el operador activa o desactiva los
- * avisos de nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de
- * trabajo) y cada cuenta elige qué categorías recibe. Las obligatorias no se apagan.
+ * «Solicitudes que quiero recibir» (`negociacion-contrato.md` §7, ADR 0099 §C): el operador activa o desactiva los avisos de
+ * nuevas solicitudes y los filtra con los suyos (el incentivo para recibir ofertas de trabajo). Las categorías de aviso de la
+ * cuenta (ofertas, mensajes, calificaciones…) se leen y guardan solo en `/api/preferencias/avisos`.
  */
-#[OA\Tag(name: 'Preferencias', description: 'Qué avisos recibe la cuenta. Las categorías obligatorias (adjudicación, cierre, cuenta y aprobación, reclamos, emergencias) no aparecen y no se pueden desactivar.')]
+#[OA\Tag(name: 'Preferencias', description: 'Qué nuevas solicitudes quiere recibir el operador. Las categorías de aviso de la cuenta viven en `/api/preferencias/avisos`.')]
 #[OA\Schema(
     schema: 'PreferenciasDeAviso',
     title: 'Preferencias de aviso',
-    required: ['nuevas_solicitudes', 'ofertas', 'mensajes', 'avance', 'calificaciones'],
+    required: ['nuevas_solicitudes'],
     properties: [
         new OA\Property(property: 'nuevas_solicitudes', description: 'Solo aplica a cuentas de proveedor. Además de `activo`, cada filtro del proveedor es una clave (ADR 0045): vacío o ausente no restringe, y gobiernan solo los avisos, no el mapa. La lista de filtros no está cerrada: `filtros_disponibles` dice cuáles conoce el servidor; una clave que no conoce se rechaza con 422 al guardar.', properties: [
             new OA\Property(property: 'activo', type: 'boolean', example: true),
@@ -28,10 +28,6 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'departamentos_trabajo', description: 'Departamentos donde trabaja el operador (códigos de dos dígitos del catálogo de ubicaciones, ADR 0099). Solo se avisa de solicitudes de esos departamentos o ampliadas por el cliente a otros. Al guardar: al menos uno y todos del catálogo; sin declarar no restringe; null lo quita.', type: 'array', items: new OA\Items(type: 'string', example: '07'), example: ['07', '09']),
             new OA\Property(property: 'tipos_aplicacion_excluidos', description: 'Tipos de aplicación de los que no se avisa (`herbicida`, `desecante`…).', type: 'array', items: new OA\Items(type: 'string'), example: ['desecante']),
         ], type: 'object'),
-        new OA\Property(property: 'ofertas', type: 'boolean'),
-        new OA\Property(property: 'mensajes', type: 'boolean'),
-        new OA\Property(property: 'avance', type: 'boolean'),
-        new OA\Property(property: 'calificaciones', type: 'boolean'),
         new OA\Property(property: 'filtros_disponibles', description: 'Solo en la respuesta: los filtros que el servidor conoce y el tipo de su valor (`decimal`, `departamentos`, `tipos_aplicacion`), para que la app pinte los que sabe y ignore los que no.', type: 'array', items: new OA\Items(properties: [
             new OA\Property(property: 'clave', type: 'string', example: 'hectareas_minimas'),
             new OA\Property(property: 'tipo', type: 'string', example: 'decimal'),

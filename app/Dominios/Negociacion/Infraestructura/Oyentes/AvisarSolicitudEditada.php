@@ -43,12 +43,12 @@ final class AvisarSolicitudEditada
             $this->avisos->avisar('oferta_retirada', $clave, [
                 'solicitud' => $evento->solicitudId,
                 'motivo' => Texto::de('solicitudes.edicion.oferta_cerrada'),
-            ], $evento->solicitudId, $ofertantes, 'ofertas', [$evento->clienteUsuarioId]);
+            ], $evento->solicitudId, $ofertantes, [$evento->clienteUsuarioId]);
         } elseif ($campos !== []) {
             $this->avisos->avisar('solicitud_editada', $clave, [
                 'solicitud' => $evento->solicitudId,
                 'campos' => implode(', ', $campos),
-            ], $evento->solicitudId, $ofertantes, 'ofertas', [$evento->clienteUsuarioId]);
+            ], $evento->solicitudId, $ofertantes, [$evento->clienteUsuarioId]);
         } else {
             // Solo cambió el precio: el aviso lo da el cambio de precio; acá solo se refrescan las pantallas.
             $this->avisos->sincronizar('solicitud_editada', $evento->solicitudId, array_values(array_unique([$evento->clienteUsuarioId, ...$ofertantes])));
@@ -105,7 +105,7 @@ final class AvisarSolicitudEditada
             'solicitud' => $evento->solicitudId,
             'hectareas' => $evento->despues['hectareas'],
             'precio' => $evento->precioHa,
-        ], $evento->solicitudId, $nuevos, null, [$evento->clienteUsuarioId]);
+        ], $evento->solicitudId, $nuevos, [$evento->clienteUsuarioId]);
     }
 
     /** @param  array{hectareas: string, departamento_codigo: ?string, tipo_aplicacion: string, amplia_a_otros_departamentos?: bool}  $datos */
