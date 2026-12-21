@@ -15,6 +15,7 @@ use App\Dominios\Soporte\Aplicacion\TomarTicket;
 use App\Dominios\Soporte\Dominio\CategoriaTicket;
 use App\Dominios\Soporte\Dominio\EstadoTicket;
 use App\Dominios\Soporte\Dominio\Excepciones\TicketInvalido;
+use App\Dominios\Soporte\Dominio\ParteDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\AdjuntoDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\MensajeDeTicket;
 use App\Dominios\Soporte\Infraestructura\Eloquent\Ticket;
@@ -52,6 +53,7 @@ final class TicketsController
 
         $estado = EstadoTicket::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $categoria = CategoriaTicket::tryFrom(TextoDeFiltro::de($request, 'categoria'));
+        $tipoCuenta = TextoDeFiltro::de($request, 'tipo_cuenta');
         $busqueda = TextoDeFiltro::de($request, 'q');
 
         $tickets = Ticket::query()
@@ -60,6 +62,7 @@ final class TicketsController
             })
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->when($categoria !== null, fn ($consulta) => $consulta->where('categoria', $categoria->value))
+            ->when($tipoCuenta !== '', fn ($consulta) => $consulta->where('tipo_cuenta', $tipoCuenta))
             ->orderByRaw("CASE estado WHEN 'abierto' THEN 0 WHEN 'en_atencion' THEN 1 WHEN 'respondido' THEN 2 ELSE 3 END")
             ->orderBy('id')
             ->paginate(15)
@@ -69,9 +72,10 @@ final class TicketsController
             ...$this->autorizacion->cascara($request),
             'tickets' => $tickets,
             'autores' => $this->nombresDeAutores($tickets->getCollection()->all()),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'categoria' => $categoria?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'categoria' => $categoria?->value, 'tipo_cuenta' => $tipoCuenta],
             'estadosFiltro' => EstadoTicket::cases(),
             'categoriasFiltro' => CategoriaTicket::vigentes(),
+            'tiposCuentaFiltro' => ParteDeTicket::cases(),
         ]);
     }
 

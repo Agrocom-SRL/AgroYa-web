@@ -43,14 +43,20 @@ final class ReportesDelChatController
 
         $estado = TextoDeFiltro::de($request, 'estado');
         $busqueda = TextoDeFiltro::de($request, 'q');
-        $reportes = $this->moderar->listar($estado === '' ? null : $estado, $busqueda === '' ? null : $busqueda);
+        $reportantePor = TextoDeFiltro::de($request, 'reportante_por');
+        $reportes = $this->moderar->listar(
+            $estado === '' ? null : $estado,
+            $busqueda === '' ? null : $busqueda,
+            $reportantePor === '' ? null : $reportantePor
+        );
 
         return view('negociacion::pages.reportes-chat.index', [
             ...$this->autorizacion->cascara($request),
             'reportes' => $reportes,
             'nombres' => $this->nombres($reportes->getCollection()->all()),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado === '' ? null : $estado],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado === '' ? null : $estado, 'reportante_por' => $reportantePor === '' ? null : $reportantePor],
             'estadosFiltro' => array_map(static fn (EstadoDeReporte $estado): string => $estado->value, EstadoDeReporte::cases()),
+            'reportantePorFiltro' => ['cliente', 'proveedor'],
         ]);
     }
 

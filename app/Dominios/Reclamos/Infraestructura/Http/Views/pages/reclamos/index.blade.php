@@ -38,8 +38,9 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = ($filtros['estado'] ?? null) !== null && $filtros['estado'] !== '' ? 1 : 0;
+                $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['abierta_por'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('reclamos.estado.'.$opcion->value)])->all();
+                $opcionesAbiertaPor = collect($abiertaPorFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('reclamos.panel.abierta_por_'.$opcion->value)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $reclamos->isNotEmpty())
@@ -55,6 +56,14 @@
                             :label="__('reclamos.panel.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
+                            :placeholder="__('reclamos.panel.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="abierta_por"
+                            id="filtro-abierta-por"
+                            :label="__('reclamos.panel.filtro_abierta_por')"
+                            :options="$opcionesAbiertaPor"
+                            :value="$filtros['abierta_por']"
                             :placeholder="__('reclamos.panel.filtro_todos')"
                         />
                     </x-organisms.filter-panel>
