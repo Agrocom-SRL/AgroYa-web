@@ -92,14 +92,15 @@ final class SolicitudInvalida extends RuntimeException
         ]), false, 'hectareas_solicitadas');
     }
 
-    public static function ventanaVencida(): self
+    /** `$campo` es `ventana_desde` cuando la vencida es el inicio de la fecha deseada (la regla real: nunca hacia atrás). */
+    public static function ventanaVencida(string $campo = 'ventana_hasta'): self
     {
-        return new self(Texto::de('solicitudes.errores.ventana_vencida'), false, 'ventana_hasta');
+        return new self(Texto::de('solicitudes.errores.ventana_vencida'), false, $campo);
     }
 
-    public static function ventanaFueraDeRango(int $maximoDias): self
+    public static function ventanaFueraDeRango(int $maximoDias, string $campo = 'ventana_hasta'): self
     {
-        return new self(Texto::de('solicitudes.errores.ventana_fuera_de_rango', ['dias' => $maximoDias]), false, 'ventana_hasta');
+        return new self(Texto::de('solicitudes.errores.ventana_fuera_de_rango', ['dias' => $maximoDias]), false, $campo);
     }
 
     /** `urgente` sin `fecha_limite` (`negociacion-contrato.md` §3.10). */

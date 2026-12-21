@@ -63,7 +63,7 @@ final class CrearSolicitud
             throw SolicitudInvalida::hectareasExcedenTerreno((string) $hectareas, $terreno->hectareas);
         }
 
-        PublicarSolicitud::validarVentanaDe($datos['ventana_hasta'] ?? null);
+        PublicarSolicitud::validarVentanaDe($datos['ventana_hasta'] ?? null, $datos['ventana_desde'] ?? null);
 
         $urgente = (bool) ($datos['urgente'] ?? false);
         $urgencia = UrgenciaDeSolicitud::validar(
