@@ -192,6 +192,7 @@
                             @endif
                         </p>
                     </div>
+                    @if ($solicitud->disposicion_lotes !== null)<p class="ag-detalle__campo-valor">{{ __('solicitudes.panel.campo_disposicion_lotes', ['valor' => __('solicitudes.disposicion_lotes.'.$solicitud->disposicion_lotes->value)]) }}</p>@endif
 </x-molecules.form-section>
 
                 <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 7])">

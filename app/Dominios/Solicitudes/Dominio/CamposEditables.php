@@ -9,7 +9,7 @@ namespace App\Dominios\Solicitudes\Dominio;
  * Un cambio es **sustancial** si cambia el trabajo que los operadores ya cotizaron: qué terreno y cuántas hectáreas, qué
  * aplicación, sobre qué cultivo, cuántas veces y con qué tipo de insumo (líquido o sólido define el equipo). Sus ofertas
  * vigentes ya no hablan de lo mismo y se cierran. Todo lo demás (fecha, urgencia, observaciones, productos, quién aporta el
- * producto, limpieza, precio y su justificación) es **menor**: las ofertas siguen y los ofertantes reciben un aviso.
+ * producto, limpieza, disposición de los lotes, precio y su justificación) es **menor**: las ofertas siguen y los ofertantes reciben un aviso.
  */
 final class CamposEditables
 {
@@ -17,7 +17,7 @@ final class CamposEditables
     public const array SUSTANCIALES = ['terreno_id', 'hectareas_solicitadas', 'tipo_aplicacion', 'cultivo', 'numero_aplicaciones', 'tipo_insumo'];
 
     /** @var list<string> Cambiarlos deja vivas las ofertas y avisa a quienes ofertaron. */
-    public const array MENORES = ['productos', 'producto_indicado', 'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'fecha_limite', 'motivo_urgencia', 'limpieza', 'amplia_a_otros_departamentos', 'observaciones', 'precio_ha_propuesto', 'justificacion_precio'];
+    public const array MENORES = ['productos', 'producto_indicado', 'aporta_producto', 'ventana_desde', 'ventana_hasta', 'urgente', 'fecha_limite', 'motivo_urgencia', 'limpieza', 'disposicion_lotes', 'amplia_a_otros_departamentos', 'observaciones', 'precio_ha_propuesto', 'justificacion_precio'];
 
     /** @return list<string> */
     public static function todos(): array

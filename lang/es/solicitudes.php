@@ -57,6 +57,7 @@ return [
         'es_principal' => 'contacto principal',
         'contactos' => 'contactos de referencia',
         'limpieza' => 'limpieza del terreno',
+        'disposicion_lotes' => 'disposición de los lotes',
         'tipo_insumo' => 'tipo de insumo',
         'productos' => 'productos',
         'productos.*' => 'producto',
@@ -145,6 +146,7 @@ return [
             'fecha_limite' => 'urgencia',
             'motivo_urgencia' => 'urgencia',
             'limpieza' => 'limpieza del terreno',
+            'disposicion_lotes' => 'disposición de los lotes',
             'observaciones' => 'observaciones',
             'precio_ha_propuesto' => 'precio',
             'justificacion_precio' => 'justificación del precio',
@@ -233,6 +235,14 @@ return [
         'muchos_obstaculos' => 'Muchos obstáculos',
     ],
 
+    // Disposición de los lotes a fumigar: todo junto, en lotes separados cercanos o en lotes distantes entre sí.
+    'disposicion_lotes_titulo' => 'Disposición de los lotes',
+    'disposicion_lotes' => [
+        'continuos' => 'Continuos',
+        'separados' => 'Separados',
+        'distantes' => 'Distantes',
+    ],
+
     'motivo_urgencia' => [
         'plaga' => 'Plaga',
         'siembra' => 'Siembra',
@@ -309,6 +319,7 @@ return [
         'campo_cliente' => 'Cliente',
         'campo_proveedor' => 'Proveedor',
         'sin_proveedor' => 'Todavía sin proveedor',
+        'campo_disposicion_lotes' => 'Lotes: :valor',
         'campo_observaciones' => 'Observaciones',
         'campo_terreno' => 'Nombre',
         'campo_hectareas_terreno' => 'Hectáreas del terreno',

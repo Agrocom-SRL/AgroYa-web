@@ -69,7 +69,24 @@
                     "codigo": "muchos_obstaculos",
                     "nombre": "Muchos obstáculos"
                 }
-            ]
+            ],
+            "disposicion_lotes": {
+                "titulo": "Disposición de los lotes",
+                "opciones": [
+                    {
+                        "codigo": "continuos",
+                        "nombre": "Continuos"
+                    },
+                    {
+                        "codigo": "separados",
+                        "nombre": "Separados"
+                    },
+                    {
+                        "codigo": "distantes",
+                        "nombre": "Distantes"
+                    }
+                ]
+            }
         }
     }
 }
