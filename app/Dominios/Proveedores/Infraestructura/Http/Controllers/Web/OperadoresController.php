@@ -59,9 +59,14 @@ final class OperadoresController
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
         $enEspera = $request->boolean('en_espera');
+        // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
+        // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
+        $proveedorId = $request->integer('proveedor') ?: null;
+        $empresaFiltrada = $proveedorId !== null ? Proveedor::query()->find($proveedorId) : null;
 
         $operadores = Operador::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
+            ->when($proveedorId !== null, fn ($consulta) => $consulta->where('proveedor_id', $proveedorId))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
                 $interna->where('licencia_numero', 'like', '%'.$busqueda.'%');
                 // El nombre vive en la cuenta (otro módulo): se resuelve por contrato, no con un join.
@@ -84,7 +89,8 @@ final class OperadoresController
             'nombres' => $cuentas->porIds($operadores->getCollection()->pluck('usuario_id')->all()),
             'proveedores' => $proveedores->pluck('razon_social', 'id')->all(),
             'proveedoresObjetos' => $proveedores,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'en_espera' => $enEspera ? '1' : null, 'proveedor' => $proveedorId],
+            'empresaFiltrada' => $empresaFiltrada,
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
             'accionesPorEstado' => $this->accionesPorEstado($request, $this->autorizacion, 'proveedores.operador'),
@@ -152,7 +158,13 @@ final class OperadoresController
         // F5: Absorber datos del proveedor. Si el operador es titular (independiente), mostrar datos del proveedor.
         // Si el operador es vinculado a empresa, mostrar el proveedor empresa y sus otros operadores.
         $esIndependiente = $proveedor->tipo === TipoProveedor::Independiente;
-        $operadoresVinculados = [];
+        // F5: la ficha del proveedor ya no existe por separado (ADR 0096): mientras no exista la aprobación única
+        // (F6, #648), el independiente aprueba acá, por separado, también a su proveedor — misma cuenta, misma
+        // persona, dos máquinas de estado sin unificar todavía.
+        $accionesProveedor = $esIndependiente
+            ? $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.proveedor', $proveedor->estado)
+            : [];
+        $operadoresVinculados = collect();
         if (! $esIndependiente && $proveedor->tipo === TipoProveedor::Tercero) {
             $operadoresVinculados = Operador::query()
                 ->where('proveedor_id', $proveedor->id)
@@ -179,7 +191,12 @@ final class OperadoresController
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
             'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.cargar_oficina'),
+            // F5: gatea la sección de aprobación del proveedor (ver nota arriba), no un enlace a su ficha (ya no existe).
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
+            'accionesProveedor' => $accionesProveedor,
+            'esperaProveedor' => $esIndependiente
+                ? $this->datosDeEspera($request, $this->autorizacion, $cuentas, $proveedor, 'proveedores.proveedor.suspender', route('panel.cuentas.proveedores.espera', $proveedor))
+                : null,
             'puedeRegistrarOperador' => ! $esIndependiente && $this->autorizacion->tienePermiso($request, 'proveedores.operador.crear'),
             'puedeRegistrarDron' => $this->autorizacion->tienePermiso($request, 'flota.dron.crear'),
             'operadoresVinculados' => $operadoresVinculados,

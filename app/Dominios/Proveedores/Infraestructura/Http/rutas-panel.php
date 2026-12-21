@@ -18,7 +18,13 @@ use Illuminate\Support\Facades\Route;
 // `.suspender`/`.dar_baja`, y sus pares de operador y
 // `flota.dron.*`), verificados DENTRO de cada controlador contra el ROL
 // ACTIVO. La ficha de cada uno ofrece las acciones que el rol puede hacer.
-Route::get('/panel/cuentas/proveedores', [ProveedoresController::class, 'index'])
+//
+// F5 de la reorganización del panel (ADR 0096): el ítem "Proveedores" ya no existe como concepto
+// visible — su listado y su ficha se absorben en los de Operadores — así que las dos rutas `GET`
+// responden 301 (invariante de convenciones, §3.2 de docs/diseno/reorganizacion-panel.md). El
+// nombre de ruta se conserva para que las referencias existentes (bitácora, avisos guardados,
+// enlaces de otros módulos) sigan resolviendo.
+Route::redirect('/panel/cuentas/proveedores', '/panel/cuentas/operadores', 301)
     ->name('panel.cuentas.proveedores.index');
 
 // Alta a mano de proveedores, operadores y drones (pendientes de aprobación, como el registro de la app).
@@ -28,9 +34,7 @@ Route::get('/panel/cuentas/proveedores/crear', [ProveedoresController::class, 'c
 Route::post('/panel/cuentas/proveedores', [ProveedoresController::class, 'store'])
     ->name('panel.cuentas.proveedores.store');
 
-// F5: La ruta GET de Proveedores show redirige a la ficha del operador titular (301 Moved Permanently).
-// La ruta sigue aquí para mantener su nombre para referencias en la bitácora y tests, pero la vista
-// se absorbe en la de Operadores.
+// F5: la ficha de un proveedor redirige a la del operador titular (o encargado de la empresa).
 Route::get('/panel/cuentas/proveedores/{proveedor}', RedireccionDeProveedorAOperador::class)
     ->whereNumber('proveedor')
     ->name('panel.cuentas.proveedores.show');

@@ -96,6 +96,10 @@ class SecMenuSeeder extends Seeder
         // Cuentas sin celular verificado (ADR 0082 y 0086): con el acceso solo por código de correo
         // (ADR 0089) el celular ya no se verifica; la página y su código ya no existen.
         'menu.sistema.items.informe_cuentas_sin_telefono',
+        // Proveedores (ADR 0096, F5): su ficha se absorbe en la de Operadores; sus rutas GET quedan
+        // como redirección 301 (`database/migrations/2027_02_01_100000_retira_proveedores_del_menu.php`
+        // hace lo mismo en una base ya sembrada).
+        'menu.cuentas.items.proveedores',
         // Los módulos raíz, al final: ya sin hijos vivos.
         'menu.catalogos.label',
         'menu.operacion.label',
@@ -161,11 +165,11 @@ class SecMenuSeeder extends Seeder
         $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 5, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
         // Cuentas: cada tipo de cuenta de las apps con su ficha (datos, estado y aprobación, documentos y contacto).
-        // Proveedores queda de forma transitoria: una fase posterior lo absorbe en la ficha de Operadores. Aprobar,
-        // suspender y eliminar rigen los botones de la ficha, no la visibilidad del ítem.
+        // Proveedores (ADR 0096, F5) ya no es un ítem visible: su ficha se absorbe en la de Operadores y sus rutas
+        // GET quedan como redirección 301 (no se siembran acá). Aprobar, suspender y eliminar rigen los botones
+        // de la ficha, no la visibilidad del ítem.
         $this->item($cuentas, 'cuentas', 'clientes', 'agriculture', 1, ruta: 'panel.cuentas.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
         $this->item($cuentas, 'cuentas', 'operadores', 'sports_esports', 2, ruta: 'panel.cuentas.operadores.index', codigoPermiso: 'proveedores.operador.ver');
-        $this->item($cuentas, 'cuentas', 'proveedores', 'local_shipping', 3, ruta: 'panel.cuentas.proveedores.index', codigoPermiso: 'proveedores.proveedor.ver');
         $this->item($cuentas, 'cuentas', 'drones', 'airplanemode_active', 4, ruta: 'panel.cuentas.drones.index', codigoPermiso: 'flota.dron.ver');
 
         // Verificación: la cola de revisión de la selfie y el documento de todas las cuentas, con los permisos

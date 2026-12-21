@@ -13,6 +13,12 @@
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
+
+    F5 (ADR 0096): la ficha del proveedor ya no existe por separado. Mientras no exista la
+    aprobación única (F6, #648) el titular independiente tiene, además de la suya como operador,
+    su propia máquina de estados como proveedor ($accionesProveedor, $esperaProveedor), con el
+    mismo permiso `proveedores.proveedor.*` de siempre — es la misma persona, dos aprobaciones sin
+    unificar todavía, la misma cantidad de clics que antes, en una sola página.
 --}}
 @php
     $nombreOperador = $cuenta->nombre ?? "#{$operador->usuario_id}";
@@ -164,6 +170,28 @@
                 </x-molecules.form-section>
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="operador" :sujeto-id="$operador->id" />
+
+                {{--
+                    F5: el titular independiente tiene, además de su aprobación como operador (arriba), la de su
+                    proveedor (misma persona, otra máquina de estados — sin unificar hasta la F6, #648). La ficha del
+                    proveedor ya no existe por separado, así que esta sección es la única forma de aprobarlo, rechazarlo,
+                    ponerlo en espera o darlo de baja.
+                --}}
+                @if ($esIndependiente && $puedeVerProveedor)
+                    <x-molecules.form-section accent="primary-2" :title="__('proveedores.proveedores.seccion_aprobacion')">
+                        <div class="ag-form-section__field--full">
+                            <div class="ag-detalle__campo">
+                                <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.seccion_aprobacion_ayuda') }}</p>
+                            </div>
+                            <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$accionesProveedor" :estado="$proveedor->estado" modal-base="proveedor" />
+                            <x-organisms.cuentas.modales-aprobacion :acciones="$accionesProveedor" :estado="$proveedor->estado" :nombre="$proveedor->razon_social" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
+                            @isset($esperaProveedor)
+                                <x-organisms.cuentas.espera-de-cuenta :espera="$esperaProveedor" modal-base="proveedor" :nombre="$proveedor->razon_social" />
+                            @endisset
+                            <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$accionesProveedor" modal-base="proveedor" />
+                        </div>
+                    </x-molecules.form-section>
+                @endif
 
                 {{-- F5: Sección de operadores vinculados (si no es independiente) --}}
                 @if (!$esIndependiente && $operadoresVinculados->isNotEmpty())

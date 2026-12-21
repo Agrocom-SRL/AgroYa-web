@@ -6,8 +6,9 @@
 
     Datos esperados (ver OperadoresController::index()): la cáscara de CascaraPanel,
     más $operadores (LengthAwarePaginator<Operador>), $nombres (array<int, DatosCuenta>),
-    $proveedores (Collection<int, string>), $filtros (array{q: string, estado: ?string})
-    y $estadosFiltro (list<EstadoAprobacion>).
+    $proveedores (Collection<int, string>), $filtros (array{q: string, estado: ?string, proveedor: ?int})
+    y $estadosFiltro (list<EstadoAprobacion>). F5: $empresaFiltrada (?Proveedor) cuando la ficha de un
+    proveedor sin operador redirigió acá filtrado por su `?proveedor=`.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el controlador.
     Estilos en resources/css/pages/proveedores.css — cero color hardcodeado
@@ -50,6 +51,12 @@
                 </x-molecules.alert-strip>
             @endif
 
+            @if ($empresaFiltrada)
+                <x-molecules.alert-strip variant="info" icon="filter_alt">
+                    {{ __('proveedores.operadores.filtro_empresa', ['empresa' => $empresaFiltrada->razon_social]) }}
+                </x-molecules.alert-strip>
+            @endif
+
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
                 $filtrosPanelActivos = collect(['estado', 'en_espera'])
@@ -65,6 +72,9 @@
                         :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                        @if ($filtros['proveedor'])
+                            <input type="hidden" name="proveedor" value="{{ $filtros['proveedor'] }}">
+                        @endif
                         <x-atoms.select
                             name="estado"
                             id="filtro-estado"
@@ -88,6 +98,7 @@
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.operadores.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
+                        :preserve="['proveedor' => $filtros['proveedor']]"
                     />
                 </div>
             @endif
