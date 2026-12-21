@@ -170,6 +170,9 @@ class SecMenuSeeder extends Seeder
         // de la ficha, no la visibilidad del ítem.
         $this->item($cuentas, 'cuentas', 'clientes', 'agriculture', 1, ruta: 'panel.cuentas.clientes.index', codigoPermiso: 'solicitudes.cliente.ver');
         $this->item($cuentas, 'cuentas', 'operadores', 'sports_esports', 2, ruta: 'panel.cuentas.operadores.index', codigoPermiso: 'proveedores.operador.ver');
+        // Propiedades (ADR 0096, F7): los terrenos del cliente, con sus fotos y sus solicitudes. Ocupa el
+        // orden que dejó libre Proveedores al retirarse del menú (F5).
+        $this->item($cuentas, 'cuentas', 'propiedades', 'landscape', 3, ruta: 'panel.cuentas.propiedades.index', codigoPermiso: 'solicitudes.propiedad.ver');
         $this->item($cuentas, 'cuentas', 'drones', 'airplanemode_active', 4, ruta: 'panel.cuentas.drones.index', codigoPermiso: 'flota.dron.ver');
 
         // Verificación: la cola de revisión de la selfie y el documento de todas las cuentas, con los permisos

@@ -3,6 +3,7 @@
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\CultivosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\InicioMapaController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\PropiedadesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web\SolicitudesController as SolicitudesPanelController;
 use Illuminate\Support\Facades\Route;
 
@@ -88,6 +89,19 @@ Route::post('/panel/cuentas/clientes/{usuarioId}/cerrar-sesion/{tokenId}', [Clie
     ->whereNumber('usuarioId')
     ->whereNumber('tokenId')
     ->name('panel.cuentas.clientes.cerrar-sesion');
+
+// Cuentas › Propiedades (ADR 0096, F7): los terrenos de los clientes, con sus fotos y sus
+// solicitudes. Ficha de solo lectura; la propiedad se registra y se corrige desde la app.
+Route::get('/panel/cuentas/propiedades', [PropiedadesController::class, 'index'])
+    ->name('panel.cuentas.propiedades.index');
+
+Route::get('/panel/cuentas/propiedades/fotos/{foto}/archivo', [PropiedadesController::class, 'foto'])
+    ->whereNumber('foto')
+    ->name('panel.cuentas.propiedades.foto');
+
+Route::get('/panel/cuentas/propiedades/{terreno}', [PropiedadesController::class, 'show'])
+    ->whereNumber('terreno')
+    ->name('panel.cuentas.propiedades.show');
 
 // Cultivos que la app del cliente sugiere al describir un terreno: el administrador los mantiene
 // (`solicitudes.cultivo.ver` / `.gestionar`). Eliminar es borrado lógico.
