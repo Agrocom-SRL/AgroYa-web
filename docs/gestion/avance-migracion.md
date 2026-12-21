@@ -40,8 +40,8 @@ Otros: #642 sube `mtdowling/jmespath.php` a 2.11.0 (GHSA-c9fr-hwjh-j52m bloqueab
 | F4 | Permisos `verificacion.documento.*` y `verificacion.foto_dron.{ver,revisar}`; migración que copia antes de dar de baja | ✅ #649 (probada en MariaDB con un rol parcial) |
 | F5 | Ficha única de Operadores; «Proveedores» sale del menú con 301 | ✅ #647 — `index` y `show` de Proveedores quedan como 301 con su nombre de ruta; el alta de proveedor (`create`) sigue viva como «Registrar proveedor», con botón en la cola de Operadores |
 | F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — montada también en Operadores en #656 (los componentes pasaron a `resources/views/components/organisms/cuentas/`) |
-| F7 | Cuentas › Propiedades | 🟡 #657 con CI en verde, por fusionarse (permiso `solicitudes.propiedad.ver`) |
-| F8 | Empresa opcional en el registro (contrato antes que las apps) | ✅ API y contrato en #653: columna `empresa` nullable en `sol_clientes` y `prv_proveedores` (distinta de `razon_social`, que es el nombre para mostrar), aceptada en el registro por celular de las dos apps y devuelta en `/clientes/mi`, `/proveedores/mi` y `GET /api/cuenta/mis-datos`. En curso: mostrarla y filtrar por ella en las fichas, y editarla por `PATCH /api/cuenta/mis-datos` si cabe en un contrato del módulo dueño. Pendiente: (necesita un contrato de escritura de Seguridad hacia Solicitudes y Proveedores), mostrarla y filtrar por ella en las fichas del panel, y el campo en las apps |
+| F7 | Cuentas › Propiedades | ✅ #657 (permiso `solicitudes.propiedad.ver`; listado con filtros y ficha de solo lectura con fotos) |
+| F8 | Empresa opcional en el registro (contrato antes que las apps) | ✅ API y contrato en #653: columna `empresa` nullable en `sol_clientes` y `prv_proveedores` (distinta de `razon_social`, que es el nombre para mostrar), aceptada en el registro por celular de las dos apps y devuelta en `/clientes/mi`, `/proveedores/mi` y `GET /api/cuenta/mis-datos`. Panel en #661: se muestra en las fichas de Clientes y Operadores y se busca por ella en las dos colas. Pendiente: (necesita un contrato de escritura de Seguridad hacia Solicitudes y Proveedores), mostrarla y filtrar por ella en las fichas del panel, y el campo en las apps |
 
 ## ADR 0100 — un solo endpoint de verificación (agroya-web)
 
@@ -49,7 +49,7 @@ Aceptado en #646. Familia única `/api/verificacion` (`GET`, `POST /documentos`,
 
 | Fase | Qué | Estado |
 |---|---|---|
-| F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | 🟡 en curso. Incluye: `RevisarDocumento::aprobar()` y `EliminarDocumento` todavía miran un `vence_en` guardado |
+| F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | ✅ #660 (conserva `SujetosEquivalentes` del #658 como contrato `SujetosEquivalentesDeProveedor`; `RevisarDocumento` y `EliminarDocumento` ya no miran el `vence_en` guardado) |
 | F-B | `prv_documentos` → `ver_documentos` | Pendiente |
 | F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | Pendiente |
 | F-D | Adaptadores obsoletos del proveedor | Pendiente |
