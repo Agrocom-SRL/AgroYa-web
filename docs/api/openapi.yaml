@@ -3256,7 +3256,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Mi proveedor y su estado de verificación'
-      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_empresa` el de su proveedor. `categoria_habilitacion` es el dato de habilitación del propio registro de operador: el del titular independiente (su propio operador) o el del operador que consulta; `null` si todavía no lo cargó o si el titular no es un independiente.'
+      description: 'El proveedor del que la cuenta es titular: estado de aprobación (con el motivo si fue rechazado o suspendido), los documentos obligatorios que aún no tienen uno aprobado y vigente, y si hoy puede recibir ofertas (`apto_para_ofertas`: aprobado y con al menos un equipo apto). La app lo consulta para mostrar «en revisión», «rechazado» o «listo para ponerte en línea». El operador de un proveedor (por ejemplo, el operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta (el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y `disponibilidad_empresa` el de su proveedor.'
       operationId: verMiProveedor
       responses:
         '200':
@@ -3300,11 +3300,6 @@ paths:
                     $ref: '#/components/schemas/Disponibilidad'
                   disponibilidad_empresa:
                     $ref: '#/components/schemas/Disponibilidad'
-                  categoria_habilitacion:
-                    type: string
-                    description: 'Categoría de habilitación del propio registro de operador (licencia/categoría), para el titular independiente o para el operador. Nulo si no la cargó, o si el titular no es un independiente (no tiene registro de operador propio).'
-                    nullable: true
-                    example: 'RPAS agrícola'
                 required:
                   - proveedor
                   - documentos_faltantes
@@ -3453,9 +3448,6 @@ paths:
                   format: email
                   description: 'Correo con el que el operador entra a su app (ahí le llega el código). Se guarda en minúsculas y es único entre las cuentas de proveedor.'
                   example: marcelo@example.com
-                licencia_numero:
-                  type: string
-                  example: RPA-2291
                 mayor_de_edad:
                   type: boolean
                   description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.'
@@ -3480,21 +3472,11 @@ paths:
                 apellidos:
                   type: string
                   nullable: true
-                licencia_vence:
-                  type: string
-                  format: date
-                  example: '2027-06-30'
-                categoria_habilitacion:
-                  type: string
-                  example: 'RPAS agrícola'
               required:
                 - nombre
                 - email
                 - telefono
                 - mayor_de_edad
-                - licencia_numero
-                - licencia_vence
-                - categoria_habilitacion
         required: true
       responses:
         '201':
@@ -9946,20 +9928,6 @@ components:
         nombre:
           type: string
           example: 'Marcelo Terrazas'
-        licencia_numero:
-          type: string
-          description: 'Nulo si el operador no registró su licencia (es opcional).'
-          nullable: true
-          example: RPA-2291
-        licencia_vence:
-          type: string
-          format: date
-          nullable: true
-          example: '2027-06-30'
-        categoria_habilitacion:
-          type: string
-          nullable: true
-          example: 'RPAS agrícola'
         estado:
           type: string
           enum:

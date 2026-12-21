@@ -41,7 +41,7 @@
             <x-molecules.form-section
                 accent="primary-2"
                 :title="__('proveedores.alta_manual.seccion_operador')"
-                :count="__('proveedores.campos_contador', ['cantidad' => 4])"
+                :count="__('proveedores.campos_contador', ['cantidad' => 1])"
             >
                 <x-atoms.select
                     name="proveedor_id"
@@ -54,9 +54,6 @@
                     class="ag-form-section__field--full"
                     required
                 />
-                <x-atoms.input type="text" name="licencia_numero" :label="__('proveedores.alta_manual.campo_licencia_numero')" :value="old('licencia_numero', '')" :error="$errors->first('licencia_numero')" maxlength="40" required autocomplete="off" />
-                <x-atoms.date name="licencia_vence" :label="__('proveedores.alta_manual.campo_licencia_vence')" :value="old('licencia_vence')" :error="$errors->first('licencia_vence')" required />
-                <x-atoms.input type="text" name="categoria_habilitacion" :label="__('proveedores.alta_manual.campo_categoria')" :value="old('categoria_habilitacion', '')" :error="$errors->first('categoria_habilitacion')" maxlength="40" required autocomplete="off" />
             </x-molecules.form-section>
 
             <x-molecules.form-section

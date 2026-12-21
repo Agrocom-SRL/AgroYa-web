@@ -68,8 +68,7 @@ beforeEach(function () {
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => VD_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
-        'id' => VD_OPERADOR, 'proveedor_id' => 1, 'usuario_id' => VD_OPERADOR_USUARIO, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
-        'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => VD_OPERADOR, 'proveedor_id' => 1, 'usuario_id' => VD_OPERADOR_USUARIO,         'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     Storage::fake('local');

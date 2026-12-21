@@ -27,8 +27,8 @@ function epMundo(string $estadoDelOtroOperador = 'aprobado'): void
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => EP_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Mamani Agroservicios', 'documento_fiscal' => '4521897012', 'telefono' => '+59170012345', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
-        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => EP_TITULAR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 12, 'proveedor_id' => 1, 'usuario_id' => EP_OPERADOR, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => $estadoDelOtroOperador, 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => EP_TITULAR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 12, 'proveedor_id' => 1, 'usuario_id' => EP_OPERADOR, 'estado' => $estadoDelOtroOperador, 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
 
     Storage::fake('local');
@@ -59,5 +59,4 @@ it('al ejecutar borra los documentos con su archivo y los datos personales de la
     Storage::disk('local')->assertMissing('proveedores/1/documentos/licencia.pdf');
     $ficha = DB::table('prv_proveedores')->first();
     expect($ficha->razon_social)->toBe('Cuenta eliminada')->and($ficha->documento_fiscal)->toBeNull()->and($ficha->telefono)->toBeNull();
-    expect(DB::table('prv_operadores')->where('id', 11)->value('licencia_numero'))->toBe('-');
 });

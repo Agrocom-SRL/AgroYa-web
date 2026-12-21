@@ -73,7 +73,7 @@ function dsMundo(): void
     ]);
 
     foreach ([[11, 1, DS_OPERADOR], [12, 1, DS_OPERADOR_B], [21, 2, DS_OPERADOR_AJENO], [31, 3, DS_INDEPENDIENTE]] as [$id, $proveedor, $usuario]) {
-        DB::table('prv_operadores')->insert(['id' => $id, 'proveedor_id' => $proveedor, 'usuario_id' => $usuario, 'licencia_numero' => "RPA-{$id}", 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
+        DB::table('prv_operadores')->insert(['id' => $id, 'proveedor_id' => $proveedor, 'usuario_id' => $usuario, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
 
     app()->instance(LecturaEquipos::class, new class implements LecturaEquipos

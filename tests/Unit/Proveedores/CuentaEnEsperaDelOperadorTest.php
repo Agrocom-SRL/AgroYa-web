@@ -72,8 +72,7 @@ beforeEach(function () {
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => CE_TITULAR, 'tipo' => 'tercero', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_operadores')->insert([
-        'id' => CE_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => CE_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
-        'estado' => 'aprobado', 'verificada_por_oficina_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
+        'id' => CE_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => CE_OPERADOR,         'estado' => 'aprobado', 'verificada_por_oficina_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     Event::fake([AvisoDeSujeto::class, EstadoDeCuentaCambio::class, CuentaActualizada::class]);
@@ -174,8 +173,7 @@ test('el panel quita al operador de espera con motivo y vuelve a avisar', functi
 
 test('el listado de operadores filtra a los que están en espera', function () {
     DB::table('prv_operadores')->insert([
-        'id' => 12, 'proveedor_id' => 1, 'usuario_id' => 803, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS',
-        'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+        'id' => 12, 'proveedor_id' => 1, 'usuario_id' => 803,         'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
     cePermisos(['proveedores.operador.suspender', 'proveedores.operador.ver']);
     $this->post(route('panel.cuentas.operadores.espera', CE_OPERADOR_ID), ['accion' => 'poner', 'motivo' => 'Revisión'])->assertRedirect();

@@ -38,9 +38,6 @@ return [
         'documento_fiscal' => 'documento fiscal',
         'proveedor_id' => 'proveedor',
         'disponibilidad' => 'disponibilidad',
-        'licencia_numero' => 'número de licencia',
-        'licencia_vence' => 'vencimiento de la licencia',
-        'categoria_habilitacion' => 'categoría de habilitación',
         'sujeto_tipo' => 'tipo de titular',
         'sujeto_id' => 'titular',
         'archivo' => 'archivo',
@@ -269,9 +266,6 @@ return [
         'campo_apellidos' => 'Apellidos',
         'campo_documento_identidad' => 'Documento de identidad',
         'campo_mayor_de_edad' => 'Declara ser mayor de 18 años',
-        'campo_licencia_numero' => 'Número de licencia',
-        'campo_licencia_vence' => 'Vence el',
-        'campo_categoria' => 'Categoría de habilitación',
         'estado_form' => 'Queda pendiente de aprobación al guardar.',
         'guardar' => 'Registrar',
     ],
@@ -323,7 +317,7 @@ return [
     'operadores' => [
         'titulo' => 'Operadores',
         'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada operador se aprueba con su selfie y las dos caras de su cédula de identidad.',
-        'filtro_busqueda_placeholder' => 'Buscar por nombre, empresa o licencia',
+        'filtro_busqueda_placeholder' => 'Buscar por nombre o empresa',
         'filtro_vacio_titulo' => 'Ningún operador coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los operadores.',
         'filtro_empresa' => 'Mostrando los operadores de :empresa.',
@@ -331,10 +325,7 @@ return [
         'vacio_detalle' => 'Los operadores aparecen cuando un proveedor se registra o registra a su gente desde la app.',
         'col_operador' => 'Operador',
         'col_proveedor' => 'Proveedor',
-        'col_licencia' => 'Licencia',
         'col_estado' => 'Estado',
-        'licencia_vence' => 'Vence el :fecha',
-        'licencia_vencida' => 'Licencia vencida',
         'paginacion_aria' => 'Paginación de operadores',
         'detalle_subtitulo' => 'Operador de :proveedor',
         'volver' => 'Volver a operadores',
@@ -346,8 +337,6 @@ return [
         // el operador de una empresa ya muestra su empresa formal en «campo_proveedor».
         'campo_empresa' => 'Empresa (opcional)',
         'campo_proveedor' => 'Proveedor',
-        'campo_licencia' => 'Licencia',
-        'campo_categoria' => 'Categoría de habilitación',
     ],
 
     // Cambiar el celular de una cuenta desde su ficha (ADR 0082, enmienda del 2026-12-16): fichas de cliente, proveedor y operador.

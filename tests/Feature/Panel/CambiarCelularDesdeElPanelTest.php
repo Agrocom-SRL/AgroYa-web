@@ -186,8 +186,8 @@ function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', s
 function ccpOperador(int $proveedorId, string $telefono = '70099887'): int
 {
     test()->post('/panel/cuentas/operadores', [
-        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono, 'licencia_numero' => 'L-2',
-        'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
+        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
+        'mayor_de_edad' => '1',
     ])->assertRedirect();
 
     return (int) DB::table('prv_operadores')->orderByDesc('id')->value('id');
@@ -320,8 +320,8 @@ test('el alta de un operador con un celular repetido muestra el aviso de la ofic
     $tercero = ccpProveedor('tercero', '70011223', '5566');
 
     $this->from('/panel/cuentas/operadores/crear')->post('/panel/cuentas/operadores', [
-        'proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70011223', 'licencia_numero' => 'L-2',
-        'licencia_vence' => now()->addYear()->toDateString(), 'categoria_habilitacion' => 'A', 'mayor_de_edad' => '1',
+        'proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70011223',
+        'mayor_de_edad' => '1',
     ])->assertRedirect('/panel/cuentas/operadores/crear')
         ->assertSessionHasErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
 });

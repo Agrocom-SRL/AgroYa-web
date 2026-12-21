@@ -50,11 +50,6 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
             'telefono' => null,
         ]);
 
-        DB::table('prv_operadores')->whereIn('id', $operadores)->update([
-            'licencia_numero' => '-',
-            'categoria_habilitacion' => '-',
-        ]);
-
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('prv_proveedores', $proveedores);
         $this->bitacora->registros('prv_operadores', $operadores);

@@ -9,13 +9,11 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\CambiarDisponibilidad;
 use App\Dominios\Proveedores\Aplicacion\ReenviarARevision;
-use App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\SiguientePasoDelRegistro;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\CambiarDisponibilidadRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\DisponibilidadResource;
@@ -51,7 +49,6 @@ final class MiProveedorController
         private readonly LecturaDrones $drones,
         private readonly ReenviarARevision $reenviar,
         private readonly CambiarDisponibilidad $disponibilidad,
-        private readonly SujetosEquivalentes $equivalentes,
     ) {}
 
     #[OA\Get(
@@ -64,9 +61,7 @@ final class MiProveedorController
             .'operador propio de Agrocom) lo consulta en solo lectura: recibe el proveedor al que pertenece, sin el documento fiscal, '
             .'y `documentos_faltantes` son los suyos como operador. `disponibilidad` es el interruptor de la propia cuenta '
             .'(el del proveedor para el titular, el suyo para el operador, con quién y cuándo lo cambió) y '
-            .'`disponibilidad_empresa` el de su proveedor. `categoria_habilitacion` es el dato de habilitación '
-            .'del propio registro de operador: el del titular independiente (su propio operador) o el del '
-            .'operador que consulta; `null` si todavía no lo cargó o si el titular no es un independiente.',
+            .'`disponibilidad_empresa` el de su proveedor.',
         summary: 'Mi proveedor y su estado de verificación',
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
@@ -84,7 +79,6 @@ final class MiProveedorController
                         new OA\Property(property: 'apto_para_ofertas', type: 'boolean', example: false),
                         new OA\Property(property: 'disponibilidad', ref: '#/components/schemas/Disponibilidad'),
                         new OA\Property(property: 'disponibilidad_empresa', ref: '#/components/schemas/Disponibilidad'),
-                        new OA\Property(property: 'categoria_habilitacion', description: 'Categoría de habilitación del propio registro de operador (licencia/categoría), para el titular independiente o para el operador. Nulo si no la cargó, o si el titular no es un independiente (no tiene registro de operador propio).', type: 'string', example: 'RPAS agrícola', nullable: true),
                     ],
                     type: 'object',
                 ),
@@ -117,7 +111,6 @@ final class MiProveedorController
             'apto_para_ofertas' => $this->equipos->tieneEquipoApto($proveedor->id),
             'disponibilidad' => DisponibilidadResource::de($proveedor),
             'disponibilidad_empresa' => DisponibilidadResource::de($proveedor),
-            'categoria_habilitacion' => $this->categoriaHabilitacionDelTitular($proveedor),
         ]);
     }
 
@@ -227,19 +220,6 @@ final class MiProveedorController
             'apto_para_ofertas' => $this->equipos->tieneEquipoApto($proveedor->id),
             'disponibilidad' => DisponibilidadResource::de($operador),
             'disponibilidad_empresa' => DisponibilidadResource::de($proveedor),
-            'categoria_habilitacion' => $operador->categoria_habilitacion,
         ]);
-    }
-
-    /**
-     * La categoría de habilitación es un dato del registro de OPERADOR (`prv_operadores.categoria_habilitacion`),
-     * no del de proveedor: el titular solo tiene uno propio cuando es un independiente (su propio operador,
-     * {@see SujetosEquivalentes}); un titular `tercero` no tiene fila de operador para sí mismo.
-     */
-    private function categoriaHabilitacionDelTitular(Proveedor $proveedor): ?string
-    {
-        $par = $this->equivalentes->otro(TipoSujeto::Proveedor, $proveedor->id);
-
-        return $par === null ? null : Operador::query()->find($par['id'])?->categoria_habilitacion;
     }
 }
