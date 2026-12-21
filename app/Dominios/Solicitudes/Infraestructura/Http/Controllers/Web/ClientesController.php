@@ -142,6 +142,10 @@ final class ClientesController
         ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
+        \App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario $sesiones,
+        \App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario $aceptaciones,
+        \App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario $eliminaciones,
+        \App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -157,6 +161,10 @@ final class ClientesController
             ->get();
 
         $cascara = $this->autorizacion->cascara($request);
+
+        // Sesiones, aceptaciones, eliminación, preferencias (ADR 0096 F6)
+        $sesionesVivas = collect($sesiones->vivasDelUsuario($cliente->usuario_id));
+        $sesionesRevocadas = collect($sesiones->revocadasDelUsuario($cliente->usuario_id));
 
         return view('solicitudes::pages.clientes.show', [
             ...$cascara,
@@ -188,6 +196,14 @@ final class ClientesController
             'correo' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
                 ? ['actual' => $correo->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.correo', $cliente)]
                 : null,
+            // F6: Secciones nuevas
+            'sesionesVivas' => $sesionesVivas,
+            'sesionesRevocadas' => $sesionesRevocadas,
+            'puedeCerrarSesion' => $this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'),
+            'aceptaciones' => collect($aceptaciones->delUsuario($cliente->usuario_id)),
+            'eliminacion' => $eliminaciones->delUsuario($cliente->usuario_id),
+            'preferenciaAvisos' => $preferenciasAvisos->delUsuario($cliente->usuario_id),
+            'nunca_ingreso' => $cuenta?->correo_verificado_en === null,
         ]);
     }
 
@@ -313,6 +329,30 @@ final class ClientesController
 
         return redirect()->route('panel.cuentas.clientes.show', $cliente)
             ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
+    }
+
+    /**
+     * `POST /panel/cuentas/clientes/{usuarioId}/cerrar-sesion/{tokenId}`: revoca una sesión (F6, ADR 0096).
+     * El cierre queda auditado (invariante 9).
+     */
+    public function cerrarSesion(
+        Request $request,
+        int $usuarioId,
+        int $tokenId,
+        \App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario $sesiones,
+    ): RedirectResponse {
+        abort_unless($this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'), 403);
+
+        try {
+            $sesiones->revocar($tokenId, (int) Auth::guard('interno')->id());
+        } catch (\Exception $excepcion) {
+            return back()->withErrors(['estado' => $excepcion->getMessage()]);
+        }
+
+        $cliente = Cliente::findOrFail($usuarioId);
+
+        return redirect()->route('panel.cuentas.clientes.show', $cliente)
+            ->with('estado', __('seguridad.sesion.cerrada'));
     }
 
     /** Desde una fila del listado se vuelve al listado, con sus filtros; desde la ficha, a la ficha. */
