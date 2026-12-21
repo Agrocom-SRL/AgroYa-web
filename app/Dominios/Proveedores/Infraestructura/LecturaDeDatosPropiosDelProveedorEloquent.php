@@ -32,6 +32,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
                 motivoEstado: $this->motivo($proveedor->estado, $proveedor->motivo_estado),
                 aprobadoEn: $proveedor->aprobado_en?->toIso8601String(),
                 documentosFaltantes: $this->documental->faltantes(TipoSujeto::Proveedor->value, $proveedor->id),
+                documentosPorSubir: $this->documental->sinSubir(TipoSujeto::Proveedor->value, $proveedor->id),
                 enEsperaDesde: $proveedor->en_espera_desde?->toIso8601String(),
                 enEsperaMotivo: $proveedor->en_espera_desde === null ? null : $proveedor->en_espera_motivo,
                 recibeSolicitudes: $this->recibe($proveedor->estado, $proveedor->en_espera_desde, $usuarioId),
@@ -45,6 +46,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         }
 
         $faltantes = $this->documental->faltantes(TipoSujeto::Operador->value, $operador->id);
+        $porSubir = $this->documental->sinSubir(TipoSujeto::Operador->value, $operador->id);
 
         // El operador ve su propio estado y el nombre de su proveedor, nunca el documento fiscal de la empresa.
         return new DatosPropiosDelProveedor(
@@ -58,6 +60,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             motivoEstado: $this->motivo($operador->estado, $operador->motivo_estado),
             aprobadoEn: $operador->aprobado_en?->toIso8601String(),
             documentosFaltantes: $faltantes,
+            documentosPorSubir: $porSubir,
             verificadaPorOficina: $operador->verificada_por_oficina_en !== null && $faltantes !== [],
             enEsperaDesde: $operador->en_espera_desde?->toIso8601String(),
             enEsperaMotivo: $operador->en_espera_desde === null ? null : $operador->en_espera_motivo,
