@@ -2,6 +2,7 @@
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
@@ -140,12 +141,29 @@ test('con todos sus documentos aprobados se aprueba normal y no queda marcado au
         ->and(aoOperador()->verificada_por_oficina_motivo)->toBeNull();
 });
 
-test('la separación de funciones también frena la vía de la oficina', function () {
+test('quien dio de alta al operador en la oficina lo aprueba sin sus documentos, como al cliente (ADR 0046 punto 20)', function () {
     DB::table('prv_operadores')->where('id', AO_OPERADOR_ID)->update(['created_by' => AO_ADMIN]);
 
-    expect(fn () => aoResolver('Lo comprobé yo'))->toThrow(AprobacionPropia::class);
+    aoResolver('Lo comprobé yo en la oficina');
+
+    expect(aoOperador()->estado)->toBe('aprobado')
+        ->and((int) aoOperador()->verificada_por_oficina_por)->toBe(AO_ADMIN);
+});
+
+test('nadie aprueba su propia cuenta, tampoco por la vía de la oficina', function () {
+    expect(fn () => aoResolver('Me apruebo yo', AO_OPERADOR))->toThrow(AprobacionPropia::class);
 
     expect(aoOperador()->estado)->toBe('pendiente')->and(aoOperador()->verificada_por_oficina_en)->toBeNull();
+});
+
+test('la ficha de un operador sin documentos ofrece aprobarlo sin ellos', function () {
+    $html = view('components.organisms.cuentas.modales-aprobacion', [
+        'acciones' => [AccionAprobacion::Aprobar], 'estado' => EstadoAprobacion::Pendiente,
+        'nombre' => 'Ana', 'urlResolver' => '/x', 'modalBase' => 'operador', 'aprobarPorOficina' => true,
+    ])->render();
+
+    expect($html)->toContain('name="motivo_oficina"')
+        ->and($html)->toContain(e(__('proveedores.aprobacion.oficina.titulo', ['nombre' => 'Ana'])));
 });
 
 test('el controlador pasa motivo_oficina y aprueba al operador al que le faltan documentos', function () {

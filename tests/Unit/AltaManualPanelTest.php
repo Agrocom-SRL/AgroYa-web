@@ -225,7 +225,7 @@ test('sin el permiso de crear, el alta a mano responde 403', function () {
     expect(DB::table('sol_clientes')->count())->toBe(0);
 });
 
-test('un proveedor independiente queda pendiente con su operador, igual que desde la app, y quien lo cargó no lo aprueba', function () {
+test('un proveedor independiente queda pendiente con su operador, igual que desde la app, y quien lo cargó puede aprobarlo pero no su titular', function () {
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertRedirect();
 
     $proveedor = DB::table('prv_proveedores')->first();
@@ -237,7 +237,16 @@ test('un proveedor independiente queda pendiente con su operador, igual que desd
         ->and((int) $operador->created_by)->toBe(ADMIN_OFICINA)
         ->and(DB::table('sec_usuario_roles')->count())->toBe(2);
 
-    expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, ADMIN_OFICINA))
+    // ADR 0046 punto 20: quien lo cargó pasa la separación de funciones (lo que siga, documentos incluidos, no se
+    // ejercita acá: este esquema no trae ver_documentos). La cuenta titular, en cambio, nunca se aprueba a sí misma.
+    $deQuienLoCargo = null;
+    try {
+        app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, ADMIN_OFICINA);
+    } catch (Throwable $excepcion) {
+        $deQuienLoCargo = $excepcion;
+    }
+    expect($deQuienLoCargo)->not->toBeInstanceOf(AprobacionPropia::class);
+    expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, (int) $proveedor->usuario_titular_id))
         ->toThrow(AprobacionPropia::class);
     expect(DB::table('prv_proveedores')->value('estado'))->toBe('pendiente');
 });

@@ -61,8 +61,9 @@ return [
     ],
 
     /*
-     * Separación de funciones: quien registra a mano un proveedor, operador o
-     * dron en el panel no lo aprueba él mismo. `false` lo permite (decisión del dueño).
+     * Separación de funciones: nadie aprueba su propia cuenta de proveedor u
+     * operador, y quien registra a mano un dron en el panel no lo aprueba él
+     * mismo. `false` lo permite (decisión del dueño).
      */
     'separar_funciones' => (bool) env('PROVEEDORES_SEPARAR_FUNCIONES', true),
 ];
