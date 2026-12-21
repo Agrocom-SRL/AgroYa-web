@@ -46,6 +46,7 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoControl
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\VerificacionDeIdentidadController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
 use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\DocumentosController;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\VerificacionController;
 use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use Illuminate\Support\Facades\Route;
 
@@ -348,11 +349,15 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
 
     // Cliente: su propio perfil (el alta es pública, arriba).
     Route::get('/clientes/mi', [ClientesController::class, 'show'])->name('api.clientes.mi');
-    // Su verificación de identidad (ADR 0046, puntos 13 a 16): estado, selfie con la cámara y documento. Las ve solo quien revisa, en el panel.
-    Route::get('/verificacion', [VerificacionDeIdentidadController::class, 'show'])->name('api.verificacion.show');
+    // Su verificación de identidad (ADR 0100, F-C): una sola fachada para cliente, proveedor y operador, sobre
+    // `Verificacion\Infraestructura\Http\Controllers\Api\VerificacionController`. Las rutas viejas de carga del
+    // cliente (`PUT /selfie` y `/documento`) siguen en `Solicitudes\...\VerificacionDeIdentidadController` (ADR
+    // 0100, punto E.1: mismo cuerpo, llamando a los casos de uso de `Verificacion`). Las ve solo quien revisa, en el panel.
+    Route::get('/verificacion', [VerificacionController::class, 'show'])->name('api.verificacion.show');
+    Route::post('/verificacion/documentos', [VerificacionController::class, 'store'])->middleware('throttle:20,1')->name('api.verificacion.documentos.store');
     Route::put('/verificacion/selfie', [VerificacionDeIdentidadController::class, 'selfie'])->middleware('throttle:20,1')->name('api.verificacion.selfie');
     Route::put('/verificacion/documento', [VerificacionDeIdentidadController::class, 'documento'])->middleware('throttle:20,1')->name('api.verificacion.documento');
-    Route::delete('/verificacion/documentos/{id}', [VerificacionDeIdentidadController::class, 'anular'])->whereNumber('id')->name('api.verificacion.documentos.anular');
+    Route::delete('/verificacion/documentos/{id}', [VerificacionController::class, 'destroy'])->whereNumber('id')->name('api.verificacion.documentos.anular');
 
     // Su reputación como cliente: solo cifras; lo que cada proveedor escribió es privado (ADR 0031).
     Route::get('/clientes/mi/calificaciones', [CalificacionesDelClienteController::class, 'resumen'])->name('api.clientes.calificaciones');
