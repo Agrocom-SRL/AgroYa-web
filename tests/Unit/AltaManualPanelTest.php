@@ -58,9 +58,10 @@ beforeEach(function () {
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_flo_drones_table',
+        'create_flo_equipos_table',
     ]);
 
-    foreach (['flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
+    foreach (['flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_usuario_roles', 'sec_usuarios', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
     foreach (['cliente', 'proveedor', 'operador'] as $rol) {
