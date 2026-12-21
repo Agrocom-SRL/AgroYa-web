@@ -44,12 +44,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * También el alta a mano del dron de un proveedor (`GET /panel/cuentas/drones/crear`,
  * `POST /panel/cuentas/drones`), con el mismo caso de uso que la app ({@see RegistrarDron}).
  *
- * Gateada por `flota.dron.ver`; las acciones, por `.crear`, `.aprobar`, `.suspender`,
- * `.dar_baja` y `.revisar_foto`, todas contra el ROL ACTIVO.
+ * Gateada por `flota.dron.ver`; las acciones, por `.crear`, `.aprobar`, `.suspender` y
+ * `.dar_baja`, todas contra el ROL ACTIVO. Revisar las fotos exige `verificacion.foto_dron.revisar`
+ * (unificado con la bandeja de Verificación, ADR 0096 F4); servir la miniatura (`foto()`, consumida
+ * también por esa bandeja) acepta además `verificacion.foto_dron.ver`.
  */
 final class DronesController
 {
     private const PERMISO_VER = 'flota.dron.ver';
+
+    private const PERMISO_VER_FOTO_VERIFICACION = 'verificacion.foto_dron.ver';
+
+    private const PERMISO_REVISAR_FOTO = 'verificacion.foto_dron.revisar';
 
     private const PERMISO_CREAR = RegistrarDronDesdePanelRequest::PERMISO;
 
@@ -162,7 +168,7 @@ final class DronesController
             $operadores[$equipo->operador_id] = $this->proveedores->operador($equipo->operador_id)->nombre ?? "#{$equipo->operador_id}";
         }
 
-        $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, 'flota.dron.revisar_foto');
+        $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO);
 
         return view('flota::pages.drones.show', [
             ...$cascara,
@@ -222,7 +228,11 @@ final class DronesController
      */
     public function foto(Request $request, int $foto): StreamedResponse
     {
-        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+        abort_unless(
+            $this->autorizacion->tienePermiso($request, self::PERMISO_VER)
+                || $this->autorizacion->tienePermiso($request, self::PERMISO_VER_FOTO_VERIFICACION),
+            403,
+        );
 
         $fila = DB::table('flo_dron_fotos')->whereNull('deleted_at')->where('id', $foto)->first();
 
@@ -236,7 +246,7 @@ final class DronesController
     /** `POST /panel/cuentas/drones/fotos/{foto}/revisar`: aprueba o rechaza una foto (el rechazo lleva motivo). */
     public function revisarFoto(Request $request, int $foto, GestionarFotosDeDron $fotos): RedirectResponse
     {
-        abort_unless($this->autorizacion->tienePermiso($request, 'flota.dron.revisar_foto'), 403);
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO), 403);
 
         $datos = $request->validate([
             'decision' => ['required', 'in:aprobar,rechazar'],

@@ -130,7 +130,7 @@ test('sí se elimina un aprobado si su sujeto está suspendido o si el documento
 
 test('eliminar exige su propio permiso: revisar y descargar no alcanzan', function () {
     [$documento] = eliminarMundo();
-    $controlador = new DocumentosController(eliminarPanel(['proveedores.documento.ver', 'proveedores.documento.revisar', 'proveedores.documento.descargar']), app(AlmacenDeMedios::class), app(RegistrarAccesoAMedio::class));
+    $controlador = new DocumentosController(eliminarPanel(['verificacion.documento.ver', 'verificacion.documento.revisar', 'verificacion.documento.descargar']), app(AlmacenDeMedios::class), app(RegistrarAccesoAMedio::class));
     $peticion = EliminarDocumentoRequest::create('/panel/verificacion/documentos/1', 'DELETE', ['motivo' => 'x']);
 
     expect(fn () => $controlador->destroy($peticion, $documento, app(EliminarDocumento::class)))->toThrow(HttpException::class)
@@ -138,6 +138,6 @@ test('eliminar exige su propio permiso: revisar y descargar no alcanzan', functi
 });
 
 test('el permiso de eliminar es sensible: no es de los asignables sin aviso', function () {
-    expect(PermisosReservados::esSensible('proveedores.documento.eliminar'))->toBeTrue()
-        ->and(PermisosReservados::esReservado('proveedores.documento.eliminar'))->toBeFalse();
+    expect(PermisosReservados::esSensible('verificacion.documento.eliminar'))->toBeTrue()
+        ->and(PermisosReservados::esReservado('verificacion.documento.eliminar'))->toBeFalse();
 });
