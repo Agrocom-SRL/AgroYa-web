@@ -3417,11 +3417,11 @@ paths:
       tags:
         - Proveedores
       summary: 'Reenvía mi proveedor rechazado a revisión'
-      description: 'Tras un rechazo, el titular corrige lo que se le indicó (documentos, datos) y vuelve a la cola de revisión: el proveedor pasa de `rechazado` a `pendiente`. Solo aplica a un proveedor rechazado.'
+      description: 'Tras un rechazo, el titular corrige lo que se le indicó (documentos, datos) y vuelve a la cola de revisión: el proveedor pasa de `rechazado` a `pendiente`. Idempotente: si el proveedor ya está `pendiente` porque el último documento obligatorio lo reenvió solo (ADR 0100, punto D.14), responde el mismo éxito sin repetir la transición. Solo rechaza si el estado no admite reenviar (aprobado, suspendido o baja).'
       operationId: reenviarMiProveedor
       responses:
         '200':
-          description: 'Proveedor otra vez `pendiente`.'
+          description: 'Proveedor `pendiente` (recién reenviado o ya lo estaba).'
           content:
             application/json:
               schema:
@@ -3497,7 +3497,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Reenvía un operador rechazado a revisión'
-      description: 'Un operador rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar el titular de su proveedor o el propio operador.'
+      description: 'Un operador rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar el titular de su proveedor o el propio operador. Idempotente: si el operador ya está `pendiente` porque el último documento obligatorio lo reenvió solo (ADR 0100, punto D.14), responde el mismo éxito sin repetir la transición. Solo rechaza si el estado no admite reenviar (aprobado, suspendido o baja).'
       operationId: reenviarOperador
       parameters:
         -
@@ -3508,7 +3508,7 @@ paths:
             type: integer
       responses:
         '204':
-          description: 'Operador otra vez `pendiente`.'
+          description: 'Operador `pendiente` (recién reenviado o ya lo estaba).'
         '401':
           description: 'Token ausente o revocado.'
         '403':
