@@ -61,6 +61,8 @@ final class SolicitudesController
             ->when($busqueda !== '', function ($consulta) use ($busqueda): void {
                 $consulta->where(function ($interna) use ($busqueda): void {
                     BusquedaTexto::aplicar($interna, ['producto_indicado', 'cultivo'], $busqueda);
+                    // El nombre de la propiedad es lo primero que el personal recuerda de una solicitud.
+                    $interna->orWhereHas('terreno', fn ($terreno) => BusquedaTexto::aplicar($terreno, ['nombre'], $busqueda));
 
                     if (ctype_digit(ltrim($busqueda, '#'))) {
                         $interna->orWhere('id', (int) ltrim($busqueda, '#'));

@@ -28,3 +28,35 @@
     font-size: var(--ag-font-size-sm);
     color: var(--ag-color-text-muted);
 }
+
+.ag-mapa-punto--amplio .ag-mapa-punto__lienzo {
+    height: 380px;
+}
+
+/* El pin del terreno: rojo de peligro, para que resalte sobre la imagen satelital. */
+.ag-mapa-punto__pin {
+    color: var(--ag-color-danger);
+    background: none;
+    border: 0;
+}
+
+.ag-mapa-punto__pin svg {
+    display: block;
+    fill: currentColor;
+    stroke: var(--ag-color-gray-0);
+    stroke-width: 1;
+    filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--ag-color-gray-900) 55%, transparent));
+}
+
+/* Leaflet escribe `stroke`/`fill` como atributos del SVG; la regla CSS manda sobre ellos. */
+.ag-mapa-punto__poligono {
+    stroke: var(--ag-color-info);
+    fill: var(--ag-color-info);
+}
+
+/* Línea de ubicación legible (municipio · provincia · departamento) sobre el mapa. */
+.ag-mapa-punto__resumen {
+    margin: 0;
+    font-size: var(--ag-font-size-lg);
+    color: var(--ag-color-text);
+}
