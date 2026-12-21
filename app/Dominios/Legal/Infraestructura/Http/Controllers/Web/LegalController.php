@@ -7,6 +7,7 @@ use App\Dominios\Legal\Aplicacion\ListarDocumentosLegales;
 use App\Dominios\Legal\Aplicacion\PublicarVersionDeDocumento;
 use App\Dominios\Legal\Dominio\Excepciones\VersionYaPublicada;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
+use App\Dominios\Legal\Infraestructura\Http\FormularioLegal;
 use App\Dominios\Legal\Infraestructura\Http\Requests\GuardarBorradorLegalRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,9 @@ final class LegalController
 
     private const PERMISO_EDITAR = 'seguridad.legal.editar';
 
+    /** Lo que muestra el editor de un documento que todavía no tiene ninguna versión. */
+    private const CONTENIDO_VACIO = ['titulo' => '', 'introduccion' => [], 'secciones' => []];
+
     public function index(Request $request, AutorizacionPanelWeb $autorizacion, ListarDocumentosLegales $listar): View
     {
         abort_unless($autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
@@ -48,6 +52,7 @@ final class LegalController
         abort_unless(in_array($documento, LegDocumento::CLAVES, true), 404);
 
         $fila = (new ListarDocumentosLegales)->ejecutar()->firstWhere('documento.clave', $documento);
+        $version = $fila['borrador'] ?? $fila['vigente'];
 
         return view('legal::pages.legal.detalle', array_merge(
             $autorizacion->cascara($request),
@@ -58,6 +63,7 @@ final class LegalController
                 'borrador' => $fila['borrador'],
                 'historial' => $fila['historial'],
                 'puedeEditar' => $autorizacion->tienePermiso($request, self::PERMISO_EDITAR),
+                'formulario' => FormularioLegal::aFormulario($version !== null ? $version->contenido : self::CONTENIDO_VACIO),
             ],
         ));
     }
