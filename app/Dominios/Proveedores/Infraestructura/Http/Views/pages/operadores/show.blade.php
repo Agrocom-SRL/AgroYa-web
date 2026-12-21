@@ -82,17 +82,23 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @isset($espera)
-                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" />
-            @endisset
+            {{-- Acciones secundarias en una sola fila horizontal que se ajusta, no apiladas una por fila
+                 (pedido del dueño, 2026-12-21): ver resources/css/pages/detalle.css. --}}
+            @if (isset($espera) || isset($celular) || isset($correo))
+                <div class="ag-detalle__acciones-secundarias">
+                    @isset($espera)
+                        <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" />
+                    @endisset
 
-            @isset($celular)
-                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" />
-            @endisset
+                    @isset($celular)
+                        <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" />
+                    @endisset
 
-            @isset($correo)
-                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" />
-            @endisset
+                    @isset($correo)
+                        <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" />
+                    @endisset
+                </div>
+            @endif
 
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
@@ -119,7 +125,7 @@
 
             <x-molecules.form-layout>
                 {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 8 : 3])">
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 7 : 3])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>
@@ -148,16 +154,18 @@
                             <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_empresa') }}</p>
                             <p class="ag-detalle__campo-valor">{{ $proveedor->empresa ?? __('proveedores.sin_dato') }}</p>
                         </div>
-                    @endif
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_proveedor') }}</p>
-                        <p class="ag-detalle__campo-valor">
-                            {{ $proveedor->razon_social }}
-                            @if (!$esIndependiente)
+                    @else
+                        {{-- Un operador de una empresa (tercero) o de Agrocom (propio) sí tiene un proveedor
+                             propio (su empleador): el independiente no — es la misma persona, ya mostrada
+                             arriba, así que este campo no se repite para él (decisión del dueño, 2026-12-21). --}}
+                        <div class="ag-detalle__campo">
+                            <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_proveedor') }}</p>
+                            <p class="ag-detalle__campo-valor">
+                                {{ $proveedor->razon_social }}
                                 <span class="ag-proveedores__sub">{{ __('proveedores.tipo.'.$proveedor->tipo->value) }}</span>
-                            @endif
-                        </p>
-                    </div>
+                            </p>
+                        </div>
+                    @endif
                     @if ($esIndependiente)
                         <div class="ag-detalle__campo">
                             <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>

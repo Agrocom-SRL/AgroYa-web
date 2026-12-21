@@ -5,7 +5,6 @@ namespace App\Console\Demo;
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Flota\Aplicacion\CrearEquipo;
 use App\Dominios\Flota\Aplicacion\GestionarFotosDeDron;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
@@ -36,7 +35,6 @@ use App\Dominios\Verificacion\Aplicacion\RevisarDocumento;
 use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
 use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -73,7 +71,6 @@ final class AltaDeCuentasDemo
         private readonly RegistrarDron $registrarDron,
         private readonly GestionarFotosDeDron $fotosDeDron,
         private readonly ResolverAprobacionDron $resolverAprobacionDron,
-        private readonly CrearEquipo $crearEquipo,
         private readonly GestionarTerrenos $terrenos,
         private readonly CrearSolicitud $crearSolicitud,
         private readonly PublicarSolicitud $publicarSolicitud,
@@ -173,9 +170,11 @@ final class AltaDeCuentasDemo
 
     /**
      * Registra al proveedor independiente como en el alta del panel y hace lo que el administrador hace en el
-     * panel: carga y aprueba la verificación (archivos marcador), aprueba al proveedor y a su operador, registra y
-     * aprueba el dron con dos fotos y arma el equipo operador + dron. La disponibilidad nace
-     * `disponible` y, sin preferencias guardadas, el operador recibe avisos de todos los departamentos.
+     * panel: carga y aprueba la verificación (archivos marcador), aprueba al proveedor y a su operador, y
+     * registra y aprueba el dron con dos fotos. El equipo operador + dron lo arma solo el sistema al
+     * registrar y al aprobar el dron (ADR 0101, `GarantizaEquipoDeIndependiente`); armarlo también
+     * acá chocaría con ese equipo ya abierto. La disponibilidad nace `disponible` y, sin preferencias
+     * guardadas, el operador recibe avisos de todos los departamentos.
      *
      * @param  array<string, mixed>  $datos  los del alta del panel ({@see RegistrarProveedor::ejecutar()})
      */
@@ -216,9 +215,6 @@ final class AltaDeCuentasDemo
         }
 
         $this->resolverAprobacionDron->ejecutar($dron->id, AccionAprobacion::Aprobar, $adminId, $motivo);
-
-        // El equipo lo arma el titular del proveedor (el caso de uso parte de su cuenta); la bitácora registra al administrador.
-        $this->crearEquipo->ejecutar($titularId, $operador->id, $dron->id, Carbon::today()->toDateString());
 
         return $proveedor;
     }

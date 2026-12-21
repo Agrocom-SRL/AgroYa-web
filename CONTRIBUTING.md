@@ -38,9 +38,10 @@ noche. Detalle en `docs/gestion/ci-por-impacto.md` y
 El PR es el punto de revisión — propio y del agente de IA — antes de integrar, aunque el desarrollo sea en solitario. Se mergea cuando: la suite está en verde, el criterio de aceptación de la HU/TE tiene test, y el PR se revisó (diff propio y del agente).
 
 El merge no es manual: `.github/workflows/auto-merge.yml` integra el PR con
-squash en cuanto el check `laravel-tests` queda verde. Un PR en **draft** queda
-excluido a propósito (el job se saltea los borradores) — es la forma de decir
-"esto espera revisión". Al marcarlo *Ready for review* el auto-merge corre.
+squash en cuanto el check `laravel-tests` queda verde. **Nunca se abre un PR en
+draft** (decisión del dueño, 2026-12-21): todo o nada. El PR se abre listo o no
+se abre; el job se saltea los borradores, así que uno que aparezca se pasa a
+*Ready for review* o se cierra.
 
 Sin excepciones por ruta: un PR que toca el pipeline, los hooks o `deploy/` también
 se integra solo con `laravel-tests` en verde (`.github/rutas-criticas.txt` está vacía
