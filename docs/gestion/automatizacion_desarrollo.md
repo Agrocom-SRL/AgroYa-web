@@ -156,9 +156,10 @@ Tres piezas más que hacen que eso funcione sin supervisión:
   como primer commit de su rama. Antes entraba por un PR propio de una sola
   línea (`chore/cola-NN`), uno por vuelta.
 - **Una HU que se queda sin etapas no se tira ni se mergea a medias**: el ciclo
-  abre su PR en borrador y marca la tarea `INCOMPLETA`. Lo mismo con una que el
-  verificador rechazó tras sus vueltas de corrección. El trabajo hecho queda a la
-  vista y la decisión de seguirlo o cerrarlo es de una persona.
+  publica su rama **sin PR** y marca la tarea `INCOMPLETA`. Lo mismo con una que
+  el verificador rechazó tras sus vueltas de corrección. **Nunca un PR en
+  borrador** (dueño, 2026-12-21): todo o nada; el PR se abre cuando la HU está
+  completa, y el ciclo retoma la rama en la vuelta siguiente.
 - **Una tarea trabada no corta el bucle.** Queda marcada en `runs/NN.estado`
   —`BLOQUEADA`, `RECHAZADA`, `AGOTADA` o `INCOMPLETA`, y ya no se vuelve a
   tomar—, el ciclo planifica igual y sigue con la próxima. Lo único que lo
@@ -205,7 +206,7 @@ Tres cosas que hacen que el bucle no sea un lazo suelto:
   anota el PR en `runs/revision-pendiente.txt`, que es la lista que una persona
   revisa **sobre `develop`**, con el cambio ya adentro.
 
-  **Ninguna sesión abre su PR en borrador por ser crítica.** Retenerlos fue la
+  **Ninguna sesión abre su PR en borrador, por ningún motivo.** Retenerlos fue la
   política hasta el 1/9/2026 y salió cara: el PR #46 (motor de sync) quedó
   esperando revisión y, como toda rama nueva sale de `develop`, bloqueó doce HU
   de los sprints 2 a 5 hasta que el ciclo se quedó sin trabajo y se detuvo solo.
