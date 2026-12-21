@@ -50,8 +50,8 @@ Aceptado en #646. Familia única `/api/verificacion` (`GET`, `POST /documentos`,
 | Fase | Qué | Estado |
 |---|---|---|
 | F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | ✅ #660 (conserva `SujetosEquivalentes` del #658 como contrato `SujetosEquivalentesDeProveedor`; `RevisarDocumento` y `EliminarDocumento` ya no miran el `vence_en` guardado) |
-| F-B | `prv_documentos` → `ver_documentos` | ✅ #664 |
-| F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | Pendiente |
+| F-B | `prv_documentos` → `ver_documentos` | ✅ #664: índices, FK y CHECK renombrados con el prefijo `ver_documentos_`; `down()` simétrico e idempotente; el CI pasó `esquema-mariadb` contra MariaDB real. Pendiente: `docs/especificacion/marketplace.md:100` todavía nombra `prv_documentos` (se corrige en la F-C) |
+| F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | 🟡 en curso |
 | F-D | Adaptadores obsoletos del proveedor | Pendiente |
 | F-E | Evento `DocumentosDeSujetoActualizados` y reenvío automático para toda cuenta | Pendiente |
 | F-F | La app operador usa `/api/verificacion`; retiro de rutas viejas con la versión mínima | Pendiente (fase 3 del ADR 0060) |
@@ -79,7 +79,7 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 
 - **#658 — documentos del operador independiente (2026-12-21).** La app sube la selfie y la cédula con el sujeto `proveedor`, y la ficha única de Operadores (F5) aprobaba por el sujeto `operador`, sin documentos: «Aprobar» fallaba siempre con documentos incompletos. `SujetosEquivalentes` hace que, para un independiente, los documentos de cualquiera de sus dos sujetos cuenten para la persona en aprobación, ficha, reenvío, app y equipos. Sin cambio de contrato.
 - **#663 — aprobación única del independiente (ADR 0096, punto 2).** Una sola acción aprueba al proveedor y a su operador, con las dos filas bloqueadas y un solo aviso. `GET /api/proveedores/mi` devuelve `categoria_habilitacion` (nullable) en las dos ramas. El alta demo (`AltaDeCuentasDemo::operadorAprobado`) aprueba con una sola llamada.
-- **En curso:** `GET /api/cuenta/mis-datos` con `siguiente_paso` y `documentos_por_subir`, y la edición de `empresa`; la fase 7 del ADR 0060 (chat compartido); la reparación de agroya #459.
+- **En curso:** la F-C del ADR 0100; `GET /api/cuenta/mis-datos` con `siguiente_paso` y `documentos_por_subir`, y la edición de `empresa`; la fase 7 del ADR 0060 (chat compartido); la reparación de agroya #459.
 - **Pendiente de decisión del dueño:** cuánto más tolerante ser al aprobar clientes sin documentos (hoy se puede con el motivo de la oficina).
 
 ## Lecciones de la orquestación
