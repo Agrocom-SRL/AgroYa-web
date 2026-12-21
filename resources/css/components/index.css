@@ -70,6 +70,7 @@
 /* Organisms (tarea 31 — arquetipo formulario) */
 @import './page-header.css';
 @import './form-actions-bar.css';
+@import './editor-legal.css';
 
 /* Templates */
 @import './panel-layout.css';

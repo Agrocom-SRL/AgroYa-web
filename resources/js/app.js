@@ -112,6 +112,11 @@ document.addEventListener('DOMContentLoaded', () => {
         import('./organisms/carga-documentos.js');
     }
 
+    // pages/editor-legal: solo en el editor de un documento legal.
+    if (document.querySelector('[data-ag-editor-legal]')) {
+        import('./pages/editor-legal.js');
+    }
+
     // molecules/grafico (Chart.js): solo en las páginas con una gráfica.
     if (document.querySelector('[data-ag-grafico]')) {
         import('./molecules/grafico.js');
