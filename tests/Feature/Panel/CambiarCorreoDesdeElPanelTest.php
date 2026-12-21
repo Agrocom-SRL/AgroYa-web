@@ -2,6 +2,7 @@
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
+use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -144,14 +145,20 @@ function cccCliente(string $telefono = '72288410'): int
     return $id;
 }
 
+/**
+ * Decisión del dueño (2026-12-21, ADR 0101): el panel ya no ofrece ni acepta `tipo=tercero`
+ * (`RegistrarProveedorDesdePanelRequest`); estas pruebas de cambio de correo siguen necesitando un proveedor
+ * `tercero` existente (el que ya tenían de antes de esta decisión), así que lo arman invocando el mismo caso de uso
+ * que usaba el formulario, sin pasar por esa validación.
+ */
 function cccProveedor(string $tipo = 'tercero', string $telefono = '70011223', string $documento = '5566'): int
 {
-    test()->post('/panel/cuentas/proveedores', [
+    $id = app(RegistrarProveedor::class)->ejecutar([
         'tipo' => $tipo, 'nombre' => 'Rodrigo Suárez', 'email' => 'p'.$telefono.'@example.com', 'telefono' => $telefono, 'razon_social' => 'Rodrigo Suárez '.$documento,
-        'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1', 'mayor_de_edad' => '1',
-    ])->assertRedirect();
+        'documento_fiscal' => $documento, 'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => $documento.'1',
+        'registrado_por' => CCC_OFICINA,
+    ])->id;
 
-    $id = (int) DB::table('prv_proveedores')->orderByDesc('id')->value('id');
     DB::table('sec_usuarios')->where('id', DB::table('prv_proveedores')->where('id', $id)->value('usuario_id'))->update(['email' => null]);
 
     return $id;

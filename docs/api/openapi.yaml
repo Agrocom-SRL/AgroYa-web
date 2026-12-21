@@ -3432,81 +3432,18 @@ paths:
     post:
       tags:
         - Proveedores
-      summary: 'Registra un operador de mi proveedor'
-      description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el código que le llega al correo (ADR 0089), por eso el `email` es obligatorio (se guarda en minúsculas, único entre las cuentas de proveedor, sin verificar hasta su primera entrada; sin él o repetido responde `422` con el error en `email`). El celular también es obligatorio, como contacto. Un `username` o `password` enviado se ignora.'
+      summary: 'Ruta retirada: ya no se registran operadores desde la app'
+      description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen empresas (`tercero`) con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en vez de un `404` sin explicación.'
       operationId: registrarOperador
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                nombre:
-                  type: string
-                  example: 'Marcelo Terrazas'
-                email:
-                  type: string
-                  format: email
-                  description: 'Correo con el que el operador entra a su app (ahí le llega el código). Se guarda en minúsculas y es único entre las cuentas de proveedor.'
-                  example: marcelo@example.com
-                mayor_de_edad:
-                  type: boolean
-                  description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.'
-                  example: true
-                telefono:
-                  type: string
-                  description: 'Celular del operador, dato de contacto sin verificar. Se guarda en E.164 y es único entre las cuentas de proveedor.'
-                  example: '+591 70012345'
-                documento_tipo:
-                  type: string
-                  description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.'
-                  nullable: true
-                  enum:
-                    - ci
-                documento_numero:
-                  type: string
-                  description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.'
-                  nullable: true
-                nombres:
-                  type: string
-                  nullable: true
-                apellidos:
-                  type: string
-                  nullable: true
-              required:
-                - nombre
-                - email
-                - telefono
-                - mayor_de_edad
-        required: true
       responses:
-        '201':
-          description: 'Operador creado `pendiente`.'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  operador:
-                    $ref: '#/components/schemas/Operador'
-                required:
-                  - operador
         '401':
           description: 'Token ausente o revocado.'
-        '403':
-          description: 'El rol del token no gestiona un proveedor.'
-        '409':
-          description: 'Ese teléfono o esa persona (documento) ya tiene una cuenta de proveedor: `codigo: cuenta_ya_registrada`.'
+        '410':
+          description: 'Ruta retirada: `codigo: ruta_retirada`.'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CuentaYaRegistrada'
-        '422':
-          description: 'Datos inválidos (falta el teléfono o no es válido), correo ya registrado, o el proveedor no admite operadores.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorValidacion'
+                $ref: '#/components/schemas/ErrorDeCodigo'
       security:
         -
           tokenDispositivo: []

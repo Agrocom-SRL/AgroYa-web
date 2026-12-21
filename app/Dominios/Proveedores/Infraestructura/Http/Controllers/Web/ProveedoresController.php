@@ -90,14 +90,18 @@ final class ProveedoresController
         ]);
     }
 
-    /** `GET /panel/cuentas/proveedores/crear`: el formulario de alta a mano. */
+    /**
+     * `GET /panel/cuentas/proveedores/crear`: el formulario de alta a mano. Decisión del dueño (2026-12-21, ADR
+     * 0101): el panel ya no ofrece `tercero` (no nacen más empresas con varios operadores) — toda alta es
+     * `independiente`, su propio operador. `propio` (Agrocom) no se da de alta por este formulario.
+     */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
 
         return view('proveedores::pages.proveedores.create', [
             ...$this->autorizacion->cascara($request),
-            'tipos' => TipoProveedor::registrables(),
+            'tipos' => [TipoProveedor::Independiente],
         ]);
     }
 

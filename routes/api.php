@@ -218,7 +218,9 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/proveedores/mi/reenviar', [MiProveedorController::class, 'reenviar'])->name('api.proveedores.mi.reenviar');
 
     Route::get('/proveedores/operadores', [OperadoresController::class, 'index'])->name('api.proveedores.operadores.index');
-    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->middleware('sondeo.cuentas')->name('api.proveedores.operadores.store');
+    // Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad, ya no nacen
+    // empresas con varios operadores por aquí. Sigue registrada para responder 410 `ruta_retirada` a una app vieja.
+    Route::post('/proveedores/operadores', [OperadoresController::class, 'store'])->name('api.proveedores.operadores.store');
     Route::put('/proveedores/operadores/{id}/disponibilidad', [OperadoresController::class, 'cambiarDisponibilidad'])
         ->whereNumber('id')
         ->name('api.proveedores.operadores.disponibilidad');
