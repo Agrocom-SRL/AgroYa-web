@@ -9,8 +9,8 @@ namespace App\Dominios\Proveedores\Contratos;
 final readonly class DatosPropiosDelProveedor
 {
     /**
-     * @param  list<string>  $documentosFaltantes Documentos obligatorios del propio registro sin una foto aprobada y vigente.
-     * @param  list<string>  $documentosPorSubir Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
+     * @param  list<string>  $documentosFaltantes  Documentos obligatorios del propio registro sin una foto aprobada y vigente.
+     * @param  list<string>  $documentosPorSubir  Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
      */
     public function __construct(
         public string $rol,

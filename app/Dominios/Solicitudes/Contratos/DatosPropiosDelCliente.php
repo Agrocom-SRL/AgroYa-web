@@ -6,8 +6,8 @@ namespace App\Dominios\Solicitudes\Contratos;
 final readonly class DatosPropiosDelCliente
 {
     /**
-     * @param  list<string>  $documentosFaltantes Tipos de la verificación de identidad sin una foto aprobada.
-     * @param  list<string>  $documentosPorSubir Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
+     * @param  list<string>  $documentosFaltantes  Tipos de la verificación de identidad sin una foto aprobada.
+     * @param  list<string>  $documentosPorSubir  Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
      */
     public function __construct(
         public string $tipo,

@@ -124,7 +124,7 @@ it('documentos_por_subir excluye lo que espera revision y conserva lo rechazado;
     spSubirDocumento('cliente', $clienteId, 'selfie', 'en_revision', $usuarioId);
     spSubirDocumento('cliente', $clienteId, 'cedula_anverso', 'rechazado', $usuarioId);
 
-    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+    $datos = comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
 
     expect($datos['documentos_faltantes'])->toBe(['selfie', 'cedula_anverso', 'cedula_reverso'])
         ->and($datos['documentos_por_subir'])->toBe(['cedula_anverso', 'cedula_reverso'])
@@ -132,7 +132,7 @@ it('documentos_por_subir excluye lo que espera revision y conserva lo rechazado;
         ->and($datos['siguiente_paso'])->toBe('subir_documentos');
 
     spSubirDocumento('cliente', $clienteId, 'cedula_reverso', 'en_revision', $usuarioId);
-    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos');
+    $datos = comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->json('datos');
 
     expect($datos['documentos_por_subir'])->toBe(['cedula_anverso'])
         ->and($datos['siguiente_paso'])->toBe('subir_documentos');
@@ -149,7 +149,7 @@ it('el proveedor independiente ve en documentos_por_subir lo que se subio bajo s
     spSubirDocumento('operador', $operadorId, 'selfie', 'aprobado', $usuarioId);
     spSubirDocumento('operador', $operadorId, 'cedula_anverso', 'en_revision', $usuarioId);
 
-    $datos = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+    $datos = comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
 
     // Vistas desde el sujeto `proveedor`: selfie ya no falta, cedula_anverso espera revision y no cuenta como «por subir».
     expect($datos['documentos_faltantes'])->toBe(['cedula_anverso', 'cedula_reverso'])
@@ -163,13 +163,13 @@ it('siguiente_paso coincide con el estado de la ficha para cliente y proveedor',
     $sesion = spEntrar('rosa.estado', $app);
 
     DB::table($tabla)->where($columna, $usuarioId)->update(['estado' => 'rechazado', 'motivo_estado' => 'Documento ilegible']);
-    expect($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('corregir');
+    expect(comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('corregir');
 
     DB::table($tabla)->where($columna, $usuarioId)->update(['estado' => 'suspendido']);
-    expect($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('suspendido');
+    expect(comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('suspendido');
 
     DB::table($tabla)->where($columna, $usuarioId)->update(['estado' => 'aprobado']);
-    expect($this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('listo');
+    expect(comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('listo');
 })->with([
     'cliente' => ['/api/clientes/registro', 'cliente', 'sol_clientes', 'usuario_id'],
     'proveedor independiente' => ['/api/proveedores/registro', 'proveedor', 'prv_proveedores', 'usuario_titular_id'],
@@ -181,11 +181,11 @@ it('el cliente edita su empresa de referencia y la lectura la devuelve, con bita
     spRegistrar('/api/clientes/registro', 'rosa.empresa', '+59170000104', '7845123 SC');
     $sesion = spEntrar('rosa.empresa', 'cliente');
 
-    $antes = $this->withToken($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
+    $antes = comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos');
     expect($antes['cliente']['empresa'])->toBeNull()
         ->and($antes['edicion']['empresa'])->toBe(['editable' => true, 'motivo' => null]);
 
-    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Agropecuaria Los Andes'])
+    comoDispositivo($sesion)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Agropecuaria Los Andes'])
         ->assertOk()
         ->assertJsonPath('datos.cliente.empresa', 'Agropecuaria Los Andes');
 
@@ -193,7 +193,7 @@ it('el cliente edita su empresa de referencia y la lectura la devuelve, con bita
         ->and(DB::table('plt_bitacoras')->where('tabla', 'sol_clientes')->where('accion', 'actualizado')->exists())->toBeTrue();
 
     // `null` explícito la borra de nuevo.
-    $this->withToken($sesion)->patchJson('/api/cuenta/mis-datos', ['empresa' => null])
+    comoDispositivo($sesion)->patchJson('/api/cuenta/mis-datos', ['empresa' => null])
         ->assertOk()->assertJsonPath('datos.cliente.empresa', null);
 });
 
@@ -212,15 +212,15 @@ it('el proveedor independiente edita su empresa; el operador de una empresa no t
     $sesionTitular = spEntrar('rosa.titular', 'proveedor');
     $sesionOperador = spEntrar('victor.operador', 'proveedor');
 
-    $this->withToken($sesionTitular)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Agroservicios del Valle'])
+    comoDispositivo($sesionTitular)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Agroservicios del Valle'])
         ->assertOk()->assertJsonPath('datos.proveedor.empresa', 'Agroservicios del Valle');
     expect(DB::table('prv_proveedores')->where('usuario_titular_id', DB::table('sec_usuarios')->where('username', 'rosa.titular')->value('id'))->value('empresa'))
         ->toBe('Agroservicios del Valle');
 
-    $antesOperador = $this->withToken($sesionOperador)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion.empresa');
+    $antesOperador = comoDispositivo($sesionOperador)->getJson('/api/cuenta/mis-datos')->assertOk()->json('datos.edicion.empresa');
     expect($antesOperador['editable'])->toBeFalse();
 
-    $this->withToken($sesionOperador)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Otra cosa'])
+    comoDispositivo($sesionOperador)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Otra cosa'])
         ->assertStatus(422)
         ->assertJsonPath('codigo', 'no_editable');
 
@@ -234,9 +234,9 @@ it('una cuenta no edita la empresa de otra: el alcance sale siempre del token, n
     $sesionPropia = spEntrar('rosa.propia', 'cliente');
     $sesionAjena = spEntrar('bea.ajena', 'cliente');
 
-    $this->withToken($sesionAjena)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Bea'])->assertOk();
+    comoDispositivo($sesionAjena)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Bea'])->assertOk();
 
-    $this->withToken($sesionPropia)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Rosa'])
+    comoDispositivo($sesionPropia)->patchJson('/api/cuenta/mis-datos', ['empresa' => 'Empresa de Rosa'])
         ->assertOk()->assertJsonPath('datos.cliente.empresa', 'Empresa de Rosa');
 
     expect(DB::table('sol_clientes')->where('razon_social', 'Bea Otra')->value('empresa'))->toBe('Empresa de Bea')

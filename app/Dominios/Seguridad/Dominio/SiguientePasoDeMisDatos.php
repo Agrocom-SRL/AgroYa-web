@@ -17,8 +17,8 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
  * `App\Dominios\Solicitudes\Dominio` (de donde Seguridad no puede importarla). La rama
  * `feature/verificacion-rutas-unicas` la está moviendo a `App\Dominios\Compartido\Dominio`, que sí es alcanzable
  * desde cualquier módulo (ADR 0003: Compartido queda fuera de las reglas de frontera). Cuando ese movimiento se
- * fusione, este enum se retira y {@see \App\Dominios\Seguridad\Aplicacion\ConsultarMisDatos} pasa a usar
- * directamente la versión de `Compartido` — sin tocar los códigos ni el contrato de la API, que ya son los mismos.
+ * fusione, este enum se retira y `ConsultarMisDatos` (`Seguridad\Aplicacion`) pasa a usar directamente la
+ * versión de `Compartido` — sin tocar los códigos ni el contrato de la API, que ya son los mismos.
  */
 enum SiguientePasoDeMisDatos: string
 {
