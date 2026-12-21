@@ -32,9 +32,16 @@
                 :title="__('proveedores.operadores.titulo')"
                 :subtitle="__('proveedores.operadores.subtitulo')"
             >
-                @if ($puedeCrear)
+                @if ($puedeCrear || $puedeCrearProveedor)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.cuentas.operadores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
+                        {{-- F5 (ADR 0096): "Proveedores" ya no tiene ítem propio en el menú; su alta (empresa o
+                             independiente) se ofrece acá, junto a la de operador. --}}
+                        @if ($puedeCrearProveedor)
+                            <x-atoms.button :href="route('panel.cuentas.proveedores.create')" variant="secondary" icon="domain_add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
+                        @endif
+                        @if ($puedeCrear)
+                            <x-atoms.button :href="route('panel.cuentas.operadores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
+                        @endif
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>

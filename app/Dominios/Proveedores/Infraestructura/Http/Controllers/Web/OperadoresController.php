@@ -18,6 +18,7 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarOperadorDesdePanelRequest;
+use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorDesdePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
@@ -93,6 +94,10 @@ final class OperadoresController
             'empresaFiltrada' => $empresaFiltrada,
             'estadosFiltro' => EstadoAprobacion::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
+            // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una empresa o
+            // un proveedor independiente (`panel.cuentas.proveedores.create`) sigue siendo la única
+            // puerta para eso — acá se ofrece como botón, no en un ítem propio.
+            'puedeCrearProveedor' => $this->autorizacion->tienePermiso($request, RegistrarProveedorDesdePanelRequest::PERMISO),
             'accionesPorEstado' => $this->accionesPorEstado($request, $this->autorizacion, 'proveedores.operador'),
         ]);
     }
