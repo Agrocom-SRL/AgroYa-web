@@ -4911,7 +4911,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Editar mis datos'
-      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta, nunca los datos de la empresa). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
+      description: 'Actualización parcial de los datos propios: solo cambia lo que se envía. `nombres` y `apellidos` se editan mientras la identidad no esté verificada (cuenta aprobada por un administrador o verificada por la oficina); después responden `422 identidad_verificada`. `correo_respaldo` se edita siempre y no pide contraseña: las cuentas de las apps no tienen (ADR 0082) y la sesión del dispositivo, abierta con el celular verificado, es la autenticación; el correo debe ser válido y no estar en otra cuenta del mismo tipo. Al cambiarlo, el correo anterior recibe un aviso y el nuevo queda sin verificar (se verifica con `POST /api/cuenta/correo/verificacion`); si el correo era el único contacto verificado responde `422 ultimo_contacto_verificado` (ADR 0087, paso 4). `empresa` (ADR 0096, punto 3) es opcional, nula o hasta 150 caracteres, y la edita el cliente y el proveedor titular en cualquier estado; un operador de una empresa no tiene una propia y responde `422 no_editable`. Se escribe por los contratos de `Solicitudes` o `Proveedores` según el tipo de cuenta, nunca por un modelo ajeno (ADR 0003). Enviar documento, usuario, teléfono, tipo de cuenta o estado de aprobación responde `422` con el motivo de cada campo. Vale para cuentas de cliente y de proveedor (la persona de la cuenta y, en `empresa`, su dato de referencia opcional). Responde lo mismo que `GET /api/cuenta/mis-datos`, ya actualizado. Límite: 10 por minuto.'
       operationId: editarMisDatos
       requestBody:
         content:
@@ -4931,6 +4931,12 @@ paths:
                   type: string
                   format: email
                   example: camila.nuevo@example.com
+                empresa:
+                  type: string
+                  description: 'Dato de referencia opcional (ADR 0096, punto 3); no exige una organización formal. Envía `null` para borrarla.'
+                  nullable: true
+                  maxLength: 150
+                  example: 'Agropecuaria Los Andes'
                 password:
                   type: string
                   format: password
@@ -4955,7 +4961,7 @@ paths:
         '403':
           description: '`cuenta_en_eliminacion` o la cuenta no es de cliente ni de proveedor.'
         '422':
-          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
+          description: 'Validación (`errors` por campo), `identidad_verificada` (nombre ya verificado), `ultimo_contacto_verificado` (cambiar el correo dejaría la cuenta sin contacto verificado), `no_editable` (p. ej. `empresa` enviada por un operador de una empresa) o un campo no editable. Nombres y apellidos se editan libres hasta la aprobación (ADR 0093); `edicion_agotada` ya no se responde.'
           content:
             application/json:
               schema:
@@ -4969,6 +4975,7 @@ paths:
                     enum:
                       - identidad_verificada
                       - ultimo_contacto_verificado
+                      - no_editable
                       - edicion_agotada
                     example: identidad_verificada
                   errors:
@@ -10531,7 +10538,16 @@ components:
           properties:
             documentos_faltantes:
               type: array
-              description: 'Tipos obligatorios sin una foto aprobada y vigente.'
+              description: 'Tipos obligatorios sin una foto aprobada y vigente. Incluye los que ya se subieron y esperan revisión: para saber qué queda realmente por subir, usa `documentos_por_subir`.'
+              items:
+                type: string
+              example:
+                - selfie
+                - cedula_anverso
+                - cedula_reverso
+            documentos_por_subir:
+              type: array
+              description: 'Lo que todavía hay que subir de verdad: los `documentos_faltantes` sin una foto en revisión. Una foto enviada sale de esta lista al instante (ya espera a la oficina); vuelve si la oficina la rechaza.'
               items:
                 type: string
               example:
@@ -10558,7 +10574,7 @@ components:
               example: 'Camila Rojas Pinto'
             empresa:
               type: string
-              description: 'Dato de referencia opcional que la persona declaró al registrarse (ADR 0096); no es una organización formal. `null` si no la declaró.'
+              description: 'Dato de referencia opcional que la persona declaró al registrarse o editó desde acá (ADR 0096); no es una organización formal. `null` si no la declaró.'
               nullable: true
               example: 'Agropecuaria Los Andes'
             documento_fiscal:
@@ -10586,7 +10602,7 @@ components:
               example: 'Drones del Valle'
             empresa:
               type: string
-              description: 'Dato de referencia opcional que declaró el titular independiente al registrarse (ADR 0096); no es una organización formal. Siempre `null` para un operador vinculado a una empresa: ya pertenece a una.'
+              description: 'Dato de referencia opcional que declaró el titular al registrarse o editó desde acá (ADR 0096); no es una organización formal. Siempre `null` para un operador vinculado a una empresa: ya pertenece a una.'
               nullable: true
               example: 'Agroservicios del Sur'
             documento_fiscal:
@@ -10606,13 +10622,34 @@ components:
           example: aprobado
         documentos_faltantes:
           type: array
-          description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha). Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.'
+          description: 'Los mismos tipos de `verificacion.documentos_faltantes` (vacío si no hay ficha): sin una foto aprobada y vigente, aunque ya haya una subida y en revisión. Una cuenta aprobada por la oficina con documentos faltantes recibe recordatorios hasta que los suba.'
           items:
             type: string
           example:
             - selfie
             - cedula_anverso
             - cedula_reverso
+        documentos_por_subir:
+          type: array
+          description: 'Los mismos tipos de `verificacion.documentos_por_subir` (vacío si no hay ficha): lo que todavía hay que subir de verdad, sin contar lo que ya espera revisión. Un documento rechazado sigue contando. Es lo que la app debería mostrar como pendiente, en vez de `documentos_faltantes`.'
+          items:
+            type: string
+          example:
+            - selfie
+            - cedula_anverso
+            - cedula_reverso
+        siguiente_paso:
+          type: string
+          description: 'Qué sigue del tramo de identidad, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada). `null` si la cuenta no tiene ficha. No incluye los pasos del dron (`registrar_dron`, `subir_fotos_dron`): esos solo los da `GET /api/proveedores/mi`.'
+          nullable: true
+          enum:
+            - listo
+            - subir_documentos
+            - en_revision
+            - corregir
+            - suspendido
+            - baja
+          example: subir_documentos
         verificada_por_oficina:
           type: boolean
           description: 'Verdadero si la oficina aprobó la cuenta sin todos los documentos y todavía faltan (cliente y operador). `false` en el titular de un proveedor.'
@@ -10650,7 +10687,7 @@ components:
             - recibe_solicitudes
         edicion:
           type: object
-          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. Los datos de la empresa de un proveedor no se editan por acá.'
+          description: 'Qué puede cambiar la cuenta con `PATCH /api/cuenta/mis-datos`, por campo del contrato: `editable` y, si no lo es, `motivo` en español listo para mostrar (`null` si es editable). `requiere_password` (solo en `correo_respaldo`) es siempre `false`: las cuentas de las apps no tienen contraseña (ADR 0082) y el campo se conserva por las apps ya instaladas. Los nombres se editan libres hasta que un administrador aprueba la cuenta (ADR 0093); después van por `POST /api/cuenta/datos/solicitudes`. `empresa` (ADR 0096, punto 3) la edita el cliente y el proveedor titular siempre, sin depender de la aprobación; un operador de una empresa no tiene una propia que editar.'
           properties:
             nombres:
               $ref: '#/components/schemas/CampoEditable'
@@ -10671,6 +10708,8 @@ components:
                   type: boolean
                   description: 'Siempre `false` (ADR 0082); se conserva por compatibilidad.'
                   example: false
+            empresa:
+              $ref: '#/components/schemas/CampoEditable'
             documento_identidad:
               $ref: '#/components/schemas/CampoEditable'
             username:
@@ -10694,6 +10733,8 @@ components:
         - proveedor
         - estado
         - documentos_faltantes
+        - documentos_por_subir
+        - siguiente_paso
         - verificada_por_oficina
         - en_espera
         - permisos
