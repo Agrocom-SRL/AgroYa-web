@@ -6131,7 +6131,7 @@ paths:
                 ventana_desde:
                   type: string
                   format: date
-                  description: 'Fecha deseada (opcional): inicio de la ventana. Va junto con `ventana_hasta`; no vence nada y no puede estar más allá de la anticipación máxima (365 días).'
+                  description: 'Fecha deseada (opcional): inicio de la ventana. Va junto con `ventana_hasta`; no puede ser anterior a hoy (siempre de hoy en adelante) ni estar más allá de la anticipación máxima (365 días).'
                   nullable: true
                 ventana_hasta:
                   type: string
@@ -6400,6 +6400,7 @@ paths:
                 ventana_desde:
                   type: string
                   format: date
+                  description: 'Fecha deseada (opcional): inicio de la ventana. Si cambia, no puede ser anterior a hoy (siempre de hoy en adelante); una `ventana_desde` vieja que no se toca no se revalida.'
                   nullable: true
                 ventana_hasta:
                   type: string

@@ -129,7 +129,7 @@ final class RepublicarSolicitud
         ];
 
         try {
-            PublicarSolicitud::validarVentanaDe($atributos['ventana_hasta']);
+            PublicarSolicitud::validarVentanaDe($atributos['ventana_hasta'], $atributos['ventana_desde']);
         } catch (SolicitudInvalida) {
             $atributos['ventana_desde'] = $atributos['ventana_hasta'] = null;
         }

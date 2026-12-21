@@ -68,7 +68,7 @@ final class PublicarSolicitud
             throw SolicitudInvalida::hectareasExcedenTerreno($solicitud->hectareas_solicitadas, $solicitud->terreno->hectareas);
         }
 
-        self::validarVentanaDe($solicitud->ventana_hasta?->toDateString());
+        self::validarVentanaDe($solicitud->ventana_hasta?->toDateString(), $solicitud->ventana_desde?->toDateString());
 
         $this->validarUbicacion($solicitud->terreno);
 
@@ -123,13 +123,19 @@ final class PublicarSolicitud
     }
 
     /**
-     * La fecha deseada es opcional y no vence nada: solo se pide que no haya pasado y que no caiga más allá de la
-     * anticipación máxima (`negociacion.anticipacion_maxima_dias`, validación de sanidad).
+     * La fecha deseada es opcional y no vence nada: solo se pide que no haya pasado (nunca hacia atrás desde hoy,
+     * regla del dueño) y que no caiga más allá de la anticipación máxima (`negociacion.anticipacion_maxima_dias`,
+     * validación de sanidad). `$desde` es el inicio de la ventana (lo que el cliente percibe como «la fecha»); se
+     * valida aparte porque puede estar vencido aunque `$hasta` todavía no lo esté.
      *
      * @throws SolicitudInvalida
      */
-    public static function validarVentanaDe(?string $hasta): void
+    public static function validarVentanaDe(?string $hasta, ?string $desde = null): void
     {
+        if ($desde !== null && Carbon::parse($desde)->startOfDay()->lt(self::hoyDeNegocio())) {
+            throw SolicitudInvalida::ventanaVencida('ventana_desde');
+        }
+
         if ($hasta === null) {
             return;
         }

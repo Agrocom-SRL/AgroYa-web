@@ -223,8 +223,14 @@ final class EditarSolicitud
             PublicarSolicitud::validarPrecioDe($nuevo['precio_ha_propuesto']);
         }
 
+        // Cada extremo se valida solo si cambió: una `ventana_desde` vieja que el cliente no toca no se revalida
+        // contra «hoy» (no rompe solicitudes ya creadas con fechas pasadas).
         if (array_key_exists('ventana_hasta', $datos) && $nuevo['ventana_hasta'] !== $vigente['ventana_hasta']) {
             PublicarSolicitud::validarVentanaDe($nuevo['ventana_hasta']);
+        }
+
+        if (array_key_exists('ventana_desde', $datos) && $nuevo['ventana_desde'] !== $vigente['ventana_desde']) {
+            PublicarSolicitud::validarVentanaDe(null, $nuevo['ventana_desde']);
         }
 
         if (array_intersect(['urgente', 'fecha_limite', 'motivo_urgencia', 'ventana_desde', 'ventana_hasta'], array_keys($datos)) !== []) {

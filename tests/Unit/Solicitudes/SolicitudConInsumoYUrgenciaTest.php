@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Solicitudes\Aplicacion\CrearSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\EditarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\PublicarSolicitud;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
@@ -228,6 +229,74 @@ test('la urgencia la declara el cliente: sin urgente, la fecha límite y el moti
     expect($solicitud->urgente)->toBeFalse()
         ->and($solicitud->fecha_limite)->toBeNull()
         ->and($solicitud->motivo_urgencia)->toBeNull();
+});
+
+test('la fecha deseada (ventana_desde) nunca es hacia atrás: ayer se rechaza', function () {
+    $terreno = insumoEsquemaConTerreno();
+
+    try {
+        app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
+            'ventana_desde' => '2026-12-01',
+            'ventana_hasta' => '2026-12-10',
+        ]));
+        $this->fail('Debió rechazar la fecha deseada vencida.');
+    } catch (SolicitudInvalida $excepcion) {
+        expect($excepcion->campo)->toBe('ventana_desde');
+    }
+
+    expect(DB::table('sol_solicitudes_servicio')->count())->toBe(0);
+});
+
+test('la fecha deseada de hoy y de mañana se acepta', function () {
+    $terreno = insumoEsquemaConTerreno();
+
+    [$hoy] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
+        'ventana_desde' => '2026-12-02',
+        'ventana_hasta' => '2026-12-05',
+    ]));
+    [$manana] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
+        'ventana_desde' => '2026-12-03',
+        'ventana_hasta' => '2026-12-05',
+    ]));
+
+    expect($hoy->ventana_desde?->toDateString())->toBe('2026-12-02')
+        ->and($manana->ventana_desde?->toDateString())->toBe('2026-12-03');
+});
+
+test('al editar, una ventana_desde vieja que el cliente no toca no se revalida contra hoy', function () {
+    $terreno = insumoEsquemaConTerreno();
+    [$solicitud] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
+        'ventana_desde' => '2026-12-02',
+        'ventana_hasta' => '2026-12-10',
+    ]));
+
+    Carbon::setTestNow('2026-12-05 10:00:00');
+
+    // Solo cambia el precio: la ventana_desde (ya en el pasado para el "hoy" de ahora) no se toca ni se revalida.
+    $editada = app(EditarSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, $solicitud->id, [
+        'precio_ha_propuesto' => '130',
+    ]);
+
+    expect($editada->ventana_desde?->toDateString())->toBe('2026-12-02')
+        ->and((string) $editada->precio_ha_propuesto)->toBe('130.0000');
+});
+
+test('al editar, cambiar la ventana_desde a una fecha pasada se rechaza', function () {
+    $terreno = insumoEsquemaConTerreno();
+    [$solicitud] = app(CrearSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, pedidoConInsumo($terreno, [
+        'ventana_desde' => '2026-12-02',
+        'ventana_hasta' => '2026-12-10',
+    ]));
+
+    try {
+        app(EditarSolicitud::class)->ejecutar(INSUMO_USUARIO_ANA, $solicitud->id, [
+            'ventana_desde' => '2026-12-01',
+            'ventana_hasta' => '2026-12-10',
+        ]);
+        $this->fail('Debió rechazar la fecha deseada vencida.');
+    } catch (SolicitudInvalida $excepcion) {
+        expect($excepcion->campo)->toBe('ventana_desde');
+    }
 });
 
 test('una urgente exige fecha límite de hoy hasta el tope y no anterior a la fecha deseada', function (array $cambios, string $campo) {
