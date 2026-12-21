@@ -86,7 +86,8 @@ final class ClientesController
 
         $clientes = Cliente::query()
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'documento_fiscal', 'telefono'], $busqueda))
+            // «empresa» (ADR 0096, punto 3): la referencia opcional que la persona declaró, junto al nombre.
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'empresa', 'documento_fiscal', 'telefono'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             // La cola primero: lo que espera una decisión, luego lo suspendido.
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'suspendido' THEN 1 ELSE 2 END")

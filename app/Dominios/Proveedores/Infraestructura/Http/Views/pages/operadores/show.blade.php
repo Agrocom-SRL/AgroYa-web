@@ -120,7 +120,7 @@
 
             <x-molecules.form-layout>
                 {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 8 : 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 10 : 5])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>
@@ -142,6 +142,12 @@
                         <div class="ag-detalle__campo">
                             <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_documento_fiscal') }}</p>
                             <p class="ag-detalle__campo-valor">{{ $proveedor->documento_fiscal ?? __('proveedores.sin_dato') }}</p>
+                        </div>
+                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular
+                             independiente; el operador de una empresa ya muestra la suya como «campo_proveedor». --}}
+                        <div class="ag-detalle__campo">
+                            <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_empresa') }}</p>
+                            <p class="ag-detalle__campo-valor">{{ $proveedor->empresa ?? __('proveedores.sin_dato') }}</p>
                         </div>
                     @endif
                     <div class="ag-detalle__campo">

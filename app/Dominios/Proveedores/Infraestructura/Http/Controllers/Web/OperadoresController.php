@@ -80,6 +80,9 @@ final class OperadoresController
                 $interna->where('licencia_numero', 'like', '%'.$busqueda.'%');
                 // El nombre vive en la cuenta (otro módulo): se resuelve por contrato, no con un join.
                 $interna->orWhereIn('usuario_id', $this->idsDeCuentaPorNombre($busqueda));
+                // Empresa (ADR 0096, punto 3): la razón social del proveedor tercero o la de referencia
+                // opcional que declaró el titular independiente, junto a la búsqueda por persona.
+                $interna->orWhereIn('proveedor_id', $this->idsDeProveedorPorEmpresa($busqueda));
             }))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
@@ -322,6 +325,24 @@ final class OperadoresController
         $sesiones->revocar($tokenId, $usuarioId, (int) Auth::guard('interno')->id());
 
         return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('seguridad.sesion.cerrada'));
+    }
+
+    /**
+     * Ids de proveedor cuya razón social (la empresa formal de un tercero) o cuya empresa de
+     * referencia opcional (la que declaró un titular independiente, ADR 0096 punto 3) contienen
+     * el texto — ambas son la propia tabla `prv_proveedores`, sin salir del módulo.
+     *
+     * @return list<int>
+     */
+    private function idsDeProveedorPorEmpresa(string $busqueda): array
+    {
+        return Proveedor::query()
+            ->where(function ($consulta) use ($busqueda): void {
+                $consulta->where('razon_social', 'like', '%'.$busqueda.'%')
+                    ->orWhere('empresa', 'like', '%'.$busqueda.'%');
+            })
+            ->pluck('id')
+            ->all();
     }
 
     /**
