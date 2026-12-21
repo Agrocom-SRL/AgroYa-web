@@ -20,3 +20,5 @@ El ADR 0053 dejó dos documentos: la cédula de identidad (obligatoria, una foto
 
 - Las apps piden tres fotos; el proveedor independiente se registra sin datos de licencia.
 - El contrato cambia: el enum `tipo` de `/api/proveedores/documentos`, `documentos_faltantes` de `/api/proveedores/mi-proveedor`, y se retiran tres campos del registro. Las apps con la versión anterior que envíen `cedula_identidad` o `licencia_conducir` reciben 422.
+
+**Enmienda (2026-12-21), punto 6.** Decisión del dueño: toda cuenta de campo es operador (ADR 0101), sin «categoría de habilitación» ni «licencia». El punto 6 decía que las columnas `licencia_numero`, `licencia_vence` y `categoria_habilitacion` de `prv_operadores` se conservaban, nulables y sin `DROP` (invariante 15), porque las seguía pidiendo el alta de un operador por su encargado. Esa alta deja de pedirlas también, así que las tres columnas se respaldan en `respaldo_prv_operadores_licencias` y se retiran de `prv_operadores` con `DROP COLUMN`. Una app anterior que las envíe (en el registro o en el alta de un operador) las ve ignoradas, sin `422`.
