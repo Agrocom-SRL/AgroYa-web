@@ -33,11 +33,11 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'agrega_verificacion_por_oficina_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_operadores',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -76,7 +76,7 @@ function auOperadorDeEmpresa(string $estado = 'pendiente'): void
 function auDocumentosCompletos(string $sujetoTipo, int $sujetoId): void
 {
     foreach (['selfie', 'cedula_anverso', 'cedula_reverso'] as $tipo) {
-        DB::table('prv_documentos')->insert([
+        DB::table('ver_documentos')->insert([
             'sujeto_tipo' => $sujetoTipo, 'sujeto_id' => $sujetoId, 'tipo' => $tipo, 'archivo_ref' => 'x.pdf',
             'mime' => 'application/pdf', 'bytes' => 10, 'estado' => 'aprobado', 'subido_por' => AU_USUARIO,
             'created_at' => now(), 'updated_at' => now(),
