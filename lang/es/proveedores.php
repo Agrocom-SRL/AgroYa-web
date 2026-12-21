@@ -308,7 +308,7 @@ return [
         'kpi_calificacion_pie' => ':conteo calificaciones',
         'seccion_datos' => 'Datos del proveedor',
         'seccion_operadores' => 'Operadores',
-        'aprobacion_unica_ayuda' => 'Esta persona es su propio proveedor: aprobarla, rechazarla, suspenderla, rehabilitarla o darla de baja acá también mueve su registro de proveedor, en el mismo paso.',
+        'aprobacion_unica_ayuda' => 'Esta persona es su propio proveedor: aprobarla, rechazarla, suspenderla, rehabilitarla o eliminarla aquí también mueve su registro de proveedor, en el mismo paso.',
         'aprobacion_desparejo' => 'El registro de proveedor quedó en :estadoProveedor y el de operador en :estadoOperador: la próxima acción sobre este operador sincroniza los dos.',
         'campo_razon_social' => 'Razón social',
         'campo_tipo' => 'Tipo',
