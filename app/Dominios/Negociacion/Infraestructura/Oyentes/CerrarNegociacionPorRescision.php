@@ -8,11 +8,15 @@ use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
+use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Al rescindirse un servicio (ADR 0052) cierra la oferta adjudicada y las vigentes y avisa a la
  * contraparte de quien rescindió. La penalización de quien rescinde ya quedó registrada en la misma transacción que la rescisión.
+ * Si la rescisión ya dejó la solicitud republicada (baja de la cuenta del proveedor, ADR 0047/0099 §D: {@see
+ * \App\Dominios\Solicitudes\Aplicacion\DarDeBajaTodosMisTrabajos}), el cliente recibe un aviso propio y
+ * distinguible (`solicitud_republicada`) con el id de la copia en vez del genérico `solicitud_rescindida`.
  */
 final class CerrarNegociacionPorRescision
 {
@@ -20,6 +24,7 @@ final class CerrarNegociacionPorRescision
         private readonly MaquinaEstadosOferta $estados,
         private readonly Avisador $avisos,
         private readonly LecturaProveedores $proveedores,
+        private readonly LecturaContextoSolicitudes $contexto,
     ) {}
 
     public function handle(SolicitudRescindida $evento): void
@@ -45,6 +50,20 @@ final class CerrarNegociacionPorRescision
         $contraparte = $evento->rescindidaPor === 'cliente'
             ? ($evento->proveedorId === null ? [] : $this->proveedores->usuariosDeAviso($evento->proveedorId))
             : [$evento->clienteUsuarioId];
+
+        // La republicación de `DarDeBajaTodosMisTrabajos` ya corrió, en la misma transacción, antes de este aviso
+        // (el evento se despacha después del commit): si dejó una copia, el cliente ve el aviso dedicado.
+        $contexto = $this->contexto->porIds([$evento->solicitudId])[$evento->solicitudId] ?? null;
+        $republicadaEnId = $contexto?->republicadaEnId;
+
+        if ($republicadaEnId !== null) {
+            // `dato_solicitud_republicada_en` estructura el id de la copia para la app (ver `TextoDeAviso::datos()` y
+            // `ArmarPush`): el texto ya lo nombra, pero la app necesita el id suelto para poder abrir esa solicitud.
+            $parametros = ['solicitud' => $republicadaEnId, 'motivo' => $evento->motivo, 'dato_solicitud_republicada_en' => $republicadaEnId];
+            $this->avisos->avisar('solicitud_republicada', "solicitud_republicada:{$evento->solicitudId}", $parametros, $evento->solicitudId, $contraparte, $partes);
+
+            return;
+        }
 
         $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId, 'motivo' => $evento->motivo], $evento->solicitudId, $contraparte, $partes);
     }
