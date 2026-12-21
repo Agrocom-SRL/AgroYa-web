@@ -78,7 +78,7 @@ return [
         'mensaje_nuevo' => 'Tienes un mensaje nuevo en la solicitud.',
         'solicitud_finalizada' => 'El trabajo de la solicitud terminó. Ábrelo para calificar.',
         'solicitud_rescindida' => 'El trabajo de la solicitud se rescindió. Ábrelo para ver los detalles.',
-        'solicitud_republicada' => 'El proveedor dio de baja su cuenta y volvimos a publicar tu solicitud. Ábrela para ver el detalle.',
+        'solicitud_republicada' => 'El proveedor dejó la plataforma y volvimos a publicar tu solicitud. Ábrela para ver el detalle.',
         'trabajo_iniciado' => 'Se marcó el inicio del trabajo de la solicitud.',
         'reprogramacion_propuesta' => 'Responde la propuesta en la solicitud.',
         'reprogramacion_resuelta' => 'Revisa la solicitud en la app.',
