@@ -12,6 +12,7 @@ use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
 use App\Dominios\Negociacion\Contratos\Eventos\MensajeDelChatCreado;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
 use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
+use App\Dominios\Negociacion\Infraestructura\Console\AvanzarOleadasDeAvisosCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\PurgarRetencionDeServiciosCommand;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
@@ -67,7 +68,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         View::addNamespace('negociacion', app_path('Dominios/Negociacion/Infraestructura/Http/Views'));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcesarNegociacionCommand::class, PurgarRetencionDeServiciosCommand::class]);
+            $this->commands([AvanzarOleadasDeAvisosCommand::class, ProcesarNegociacionCommand::class, PurgarRetencionDeServiciosCommand::class]);
         }
     }
 }

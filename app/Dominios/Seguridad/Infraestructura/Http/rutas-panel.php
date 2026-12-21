@@ -156,11 +156,11 @@ Route::delete('/panel/configuracion/revision/{id}', [ConfiguracionController::cl
     ->name('panel.configuracion.revision.quitar');
 
 Route::post('/panel/configuracion/{grupo}', [ConfiguracionController::class, 'actualizar'])
-    ->where('grupo', 'mapas|correo|apps')
+    ->where('grupo', 'mapas|correo|apps|oleadas')
     ->name('panel.configuracion.actualizar');
 
 // «Quitar» de un solo campo (con confirmación): el controlador valida que la clave sea del grupo.
 Route::delete('/panel/configuracion/{grupo}/{clave}', [ConfiguracionController::class, 'eliminar'])
-    ->where('grupo', 'mapas|correo|apps')
+    ->where('grupo', 'mapas|correo|apps|oleadas')
     ->where('clave', '[a-z0-9_.]+')
     ->name('panel.configuracion.eliminar');

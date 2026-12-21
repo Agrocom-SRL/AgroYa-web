@@ -20,10 +20,12 @@ final class RegistroDeAvisos
      * Deja un registro por cuenta avisada. Idempotente: quien ya tiene su aviso de ese ciclo no se duplica ni se pisa.
      *
      * @param  list<int>  $usuarios
+     * @return list<int> las cuentas cuyo aviso se creó ahora (las que ya lo tenían no vuelven a avisarse)
      */
-    public function registrar(int $solicitudId, array $usuarios, int $ciclo = 1, int $paso = 1): void
+    public function registrar(int $solicitudId, array $usuarios, int $ciclo = 1, int $paso = 1): array
     {
         $ahora = Carbon::now();
+        $nuevos = [];
 
         foreach (array_unique($usuarios) as $usuarioId) {
             $proveedor = $this->proveedores->proveedorDeLaCuenta($usuarioId);
@@ -31,11 +33,17 @@ final class RegistroDeAvisos
                 continue;
             }
 
-            AvisoDeSolicitud::query()->firstOrCreate(
+            $aviso = AvisoDeSolicitud::query()->firstOrCreate(
                 ['solicitud_id' => $solicitudId, 'usuario_id' => $usuarioId, 'ciclo' => $ciclo],
                 ['proveedor_id' => $proveedor->id, 'paso' => $paso, 'avisado_en' => $ahora, 'resultado' => ResultadoDeAviso::Pendiente],
             );
+
+            if ($aviso->wasRecentlyCreated) {
+                $nuevos[] = $usuarioId;
+            }
         }
+
+        return $nuevos;
     }
 
     /** Marca que el aviso llegó a la app. Solo la primera vez. */

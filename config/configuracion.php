@@ -83,6 +83,13 @@ return [
         'apps.operador_ios_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.ios.minima'],
         'apps.operador_ios_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.ios.recomendada'],
         'apps.operador_ios_url_tienda' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'largo', 'respaldo' => 'apps.operador.ios.url_tienda'],
+
+        // Oleadas de aviso de nuevas solicitudes (ADR 0099, B): cada cuántos minutos pasa al siguiente anillo, de cuántas cuentas es cada
+        // anillo y tras cuántas horas sin respuesta un aviso pasa a «en visto».
+        'oleadas.minutos_normal' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.minutos_normal'],
+        'oleadas.minutos_urgente' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.minutos_urgente'],
+        'oleadas.tamano_anillo' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.tamano_anillo'],
+        'oleadas.horas_en_visto' => ['grupo' => 'oleadas', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'negociacion.oleadas.horas_en_visto'],
     ],
 
     // Conexión fija del correo saliente: Gmail o Google Workspace (mismo servidor), SMTP con SSL desde el
@@ -94,6 +101,6 @@ return [
 
     // Sectores de la pantalla, en el orden en que se pintan. El sector `integraciones` se retiró junto con WhatsApp
     // (ADR 0086): un sector nuevo se agrega aquí cuando tenga claves en el catálogo.
-    'grupos' => ['mapas', 'correo', 'apps'],
+    'grupos' => ['mapas', 'correo', 'apps', 'oleadas'],
 
 ];

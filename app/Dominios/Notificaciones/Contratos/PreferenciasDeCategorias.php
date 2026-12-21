@@ -14,4 +14,11 @@ interface PreferenciasDeCategorias
 
     /** Enciende o apaga una categoría de la cuenta; lo demás de sus preferencias no cambia. */
     public function fijarCategoria(int $usuarioId, string $categoria, bool $encendida): void;
+
+    /**
+     * El horario de silencio de la cuenta, en la zona de negocio (ADR 0099, B): `desde` y `hasta` son `HH:MM`; cruza la medianoche si `desde` es mayor.
+     *
+     * @return array{activo: bool, desde: string, hasta: string, zona: string}
+     */
+    public function silencio(int $usuarioId): array;
 }

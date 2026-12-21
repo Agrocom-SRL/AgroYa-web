@@ -79,6 +79,7 @@ function avsMundo(): void
     Event::fake([AvisoDeNegociacion::class, SolicitudAbierta::class, SolicitudCancelada::class, PrecioPropuestoCambiado::class]);
     Storage::fake('local');
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
+    olaSilencio();
 
     foreach ([1 => [AVS_CLIENTE, 'Cliente Ana', '70011122'], 2 => [AVS_OTRO_CLIENTE, 'Cliente Beto', '70033344']] as $id => [$usuario, $nombre, $telefono]) {
         DB::table('sol_clientes')->insert(['id' => $id, 'usuario_id' => $usuario, 'tipo' => 'persona', 'razon_social' => $nombre, 'telefono' => $telefono, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
@@ -443,4 +444,240 @@ test('el aviso de otra cuenta o de una solicitud sin aviso no existe', function 
         }
         expect($codigo)->toBe([404, 'aviso_ajeno']);
     }
+});
+
+/*
+ * Oleadas de avisos (ADR 0099, B): anillos de `tamano_anillo` cuentas (aquí 1), T de la configuración y reloj congelado.
+ * Orden del mundo: 701 y 711 (proveedor 7, calificación 4.6) y 702 (proveedor 8, sin calificaciones).
+ */
+
+/** Las preferencias de la cuenta, sin tabla: sin horario de silencio salvo el que se indique. */
+function olaSilencio(?array $silencio = null): void
+{
+    app()->instance(\App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias::class, new class($silencio) implements \App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias
+    {
+        public function __construct(private ?array $silencio) {}
+
+        public function categoriaEncendida(int $usuarioId, string $categoria): bool
+        {
+            return true;
+        }
+
+        public function fijarCategoria(int $usuarioId, string $categoria, bool $encendida): void {}
+
+        public function silencio(int $usuarioId): array
+        {
+            return $this->silencio ?? ['activo' => false, 'desde' => '22:00', 'hasta' => '06:00', 'zona' => 'America/La_Paz'];
+        }
+    });
+}
+
+function olaOleadas(int $tamano = 1): \App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos
+{
+    config(['negociacion.oleadas.tamano_anillo' => $tamano]);
+
+    return app(\App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos::class);
+}
+
+function olaUsuarios(int $solicitud, int $ciclo = 1): array
+{
+    return AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->where('ciclo', $ciclo)->orderBy('paso')->orderBy('usuario_id')->get()->map(fn (AvisoDeSolicitud $a): string => "{$a->paso}:{$a->usuario_id}")->all();
+}
+
+test('al publicar solo se avisa al anillo 1, en el orden de calificación', function () {
+    avsMundo();
+    olaOleadas();
+    $solicitud = avsAvisarAbierta();
+
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7])
+        ->and(avsAvisos('nueva_solicitud_abierta'))->toBe([["nueva_solicitud_abierta:{$solicitud}", [AVS_TITULAR_7]]]);
+});
+
+test('pasa al anillo 2 al cumplirse T y no antes, sin repetir cuentas, hasta agotar a los elegibles', function () {
+    avsMundo();
+    $oleadas = olaOleadas();
+    $solicitud = avsAvisarAbierta();
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:04:59'));
+    expect($oleadas->avanzar())->toBe(['anillos' => 0, 'en_visto' => 0]);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:05:00'));
+    expect($oleadas->avanzar()['anillos'])->toBe(1)
+        ->and(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7, '2:'.AVS_OPERADOR_7]);
+
+    // Repetir la tarea en el mismo minuto no avisa de nuevo.
+    expect($oleadas->avanzar()['anillos'])->toBe(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:10:00'));
+    $oleadas->avanzar();
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7, '2:'.AVS_OPERADOR_7, '3:'.AVS_TITULAR_8]);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:30:00'));
+    expect($oleadas->avanzar()['anillos'])->toBe(0)
+        ->and(AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->count())->toBe(3)
+        ->and(collect(avsAvisos('nueva_solicitud_abierta'))->pluck(0)->all())->toBe([
+            "nueva_solicitud_abierta:{$solicitud}", "nueva_solicitud_abierta:{$solicitud}:1:2", "nueva_solicitud_abierta:{$solicitud}:1:3",
+        ]);
+});
+
+test('una solicitud urgente avanza con el T urgente', function () {
+    avsMundo();
+    $oleadas = olaOleadas();
+    $solicitud = avsAvisarAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['urgente' => true]);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:01:59'));
+    expect($oleadas->avanzar()['anillos'])->toBe(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:02:00'));
+    expect($oleadas->avanzar()['anillos'])->toBe(1);
+});
+
+test('los valores de T y del tamaño del anillo salen de la configuración del panel', function () {
+    avsMundo();
+    Esquema::migrar(['create_plt_configuraciones_table']);
+    foreach (['oleadas.minutos_normal' => '10', 'oleadas.tamano_anillo' => '2'] as $clave => $valor) {
+        \App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion::query()->create(['clave' => $clave, 'valor' => $valor, 'grupo' => 'oleadas', 'es_secreto' => false]);
+    }
+    $oleadas = app(\App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos::class);
+    $solicitud = avsAvisarAbierta();
+
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7, '1:'.AVS_OPERADOR_7]);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:09:00'));
+    expect($oleadas->avanzar()['anillos'])->toBe(0);
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:10:00'));
+    expect($oleadas->avanzar()['anillos'])->toBe(1);
+});
+
+test('deja de avisar cuando la solicitud queda en acuerdo o cancelada', function (string $estado) {
+    avsMundo();
+    $oleadas = olaOleadas();
+    $solicitud = avsAvisarAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['estado' => $estado]);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:10:00'));
+
+    expect($oleadas->avanzar()['anillos'])->toBe(0)
+        ->and(AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->count())->toBe(1);
+})->with(['en_acuerdo', 'cancelada', 'adjudicada']);
+
+test('relanzar la solicitud abre un ciclo nuevo que vuelve a empezar por el anillo 1', function () {
+    avsMundo();
+    $oleadas = olaOleadas();
+    $solicitud = avsAvisarAbierta();
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:05:00'));
+    $oleadas->avanzar();
+
+    $evento = Event::dispatched(SolicitudAbierta::class)->map(fn (array $llamada): SolicitudAbierta => $llamada[0])->last(fn (SolicitudAbierta $e): bool => $e->solicitudId === $solicitud);
+    app(AvisarNuevaSolicitud::class)->handle($evento);
+
+    expect(olaUsuarios($solicitud, 1))->toBe(['1:'.AVS_TITULAR_7, '2:'.AVS_OPERADOR_7])
+        ->and(olaUsuarios($solicitud, 2))->toBe(['1:'.AVS_TITULAR_7]);
+});
+
+test('quien tiene prioridad baja se avisa al final, cuando ya no queda nadie más', function () {
+    avsMundo();
+    $real = app(\App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta::class);
+    app()->instance(\App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta::class, new class($real) implements \App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta
+    {
+        public function __construct(private $real) {}
+
+        public function exigirSinRestriccion(int $usuarioId): void
+        {
+            $this->real->exigirSinRestriccion($usuarioId);
+        }
+
+        public function restriccionVigente(int $usuarioId): ?array
+        {
+            return $this->real->restriccionVigente($usuarioId);
+        }
+
+        public function tienePrioridadBaja(int $usuarioId): bool
+        {
+            return $usuarioId === AVS_TITULAR_7;
+        }
+
+        public function resumenDeLaCuenta(int $usuarioId): array
+        {
+            return $this->real->resumenDeLaCuenta($usuarioId);
+        }
+    });
+    $oleadas = olaOleadas();
+    $solicitud = avsAvisarAbierta();
+
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_OPERADOR_7]);
+
+    foreach (['09:05:00', '09:10:00'] as $hora) {
+        Carbon::setTestNow(Carbon::parse("2026-12-10 {$hora}"));
+        $oleadas->avanzar();
+    }
+
+    expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_OPERADOR_7, '2:'.AVS_TITULAR_8, '3:'.AVS_TITULAR_7]);
+});
+
+test('el aviso sin respuesta pasa a en visto a las 24 horas y no al vencer el paso, y quien omitió no', function () {
+    avsMundo();
+    $oleadas = olaOleadas(3);
+    $solicitud = avsAvisarAbierta();
+    app(RegistroDeAvisos::class)->omitir(AVS_TITULAR_8, $solicitud);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 09:05:00'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-11 08:59:59'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-11 09:00:00'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(2)
+        ->and(AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_7)->first()->resultado)->toBe(ResultadoDeAviso::EnVisto)
+        ->and(AvisoDeSolicitud::query()->where('usuario_id', AVS_TITULAR_8)->first()->resultado)->toBe(ResultadoDeAviso::Omitio);
+});
+
+test('las horas para en visto salen de la configuración del panel', function () {
+    avsMundo();
+    $oleadas = olaOleadas(3);
+    config(['negociacion.oleadas.horas_en_visto' => 2]);
+    avsAvisarAbierta();
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 10:59:00'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-10 11:00:00'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(3);
+});
+
+test('el tiempo en horario de silencio no cuenta para en visto, también el de los días siguientes', function () {
+    avsMundo();
+    // 09:00 UTC son las 05:00 en La Paz; silencio diario de 04:00 a 05:03 hora local: no cuentan los 3 minutos del primer
+    // día ni los 63 del segundo (08:00 a 09:03 UTC del 11), así que el plazo de 24 h se cumple a las 10:06 UTC del 11.
+    olaSilencio(['activo' => true, 'desde' => '04:00', 'hasta' => '05:03', 'zona' => 'America/La_Paz']);
+    $oleadas = olaOleadas(3);
+    avsAvisarAbierta();
+
+    Carbon::setTestNow(Carbon::parse('2026-12-11 10:05:59'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(0);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-11 10:06:00'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(3);
+});
+
+test('mientras la cuenta está en Ocupado su aviso no pasa a en visto', function () {
+    avsMundo();
+    olaOleadas(3);
+    $solicitud = avsAvisarAbierta();
+
+    // El proveedor 8 pasa a «Ocupado» después del aviso.
+    app()->instance(LecturaProveedores::class, new ProveedoresFalsos(
+        [
+            7 => new DatosProveedor(7, AVS_TITULAR_7, 'independiente', 'Proveedor Siete', 'aprobado', calificacionPromedio: '4.60', calificacionesConteo: 12),
+            8 => new DatosProveedor(8, AVS_TITULAR_8, 'tercero', 'Proveedor Ocho', 'aprobado', disponibilidad: 'ocupado'),
+        ],
+        [71 => new DatosOperador(71, 7, AVS_OPERADOR_7, 'Operador Siete', 'aprobado')],
+    ));
+    $oleadas = app(\App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos::class);
+
+    Carbon::setTestNow(Carbon::parse('2026-12-11 09:00:00'));
+    expect($oleadas->avanzar()['en_visto'])->toBe(2)
+        ->and(AvisoDeSolicitud::query()->where('solicitud_id', $solicitud)->where('usuario_id', AVS_TITULAR_8)->first()->resultado)->toBe(ResultadoDeAviso::Pendiente);
 });
