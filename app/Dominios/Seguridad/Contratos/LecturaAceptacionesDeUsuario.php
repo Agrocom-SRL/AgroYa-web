@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Seguridad\Contratos;
 
+use Illuminate\Support\Carbon;
+
 /**
  * Lee los términos y políticas aceptados por un usuario en la ficha
  * del panel (ADR 0096 F6).
@@ -15,7 +17,7 @@ interface LecturaAceptacionesDeUsuario
      * @return list<array{
      *   documento: string,
      *   version: string,
-     *   aceptado_en: \Illuminate\Support\Carbon,
+     *   aceptado_en: Carbon,
      *   app: string,
      * }>
      */
