@@ -111,7 +111,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         // Y el correo, que es con lo que se entra a las apps (ADR 0089).
         $this->app->bind(CambioDeCorreo::class, CambiarCorreoDeCuenta::class);
 
-        // Misma frontera, para `Notificaciones` (ADR 0099 punto 5): los canales del aviso (sonido, vibración) que la
+        // Misma frontera, para `Notificaciones` (ADR 0099 punto 5 bis): los canales del aviso (sonido, vibración) que la
         // cuenta guardó junto con el tema de la app, para que `ArmarPush` los respete sin importar `SecUserPreferencia`.
         $this->app->bind(CanalesDeAvisoDeCuenta::class, PreferenciasDeApp::class);
 

@@ -20,7 +20,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'tema', description: 'Tema de color de la app. Sin nada guardado, `claro`.', type: 'string', enum: ['claro', 'oscuro'], example: 'oscuro'),
         new OA\Property(property: 'idioma', description: 'Idioma de la app. Por ahora solo `es`.', type: 'string', enum: ['es'], example: 'es'),
-        new OA\Property(property: 'canales', description: 'Canales del aviso (ADR 0099 punto 5). Sin nada guardado, los dos `true`.', required: ['sonido', 'vibracion'], properties: [
+        new OA\Property(property: 'canales', description: 'Canales del aviso (ADR 0099 punto 5 bis). Sin nada guardado, los dos `true`.', required: ['sonido', 'vibracion'], properties: [
             new OA\Property(property: 'sonido', description: 'El push suena.', type: 'boolean', example: true),
             new OA\Property(property: 'vibracion', description: 'El push vibra (según lo que el sistema operativo permita por canal).', type: 'boolean', example: true),
         ], type: 'object'),

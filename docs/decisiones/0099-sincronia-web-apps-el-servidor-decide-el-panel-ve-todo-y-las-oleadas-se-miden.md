@@ -65,12 +65,13 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 - La pantalla del operador «Solicitudes que quiero recibir» tiene solo filtros que el servidor respeta: recibir, hectáreas mínimas, departamentos donde trabajo y tipos de aplicación.
 - El horario de silencio pasa al servidor (capítulo B).
 - El tema y el idioma de la app se guardan en `sec_usuario_preferencias`.
+- **Punto 5 bis (enmienda, decisión del dueño, noche del 2026-12-21).** Los canales del aviso (sonido y vibración) también son de la cuenta, no del teléfono: se guardan junto con el tema y el idioma en `sec_usuario_preferencias` y se leen y escriben por `GET/PUT /api/preferencias/app`. El push de cada aviso respeta el canal que la cuenta guardó (`ArmarPush`, vía `CanalesDeAvisoDeCuenta`), **salvo la alarma de nueva solicitud**: esa siempre suena y vibra, sin importar lo que la cuenta haya guardado (ADR 0068 puntos 4 y 6, donde la única preferencia prevista para silenciarla es un interruptor dedicado que todavía no existe). Un fallo al leer el canal de la cuenta nunca frena el reparto del push a los demás destinatarios: se reporta y se usa el valor por defecto (los dos encendidos). Corrige las citas «ADR 0099 punto 5» del PR #705 (ADR 0099 punto 5, el tema y el idioma en `sec_usuario_preferencias`), que debían apuntar aquí.
 - Panel › ficha de cada cuenta › «Notificaciones», en modo lectura.
 - El cliente tiene por ahora solo categorías.
 
 | Capa | Qué cambia |
 |---|---|
-| API | `GET/PUT /api/preferencias/avisos` como única fuente; retiro directo de los cuatro booleanos; tema e idioma en `sec_usuario_preferencias`. |
+| API | `GET/PUT /api/preferencias/avisos` como única fuente; retiro directo de los cuatro booleanos; tema, idioma y canales del aviso (sonido, vibración) en `sec_usuario_preferencias`, expuestos por `GET/PUT /api/preferencias/app` (punto 5 bis); la alarma de nueva solicitud ignora el canal de la cuenta. |
 | App cliente | Una pantalla: interruptor general y categorías leídas del servidor; tema e idioma guardados en el servidor. |
 | App operador | Lo mismo, más «Solicitudes que quiero recibir» con los cuatro filtros que el servidor respeta. |
 | Panel | Sección «Notificaciones» de solo lectura en la ficha de cada cuenta. |
