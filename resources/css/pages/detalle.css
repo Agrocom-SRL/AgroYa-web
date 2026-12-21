@@ -70,3 +70,21 @@
     border-radius: var(--ag-radius-md);
     overflow: hidden;
 }
+
+/* Acciones secundarias de una ficha (poner en espera, cambiar celular, cambiar
+   correo): cada una (organisms/cuentas/espera-de-cuenta, cambiar-celular,
+   cambiar-correo) envuelve su botón en un `<div>` suelto, que en flujo normal
+   se apila uno por fila. Agrupadas en esta fila horizontal que se ajusta
+   (pedido del dueño, 2026-12-21), sin tocar esos componentes compartidos con
+   Clientes y Proveedores. El aviso «en espera» (`.ag-alert-strip`), cuando
+   está activo, ocupa la fila completa arriba de los botones. */
+.ag-detalle__acciones-secundarias {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--ag-space-3);
+}
+
+.ag-detalle__acciones-secundarias > .ag-alert-strip {
+    flex-basis: 100%;
+}
