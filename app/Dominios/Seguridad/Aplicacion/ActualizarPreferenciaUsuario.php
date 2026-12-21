@@ -33,7 +33,7 @@ final class ActualizarPreferenciaUsuario
     public const array IDIOMAS_SOPORTADOS = ['es'];
 
     /**
-     * `$canales` son los canales del aviso de la app (sonido y vibración, ADR 0099 punto 5): `null` conserva lo que
+     * `$canales` son los canales del aviso de la app (sonido y vibración, ADR 0099 punto 5 bis): `null` conserva lo que
      * hubiera, un array lo reemplaza entero (el llamador, {@see PreferenciasDeApp}, ya mezcló lo parcial con lo vigente).
      *
      * @param  array{sonido?: bool, vibracion?: bool}|null  $canales

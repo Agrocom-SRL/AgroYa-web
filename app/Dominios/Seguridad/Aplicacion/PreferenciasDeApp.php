@@ -10,7 +10,7 @@ use Illuminate\Database\QueryException;
 
 /**
  * Tema, idioma y canales del aviso (sonido y vibración) de la app de la cuenta, guardados en el servidor
- * (`sec_usuario_preferencias`, ADR 0099 §C y punto 5, decisión del dueño noche del 2026-12-21) para que la cuenta los
+ * (`sec_usuario_preferencias`, ADR 0099 §C y punto 5 bis, decisión del dueño noche del 2026-12-21) para que la cuenta los
  * encuentre en cualquier teléfono. El tema es `claro` u `oscuro`, igual que en el panel; sin nada guardado rige `claro`,
  * el idioma `es` y los dos canales `true`. Cada cuenta lee y escribe solo lo suyo: el usuario sale del token, nunca del
  * request.

@@ -11003,7 +11003,7 @@ components:
           example: es
         canales:
           type: object
-          description: 'Canales del aviso (ADR 0099 punto 5). Sin nada guardado, los dos `true`.'
+          description: 'Canales del aviso (ADR 0099 punto 5 bis). Sin nada guardado, los dos `true`.'
           properties:
             sonido:
               type: boolean

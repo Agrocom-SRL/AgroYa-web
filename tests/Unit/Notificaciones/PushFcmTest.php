@@ -13,6 +13,7 @@ use App\Dominios\Notificaciones\Infraestructura\EnviadorDePushNulo;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\CredencialFcm;
 use App\Dominios\Notificaciones\Infraestructura\Fcm\EnviadorDePushFcm;
 use App\Dominios\Notificaciones\Infraestructura\Jobs\EnviarPushDeAviso;
+use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\Eventos\SesionDeDispositivoRevocada;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Support\Facades\Cache;
@@ -497,7 +498,7 @@ test('un mensaje sin perfil conserva el canal y el sonido por defecto', function
         ->and($cuerpo['apns']['payload']['aps']['sound'])->toBe('default');
 });
 
-// ── Canales del aviso de la cuenta (sonido y vibración, ADR 0099 punto 5) ────
+// ── Canales del aviso de la cuenta (sonido y vibración, ADR 0099 punto 5 bis) ────
 
 test('la cuenta con el canal de sonido apagado recibe el push sin sonido en Android ni en iOS', function () {
     $mensaje = new MensajePush('T', 'C', CanalPush::deTipo(TipoNotificacion::OfertaRecibida), ['tipo' => 'oferta_recibida'], PerfilSonoroPush::Oferta, sonido: false);
@@ -520,4 +521,80 @@ test('con los dos canales encendidos (lo normal) ninguno de los dos campos se fu
     $cuerpo = fcmCuerpoDe(fcmMensaje());
 
     expect($cuerpo['android']['notification'])->not->toHaveKey('default_vibrate_timings');
+});
+
+// ── La alarma ignora el canal de la cuenta (ADR 0068 puntos 4 y 6, ADR 0099 punto 5 bis) ────
+
+/** Fuerza el canal que `ArmarPush` lee de la cuenta, sin tocar `sec_usuario_preferencias`. */
+function conCanalesDeLaCuentaFijos(bool $sonido, bool $vibracion): void
+{
+    app()->instance(CanalesDeAvisoDeCuenta::class, new class($sonido, $vibracion) implements CanalesDeAvisoDeCuenta
+    {
+        public function __construct(private readonly bool $sonido, private readonly bool $vibracion) {}
+
+        public function canales(int $usuarioId): array
+        {
+            return ['sonido' => $this->sonido, 'vibracion' => $this->vibracion];
+        }
+    });
+    app()->forgetInstance(DispositivosPush::class);
+    app()->forgetInstance(EntregarNotificacion::class);
+}
+
+test('la alarma de nueva solicitud suena y vibra aunque la cuenta tenga los dos canales apagados', function () {
+    $enviador = pushRepartoMundo();
+    conCanalesDeLaCuentaFijos(sonido: false, vibracion: false);
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+
+    event(new AvisoDeNegociacion('nueva_solicitud_abierta', 'nueva_solicitud_abierta:60', [
+        'solicitud' => 60, 'hectareas' => '10.00', 'precio' => '5.00', 'telefono' => '7', 'cliente' => 'Ana',
+    ], 60, [10]));
+
+    expect($enviador->enviados)->toHaveCount(1);
+    $mensaje = $enviador->enviados[0]['mensaje'];
+
+    expect($mensaje->alarma)->toBeTrue()
+        ->and($mensaje->sonido)->toBeTrue()
+        ->and($mensaje->vibracion)->toBeTrue();
+});
+
+test('un aviso que no es alarma sí respeta el canal apagado de la cuenta', function () {
+    $enviador = pushRepartoMundo();
+    conCanalesDeLaCuentaFijos(sonido: false, vibracion: false);
+    app(DispositivosPush::class)->registrar(10, 'tok', 'android');
+
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:61', ['solicitud' => 5], 5, [10]));
+
+    expect($enviador->enviados)->toHaveCount(1);
+    $mensaje = $enviador->enviados[0]['mensaje'];
+
+    expect($mensaje->alarma)->toBeFalse()
+        ->and($mensaje->sonido)->toBeFalse()
+        ->and($mensaje->vibracion)->toBeFalse();
+});
+
+test('un fallo al leer el canal de la cuenta se reporta, cae al valor por defecto y no frena a los demás destinatarios', function () {
+    $enviador = pushRepartoMundo();
+    app()->instance(CanalesDeAvisoDeCuenta::class, new class implements CanalesDeAvisoDeCuenta
+    {
+        public function canales(int $usuarioId): array
+        {
+            throw new RuntimeException('tabla caída');
+        }
+    });
+    app()->forgetInstance(DispositivosPush::class);
+    app()->forgetInstance(EntregarNotificacion::class);
+    app(DispositivosPush::class)->registrar(10, 'tok-10', 'android');
+    app(DispositivosPush::class)->registrar(11, 'tok-11', 'android');
+
+    event(new AvisoDeNegociacion('mensaje_nuevo', 'mensaje_nuevo:62', ['solicitud' => 5], 5, [10, 11]));
+
+    expect($enviador->enviados)->toHaveCount(2);
+
+    foreach ($enviador->enviados as $enviado) {
+        expect($enviado['mensaje']->sonido)->toBeTrue()
+            ->and($enviado['mensaje']->vibracion)->toBeTrue();
+    }
+
+    Exceptions::assertReported(RuntimeException::class);
 });
