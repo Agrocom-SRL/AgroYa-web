@@ -12,8 +12,11 @@ use App\Dominios\Verificacion\Dominio\TipoSujeto;
  * Resuelve el sujeto de verificación de identidad de la cuenta autenticada, para las tres cuentas de app
  * (invariante 5 de CLAUDE.md; ADR 0100, puntos A.5 y B.7). Si la cuenta es de cliente, ignora cualquier
  * `sujeto_tipo`/`sujeto_id` que llegue de la app y resuelve siempre su propia ficha de cliente — nunca un id que
- * mande la app. Si es de proveedor o de operador, usa los recibidos (si puede gestionarlos) o, si no llegan, su
- * propio sujeto (su operador si es un operador, su proveedor si es el titular).
+ * mande la app. Si es una cuenta de campo (lo que la API seguía llamando «proveedor»), siempre es `operador`
+ * (decisión del dueño, 2026-12-21: ya no existe el «proveedor» como cuenta visible, toda cuenta de campo es
+ * operador — también el titular independiente, que ya es su propio operador, ADR 0028): usa el `sujeto_id` recibido
+ * (si puede gestionarlo, por ejemplo el encargado que gestiona a un operador vinculado) o, si no llega, su propio
+ * operador. `sujeto_tipo=proveedor` nunca es válido en esta familia de rutas.
  *
  * Pide la ficha de cada sujeto por contrato (`Solicitudes\Contratos\FichaDeCuentaCliente`,
  * `Proveedores\Contratos\{AlcanceDeSujetoProveedor,FichaDeSujetoProveedor}`): este módulo no conoce `sol_clientes`,
@@ -41,22 +44,23 @@ final class ResolverCuentaDeVerificacion
             return $deCliente;
         }
 
-        [$tipo, $sujetoId] = $this->resolverSujetoProveedor($usuarioId, $sujetoTipoPedido, $sujetoIdPedido);
+        $operadorId = $this->resolverOperador($usuarioId, $sujetoTipoPedido, $sujetoIdPedido);
 
-        return $this->deSujetoProveedor($tipo, $sujetoId);
+        return $this->deSujetoProveedor(TipoSujeto::Operador, $operadorId);
     }
 
     /**
      * `DELETE /api/verificacion/documentos/{id}`: el sujeto ya se conoce (el de un documento existente) — solo hay
-     * que confirmar que esta cuenta lo puede gestionar.
+     * que confirmar que esta cuenta lo puede gestionar. `proveedor` nunca es de esta familia de rutas (decisión del
+     * dueño, 2026-12-21): un documento histórico con ese sujeto no se gestiona por acá, solo por la ruta vieja.
      */
     public function puedeGestionar(int $usuarioId, TipoSujeto $tipo, int $sujetoId): bool
     {
-        if ($tipo === TipoSujeto::Cliente) {
-            return ($this->clientes->propia($usuarioId)['cliente_id'] ?? null) === $sujetoId;
-        }
-
-        return $this->alcance->puedeGestionar($usuarioId, $tipo->value, $sujetoId);
+        return match ($tipo) {
+            TipoSujeto::Cliente => ($this->clientes->propia($usuarioId)['cliente_id'] ?? null) === $sujetoId,
+            TipoSujeto::Operador => $this->alcance->puedeGestionar($usuarioId, $tipo->value, $sujetoId),
+            default => false,
+        };
     }
 
     /** La ficha de un sujeto ya conocido y ya autorizado (ver {@see self::puedeGestionar()}). */
@@ -97,26 +101,24 @@ final class ResolverCuentaDeVerificacion
         return new CuentaDeVerificacion($tipo, $sujetoId, $ficha['estado'], $ficha['motivo_estado'], $ficha['verificada_por_oficina']);
     }
 
-    /** @return array{0: TipoSujeto, 1: int} */
-    private function resolverSujetoProveedor(int $usuarioId, ?string $sujetoTipoPedido, ?int $sujetoIdPedido): array
+    /**
+     * El operador a gestionar: el pedido explícitamente (p. ej. el encargado que gestiona a un operador vinculado)
+     * o, si no llega ninguno, el propio de la cuenta. `sujeto_tipo=proveedor` siempre es ajeno en esta familia de
+     * rutas (decisión del dueño, 2026-12-21): ya no existe el «proveedor» como cuenta visible.
+     */
+    private function resolverOperador(int $usuarioId, ?string $sujetoTipoPedido, ?int $sujetoIdPedido): int
     {
         if ($sujetoTipoPedido !== null && $sujetoIdPedido !== null) {
             if (
-                ! in_array($sujetoTipoPedido, ['proveedor', 'operador'], true)
+                $sujetoTipoPedido !== TipoSujeto::Operador->value
                 || ! $this->alcance->puedeGestionar($usuarioId, $sujetoTipoPedido, $sujetoIdPedido)
             ) {
                 throw RegistroInvalido::sujetoAjeno();
             }
 
-            return [TipoSujeto::from($sujetoTipoPedido), $sujetoIdPedido];
+            return $sujetoIdPedido;
         }
 
-        $propio = $this->alcance->sujetoPropio($usuarioId);
-
-        if ($propio === null) {
-            throw RegistroInvalido::sujetoAjeno();
-        }
-
-        return [TipoSujeto::from($propio['tipo']), $propio['id']];
+        return $this->alcance->operadorPropio($usuarioId) ?? throw RegistroInvalido::sujetoAjeno();
     }
 }

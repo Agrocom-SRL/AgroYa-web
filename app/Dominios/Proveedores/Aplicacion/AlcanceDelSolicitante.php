@@ -54,6 +54,11 @@ final class AlcanceDelSolicitante implements AlcanceDeSujetoProveedor
         return $proveedor === null ? null : ['tipo' => 'proveedor', 'id' => $proveedor->id];
     }
 
+    public function operadorPropio(int $usuarioId): ?int
+    {
+        return $this->operadorDeLaCuenta($usuarioId)?->id;
+    }
+
     private function puedeGestionarOperador(int $usuarioId, int $operadorId): bool
     {
         $operador = Operador::query()->with('proveedor')->find($operadorId);
