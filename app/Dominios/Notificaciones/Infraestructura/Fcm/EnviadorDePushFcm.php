@@ -103,12 +103,20 @@ final class EnviadorDePushFcm implements EnviadorDePush
             'ttl' => ((int) config('fcm.ttl', 86400)).'s',
             'notification' => array_filter([
                 'channel_id' => $mensaje->categoria?->canalAndroid() ?? $perfil?->canalAndroid() ?? $mensaje->canal->value,
-                'sound' => $perfil?->sonido(),
+                // Sin el canal de sonido de la cuenta (ADR 0099 punto 5), el push sale sin sonido propio. Android fija el
+                // sonido y la vibración por canal al crearlo la primera vez (limitación del SO): si el canal local ya trae
+                // sonido o vibración, este campo no lo cambia hasta que la app lo recree.
+                'sound' => $mensaje->sonido ? $perfil?->sonido() : null,
                 'notification_priority' => $mensaje->alarma ? 'PRIORITY_MAX' : null,
-            ]),
+                // Apaga la vibración por defecto del canal para este mensaje; sigue sujeto a la limitación de arriba.
+                'default_vibrate_timings' => $mensaje->vibracion ? null : false,
+            ], static fn (mixed $valor): bool => $valor !== null),
         ];
 
-        $aps = ['sound' => $perfil?->sonidoApns() ?? 'default', 'category' => $mensaje->categoria->value ?? $mensaje->canal->value];
+        $aps = array_filter([
+            'sound' => $mensaje->sonido ? ($perfil?->sonidoApns() ?? 'default') : null,
+            'category' => $mensaje->categoria->value ?? $mensaje->canal->value,
+        ], static fn (mixed $valor): bool => $valor !== null);
 
         if ($mensaje->alarma) {
             // Time-sensitive rompe el modo de concentración sin el permiso de alertas críticas de Apple (ADR 0068).
