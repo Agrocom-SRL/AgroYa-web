@@ -67,6 +67,11 @@ class SeguridadSeeder extends Seeder
         'seguridad.dashboard.ver' => 'Ver el tablero del mercado',
         'seguridad.organizacion.ver' => 'Ver los datos de la empresa (Organización)',
         'seguridad.organizacion.editar' => 'Editar los datos fiscales de la empresa (pestaña Facturación)',
+        // Documentos legales versionados (ADR 0099 punto 7): los crea también la migración
+        // 2027_02_06_100030, que solo los asigna si los roles ya existen; en una base nueva
+        // el administrador los recibe de este catálogo.
+        'seguridad.legal.ver' => 'Ver los documentos legales versionados y su historial de versiones',
+        'seguridad.legal.editar' => 'Crear un borrador de un documento legal y publicar una versión',
         'seguridad.configuracion.ver' => 'Ver la configuración del sistema (claves y tokens)',
         'seguridad.configuracion.editar' => 'Editar la configuración del sistema (claves y tokens)',
         'seguridad.cuenta_revision.gestionar' => 'Gestionar las cuentas de revisión de las tiendas',
