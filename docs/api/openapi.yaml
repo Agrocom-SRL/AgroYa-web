@@ -1268,6 +1268,51 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/legal/documentos:
+    get:
+      tags:
+        - Legal
+      summary: 'Documentos legales vigentes'
+      description: 'La versión vigente de cada documento legal y de ayuda (términos, privacidad, eliminación de cuenta, preguntas frecuentes y soporte). Solo lectura y sin token.'
+      operationId: listarDocumentosLegalesVigentes
+      responses:
+        '200':
+          description: 'Mapa clave => documento vigente. Una clave sin ninguna versión publicada no aparece.'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/DocumentoLegal'
+  '/api/legal/documentos/{clave}':
+    get:
+      tags:
+        - Legal
+      summary: 'Documento legal vigente'
+      description: 'La versión vigente de un documento legal o de ayuda puntual. Solo lectura y sin token.'
+      operationId: verDocumentoLegalVigente
+      parameters:
+        -
+          name: clave
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - terminos
+              - privacidad
+              - eliminacion_cuenta
+              - preguntas_frecuentes
+              - soporte
+      responses:
+        '200':
+          description: 'Documento vigente.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentoLegal'
+        '404':
+          description: 'La clave no existe o todavía no tiene ninguna versión publicada.'
   '/api/solicitudes/{id}/aviso/entregado':
     post:
       tags:
@@ -9276,6 +9321,35 @@ components:
         - operador_id
         - dron_id
         - vigente_desde
+    DocumentoLegal:
+      type: object
+      title: 'Documento legal vigente'
+      description: "Documentos legales y de ayuda versionados (ADR 0099 punto 7): términos, privacidad, eliminación de cuenta,\npreguntas frecuentes y soporte. La web pública y las dos apps leen de acá su versión vigente (= la última\npublicada). Solo lectura y sin token."
+      properties:
+        clave:
+          type: string
+          enum:
+            - terminos
+            - privacidad
+            - eliminacion_cuenta
+            - preguntas_frecuentes
+            - soporte
+        version:
+          type: string
+          description: 'Versión vigente (`AAAA-N`).'
+          example: 2026-11
+        vigente_desde:
+          type: string
+          format: date
+          example: '2026-12-21'
+        contenido:
+          type: object
+          description: 'Título, introducción y secciones del documento (ver `docs/decisiones/0099-*.md` §E).'
+      required:
+        - clave
+        - version
+        - vigente_desde
+        - contenido
     AvisoDeSolicitud:
       type: object
       title: 'Aviso de solicitud'
@@ -12552,6 +12626,9 @@ tags:
     name: Apps
     description: 'Versión mínima y recomendada de las apps (ADR 0099). Bajo la mínima, cualquier ruta `/api/*` responde `426 actualizacion_requerida` si la app envía `X-App`, `X-App-Plataforma` y `X-App-Version`.'
   -
+    name: Legal
+    description: 'Documentos legales públicos de AgroYa: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
+  -
     name: 'Avisos de solicitud'
     description: 'Registro de cada aviso de nueva solicitud: entrega, visto y «Omitir». Las marcas de fecha se escriben solo la primera vez.'
   -
@@ -12578,9 +12655,6 @@ tags:
   -
     name: Reclamos
     description: 'El cliente (hasta 72 horas después de `ejecutada`) o el proveedor (cobro pendiente, acceso negado o calificación abusiva) abren un reclamo; soporte media y un administrador resuelve; ambas partes pueden apelar una vez en 7 días (ADR 0033). Los reembolsos se liquidan fuera de la app.'
-  -
-    name: Legal
-    description: 'Documentos legales públicos de AgroYa: términos y condiciones, y política de privacidad (ADR 0046, punto 31).'
   -
     name: Seguridad
     description: 'Sesión de la app de campo por token de dispositivo (especificación §13).'

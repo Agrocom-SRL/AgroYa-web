@@ -36,6 +36,7 @@ tablas):
 | `cal_` | Calificaciones | calificaciones, moderaciones, penalizaciones |
 | `dis_` | Distribución del APK | versiones del APK |
 | `flo_` | Flota | drones, fotos, equipos, cambios de estado |
+| `leg_` | Legal | documentos legales versionados (ADR 0099 punto 7) |
 | `neg_` | Negociacion | ofertas, mensajes, cancelaciones, preferencias |
 | `ntf_` | Notificaciones | notificaciones, dispositivos |
 | `plt_` | Compartido (plataforma) | bitácoras, configuraciones |

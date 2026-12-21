@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Controllers\Web\RedireccionDeRutaMovida;
+use App\Dominios\Legal\Infraestructura\Http\Controllers\Web\DocumentoPublicoController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\CambiarContrasenaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Web\PreferenciasController;
@@ -55,11 +56,11 @@ Route::get('/login', function () {
 
 Route::post('/login', [SesionController::class, 'store'])->name('login');
 
-// Documentos legales públicos (docs/politicas/legal.md): sin sesión, porque los
-// enlazan las fichas de las tiendas y las apps. Quien ya inició sesión también
-// puede abrirlos. Versión, vigencia y aviso de borrador salen de config/legal.php.
-Route::view('/terminos', 'legal.documento', ['documento' => 'terminos'])->name('legal.terminos');
-Route::view('/privacidad', 'legal.documento', ['documento' => 'privacidad'])->name('legal.privacidad');
+// Documentos legales públicos (ADR 0099 punto 7, `docs/politicas/legal.md`): sin sesión, porque los enlazan las
+// fichas de las tiendas y las apps. Quien ya inició sesión también puede abrirlos. Versión, vigencia y texto salen
+// de la versión vigente (= la última publicada) del módulo `Legal` (`leg_documentos`/`leg_versiones`).
+Route::get('/terminos', [DocumentoPublicoController::class, 'mostrar'])->defaults('documento', 'terminos')->name('legal.terminos');
+Route::get('/privacidad', [DocumentoPublicoController::class, 'mostrar'])->defaults('documento', 'privacidad')->name('legal.privacidad');
 
 // Recuperación de contraseña por correo (tarea 66; ADR 0004, ampliación
 // 9/9/2026) — públicas, sin guard: quien las usa todavía no tiene sesión.
@@ -147,5 +148,6 @@ Route::middleware('auth:interno')->group(function () {
         require app_path('Dominios/Proveedores/Infraestructura/Http/rutas-panel.php');
         require app_path('Dominios/Flota/Infraestructura/Http/rutas-panel.php');
         require app_path('Dominios/Verificacion/Infraestructura/Http/rutas-panel.php');
+        require app_path('Dominios/Legal/Infraestructura/Http/rutas-panel.php');
     });
 });

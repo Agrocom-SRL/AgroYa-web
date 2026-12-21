@@ -128,6 +128,7 @@ function panelHomogeneoListadosSinBuscador(): array
 {
     return [
         'Metricas/metricas/index.blade.php' => 'ranking de solo lectura: se lee entero, no se filtra',
+        'Legal/legal/index.blade.php' => 'catálogo fijo de 5 documentos (ADR 0099 punto 7): no hay nada que buscar ni filtrar',
     ];
 }
 

@@ -8,6 +8,7 @@ use App\Dominios\Compartido\Infraestructura\Http\Controllers\Api\VersionDeLasApp
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\DronesController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\EquiposController;
 use App\Dominios\Flota\Infraestructura\Http\Controllers\Api\FotosDeDronController;
+use App\Dominios\Legal\Infraestructura\Http\Controllers\Api\DocumentosLegalesController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\AvisosDeSolicitudController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\CanalesEnVivoController;
 use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\MensajesController;
@@ -106,6 +107,16 @@ Route::get('/apps/version', [VersionDeLasAppsController::class, 'version'])
 Route::get('/legal/vigentes', [LegalController::class, 'vigentes'])
     ->middleware('throttle:60,1')
     ->name('api.legal.vigentes');
+
+// Documentos legales y de ayuda versionados (ADR 0099 punto 7): la web pública y las apps leen su versión vigente.
+// Solo lectura y sin token.
+Route::get('/legal/documentos', [DocumentosLegalesController::class, 'index'])
+    ->middleware('throttle:60,1')
+    ->name('api.legal.documentos.index');
+
+Route::get('/legal/documentos/{clave}', [DocumentosLegalesController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('api.legal.documentos.show');
 
 // Catálogo oficial de departamentos y provincias de Bolivia (ADR 0045): solo
 // lectura y sin token, lo usan las dos apps para ubicar un terreno.

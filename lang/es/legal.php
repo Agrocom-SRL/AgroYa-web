@@ -57,6 +57,11 @@ return [
             'tiktok' => 'TikTok',
             'youtube' => 'YouTube',
         ],
+
+        'enlace_otro' => [
+            'terminos' => 'Términos y condiciones',
+            'privacidad' => 'Política de privacidad',
+        ],
     ],
 
     // Enlaces del pie del login y de las páginas legales.
@@ -64,6 +69,42 @@ return [
         'terminos' => 'Términos',
         'privacidad' => 'Privacidad',
         'aria_label' => 'Información legal',
+    ],
+
+    // Editor del panel (ADR 0099 punto 7, Panel › Organización › Legal).
+    'panel' => [
+        'titulo' => 'Documentos legales',
+        'subtitulo' => 'Términos, privacidad, eliminación de cuenta, preguntas frecuentes y soporte: cada uno con su versión y su historial.',
+        'subtitulo_detalle' => 'Versión vigente, historial de versiones publicadas y borrador en curso.',
+        'volver' => 'Volver',
+        'ver' => 'Ver',
+        'vacio_titulo' => 'Todavía no hay documentos',
+        'vacio_detalle' => 'El catálogo de documentos legales se siembra solo; si no aparece ninguno, revisa la siembra de datos.',
+        'sin_publicar' => 'Sin publicar',
+        'sin_publicar_detalle' => 'Este documento todavía no tiene ninguna versión publicada.',
+        'vigente_desde' => 'Vigente desde el :fecha',
+        'col_documento' => 'Documento',
+        'col_vigente' => 'Vigente',
+        'col_vigente_desde' => 'Vigente desde',
+        'col_borrador' => 'Borrador',
+        'seccion_vigente' => 'Versión vigente',
+        'seccion_historial' => 'Historial de versiones publicadas',
+        'seccion_borrador' => 'Borrador',
+        'campo_contenido' => 'Contenido (JSON)',
+        'campo_contenido_ayuda' => 'Objeto con "titulo", "introduccion" (lista de párrafos) y "secciones" (cada una con "titulo", "parrafos", "items", "preguntas", "condicionales" y "parrafos_finales", todos opcionales).',
+        'guardar_borrador' => 'Guardar borrador',
+        'publicar' => 'Publicar versión :version',
+        'sin_permiso_editar' => 'No tienes permiso para editar este documento.',
+        'borrador_guardado' => 'Borrador guardado.',
+        'version_publicada' => 'Versión publicada.',
+        'version_ya_publicada' => 'Esta versión ya está publicada: no se puede editar ni publicar de nuevo.',
+        'documentos' => [
+            'terminos' => 'Términos y condiciones',
+            'privacidad' => 'Política de privacidad',
+            'eliminacion_cuenta' => 'Eliminación de cuenta',
+            'preguntas_frecuentes' => 'Preguntas frecuentes',
+            'soporte' => 'Soporte',
+        ],
     ],
 
     'terminos' => [
@@ -112,7 +153,7 @@ return [
                 ],
                 'items' => [
                     'Puedes registrarte y recorrer la app sin que te hayan aprobado. Para operar en el mercado, es decir, publicar solicitudes y aceptar ofertas como cliente, u ofertar como proveedor, tu cuenta debe estar aprobada por :titular.',
-                    'Para aprobarte, :titular verifica tu identidad con una selfie tomada con la cámara de la app en ese momento y una foto de tu documento (cédula de identidad, licencia de conducir o pasaporte). Cada cuenta sube su propia selfie y su propio documento. Una persona del equipo de :titular compara la selfie con el documento; el sistema no hace reconocimiento facial automático.',
+                    'Para aprobarte, :titular verifica tu identidad con una selfie tomada con la cámara de la app en ese momento y una foto de tu cédula de identidad. Cada cuenta sube su propia selfie y su propio documento. Una persona del equipo de :titular compara la selfie con el documento; el sistema no hace reconocimiento facial automático.',
                     'Si eres proveedor, además se revisan tu licencia o habilitación de operador, los registros o matrículas del dron, los seguros vigentes y las fotos del equipo. Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. Si eres operador, el registro te pide los datos de tu licencia. La mayoría de edad se acredita solo con la casilla «Soy mayor de 18 años»: no pedimos tu fecha de nacimiento.',
                     'La oficina de :titular puede aprobar tu cuenta aunque falten algunos documentos. En ese caso la app te dice cuáles faltan y te recuerda subirlos con notificaciones. Si subes un documento nuevo cuando ya tienes uno vigente, el anterior sigue valiendo hasta que la oficina verifique el nuevo.',
                     'Un administrador puede poner tu cuenta «en espera», con un motivo que la app te muestra. Mientras tanto, un cliente no publica solicitudes nuevas y un proveedor no ve el mercado ni recibe notificaciones de solicitudes nuevas. Los trabajos en curso, el chat, las calificaciones y los reclamos siguen funcionando.',
@@ -282,7 +323,7 @@ return [
                 'titulo' => 'Qué datos recogemos',
                 'items' => [
                     'Tu cuenta: nombre o nombres y apellidos, el correo electrónico con el que te registras y entras, y tu celular como dato de contacto (sin verificar). Las apps no usan contraseña. Tu nombre y tu apellido quedan en tu teléfono hasta que verifiques el código; con el código verificado se crea tu cuenta.',
-                    'Tu identidad: tipo y número de documento (cédula de identidad, licencia de conducir o pasaporte). No pedimos tu fecha de nacimiento: para acreditar que eres mayor de 18 años solo guardamos que marcaste la casilla «Soy mayor de 18 años» y cuándo lo hiciste. En la app de cliente el documento es opcional al registrarte.',
+                    'Tu identidad: tu cédula de identidad, con su número. No pedimos tu fecha de nacimiento: para acreditar que eres mayor de 18 años solo guardamos que marcaste la casilla «Soy mayor de 18 años» y cuándo lo hiciste. En la app de cliente el documento es opcional al registrarte.',
                     'La verificación de tu acceso: el correo que declaras, el código de un solo uso que te enviamos a ese correo y la fecha en que quedó verificado. El servidor guarda solo la huella digital del código, nunca el código en claro. Antes de que verifiques el código, el servidor guarda solo la verificación en curso, que se borra a las 24 horas de vencida.',
                     'Tu verificación: la selfie que tomas con la cámara de la app y la foto de tu documento. Es distinta de tu foto de perfil, que sí ven las otras partes.',
                     'Si eres una empresa (opcional): razón social, documento fiscal y personas de contacto de referencia, con su nombre, teléfono y cargo.',

@@ -4,28 +4,24 @@
  * Documentos legales públicos: términos y condiciones, y política de
  * privacidad (`docs/politicas/legal.md`).
  *
- * Este archivo es el ÚNICO lugar donde viven la versión y la fecha de
- * vigencia de cada documento, y los datos de identidad y de contacto del
- * titular. Las páginas públicas (`GET /terminos`, `GET /privacidad`) las leen
- * de acá, y el registro de aceptación por cuenta (`sec_aceptaciones`,
- * `GET /api/legal/vigentes`) también: nunca se repiten en una vista ni en un
- * texto.
+ * Desde ADR 0099 punto 7, la versión, la vigencia y el texto de cada
+ * documento (términos, privacidad, eliminación de cuenta, preguntas
+ * frecuentes y soporte) viven versionados en `leg_documentos`/`leg_versiones`
+ * (módulo `Legal`), con editor en Panel › Organización › Legal — ya no en
+ * este archivo. El contacto único también se editó desde acá y ahora sale de
+ * Panel › Organización (`sec_datos_empresa`, `DatosPublicosDeLaEmpresa`).
  *
- * La versión se escribe en el código a propósito (no en `.env`): cambiarla es
- * un cambio de texto legal y tiene que pasar por un PR. Los datos de contacto
- * y de la empresa sí entran por entorno: todavía no están definidos y las
- * vistas omiten, sin marcas visibles, lo que sea nulo.
+ * `documentos` abajo queda solo como respaldo transitorio para una base que
+ * todavía no corrió `LegalDocumentosSeeder` (sin ninguna versión publicada):
+ * `AceptacionesLegalesEloquent` cae a este valor fijo en ese caso.
+ *
+ * Los datos de identidad y de la empresa sí entran por entorno: todavía no
+ * están definidos y las vistas omiten, sin marcas visibles, lo que sea nulo.
  */
 
 return [
 
-    /*
-     * Un bloque por documento, con versión y vigencia propias para que
-     * actualizar uno no obligue a volver a aceptar el otro.
-     *
-     * - `version`: `AAAA-N` (año y número de versión dentro del año).
-     * - `vigente_desde`: fecha ISO (`AAAA-MM-DD`) desde la que rige esa versión.
-     */
+    /* Respaldo transitorio: ver nota de arriba. */
     'documentos' => [
         'terminos' => [
             'version' => '2026-9',
@@ -104,12 +100,6 @@ return [
         'nit' => env('LEGAL_NIT'),
         'representante' => env('LEGAL_REPRESENTANTE'),
         'jurisdiccion' => env('LEGAL_JURISDICCION'),
-    ],
-
-    /* Canales de contacto y soporte. Nulos: la vista los omite. */
-    'contacto' => [
-        'correo' => env('LEGAL_CONTACTO_CORREO'),
-        'telefono' => env('LEGAL_CONTACTO_TELEFONO'),
     ],
 
     /*
