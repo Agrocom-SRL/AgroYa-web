@@ -4,6 +4,7 @@
  */
 
 .ag-carga-docs {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--ag-space-3);
