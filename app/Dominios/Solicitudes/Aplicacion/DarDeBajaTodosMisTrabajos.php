@@ -2,7 +2,6 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
-use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -19,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * sola la solicitud del cliente ({@see RepublicarSolicitud}). Todo o nada: una sola transacción con las filas bloqueadas; si
  * un trabajo ya no admite rescisión (cambió de estado entre la vista previa y la confirmación), ninguno se da de baja y la
  * app vuelve a pedir la vista previa. La penalización de cada trabajo queda firme solo si la persona conserva la cuenta, o
- * se descarta si la eliminación se ejecuta ({@see EliminacionDePenalizaciones}).
+ * se descarta si la eliminación se ejecuta (`Calificaciones\Aplicacion\EliminacionDePenalizaciones`).
  */
 final class DarDeBajaTodosMisTrabajos
 {
