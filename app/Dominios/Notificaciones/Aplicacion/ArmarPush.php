@@ -53,6 +53,12 @@ final class ArmarPush
             $estado['solicitud_id'] = (string) $armada->parametros['solicitud'];
         }
 
+        // La solicitud republicada por baja de cuenta (ADR 0047/0099 §D) es una copia nueva: `recurso_id` sigue
+        // siendo la rescindida (donde el cliente calificaba), así que la app necesita el id de la copia aparte.
+        if ($armada->tipo === TipoNotificacion::SolicitudRepublicada && is_int($armada->parametros['dato_solicitud_republicada_en'] ?? null)) {
+            $estado['solicitud_republicada_en'] = (string) $armada->parametros['dato_solicitud_republicada_en'];
+        }
+
         if (is_int($armada->parametros['dato_reclamo_id'] ?? null)) {
             $estado['reclamo_id'] = (string) $armada->parametros['dato_reclamo_id'];
         }

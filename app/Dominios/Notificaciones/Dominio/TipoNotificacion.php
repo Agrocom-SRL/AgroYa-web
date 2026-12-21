@@ -58,6 +58,7 @@ enum TipoNotificacion: string
     case MensajeNuevo = 'mensaje_nuevo';
     case PrecioFinalConfirmado = 'precio_final_confirmado';
     case SolicitudRescindida = 'solicitud_rescindida';
+    case SolicitudRepublicada = 'solicitud_republicada';
     case TicketCreado = 'ticket_creado';
     case TicketRespondido = 'ticket_respondido';
     case TicketConRespuesta = 'ticket_con_respuesta';
@@ -122,7 +123,7 @@ enum TipoNotificacion: string
             self::SolicitudFinalizada => 'task_alt',
             self::MensajeNuevo => 'chat',
             self::PrecioFinalConfirmado => 'price_check',
-            self::SolicitudRescindida => 'event_busy',
+            self::SolicitudRescindida, self::SolicitudRepublicada => 'event_busy',
             self::TicketCreado, self::TicketConRespuesta => 'support_agent',
             self::TicketRespondido => 'mark_chat_read',
             self::TrabajoIniciado => 'flight_takeoff',
