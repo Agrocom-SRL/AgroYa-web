@@ -16,7 +16,7 @@ interface LecturaPreferenciasDelOperador
      * @return array{
      *   nuevas_solicitudes: bool,
      *   hectareas_minimas: ?string,
-     *   filtros: ?array,
+     *   filtros: array<string, mixed>|null,
      * }
      */
     public function delUsuario(int $usuarioId): array;

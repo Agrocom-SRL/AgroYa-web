@@ -4,17 +4,17 @@
     Muestra las preferencias de avisos y, para operadores, disponibilidad y filtros.
 
     Props:
-    - $preferenciaAvisos: array categorías silenciadas/activas
+    - $preferenciaAvisos: array{general: bool, silencio: array, categorias: list<array>} — mismo catálogo que `GET /api/preferencias/avisos`
     - $preferenciaOperador: ?array disponibilidad, hectáreas, filtros (solo operadores)
     - $esOperador: bool
 --}}
 <x-molecules.form-section accent="info" :title="__('solicitudes.cuentas.seccion_notificaciones')" :count="null">
     <div class="ag-form-section__field--full">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
-            @forelse($preferenciaAvisos as $categoria => $activa)
+            @forelse($preferenciaAvisos['categorias'] as $categoria)
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <x-atoms.icon name="{{ $activa ? 'notifications_active' : 'notifications_off' }}" />
-                    <span>{{ __("solicitudes.cuentas.aviso_{$categoria}") }}</span>
+                    <x-atoms.icon :name="$categoria['activo'] ? 'notifications_active' : 'notifications_off'" />
+                    <span>{{ $categoria['titulo'] }}</span>
                 </div>
             @empty
                 <p class="ag-detalle__campo-valor">{{ __('solicitudes.cuentas.preferencias_no_disponibles') }}</p>

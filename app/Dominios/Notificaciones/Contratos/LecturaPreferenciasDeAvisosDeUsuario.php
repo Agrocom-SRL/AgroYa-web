@@ -2,17 +2,25 @@
 
 namespace App\Dominios\Notificaciones\Contratos;
 
+use App\Dominios\Notificaciones\Aplicacion\PreferenciasDeAvisos;
+
 /**
- * Lee las preferencias de avisos (notificaciones) de un usuario
+ * Lee las preferencias de avisos (notificaciones) de una cuenta
  * en la ficha del panel (ADR 0096 F6).
  */
 interface LecturaPreferenciasDeAvisosDeUsuario
 {
     /**
-     * Preferencias de avisos del usuario: qué categorías de notificaciones
-     * tiene silenciadas. Si la fila no existe, devuelve array vacío (todas activas).
+     * El catálogo de categorías de aviso del rol de la cuenta, con su estado y el interruptor
+     * general — el mismo contrato que la propia cuenta ve en `GET /api/preferencias/avisos`
+     * ({@see PreferenciasDeAvisos::de()}). Sin nada
+     * guardado, todo activo.
      *
-     * @return array<string, bool> clave => silenciado (true = silenciado, false = activo)
+     * @return array{
+     *   general: bool,
+     *   silencio: array{activo: bool, desde: string, hasta: string, zona: string},
+     *   categorias: list<array{id: string, titulo: string, descripcion: string, activo: bool, ignora_general: bool}>,
+     * }
      */
-    public function delUsuario(int $usuarioId): array;
+    public function delUsuario(int $usuarioId, string $rol): array;
 }

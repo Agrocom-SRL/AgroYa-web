@@ -62,6 +62,8 @@ final class PermisosReservados
         'verificacion.documento.cargar_oficina',
         'solicitudes.solicitud.ver_seguimiento',
         'seguridad.bitacora.ver',
+        'seguridad.sesion.ver',
+        'seguridad.sesion.cerrar',
     ];
 
     public static function esReservado(string $codigoPermiso): bool

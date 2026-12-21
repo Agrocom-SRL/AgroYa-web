@@ -3,33 +3,18 @@
 namespace App\Dominios\Notificaciones\Aplicacion;
 
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Implementación de {@see LecturaPreferenciasDeAvisosDeUsuario}.
+ * Implementación de {@see LecturaPreferenciasDeAvisosDeUsuario}: delega en {@see PreferenciasDeAvisos}, el mismo caso
+ * de uso que la app de la cuenta consulta — la ficha del panel no vuelve a leer `ntf_preferencias_avisos` por su
+ * cuenta ni inventa otro catálogo de categorías.
  */
 final class ObtenerPreferenciasDeAvisosDeUsuario implements LecturaPreferenciasDeAvisosDeUsuario
 {
-    public function delUsuario(int $usuarioId): array
+    public function __construct(private readonly PreferenciasDeAvisos $preferencias) {}
+
+    public function delUsuario(int $usuarioId, string $rol): array
     {
-        $preferencias = DB::table('ntf_preferencias_avisos')
-            ->where('usuario_id', $usuarioId)
-            ->first(['silencio']);
-
-        if ($preferencias === null || $preferencias->silencio === null) {
-            return [];
-        }
-
-        // silencio es un JSON array de categorías silenciadas
-        $silenciadas = json_decode((string) $preferencias->silencio, true) ?? [];
-        $categorias = [
-            'solicitudes' => ! in_array('solicitudes', $silenciadas),
-            'ofertas' => ! in_array('ofertas', $silenciadas),
-            'mensajes' => ! in_array('mensajes', $silenciadas),
-            'calificaciones' => ! in_array('calificaciones', $silenciadas),
-            'reclamos' => ! in_array('reclamos', $silenciadas),
-        ];
-
-        return $categorias;
+        return $this->preferencias->de($usuarioId, $rol);
     }
 }

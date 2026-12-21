@@ -3,34 +3,33 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Implementación de {@see LecturaPreferenciasDelOperador}.
+ * Implementación de {@see LecturaPreferenciasDelOperador}: delega en {@see PreferenciasDeAviso}, el mismo caso de uso
+ * que ve la propia cuenta en `GET /api/preferencias` — la ficha del panel no vuelve a leer `neg_preferencias` por su
+ * cuenta ni reinventa el armado de los filtros guardados.
  */
 final class ObtenerPreferenciasDelOperador implements LecturaPreferenciasDelOperador
 {
+    public function __construct(private readonly PreferenciasDeAviso $preferencias) {}
+
     /**
-     * @return array{nuevas_solicitudes: bool, hectareas_minimas: string|null, filtros: array<string, mixed>|null}
+     * @return array{
+     *   nuevas_solicitudes: bool,
+     *   hectareas_minimas: ?string,
+     *   filtros: array<string, mixed>|null,
+     * }
      */
     public function delUsuario(int $usuarioId): array
     {
-        $preferencias = DB::table('neg_preferencias')
-            ->where('usuario_id', $usuarioId)
-            ->first(['nuevas_solicitudes', 'hectareas_minimas', 'filtros']);
-
-        if ($preferencias === null) {
-            return [
-                'nuevas_solicitudes' => true,
-                'hectareas_minimas' => null,
-                'filtros' => null,
-            ];
-        }
+        $nuevasSolicitudes = $this->preferencias->de($usuarioId)['nuevas_solicitudes'];
+        $hectareasMinimas = $nuevasSolicitudes['hectareas_minimas'] ?? null;
+        $filtros = array_diff_key($nuevasSolicitudes, ['activo' => true, 'hectareas_minimas' => true]);
 
         return [
-            'nuevas_solicitudes' => (bool) $preferencias->nuevas_solicitudes,
-            'hectareas_minimas' => $preferencias->hectareas_minimas ? (string) $preferencias->hectareas_minimas : null,
-            'filtros' => $preferencias->filtros,
+            'nuevas_solicitudes' => (bool) $nuevasSolicitudes['activo'],
+            'hectareas_minimas' => $hectareasMinimas === null ? null : (string) $hectareasMinimas,
+            'filtros' => $filtros === [] ? null : $filtros,
         ];
     }
 }

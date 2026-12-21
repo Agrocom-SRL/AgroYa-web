@@ -305,26 +305,30 @@
                     </div>
                 </x-molecules.form-section>
 
-                {{-- Secciones de F6: Dispositivos, notificaciones, términos, eliminación --}}
-                @include('solicitudes::components.seccion-dispositivos-y-sesiones', [
-                    'sesionesVivas' => $sesionesVivas,
-                    'sesionesRevocadas' => $sesionesRevocadas,
-                    'usuarioId' => $cliente->usuario_id,
-                    'puedeCerrarSesion' => $puedeCerrarSesion,
-                ])
+                {{-- Secciones de F6: dispositivos, términos y eliminación piden su propio permiso de lectura
+                     (seguridad.sesion.ver): no son el expediente comercial de la ficha, son datos de
+                     seguridad de la cuenta. --}}
+                @if ($puedeVerSesiones)
+                    @include('solicitudes::components.seccion-dispositivos-y-sesiones', [
+                        'sesionesVivas' => $sesionesVivas,
+                        'sesionesRevocadas' => $sesionesRevocadas,
+                        'usuarioId' => $cliente->usuario_id,
+                        'puedeCerrarSesion' => $puedeCerrarSesion,
+                    ])
+
+                    @include('solicitudes::components.seccion-terminos-aceptados', [
+                        'aceptaciones' => $aceptaciones,
+                    ])
+
+                    @include('solicitudes::components.seccion-eliminacion-de-cuenta', [
+                        'eliminacion' => $eliminacion,
+                    ])
+                @endif
 
                 @include('solicitudes::components.seccion-notificaciones-y-disponibilidad', [
                     'preferenciaAvisos' => $preferenciaAvisos,
                     'preferenciaOperador' => null,
                     'esOperador' => false,
-                ])
-
-                @include('solicitudes::components.seccion-terminos-aceptados', [
-                    'aceptaciones' => $aceptaciones,
-                ])
-
-                @include('solicitudes::components.seccion-eliminacion-de-cuenta', [
-                    'eliminacion' => $eliminacion,
                 ])
                 <x-slot:aside>
                     <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_relacionado')">
