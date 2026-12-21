@@ -37,9 +37,10 @@ function pvMundo(): void
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_flo_drones_table',
         'create_flo_equipos_table',
+        'create_flo_dron_fotos_table',
     ]);
 
-    foreach (['flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -54,6 +55,11 @@ function pvMundo(): void
     ]);
     foreach ([[1, 1, 'Agras T40'], [2, 1, 'Agras T25'], [3, 2, 'Dron ajeno']] as [$id, $proveedor, $modelo]) {
         DB::table('flo_drones')->insert(['id' => $id, 'dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => $modelo, 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'flota_agrocom', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    }
+    // Los dos drones de Agrocom ya tienen su foto aprobada (ADR 0101: el operador también recorre los pasos de
+    // dron en `siguiente_paso`; estas pruebas giran en torno a los documentos, no al dron).
+    foreach ([1, 2] as $dronId) {
+        DB::table('flo_dron_fotos')->insert(['dron_id' => $dronId, 'archivo' => 'foto.jpg', 'estado' => 'aprobada', 'created_at' => $ahora, 'updated_at' => $ahora]);
     }
     // El operador 11 opera solo el dron 2; el dron 1 de Agrocom está en un equipo de otro operador.
     DB::table('flo_equipos')->insert([

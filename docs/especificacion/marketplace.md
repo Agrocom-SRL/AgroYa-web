@@ -348,7 +348,7 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 |---|---|
 | `POST /proveedores/registro` | Alta con datos de la persona y del dron (queda `pendiente`) |
 | `POST /proveedores/documentos` | Carga documentos |
-| `GET/POST/PUT /proveedores/operadores`, `/drones`, `/equipos`; `POST/GET/DELETE /proveedores/drones/{id}/fotos` | Personal y flota con fotos del dron |
+| `GET /proveedores/operadores`; `GET/POST/PUT /proveedores/drones`, `/equipos`; `POST/GET/DELETE /proveedores/drones/{id}/fotos` | Personal y flota con fotos del dron. `POST /proveedores/operadores` se retiró (ADR 0101): responde siempre `410 ruta_retirada`, el operador es siempre la unidad y ya no se suman operadores a una empresa |
 | `GET /solicitudes-abiertas`, `/solicitudes-abiertas/{id}` | Mapa con filtro por departamento y `urgentes`, orden por relevancia (urgentes primero) y detalle previo a ofertar (solo proveedor habilitado); cada solicitud trae `en_otro_departamento` |
 | `GET /solicitudes-abiertas/contador` | Cuántas solicitudes abiertas le corresponden por su alcance, para el proveedor aún no habilitado; filtro opcional por departamento |
 | `PUT /proveedores/mi/departamentos` | Los «departamentos donde trabaja» del proveedor (al menos uno del catálogo); el titular o, en una empresa, el encargado |

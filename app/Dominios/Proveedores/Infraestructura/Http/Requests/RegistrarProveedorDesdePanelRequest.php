@@ -51,6 +51,9 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
             'email' => ReglasDeContacto::correoObligatorio(TipoCuenta::Proveedor),
             // La oficina no guarda fecha de nacimiento: declara la mayoría de edad con una casilla.
             'mayor_de_edad' => ['required', 'accepted'],
+            // Dato de referencia opcional (ADR 0096, punto 3), distinto de `razon_social`; ya existe en el
+            // registro por celular de la app, pero faltaba en el alta a mano del panel.
+            'empresa' => ['nullable', 'string', 'max:150'],
         ];
     }
 

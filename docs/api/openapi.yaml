@@ -3327,7 +3327,7 @@ paths:
                       example: selfie
                   siguiente_paso:
                     type: string
-                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un titular admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
+                    description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador de una empresa o de Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.'
                     enum:
                       - listo
                       - subir_documentos
@@ -6198,7 +6198,7 @@ paths:
                 ventana_desde:
                   type: string
                   format: date
-                  description: 'Fecha deseada (opcional): inicio de la ventana. Va junto con `ventana_hasta`; no puede ser anterior a hoy (siempre de hoy en adelante) ni estar más allá de la anticipación máxima (365 días).'
+                  description: 'Fecha deseada (opcional): inicio de la ventana. Va junto con `ventana_hasta`; no vence nada y no puede estar más allá de la anticipación máxima (365 días).'
                   nullable: true
                 ventana_hasta:
                   type: string
@@ -6467,7 +6467,6 @@ paths:
                 ventana_desde:
                   type: string
                   format: date
-                  description: 'Fecha deseada (opcional): inicio de la ventana. Si cambia, no puede ser anterior a hoy (siempre de hoy en adelante); una `ventana_desde` vieja que no se toca no se revalida.'
                   nullable: true
                 ventana_hasta:
                   type: string
@@ -10790,7 +10789,7 @@ components:
               nullable: true
             siguiente_paso:
               type: string
-              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para el titular independiente o tercero (nunca para Agrocom ni para un operador de empresa). Es la fuente del `siguiente_paso` de nivel superior.'
+              description: 'Qué sigue, con el mismo vocabulario y los mismos pasos de dron que `GET /api/proveedores/mi` (ADR 0046, punto 26): incluye `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` para cualquier cuenta que opere drones: el titular independiente o tercero, y también el operador de una empresa o de Agrocom (la cuenta que entra es la unidad, ADR 0101). Es la fuente del `siguiente_paso` de nivel superior.'
               enum:
                 - listo
                 - subir_documentos
@@ -10833,7 +10832,7 @@ components:
             - cedula_reverso
         siguiente_paso:
           type: string
-          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para el titular independiente o tercero, también con la cuenta ya `aprobado` si agrega un dron nuevo.'
+          description: 'Qué sigue, con el mismo vocabulario que ya usan `GET /api/verificacion` y `GET /api/proveedores/mi` (ADR 0046, punto 26; ADR 0100): `subir_documentos` (con `documentos_por_subir`), `en_revision` (pendiente con todo subido), `corregir` (rechazada: corrige y vuelve a revisión al completarla), `suspendido`, `baja` o `listo` (aprobada y, de proveedor, sin ningún paso de dron pendiente). `null` si la cuenta no tiene ficha. En una cuenta de proveedor es el mismo valor de `proveedor.siguiente_paso`: incluye sus pasos de dron (`registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`) para cualquier cuenta que opere drones (titular u operador, de una empresa o de Agrocom, ADR 0101), también con la cuenta ya `aprobado` si agrega un dron nuevo.'
           nullable: true
           enum:
             - listo
