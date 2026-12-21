@@ -39,7 +39,7 @@
 # entraba por un PR propio de una línea (`chore/cola-NN`).
 #
 # **Una tarea trabada no corta el bucle.** Queda marcada en `runs/NN.estado` y,
-# si tenía trabajo hecho, en un PR en borrador; el ciclo planifica igual y sigue
+# si tenía trabajo hecho, en su rama publicada (sin PR: nunca en borrador); el ciclo planifica igual y sigue
 # con la próxima. Lo único que lo detiene es una parada pedida, que se acabe la
 # cola, o TAREAS_TRABADAS seguidas sin integrar — que ya no es una tarea difícil
 # sino algo sistemático. Va a chocar seguido con tareas que no le corresponden
@@ -571,8 +571,8 @@ No toques los tests para que pasen."
     done
 
     # Se acabaron las etapas con la historia todavía abierta. El trabajo hecho es
-    # válido y está commiteado: se entrega en un PR en borrador para que lo mire
-    # una persona, en vez de tirarlo o de mergear media HU.
+    # válido y está commiteado: se publica en su rama, sin PR (nunca en borrador),
+    # y el ciclo la retoma en la vuelta siguiente, en vez de tirarlo o de mergear media HU.
     echo "INCOMPLETA" > "runs/$id.estado"
     aviso "Tarea $id: se agotaron las $etapas etapas con la HU sin cerrar ($hechos commit(s) hechos)"
     return 3
@@ -693,9 +693,8 @@ poner_al_dia_con_develop() {
 }
 
 # --- Fase 3: abrir el PR ----------------------------------------------
-# El título y el cuerpo los escribe la sesión (sabe qué hizo); el ciclo decide
-# si va en borrador, porque eso depende de si la tarea es crítica y esa es una
-# regla del proceso, no del contenido.
+# El título y el cuerpo los escribe la sesión (sabe qué hizo). Nunca en borrador:
+# si la HU no se cerró, se publica la rama sin PR (todo o nada).
 fase_pr() {
     local id="$1" forzar_borrador="${2:-no}" archivo critica rama numero
     archivo=$(prompt_de "$id")
@@ -718,6 +717,15 @@ fase_pr() {
         git push --quiet -u origin "$rama" 2>&1 | tail -2 | eco
     fi
 
+    # Todo o nada (dueño, 2026-12-21): ningún PR en borrador. Lo que antes iba
+    # en borrador (HU sin cerrar o rechazada) queda solo en la rama publicada,
+    # sin PR; el ciclo la retoma en la vuelta siguiente.
+    if [ "$forzar_borrador" = "si" ]; then
+        rm -f "runs/$id.pr"
+        aviso "Tarea $id sin cerrar: rama $rama publicada, sin PR (nunca en borrador)"
+        return 0
+    fi
+
     numero=$(gh pr list --head "$rama" --json number -q '.[0].number' 2>/dev/null)
     if [ -n "$numero" ]; then
         log "PR #$numero ya existía para $rama"
@@ -735,29 +743,16 @@ fase_pr() {
             cuerpo=$(cat "runs/$id.md" 2>/dev/null || echo "Ver runs/$id.md")
         fi
 
-        # El borrador queda SOLO para la HU que se quedó sin etapas antes de
-        # cerrarse: media historia no se mergea sola, y el ciclo retoma esa rama
-        # en la vuelta siguiente, así que no traba la cola.
-        #
-        # Una tarea crítica ya NO va en borrador. Iba, y el efecto fue el
+        # Una tarea crítica tampoco va en borrador. Iba, y el efecto fue el
         # contrario al buscado: el PR #46 (motor de sync) quedó esperando
         # revisión humana y, como toda rama nueva sale de develop, bloqueó doce
         # HU de los sprints 2 a 5 — el planificador se quedó sin trabajo legal y
         # el ciclo se detuvo solo. La revisión línea por línea de CLAUDE.md
         # sigue siendo obligatoria, pero se hace SOBRE develop y queda anotada
         # en runs/revision-pendiente.txt; no frena la integración.
-        local borrador=""
-        [ "$forzar_borrador" = "si" ] && borrador="--draft"
-
         printf '%s' "$cuerpo" > runs/.cuerpo-pr.md
-        # Sin comillas alrededor de $borrador, a propósito: cuando está vacío
-        # tiene que desaparecer de la línea de comando. Un array daba el mismo
-        # resultado pero explotaba con `set -u` en la bash 3.2 de macOS, que es
-        # la que corre esto — "extra[@]: unbound variable" dejó a la tarea 05
-        # implementada, verificada y pusheada, y sin PR.
-        # shellcheck disable=SC2086
         gh pr create --base develop --head "$rama" \
-            --title "$titulo" --body-file runs/.cuerpo-pr.md $borrador 2>&1 | tail -3 | eco
+            --title "$titulo" --body-file runs/.cuerpo-pr.md 2>&1 | tail -3 | eco
         rm -f runs/.cuerpo-pr.md
         numero=$(gh pr list --head "$rama" --json number -q '.[0].number' 2>/dev/null)
     fi
@@ -771,7 +766,6 @@ fase_pr() {
         echo "$id  PR #$numero  $rama" >> runs/revision-pendiente.txt
         motivo=' (crítica: se integra igual, anotada en runs/revision-pendiente.txt para revisión línea por línea)'
     fi
-    [ "$forzar_borrador" = "si" ] && motivo=' (borrador: la HU quedó sin cerrar, espera revisión humana)'
     ok "PR #$numero$motivo"
     return 0
 }
@@ -1019,12 +1013,11 @@ vuelta() {
                 fi
             else
                 # Rechazada tras las vueltas de corrección. El trabajo existe y
-                # está commiteado: se publica en borrador —con los hallazgos del
-                # verificador en runs/— en vez de quedar solo en una rama local
-                # que nadie va a mirar. El auto-merge saltea los borradores.
+                # está commiteado: se publica la rama —con los hallazgos del
+                # verificador en runs/—, sin PR: nunca en borrador.
                 salida=1
                 abortar_si_detenido || fase_pr "$id" "si" ||
-                    malo "Tarea $id rechazada y sin PR: el trabajo quedó solo en la rama local"
+                    malo "Tarea $id rechazada: no se pudo publicar su rama"
             fi
             ;;
         2)
@@ -1042,11 +1035,10 @@ vuelta() {
             [ "$salida" -eq 4 ] || salida=1
             ;;
         3)
-            # Se acabaron las etapas con la HU sin cerrar: se entrega lo hecho.
+            # Se acabaron las etapas con la HU sin cerrar: se publica la rama,
+            # sin PR (todo o nada), y se retoma en la vuelta siguiente.
             salida=1
-            if fase_pr "$id" "si"; then
-                aviso "Tarea $id entregada incompleta en el PR #$(cat "runs/$id.pr" 2>/dev/null) — decidís vos si se sigue o se cierra"
-            fi
+            fase_pr "$id" "si" || malo "Tarea $id incompleta: no se pudo publicar su rama"
             ;;
         4)
             # No se pudo ni arrancar. Eso no dice nada de la tarea —es el

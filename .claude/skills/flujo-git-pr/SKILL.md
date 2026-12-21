@@ -40,8 +40,9 @@ en el ciclo automático eso son las `etapas=` del prompt (ver
 la rama y seguir commiteando. Partir la HU en tareas para que quepa en una sesión
 es lo que llenó el historial de PRs de un commit, y ya no se hace.
 
-Vale abrir el PR a mitad de camino, **en borrador**: el auto-merge se saltea los
-borradores, así que no se integra hasta marcarlo *Ready for review*.
+**Nunca en borrador** (decisión del dueño, 2026-12-21): todo o nada. Un PR se abre
+listo para fusionarse, o no se abre. Lo que falte decidir va en otro PR, no
+frenando este en borrador. Si aparece un borrador, se pasa a listo o se cierra.
 
 ## Mensajes de commit
 
@@ -81,12 +82,10 @@ Consecuencias prácticas:
   que la cascada esté en verde **antes** de pushear, no después.
 - **Un PR en draft NO se integra.** El job `merge-when-green` se saltea los
   borradores (`if: github.event.pull_request.draft == false`); al marcarlo
-  "Ready for review" salta el evento `ready_for_review` y ahí sí corre. Un draft
-  es, por definición, trabajo que espera un gesto humano — así que **una tarea
-  automatizada abre PR normal, no draft**, o el turno se detiene esperando a
-  alguien. El ciclo abre borrador solo en los dos casos en que detenerse es
-  justamente lo que corresponde: una tarea `critica=si`, y una HU que se quedó
-  sin etapas antes de cerrarse.
+  "Ready for review" salta el evento `ready_for_review` y ahí sí corre. Por eso
+  **ningún PR se abre en draft**, ni a mano, ni desde un agente, ni desde el
+  ciclo (tampoco una tarea `critica=si` ni una HU sin etapas): un borrador deja
+  al dueño sin nada que hacer.
 - El gesto manual de aprobación (comentario `/merge`) fue evaluado y descartado
   por el usuario: el gate de CI en verde ya cumple lo que necesita.
 - No hay branch protection formal en GitHub (requiere permisos de admin que la
