@@ -1239,6 +1239,23 @@ test('el mapa entrega los días de urgencia que cuenta el servidor y nulo si no 
     expect(app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $urgente)['dias_restantes'])->toBeNull();
 });
 
+test('el mapa trae "urgente" en la lista y el filtro rápido urgente=1 solo trae las urgentes', function () {
+    negMundo();
+    $urgente = negAbierta();
+    $normal = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['urgente' => true, 'fecha_limite' => '2026-12-30']);
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    $items = collect($mercado->listar(NEG_TITULAR_7, [])['items'])->keyBy('id');
+
+    expect($items[$urgente]['urgente'])->toBeTrue()
+        ->and($items[$normal]['urgente'])->toBeFalse()
+        ->and($mercado->listar(NEG_TITULAR_7, ['urgente' => '1'])['items'])->toHaveCount(1)
+        ->and($mercado->listar(NEG_TITULAR_7, ['urgente' => '1'])['items'][0]['id'])->toBe($urgente)
+        ->and($mercado->listar(NEG_TITULAR_7, ['urgente' => '0'])['items'])->toHaveCount(2)
+        ->and($mercado->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(2);
+});
+
 test('el mapa trae solo la primera foto del terreno como portada, sin datos del cliente y sin consultas por solicitud', function () {
     negMundo();
     $primera = negAbierta();

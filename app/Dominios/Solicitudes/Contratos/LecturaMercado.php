@@ -11,10 +11,10 @@ interface LecturaMercado
 {
     /**
      * Solicitudes `abierta` o `con_ofertas` que cumplen los filtros de contenido
-     * (hectáreas, precio, fecha, cultivo y tipo). El encuadre
+     * (hectáreas, precio, fecha, cultivo, tipo y urgencia). El encuadre
      * lo resuelve quien llama, porque depende del centro de los lotes.
      *
-     * @param  array{hectareas_min?: ?string, hectareas_max?: ?string, precio_ha_min?: ?string, precio_ha_max?: ?string, fecha_hasta?: ?string, cultivo?: ?string, tipo_aplicacion?: ?string, excluir_cliente_usuario_id?: ?int}  $filtros
+     * @param  array{hectareas_min?: ?string, hectareas_max?: ?string, precio_ha_min?: ?string, precio_ha_max?: ?string, fecha_hasta?: ?string, cultivo?: ?string, tipo_aplicacion?: ?string, urgente?: ?string, excluir_cliente_usuario_id?: ?int}  $filtros
      * @return list<DatosSolicitudAbierta>
      */
     public function abiertas(array $filtros): array;

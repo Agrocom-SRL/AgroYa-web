@@ -97,7 +97,6 @@ final class MercadoDeSolicitudes
             ...$this->item($solicitud, $negociacion, $vigentes, $propios),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
-            'urgente' => $solicitud->urgente,
             'fecha_limite' => $solicitud->fechaLimite,
             'motivo_urgencia' => $solicitud->motivoUrgencia,
             'tipo_insumo' => $solicitud->tipoInsumo,
@@ -190,6 +189,7 @@ final class MercadoDeSolicitudes
             'fecha_hasta' => $filtros['fecha_hasta'] ?? null,
             'cultivo' => $filtros['cultivo'] ?? null,
             'tipo_aplicacion' => $filtros['tipo_aplicacion'] ?? null,
+            'urgente' => $filtros['urgente'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
     }
 
@@ -291,6 +291,8 @@ final class MercadoDeSolicitudes
             'cumplimiento_cliente' => $this->cumplimientoDeClientes[$s->clienteId] ??= $this->cumplimiento->deCliente($s->clienteId, $s->clienteUsuarioId),
             // Lo que necesita la alerta de «Nueva solicitud»: los días los cuenta el servidor y la portada es una sola foto.
             'dias_restantes' => $this->diasRestantes($s),
+            // El filtro rápido «Urgente» de la app (agroya #488) lo lee de acá; el detalle ya lo traía.
+            'urgente' => $s->urgente,
             'foto_portada_url' => $s->fotoPortadaUrl,
             // En la lista, solo el nombre de la propiedad (lo mismo que ya ve en el detalle antes de ofertar); el detalle trae el terreno completo.
             'terreno' => $s->terreno === null ? null : ['nombre' => $s->terreno['nombre'] ?? null],

@@ -1870,6 +1870,13 @@ paths:
           schema:
             type: string
         -
+          name: urgente
+          in: query
+          description: 'Filtro rápido: con `urgente=1` solo trae las solicitudes urgentes. Ausente o `0` no filtra.'
+          required: false
+          schema:
+            type: boolean
+        -
           name: orden
           in: query
           required: false
@@ -9524,14 +9531,14 @@ components:
           type: string
           description: 'URL firmada de corta vida (relativa, se une a la base de la app) de la primera foto del estado del terreno; nula si no tiene fotos. Solo una: el resto va en el detalle (`terreno.fotos`).'
           nullable: true
+        urgente:
+          type: boolean
+          description: 'Verdadero si el cliente marcó la solicitud como urgente. En la lista y en el detalle (filtro rápido `urgente` de la app).'
         producto_indicado:
           type: string
           description: 'Solo en el detalle.'
         aporta_producto:
           type: string
-          description: 'Solo en el detalle.'
-        urgente:
-          type: boolean
           description: 'Solo en el detalle.'
         fecha_limite:
           type: string
