@@ -7,14 +7,15 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\ModeloDominio;
 use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use Illuminate\Support\Carbon;
 
 /**
- * Fila del historial de aprobación (`prv_cambios_estado`): solo se inserta.
+ * Fila del historial de aprobación (`prv_cambios_estado`): solo se inserta. El sujeto siempre es `proveedor` u
+ * `operador` (lo único que aprueba este módulo); el dron y el cliente no pasan por aquí.
  *
  * @property int $id
- * @property TipoSujeto $sujeto_tipo
+ * @property TipoSujetoProveedor $sujeto_tipo
  * @property int $sujeto_id
  * @property EstadoAprobacion $estado_anterior
  * @property EstadoAprobacion $estado_nuevo
@@ -46,7 +47,7 @@ class HistorialEstado extends ModeloDominio
     protected function casts(): array
     {
         return [
-            'sujeto_tipo' => TipoSujeto::class,
+            'sujeto_tipo' => TipoSujetoProveedor::class,
             'estado_anterior' => EstadoAprobacion::class,
             'estado_nuevo' => EstadoAprobacion::class,
             'accion' => AccionAprobacion::class,

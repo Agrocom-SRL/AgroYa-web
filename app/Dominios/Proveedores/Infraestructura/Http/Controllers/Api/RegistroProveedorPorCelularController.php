@@ -2,10 +2,9 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api;
 
-use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedorPorCelular;
 use App\Dominios\Proveedores\Dominio\SiguientePasoDelRegistro;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorPorCelularRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\ProveedorResource;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
@@ -13,6 +12,7 @@ use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
@@ -22,7 +22,7 @@ use OpenApi\Attributes as OA;
  */
 final class RegistroProveedorPorCelularController
 {
-    public function __construct(private readonly EstadoDocumentalDeSujeto $estadoDocumental) {}
+    public function __construct(private readonly VerificacionDocumental $estadoDocumental) {}
 
     #[OA\Post(
         path: '/api/proveedores/registro-por-celular',
@@ -105,10 +105,7 @@ final class RegistroProveedorPorCelularController
         }
 
         $proveedor = $resultado['proveedor'];
-        $faltantes = array_map(
-            static fn ($tipo): string => $tipo->value,
-            $this->estadoDocumental->faltantesDe(TipoSujeto::Proveedor, $proveedor->id),
-        );
+        $faltantes = $this->estadoDocumental->faltantes(TipoSujeto::Proveedor->value, $proveedor->id);
 
         return response()->json([
             ...$resultado['sesion'],

@@ -2,9 +2,9 @@
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\RegistrarAccesoAMedio;
-use App\Dominios\Proveedores\Aplicacion\ResolverSujeto;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Verificacion\Aplicacion\ResolverSujeto;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;

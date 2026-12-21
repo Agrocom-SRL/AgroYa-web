@@ -4,18 +4,17 @@ namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
-use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
-use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
 use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -31,6 +30,8 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Verificacion\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -153,7 +154,8 @@ final class OperadoresController
         Request $request,
         Operador $operador,
         LecturaCuentas $cuentas,
-        EstadoDocumentalDeSujeto $estadoDocumental,
+        VerificacionDocumental $estadoDocumental,
+        ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
         LecturaEquipos $equipos,
@@ -179,7 +181,10 @@ final class OperadoresController
         $documentos = $this->documentosDe(TipoSujeto::Operador, $operador->id);
         $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'verificacion.documento.revisar');
 
-        $faltantes = $estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id);
+        $faltantes = array_map(
+            static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo),
+            $estadoDocumental->faltantes(TipoSujeto::Operador->value, $operador->id),
+        );
         $acciones = $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.operador', $operador->estado);
         $autorOficina = $operador->verificada_por_oficina_por;
 
@@ -218,7 +223,7 @@ final class OperadoresController
             'esIndependiente' => $esIndependiente,
             'cuenta' => $cuentas->porIds([$operador->usuario_id])[$operador->usuario_id] ?? null,
             'documentos' => $documentos,
-            'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
+            'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
             'documentosFaltantes' => $faltantes,
             'acciones' => $acciones,
             // «Aprobar por la oficina» solo cuando faltan documentos y la ficha admite aprobar (ADR 0062).

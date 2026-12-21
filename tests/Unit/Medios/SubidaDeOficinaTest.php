@@ -2,15 +2,15 @@
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\RegistrarAccesoAMedio;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
-use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
-use App\Dominios\Proveedores\Aplicacion\ResolverSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController;
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\SubirDocumentoDePanelRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\ItemsDeRevisionDeDocumentos;
+use App\Dominios\Verificacion\Aplicacion\ResolverSujeto;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController;
+use App\Dominios\Verificacion\Infraestructura\Http\Requests\SubirDocumentoDePanelRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;

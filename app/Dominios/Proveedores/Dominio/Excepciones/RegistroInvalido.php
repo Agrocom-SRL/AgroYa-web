@@ -5,7 +5,11 @@ namespace App\Dominios\Proveedores\Dominio\Excepciones;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use RuntimeException;
 
-/** Una operación que el solicitante no puede hacer sobre un registro ajeno o fuera de estado. */
+/**
+ * Una operación que el solicitante no puede hacer sobre un registro ajeno o fuera de estado. Desde la F-A del ADR
+ * 0100 ya no lleva las fábricas de documentos: esas viven en `Verificacion\Dominio\Excepciones\RegistroInvalido`
+ * (`sujetoAjeno` queda en los dos: lo usan tanto el alta de operadores de este módulo como los documentos).
+ */
 final class RegistroInvalido extends RuntimeException
 {
     /** `esAjeno`: el registro existe pero no es de quien pregunta; la API responde 404, nunca 403 (invariante 5). */
@@ -34,43 +38,8 @@ final class RegistroInvalido extends RuntimeException
         return new self(Texto::de('proveedores.errores.sujeto_ajeno'), true);
     }
 
-    public static function documentoYaRevisado(): self
-    {
-        return new self(Texto::de('proveedores.errores.documento_ya_revisado'));
-    }
-
-    public static function documentoVigenteDeSujetoAprobado(): self
-    {
-        return new self(Texto::de('proveedores.errores.documento_vigente_de_sujeto_aprobado'));
-    }
-
-    public static function documentoVencido(): self
-    {
-        return new self(Texto::de('proveedores.errores.documento_vencido'));
-    }
-
     public static function tipoDeProveedorSinPersonal(): self
     {
         return new self(Texto::de('proveedores.errores.independiente_sin_operadores'));
-    }
-
-    public static function limiteDeDocumentos(int $maximo): self
-    {
-        return new self(Texto::de('proveedores.errores.limite_de_documentos', ['maximo' => $maximo]));
-    }
-
-    public static function paginaInexistente(int $paginas): self
-    {
-        return new self(Texto::de('proveedores.errores.pagina_inexistente', ['paginas' => $paginas]));
-    }
-
-    public static function documentoNoSePuedeAnular(): self
-    {
-        return new self(Texto::de('proveedores.errores.documento_no_se_puede_anular'));
-    }
-
-    public static function archivoNoDisponible(): self
-    {
-        return new self(Texto::de('proveedores.errores.archivo_no_disponible'));
     }
 }

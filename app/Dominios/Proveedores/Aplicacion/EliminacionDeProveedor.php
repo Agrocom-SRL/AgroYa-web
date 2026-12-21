@@ -3,22 +3,23 @@
 namespace App\Dominios\Proveedores\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Bitacora\RedactarBitacora;
-use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
+use App\Dominios\Verificacion\Contratos\RetiroDeDocumentos;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Lo que Proveedores aporta a la eliminación de una cuenta de proveedor o operador (ADR 0047, puntos 3 y 6): los operadores
  * vinculados activos de la empresa de la que la cuenta es titular la impiden (hay que liberarlos); al ejecutarla se borran los
- * documentos (con sus archivos) y los datos personales de la ficha: razón social, documento fiscal, teléfono y licencia. La
+ * documentos (con sus archivos, por {@see RetiroDeDocumentos}: desde la F-A del ADR 0100 `ver_documentos` es de `Verificacion`,
+ * nunca de este módulo) y los datos personales de la ficha: razón social, documento fiscal, teléfono y licencia. La
  * ficha y su historial de estados se conservan porque los servicios y las calificaciones la referencian.
  */
 final class EliminacionDeProveedor implements ParticipanteDeEliminacion
 {
-    public function __construct(private readonly AlmacenDeMedios $almacen, private readonly RedactarBitacora $bitacora) {}
+    public function __construct(private readonly RetiroDeDocumentos $documentos, private readonly RedactarBitacora $bitacora) {}
 
     public function impedimentos(int $usuarioId): array
     {
@@ -37,15 +38,11 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
     {
         $proveedores = $this->proveedores($usuarioId);
         $operadores = Operador::query()->where('usuario_id', $usuarioId)->pluck('id')->map(static fn ($id): int => (int) $id)->all();
-        $disco = (string) config('proveedores.disco_documentos', 'local');
-        $documentos = [];
-        foreach ([[TipoSujeto::Proveedor->value, $proveedores], [TipoSujeto::Operador->value, $operadores]] as [$tipo, $ids]) {
-            foreach (DB::table('prv_documentos')->where('sujeto_tipo', $tipo)->whereIn('sujeto_id', $ids)->get(['id', 'archivo_ref']) as $documento) {
-                $this->almacen->borrar($documento->archivo_ref, $disco);
-                DB::table('prv_documentos')->where('id', $documento->id)->delete();
-                $documentos[] = (int) $documento->id;
-            }
-        }
+
+        $documentos = [
+            ...$this->documentos->retirar(TipoSujetoProveedor::Proveedor->value, $proveedores),
+            ...$this->documentos->retirar(TipoSujetoProveedor::Operador->value, $operadores),
+        ];
 
         DB::table('prv_proveedores')->whereIn('id', $proveedores)->update([
             'razon_social' => __('seguridad.eliminacion.nombre_anonimo'),

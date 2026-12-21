@@ -1,6 +1,6 @@
 <?php
 
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
 
 /*
 |--------------------------------------------------------------------------

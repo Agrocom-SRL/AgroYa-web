@@ -7,7 +7,7 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Dominio\AptitudDeEquipo;
 use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use DateTimeImmutable;
 
 /**

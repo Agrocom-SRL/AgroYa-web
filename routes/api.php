@@ -19,11 +19,9 @@ use App\Dominios\Negociacion\Infraestructura\Http\Controllers\Api\ProveedorContr
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\DispositivosPushController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\PreferenciasDeAvisosController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\DocumentosController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\MiProveedorController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\OperadoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\RegistroProveedorPorCelularController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use App\Dominios\Reclamos\Infraestructura\Http\Controllers\Api\ReclamosController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\ContactoDeRecuperacionController;
@@ -47,6 +45,8 @@ use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TerrenosContro
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\TrabajoController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\VerificacionDeIdentidadController;
 use App\Dominios\Soporte\Infraestructura\Http\Controllers\Api\TicketsController as TicketsDeSoporteController;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\DocumentosController;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\VistaDeDocumentoController;
 use Illuminate\Support\Facades\Route;
 
 /*

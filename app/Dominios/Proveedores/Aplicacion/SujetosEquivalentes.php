@@ -2,8 +2,9 @@
 
 namespace App\Dominios\Proveedores\Aplicacion;
 
+use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 
@@ -18,30 +19,28 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
  *
  * Un operador de una empresa (`tercero`) o de Agrocom (`propio`) no tiene fila de proveedor propia: no hay
  * nada que unificar, y esto no le agrega ni le quita documentos.
+ *
+ * Desde la F-A del ADR 0100 esto lo consume Verificacion, que no conoce `TipoSujetoProveedor` ni los modelos
+ * de Proveedores: por eso se expone por el contrato {@see SujetosEquivalentesDeProveedor}, en `string` como el
+ * resto de los contratos de este módulo, y no con el enum de Proveedores en la firma pública.
  */
-final class SujetosEquivalentes
+final class SujetosEquivalentes implements SujetosEquivalentesDeProveedor
 {
-    /**
-     * Los pares (sujeto_tipo, sujeto_id) cuyos documentos cuentan como los de este sujeto: siempre el propio
-     * y, si es la persona de un proveedor independiente, también el otro lado (proveedor con operador, u
-     * operador con proveedor) de esa misma persona.
-     *
-     * @return list<array{tipo: TipoSujeto, id: int}>
-     */
-    public function de(TipoSujeto $tipo, int $id): array
+    public function de(string $sujetoTipo, int $sujetoId): array
     {
-        $propio = ['tipo' => $tipo, 'id' => $id];
+        $tipo = TipoSujetoProveedor::tryFrom($sujetoTipo);
+        $propio = ['tipo' => $sujetoTipo, 'id' => $sujetoId];
 
         $otro = match ($tipo) {
-            TipoSujeto::Operador => $this->proveedorDelOperadorIndependiente($id),
-            TipoSujeto::Proveedor => $this->operadorDelProveedorIndependiente($id),
-            TipoSujeto::Dron, TipoSujeto::Cliente => null,
+            TipoSujetoProveedor::Operador => $this->proveedorDelOperadorIndependiente($sujetoId),
+            TipoSujetoProveedor::Proveedor => $this->operadorDelProveedorIndependiente($sujetoId),
+            null => null,
         };
 
         return $otro === null ? [$propio] : [$propio, $otro];
     }
 
-    /** @return array{tipo: TipoSujeto, id: int}|null */
+    /** @return array{tipo: string, id: int}|null */
     private function proveedorDelOperadorIndependiente(int $operadorId): ?array
     {
         $operador = Operador::query()->with('proveedor')->find($operadorId);
@@ -50,10 +49,10 @@ final class SujetosEquivalentes
             return null;
         }
 
-        return ['tipo' => TipoSujeto::Proveedor, 'id' => $operador->proveedor_id];
+        return ['tipo' => TipoSujetoProveedor::Proveedor->value, 'id' => $operador->proveedor_id];
     }
 
-    /** @return array{tipo: TipoSujeto, id: int}|null */
+    /** @return array{tipo: string, id: int}|null */
     private function operadorDelProveedorIndependiente(int $proveedorId): ?array
     {
         $proveedor = Proveedor::query()->find($proveedorId);
@@ -65,6 +64,6 @@ final class SujetosEquivalentes
         // Un independiente no suma otros operadores (RegistrarOperador::registrarEn()): hay a lo sumo uno, el suyo.
         $operador = Operador::query()->where('proveedor_id', $proveedorId)->first();
 
-        return $operador === null ? null : ['tipo' => TipoSujeto::Operador, 'id' => $operador->id];
+        return $operador === null ? null : ['tipo' => TipoSujetoProveedor::Operador->value, 'id' => $operador->id];
     }
 }

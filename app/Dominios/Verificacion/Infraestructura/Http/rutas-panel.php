@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController as DocumentosPanelController;
 use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\FotosDeDronController;
 use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\SolicitudesCambioDatosController;
 use Illuminate\Support\Facades\Route;
@@ -34,3 +35,29 @@ Route::get('/panel/verificacion/fotos-de-drones', [FotosDeDronController::class,
 Route::post('/panel/verificacion/fotos-de-drones/{foto}/revisar', [FotosDeDronController::class, 'revisar'])
     ->whereNumber('foto')
     ->name('panel.verificacion.fotos-de-drones.revisar');
+
+// Cola de revisión de documentos de verificación (ADR 0032, punto 3; movida de Proveedores a Verificación
+// en la F-A del ADR 0100 — rutas, nombres y permisos sin cambios).
+Route::get('/panel/verificacion/documentos', [DocumentosPanelController::class, 'index'])
+    ->name('panel.verificacion.documentos.index');
+
+Route::get('/panel/verificacion/documentos/{documento}/archivo', [DocumentosPanelController::class, 'archivo'])
+    ->whereNumber('documento')
+    ->name('panel.verificacion.documentos.archivo');
+
+Route::get('/panel/verificacion/documentos/{documento}/descargar', [DocumentosPanelController::class, 'descargar'])
+    ->whereNumber('documento')
+    ->middleware('throttle:30,1')
+    ->name('panel.verificacion.documentos.descargar');
+
+Route::delete('/panel/verificacion/documentos/{documento}', [DocumentosPanelController::class, 'destroy'])
+    ->whereNumber('documento')
+    ->name('panel.verificacion.documentos.destroy');
+
+Route::post('/panel/verificacion/documentos/subir', [DocumentosPanelController::class, 'subir'])
+    ->middleware('throttle:120,1')
+    ->name('panel.verificacion.documentos.subir');
+
+Route::post('/panel/verificacion/documentos/{documento}/revisar', [DocumentosPanelController::class, 'revisar'])
+    ->whereNumber('documento')
+    ->name('panel.verificacion.documentos.revisar');

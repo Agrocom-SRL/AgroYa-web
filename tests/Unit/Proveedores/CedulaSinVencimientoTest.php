@@ -1,11 +1,11 @@
 <?php
 
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
-use App\Dominios\Proveedores\Aplicacion\ProcesarVencimientos;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\ProcesarVencimientos;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

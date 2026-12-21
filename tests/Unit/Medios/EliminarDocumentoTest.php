@@ -5,14 +5,14 @@ use App\Dominios\Compartido\Aplicacion\Medios\RegistrarAccesoAMedio;
 use App\Dominios\Compartido\Dominio\AccionBitacora;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Infraestructura\Eloquent\Bitacora;
-use App\Dominios\Proveedores\Aplicacion\EliminarDocumento;
-use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController;
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\EliminarDocumentoRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Dominio\PermisosReservados;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Verificacion\Aplicacion\EliminarDocumento;
+use App\Dominios\Verificacion\Dominio\Excepciones\RegistroInvalido;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\DocumentosController;
+use App\Dominios\Verificacion\Infraestructura\Http\Requests\EliminarDocumentoRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -118,14 +118,20 @@ test('no se elimina el documento aprobado y vigente de un sujeto aprobado', func
         ->and(app(AlmacenDeMedios::class)->existe($ruta))->toBeTrue();
 });
 
-test('sí se elimina un aprobado si su sujeto está suspendido o si el documento ya venció', function () {
+test('sí se elimina un aprobado si su sujeto está suspendido', function () {
     [$documento] = eliminarMundo('aprobado', 'suspendido', now()->addYear()->toDateString());
     app(EliminarDocumento::class)->ejecutar($documento->id, 9, 'Sujeto suspendido');
     expect(Documento::query()->find($documento->id))->toBeNull();
+});
 
-    [$vencido] = eliminarMundo('aprobado', 'aprobado', now()->subDay()->toDateString());
-    app(EliminarDocumento::class)->ejecutar($vencido->id, 9, 'Vencido');
-    expect(Documento::query()->find($vencido->id))->toBeNull();
+test('un vence_en viejo no hace eliminable a la cédula: no vence para ninguna cuenta (ADR 0100, punto 15)', function () {
+    // De antes de la F-G (#650): un `vence_en` guardado en una cédula ya no cuenta para nada, ni para pedirla de
+    // nuevo ni para dejarla eliminar como si hubiera vencido.
+    [$documento, $ruta] = eliminarMundo('aprobado', 'aprobado', now()->subDay()->toDateString());
+
+    expect(fn () => app(EliminarDocumento::class)->ejecutar($documento->id, 9, 'Quiero'))->toThrow(RegistroInvalido::class)
+        ->and(Documento::query()->find($documento->id))->not->toBeNull()
+        ->and(app(AlmacenDeMedios::class)->existe($ruta))->toBeTrue();
 });
 
 test('eliminar exige su propio permiso: revisar y descargar no alcanzan', function () {

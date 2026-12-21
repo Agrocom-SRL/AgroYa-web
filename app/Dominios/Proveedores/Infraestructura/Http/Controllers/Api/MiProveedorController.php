@@ -8,18 +8,18 @@ use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\CambiarDisponibilidad;
-use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ReenviarARevision;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\SiguientePasoDelRegistro;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\CambiarDisponibilidadRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\DisponibilidadResource;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\ProveedorResource;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
@@ -44,7 +44,7 @@ final class MiProveedorController
     public function __construct(
         private readonly IdentidadOperarioToken $identidad,
         private readonly AlcanceDelSolicitante $alcance,
-        private readonly EstadoDocumentalDeSujeto $estadoDocumental,
+        private readonly VerificacionDocumental $estadoDocumental,
         private readonly LecturaEquipos $equipos,
         private readonly LecturaDrones $drones,
         private readonly ReenviarARevision $reenviar,
@@ -98,10 +98,7 @@ final class MiProveedorController
 
         abort_if($proveedor === null, 404, __('proveedores.errores.sin_proveedor'));
 
-        $faltantes = array_map(
-            static fn ($tipo): string => $tipo->value,
-            $this->estadoDocumental->faltantesDe(TipoSujeto::Proveedor, $proveedor->id),
-        );
+        $faltantes = $this->estadoDocumental->faltantes(TipoSujeto::Proveedor->value, $proveedor->id);
 
         $porSubir = $this->estadoDocumental->sinSubir(TipoSujeto::Proveedor->value, $proveedor->id);
 
@@ -211,10 +208,7 @@ final class MiProveedorController
         abort_if($operador === null, 404, __('proveedores.errores.sin_proveedor'));
 
         $proveedor = $operador->proveedor;
-        $faltantes = array_map(
-            static fn ($tipo): string => $tipo->value,
-            $this->estadoDocumental->faltantesDe(TipoSujeto::Operador, $operador->id),
-        );
+        $faltantes = $this->estadoDocumental->faltantes(TipoSujeto::Operador->value, $operador->id);
 
         $porSubir = $this->estadoDocumental->sinSubir(TipoSujeto::Operador->value, $operador->id);
 

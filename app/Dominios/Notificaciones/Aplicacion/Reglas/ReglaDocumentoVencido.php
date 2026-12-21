@@ -8,7 +8,7 @@ use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\ReglaNotificacion;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
-use App\Dominios\Proveedores\Contratos\Eventos\DocumentoVencido;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentoVencido;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
