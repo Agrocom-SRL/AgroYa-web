@@ -334,10 +334,14 @@ test('el proveedor que rescindió la solicitud de origen no recibe el aviso de l
 
 /* Registro de cada aviso de nueva solicitud (ADR 0099, B): una fila por cuenta avisada, y ofertar la responde. */
 
+use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
+use App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion;
+use App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos;
 use App\Dominios\Negociacion\Aplicacion\RegistroDeAvisos;
 use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\AvisoDeSolicitud;
+use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
 
 /** Abre una solicitud y entrega su `SolicitudAbierta` al oyente, como lo haría el despachador de eventos. */
 function avsAvisarAbierta(): int
@@ -454,7 +458,7 @@ test('el aviso de otra cuenta o de una solicitud sin aviso no existe', function 
 /** Las preferencias de la cuenta, sin tabla: sin horario de silencio salvo el que se indique. */
 function olaSilencio(?array $silencio = null): void
 {
-    app()->instance(\App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias::class, new class($silencio) implements \App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias
+    app()->instance(PreferenciasDeCategorias::class, new class($silencio) implements PreferenciasDeCategorias
     {
         public function __construct(private ?array $silencio) {}
 
@@ -472,11 +476,11 @@ function olaSilencio(?array $silencio = null): void
     });
 }
 
-function olaOleadas(int $tamano = 1): \App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos
+function olaOleadas(int $tamano = 1): OleadasDeAvisos
 {
     config(['negociacion.oleadas.tamano_anillo' => $tamano]);
 
-    return app(\App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos::class);
+    return app(OleadasDeAvisos::class);
 }
 
 function olaUsuarios(int $solicitud, int $ciclo = 1): array
@@ -537,9 +541,9 @@ test('los valores de T y del tamaño del anillo salen de la configuración del p
     avsMundo();
     Esquema::migrar(['create_plt_configuraciones_table']);
     foreach (['oleadas.minutos_normal' => '10', 'oleadas.tamano_anillo' => '2'] as $clave => $valor) {
-        \App\Dominios\Compartido\Infraestructura\Eloquent\Configuracion::query()->create(['clave' => $clave, 'valor' => $valor, 'grupo' => 'oleadas', 'es_secreto' => false]);
+        Configuracion::query()->create(['clave' => $clave, 'valor' => $valor, 'grupo' => 'oleadas', 'es_secreto' => false]);
     }
-    $oleadas = app(\App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos::class);
+    $oleadas = app(OleadasDeAvisos::class);
     $solicitud = avsAvisarAbierta();
 
     expect(olaUsuarios($solicitud))->toBe(['1:'.AVS_TITULAR_7, '1:'.AVS_OPERADOR_7]);
@@ -578,8 +582,8 @@ test('relanzar la solicitud abre un ciclo nuevo que vuelve a empezar por el anil
 
 test('quien tiene prioridad baja se avisa al final, cuando ya no queda nadie más', function () {
     avsMundo();
-    $real = app(\App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta::class);
-    app()->instance(\App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta::class, new class($real) implements \App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta
+    $real = app(RestriccionesDeCuenta::class);
+    app()->instance(RestriccionesDeCuenta::class, new class($real) implements RestriccionesDeCuenta
     {
         public function __construct(private $real) {}
 
@@ -675,7 +679,7 @@ test('mientras la cuenta está en Ocupado su aviso no pasa a en visto', function
         ],
         [71 => new DatosOperador(71, 7, AVS_OPERADOR_7, 'Operador Siete', 'aprobado')],
     ));
-    $oleadas = app(\App\Dominios\Negociacion\Aplicacion\OleadasDeAvisos::class);
+    $oleadas = app(OleadasDeAvisos::class);
 
     Carbon::setTestNow(Carbon::parse('2026-12-11 09:00:00'));
     expect($oleadas->avanzar()['en_visto'])->toBe(2)

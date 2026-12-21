@@ -4,7 +4,6 @@ namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Negociacion\Aplicacion\FiltrosDeProveedor\SolicitudParaAviso;
-use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 
 /**

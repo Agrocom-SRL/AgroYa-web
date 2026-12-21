@@ -8,7 +8,6 @@ use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\AvisoDeSolicitud;
 use App\Dominios\Notificaciones\Contratos\PreferenciasDeCategorias;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
 use Illuminate\Support\Carbon;
@@ -135,7 +134,8 @@ final class OleadasDeAvisos
         // Un registro por cuenta avisada (ADR 0099, B), antes del aviso para que la app ya lo encuentre al acusarlo.
         $nuevos = $this->registro->registrar($solicitudId, $usuarios, $ciclo, $paso);
 
-        if ($nuevos !== []) {
+        // El anillo 1 avisa aunque no haya nadie elegible: el aviso también sincroniza las otras pantallas del cliente.
+        if ($nuevos !== [] || $paso === 1) {
             $clave = $ciclo === 1 && $paso === 1 ? "nueva_solicitud_abierta:{$solicitudId}" : "nueva_solicitud_abierta:{$solicitudId}:{$ciclo}:{$paso}";
 
             $this->avisos->avisar('nueva_solicitud_abierta', $clave, [
