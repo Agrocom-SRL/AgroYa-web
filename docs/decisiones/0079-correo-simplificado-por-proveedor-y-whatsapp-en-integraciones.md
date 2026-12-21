@@ -1,5 +1,7 @@
 # ADR 0079 — Correo simplificado por proveedor y WhatsApp Business en Integraciones
 
+> **Retirado:** el dueño descartó SMS y WhatsApp el 2026-12-21; rige el [ADR 0089](0089-acceso-solo-con-codigo-por-correo.md). Lo que este ADR dice del código por SMS o por WhatsApp se conserva solo como historia.
+
 > **Reemplazada por el [ADR 0092](0092-correo-solo-por-gmail-con-tres-campos.md) el 2026-12-17** en todo lo referido al correo: solo Gmail o Google Workspace, con conexión fija y tres campos.
 
 > **Reemplazada por el [ADR 0086](0086-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md) el 2026-12-16** en todo lo referido a WhatsApp: el producto ya no usa WhatsApp ni Meta. El texto de abajo se conserva como registro histórico.

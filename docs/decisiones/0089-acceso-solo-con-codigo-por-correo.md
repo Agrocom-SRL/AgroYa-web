@@ -1,5 +1,7 @@
 # ADR 0089 — Acceso solo con código por correo; el celular queda como contacto sin verificar
 
+> **Nota (2026-12-21):** el dueño descartó SMS y WhatsApp definitivamente por sus trabas. El correo es el único canal del código; la revisión «si aparece un proveedor de SMS barato» ya no aplica.
+
 **Estado:** Aceptada · **Fecha:** 2026-12-17 · **Decide:** el dueño · **Reemplaza en parte:** ADR 0086 (código por SMS o por correo) y ADR 0087 (acceso por celular o correo, paso 3 con Firebase Phone Auth y paso 4 del celular) en todo lo que es SMS · **Relacionada con:** ADR 0046 (cuentas separadas por app, contacto único por tipo de cuenta). Contraparte en la app: ADR 0053 de `AgroYa`.
 
 ## Contexto

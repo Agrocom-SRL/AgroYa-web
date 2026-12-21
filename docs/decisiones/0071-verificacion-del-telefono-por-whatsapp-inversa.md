@@ -1,5 +1,7 @@
 # ADR 0071 — Verificación del teléfono por WhatsApp «a la inversa»
 
+> **Retirado:** el dueño descartó SMS y WhatsApp el 2026-12-21; rige el [ADR 0089](0089-acceso-solo-con-codigo-por-correo.md). Lo que este ADR dice del código por SMS o por WhatsApp se conserva solo como historia.
+
 > **Reemplazada por el [ADR 0086](0086-codigo-de-verificacion-por-sms-o-por-correo-sin-whatsapp.md) el 2026-12-16** en todo lo referido a WhatsApp: el producto ya no usa WhatsApp ni Meta. El texto de abajo se conserva como registro histórico.
 
 **Estado:** Reemplazada por el [ADR 0082](0082-verificacion-del-celular-por-codigo-de-whatsapp-y-registro-sin-contrasena.md) el 2026-12-14 (el servidor envía el código por WhatsApp con una plantilla de autenticación; la verificación inversa se retira) · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (puntos 17, 24 y 27 a 29: teléfono, códigos y verificación), ADR 0047 (datos personales), ADR 0036 (registro público), ADR 0003 (módulos). Puesta en marcha y costos: secciones «Puesta en marcha» y «Enmienda 2026-12-10: costos» de este ADR. Contraparte en la app: ADR del mismo nombre en `AgroYa` (rama `feature/verificacion-whatsapp`).

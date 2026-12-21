@@ -107,7 +107,7 @@ Se mide con `test/arquitectura/flujos_compartidos_test.dart`. Sus listas de deud
    - y piezas internas: `_Cargando`, `_Contenido`, `_Cuerpo`, `_Datos`, `_Encabezado`, `_Formulario`, `_Pie`, `_Saludo`, `_Vista` y otras.
    
    La pantalla de detalle de la solicitud y la lista con mapa son las de más valor: las dos apps muestran lo mismo.
-3. **Decisión del dueño que bloquea el catálogo:** `BotonPrincipalMarketplace` (24 archivos) y `BotonPrimarioCampo` se ven distintos (animación, color deshabilitado, ícono, padding y forma). Unificarlos cambia píxeles y goldens, así que hay que **elegir cuál queda**.
+3. **Botón principal del catálogo: queda `BotonPrincipalMarketplace`** (decisión del dueño, noche del 2026-12-21). `BotonPrimarioCampo` se retira en la fase 8: sus usos pasan a `BotonPrincipalMarketplace` y se regeneran los goldens que cambien, en un PR propio.
 4. **Al cerrar la fase 8:** activar `always_use_package_imports`. Hoy hay unos 466 archivos con imports relativos; conviene un PR solo con ese cambio, sin otros PR abiertos al mismo tiempo.
 
 ### Eje 3 — preferencias de las apps que el servidor usa para ofertas, solicitudes y avisos (ADR 0099)
@@ -126,13 +126,13 @@ Se mide con `test/arquitectura/flujos_compartidos_test.dart`. Sus listas de deud
 
 | Qué | Archivo | ¿Debe ir al servidor? |
 |---|---|---|
-| Canales del aviso: sonido y vibración (`avisos_preferencias_canales`) | `nucleo/notificaciones/data/almacenes_locales.dart` | **A decidir por el dueño.** Hoy es del aparato. Si el servidor debe respetarlo al mandar el push, hay que llevarlo a `/api/preferencias/app` |
+| Canales del aviso: sonido y vibración (`avisos_preferencias_canales`) | `nucleo/notificaciones/data/almacenes_locales.dart` | **Sí (decisión del dueño, noche del 2026-12-21).** Pasan a `/api/preferencias/app` y el push los respeta; el teléfono guarda solo una copia para arrancar sin red, como el tema |
 | Avisos ya mostrados, para no repetirlos | `almacenes_locales.dart` | No: es un control local |
 | Idioma y último flavor usado | `nucleo/preferencias/preferencias_store.dart` | No por ahora: hay un solo idioma |
 | Capa del mapa (satélite o calles) | `nucleo/marketplace/ui/capa_mapa_campo.dart` | No: es de visualización |
 | Onboarding visto, pregunta de notificaciones, datos del prerregistro y copia de los documentos legales | `nucleo/auth/*`, `cliente/solicitar/data/*` y `nucleo/legal/data/*` | No: son estado local o copia sin conexión |
 
-**Falta:** solo la decisión sobre los canales del aviso. El punto 4 del ADR 0099 (escala de la tasa) **está saltado por decisión del dueño**.
+**Falta:** llevar los canales del aviso (sonido y vibración) al servidor: en web, guardarlos en `/api/preferencias/app` (contrato y ejemplos incluidos) y que el envío del push los respete; en la app, leerlos y escribirlos ahí en lugar de `SharedPreferences`. Ya no espera decisión. El punto 4 del ADR 0099 (escala de la tasa) **está saltado por decisión del dueño**.
 
 ### Transversal
 
@@ -147,6 +147,13 @@ Dos agentes abrieron #693 y #694 sin `--base develop`. Como la rama por defecto 
 - **Qué no pasó:** no hubo tag ni release. Producción y beta siguen en v1.0.3.
 - **Reparación:** #698 llevó a develop los tres commits propios de esos dos PR. Fusionar develop en master se probó con `git merge-tree` y no da conflictos: el próximo release los alinea sin revertir nada.
 - **Comprobación al retomar:** `git log --oneline origin/develop..origin/master --no-merges` debe listar solo f01ee04b, 207ff3f6 y 67cc5719, cuyos cambios ya están en develop por #698.
+
+## Decisiones del dueño (noche del 2026-12-21)
+
+1. **Botón principal del catálogo de la app:** queda `BotonPrincipalMarketplace`; `BotonPrimarioCampo` se retira en la fase 8 (Eje 2, punto 3).
+2. **Canales del aviso (sonido y vibración):** pasan al servidor, en `/api/preferencias/app`, y el push los respeta (Eje 3).
+3. **Bandeja de avisos:** el aviso `solicitud_republicada` **no** muestra el motivo de la rescisión (agroya #480).
+4. **Verificación del registro por SMS o WhatsApp: descartada definitivamente** por sus trabas. El código por correo del ADR 0089 es el único canal. Se retiró de la documentación viva todo texto que presentaba el SMS o WhatsApp como camino vigente o futuro; los ADR 0046, 0071, 0079, 0081, 0082, 0086 y 0087 llevan al inicio la nota «Retirado», y el 0089 una nota que cierra su «revisable si aparece un proveedor de SMS barato». No queda código de envío por SMS ni WhatsApp: solo comentarios históricos (ver el PR).
 
 ## Decisiones del dueño (2026-12-21)
 
