@@ -323,7 +323,7 @@ return [
     'operadores' => [
         'titulo' => 'Operadores',
         'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada operador se aprueba con su selfie y las dos caras de su cédula de identidad.',
-        'filtro_busqueda_placeholder' => 'Buscar por nombre o licencia',
+        'filtro_busqueda_placeholder' => 'Buscar por nombre, empresa o licencia',
         'filtro_vacio_titulo' => 'Ningún operador coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los operadores.',
         'filtro_empresa' => 'Mostrando los operadores de :empresa.',
@@ -342,6 +342,9 @@ return [
         'seccion_datos' => 'Datos del operador',
         'campo_nombre' => 'Nombre',
         'campo_cuenta' => 'Cuenta',
+        // Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular independiente;
+        // el operador de una empresa ya muestra su empresa formal en «campo_proveedor».
+        'campo_empresa' => 'Empresa (opcional)',
         'campo_proveedor' => 'Proveedor',
         'campo_licencia' => 'Licencia',
         'campo_categoria' => 'Categoría de habilitación',

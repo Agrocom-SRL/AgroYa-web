@@ -373,7 +373,7 @@ return [
         'filtro_estado' => 'Estado',
         'filtro_vacio_titulo' => 'Ningún cliente coincide',
         'filtro_vacio_detalle' => 'Prueba con otro nombre, documento o estado, o límpialos para ver todos.',
-        'buscar_placeholder' => 'Buscar por nombre, documento o teléfono',
+        'buscar_placeholder' => 'Buscar por nombre, empresa, documento o teléfono',
         'paginacion_aria' => 'Paginación de clientes',
         'col_cliente' => 'Cliente',
         'col_tipo' => 'Tipo',
@@ -427,6 +427,9 @@ return [
         'historial_sistema' => 'Por el sistema',
         'historial_sin_autor' => 'Sin autor',
         'campo_razon_social' => 'Nombre o razón social',
+        // Empresa de referencia opcional (ADR 0096, punto 3): no es una organización formal, la declara la persona.
+        'campo_empresa' => 'Empresa',
+        'sin_dato' => 'Sin dato',
         'campo_documento' => 'Documento fiscal',
         'campo_telefono' => 'Teléfono',
         'campo_cuenta' => 'Cuenta de acceso',

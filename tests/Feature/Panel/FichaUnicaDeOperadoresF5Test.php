@@ -111,13 +111,17 @@ function fuoEntrar(object $prueba, SecUser $cuenta, string $rol): void
     $prueba->withSession(['sec_rol_activo_id' => (int) SecRole::query()->where('name', $rol)->value('id')]);
 }
 
-/** Proveedor independiente aprobado, con su único operador (el titular). */
-function fuoIndependiente(int $usuarioId = 501, string $razonSocial = 'Rosa Condori'): array
+/**
+ * Proveedor independiente aprobado, con su único operador (el titular). `$empresa` es la de
+ * referencia opcional que declaró al registrarse (ADR 0096, punto 3); `null` si no la declaró.
+ */
+function fuoIndependiente(int $usuarioId = 501, string $razonSocial = 'Rosa Condori', ?string $empresa = null, string $documentoFiscal = '7654321'): array
 {
     $ahora = now();
     $proveedorId = DB::table('prv_proveedores')->insertGetId([
         'usuario_titular_id' => $usuarioId, 'tipo' => 'independiente', 'razon_social' => $razonSocial,
-        'documento_fiscal' => '7654321', 'telefono' => '+59170011223', 'estado' => 'aprobado',
+        'empresa' => $empresa,
+        'documento_fiscal' => $documentoFiscal, 'telefono' => '+59170011223', 'estado' => 'aprobado',
         'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([
@@ -190,6 +194,42 @@ it('la ficha de un operador de una empresa muestra el proveedor y sus operadores
         ->assertOk()
         ->assertSee('Drones Oriente SRL')
         ->assertDontSee(__('proveedores.proveedores.seccion_aprobacion'));
+});
+
+it('la ficha del operador independiente muestra su empresa de referencia opcional, con «Sin dato» si no la declaró (ADR 0096, punto 3)', function () {
+    fuoEntrar($this, $this->admin, 'administrador');
+    [, $conEmpresaId] = fuoIndependiente(501, 'Rosa Condori', 'Agroservicios del Sur', '7654321');
+    [, $sinEmpresaId] = fuoIndependiente(502, 'Beto Mamani', null, '7654322');
+
+    $this->get("/panel/cuentas/operadores/{$conEmpresaId}")
+        ->assertOk()
+        ->assertSee('Agroservicios del Sur');
+
+    $this->get("/panel/cuentas/operadores/{$sinEmpresaId}")
+        ->assertOk()
+        ->assertSee(__('proveedores.sin_dato'));
+});
+
+it('la cola de Operadores encuentra por la empresa, junto a la búsqueda por persona (ADR 0096, punto 3)', function () {
+    fuoEntrar($this, $this->admin, 'administrador');
+    fuoIndependiente(501, 'Rosa Condori', 'Agroservicios del Sur');
+    fuoEmpresaConOperador(601, 'Drones Oriente SRL');
+
+    $this->get('/panel/cuentas/operadores?'.http_build_query(['q' => 'Agroservicios']))
+        ->assertOk()
+        ->assertSee('Rosa Condori')
+        ->assertDontSee('Drones Oriente SRL');
+
+    $this->get('/panel/cuentas/operadores?'.http_build_query(['q' => 'Drones Oriente']))
+        ->assertOk()
+        ->assertSee('Drones Oriente SRL')
+        ->assertDontSee('Rosa Condori');
+
+    // La búsqueda por persona sigue intacta: no se rompió al sumar la de empresa.
+    $this->get('/panel/cuentas/operadores?'.http_build_query(['q' => 'Rosa Condori']))
+        ->assertOk()
+        ->assertSee('Rosa Condori')
+        ->assertDontSee('Drones Oriente SRL');
 });
 
 it('un id de operador inexistente responde 404', function () {

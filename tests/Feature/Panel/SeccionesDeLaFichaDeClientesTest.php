@@ -7,6 +7,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -260,4 +261,41 @@ test('cerrar dos veces la misma sesión no es un error y no duplica la bitácora
     $this->post("/panel/cuentas/clientes/{$usuarioId}/cerrar-sesion/{$tokenId}")->assertRedirect("/panel/cuentas/clientes/{$clienteId}");
 
     expect(DB::table('plt_bitacoras')->where('tabla', 'sec_tokens_dispositivo')->where('registro_id', $tokenId)->count())->toBe(1);
+});
+
+/*
+ * F8 (ADR 0096, punto 3): la empresa de referencia opcional que declaró la persona, distinta de la
+ * razón social. `slfCliente()` usa el caso de uso del alta a mano, que no la recibe todavía (la
+ * recibe el registro por celular de las dos apps, PR #653): se fija directo en el modelo, como lo
+ * haría esa alta.
+ */
+test('la ficha de un cliente muestra su empresa de referencia opcional, con «Sin dato» si no la declaró', function () {
+    [$clienteId] = slfCliente('Luis Antelo', '71112231');
+    Cliente::query()->where('id', $clienteId)->update(['empresa' => 'Agropecuaria Los Andes']);
+
+    [$clienteSinEmpresaId] = slfCliente('Ana Flores', '71112232');
+
+    $this->get("/panel/cuentas/clientes/{$clienteId}")
+        ->assertOk()
+        ->assertSee('Agropecuaria Los Andes');
+
+    $this->get("/panel/cuentas/clientes/{$clienteSinEmpresaId}")
+        ->assertOk()
+        ->assertSee(__('solicitudes.clientes.sin_dato'));
+});
+
+test('la cola de Clientes encuentra por la empresa, junto a la búsqueda por persona, sin romper esta última', function () {
+    [, $usuarioA] = slfCliente('Luis Antelo', '71112233');
+    Cliente::query()->where('usuario_id', $usuarioA)->update(['empresa' => 'Agropecuaria Los Andes']);
+    slfCliente('Ana Flores', '71112234');
+
+    $this->get('/panel/cuentas/clientes?'.http_build_query(['q' => 'Agropecuaria']))
+        ->assertOk()
+        ->assertSee('Luis Antelo')
+        ->assertDontSee('Ana Flores');
+
+    $this->get('/panel/cuentas/clientes?'.http_build_query(['q' => 'Ana Flores']))
+        ->assertOk()
+        ->assertSee('Ana Flores')
+        ->assertDontSee('Luis Antelo');
 });

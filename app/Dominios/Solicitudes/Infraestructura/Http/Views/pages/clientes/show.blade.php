@@ -210,10 +210,15 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 6])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_razon_social') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>
+                    </div>
+                    <div class="ag-detalle__campo">
+                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona, distinto de la razón social. --}}
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_empresa') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cliente->empresa ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_documento') }}</p>
