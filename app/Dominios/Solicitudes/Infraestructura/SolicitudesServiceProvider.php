@@ -5,6 +5,7 @@ namespace App\Dominios\Solicitudes\Infraestructura;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
 use App\Dominios\Solicitudes\Aplicacion\PasosDeSolicitudPorMaquina;
+use App\Dominios\Solicitudes\Aplicacion\ReenviarClienteSiEstaCompleto;
 use App\Dominios\Solicitudes\Aplicacion\ReputacionDeClientePorSolicitudes;
 use App\Dominios\Solicitudes\Aplicacion\ResolucionDeServicioPorMaquina;
 use App\Dominios\Solicitudes\Contratos\CierreDeServicios;
@@ -28,6 +29,8 @@ use App\Dominios\Solicitudes\Infraestructura\Busqueda\BusquedaClientes;
 use App\Dominios\Solicitudes\Infraestructura\Console\EvaluarClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\RecordarDocumentosDeClientesCommand;
 use App\Dominios\Solicitudes\Infraestructura\Console\VigilarPlazosDelTrabajoCommand;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -71,6 +74,17 @@ final class SolicitudesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::addNamespace('solicitudes', app_path('Dominios/Solicitudes/Infraestructura/Http/Views'));
+
+        // ADR 0100, punto D.14: el cliente reenvía solo a revisión al completar sus documentos, igual que el
+        // proveedor y el operador (ver `ProveedoresServiceProvider`). `Verificacion` no conoce esta regla: solo
+        // anuncia que el sujeto terminó de subir.
+        Event::listen(function (DocumentosDeSujetoActualizados $evento): void {
+            if ($evento->sujetoTipo !== 'cliente') {
+                return;
+            }
+
+            app(ReenviarClienteSiEstaCompleto::class)->ejecutar($evento->sujetoId, $evento->actorUsuarioId);
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([EvaluarClientesCommand::class, RecordarDocumentosDeClientesCommand::class, VigilarPlazosDelTrabajoCommand::class]);
