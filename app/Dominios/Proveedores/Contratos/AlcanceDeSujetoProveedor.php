@@ -31,7 +31,7 @@ interface AlcanceDeSujetoProveedor
      * el lado `proveedor`, por ejemplo el resto de `GET /api/proveedores/mi`), esto nunca cae a `proveedor`.
      *
      * @return int|null El id de `prv_operadores` de esta cuenta; `null` si no tiene uno propio (un titular `tercero`
-     *                   que todavía no tiene su propio operador).
+     *                  que todavía no tiene su propio operador).
      */
     public function operadorPropio(int $usuarioId): ?int;
 }
