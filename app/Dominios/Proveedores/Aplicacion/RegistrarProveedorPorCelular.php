@@ -22,9 +22,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * Registro del proveedor por celular, sin usuario ni contraseña (ADR 0082). En una sola transacción canjea el token de
  * la verificación (app `proveedor`; el teléfono sale de él), crea la cuenta con el teléfono verificado, las aceptaciones
- * legales, la ficha del proveedor `pendiente` (y, si es independiente, su propio operador) y la sesión del dispositivo.
+ * legales, la ficha del proveedor `pendiente` con su propio operador, y la sesión del dispositivo.
  * Si algo falla, nada queda escrito y el token no se gasta. El documento, el correo y lo demás se completan con la
  * sesión abierta. El registro con usuario y contraseña ({@see RegistrarProveedor}) ya no tiene ruta pública: queda para el alta del panel.
+ *
+ * Decisión del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero` — toda
+ * cuenta que se registra por su cuenta es `independiente` (su propio operador), sin importar lo que `tipo`
+ * traiga en el cuerpo (una app vieja puede seguir mandando `tercero`: se ignora, sin error).
  */
 final class RegistrarProveedorPorCelular
 {
@@ -45,11 +49,8 @@ final class RegistrarProveedorPorCelular
      */
     public function ejecutar(array $datos): array
     {
-        $tipo = TipoProveedor::from($datos['tipo'] ?? TipoProveedor::Independiente->value);
-
-        if (! $tipo->seRegistraPorSiMismo()) {
-            throw new \InvalidArgumentException('El proveedor propio no se registra por la API.');
-        }
+        // `$datos['tipo']` ya no se usa: toda alta pública es independiente (ver nota de clase).
+        $tipo = TipoProveedor::Independiente;
 
         $constancia = new ConstanciaDeRegistro($datos['acepta_terminos_version'], $datos['acepta_privacidad_version'], TipoCuenta::Proveedor, $datos['uuid_dispositivo']);
         $this->aceptaciones->exigirVigentes($constancia);

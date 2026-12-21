@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
@@ -183,14 +184,16 @@ function ccpProveedor(string $tipo = 'tercero', string $telefono = '70011223', s
     return (int) DB::table('prv_proveedores')->orderByDesc('id')->value('id');
 }
 
+/**
+ * Decisión del dueño (2026-12-21, ADR 0101): el alta de un operador bajo una empresa ya existente se retiró
+ * del panel (ya no nacen empresas con varios operadores por ahí); estas pruebas de cambio de celular siguen
+ * necesitando esa cuenta, así que la arman invocando el mismo caso de uso que usaba esa ruta.
+ */
 function ccpOperador(int $proveedorId, string $telefono = '70099887'): int
 {
-    test()->post('/panel/cuentas/operadores', [
-        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
-        'mayor_de_edad' => '1',
-    ])->assertRedirect();
-
-    return (int) DB::table('prv_operadores')->orderByDesc('id')->value('id');
+    return app(RegistrarOperador::class)->ejecutarParaProveedor($proveedorId, CCP_OFICINA, [
+        'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
+    ])->id;
 }
 
 function ccpCuenta(string $tabla, int $id, string $columna = 'usuario_id'): object
@@ -314,16 +317,6 @@ test('sin el permiso de cambiar el celular responde 403', function () {
     $this->post("/panel/cuentas/operadores/{$operadorId}/celular", ['telefono' => '73334446'])->assertForbidden();
 
     expect(DB::table('sec_usuarios')->where('telefono', 'like', '+5917333444%')->count())->toBe(0);
-});
-
-test('el alta de un operador con un celular repetido muestra el aviso de la oficina', function () {
-    $tercero = ccpProveedor('tercero', '70011223', '5566');
-
-    $this->from('/panel/cuentas/operadores/crear')->post('/panel/cuentas/operadores', [
-        'proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70011223',
-        'mayor_de_edad' => '1',
-    ])->assertRedirect('/panel/cuentas/operadores/crear')
-        ->assertSessionHasErrors(['estado' => __('proveedores.alta_manual.ya_registrado')]);
 });
 
 test('el administrador recibe los permisos de cambiar el celular', function () {

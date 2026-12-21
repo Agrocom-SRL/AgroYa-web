@@ -38,9 +38,6 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
-                    @if ($puedeRegistrarOperador)
-                        <x-atoms.button :href="route('panel.cuentas.operadores.create', ['proveedor' => $proveedor->id])" variant="outline" icon="person_add">{{ __('proveedores.alta_manual.registrar_operador') }}</x-atoms.button>
-                    @endif
                     @if ($puedeRegistrarDron)
                         <x-atoms.button :href="route('panel.cuentas.drones.create', ['proveedor' => $proveedor->id])" variant="outline" icon="add">{{ __('flota.alta_manual.registrar') }}</x-atoms.button>
                     @endif

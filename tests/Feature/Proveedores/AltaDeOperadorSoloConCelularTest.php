@@ -96,21 +96,31 @@ function aocTokenDeVerificacion(string $correo): string
     return $token;
 }
 
-/** El titular de un proveedor tercero, registrado por celular: devuelve el token de su dispositivo. */
+/**
+ * El titular de un proveedor tercero, registrado por celular: devuelve el token de su dispositivo. Decisión
+ * del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero` — toda alta por
+ * celular nace independiente — así que esta suite (que prueba a quien SUMA operadores a una empresa) ajusta
+ * el tipo a mano, como quedaría una empresa dada de alta desde el panel: sin operador propio para el titular.
+ */
 function aocTitularTercero(): string
 {
-    return (string) test()->postJson('/api/proveedores/registro-por-celular', [
+    $registro = test()->postJson('/api/proveedores/registro-por-celular', [
         'token_de_verificacion' => aocTokenDeVerificacion('rosa@example.com'),
         'telefono' => '+59170012345',
         'nombre' => 'Rosa',
         'apellido' => 'Condori',
         'documento_identidad' => ['numero' => '4455667'],
-        'tipo' => 'tercero',
         'mayor_de_edad' => true,
         'acepta_terminos_version' => (string) config('legal.documentos.terminos.version'),
         'acepta_privacidad_version' => (string) config('legal.documentos.privacidad.version'),
         'uuid_dispositivo' => (string) Str::uuid(),
-    ])->assertCreated()->json('token');
+    ])->assertCreated();
+
+    $titularId = (int) $registro->json('usuario.id');
+    DB::table('prv_proveedores')->where('usuario_titular_id', $titularId)->update(['tipo' => 'tercero']);
+    DB::table('prv_operadores')->where('usuario_id', $titularId)->delete();
+
+    return (string) $registro->json('token');
 }
 
 /**

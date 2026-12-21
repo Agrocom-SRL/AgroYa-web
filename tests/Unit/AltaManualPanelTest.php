@@ -220,7 +220,6 @@ test('sin el permiso de crear, el alta a mano responde 403', function () {
 
     $this->post('/panel/cuentas/clientes', clienteDelPanel())->assertForbidden();
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertForbidden();
-    $this->post('/panel/cuentas/operadores', [])->assertForbidden();
     $this->post('/panel/cuentas/drones', [])->assertForbidden();
 
     expect(DB::table('sol_clientes')->count())->toBe(0);
@@ -260,46 +259,6 @@ test('un proveedor independiente se registra sin licencia ni categoría (ADR 010
 
     expect(DB::table('prv_proveedores')->count())->toBe(1)
         ->and(DB::table('prv_operadores')->count())->toBe(1);
-});
-
-test('el operador se suma a un proveedor tercero y no a un independiente', function () {
-    $this->post('/panel/cuentas/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
-    $this->post('/panel/cuentas/proveedores', proveedorDelPanel(['telefono' => '70011225', 'documento_fiscal' => '9900']))->assertRedirect();
-    $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
-    $independiente = DB::table('prv_proveedores')->where('tipo', 'independiente')->value('id');
-
-    // Sin usuario ni contraseña (ADR 0082, enmienda del 2026-12-16): los que aún lleguen se ignoran.
-    $operador = ['nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70099887', 'username' => 'carla', 'password' => 'Clave1234', 'mayor_de_edad' => '1'];
-
-    $this->postJson('/panel/cuentas/operadores', [...$operador, 'proveedor_id' => $independiente])->assertJsonValidationErrors('proveedor_id');
-    $this->post('/panel/cuentas/operadores', [...$operador, 'proveedor_id' => $tercero])->assertRedirect();
-
-    $registrado = DB::table('prv_operadores')->where('proveedor_id', $tercero)->first();
-    expect($registrado->estado)->toBe('pendiente')->and((int) $registrado->created_by)->toBe(ADMIN_OFICINA);
-
-    $cuenta = DB::table('sec_usuarios')->where('id', $registrado->usuario_id)->first();
-    expect($cuenta->telefono)->toBe('+59170099887')->and($cuenta->username)->toBeNull()->and($cuenta->password)->toBeNull();
-});
-
-test('el operador no se registra desde el panel sin celular', function () {
-    $this->post('/panel/cuentas/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
-    $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
-    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'mayor_de_edad' => '1'];
-
-    $this->postJson('/panel/cuentas/operadores', $operador)->assertJsonValidationErrors('telefono');
-    expect(DB::table('prv_operadores')->count())->toBe(0);
-});
-
-test('el operador no se registra desde el panel sin declarar que es mayor de edad', function () {
-    $this->post('/panel/cuentas/proveedores', proveedorDelPanel(['tipo' => 'tercero', 'telefono' => '70011224', 'documento_fiscal' => '7788']))->assertRedirect();
-    $tercero = DB::table('prv_proveedores')->where('tipo', 'tercero')->value('id');
-    $operador = ['proveedor_id' => $tercero, 'nombre' => 'Carla Rojas', 'email' => 'carla@example.com', 'telefono' => '70099887'];
-
-    $this->postJson('/panel/cuentas/operadores', $operador)->assertJsonValidationErrors('mayor_de_edad');
-    expect(DB::table('prv_operadores')->count())->toBe(0);
-
-    $this->post('/panel/cuentas/operadores', [...$operador, 'mayor_de_edad' => '1'])->assertRedirect();
-    expect(DB::table('prv_operadores')->count())->toBe(1);
 });
 
 test('el dron se registra pendiente para un proveedor solo con marca, modelo y capacidad', function () {

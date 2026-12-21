@@ -138,19 +138,21 @@ it('crea la cuenta sin usuario ni contraseña, con el correo verificado y el cel
         ->and(SecVerificacionDeTelefono::query()->whereNotNull('token_usado_en')->count())->toBe(1);
 });
 
-it('el tercero nace solo con el rol proveedor y sin operador propio', function () {
+it('un tipo tercero de una app vieja se ignora sin error: la cuenta nace independiente, con su propio operador', function () {
+    // Decisión del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero`.
     [$token] = tokenDeCelularProveedor();
 
     registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['tipo' => 'tercero']))
-        ->assertCreated()->assertJsonPath('proveedor.tipo', 'tercero');
+        ->assertCreated()->assertJsonPath('proveedor.tipo', 'independiente');
 
-    expect(DB::table('sec_usuario_roles')->count())->toBe(1)->and(DB::table('prv_operadores')->count())->toBe(0);
+    expect(DB::table('sec_usuario_roles')->count())->toBe(2)->and(DB::table('prv_operadores')->count())->toBe(1);
 });
 
-it('rechaza el tipo propio', function () {
+it('un tipo propio tampoco se acepta, pero ya no responde 422: se ignora igual que cualquier otro valor viejo', function () {
     [$token] = tokenDeCelularProveedor();
 
-    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['tipo' => 'propio']))->assertStatus(422)->assertJsonValidationErrors(['tipo']);
+    registrarProveedorPorCelular(cuerpoPorCelularProveedor($token, ['tipo' => 'propio']))
+        ->assertCreated()->assertJsonPath('proveedor.tipo', 'independiente');
 });
 
 it('no sirve de nuevo el mismo token', function () {

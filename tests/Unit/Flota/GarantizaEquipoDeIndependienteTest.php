@@ -1,8 +1,10 @@
 <?php
 
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Flota\Aplicacion\GarantizaEquipoDeIndependiente;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
+use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use Illuminate\Support\Facades\DB;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
@@ -13,9 +15,10 @@ use Tests\TestCase;
  * que nadie tenga que armarlo a mano — ADR 0101. La misma regla vale para
  * cualquier `tipo` con una única cuenta operador vigente — un `tercero` o un
  * `propio` (Agrocom) incluidos: es la cuenta operador lo que manda, no el
- * tipo (enmienda del 2026-12-21). Una empresa con más de un operador sigue
- * sin automatizarse: ahí no hay una única cuenta a la que asignarle el dron
- * sola.
+ * tipo (enmienda del 2026-12-21). Con más de un operador tampoco se deja de
+ * automatizar: el dron se empareja con quien lo registró
+ * (`flo_drones.created_by`), si esa cuenta es uno de los operadores vivos —
+ * un operador puede tener más de un dron. Sin esa huella, no se toca.
  */
 
 uses(TestCase::class);
@@ -117,14 +120,37 @@ test('un proveedor tercero con una única cuenta operador también recibe el equ
         ->and($equipo->vigente_hasta)->toBeNull();
 });
 
-test('un proveedor tercero con más de un operador no recibe equipo automático: no hay una única cuenta a la que asignarle el dron', function () {
+test('un proveedor tercero con más de un operador no recibe equipo automático si nadie de ellos registró el dron', function () {
     DB::table('prv_operadores')->insert([
         'id' => 13, 'proveedor_id' => 2, 'usuario_id' => GEI_OPERADOR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
     ]);
 
+    // El titular (802) registra el dron, pero no es ninguno de los dos operadores (803, 804): sin esa huella
+    // inequívoca, no se arma el equipo — igual que antes, pero ahora por falta de dato, no por ser varios.
     $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_TERCERO, geiDatosDeDron('P100'));
 
     expect(DB::table('flo_equipos')->where('dron_id', $dron->id)->count())->toBe(0);
+});
+
+test('un proveedor tercero con más de un operador SÍ recibe el equipo si quien registró el dron es uno de ellos (enmienda del 2026-12-21)', function () {
+    DB::table('prv_operadores')->insert([
+        'id' => 13, 'proveedor_id' => 2, 'usuario_id' => GEI_OPERADOR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    // `created_by` lo completa la autoría de fila (ADR 0007) desde el usuario autenticado; acá se fija a mano,
+    // como quedaría con el operador 803 (uno de los dos) autenticado al registrar su dron.
+    $dronId = DB::table('flo_drones')->insertGetId([
+        'dueno_proveedor_id' => 2, 'operador_proveedor_id' => 2, 'marca' => 'DJI', 'modelo' => 'P100',
+        'capacidad_tanque_l' => '40.00', 'estado' => 'pendiente', 'origen' => 'externo', 'created_by' => GEI_OPERADOR_TERCERO,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    app(GarantizaEquipoDeIndependiente::class)
+        ->ejecutar(app(LecturaProveedores::class)->proveedor(2), $dronId, GEI_OPERADOR_TERCERO);
+
+    $equipo = DB::table('flo_equipos')->where('dron_id', $dronId)->first();
+
+    expect($equipo)->not->toBeNull()
+        ->and((int) $equipo->operador_id)->toBe(12);
 });
 
 test('un segundo dron del independiente no desplaza el equipo del primero, y el registro igual se completa', function () {

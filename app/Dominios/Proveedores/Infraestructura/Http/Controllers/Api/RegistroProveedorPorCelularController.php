@@ -49,7 +49,7 @@ final class RegistroProveedorPorCelularController
                         new OA\Property(property: 'tipo', type: 'string', description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.', enum: ['ci'], nullable: true, example: 'ci'),
                         new OA\Property(property: 'numero', type: 'string', maxLength: 20, minLength: 4, example: '7654321 LP'),
                     ], type: 'object'),
-                    new OA\Property(property: 'tipo', description: '`independiente` (por defecto: es su propio operador) o `tercero`.', type: 'string', enum: ['independiente', 'tercero'], nullable: true, example: 'independiente'),
+                    new OA\Property(property: 'tipo', description: 'Ya no elige nada (ADR 0101, decisión del dueño del 2026-12-21): toda cuenta nueva es independiente, su propio operador. Se acepta cualquier valor de una app vieja, incluido `tercero`, y se ignora sin error.', type: 'string', nullable: true, example: 'independiente'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
                     new OA\Property(property: 'acepta_terminos_version', description: 'Versión de los términos aceptada; debe ser la vigente (`GET /api/legal/vigentes`).', type: 'string', example: '2026-2'),
                     new OA\Property(property: 'acepta_privacidad_version', description: 'Versión de la privacidad aceptada; debe ser la vigente.', type: 'string', example: '2026-2'),

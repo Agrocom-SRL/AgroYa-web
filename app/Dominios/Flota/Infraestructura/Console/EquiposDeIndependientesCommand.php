@@ -12,13 +12,15 @@ use Illuminate\Console\Command;
 
 /**
  * `php artisan agroya:equipos-de-independientes [--simular]`: repara los datos
- * de antes del ADR 0101 — un proveedor con una única cuenta operador (el
- * `independiente`, pero también una empresa o Agrocom con un solo operador;
- * decisión del dueño del 2026-12-21: es la cuenta operador la que manda, sin
- * importar `tipo`) con un dron `pendiente` o `aprobado` que se quedó sin su
- * equipo automático (ese operador, con ese dron). Un proveedor con más de un
- * operador no tiene una única cuenta a la que asignarle el dron sola, así que
- * no se toca: queda para decidirlo a mano, igual que antes de este comando.
+ * de antes del ADR 0101 — un proveedor con un dron `pendiente` o `aprobado`
+ * que se quedó sin su equipo automático (ese operador, con ese dron). Con
+ * una única cuenta operador vigente (el `independiente`, pero también una
+ * empresa o Agrocom con un solo operador; decisión del dueño del 2026-12-21:
+ * es la cuenta operador la que manda, sin importar `tipo`) no hay ambigüedad.
+ * Con más de una, el dron se empareja con quien lo registró
+ * (`flo_drones.created_by`, enmienda del 2026-12-21: un operador puede
+ * tener más de un dron); sin esa huella no se toca: queda para decidirlo a
+ * mano, igual que antes de este comando.
  * Idempotente: correrlo de nuevo sobre proveedores ya reparados, o sobre
  * altas nuevas (que ya lo arman solas), no hace nada.
  *
@@ -28,7 +30,7 @@ final class EquiposDeIndependientesCommand extends Command
 {
     protected $signature = 'agroya:equipos-de-independientes {--simular : Solo informa lo que armaría, sin escribir nada}';
 
-    protected $description = 'Arma el equipo automático de cada proveedor con una única cuenta operador y un dron pendiente o aprobado que todavía no lo tiene (ADR 0101)';
+    protected $description = 'Arma el equipo automático de cada operador con un dron pendiente o aprobado que todavía no lo tiene (ADR 0101)';
 
     public function handle(LecturaProveedores $proveedores, GarantizaEquipoDeIndependiente $garantizaEquipo): int
     {
@@ -49,7 +51,7 @@ final class EquiposDeIndependientesCommand extends Command
             $proveedor = $proveedoresVistos[$proveedorId] ??= $proveedores->proveedor($proveedorId);
             $proveedoresVistos[$proveedorId] = $proveedor;
 
-            if ($proveedor === null || count($proveedores->operadoresDe($proveedor->id)) !== 1) {
+            if ($proveedor === null || $garantizaEquipo->operadorPara($proveedor->id, $dron->id) === null) {
                 continue;
             }
 
