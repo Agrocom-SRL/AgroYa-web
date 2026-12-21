@@ -1,0 +1,18 @@
+{
+    "operationId": "darDeBajaTodosMisTrabajos",
+    "descripcion": "Da de baja, con un motivo común, los dos trabajos adjudicados de la cuenta de proveedor; cada uno queda cancelado con causa `baja_de_la_cuenta` y la solicitud del cliente se republica sola.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/cuenta/trabajos-en-curso/baja",
+        "autenticada": true,
+        "cuerpo": {
+            "motivo": "Dejo de operar en la plataforma: elimino mi cuenta."
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "dados_de_baja": [101, 102]
+        }
+    }
+}
