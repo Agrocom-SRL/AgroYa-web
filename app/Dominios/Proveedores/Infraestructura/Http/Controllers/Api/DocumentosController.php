@@ -152,8 +152,8 @@ final class DocumentosController
         operationId: 'cargarDocumentoProveedor',
         description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: '
             .'`selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
-            .'Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. La fecha de vencimiento es '
-            .'opcional: si se informa, el sistema avisa a los 30 y 7 días y suspende al sujeto si vence. Va como '
+            .'Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. '
+            .'`vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Va como '
             .'`multipart/form-data`.',
         summary: 'Carga un documento de verificación',
         security: [['tokenDispositivo' => []]],
@@ -168,7 +168,7 @@ final class DocumentosController
                         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
                         new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso']),
                         new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
-                        new OA\Property(property: 'vence_en', type: 'string', format: 'date', nullable: true),
+                        new OA\Property(property: 'vence_en', description: 'Obsoleto: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Se acepta por compatibilidad con la app instalada y se ignora: no se graba.', type: 'string', format: 'date', deprecated: true, nullable: true),
                         new OA\Property(property: 'pagina', type: 'integer', minimum: 1, example: 1, nullable: true),
                     ],
                     type: 'object',
