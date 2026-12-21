@@ -55,14 +55,11 @@ Route::post('/panel/cuentas/proveedores/{id}/resolver', [AprobacionController::c
     ->whereNumber('id')
     ->name('panel.cuentas.proveedores.resolver');
 
+// Decisión del dueño (2026-12-21, ADR 0101): «Registrar operador» bajo una empresa ya existente se retira —
+// ya no nacen empresas con varios operadores desde el panel. Dar de alta una cuenta operadora sigue siendo
+// `panel.cuentas.proveedores.create` (crea su propio registro, con la empresa como dato opcional de texto).
 Route::get('/panel/cuentas/operadores', [OperadoresPanelController::class, 'index'])
     ->name('panel.cuentas.operadores.index');
-
-Route::get('/panel/cuentas/operadores/crear', [OperadoresPanelController::class, 'create'])
-    ->name('panel.cuentas.operadores.create');
-
-Route::post('/panel/cuentas/operadores', [OperadoresPanelController::class, 'store'])
-    ->name('panel.cuentas.operadores.store');
 
 Route::get('/panel/cuentas/operadores/{operador}', [OperadoresPanelController::class, 'show'])
     ->whereNumber('operador')

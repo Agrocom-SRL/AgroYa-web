@@ -68,6 +68,8 @@ final class FlotaServiceProvider extends ServiceProvider
                 return;
             }
 
+            $operadorAprobadoId = $evento->sujetoTipo === 'operador' ? $evento->sujetoId : null;
+
             $proveedorId = $evento->sujetoTipo === 'proveedor'
                 ? $evento->sujetoId
                 : app(LecturaProveedores::class)->operador($evento->sujetoId)?->proveedorId;
@@ -76,7 +78,7 @@ final class FlotaServiceProvider extends ServiceProvider
                 return;
             }
 
-            app(AprobacionEnCascadaDeDrones::class)->aprobarPendientesDe($proveedorId, $evento->actorUsuarioId, 'aprobado con el operador');
+            app(AprobacionEnCascadaDeDrones::class)->aprobarPendientesDe($proveedorId, $evento->actorUsuarioId, 'aprobado con el operador', $operadorAprobadoId);
         });
 
         if ($this->app->runningInConsole()) {

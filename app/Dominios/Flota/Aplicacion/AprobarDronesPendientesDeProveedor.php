@@ -25,18 +25,40 @@ final class AprobarDronesPendientesDeProveedor implements AprobacionEnCascadaDeD
         private readonly ResolverAprobacionDron $aprobacionDron,
     ) {}
 
-    public function aprobarPendientesDe(int $proveedorId, int $actorUsuarioId, string $motivo): void
+    public function aprobarPendientesDe(int $proveedorId, int $actorUsuarioId, string $motivo, ?int $operadorAprobadoId = null): void
     {
-        // Mismo límite que el equipo automático (ADR 0101, `GarantizaEquipoDeIndependiente`): con más de una
-        // cuenta operador no hay «sus drones» de uno solo, así que esta cascada no toca nada.
-        if (count($this->proveedores->operadoresDe($proveedorId)) !== 1) {
+        $operadores = $this->proveedores->operadoresDe($proveedorId);
+
+        if ($operadores === []) {
             return;
         }
 
-        $pendientes = Dron::query()
+        $consulta = Dron::query()
             ->where('dueno_proveedor_id', $proveedorId)
-            ->where('estado', EstadoAprobacion::Pendiente->value)
-            ->get();
+            ->where('estado', EstadoAprobacion::Pendiente->value);
+
+        // Con una única cuenta operador vigente no hay ambigüedad: son todos sus drones pendientes. Con más
+        // de una (enmienda del 2026-12-21: un operador puede tener más de un dron), la cascada es solo de
+        // quien se aprobó; sin saber cuál fue no hay «sus drones» de uno solo, y no se toca nada.
+        if (count($operadores) > 1) {
+            $usuarioAprobado = null;
+
+            foreach ($operadores as $operador) {
+                if ($operador->id === $operadorAprobadoId) {
+                    $usuarioAprobado = $operador->usuarioId;
+
+                    break;
+                }
+            }
+
+            if ($usuarioAprobado === null) {
+                return;
+            }
+
+            $consulta->where('created_by', $usuarioAprobado);
+        }
+
+        $pendientes = $consulta->get();
 
         foreach ($pendientes as $dron) {
             if (! $this->fotos->completas($dron->id)) {

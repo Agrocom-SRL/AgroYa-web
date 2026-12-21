@@ -3656,11 +3656,8 @@ paths:
                       example: '7654321 LP'
                 tipo:
                   type: string
-                  description: '`independiente` (por defecto: es su propio operador) o `tercero`.'
+                  description: 'Ya no elige nada (ADR 0101, decisión del dueño del 2026-12-21): toda cuenta nueva es independiente, su propio operador. Se acepta cualquier valor de una app vieja, incluido `tercero`, y se ignora sin error.'
                   nullable: true
-                  enum:
-                    - independiente
-                    - tercero
                   example: independiente
                 mayor_de_edad:
                   type: boolean

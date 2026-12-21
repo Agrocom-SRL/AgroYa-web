@@ -168,7 +168,6 @@ final class ProveedoresController
             'acciones' => $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.proveedor', $proveedor->estado),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
-            'puedeRegistrarOperador' => $proveedor->tipo === TipoProveedor::Tercero && $this->autorizacion->tienePermiso($request, 'proveedores.operador.crear'),
             'puedeRegistrarDron' => $this->autorizacion->tienePermiso($request, 'flota.dron.crear'),
             // Si lo cargó la oficina (no su propia cuenta), quién fue: esa persona no lo puede aprobar.
             'registradoPor' => $proveedor->created_by !== null && $proveedor->created_by !== $proveedor->usuario_titular_id
