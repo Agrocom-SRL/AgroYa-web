@@ -22,22 +22,35 @@ use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
  *
  * Desde la F-A del ADR 0100 esto lo consume Verificacion, que no conoce `TipoSujetoProveedor` ni los modelos
  * de Proveedores: por eso se expone por el contrato {@see SujetosEquivalentesDeProveedor}, en `string` como el
- * resto de los contratos de este módulo, y no con el enum de Proveedores en la firma pública.
+ * resto de los contratos de este módulo, y no con el enum de Proveedores en la firma pública. Dentro de este
+ * módulo, {@see ResolverAprobacion} (ADR 0096, punto 2: una sola
+ * aprobación por independiente) usa en cambio {@see otro()}, tipado con `TipoSujetoProveedor`.
  */
 final class SujetosEquivalentes implements SujetosEquivalentesDeProveedor
 {
     public function de(string $sujetoTipo, int $sujetoId): array
     {
-        $tipo = TipoSujetoProveedor::tryFrom($sujetoTipo);
         $propio = ['tipo' => $sujetoTipo, 'id' => $sujetoId];
+        $tipo = TipoSujetoProveedor::tryFrom($sujetoTipo);
+        $otro = $tipo === null ? null : $this->otro($tipo, $sujetoId);
 
-        $otro = match ($tipo) {
-            TipoSujetoProveedor::Operador => $this->proveedorDelOperadorIndependiente($sujetoId),
-            TipoSujetoProveedor::Proveedor => $this->operadorDelProveedorIndependiente($sujetoId),
-            null => null,
+        return $otro === null ? [$propio] : [$propio, ['tipo' => $otro['tipo']->value, 'id' => $otro['id']]];
+    }
+
+    /**
+     * El otro lado de la misma persona —proveedor↔operador— si `$tipo`/`$id` es un independiente; `null` para
+     * un operador de una empresa o de Agrocom (sin fila de proveedor propia).
+     *
+     * @return array{tipo: TipoSujetoProveedor, id: int}|null
+     */
+    public function otro(TipoSujetoProveedor $tipo, int $id): ?array
+    {
+        $par = match ($tipo) {
+            TipoSujetoProveedor::Operador => $this->proveedorDelOperadorIndependiente($id),
+            TipoSujetoProveedor::Proveedor => $this->operadorDelProveedorIndependiente($id),
         };
 
-        return $otro === null ? [$propio] : [$propio, $otro];
+        return $par === null ? null : ['tipo' => TipoSujetoProveedor::from($par['tipo']), 'id' => $par['id']];
     }
 
     /** @return array{tipo: string, id: int}|null */

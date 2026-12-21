@@ -194,9 +194,13 @@ final class AltaDeCuentasDemo
                 $this->archivos[] = [$disco, (string) $documento->archivo_ref];
                 $this->revisarDocumento->aprobar($documento->id, $adminId);
             }
-
-            $this->resolverAprobacion->ejecutar(TipoSujetoProveedor::from($sujetoTipo), $id, AccionAprobacion::Aprobar, $adminId, $motivo);
         }
+
+        // ADR 0096, punto 2 (aprobación única): este proveedor es independiente, así que aprobar a su
+        // operador aprueba en el mismo paso a su fila de proveedor (misma persona, `ResolverAprobacion`
+        // sincroniza las dos). Una sola llamada — repetirla por el otro lado, ya aprobado, fallaría
+        // (`TransicionDeAprobacionInvalida`: no hay "aprobar" desde "aprobado").
+        $this->resolverAprobacion->ejecutar(TipoSujetoProveedor::Operador, $operador->id, AccionAprobacion::Aprobar, $adminId, $motivo);
 
         $dron = $this->registrarDron->ejecutarParaProveedor($proveedor->id, $adminId, [
             'marca' => 'DJI',
