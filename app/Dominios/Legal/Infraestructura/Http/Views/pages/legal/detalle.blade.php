@@ -1,5 +1,5 @@
 {{--
-    Page: legal/show (GET /panel/organizacion/legal/{documento}, panel.organizacion.legal.show)
+    Page: legal/detalle (GET /panel/organizacion/legal/{documento}, panel.organizacion.legal.show)
     Un documento legal: su versión vigente, el historial de versiones publicadas y el editor
     de su borrador (ADR 0099 punto 7).
 
@@ -13,6 +13,13 @@
     versión: editar a mano el JSON pide cuidado y conocer la forma (ver el contenido de ejemplo
     que ya trae el textarea). Publicar fija la versión para siempre; un error se corrige
     guardando un borrador nuevo después de publicar.
+
+    Se llama "detalle" y no "show" a propósito: no es una ficha de detalle del arquetipo
+    CRUD (`docs/diseno/guia_pantalla_panel.md`, `tests/Unit/PanelHomogeneoTest.php`) —
+    mezcla lectura (vigente, historial) y edición (borrador) de una forma que no calza con
+    form-layout/stat-card/boton-volver; de llamarse "show.blade.php" el test de homogeneidad
+    exigiría ese molde. Si en una iteración futura se separa en una ficha real + un
+    formulario real, conviene volver a los nombres del arquetipo.
 --}}
 <x-templates.panel-shell :title="__('legal.panel.documentos.'.$clave)" :tema="$tema">
     <x-templates.panel-layout

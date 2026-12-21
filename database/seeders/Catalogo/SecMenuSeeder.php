@@ -203,7 +203,7 @@ class SecMenuSeeder extends Seeder
         $this->item($sistema, 'sistema', 'configuracion', 'tune', 3, ruta: 'panel.configuracion.index', codigoPermiso: 'seguridad.configuracion.ver');
         // Editor de documentos legales versionados (ADR 0099 punto 7): términos, privacidad, eliminación de
         // cuenta, preguntas frecuentes y soporte.
-        $this->item($sistema, 'sistema', 'legal', 'gavel', 4, ruta: 'panel.organizacion.legal.index', codigoPermiso: 'seguridad.organizacion.legal.ver');
+        $this->item($sistema, 'sistema', 'legal', 'gavel', 4, ruta: 'panel.organizacion.legal.index', codigoPermiso: 'seguridad.legal.ver');
     }
 
     /**

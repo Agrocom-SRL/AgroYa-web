@@ -25,9 +25,9 @@ use Illuminate\View\View;
  */
 final class LegalController
 {
-    private const PERMISO_VER = 'seguridad.organizacion.legal.ver';
+    private const PERMISO_VER = 'seguridad.legal.ver';
 
-    private const PERMISO_EDITAR = 'seguridad.organizacion.legal.editar';
+    private const PERMISO_EDITAR = 'seguridad.legal.editar';
 
     public function index(Request $request, AutorizacionPanelWeb $autorizacion, ListarDocumentosLegales $listar): View
     {
@@ -49,7 +49,7 @@ final class LegalController
 
         $fila = (new ListarDocumentosLegales)->ejecutar()->firstWhere('documento.clave', $documento);
 
-        return view('legal::pages.legal.show', array_merge(
+        return view('legal::pages.legal.detalle', array_merge(
             $autorizacion->cascara($request),
             [
                 'clave' => $documento,

@@ -3,7 +3,7 @@
 /*
  * Fija el árbol del menú del panel (docs/especificacion/marketplace.md §10.4):
  * Inicio y seis módulos —Mercado, Cuentas, Verificación, Atención, Seguridad y
- * Sistema— con sus ítems en orden (23 en total; reorganización del panel, fase 1, más «Fotos de
+ * Sistema— con sus ítems en orden (24 en total; reorganización del panel, fase 1, más «Fotos de
  * drones» del ADR 0096 F2b y «Propiedades» de la F7, y menos «Proveedores», retirado en la F5). Lee
  * el código del `SecMenuSeeder` (única
  * fuente del menú) sin tocar la base, y comprueba que cada ítem tenga su
@@ -51,13 +51,13 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
         'verificacion' => ['documentos', 'fotos_de_drones', 'cambios_de_datos'],
         'atencion' => ['soporte', 'reclamos', 'reportes_chat'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
-        'sistema' => ['organizacion', 'avisos', 'configuracion'],
+        'sistema' => ['organizacion', 'avisos', 'configuracion', 'legal'],
     ]);
 });
 
-it('el menú tiene 23 ítems y Zonas ya no está', function () use ($raiz) {
+it('el menú tiene 24 ítems y Zonas ya no está', function () use ($raiz) {
     $total = array_sum(array_map('count', menuSembrado($raiz)));
-    expect($total)->toBe(23);
+    expect($total)->toBe(24);
 
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
     expect($codigo)

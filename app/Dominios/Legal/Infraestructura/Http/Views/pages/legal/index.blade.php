@@ -5,10 +5,10 @@
 
     Datos esperados (ver LegalController::index()): la cáscara de CascaraPanel, más
     - $documentos (Collection<array{documento: LegDocumento, vigente: ?LegVersion, borrador: ?LegVersion, historial: Collection}>).
-    - $puedeEditar (bool): si el actor tiene `seguridad.organizacion.legal.editar`.
+    - $puedeEditar (bool): si el actor tiene `seguridad.legal.editar`.
 
     Editor intencionalmente simple en esta primera versión (un campo de contenido en JSON, sin un
-    constructor de secciones por campo) — ver `show.blade.php` y el README del PR para el detalle.
+    constructor de secciones por campo) — ver `detalle.blade.php` y el README del PR para el detalle.
 --}}
 <x-templates.panel-shell :title="__('legal.panel.titulo')" :tema="$tema">
     <x-templates.panel-layout
@@ -63,13 +63,27 @@
                             @endif
                         </span>
                         <span role="cell" class="ag-index-table__acciones">
-                            <x-atoms.button :href="route('panel.organizacion.legal.show', $fila['documento']->clave)" variant="outline" icon="visibility">
-                                {{ __('legal.panel.ver') }}
-                            </x-atoms.button>
+                            <x-organisms.row-actions>
+                                <x-slot:ver>
+                                    <x-molecules.row-action
+                                        kind="ver"
+                                        :label="__('legal.panel.ver')"
+                                        icon="visibility"
+                                        :href="route('panel.organizacion.legal.show', $fila['documento']->clave)"
+                                    />
+                                </x-slot:ver>
+                            </x-organisms.row-actions>
                         </span>
                     </div>
                 @endforeach
             </x-molecules.index-table>
+
+            {{-- Catálogo fijo de 5 documentos (ADR 0099 punto 7): nunca vacío en los hechos, pero el arquetipo
+                 Listado exige el componente igual — ver panelHomogeneoListadosSinBuscador() para el buscador, que
+                 este listado no necesita (no hay nada que buscar ni filtrar). --}}
+            @if ($documentos->isEmpty())
+                <x-molecules.empty-state icon="gavel" :title="__('legal.panel.vacio_titulo')" :detail="__('legal.panel.vacio_detalle')" />
+            @endif
         </div>
     </x-templates.panel-layout>
 </x-templates.panel-shell>

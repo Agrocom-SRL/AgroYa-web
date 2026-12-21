@@ -5,15 +5,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Crea `seguridad.organizacion.legal.ver` y `seguridad.organizacion.legal.editar` (editor de documentos legales
+ * Crea `seguridad.legal.ver` y `seguridad.legal.editar` (editor de documentos legales
  * versionados de Panel › Organización, ADR 0099 punto 7) y los otorga al rol `administrador`, porque producción
  * no vuelve a sembrar. `SeguridadSeeder` también los siembra, para una base nueva. Idempotente.
  */
 return new class extends Migration
 {
     private const array PERMISOS = [
-        'seguridad.organizacion.legal.ver' => 'Ver los documentos legales versionados y su historial de versiones',
-        'seguridad.organizacion.legal.editar' => 'Crear un borrador de un documento legal y publicar una versión',
+        'seguridad.legal.ver' => 'Ver los documentos legales versionados y su historial de versiones',
+        'seguridad.legal.editar' => 'Crear un borrador de un documento legal y publicar una versión',
     ];
 
     public function up(): void

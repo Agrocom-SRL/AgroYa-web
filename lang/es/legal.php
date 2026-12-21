@@ -78,6 +78,8 @@ return [
         'subtitulo_detalle' => 'Versión vigente, historial de versiones publicadas y borrador en curso.',
         'volver' => 'Volver',
         'ver' => 'Ver',
+        'vacio_titulo' => 'Todavía no hay documentos',
+        'vacio_detalle' => 'El catálogo de documentos legales se siembra solo; si no aparece ninguno, revisa la siembra de datos.',
         'sin_publicar' => 'Sin publicar',
         'sin_publicar_detalle' => 'Este documento todavía no tiene ninguna versión publicada.',
         'vigente_desde' => 'Vigente desde el :fecha',
