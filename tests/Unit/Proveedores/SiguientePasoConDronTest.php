@@ -27,7 +27,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
         'create_sec_usuarios_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_flo_drones_table',
         'create_flo_equipos_table',
         'create_neg_ofertas_table',
@@ -37,7 +37,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
         'create_flo_dron_fotos_table',
     ]);
 
-    foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['flo_dron_fotos', 'flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -58,7 +58,7 @@ function sdMundo(string $tipo = 'independiente', bool $documentos = true): void
 
 function sdDocumento(string $sujeto, int $id, string $tipo): void
 {
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => $sujeto, 'sujeto_id' => $id, 'tipo' => $tipo, 'archivo_ref' => 'x.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'estado' => 'aprobado', 'subido_por' => SD_TITULAR, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => $sujeto, 'sujeto_id' => $id, 'tipo' => $tipo, 'archivo_ref' => 'x.pdf', 'mime' => 'application/pdf', 'bytes' => 10, 'estado' => 'aprobado', 'subido_por' => SD_TITULAR, 'created_at' => now(), 'updated_at' => now()]);
 }
 
 function sdDron(): void

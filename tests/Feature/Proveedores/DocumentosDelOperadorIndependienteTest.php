@@ -35,7 +35,7 @@ beforeEach(function () {
         'create_sec_menus_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_versiones_a_prv_documentos',
         'create_prv_cambios_estado_table',
         'create_flo_drones_table',
@@ -48,7 +48,7 @@ beforeEach(function () {
         'create_neg_preferencias_table',
     ]);
 
-    foreach (['prv_documentos', 'prv_cambios_estado', 'flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_roles', 'sec_menus', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'sec_eliminaciones', 'ntf_preferencias_avisos', 'neg_preferencias'] as $tabla) {
+    foreach (['ver_documentos', 'prv_cambios_estado', 'flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_roles', 'sec_menus', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'sec_eliminaciones', 'ntf_preferencias_avisos', 'neg_preferencias'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -144,7 +144,7 @@ function fdiEmpresaConOperador(int $usuarioIdOperador = 801, string $razonSocial
 function fdiDocumentoAprobado(string $sujetoTipo, int $sujetoId, string $tipo, int $subidoPor): void
 {
     $ahora = now();
-    DB::table('prv_documentos')->insert([
+    DB::table('ver_documentos')->insert([
         'sujeto_tipo' => $sujetoTipo, 'sujeto_id' => $sujetoId, 'tipo' => $tipo, 'pagina' => 1,
         'origen_subida' => 'usuario', 'archivo_ref' => "documentos/{$sujetoTipo}-{$sujetoId}-{$tipo}.jpg",
         'mime' => 'image/jpeg', 'bytes' => 1024, 'estado' => 'aprobado', 'subido_por' => $subidoPor,

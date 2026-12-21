@@ -58,7 +58,7 @@ final class EliminacionDeProveedor implements ParticipanteDeEliminacion
         // La bitácora copió esos valores al darlos de alta o cambiarlos: se redactan también ahí (ADR 0047, punto 6).
         $this->bitacora->registros('prv_proveedores', $proveedores);
         $this->bitacora->registros('prv_operadores', $operadores);
-        $this->bitacora->registros('prv_documentos', $documentos);
+        $this->bitacora->registros('ver_documentos', $documentos);
     }
 
     /** @return list<int> */

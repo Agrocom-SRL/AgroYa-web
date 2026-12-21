@@ -39,11 +39,12 @@ tablas):
 | `neg_` | Negociacion | ofertas, mensajes, cancelaciones, preferencias |
 | `ntf_` | Notificaciones | notificaciones, dispositivos |
 | `plt_` | Compartido (plataforma) | bitácoras, configuraciones |
-| `prv_` | Proveedores | proveedores, operadores, auxiliares, documentos, cambios de estado |
+| `prv_` | Proveedores | proveedores, operadores, auxiliares, cambios de estado |
 | `rcl_` | Reclamos | reclamos, mensajes, resoluciones, cambios de estado |
 | `sop_` | Soporte | tickets, mensajes, adjuntos, cambios de estado |
 | `sec_` | Seguridad | usuarios, roles, permisos, menús, personas, tokens, preferencias… |
 | `sol_` | Solicitudes | clientes, terrenos, solicitudes, catálogos de ubicación y cultivos |
+| `ver_` | Verificacion | documentos de identidad (ADR 0096, ADR 0100) |
 | `ope_`, `man_`, `mez_`, `per_` | Sistema anterior (Operaciones, Mantenimiento, Mezclas, Personal) | ver abajo |
 | `respaldo_` | Datos retirados (invariante 15) | copia de la tabla original |
 

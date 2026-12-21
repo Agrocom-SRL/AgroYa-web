@@ -61,7 +61,7 @@ beforeEach(function () {
         'create_sec_codigos_verificacion_table',
         'create_sec_eliminaciones_table',
         'create_prv_documentos_table',
-        'agrega_verificacion_de_cliente',
+        'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_cuenta_en_espera_a_sol_clientes',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',

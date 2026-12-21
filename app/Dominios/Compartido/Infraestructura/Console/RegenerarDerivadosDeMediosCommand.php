@@ -24,7 +24,7 @@ final class RegenerarDerivadosDeMediosCommand extends Command
 
     /** @var array<string, array{tabla: string, columna: string, filtro?: array<string, string>}> */
     private const FUENTES = [
-        'documentos' => ['tabla' => 'prv_documentos', 'columna' => 'archivo_ref'],
+        'documentos' => ['tabla' => 'ver_documentos', 'columna' => 'archivo_ref'],
         'dron_fotos' => ['tabla' => 'flo_dron_fotos', 'columna' => 'archivo'],
         'terreno_fotos' => ['tabla' => 'sol_terreno_fotos', 'columna' => 'archivo'],
         'chat' => ['tabla' => 'neg_mensajes', 'columna' => 'archivo', 'filtro' => ['tipo' => 'foto']],

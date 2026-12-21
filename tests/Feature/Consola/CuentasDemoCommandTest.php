@@ -96,7 +96,7 @@ it('crea el cliente y el proveedor aprobados y verificados por la oficina, con d
         ->and((int) $proveedor->created_by)->toBe($this->adminId)
         ->and($fichaOperador->estado)->toBe('aprobado');
 
-    $documentos = DB::table('prv_documentos')->whereIn('sujeto_tipo', ['proveedor', 'operador'])->get();
+    $documentos = DB::table('ver_documentos')->whereIn('sujeto_tipo', ['proveedor', 'operador'])->get();
     expect($documentos)->toHaveCount(6)
         ->and($documentos->pluck('estado')->unique()->all())->toBe(['aprobado'])
         ->and($documentos->pluck('subido_por')->unique()->map(fn ($id) => (int) $id)->all())->toBe([$this->adminId]);
@@ -224,7 +224,7 @@ it('si algo falla no deja cuentas ni archivos', function () {
 
     expect($codigo)->toBe(1)
         ->and(DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->count())->toBe(0)
-        ->and(DB::table('prv_documentos')->count())->toBe(0)
+        ->and(DB::table('ver_documentos')->count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 

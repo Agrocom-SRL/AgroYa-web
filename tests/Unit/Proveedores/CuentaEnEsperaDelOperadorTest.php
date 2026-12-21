@@ -61,11 +61,11 @@ beforeEach(function () {
         'agrega_verificacion_por_oficina_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -140,7 +140,7 @@ function ceError(string $campo): ?string
 
 function ceDocumento(string $tipo, string $estado): void
 {
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => CE_OPERADOR_ID, 'tipo' => $tipo, 'archivo_ref' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => $estado, 'subido_por' => CE_OPERADOR, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => CE_OPERADOR_ID, 'tipo' => $tipo, 'archivo_ref' => 'x.jpg', 'mime' => 'image/jpeg', 'bytes' => 10, 'estado' => $estado, 'subido_por' => CE_OPERADOR, 'created_at' => now(), 'updated_at' => now()]);
 }
 
 // ── Panel: poner y quitar de espera ──────────────────────────────────────────

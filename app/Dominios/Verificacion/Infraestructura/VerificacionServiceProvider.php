@@ -19,11 +19,11 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Cablea el módulo `Verificacion` (ADR 0096, F2a y F-A del ADR 0100): lo que la oficina revisa y aprueba antes de
- * que una cuenta opere. Aloja la bandeja «Cambios de datos», las fotos de dron y, desde la F-A, los documentos de
- * verificación (movidos de `Proveedores`: la tabla física sigue siendo `prv_documentos` hasta la F-B, que la
- * renombra junto con el resto del esquema). Registra el namespace de vistas `verificacion::` y el comando diario
- * de vencimientos; consulta a `Proveedores`, `Solicitudes`, `Flota` y `Seguridad` solo por su `Contratos/`.
+ * Cablea el módulo `Verificacion` (ADR 0096, F2a y F-A/F-B del ADR 0100): lo que la oficina revisa y aprueba antes
+ * de que una cuenta opere. Aloja la bandeja «Cambios de datos», las fotos de dron y, desde la F-A, los documentos
+ * de verificación (movidos de `Proveedores`; la F-B renombró su tabla física de `prv_documentos` a `ver_documentos`
+ * junto con sus índices, claves foráneas y CHECK). Registra el namespace de vistas `verificacion::` y el comando
+ * diario de vencimientos; consulta a `Proveedores`, `Solicitudes`, `Flota` y `Seguridad` solo por su `Contratos/`.
  */
 final class VerificacionServiceProvider extends ServiceProvider
 {

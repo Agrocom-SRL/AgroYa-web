@@ -17,9 +17,9 @@ final class RetirarDocumentosDeSujeto implements RetiroDeDocumentos
         $retirados = [];
 
         // `DB::table` no aplica el borrado lógico: una fila ya marcada también se retira, con su archivo.
-        foreach (DB::table('prv_documentos')->where('sujeto_tipo', $sujetoTipo)->whereIn('sujeto_id', $sujetoIds)->get(['id', 'archivo_ref']) as $documento) {
+        foreach (DB::table('ver_documentos')->where('sujeto_tipo', $sujetoTipo)->whereIn('sujeto_id', $sujetoIds)->get(['id', 'archivo_ref']) as $documento) {
             $this->almacen->borrar($documento->archivo_ref, $disco);
-            DB::table('prv_documentos')->where('id', $documento->id)->delete();
+            DB::table('ver_documentos')->where('id', $documento->id)->delete();
             $retirados[] = (int) $documento->id;
         }
 

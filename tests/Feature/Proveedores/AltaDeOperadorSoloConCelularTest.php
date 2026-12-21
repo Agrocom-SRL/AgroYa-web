@@ -40,7 +40,7 @@ beforeEach(function () {
         'create_ntf_dispositivos_table',
         'agrega_app_y_sesion_a_ntf_dispositivos',
         'create_prv_proveedores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_versiones_a_prv_documentos',
         'create_prv_operadores_table',
         'create_flo_drones_table',
@@ -52,7 +52,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_eliminaciones', 'sec_tokens_dispositivo', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
+    foreach (['sec_eliminaciones', 'sec_tokens_dispositivo', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'sec_verificaciones_telefono'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

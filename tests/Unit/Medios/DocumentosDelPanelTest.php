@@ -64,9 +64,9 @@ function docMundo(): Documento
     // `create_prv_operadores_table`: un proveedor independiente es también su propio operador
     // ({@see \App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes}), así que la tabla tiene que existir
     // aunque esta prueba no cargue ningún operador.
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -76,7 +76,7 @@ function docMundo(): Documento
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'proveedores/1/documentos');
-    DB::table('prv_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     return Documento::query()->firstOrFail();
 }
@@ -105,7 +105,7 @@ test('el visor sirve el original con encabezados seguros y deja constancia; la m
 
     $filas = Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->get();
     expect($filas)->toHaveCount(1)
-        ->and($filas[0]->usuario_id)->toBe(9)->and($filas[0]->tabla)->toBe('prv_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
+        ->and($filas[0]->usuario_id)->toBe(9)->and($filas[0]->tabla)->toBe('ver_documentos')->and($filas[0]->registro_id)->toBe($documento->id)
         ->and($filas[0]->despues)->toBe(['medio' => 'visto']);
 });
 

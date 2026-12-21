@@ -105,7 +105,7 @@ it('borra las cuentas de app, los terrenos, las ofertas y los mensajes, y conser
         ->and(DB::table('neg_ofertas')->count())->toBe(0)
         ->and(DB::table('neg_mensajes')->count())->toBe(0)
         ->and(DB::table('prv_proveedores')->count())->toBe(0)
-        ->and(DB::table('prv_documentos')->count())->toBe(0)
+        ->and(DB::table('ver_documentos')->count())->toBe(0)
         ->and(DB::table('flo_drones')->count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 

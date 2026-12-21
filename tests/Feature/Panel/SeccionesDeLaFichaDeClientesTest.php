@@ -67,7 +67,7 @@ beforeEach(function () {
         'create_sol_cliente_cambios_estado_table',
         'create_sol_cliente_contactos_table',
         'create_prv_proveedores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_operadores_table',
         'create_flo_drones_table',
         'create_ntf_preferencias_avisos_table',
@@ -75,7 +75,7 @@ beforeEach(function () {
 
     foreach ([
         'plt_bitacoras', 'sec_eliminaciones', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'ntf_preferencias_avisos',
-        'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes',
+        'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes',
         'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_personas', 'sec_roles',
     ] as $tabla) {
         DB::table($tabla)->delete();
