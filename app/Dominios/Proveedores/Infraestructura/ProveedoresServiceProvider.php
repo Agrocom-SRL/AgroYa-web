@@ -11,6 +11,7 @@ use App\Dominios\Proveedores\Aplicacion\ResolverFichaDeSujetoProveedor;
 use App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes;
 use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
 use App\Dominios\Proveedores\Contratos\CalificacionDeProveedores;
+use App\Dominios\Proveedores\Contratos\EscrituraDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\FichaDeSujetoProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -38,6 +39,7 @@ final class ProveedoresServiceProvider extends ServiceProvider
 
         $this->app->bind(LecturaProveedores::class, LecturaProveedoresEloquent::class);
         $this->app->bind(LecturaDeDatosPropiosDelProveedor::class, LecturaDeDatosPropiosDelProveedorEloquent::class);
+        $this->app->bind(EscrituraDeDatosPropiosDelProveedor::class, EscrituraDeDatosPropiosDelProveedorEloquent::class);
         $this->app->bind(ReputacionDeProveedores::class, ActualizarTasasDeProveedor::class);
         $this->app->bind(CalificacionDeProveedores::class, ActualizarCalificacionDeProveedor::class);
 

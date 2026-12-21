@@ -23,6 +23,7 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
         }
 
         $faltantes = $this->verificacion->faltantes('cliente', $cliente->id);
+        $porSubir = $this->verificacion->sinSubir('cliente', $cliente->id);
 
         return new DatosPropiosDelCliente(
             tipo: $cliente->tipo->value,
@@ -34,6 +35,7 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
             motivoEstado: $cliente->estado === EstadoAprobacion::Aprobado || $cliente->estado === EstadoAprobacion::Pendiente ? null : $cliente->motivo_estado,
             aprobadoEn: $cliente->aprobado_en?->toIso8601String(),
             documentosFaltantes: $faltantes,
+            documentosPorSubir: $porSubir,
             verificadaPorOficina: $cliente->verificada_por_oficina_en !== null && $faltantes !== [],
             enEsperaDesde: $cliente->en_espera_desde?->toIso8601String(),
             enEsperaMotivo: $cliente->en_espera_desde === null ? null : $cliente->en_espera_motivo,

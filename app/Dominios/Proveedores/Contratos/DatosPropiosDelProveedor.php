@@ -8,7 +8,10 @@ namespace App\Dominios\Proveedores\Contratos;
  */
 final readonly class DatosPropiosDelProveedor
 {
-    /** @param  list<string>  $documentosFaltantes Documentos obligatorios del propio registro sin una foto aprobada y vigente. */
+    /**
+     * @param  list<string>  $documentosFaltantes  Documentos obligatorios del propio registro sin una foto aprobada y vigente.
+     * @param  list<string>  $documentosPorSubir  Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
+     */
     public function __construct(
         public string $rol,
         public string $tipo,
@@ -20,6 +23,7 @@ final readonly class DatosPropiosDelProveedor
         public ?string $motivoEstado,
         public ?string $aprobadoEn,
         public array $documentosFaltantes,
+        public array $documentosPorSubir,
         /** La oficina aprobó al operador sin todos sus documentos y todavía le faltan (ADR 0062); `false` para el titular, que no tiene la marca. */
         public bool $verificadaPorOficina = false,
         /** Desde cuándo un administrador la tiene «en espera» (ADR 0066), en ISO 8601; `null` si no lo está. */

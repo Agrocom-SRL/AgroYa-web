@@ -36,6 +36,8 @@ final class EditarMisDatosRequest extends FormRequest
             'nombres' => ['sometimes', 'string', 'min:2', 'max:80'],
             'apellidos' => ['sometimes', 'string', 'min:2', 'max:80'],
             'correo_respaldo' => ['sometimes', 'email:rfc', 'max:150', ReglasDeContacto::correoUnico($cuenta->tipo_cuenta)->ignore($cuenta->id)],
+            // Dato de referencia opcional (ADR 0096, punto 3); si no se puede editar (operador de una empresa), lo rechaza el caso de uso.
+            'empresa' => ['sometimes', 'nullable', 'string', 'max:150'],
             // Obsoleto (ADR 0082): las cuentas de app no tienen contraseña. Se acepta y se ignora por las apps ya instaladas.
             'password' => ['sometimes', 'nullable'],
         ];
@@ -64,7 +66,7 @@ final class EditarMisDatosRequest extends FormRequest
     public function withValidator(Validator $validador): void
     {
         $validador->after(function (Validator $validador): void {
-            if ($validador->errors()->isEmpty() && ! $this->hasAny(['nombres', 'apellidos', 'correo_respaldo'])) {
+            if ($validador->errors()->isEmpty() && ! $this->hasAny(['nombres', 'apellidos', 'correo_respaldo', 'empresa'])) {
                 $validador->errors()->add('cambios', __('seguridad.mis_datos.sin_cambios'));
             }
         });

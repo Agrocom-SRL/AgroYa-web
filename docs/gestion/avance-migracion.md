@@ -13,6 +13,7 @@ Bitácora viva de la migración que el dueño marcó como crucial: el panel se r
 - **Onboarding y «Retomar registro»:** en las dos apps, desde `nucleo`.
 - **Reenvío a revisión:** el operador y el proveedor igual que el cliente: al completar sus documentos vuelven solos a revisión.
 - **La cédula no vence** para ninguna cuenta: la plataforma no controla su vencimiento.
+- **Toda cuenta de campo es operador, nunca «proveedor» de cara al usuario (ADR 0101):** documentos siempre bajo el sujeto `operador` (migrar lo existente es otro encargo), sin `categoria_habilitacion` ni licencia para nadie (otro encargo, toca el contrato), `prv_proveedores` del independiente como registro técnico interno y su equipo (él + su dron) armado solo por el sistema. `tercero` y `propio` quedan pendientes de confirmar.
 - **Beta tiene solo datos demo:** no hay datos sensibles ni críticos que preservar.
 - **Forma de trabajo:** el coordinador reparte el trabajo entre agentes en segundo plano, cada uno en su git worktree desde `origin/develop`, y vigila que ninguno se quede esperando; revisa cada PR en GitHub antes de darlo por bueno.
 
@@ -50,8 +51,8 @@ Aceptado en #646. Familia única `/api/verificacion` (`GET`, `POST /documentos`,
 | Fase | Qué | Estado |
 |---|---|---|
 | F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | ✅ #660 (conserva `SujetosEquivalentes` del #658 como contrato `SujetosEquivalentesDeProveedor`; `RevisarDocumento` y `EliminarDocumento` ya no miran el `vence_en` guardado) |
-| F-B | `prv_documentos` → `ver_documentos` | Pendiente |
-| F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | Pendiente |
+| F-B | `prv_documentos` → `ver_documentos` | ✅ #664: índices, FK y CHECK renombrados con el prefijo `ver_documentos_`; `down()` simétrico e idempotente; el CI pasó `esquema-mariadb` contra MariaDB real. Pendiente: `docs/especificacion/marketplace.md:100` todavía nombra `prv_documentos` (se corrige en la F-C) |
+| F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | 🟡 en curso |
 | F-D | Adaptadores obsoletos del proveedor | Pendiente |
 | F-E | Evento `DocumentosDeSujetoActualizados` y reenvío automático para toda cuenta | Pendiente |
 | F-F | La app operador usa `/api/verificacion`; retiro de rutas viejas con la versión mínima | Pendiente (fase 3 del ADR 0060) |
@@ -66,19 +67,21 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 | 0 | Vigilancia y deudas congeladas (45 clases gemelas, 25 flujos en apps, 1 puerta HTTP extra, 6 usos de `ColoresCampo`) | ✅ agroya #461 |
 | 1a | Un `LienzoAcceso(rol)` y un dominio del registro en `nucleo` | ✅ agroya #462 (−12 deudas) |
 | 1b | `AccesoRepositorio`, `PuertaAcceso` y `ArranqueCubit` comunes; onboarding en `nucleo` también para el operador; arreglar los 4 goldens del onboarding que fallan en develop | ✅ agroya #464 (goldens del onboarding regenerados: los rompió #452 al cambiar los textos de la portada) |
-| 1c | Registro único y «Retomar registro» en las dos apps, con el campo `empresa` opcional | 🟡 en curso |
-| 2 | Estado de la cuenta como página completa en las dos apps | 🟡 en curso |
+| 1c | Registro único y «Retomar registro» en las dos apps, con el campo `empresa` opcional | ✅ agroya #466: registro único (`RegistroCubit`/`RegistroPantalla` en `nucleo/auth/registro`), «Retomar registro» en las dos apps, aceptación legal en el primer paso y campo `empresa` opcional («Razón social (opcional)» en cliente, «Empresa (opcional)» en operador). Bajaron 4 deudas de flujos en apps más `_Cabecera`. Texto cambiado: `entradaCelularCuentaAjena` («Este correo no tiene una cuenta en esta app.») |
+| 2 | Estado de la cuenta como página completa en las dos apps | ✅ agroya #465 |
 | 3 | Verificación única | Pendiente (espera F-C del ADR 0100) |
 | 4 | Mis datos y una sola puerta HTTP | Pendiente |
 | 5 | Preferencias de avisos (y PR gemelo del punto 5 del ADR 0099) | Pendiente (tras agroya #459) |
 | 6 | Paleta: `ambarTexto`, ámbar en los cinco usos, fuera `naranjaMarca` y `ColoresCampo` sueltos | 🟡 agroya #463 en borrador con CI en verde; `ambarTexto` `#8A5A00` (claro cliente), `#6B4600` (claro operador), `#FFC547` (oscuro); espera que el dueño confirme el tono con las capturas de `docs/diseno/capturas/ambar/` |
-| 7 | Chat compartido | Pendiente |
+| 7 | Chat compartido | 🟡 en curso |
 | 8 | Un catálogo de componentes y alarma compartida | Pendiente |
 
 ## Arreglos fuera de fase
 
 - **#658 — documentos del operador independiente (2026-12-21).** La app sube la selfie y la cédula con el sujeto `proveedor`, y la ficha única de Operadores (F5) aprobaba por el sujeto `operador`, sin documentos: «Aprobar» fallaba siempre con documentos incompletos. `SujetosEquivalentes` hace que, para un independiente, los documentos de cualquiera de sus dos sujetos cuenten para la persona en aprobación, ficha, reenvío, app y equipos. Sin cambio de contrato.
-- **En curso:** aprobación única del independiente (ADR 0096, punto 2: hoy son dos acciones, proveedor y operador) y `categoria_habilitacion` en `GET /api/proveedores/mi` para la app.
+- **#663 — aprobación única del independiente (ADR 0096, punto 2).** Una sola acción aprueba al proveedor y a su operador, con las dos filas bloqueadas y un solo aviso. `GET /api/proveedores/mi` devuelve `categoria_habilitacion` (nullable) en las dos ramas. El alta demo (`AltaDeCuentasDemo::operadorAprobado`) aprueba con una sola llamada.
+- **#668 — equipo automático del independiente (ADR 0101).** Un independiente aprobado, con su dron aprobado, no recibía solicitudes porque nada armaba su fila en `flo_equipos`. `GarantizaEquipoDeIndependiente` lo arma de forma idempotente al registrar el dron (`RegistrarDron`) y al aprobarlo (`ResolverAprobacionDron`); `CrearEquipo::ejecutarParaProveedor()` expone la misma regla con el proveedor ya resuelto. Comando de reparación `agroya:equipos-de-independientes [--simular]` para los datos existentes. El resto del ADR (documentos siempre como `operador`, sin licencia ni categoría de habilitación) queda escrito para otro encargo.
+- **En curso:** la F-C del ADR 0100; `GET /api/cuenta/mis-datos` con `siguiente_paso` y `documentos_por_subir`, y la edición de `empresa`; la fase 7 del ADR 0060 (chat compartido); la reparación de agroya #459.
 - **Pendiente de decisión del dueño:** cuánto más tolerante ser al aprobar clientes sin documentos (hoy se puede con el motivo de la oficina).
 
 ## Lecciones de la orquestación
@@ -86,5 +89,6 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 - Revisar cada PR en GitHub (diff, CI) antes de darlo por bueno: dos agentes de tipo `frontend` reportaron como terminados PR con pruebas que nunca corrieron (F3 #644, F6 #648). Los de tipo `backend` entregaron con evidencia.
 - Pedir en cada encargo la evidencia real (línea final de Pest, `gh pr checks`, estado del PR) y un límite a las esperas de CI.
 - Vigilar a los agentes en curso; el que lleva más de 15 minutos sin avanzar se detiene y se reemplaza por uno con un encargo acotado.
+- El vigilante mide el último movimiento de una rama por su reflog (`git log -g --format=%gd --date=unix`), no por la fecha del commit: una rama recién creada desde develop hereda la fecha del último commit de develop y parecería parada.
 - Un agente sin Bash no puede crear ramas: no se le encarga escribir en el repo.
 - Fallas locales del entorno que no son del cambio: claves de idioma devueltas en lugar del texto, `TypeError` en `FormRequest::attributes()`, tabla `jobs` ausente.

@@ -9,7 +9,7 @@ final class EdicionDeDatosNoPermitida extends RuntimeException
 {
     /**
      * @param  string  $campo  El campo del contrato que se rechazó.
-     * @param  string  $codigo  El `codigo` de la respuesta: `identidad_verificada` o `ultimo_contacto_verificado` (ADR 0087, paso 4).
+     * @param  string  $codigo  El `codigo` de la respuesta: `identidad_verificada`, `ultimo_contacto_verificado` (ADR 0087, paso 4) o `no_editable` (p. ej. `empresa` enviada por un operador de una empresa, ADR 0096).
      */
     public function __construct(public readonly string $campo, string $motivo, public readonly string $codigo = 'identidad_verificada')
     {

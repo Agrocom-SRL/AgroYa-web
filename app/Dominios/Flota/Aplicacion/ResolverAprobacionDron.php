@@ -24,6 +24,11 @@ use Illuminate\Support\Facades\DB;
  * baja exigen motivo, aprobar exige al menos una foto aprobada (ADR 0091; el dron
  * no lleva documentos, ADR 0053), y cada cambio deja su fila de
  * historial y el aviso al titular del dueño.
+ *
+ * Al aprobar el dron de un proveedor `independiente`, garantiza también su
+ * equipo automático (ADR 0101): si registrarlo no llegó a crearlo (datos
+ * reparados a mano, o un dron que venía de antes de esta regla), queda
+ * armado recién al aprobarlo.
  */
 final class ResolverAprobacionDron
 {
@@ -31,6 +36,7 @@ final class ResolverAprobacionDron
         private readonly LecturaProveedores $proveedores,
         private readonly MaquinaEstadosDron $estados,
         private readonly FotosObligatorias $fotos,
+        private readonly GarantizaEquipoDeIndependiente $garantizaEquipo,
     ) {}
 
     /**
@@ -62,6 +68,14 @@ final class ResolverAprobacionDron
             }
 
             $this->estados->aplicar($dron, $accion, $destino, $actorUsuarioId, $motivo);
+
+            if ($destino === EstadoAprobacion::Aprobado) {
+                $proveedorDueno = $this->proveedores->proveedor($dron->dueno_proveedor_id);
+
+                if ($proveedorDueno !== null) {
+                    $this->garantizaEquipo->ejecutar($proveedorDueno, $dron->id, $actorUsuarioId);
+                }
+            }
 
             $motivoLimpio = $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null;
 
