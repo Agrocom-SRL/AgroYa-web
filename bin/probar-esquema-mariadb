@@ -35,7 +35,9 @@ use App\Dominios\Negociacion\Dominio\ResultadoDeAviso;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Seguridad\Dominio\TipoDocumento as TipoDocumentoDePersona;
+use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
 use App\Dominios\Soporte\Dominio\CategoriaTicket;
 use App\Dominios\Soporte\Dominio\EstadoTicket;
 use Illuminate\Contracts\Console\Kernel;
@@ -259,9 +261,9 @@ try {
         DB::statement('SAVEPOINT caso');
         try {
             $insertar('plt_configuraciones', ['clave' => 'prueba.'.$grupo, 'valor' => '1', 'grupo' => $grupo, 'es_secreto' => 0]);
-            $verificar("plt_configuraciones_grupo_check ".($admitido ? 'admite' : 'rechaza')." el grupo {$grupo}", $admitido, 'se insertó');
+            $verificar('plt_configuraciones_grupo_check '.($admitido ? 'admite' : 'rechaza')." el grupo {$grupo}", $admitido, 'se insertó');
         } catch (QueryException $e) {
-            $verificar("plt_configuraciones_grupo_check ".($admitido ? 'admite' : 'rechaza')." el grupo {$grupo}", ! $admitido && str_contains($e->getMessage(), 'plt_configuraciones_grupo_check'), $e->getMessage());
+            $verificar('plt_configuraciones_grupo_check '.($admitido ? 'admite' : 'rechaza')." el grupo {$grupo}", ! $admitido && str_contains($e->getMessage(), 'plt_configuraciones_grupo_check'), $e->getMessage());
         }
         DB::statement('ROLLBACK TO SAVEPOINT caso');
     }
@@ -321,6 +323,9 @@ if (preg_match_all("/'grupo'\s*=>\s*'([a-z_]+)'/", (string) file_get_contents(__
 /** @var array<string, list<string>> $checksDelCodigo «tabla.columna» => valores que el código puede escribir */
 $checksDelCodigo = [
     'sol_solicitudes_servicio.estado' => $valoresDe(EstadoSolicitud::class),
+    'sol_terrenos.limpieza' => $valoresDe(LimpiezaTerreno::class),
+    'sol_solicitudes_servicio.limpieza' => $valoresDe(LimpiezaTerreno::class),
+    'sol_solicitudes_servicio.disposicion_lotes' => $valoresDe(DisposicionLotes::class),
     'sop_tickets.categoria' => $valoresDe(CategoriaTicket::class),
     'sop_tickets.estado' => $valoresDe(EstadoTicket::class),
     'neg_solicitud_avisos.resultado' => $valoresDe(ResultadoDeAviso::class),

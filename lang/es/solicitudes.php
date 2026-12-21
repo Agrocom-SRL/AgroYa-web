@@ -319,7 +319,7 @@ return [
         'campo_cliente' => 'Cliente',
         'campo_proveedor' => 'Proveedor',
         'sin_proveedor' => 'Todavía sin proveedor',
-        'campo_disposicion_lotes' => 'Lotes: :valor',
+        'campo_disposicion_lotes' => 'Disposición de los lotes',
         'campo_observaciones' => 'Observaciones',
         'campo_terreno' => 'Nombre',
         'campo_hectareas_terreno' => 'Hectáreas del terreno',
