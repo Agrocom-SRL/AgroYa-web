@@ -73,7 +73,7 @@
                 {
                     "id": 134,
                     "tipo": "solicitud_republicada",
-                    "titulo": "El proveedor dio de baja su cuenta y rescindimos el trabajo de tu solicitud de Maíz en Lote Este. Volvimos a publicar tu solicitud #59 para que reciba nuevas ofertas. Motivo: El proveedor dio de baja su cuenta desde la app.",
+                    "titulo": "El proveedor dejó la plataforma y rescindimos el trabajo de tu solicitud de Maíz en Lote Este. Volvimos a publicar tu solicitud #59 para que reciba nuevas ofertas. Motivo: El proveedor dio de baja su cuenta desde la app.",
                     "datos": {
                         "solicitud_republicada_en": "59"
                     },

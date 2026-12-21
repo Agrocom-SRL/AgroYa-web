@@ -49,7 +49,7 @@ return [
         'restriccion_aplicada' => 'Tu cuenta quedó restringida hasta el :hasta por rescisiones repetidas. Los trabajos ya adjudicados siguen. Puedes apelar durante 7 días.',
         'restriccion_levantada' => 'Se levantó la restricción de tu cuenta: ya puedes operar con normalidad.',
         'solicitud_rescindida' => 'La otra parte rescindió el trabajo de :referencia. Motivo: :motivo. Puedes calificarla durante 7 días.',
-        'solicitud_republicada' => 'El proveedor dio de baja su cuenta y rescindimos el trabajo de :referencia. Volvimos a publicar tu solicitud #:solicitud para que reciba nuevas ofertas. Motivo: :motivo.',
+        'solicitud_republicada' => 'El proveedor dejó la plataforma y rescindimos el trabajo de :referencia. Volvimos a publicar tu solicitud #:solicitud para que reciba nuevas ofertas. Motivo: :motivo.',
         'calificacion_registrada' => 'Recibiste una calificación de :estrellas estrellas en el servicio #:solicitud.',
         'calificacion_reportada' => '«:proveedor» reportó una calificación del servicio #:solicitud: espera tu decisión en el panel.',
         'reclamo_abierto' => 'Se abrió un reclamo por :motivo en el servicio #:solicitud. Responde antes del plazo.',
