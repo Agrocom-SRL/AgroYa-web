@@ -4,18 +4,18 @@ namespace App\Dominios\Proveedores\Infraestructura;
 
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
 use App\Dominios\Proveedores\Contratos\DatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Carbon;
 
 /** Implementación Eloquent de {@see LecturaDeDatosPropiosDelProveedor}. */
 final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosPropiosDelProveedor
 {
-    public function __construct(private readonly EstadoDocumentalDeSujeto $documental, private readonly RestriccionesDeCuenta $restricciones) {}
+    public function __construct(private readonly VerificacionDocumental $documental, private readonly RestriccionesDeCuenta $restricciones) {}
 
     public function de(int $usuarioId): ?DatosPropiosDelProveedor
     {

@@ -4,7 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\RecordatorioDeDocumentos;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Proveedores\Contratos\VerificacionDocumental;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;

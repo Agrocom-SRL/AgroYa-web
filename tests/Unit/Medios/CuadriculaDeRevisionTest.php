@@ -1,8 +1,8 @@
 <?php
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
-use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
+use App\Dominios\Verificacion\Aplicacion\ItemsDeRevisionDeDocumentos;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;

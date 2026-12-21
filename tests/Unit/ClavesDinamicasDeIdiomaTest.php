@@ -25,9 +25,7 @@ use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Personal\Dominio\RecursoTipoEquipo;
-use App\Dominios\Proveedores\Dominio\EstadoDocumento;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Reclamos\Dominio\EstadoReclamo;
 use App\Dominios\Reclamos\Dominio\MotivoReclamo;
 use App\Dominios\Reclamos\Dominio\ParteDeReclamo;
@@ -41,6 +39,8 @@ use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
 use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Soporte\Dominio\ParteDeTicket;
+use App\Dominios\Verificacion\Dominio\EstadoDocumento;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
 
 /**
  * @param  class-string<BackedEnum>  $enum

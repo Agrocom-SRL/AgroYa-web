@@ -13,13 +13,14 @@ use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Mensaje;
 use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
-use App\Dominios\Proveedores\Aplicacion\CargarDocumento;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
-use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
+use App\Dominios\Verificacion\Aplicacion\RevisarDocumento;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
@@ -185,14 +186,16 @@ final class AltaDeCuentasDemo
         $titularId = (int) $proveedor->usuario_titular_id;
         $disco = (string) config('proveedores.disco_documentos', 'local');
 
-        foreach ([[TipoSujeto::Proveedor, $proveedor->id], [TipoSujeto::Operador, $operador->id]] as [$sujeto, $id]) {
-            foreach (RequisitosDocumentales::POR_DEFECTO[$sujeto->value] as $tipo) {
-                $documento = $this->cargarDocumento->ejecutar($sujeto, $id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
+        // El sujeto se recorre como string ('proveedor'/'operador') porque `CargarDocumento` (Verificacion) y
+        // `ResolverAprobacion` (Proveedores) ya no comparten un mismo enum desde la F-A del ADR 0100.
+        foreach ([['proveedor', $proveedor->id], ['operador', $operador->id]] as [$sujetoTipo, $id]) {
+            foreach (RequisitosDocumentales::POR_DEFECTO[$sujetoTipo] as $tipo) {
+                $documento = $this->cargarDocumento->ejecutar(TipoSujeto::from($sujetoTipo), $id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
                 $this->archivos[] = [$disco, (string) $documento->archivo_ref];
                 $this->revisarDocumento->aprobar($documento->id, $adminId);
             }
 
-            $this->resolverAprobacion->ejecutar($sujeto, $id, AccionAprobacion::Aprobar, $adminId, $motivo);
+            $this->resolverAprobacion->ejecutar(TipoSujetoProveedor::from($sujetoTipo), $id, AccionAprobacion::Aprobar, $adminId, $motivo);
         }
 
         $dron = $this->registrarDron->ejecutarParaProveedor($proveedor->id, $adminId, [

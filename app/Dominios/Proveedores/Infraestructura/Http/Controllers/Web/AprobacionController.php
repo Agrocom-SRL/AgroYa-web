@@ -10,7 +10,7 @@ use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Proveedores\Aplicacion\CambiarEsperaDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\ResolverAprobacionRequest;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use Illuminate\Http\RedirectResponse;

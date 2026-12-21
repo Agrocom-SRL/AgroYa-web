@@ -2,14 +2,14 @@
 
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Proveedores\Aplicacion\RevisarDocumento;
-use App\Dominios\Proveedores\Contratos\CargaDocumentos;
-use App\Dominios\Proveedores\Contratos\Eventos\DocumentoRechazado;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Verificacion\Aplicacion\RevisarDocumento;
+use App\Dominios\Verificacion\Contratos\CargaDocumentos;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentoRechazado;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
+use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\UploadedFile;

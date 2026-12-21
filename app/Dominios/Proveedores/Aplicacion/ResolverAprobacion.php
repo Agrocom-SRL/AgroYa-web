@@ -12,15 +12,17 @@ use App\Dominios\Compartido\Dominio\Excepciones\DocumentosIncompletos;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
+use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
+use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
 /**
  * Único camino para cambiar el estado de aprobación de un proveedor o operador
@@ -33,13 +35,14 @@ use InvalidArgumentException;
  *
  * Quién puede decidir (el permiso por acción) lo verifica el controlador contra
  * el rol activo; quién puede reenviar (el solicitante) lo verifica el alcance
- * de la API. Acá solo se aplican las reglas del dominio.
+ * de la API. Acá solo se aplican las reglas del dominio. El cliente y el dron no pasan por acá: se resuelven en
+ * `Solicitudes` (`CambiarEstadoDeCliente`) y en `Flota` (`ResolverAprobacionDron`).
  */
 final class ResolverAprobacion
 {
     public function __construct(
-        private readonly EstadoDocumentalDeSujeto $documentos,
-        private readonly ResolverSujeto $sujetos,
+        private readonly VerificacionDocumental $documentos,
+        private readonly LecturaCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
         private readonly RecordarDocumentosDeOperadores $recordatorio,
     ) {}
@@ -55,7 +58,7 @@ final class ResolverAprobacion
      * y motivo. Sin motivo, faltar documentos sigue impidiendo aprobar.
      */
     public function ejecutar(
-        TipoSujeto $tipo,
+        TipoSujetoProveedor $tipo,
         int $sujetoId,
         AccionAprobacion $accion,
         ?int $actorUsuarioId,
@@ -63,14 +66,6 @@ final class ResolverAprobacion
         OrigenCambio $origen = OrigenCambio::Administrador,
         ?string $motivoDeLaOficina = null,
     ): void {
-        if ($tipo === TipoSujeto::Cliente) {
-            throw new InvalidArgumentException('El cliente se resuelve en Solicitudes (CambiarEstadoDeCliente).');
-        }
-
-        if ($tipo === TipoSujeto::Dron) {
-            throw new InvalidArgumentException('El dron se resuelve en Flota (ResolverAprobacionDron).');
-        }
-
         DB::transaction(function () use ($tipo, $sujetoId, $accion, $actorUsuarioId, $motivo, $origen, $motivoDeLaOficina): void {
             $sujeto = $this->bloquear($tipo, $sujetoId);
             $anterior = $sujeto->estado;
@@ -83,8 +78,11 @@ final class ResolverAprobacion
             $marcarPorOficina = false;
 
             if ($destino === EstadoAprobacion::Aprobado) {
-                $faltantes = $this->documentos->faltantesDe($tipo, $sujetoId);
-                $porOficina = $tipo === TipoSujeto::Operador && $accion === AccionAprobacion::Aprobar && $motivoDeLaOficina !== '';
+                $faltantes = array_map(
+                    static fn (string $valor): TipoDocumento => TipoDocumento::from($valor),
+                    $this->documentos->faltantes($tipo->value, $sujetoId),
+                );
+                $porOficina = $tipo === TipoSujetoProveedor::Operador && $accion === AccionAprobacion::Aprobar && $motivoDeLaOficina !== '';
 
                 if ($faltantes !== [] && ! $porOficina) {
                     throw new DocumentosIncompletos($faltantes);
@@ -115,7 +113,7 @@ final class ResolverAprobacion
             ]);
             $historial->save();
 
-            $this->anunciar($tipo, $sujetoId, $historial->id, $accion, $motivo, $origen);
+            $this->anunciar($tipo, $sujeto, $historial->id, $accion, $motivo, $origen);
             $this->anunciarEnVivo($tipo, $sujeto);
 
             // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).
@@ -125,19 +123,18 @@ final class ResolverAprobacion
         });
     }
 
-    private function bloquear(TipoSujeto $tipo, int $id): Proveedor|Operador
+    private function bloquear(TipoSujetoProveedor $tipo, int $id): Proveedor|Operador
     {
         $consulta = match ($tipo) {
-            TipoSujeto::Proveedor => Proveedor::query(),
-            TipoSujeto::Operador => Operador::query(),
-            TipoSujeto::Dron, TipoSujeto::Cliente => throw new InvalidArgumentException('El dron se resuelve en Flota y el cliente en Solicitudes.'),
+            TipoSujetoProveedor::Proveedor => Proveedor::query(),
+            TipoSujetoProveedor::Operador => Operador::query(),
         };
 
         return $consulta->lockForUpdate()->findOrFail($id);
     }
 
     /** La app que tiene abierta la cuenta del sujeto se entera al instante del cambio de estado (ADR 0066). */
-    private function anunciarEnVivo(TipoSujeto $tipo, Proveedor|Operador $sujeto): void
+    private function anunciarEnVivo(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto): void
     {
         $usuarioId = $sujeto instanceof Operador ? $sujeto->usuario_id : $sujeto->usuario_titular_id;
 
@@ -148,19 +145,40 @@ final class ResolverAprobacion
         event(new EstadoDeCuentaCambio($usuarioId, EstadoDeCuentaCambio::APROBACION, $sujeto->estado->value, $sujeto->en_espera_desde !== null, $this->documentos->sinSubir($tipo->value, $sujeto->id) === []));
     }
 
-    private function anunciar(TipoSujeto $tipo, int $id, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen): void
+    /**
+     * Nombre y cuentas a avisar, igual que antes resolvía `Verificacion\Aplicacion\ResolverSujeto` (hoy inalcanzable
+     * desde acá: los documentos y su resolución de sujeto se mudaron a `Verificacion` en la F-A del ADR 0100). Con
+     * `$sujeto` ya bloqueado en la transacción no hace falta pedirlo de nuevo por contrato.
+     */
+    private function anunciar(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen): void
     {
-        $sujeto = $this->sujetos->ejecutar($tipo, $id);
+        [$nombre, $usuariosAAvisar] = $sujeto instanceof Proveedor
+            ? [$sujeto->razon_social, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
+            : [$this->nombreDeCuenta($sujeto->usuario_id), $this->cuentasUnicas([$sujeto->usuario_id, $sujeto->proveedor->usuario_titular_id])];
 
         event(new EstadoDeAprobacionCambiado(
             sujetoTipo: $tipo->value,
-            sujetoId: $id,
-            nombre: $sujeto->nombre ?? "#{$id}",
+            sujetoId: $sujeto->id,
+            nombre: $nombre,
             historialId: $historialId,
             accion: $accion,
             motivo: $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
-            usuariosDestinatarios: $sujeto->usuariosAAvisar ?? [],
+            usuariosDestinatarios: $usuariosAAvisar,
             porElSistema: $origen === OrigenCambio::Sistema,
         ));
+    }
+
+    /**
+     * @param  list<int|null>  $ids
+     * @return list<int>
+     */
+    private function cuentasUnicas(array $ids): array
+    {
+        return array_values(array_unique(array_filter($ids, static fn (?int $id): bool => $id !== null)));
+    }
+
+    private function nombreDeCuenta(int $usuarioId): string
+    {
+        return ($this->cuentas->porIds([$usuarioId])[$usuarioId] ?? null)->nombre ?? "#{$usuarioId}";
     }
 }

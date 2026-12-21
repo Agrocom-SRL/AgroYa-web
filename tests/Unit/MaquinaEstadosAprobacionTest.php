@@ -6,8 +6,8 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
-use App\Dominios\Proveedores\Dominio\EstadoDocumento;
-use App\Dominios\Proveedores\Dominio\TransicionesDocumento;
+use App\Dominios\Verificacion\Dominio\EstadoDocumento;
+use App\Dominios\Verificacion\Dominio\TransicionesDocumento;
 
 /*
  * Ciclo de aprobación de proveedor, operador y dron (especificación del

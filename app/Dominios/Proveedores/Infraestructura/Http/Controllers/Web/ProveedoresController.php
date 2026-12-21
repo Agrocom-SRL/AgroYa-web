@@ -3,17 +3,16 @@
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
-use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
-use App\Dominios\Proveedores\Aplicacion\ItemsDeRevisionDeDocumentos;
 use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\HistorialEstado;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
@@ -25,6 +24,8 @@ use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
+use App\Dominios\Verificacion\Contratos\ItemsDeRevisionDeDocumentosDeSujeto;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -127,7 +128,8 @@ final class ProveedoresController
         Proveedor $proveedor,
         LecturaCuentas $cuentas,
         LecturaEquipos $equipos,
-        EstadoDocumentalDeSujeto $estadoDocumental,
+        VerificacionDocumental $estadoDocumental,
+        ItemsDeRevisionDeDocumentosDeSujeto $itemsDeRevision,
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
     ): View {
@@ -157,8 +159,11 @@ final class ProveedoresController
             'operadores' => $operadores,
             'nombres' => $nombres,
             'documentos' => $documentos,
-            'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
-            'documentosFaltantes' => $estadoDocumental->faltantesDe(TipoSujeto::Proveedor, $proveedor->id),
+            'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
+            'documentosFaltantes' => array_map(
+                static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo),
+                $estadoDocumental->faltantes(TipoSujeto::Proveedor->value, $proveedor->id),
+            ),
             'aptoParaOfertas' => $equipos->tieneEquipoApto($proveedor->id),
             'acciones' => $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.proveedor', $proveedor->estado),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,

@@ -6,17 +6,18 @@ use App\Dominios\Compartido\Contratos\Eventos\EstadoDeCuentaCambio;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Notificaciones\Infraestructura\Broadcast\CuentaActualizada;
 use App\Dominios\Notificaciones\Infraestructura\EmitirCuentaActualizada;
-use App\Dominios\Proveedores\Aplicacion\AnunciarDocumentosDeCuenta;
 use App\Dominios\Proveedores\Aplicacion\CambiarEsperaDeSujeto;
 use App\Dominios\Proveedores\Aplicacion\RecordarDocumentosDeOperadores;
 use App\Dominios\Proveedores\Aplicacion\ResolverAprobacion;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\OperadoresController;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
+use App\Dominios\Verificacion\Aplicacion\AnunciarDocumentosDeCuenta;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -230,14 +231,14 @@ test('en espera no recibe avisos de solicitudes nuevas, pero la cuenta sigue apr
     expect($lectura->usuariosParaAvisoDeNuevasSolicitudes(1))->toContain(CE_OPERADOR)->toContain(CE_TITULAR)
         ->and($lectura->esperaDeLaCuenta(CE_OPERADOR))->toBeNull();
 
-    app(CambiarEsperaDeSujeto::class)->poner(TipoSujeto::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
+    app(CambiarEsperaDeSujeto::class)->poner(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
 
     expect($lectura->usuariosParaAvisoDeNuevasSolicitudes(1))->not->toContain(CE_OPERADOR)->toContain(CE_TITULAR)
         ->and($lectura->esperaDeLaCuenta(CE_OPERADOR)->motivo)->toBe('Revisión')
         // Los avisos de lo que ya negocia siguen llegando a todos.
         ->and($lectura->usuariosDeAviso(1))->toContain(CE_OPERADOR);
 
-    app(CambiarEsperaDeSujeto::class)->quitar(TipoSujeto::Operador, CE_OPERADOR_ID, 'Listo', CE_ADMIN);
+    app(CambiarEsperaDeSujeto::class)->quitar(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, 'Listo', CE_ADMIN);
 
     expect($lectura->usuariosParaAvisoDeNuevasSolicitudes(1))->toContain(CE_OPERADOR);
 });
@@ -247,7 +248,7 @@ test('«mis datos» del operador trae la espera y los permisos calculados por el
 
     expect($lectura->de(CE_OPERADOR))->toMatchObject(['recibeSolicitudes' => true, 'enEsperaDesde' => null, 'verificadaPorOficina' => true]);
 
-    app(CambiarEsperaDeSujeto::class)->poner(TipoSujeto::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
+    app(CambiarEsperaDeSujeto::class)->poner(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, 'Revisión', CE_ADMIN);
 
     expect($lectura->de(CE_OPERADOR))->toMatchObject(['recibeSolicitudes' => false, 'enEsperaMotivo' => 'Revisión', 'estado' => 'aprobado'])
         ->and($lectura->de(CE_OPERADOR)->enEsperaDesde)->not->toBeNull();
@@ -262,7 +263,7 @@ test('«mis datos» del operador trae la espera y los permisos calculados por el
 test('al aprobar por la oficina sale el primer recordatorio y la app abierta se entera', function () {
     DB::table('prv_operadores')->where('id', CE_OPERADOR_ID)->update(['estado' => 'pendiente', 'verificada_por_oficina_en' => null]);
 
-    app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Operador, CE_OPERADOR_ID, AccionAprobacion::Aprobar, CE_ADMIN, motivoDeLaOficina: 'Vino a la oficina');
+    app(ResolverAprobacion::class)->ejecutar(TipoSujetoProveedor::Operador, CE_OPERADOR_ID, AccionAprobacion::Aprobar, CE_ADMIN, motivoDeLaOficina: 'Vino a la oficina');
 
     Event::assertDispatched(AvisoDeSujeto::class, fn (AvisoDeSujeto $aviso) => $aviso->tipo === 'documentos_pendientes' && $aviso->claveEvento === 'documentos_pendientes:operador-'.CE_OPERADOR_ID.':1' && $aviso->usuarios === [CE_OPERADOR]);
     Event::assertDispatched(EstadoDeCuentaCambio::class, fn (EstadoDeCuentaCambio $hecho) => $hecho->motivo === EstadoDeCuentaCambio::APROBACION && $hecho->estado === 'aprobado' && ! $hecho->documentosCompletos);

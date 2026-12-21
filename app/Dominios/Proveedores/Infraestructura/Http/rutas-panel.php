@@ -1,7 +1,6 @@
 <?php
 
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\AprobacionController;
-use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\DocumentosController as DocumentosPanelController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\OperadoresController as OperadoresPanelController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\ProveedoresController;
 use App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web\RedireccionDeProveedorAOperador;
@@ -91,27 +90,3 @@ Route::post('/panel/cuentas/operadores/{id}/espera', [AprobacionController::clas
 Route::post('/panel/cuentas/operadores/{id}/resolver', [AprobacionController::class, 'operador'])
     ->whereNumber('id')
     ->name('panel.cuentas.operadores.resolver');
-
-Route::get('/panel/verificacion/documentos', [DocumentosPanelController::class, 'index'])
-    ->name('panel.verificacion.documentos.index');
-
-Route::get('/panel/verificacion/documentos/{documento}/archivo', [DocumentosPanelController::class, 'archivo'])
-    ->whereNumber('documento')
-    ->name('panel.verificacion.documentos.archivo');
-
-Route::get('/panel/verificacion/documentos/{documento}/descargar', [DocumentosPanelController::class, 'descargar'])
-    ->whereNumber('documento')
-    ->middleware('throttle:30,1')
-    ->name('panel.verificacion.documentos.descargar');
-
-Route::delete('/panel/verificacion/documentos/{documento}', [DocumentosPanelController::class, 'destroy'])
-    ->whereNumber('documento')
-    ->name('panel.verificacion.documentos.destroy');
-
-Route::post('/panel/verificacion/documentos/subir', [DocumentosPanelController::class, 'subir'])
-    ->middleware('throttle:120,1')
-    ->name('panel.verificacion.documentos.subir');
-
-Route::post('/panel/verificacion/documentos/{documento}/revisar', [DocumentosPanelController::class, 'revisar'])
-    ->whereNumber('documento')
-    ->name('panel.verificacion.documentos.revisar');

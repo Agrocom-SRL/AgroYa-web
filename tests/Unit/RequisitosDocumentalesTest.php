@@ -1,9 +1,9 @@
 <?php
 
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
-use App\Dominios\Proveedores\Dominio\TipoSujeto;
-use App\Dominios\Proveedores\Dominio\VencimientoDocumento;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
+use App\Dominios\Verificacion\Dominio\TipoSujeto;
+use App\Dominios\Verificacion\Dominio\VencimientoDocumento;
 
 /*
  * Política de verificación de proveedores (docs/politicas/verificacion_proveedores.md,
