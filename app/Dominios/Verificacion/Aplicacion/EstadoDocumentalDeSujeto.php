@@ -4,6 +4,8 @@ namespace App\Dominios\Verificacion\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
+use App\Dominios\Verificacion\Aplicacion\MaquinaEstados\MaquinaEstadosDocumento;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentoAprobado;
 use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use App\Dominios\Verificacion\Dominio\EstadoDocumento;
 use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
@@ -24,7 +26,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class EstadoDocumentalDeSujeto implements VerificacionDocumental
 {
-    public function __construct(private readonly SujetosEquivalentesDeProveedor $equivalentes) {}
+    public function __construct(
+        private readonly SujetosEquivalentesDeProveedor $equivalentes,
+        private readonly MaquinaEstadosDocumento $estados,
+    ) {}
 
     /** @return list<TipoDocumento> */
     public function faltantesDe(TipoSujeto $sujeto, int $sujetoId, ?DateTimeImmutable $hoy = null): array
@@ -60,6 +65,29 @@ final class EstadoDocumentalDeSujeto implements VerificacionDocumental
             ->all();
 
         return array_values(array_diff($this->faltantes($sujetoTipo, $sujetoId), $enRevision));
+    }
+
+    public function aprobarEnRevision(string $sujetoTipo, int $sujetoId, int $actorUsuarioId): void
+    {
+        $pendientes = $this->documentosDeLaPersona(TipoSujeto::from($sujetoTipo), $sujetoId)
+            ->where('estado', EstadoDocumento::EnRevision->value)
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($pendientes as $documento) {
+            // Una versión que reemplaza a la vigente (ADR 0073): al aprobarla, la anterior pasa a historia,
+            // igual que en `RevisarDocumento::aprobar()` (que esta cascada no llama: no reacciona hacia otro
+            // módulo, eso ya lo resuelve quien aprueba al sujeto).
+            $vigente = $documento->reemplaza_a_id === null ? null : Documento::query()->lockForUpdate()->find($documento->reemplaza_a_id);
+
+            if ($vigente !== null && $vigente->estado === EstadoDocumento::Aprobado) {
+                $this->estados->archivar($vigente);
+            }
+
+            $this->estados->aprobar($documento, $actorUsuarioId);
+
+            event(new DocumentoAprobado($documento->id, $documento->sujeto_tipo->value, $documento->sujeto_id, $documento->tipo->value));
+        }
     }
 
     /**

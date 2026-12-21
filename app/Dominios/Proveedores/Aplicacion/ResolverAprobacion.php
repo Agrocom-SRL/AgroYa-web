@@ -51,6 +51,13 @@ use Illuminate\Support\Facades\DB;
  * el rol activo; quién puede reenviar (el solicitante) lo verifica el alcance
  * de la API. Acá solo se aplican las reglas del dominio. El cliente y el dron no pasan por acá: se resuelven en
  * `Solicitudes` (`CambiarEstadoDeCliente`) y en `Flota` (`ResolverAprobacionDron`).
+ *
+ * **Aprobación en cascada (decisión del dueño, 2026-12-21; ADR 0101).** «Aprobar» —nunca rechazar, suspender
+ * ni rehabilitar— aprueba también, en la misma transacción, los documentos que la persona tiene en revisión
+ * (por contrato, {@see VerificacionDocumental::aprobarEnRevision()}), para que el documento obligatorio que
+ * falta siga frenando la aprobación solo cuando de verdad no se subió nada. Sus drones pendientes los aprueba
+ * `Flota`, reaccionando después a `EstadoDeAprobacionCambiado` (ver `FlotaServiceProvider`): no se pide por
+ * contrato para no acoplar este módulo a Flota.
  */
 final class ResolverAprobacion
 {
@@ -93,6 +100,17 @@ final class ResolverAprobacion
             $marcarPorOficina = false;
 
             if ($destino === EstadoAprobacion::Aprobado) {
+                // Decisión del dueño (2026-12-21): aprobar a un proveedor o a un operador aprueba en
+                // cascada, en la misma operación, los documentos que la persona ya subió y están en
+                // revisión — así el chequeo de faltantes que sigue ya los cuenta y el panel no tiene que
+                // aprobarlos aparte para destrabar al sujeto. Sus drones pendientes los aprueba `Flota`,
+                // reaccionando a `EstadoDeAprobacionCambiado` más abajo (ver `FlotaServiceProvider`): no se
+                // pide por contrato para no acoplar esta clase a Flota. Rechazar, suspender y rehabilitar no
+                // cascadean; esto es solo para «aprobar».
+                if ($accion === AccionAprobacion::Aprobar && $actorUsuarioId !== null) {
+                    $this->documentos->aprobarEnRevision($tipo->value, $sujetoId, $actorUsuarioId);
+                }
+
                 $faltantes = array_map(
                     static fn (string $valor): TipoDocumento => TipoDocumento::from($valor),
                     $this->documentos->faltantes($tipo->value, $sujetoId),
@@ -163,7 +181,7 @@ final class ResolverAprobacion
             }
 
             // Un solo aviso: la persona de los dos lados es la misma (`anunciar()` ya deduplica sus cuentas).
-            $this->anunciar($tipo, $sujeto, $historial->id, $accion, $motivo, $origen);
+            $this->anunciar($tipo, $sujeto, $historial->id, $accion, $motivo, $origen, $actorUsuarioId);
             $this->anunciarEnVivo($tipo, $sujeto);
 
             // Entra sin sus documentos y el sistema se los recuerda: el primer aviso sale ahora (ADR 0066).
@@ -200,7 +218,7 @@ final class ResolverAprobacion
      * desde acá: los documentos y su resolución de sujeto se mudaron a `Verificacion` en la F-A del ADR 0100). Con
      * `$sujeto` ya bloqueado en la transacción no hace falta pedirlo de nuevo por contrato.
      */
-    private function anunciar(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen): void
+    private function anunciar(TipoSujetoProveedor $tipo, Proveedor|Operador $sujeto, int $historialId, AccionAprobacion $accion, ?string $motivo, OrigenCambio $origen, ?int $actorUsuarioId): void
     {
         [$nombre, $usuariosAAvisar] = $sujeto instanceof Proveedor
             ? [$sujeto->razon_social, $this->cuentasUnicas([$sujeto->usuario_titular_id])]
@@ -215,6 +233,7 @@ final class ResolverAprobacion
             motivo: $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
             usuariosDestinatarios: $usuariosAAvisar,
             porElSistema: $origen === OrigenCambio::Sistema,
+            actorUsuarioId: $actorUsuarioId,
         ));
     }
 
