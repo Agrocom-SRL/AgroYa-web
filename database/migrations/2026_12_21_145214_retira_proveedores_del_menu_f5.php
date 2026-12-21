@@ -18,7 +18,6 @@ return new class extends Migration
     {
         DB::table('sec_menus')
             ->where('label', 'menu.cuentas.items.proveedores')
-            ->whereNotNull('padre_id')
             ->whereNull('deleted_at')
             ->update(['deleted_at' => now(), 'updated_at' => now()]);
     }
@@ -27,7 +26,6 @@ return new class extends Migration
     {
         DB::table('sec_menus')
             ->where('label', 'menu.cuentas.items.proveedores')
-            ->whereNotNull('padre_id')
             ->whereNotNull('deleted_at')
             ->update(['deleted_at' => null, 'updated_at' => now()]);
     }
