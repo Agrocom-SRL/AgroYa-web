@@ -10,6 +10,7 @@ use App\Dominios\Notificaciones\Dominio\Destinatario;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Reclamos\Contratos\Eventos\ReclamoRespondido;
+use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Tests\TestCase;
 
@@ -76,10 +77,17 @@ test('el push de la respuesta en un reclamo lleva a la solicitud con el id del r
             return [];
         }
     };
-    $armar = new ArmarPush($solicitudes);
+    $canales = new class implements CanalesDeAvisoDeCuenta
+    {
+        public function canales(int $usuarioId): array
+        {
+            return ['sonido' => true, 'vibracion' => true];
+        }
+    };
+    $armar = new ArmarPush($solicitudes, $canales);
 
-    $reclamo = $armar->para((new ReglaReclamoRespondido)->armar(new ReclamoRespondido(7, 31, 90, [900])), 55);
-    $reporte = $armar->para((new ReglaReporteDelChatRevisado)->armar(new ReporteDelChatRevisado(4, 31, 900)), 56);
+    $reclamo = $armar->para((new ReglaReclamoRespondido)->armar(new ReclamoRespondido(7, 31, 90, [900])), 55, 900);
+    $reporte = $armar->para((new ReglaReporteDelChatRevisado)->armar(new ReporteDelChatRevisado(4, 31, 900)), 56, 900);
 
     expect($reclamo?->datos)->toMatchArray(['tipo' => 'reclamo_respondido', 'recurso_tipo' => 'solicitud', 'recurso_id' => '31', 'reclamo_id' => '7', 'canal' => 'cuenta', 'categoria' => 'soporte'])
         ->and($reporte?->datos)->toMatchArray(['tipo' => 'reporte_revisado', 'recurso_tipo' => 'solicitud', 'recurso_id' => '31', 'canal' => 'cuenta'])

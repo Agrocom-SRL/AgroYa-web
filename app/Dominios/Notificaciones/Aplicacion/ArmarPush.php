@@ -8,18 +8,25 @@ use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 
 /**
  * Arma el push de un aviso (ADR 0059): decide si ese tipo sale por push, a qué canal y con qué texto, y fija la
  * forma exacta del `data` que las apps usan para enrutar el toque. Nunca copia los parámetros del aviso: el texto es
  * genérico y el `data` solo lleva identificadores.
+ *
+ * El sonido y la vibración son el canal del aviso de la cuenta destinataria (ADR 0099 punto 5), no del tipo de aviso:
+ * se piden al final, por `$usuarioId`, vía {@see CanalesDeAvisoDeCuenta} (Seguridad), sin importar su tabla.
  */
 final class ArmarPush
 {
-    public function __construct(private readonly LecturaContextoSolicitudes $solicitudes) {}
+    public function __construct(
+        private readonly LecturaContextoSolicitudes $solicitudes,
+        private readonly CanalesDeAvisoDeCuenta $canales,
+    ) {}
 
-    public function para(NotificacionArmada $armada, int $avisoId): ?MensajePush
+    public function para(NotificacionArmada $armada, int $avisoId, int $usuarioId): ?MensajePush
     {
         $canal = CanalPush::deTipo($armada->tipo);
 
@@ -63,6 +70,8 @@ final class ArmarPush
             $estado['reclamo_id'] = (string) $armada->parametros['dato_reclamo_id'];
         }
 
+        $canalesDeLaCuenta = $this->canales->canales($usuarioId);
+
         return new MensajePush(
             titulo: __("push.titulo.{$tipo}"),
             cuerpo: __("push.cuerpo.{$tipo}", ['recurso' => $armada->recursoId]),
@@ -81,6 +90,8 @@ final class ArmarPush
             perfil: $categoria->perfil(),
             alarma: $alarma,
             categoria: $categoria,
+            sonido: $canalesDeLaCuenta['sonido'],
+            vibracion: $canalesDeLaCuenta['vibracion'],
         );
     }
 }

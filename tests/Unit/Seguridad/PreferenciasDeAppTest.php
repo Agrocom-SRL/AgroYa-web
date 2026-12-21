@@ -8,8 +8,8 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * Tema e idioma de la app en el servidor (ADR 0099 §C): sin nada guardado rigen `claro` y `es`, lo no enviado se conserva y
- * cada cuenta toca solo lo suyo.
+ * Tema, idioma y canales del aviso de la app en el servidor (ADR 0099 §C y punto 5): sin nada guardado rigen `claro`,
+ * `es` y los dos canales `true`, lo no enviado se conserva y cada cuenta toca solo lo suyo.
  */
 
 uses(TestCase::class);
@@ -29,27 +29,44 @@ beforeEach(function () {
     Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table']);
 });
 
-test('sin nada guardado el tema es claro y el idioma es', function () {
-    expect(app(PreferenciasDeApp::class)->de(ppaCuenta()))->toBe(['tema' => 'claro', 'idioma' => 'es']);
+test('sin nada guardado el tema es claro, el idioma es y los dos canales suenan y vibran', function () {
+    expect(app(PreferenciasDeApp::class)->de(ppaCuenta()))->toBe([
+        'tema' => 'claro', 'idioma' => 'es', 'canales' => ['sonido' => true, 'vibracion' => true],
+    ]);
 });
 
-test('guardar el tema conserva el idioma, y guardar sin nada conserva todo', function () {
+test('guardar el tema conserva el idioma y los canales, y guardar sin nada conserva todo', function () {
     $cuenta = ppaCuenta();
     $preferencias = app(PreferenciasDeApp::class);
 
-    expect($preferencias->guardar($cuenta, TemaPreferencia::Oscuro, null))->toBe(['tema' => 'oscuro', 'idioma' => 'es'])
-        ->and($preferencias->guardar($cuenta, null, null))->toBe(['tema' => 'oscuro', 'idioma' => 'es'])
+    $esperado = ['tema' => 'oscuro', 'idioma' => 'es', 'canales' => ['sonido' => true, 'vibracion' => true]];
+
+    expect($preferencias->guardar($cuenta, TemaPreferencia::Oscuro, null))->toBe($esperado)
+        ->and($preferencias->guardar($cuenta, null, null))->toBe($esperado)
         ->and(DB::table('sec_usuario_preferencias')->where('usuario_id', $cuenta)->count())->toBe(1);
+});
+
+test('guardar un canal parcial conserva el otro, y lo guardado se lee también por el contrato de Notificaciones', function () {
+    $cuenta = ppaCuenta();
+    $preferencias = app(PreferenciasDeApp::class);
+
+    expect($preferencias->guardar($cuenta, null, null, ['sonido' => false]))
+        ->toBe(['tema' => 'claro', 'idioma' => 'es', 'canales' => ['sonido' => false, 'vibracion' => true]]);
+
+    expect($preferencias->guardar($cuenta, null, null, ['vibracion' => false]))
+        ->toBe(['tema' => 'claro', 'idioma' => 'es', 'canales' => ['sonido' => false, 'vibracion' => false]]);
+
+    expect($preferencias->canales($cuenta))->toBe(['sonido' => false, 'vibracion' => false]);
 });
 
 test('lo que guarda una cuenta no cambia la preferencia de otra', function () {
     $ana = ppaCuenta();
     $beto = ppaCuenta();
     $preferencias = app(PreferenciasDeApp::class);
-    $preferencias->guardar($beto, TemaPreferencia::Claro, 'es');
+    $preferencias->guardar($beto, TemaPreferencia::Claro, 'es', ['sonido' => false]);
 
     $preferencias->guardar($ana, TemaPreferencia::Oscuro, null);
 
-    expect($preferencias->de($beto))->toBe(['tema' => 'claro', 'idioma' => 'es'])
-        ->and($preferencias->de($ana))->toBe(['tema' => 'oscuro', 'idioma' => 'es']);
+    expect($preferencias->de($beto))->toBe(['tema' => 'claro', 'idioma' => 'es', 'canales' => ['sonido' => false, 'vibracion' => true]])
+        ->and($preferencias->de($ana))->toBe(['tema' => 'oscuro', 'idioma' => 'es', 'canales' => ['sonido' => true, 'vibracion' => true]]);
 });

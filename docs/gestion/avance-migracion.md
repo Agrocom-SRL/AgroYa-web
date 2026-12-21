@@ -120,19 +120,20 @@ Se mide con `test/arquitectura/flujos_compartidos_test.dart`. Sus listas de deud
 | Oleadas de avisos de solicitudes; «en visto» a las 24 h sin contar silencio ni Ocupado | servidor | #641 |
 | Avisos por categoría, sin booleanos sueltos | servidor: `/api/preferencias/avisos` | #643; app agroya #468 |
 | Tema de la app | servidor: `/api/preferencias/app`; el teléfono guarda solo una copia para arrancar sin red | #643 |
+| Canales del aviso: sonido y vibración (web) | servidor: `/api/preferencias/app` (`canales.sonido`, `canales.vibracion`); `ArmarPush` los respeta al armar el push | #705 |
 | Agrocom como preferencia en filtros y oleadas | servidor: `prv_proveedores.tipo = 'propio'` | ADR 0101 |
 
 **Lo que sigue guardado solo en el teléfono** (`SharedPreferences`), revisado archivo por archivo:
 
 | Qué | Archivo | ¿Debe ir al servidor? |
 |---|---|---|
-| Canales del aviso: sonido y vibración (`avisos_preferencias_canales`) | `nucleo/notificaciones/data/almacenes_locales.dart` | **Sí (decisión del dueño, noche del 2026-12-21).** Pasan a `/api/preferencias/app` y el push los respeta; el teléfono guarda solo una copia para arrancar sin red, como el tema |
+| Canales del aviso: sonido y vibración (`avisos_preferencias_canales`) | `nucleo/notificaciones/data/almacenes_locales.dart` | **Sí (decisión del dueño, noche del 2026-12-21). Web hecho en #705** (`/api/preferencias/app` y `ArmarPush` ya los respetan); falta la app: leerlos y escribirlos ahí, y el teléfono guarda solo una copia para arrancar sin red, como el tema |
 | Avisos ya mostrados, para no repetirlos | `almacenes_locales.dart` | No: es un control local |
 | Idioma y último flavor usado | `nucleo/preferencias/preferencias_store.dart` | No por ahora: hay un solo idioma |
 | Capa del mapa (satélite o calles) | `nucleo/marketplace/ui/capa_mapa_campo.dart` | No: es de visualización |
 | Onboarding visto, pregunta de notificaciones, datos del prerregistro y copia de los documentos legales | `nucleo/auth/*`, `cliente/solicitar/data/*` y `nucleo/legal/data/*` | No: son estado local o copia sin conexión |
 
-**Falta:** llevar los canales del aviso (sonido y vibración) al servidor: en web, guardarlos en `/api/preferencias/app` (contrato y ejemplos incluidos) y que el envío del push los respete; en la app, leerlos y escribirlos ahí en lugar de `SharedPreferences`. Ya no espera decisión. El punto 4 del ADR 0099 (escala de la tasa) **está saltado por decisión del dueño**.
+**Falta:** llevar los canales del aviso (sonido y vibración) al servidor: en web, **hecho en #705** (`/api/preferencias/app` guarda `canales.sonido`/`canales.vibracion` y `ArmarPush` los respeta al armar el push, sin sonido ni `default_vibrate_timings` cuando están apagados); en la app, leerlos y escribirlos ahí en lugar de `SharedPreferences`. Ya no espera decisión. El punto 4 del ADR 0099 (escala de la tasa) **está saltado por decisión del dueño**.
 
 ### Transversal
 

@@ -90,7 +90,7 @@ final class EntregarNotificacion
             return false;
         }
 
-        $mensaje = $this->armarPush->para($armada, $creada->id);
+        $mensaje = $this->armarPush->para($armada, $creada->id, $usuarioId);
 
         // El aviso ya está en la campana; las preferencias de la cuenta (general y categoría) solo deciden si además suena (ADR 0072).
         if ($mensaje !== null && $this->preferencias->permitePush($usuarioId, $armada->tipo)) {
