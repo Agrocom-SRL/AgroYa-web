@@ -1,6 +1,6 @@
 {{--
     Page: proveedores/create (GET /panel/cuentas/proveedores/crear, panel.cuentas.proveedores.create)
-    Alta a mano de un proveedor independiente o tercero para quien llega a la
+    Alta a mano de un proveedor (siempre independiente, ADR 0101) para quien llega a la
     oficina: el formulario real vive en `_formulario.blade.php`.
 
     Datos esperados (ver ProveedoresController::create()): la cáscara de

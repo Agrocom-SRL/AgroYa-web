@@ -2,7 +2,6 @@
 
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecVerificacionDeTelefono;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -14,9 +13,10 @@ use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 
 /*
- * Alta de un operador sin usuario ni contraseña (ADR 0086, enmienda del 2026-12-16): el titular de un proveedor tercero
- * lo registra con su celular, obligatorio; el operador queda `pendiente` y entra a su app con el código que llega a su
- * correo (`POST /api/sesion/por-celular`, ADR 0089). Un `username` o `password` que aún llegue se ignora.
+ * `POST /api/proveedores/operadores` está retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es
+ * siempre la unidad y ya no nacen empresas (`tercero`) con varios operadores, tampoco sumándole uno nuevo desde la
+ * app. La ruta sigue registrada (dentro del grupo autenticado) solo para responder `410 ruta_retirada` a una app
+ * vieja que todavía la llame, en vez de un `404` sin explicación.
  */
 
 beforeEach(function () {
@@ -60,7 +60,7 @@ beforeEach(function () {
         DB::table('sec_roles')->insert(['name' => $rol, 'description' => $rol, 'state' => true, 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    // El permiso de la puerta (`proveedores.cuenta.gestionar`) se concede: aquí se prueba el alta, no la autorización.
+    // El permiso de la puerta (`proveedores.cuenta.gestionar`) se concede: aquí se prueba la retirada, no la autorización.
     app()->instance(IdentidadOperarioToken::class, new class implements IdentidadOperarioToken
     {
         public function personaId(Request $request): ?int
@@ -99,8 +99,8 @@ function aocTokenDeVerificacion(string $correo): string
 /**
  * El titular de un proveedor tercero, registrado por celular: devuelve el token de su dispositivo. Decisión
  * del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero` — toda alta por
- * celular nace independiente — así que esta suite (que prueba a quien SUMA operadores a una empresa) ajusta
- * el tipo a mano, como quedaría una empresa dada de alta desde el panel: sin operador propio para el titular.
+ * celular nace independiente — así que esta suite ajusta el tipo a mano, como quedaría una empresa de antes
+ * de esta decisión: sin operador propio para el titular.
  */
 function aocTitularTercero(): string
 {
@@ -123,77 +123,22 @@ function aocTitularTercero(): string
     return (string) $registro->json('token');
 }
 
-/**
- * @param  array<string, mixed>  $cambios
- * @return array<string, mixed>
- */
-function aocOperador(array $cambios = []): array
-{
-    return [
+it('responde 410 ruta_retirada y no crea nada, aunque la app vieja mande un cuerpo completo', function () {
+    $token = aocTitularTercero();
+
+    test()->withToken($token)->postJson('/api/proveedores/operadores', [
         'nombre' => 'Carla Rojas',
         'email' => 'carla@example.com',
         'telefono' => '70099887',
         'mayor_de_edad' => true,
-        ...$cambios,
-    ];
-}
-
-it('rechaza el alta de un operador sin teléfono', function () {
-    $token = aocTitularTercero();
-
-    $operador = aocOperador();
-    unset($operador['telefono']);
-
-    test()->withToken($token)->postJson('/api/proveedores/operadores', $operador)
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('telefono');
-
-    expect(DB::table('prv_operadores')->count())->toBe(0);
-});
-
-it('rechaza un teléfono con un formato que el registro por celular no entiende', function () {
-    $token = aocTitularTercero();
-
-    test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador(['telefono' => '12']))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('telefono');
-});
-
-it('rechaza con 409 cuenta_ya_registrada un teléfono que ya tiene una cuenta de proveedor', function () {
-    $token = aocTitularTercero();
-
-    test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador(['telefono' => '70012345']))
-        ->assertStatus(409)
-        ->assertJsonPath('codigo', 'cuenta_ya_registrada');
-});
-
-it('registra al operador pendiente, sin usuario ni contraseña, e ignora los que aún lleguen', function () {
-    $token = aocTitularTercero();
-
-    test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador(['username' => 'carla.rojas', 'password' => 'x']))
-        ->assertCreated()
-        ->assertJsonPath('operador.estado', 'pendiente');
-
-    $cuenta = SecUser::query()->where('telefono', '+59170099887')->firstOrFail();
-    expect($cuenta->username)->toBeNull()
-        ->and($cuenta->getAttributes()['password'] ?? null)->toBeNull()
-        ->and($cuenta->tipo_cuenta->value)->toBe('proveedor')
-        ->and(DB::table('prv_operadores')->where('usuario_id', $cuenta->id)->value('estado'))->toBe('pendiente');
-});
-
-it('el operador registrado entra a su app con el código que llega a su correo', function () {
-    $token = aocTitularTercero();
-    test()->withToken($token)->postJson('/api/proveedores/operadores', aocOperador(['email' => 'carla@example.com']))->assertCreated();
-    app('auth')->forgetGuards();
-
-    test()->postJson('/api/sesion/por-celular', [
-        'token_de_verificacion' => aocTokenDeVerificacion('carla@example.com'),
-        'app' => 'operador',
-        'uuid_dispositivo' => (string) Str::uuid(),
-        'nombre_dispositivo' => 'Moto G84',
     ])
-        ->assertOk()
-        ->assertJsonPath('rol.name', 'operador');
+        ->assertStatus(410)
+        ->assertJsonPath('codigo', 'ruta_retirada');
 
-    expect(SecUser::query()->where('telefono', '+59170099887')->value('correo_verificado_en'))->not->toBeNull();
+    expect(DB::table('prv_operadores')->count())->toBe(0)
+        ->and(DB::table('sec_usuarios')->where('telefono', '+59170099887')->count())->toBe(0);
+});
+
+it('sin token responde 401 antes de llegar a la ruta retirada', function () {
+    test()->postJson('/api/proveedores/operadores', [])->assertStatus(401);
 });

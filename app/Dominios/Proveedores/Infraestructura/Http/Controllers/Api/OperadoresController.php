@@ -7,16 +7,12 @@ use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\CambiarDisponibilidad;
 use App\Dominios\Proveedores\Aplicacion\ReenviarARevision;
-use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Dominio\Disponibilidad;
 use App\Dominios\Proveedores\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Http\Requests\CambiarDisponibilidadRequest;
-use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarOperadorRequest;
 use App\Dominios\Proveedores\Infraestructura\Http\Resources\OperadorResource;
-use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
-use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +30,6 @@ final class OperadoresController
         private readonly IdentidadOperarioToken $identidad,
         private readonly AlcanceDelSolicitante $alcance,
         private readonly LecturaCuentas $cuentas,
-        private readonly RegistrarOperador $registrar,
         private readonly ReenviarARevision $reenviar,
         private readonly CambiarDisponibilidad $disponibilidad,
     ) {}
@@ -72,53 +67,24 @@ final class OperadoresController
     #[OA\Post(
         path: '/api/proveedores/operadores',
         operationId: 'registrarOperador',
-        description: 'El titular de un proveedor `tercero` registra a un operador suyo: crea la cuenta (rol `operador`) y el operador '
-            .'queda `pendiente` hasta que un administrador lo aprueba. El proveedor `independiente` es su propio operador y no '
-            .'suma otros. La cuenta no lleva usuario ni contraseña: el operador entra a su app con el código que le llega al correo '
-            .'(ADR 0089), por eso el `email` es obligatorio (se guarda en minúsculas, único entre las cuentas de proveedor, sin verificar '
-            .'hasta su primera entrada; sin él o repetido responde `422` con el error en `email`). El celular también es obligatorio, como contacto. '
-            .'Un `username` o `password` enviado se ignora.',
-        summary: 'Registra un operador de mi proveedor',
+        description: 'Ruta retirada (ADR 0101, decisión del dueño del 2026-12-21): el operador es siempre la unidad y ya no nacen '
+            .'empresas (`tercero`) con varios operadores — el titular de un proveedor `tercero` ya no suma operadores desde la app. '
+            .'Responde siempre `410` con `codigo: ruta_retirada`, sin crear nada; una app vieja que todavía la llame ve el aviso en '
+            .'vez de un `404` sin explicación.',
+        summary: 'Ruta retirada: ya no se registran operadores desde la app',
         security: [['tokenDispositivo' => []]],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['nombre', 'email', 'telefono', 'mayor_de_edad'],
-                properties: [
-                    new OA\Property(property: 'nombre', type: 'string', example: 'Marcelo Terrazas'),
-                    new OA\Property(property: 'email', description: 'Correo con el que el operador entra a su app (ahí le llega el código). Se guarda en minúsculas y es único entre las cuentas de proveedor.', type: 'string', format: 'email', example: 'marcelo@example.com'),
-                    new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
-                    new OA\Property(property: 'telefono', description: 'Celular del operador, dato de contacto sin verificar. Se guarda en E.164 y es único entre las cuentas de proveedor.', type: 'string', example: '+591 70012345'),
-                    new OA\Property(property: 'documento_tipo', type: 'string', description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.', enum: ['ci'], nullable: true),
-                    new OA\Property(property: 'documento_numero', description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.', type: 'string', nullable: true),
-                    new OA\Property(property: 'nombres', type: 'string', nullable: true),
-                    new OA\Property(property: 'apellidos', type: 'string', nullable: true),
-                ],
-                type: 'object',
-            ),
-        ),
         tags: ['Proveedores'],
         responses: [
-            new OA\Response(response: 201, description: 'Operador creado `pendiente`.', content: new OA\JsonContent(required: ['operador'], properties: [new OA\Property(property: 'operador', ref: '#/components/schemas/Operador')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
-            new OA\Response(response: 409, description: 'Ese teléfono o esa persona (documento) ya tiene una cuenta de proveedor: `codigo: cuenta_ya_registrada`.', content: new OA\JsonContent(ref: '#/components/schemas/CuentaYaRegistrada')),
-            new OA\Response(response: 422, description: 'Datos inválidos (falta el teléfono o no es válido), correo ya registrado, o el proveedor no admite operadores.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 410, description: 'Ruta retirada: `codigo: ruta_retirada`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorDeCodigo')),
         ],
     )]
-    public function store(RegistrarOperadorRequest $request): JsonResponse
+    public function store(): JsonResponse
     {
-        $this->exigirPermiso($this->identidad, $request, self::PERMISO);
-
-        try {
-            $operador = $this->registrar->ejecutar($this->usuarioId($request), $request->validated());
-        } catch (CuentaYaRegistrada $excepcion) {
-            return response()->json($excepcion->cuerpo(), 409);
-        } catch (RegistroInvalido|CuentaDuplicada $excepcion) {
-            return RechazoDeDominio::respuesta($excepcion);
-        }
-
-        return response()->json(['operador' => OperadorResource::conNombres($operador, [$operador->usuario_id => (string) $request->validated('nombre')])], 201);
+        return response()->json([
+            'message' => __('proveedores.errores.ruta_retirada'),
+            'codigo' => 'ruta_retirada',
+        ], 410);
     }
 
     #[OA\Post(

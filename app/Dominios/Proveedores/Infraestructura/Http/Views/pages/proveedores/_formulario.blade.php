@@ -1,9 +1,11 @@
 {{--
-    Partial: formulario de alta a mano de un proveedor (independiente o tercero).
+    Partial: formulario de alta a mano de un proveedor. Decisión del dueño (2026-12-21, ADR 0101): toda
+    alta desde el panel es un operador independiente (su propio proveedor); ya no nacen empresas
+    (`tercero`) con varios operadores por aquí.
     Arquetipo Formulario, §6.3 de docs/diseno/guia_pantalla_panel.md. Solo alta.
 
-    Espera: $tipos (list<TipoProveedor>). Los datos de la persona los pide el mismo registro
-    que la app. Tras un error de validación, `old()` repuebla los campos. La cuenta
+    Espera: $tipos (list<TipoProveedor>, hoy siempre [Independiente]). Los datos de la persona los pide
+    el mismo registro que la app. Tras un error de validación, `old()` repuebla los campos. La cuenta
     no lleva usuario ni contraseña: el titular entra a su app con el celular y el
     código de un solo uso (ADR 0086).
 --}}
