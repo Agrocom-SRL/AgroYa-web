@@ -4,6 +4,27 @@ Bitácora viva de la migración que el dueño marcó como crucial: el panel se r
 
 Última actualización: 2026-12-21, tarde (corte 19:00 UTC, revisado contra `git` y `gh`).
 
+## Avance medido (corte 2026-12-21, tarde)
+
+La migración arrancó el jueves 2026-12-17 con el plan del panel (#612) y el ADR 0096 (#620, viernes 18). Sábado y domingo no hubo trabajo. Se cuentan entregas cerradas por fase (✅ = 1, 🟡 con parte fusionada = ½), no PR.
+
+| Frente | Hecho | Total | % |
+|---|---|---|---|
+| ADR 0096 — panel (F1, F2a, F2b, F3 a F8) | 9 | 9 | 100 % |
+| ADR 0060 de `agroya` — flujos compartidos (0, 1a, 1b, 1c, 2 a 8) | 7,5 | 11 | 68 % |
+| ADR 0099 — sincronía web ↔ apps (orden de entrega 1 a 7) | 4 | 7 | 57 % |
+| ADR 0101 — toda cuenta es operador (ADR y equipo, ficha, licencia y categoría, documentos como `operador`, `tercero` y `propio`) | 2,5 | 5 | 50 % |
+| ADR 0100 — verificación única (F-A a F-G) | 3 | 7 | 43 % |
+| **Total** | **26** | **39** | **≈ 67 %** |
+
+PR de la migración fusionados: unos 41 en agroya-web (12 el jueves y viernes, 29 el lunes) y 15 en agroya (2 y 13). Falta también el release a master: beta sigue en v1.0.3 sin nada de esto.
+
+Lo que queda, por tamaño:
+- **Chico, ya encaminado:** #667 (F-C), #672 (licencia y categoría), agroya #463 (fase 6), `tercero` y `propio`.
+- **Mediano:** documentos `proveedor` → `operador` con la app en `/api/verificacion` (F-D, F-E, F-F y fase 3 de la app), «una sola puerta HTTP» (fase 4), fase 8 de la app.
+- **Grande y sin empezar:** puntos 6 (eliminar la cuenta) y 7 (legales editables) del ADR 0099, que tocan API, las dos apps y el panel.
+- **Bloqueado por decisión:** punto 4 del ADR 0099 (escala de la tasa) y tonos de `ambarTexto`.
+
 ## Decisiones del dueño (2026-12-21)
 
 - **Tema de la app:** solo `claro` y `oscuro`; se guarda en el servidor (`/api/preferencias/app`).
@@ -13,7 +34,7 @@ Bitácora viva de la migración que el dueño marcó como crucial: el panel se r
 - **Onboarding y «Retomar registro»:** en las dos apps, desde `nucleo`.
 - **Reenvío a revisión:** el operador y el proveedor igual que el cliente: al completar sus documentos vuelven solos a revisión.
 - **La cédula no vence** para ninguna cuenta: la plataforma no controla su vencimiento.
-- **Toda cuenta de campo es operador, nunca «proveedor» de cara al usuario (ADR 0101):** documentos siempre bajo el sujeto `operador` (migrar lo existente es otro encargo), sin `categoria_habilitacion` ni licencia para nadie (otro encargo, toca el contrato), `prv_proveedores` del independiente como registro técnico interno y su equipo (él + su dron) armado solo por el sistema. `tercero` y `propio` quedan pendientes de confirmar.
+- **Toda cuenta de campo es operador, nunca «proveedor» de cara al usuario (ADR 0101):** documentos siempre bajo el sujeto `operador` (migrar lo existente es otro encargo), sin `categoria_habilitacion` ni licencia para nadie (otro encargo, toca el contrato), `prv_proveedores` del independiente como registro técnico interno y su equipo (él + su dron) armado solo por el sistema. `tercero` y `propio`: resuelto en la tarde (ver abajo).
 - **Beta tiene solo datos demo:** no hay datos sensibles ni críticos que preservar.
 - **Forma de trabajo:** el coordinador reparte el trabajo entre agentes en segundo plano, cada uno en su git worktree desde `origin/develop`, y vigila que ninguno se quede esperando; revisa cada PR en GitHub antes de darlo por bueno.
 
@@ -30,6 +51,8 @@ Cambios de rumbo que no estaban previstos en la mañana, con su estado verificad
 | **La pestaña de inicio del operador se llama «Solicitudes»** y Ofertas muestra «Disponibles» | ✅ agroya #471 y #469 |
 | **Ficha del independiente sin lado proveedor** | ✅ #669 (sin el campo «Proveedor» que repetía su nombre, documentos contados una vez por tipo, acciones en una fila) |
 | **Tope de 30 minutos por agente** | ✅ Regla de la orquestación (ver «Lecciones»): pasado ese tiempo se revisa su rama y su PR, se detiene y se reemplaza por un encargo acotado |
+| **Nunca un PR en borrador**: todo o nada | ✅ agroya #463 pasado a listo; la regla sale del skill `flujo-git-pr`, de `CONTRIBUTING.md` y de `bin/ciclo` en agroya-web #675 y agroya #473 |
+| **Manda la cuenta de operador: empresas (`tercero`) y Agrocom (`propio`) también son operadores individuales.** Que diga Agrocom solo sirve en el servidor como preferencia en los filtros y oleadas de solicitudes | 🟡 En curso (rama `feature/operador-sin-tipo`): el equipo automático y lo demás que hoy exige `tipo = independiente` pasa a valer para toda cuenta operador, con enmienda al ADR 0101 |
 
 ## ADR 0099 — sincronía web ↔ apps (agroya-web)
 
@@ -40,7 +63,8 @@ Cambios de rumbo que no estaban previstos en la mañana, con su estado verificad
 | 3 | Oleadas de avisos medidas; «en visto» a las 24 h sin contar silencio ni Ocupado | ✅ #641 |
 | 4 | Escala de la tasa | ⏸️ espera decisión del dueño |
 | 5 | Notificaciones unificadas (sin categorías booleanas) y `/api/preferencias/app` | ✅ #643; app ✅ agroya #468 (fase 5 del ADR 0060) |
-| 6, 7 | — | Pendientes |
+| 6 | Eliminar la cuenta con «Dar de baja todos mis trabajos» | Pendiente (sin empezar) |
+| 7 | Documentos legales editables y aceptación previa común | Pendiente (sin empezar) |
 
 Otros: #642 sube `mtdowling/jmespath.php` a 2.11.0 (GHSA-c9fr-hwjh-j52m bloqueaba CI).
 
@@ -119,7 +143,6 @@ master (beta, v1.0.3) no tiene nada de lo de hoy. La corrida programada de Segur
 
 ## Pendientes y decisiones abiertas del dueño
 
-- ¿Las empresas (`tercero`) y Agrocom (`propio`) también son operadores individuales? Hoy el equipo automático solo cubre al `independiente`.
 - ADR 0099, punto 4: escala de la tasa.
 - Tonos de `ambarTexto` (agroya #463).
 - Clientes «más tolerantes»: cuánto más tolerante ser al aprobar clientes sin documentos (hoy se puede con el motivo de la oficina).
