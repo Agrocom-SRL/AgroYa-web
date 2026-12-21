@@ -5614,6 +5614,20 @@ paths:
                     description: 'Valores de `limpieza` del terreno y de la solicitud.'
                     items:
                       $ref: '#/components/schemas/OpcionDeCatalogo'
+                  disposicion_lotes:
+                    type: object
+                    description: 'Título y opciones de `disposicion_lotes` de la solicitud: cómo están dispuestos los lotes a fumigar.'
+                    properties:
+                      titulo:
+                        type: string
+                        example: 'Disposición de los lotes'
+                      opciones:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OpcionDeCatalogo'
+                    required:
+                      - titulo
+                      - opciones
                 required:
                   - tipos_insumo
                   - aplicaciones_maximas
@@ -9559,6 +9573,14 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
+        disposicion_lotes:
+          type: string
+          description: 'Solo en el detalle: disposición de los lotes a fumigar que declaró el cliente (todo junto, separados o distantes entre sí), para que el operador cotice. Nula si no la dio.'
+          nullable: true
+          enum:
+            - continuos
+            - separados
+            - distantes
         observaciones:
           type: string
           description: 'Solo en el detalle.'
@@ -11942,6 +11964,14 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
+        disposicion_lotes:
+          type: string
+          description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). La declara el cliente para que el operador cotice; opcional, nula si no la dio.'
+          nullable: true
+          enum:
+            - continuos
+            - separados
+            - distantes
         observaciones:
           type: string
           nullable: true

@@ -81,6 +81,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             productos: $solicitud->productos ?? [],
             numeroAplicaciones: $solicitud->numero_aplicaciones,
             limpieza: $solicitud->limpieza?->value,
+            disposicionLotes: $solicitud->disposicion_lotes?->value,
             ampliaAOtrosDepartamentos: (bool) $solicitud->amplia_a_otros_departamentos,
             clienteId: $solicitud->cliente_id,
             fotoPortadaUrl: ($portada = $terreno->fotos->first()) === null ? null : GestionarFotosDeTerreno::urls($portada->id, $portada->archivo)['url_media'],
