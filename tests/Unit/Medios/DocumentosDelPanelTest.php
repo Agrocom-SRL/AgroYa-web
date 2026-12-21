@@ -61,9 +61,12 @@ function docPanel(array $permisos): AutorizacionPanelWeb
 
 function docMundo(): Documento
 {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    // `create_prv_operadores_table`: un proveedor independiente es también su propio operador
+    // ({@see \App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes}), así que la tabla tiene que existir
+    // aunque esta prueba no cargue ningún operador.
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_operadores_table', 'create_prv_documentos_table']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

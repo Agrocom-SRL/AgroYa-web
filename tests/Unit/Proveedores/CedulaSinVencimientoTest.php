@@ -29,17 +29,21 @@ test('ningún tipo de este catálogo vence', function () {
 
 function cedulaMundo(): void
 {
+    // `create_prv_operadores_table`: un proveedor independiente es también su propio operador
+    // ({@see \App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes}), así que la tabla tiene que existir
+    // aunque esta prueba no cargue ningún operador.
     Esquema::migrar([
         'create_plt_bitacoras_table',
         'create_sec_usuarios_table',
         'create_sec_usuario_preferencias_table',
         'create_prv_proveedores_table',
+        'create_prv_operadores_table',
         'create_prv_documentos_table',
         'agrega_versiones_a_prv_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

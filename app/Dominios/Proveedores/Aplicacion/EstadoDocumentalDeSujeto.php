@@ -9,23 +9,27 @@ use App\Dominios\Proveedores\Dominio\RequisitosDocumentales;
 use App\Dominios\Proveedores\Dominio\TipoSujeto;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Documento;
 use DateTimeImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Qué documentos obligatorios le faltan hoy a un sujeto (política de
  * verificación). Lee los documentos y delega la regla en
  * {@see RequisitosDocumentales}; el catálogo de requisitos sale de
- * `config/proveedores.php`.
+ * `config/proveedores.php`. El sujeto de un documento no siempre es el
+ * propio: la persona de un proveedor independiente es también su operador
+ * ({@see SujetosEquivalentes}), así que acá se leen los documentos de todos
+ * los sujetos equivalentes a `$sujeto`, no solo los suyos.
  */
 final class EstadoDocumentalDeSujeto implements VerificacionDocumental
 {
+    public function __construct(private readonly SujetosEquivalentes $equivalentes = new SujetosEquivalentes) {}
+
     /** @return list<TipoDocumento> */
     public function faltantesDe(TipoSujeto $sujeto, int $sujetoId, ?DateTimeImmutable $hoy = null): array
     {
         $hoy ??= new DateTimeImmutable('today');
 
-        $documentos = Documento::query()
-            ->where('sujeto_tipo', $sujeto->value)
-            ->where('sujeto_id', $sujetoId)
+        $documentos = $this->documentosDeLaPersona($sujeto, $sujetoId)
             ->get(['tipo', 'estado', 'vence_en'])
             ->map(static fn (Documento $documento): array => [
                 'tipo' => $documento->tipo->value,
@@ -47,15 +51,34 @@ final class EstadoDocumentalDeSujeto implements VerificacionDocumental
 
     public function sinSubir(string $sujetoTipo, int $sujetoId): array
     {
-        $enRevision = Documento::query()
-            ->where('sujeto_tipo', $sujetoTipo)
-            ->where('sujeto_id', $sujetoId)
+        $enRevision = $this->documentosDeLaPersona(TipoSujeto::from($sujetoTipo), $sujetoId)
             ->where('estado', EstadoDocumento::EnRevision->value)
             ->get(['tipo'])
             ->map(static fn (Documento $documento): string => $documento->tipo->value)
             ->all();
 
         return array_values(array_diff($this->faltantes($sujetoTipo, $sujetoId), $enRevision));
+    }
+
+    /**
+     * Los documentos del sujeto y de sus equivalentes (ver {@see SujetosEquivalentes}), en una sola consulta.
+     *
+     * @return Builder<Documento>
+     */
+    private function documentosDeLaPersona(TipoSujeto $sujeto, int $sujetoId): Builder
+    {
+        $pares = $this->equivalentes->de($sujeto, $sujetoId);
+
+        /** @var Builder<Documento> $consulta */
+        $consulta = Documento::query()->where(function (Builder $interna) use ($pares): void {
+            foreach ($pares as $par) {
+                $interna->orWhere(function (Builder $grupo) use ($par): void {
+                    $grupo->where('sujeto_tipo', $par['tipo']->value)->where('sujeto_id', $par['id']);
+                });
+            }
+        });
+
+        return $consulta;
     }
 
     public function requisitos(): RequisitosDocumentales
