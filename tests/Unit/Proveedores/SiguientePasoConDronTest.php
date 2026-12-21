@@ -11,7 +11,9 @@ use Tests\TestCase;
 
 /*
  * `siguiente_paso` de `GET /api/proveedores/mi` guía el registro cortado antes del dron: documentos, dron, fotos del dron y
- * revisión. Lo piden el titular independiente y el tercero; Agrocom y el operador de una empresa no.
+ * revisión. Los pide cualquier cuenta que opere drones (ADR 0101): el titular independiente o tercero, y también el
+ * operador de una empresa o de Agrocom. Solo el proveedor `propio` como titular queda fuera (Agrocom no tiene una
+ * cuenta titular real).
  */
 
 uses(TestCase::class);
@@ -147,10 +149,26 @@ test('Agrocom, proveedor propio, no recibe pasos de dron', function () {
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('en_revision');
 });
 
-test('el operador de una empresa nunca recibe pasos de dron', function () {
+test('el operador de una empresa también recorre los pasos de dron', function () {
     sdMundo('tercero');
 
-    expect(sdPaso(SD_OPERADOR, ['proveedores.cuenta.ver']))->toBe('en_revision');
+    expect(sdPaso(SD_OPERADOR, ['proveedores.cuenta.ver']))->toBe('registrar_dron');
+});
+
+test('el operador de Agrocom también recorre los pasos de dron', function () {
+    sdMundo('propio');
+
+    expect(sdPaso(SD_OPERADOR, ['proveedores.cuenta.ver']))->toBe('registrar_dron');
+});
+
+test('el operador de una empresa con el dron del proveedor ya aprobado no tiene paso de dron pendiente', function () {
+    sdMundo('tercero');
+    sdDron();
+    sdFoto('aprobada');
+    DB::table('flo_drones')->update(['estado' => 'aprobado']);
+    DB::table('prv_operadores')->update(['estado' => 'aprobado']);
+
+    expect(sdPaso(SD_OPERADOR, ['proveedores.cuenta.ver']))->toBe('listo');
 });
 
 test('un dron dado de baja no cuenta como dron registrado', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Api;
 
+use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Flota\Contratos\LecturaDrones;
@@ -75,7 +76,7 @@ final class MiProveedorController
                         new OA\Property(property: 'proveedor', ref: '#/components/schemas/Proveedor'),
                         new OA\Property(property: 'documentos_faltantes', description: 'Tipos de documento obligatorios del proveedor sin uno aprobado y vigente.', type: 'array', items: new OA\Items(type: 'string', example: 'selfie')),
                         new OA\Property(property: 'documentos_por_subir', description: 'Lo que la persona todavía tiene que subir: los `documentos_faltantes` sin una foto en revisión. Una foto enviada sale de esta lista al instante (ya espera a la oficina); vuelve si la oficina la rechaza. Es lo que la app muestra como pendiente.', type: 'array', items: new OA\Items(type: 'string', example: 'selfie')),
-                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` solo los pide el titular independiente o tercero (el operador de una empresa y Agrocom nunca), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un titular admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'esperar_revision_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
+                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro (ADR 0046, punto 26), siempre presente: `subir_documentos` (con `documentos_por_subir`; se suben con `POST /api/proveedores/documentos`), `registrar_dron` (documentos al día y sin ningún dron vivo; `POST /api/proveedores/drones`), `subir_fotos_dron` (con un dron sin ninguna foto subida; `POST /api/proveedores/drones/{id}/fotos`), `esperar_revision_dron` (con las fotos del dron subidas y ningún dron propio aprobado todavía), `en_revision` (pendiente con todo subido), `corregir` (rechazado; se corrige y se reenvía con `POST /api/proveedores/mi/reenviar`), `suspendido`, `baja` o `listo` (aprobado y sin ningún paso de dron pendiente). Orden de los pasos de un proveedor pendiente: documentos, dron, fotos del dron, revisión; `registrar_dron`, `subir_fotos_dron` y `esperar_revision_dron` los pide cualquier cuenta que opere drones (titular independiente o tercero, y también el operador de una empresa o de Agrocom: la cuenta que entra es la unidad, ADR 0101), y también se responden con la cuenta ya `aprobado` si agrega un dron nuevo (un proveedor admite más de uno). Quien intenta registrarse con un teléfono o documento que ya tiene cuenta recibe `409 cuenta_ya_registrada`, inicia sesión y la app sigue desde acá, sin crear otra cuenta.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'esperar_revision_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
                         new OA\Property(property: 'apto_para_ofertas', type: 'boolean', example: false),
                         new OA\Property(property: 'disponibilidad', ref: '#/components/schemas/Disponibilidad'),
                         new OA\Property(property: 'disponibilidad_empresa', ref: '#/components/schemas/Disponibilidad'),
@@ -182,8 +183,9 @@ final class MiProveedorController
     }
 
     /**
-     * El titular que opera drones propios (independiente o tercero) agrega al registro el dron y sus fotos; Agrocom (`propio`) los
-     * carga la oficina, y el operador de una empresa nunca los pide (ver {@see verComoOperador()}).
+     * El titular que opera drones propios (independiente o tercero) agrega al registro el dron y sus fotos;
+     * Agrocom (`propio`) no tiene una cuenta titular real (ver {@see verComoOperador()}, que desde el ADR 0101
+     * pide los mismos pasos a su operador).
      *
      * @param  list<string>  $porSubir  documentos obligatorios sin aprobar ni en revisión.
      */
@@ -193,11 +195,22 @@ final class MiProveedorController
             return SiguientePasoDelRegistro::de($proveedor->estado, $porSubir)->value;
         }
 
-        $conDron = $this->drones->tieneDron($proveedor->id);
-        $fotosSubidas = $conDron && $this->drones->tieneDronConFotosSubidas($proveedor->id);
-        $dronAprobado = $conDron && $this->drones->tieneDronAprobado($proveedor->id);
+        return $this->siguientePasoConDron($proveedor->id, $proveedor->estado, $porSubir);
+    }
 
-        return SiguientePasoDelRegistro::de($proveedor->estado, $porSubir, $conDron, $fotosSubidas, $dronAprobado)->value;
+    /**
+     * Pasos del dron según lo que ya tiene registrado el proveedor de esa cuenta (titular u operador), sin mirar
+     * su tipo (ADR 0101): la cuenta que entra es la unidad.
+     *
+     * @param  list<string>  $porSubir
+     */
+    private function siguientePasoConDron(int $proveedorId, EstadoAprobacion $estado, array $porSubir): string
+    {
+        $conDron = $this->drones->tieneDron($proveedorId);
+        $fotosSubidas = $conDron && $this->drones->tieneDronConFotosSubidas($proveedorId);
+        $dronAprobado = $conDron && $this->drones->tieneDronAprobado($proveedorId);
+
+        return SiguientePasoDelRegistro::de($estado, $porSubir, $conDron, $fotosSubidas, $dronAprobado)->value;
     }
 
     /** El operador ve su proveedor en solo lectura; el alcance sale de su propio registro de operador. */
@@ -218,7 +231,9 @@ final class MiProveedorController
             'proveedor' => [...(new ProveedorResource($proveedor))->resolve($request), 'documento_fiscal' => null],
             'documentos_faltantes' => $faltantes,
             'documentos_por_subir' => $porSubir,
-            'siguiente_paso' => SiguientePasoDelRegistro::de($operador->estado, $porSubir)->value,
+            // Decisión del dueño (2026-12-21, ADR 0101): la cuenta operador es la unidad, también para el dron,
+            // sin mirar si el proveedor es de una empresa o de Agrocom.
+            'siguiente_paso' => $this->siguientePasoConDron($proveedor->id, $operador->estado, $porSubir),
             'apto_para_ofertas' => $this->equipos->tieneEquipoApto($proveedor->id),
             'disponibilidad' => DisponibilidadResource::de($operador),
             'disponibilidad_empresa' => DisponibilidadResource::de($proveedor),

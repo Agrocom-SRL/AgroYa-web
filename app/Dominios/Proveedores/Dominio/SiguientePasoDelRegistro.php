@@ -11,8 +11,10 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
  * que falta, sin repetir el formulario.
  *
  * Orden de los pasos de un proveedor `pendiente` (el primero que no está cumplido): `subir_documentos`, `registrar_dron`,
- * `subir_fotos_dron` y `en_revision`. Los dos del dron solo los pide quien opera drones propios (independiente o tercero
- * titular); el operador de una empresa y el proveedor propio no registran un dron suyo en el registro.
+ * `subir_fotos_dron` y `en_revision`. Los dos del dron los pide cualquier cuenta que opere drones: el titular
+ * independiente o tercero, y también el operador de una empresa o de Agrocom (ADR 0101: la cuenta que entra es la
+ * unidad, sin mirar el tipo del proveedor). Solo el proveedor `propio` como titular (Agrocom no tiene una cuenta
+ * titular real) queda fuera.
  *
  * Un titular ya `aprobado` puede seguir agregando drones (un operador admite más de uno): si el nuevo dron todavía no
  * tiene ninguno aprobado, el paso vuelve a `registrar_dron`, `subir_fotos_dron` o `esperar_revision_dron` aunque la

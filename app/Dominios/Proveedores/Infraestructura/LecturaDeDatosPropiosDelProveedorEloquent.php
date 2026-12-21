@@ -58,7 +58,9 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         $faltantes = $this->documental->faltantes(TipoSujeto::Operador->value, $operador->id);
         $porSubir = $this->documental->sinSubir(TipoSujeto::Operador->value, $operador->id);
 
-        // El operador de una empresa nunca pide los pasos del dron: los registra y aprueba el titular (ver {@see siguientePasoDelTitular()}).
+        // Decisión del dueño (2026-12-21, ADR 0101): la cuenta operador es siempre la unidad, también para el
+        // dron. Ya no se mira el tipo del proveedor (de empresa o de Agrocom): pide los mismos pasos que el
+        // titular independiente, sin la excepción de `siguientePasoDelTitular()`.
         return new DatosPropiosDelProveedor(
             rol: 'operador',
             tipo: $operador->proveedor->tipo->value,
@@ -71,7 +73,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             aprobadoEn: $operador->aprobado_en?->toIso8601String(),
             documentosFaltantes: $faltantes,
             documentosPorSubir: $porSubir,
-            siguientePaso: SiguientePasoDelRegistro::de($operador->estado, $porSubir)->value,
+            siguientePaso: $this->siguientePasoConDron($operador->proveedor_id, $operador->estado, $porSubir),
             verificadaPorOficina: $operador->verificada_por_oficina_en !== null && $faltantes !== [],
             enEsperaDesde: $operador->en_espera_desde?->toIso8601String(),
             enEsperaMotivo: $operador->en_espera_desde === null ? null : $operador->en_espera_motivo,
@@ -81,7 +83,8 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
 
     /**
      * Mismo criterio que `MiProveedorController::siguientePaso()` (`GET /api/proveedores/mi`): el proveedor propio no
-     * registra su propio dron, y el titular independiente o tercero sí (ADR 0046, punto 26).
+     * registra su propio dron como titular (Agrocom no tiene una cuenta titular real); el titular independiente o
+     * tercero sí (ADR 0046, punto 26).
      *
      * @param  list<string>  $porSubir
      */
@@ -91,11 +94,22 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             return SiguientePasoDelRegistro::de($proveedor->estado, $porSubir)->value;
         }
 
-        $conDron = $this->drones->tieneDron($proveedor->id);
-        $fotosSubidas = $conDron && $this->drones->tieneDronConFotosSubidas($proveedor->id);
-        $dronAprobado = $conDron && $this->drones->tieneDronAprobado($proveedor->id);
+        return $this->siguientePasoConDron($proveedor->id, $proveedor->estado, $porSubir);
+    }
 
-        return SiguientePasoDelRegistro::de($proveedor->estado, $porSubir, $conDron, $fotosSubidas, $dronAprobado)->value;
+    /**
+     * Pasos del dron según lo que ya tiene registrado el proveedor de esa cuenta (titular u operador), sin mirar
+     * su tipo (ADR 0101): la cuenta que entra es la unidad.
+     *
+     * @param  list<string>  $porSubir
+     */
+    private function siguientePasoConDron(int $proveedorId, EstadoAprobacion $estado, array $porSubir): string
+    {
+        $conDron = $this->drones->tieneDron($proveedorId);
+        $fotosSubidas = $conDron && $this->drones->tieneDronConFotosSubidas($proveedorId);
+        $dronAprobado = $conDron && $this->drones->tieneDronAprobado($proveedorId);
+
+        return SiguientePasoDelRegistro::de($estado, $porSubir, $conDron, $fotosSubidas, $dronAprobado)->value;
     }
 
     private function recibe(EstadoAprobacion $estado, ?Carbon $enEsperaDesde, int $usuarioId): bool

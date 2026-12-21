@@ -42,7 +42,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('proveedores.alta_manual.seccion_proveedor')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 6])"
+            :count="__('proveedores.campos_contador', ['cantidad' => 7])"
         >
             <x-atoms.radio-group
                 name="tipo"
@@ -55,6 +55,7 @@
                 required
             />
             <x-atoms.input type="text" name="razon_social" :label="__('proveedores.alta_manual.campo_razon_social')" :value="old('razon_social', '')" :error="$errors->first('razon_social')" maxlength="150" required autocomplete="off" />
+            <x-atoms.input type="text" name="empresa" :label="__('proveedores.alta_manual.campo_empresa')" :value="old('empresa', '')" :help="__('proveedores.alta_manual.campo_empresa_ayuda')" :error="$errors->first('empresa')" maxlength="150" autocomplete="off" />
             <x-atoms.input type="text" name="documento_fiscal" :label="__('proveedores.alta_manual.campo_documento_fiscal')" :value="old('documento_fiscal', '')" :error="$errors->first('documento_fiscal')" maxlength="30" required autocomplete="off" />
             <x-atoms.input type="tel" name="telefono" :label="__('proveedores.alta_manual.campo_telefono')" :value="old('telefono', '')" :help="__('proveedores.alta_manual.campo_telefono_ayuda')" :error="$errors->first('telefono')" maxlength="30" required autocomplete="off" />
         </x-molecules.form-section>
