@@ -462,6 +462,11 @@ try {
         throw new RuntimeException("No se pudo registrar al operador: {$estadoProveedor}");
     }
     $tokenProveedor = $registroProveedor['token'];
+    // Su dron, cargado antes de la aprobación: aprobar la cuenta aprueba en cascada sus drones pendientes (ADR 0101), y con
+    // operador y dron aprobados el independiente tiene su equipo apto para ofertar.
+    registrar('flota-dron-registrar', 'registrarDron', 'El operador carga su dron: nace `pendiente` hasta que un administrador apruebe la cuenta o el dron.', 'POST', '/api/proveedores/drones', [
+        'marca' => 'DJI', 'modelo' => 'Agras T40', 'capacidad_tanque_l' => '40.00',
+    ], $tokenProveedor, 201);
     $operadorId = (int) DB::table('prv_operadores')->where('usuario_id', $registroProveedor['usuario']['id'])->value('id');
     app(ResolverAprobacion::class)->ejecutar(TipoSujetoProveedor::Operador, $operadorId, AccionAprobacion::Aprobar, $admin, motivoDeLaOficina: 'Identidad comprobada en persona para los ejemplos del contrato.');
 
@@ -505,9 +510,9 @@ try {
     registrar('ofertas-reputacion', 'verReputacion', 'Calificación, tasa de cancelación y alertas propias; sin sanciones automáticas.', 'GET', '/api/reputacion', null, $tokenProveedor, 200);
     registrar('calificaciones-recibidas', 'listarCalificacionesRecibidas', 'Calificaciones que recibe el proveedor.', 'GET', '/api/calificaciones/recibidas', null, $tokenProveedor, 200);
     registrar('notificaciones-proveedor', 'listarNotificaciones', 'Bandeja del proveedor: nuevas solicitudes, ofertas y mensajes.', 'GET', '/api/notificaciones', null, $tokenProveedor, 200);
-    registrar('notificaciones-preferencias', 'verPreferenciasDeAviso', 'Qué avisos recibe el proveedor: nuevas solicitudes con sus filtros (hectáreas mínimas, departamentos y tipos de aplicación que no acepta) y los filtros que el servidor conoce.', 'GET', '/api/notificaciones/preferencias', null, $tokenProveedor, 200);
-    registrar('notificaciones-preferencias-guardar', 'guardarPreferenciasDeAviso', 'Activa o apaga los avisos de nuevas solicitudes y los filtra: hectáreas mínimas, departamentos y tipos de aplicación excluidos.', 'PUT', '/api/notificaciones/preferencias', [
-        'nuevas_solicitudes' => ['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_excluidos' => ['09'], 'tipos_aplicacion_excluidos' => ['desecante']],
+    registrar('notificaciones-preferencias', 'verPreferenciasDeAviso', 'Qué avisos recibe el proveedor: nuevas solicitudes con sus filtros (hectáreas mínimas, departamentos donde trabaja y tipos de aplicación que no acepta) y los filtros que el servidor conoce.', 'GET', '/api/notificaciones/preferencias', null, $tokenProveedor, 200);
+    registrar('notificaciones-preferencias-guardar', 'guardarPreferenciasDeAviso', 'Activa o apaga los avisos de nuevas solicitudes y los filtra: hectáreas mínimas, departamentos donde trabaja y tipos de aplicación excluidos.', 'PUT', '/api/notificaciones/preferencias', [
+        'nuevas_solicitudes' => ['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_trabajo' => ['07'], 'tipos_aplicacion_excluidos' => ['desecante']],
     ], $tokenProveedor, 200);
 
     // Tema e idioma de la app, guardados en el servidor (ADR 0099 §C).

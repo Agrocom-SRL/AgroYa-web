@@ -80,10 +80,11 @@ Medido el 2026-12-21 al cierre sobre `origin/develop`. Cada ítem dice cómo med
 3. **Retirar las rutas obsoletas `/api/proveedores/documentos*`** (F-F).
    - Ya responden con `Deprecation`/`Link` (#692).
    - Se retiran cuando la versión mínima de las apps (`/api/apps/version`, ADR 0099 punto 1) sea una que ya use `/api/verificacion`, es decir, una que incluya agroya #474.
-4. **Reparar `bin/generar-ejemplos`.**
-   - Inicia sesión con `POST /api/auth/token`, que se retiró en #563 (ADR 0082). Por eso los ejemplos de `docs/api/ejemplos/` no se regeneran desde el 15/12.
+4. **Regenerar los ejemplos de `docs/api/ejemplos/`.**
+   - Generador reparado en #702; falta regenerar los ejemplos (en un PR aparte, con `bin/generar-ejemplos`).
+   - Antes iniciaba sesión con `POST /api/auth/token`, que se retiró en #563 (ADR 0082). Por eso los ejemplos no se regeneran desde el 15/12.
    - Los ejemplos que hay cumplen el contrato (`tests/Unit/Contrato`, 830 de 830), pero son viejos y faltan los de `/api/cuenta/eliminacion` y `/api/cuenta/trabajos-en-curso/baja`.
-   - Encargo propio: rehacer el inicio de sesión del generador con `verificacion-celular/iniciar` y `confirmar` (código `000000` en modo desarrollo), después `registro-por-celular`, y aprobar las cuentas con el caso de uso real.
+   - El generador ya crea las cuentas con `verificacion-celular/iniciar` y `confirmar` (código `000000` en modo desarrollo), después `registro-por-celular`, y las aprueba con los casos de uso reales.
 5. **El nombre «proveedor» en tablas y rutas internas** (`prv_*`, `/api/proveedores/*`) se queda: el ADR 0101 lo mantiene como registro técnico. No se renombra salvo una decisión nueva del dueño.
 
 ### Eje 2 — agroya: páginas y componentes comunes entre cliente y operador (ADR 0060)
