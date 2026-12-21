@@ -49,7 +49,7 @@ Comandos en la consola del servidor, como `root`, salvo que se indique otra cosa
 | c | **Hecho.** Publicar el borrador `v2.2.0` (16:02 UTC) | **No aplica**: el nuevo arranca con `--version` del tag que corra en ese momento |
 | d | Verificar el despliegue | **Se repite** completo ([`puesta-en-marcha.md` § 8](puesta-en-marcha.md#8-verificación-final)) |
 | e | `CatalogoSeeder` a mano | **No aplica**: en un traslado no se siembra, se restaura la base |
-| f | Configuración en el panel (WhatsApp, correo, Maps) y webhook de Meta | **Viaja** con la base (`plt_configuraciones`, cifrada con `APP_KEY`); el webhook de Meta no cambia si el dominio sigue siendo el mismo; se comprueba |
+| f | Configuración en el panel (correo y Maps) | **Viaja** con la base (`plt_configuraciones`, cifrada con `APP_KEY`); se comprueba. WhatsApp y Meta ya no se configuran: el dueño descartó SMS y WhatsApp el 2026-12-21 (ADR 0089) |
 | g | Proxy con TLS: subida de 60 MB o más | **Se repite**: el proxy del servidor nuevo se configura de cero |
 
 ### a. Variables nuevas en `~/agroya-web.env`
@@ -161,14 +161,14 @@ Se editan en `/home/agroya-despliegue/agroya-web.env` y **no** en el `.env` de l
 
 **En el servidor nuevo:** no se corre. En un traslado se restaura la base, que ya trae el catálogo sembrado ([`puesta-en-marcha.md` § 6](puesta-en-marcha.md#6-migraciones-seeders-caches-y-procesos)).
 
-### f. Configuración en el panel y webhook de Meta
+### f. Configuración en el panel
 
 Con la cuenta de administrador, en `/panel/configuracion` (ADR 0016; ADR 0079):
 
-- [ ] **Integraciones > WhatsApp Business**: número de la empresa (con `+591`), secreto de la app, token de verificación del webhook, Phone number ID y token de acceso (ADR 0071, «Datos en el panel»).
 - [ ] **Correo**: proveedor, cuenta y contraseña de aplicación; enviar el correo de prueba ([`correo.md`](correo.md), «Configurar el correo (panel)» y «Correo de prueba»).
 - [ ] **Mapas**: la clave de Google Maps del sector `mapas`.
-- [ ] **WhatsApp**: identificador del número, token de acceso, nombre e idioma de la plantilla de autenticación en Configuración > Integraciones (ADR 0082). El webhook de Meta ya no se usa: la verificación inversa del ADR 0071 se retiró.
+
+WhatsApp Business y el webhook de Meta ya no se configuran: el código de acceso sale solo por correo (ADR 0089) y el dueño descartó SMS y WhatsApp el 2026-12-21.
 
 **En el servidor nuevo:** los valores viajan en la base (`plt_configuraciones`), cifrados con `APP_KEY`; con la misma `APP_KEY` no se cargan de nuevo ([`puesta-en-marcha.md` § 3](puesta-en-marcha.md#3-el-env-de-producción)). Se envía otra vez el correo de prueba.
 

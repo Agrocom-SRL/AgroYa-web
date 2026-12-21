@@ -21,10 +21,11 @@ ya está implementado y las trampas conocidas; donde diga «rol activo», «guar
   `tipo_de_cuenta_incorrecto`. Lo que puede hacer lo decide el caso de uso según
   el tipo y el estado de aprobación (403 `cuenta_no_aprobada`). Los permisos de
   app viven en `config/permisos_app.php`, no en `sec_roles`.
-- El teléfono (`sec_usuarios.telefono`, único por `tipo_cuenta`) es la referencia de
-  autenticación y el correo es el respaldo para recuperar el acceso desde la app
-  con un código (`sec_codigos_verificacion`); el teléfono no prueba posesión hasta
-  que exista un código por SMS (ADR 0086).
+- La cuenta de app se identifica y entra con su correo verificado por un código de
+  un solo uso (`sec_codigos_verificacion`), sin usuario ni contraseña; el correo es
+  el único canal del código (ADR 0089). El teléfono (`sec_usuarios.telefono`, único
+  por `tipo_cuenta`) es obligatorio como contacto y queda sin verificar: el SMS y
+  WhatsApp se descartaron definitivamente (decisión del dueño del 2026-12-21).
 - Una persona (`sec_personas`, documento único) tiene a lo sumo una cuenta de
   cada tipo, y cada cuenta sube su propia verificación; nadie aprueba su propia cuenta y el administrador sí aprueba lo que
   dio de alta. Una persona no ofrece sobre solicitudes suyas (invariantes 10 y 16).
