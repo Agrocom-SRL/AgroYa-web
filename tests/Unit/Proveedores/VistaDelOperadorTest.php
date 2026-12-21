@@ -213,4 +213,3 @@ test('una foto enviada sale de lo que falta subir y el paso pasa a revisión cua
     expect($datos['documentos_por_subir'])->toBe([])
         ->and($datos['siguiente_paso'])->toBe('en_revision');
 });
-
