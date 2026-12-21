@@ -439,6 +439,35 @@ test('rescindir, de cualquiera de las partes y por mutuo acuerdo, avisa a las do
         ->and(evoAvisos('solicitud_rescindida'))->toHaveCount(1);
 });
 
+test('rescindir sin que la solicitud quedara republicada sigue avisando solicitud_rescindida', function () {
+    evoMundo();
+    Esquema::migrar(['agrega_republicacion_a_sol_solicitudes_servicio']);
+    $solicitud = evoAbierta();
+
+    app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'proveedor', 'No cumplió lo acordado con el lote'));
+
+    expect(evoAvisos('solicitud_rescindida'))->toHaveCount(1)
+        ->and(evoAvisos('solicitud_republicada'))->toBeEmpty();
+});
+
+test('rescindir por baja de la cuenta del proveedor, con la solicitud ya republicada, avisa solicitud_republicada al cliente con el id de la copia', function () {
+    evoMundo();
+    Esquema::migrar(['agrega_republicacion_a_sol_solicitudes_servicio']);
+    $solicitud = evoAbierta();
+    // `DarDeBajaTodosMisTrabajos` ya republicó la cancelada, en la misma transacción, antes de este aviso (ADR 0047/0099 §D).
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['republicada_en_id' => 777]);
+
+    app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'proveedor', 'El proveedor dio de baja su cuenta'));
+
+    $avisos = evoAvisos('solicitud_republicada');
+    expect($avisos)->toHaveCount(1)
+        ->and($avisos[0][1])->toBe([EVO_CLIENTE])
+        ->and(evoAvisos('solicitud_rescindida'))->toBeEmpty();
+
+    $evento = Event::dispatched(AvisoDeNegociacion::class)->map(fn (array $llamada): AvisoDeNegociacion => $llamada[0])->firstWhere('tipo', 'solicitud_republicada');
+    expect($evento->parametros)->toBe(['solicitud' => 777, 'motivo' => 'El proveedor dio de baja su cuenta', 'dato_solicitud_republicada_en' => 777]);
+});
+
 test('trabajo terminado avisa a las dos partes', function () {
     evoMundo();
     $solicitud = evoAbierta();

@@ -18,9 +18,11 @@ use Illuminate\Support\Facades\Lang;
  * documento que ya tiene una versión (publicada o borrador) — esta siembra es solo para arrancar, no vuelve a
  * pisar lo que el panel ya editó.
  *
- * `eliminacion_cuenta` y `preguntas_frecuentes` nacen con un contenido mínimo (título + introducción) en vez de
- * transcribir toda la página pública hoy armada con tablas y líneas de tiempo (`sitio/eliminar-cuenta.blade.php`):
- * ver el README del PR. El panel permite completarlas con un borrador nuevo.
+ * `eliminacion_cuenta` transcribe el texto completo de `sitio/eliminar-cuenta.blade.php` salvo dos bloques que no
+ * caben en la forma genérica de secciones (`titulo`/`parrafos`/`items`/`preguntas`/`condicionales`) y quedan fijos
+ * en la plantilla, leídos directo de `lang/es/sitio.php` (ver `resources/views/sitio/eliminar-cuenta.blade.php`):
+ * la línea de tiempo «Qué pasa al pedirla» (con sus avisos de peligro) y la tabla «Qué se elimina y qué se
+ * conserva». `preguntas_frecuentes` transcribe los cuatro grupos de preguntas completos de `sitio.soporte.grupos`.
  */
 class LegalDocumentosSeeder extends Seeder
 {
@@ -63,8 +65,26 @@ class LegalDocumentosSeeder extends Seeder
                 // vista al mostrarlo (`sinHuecos`, con `config('legal.titular')`), igual que en términos y privacidad.
                 'introduccion' => [Lang::get('sitio.eliminar_cuenta.texto'), Lang::get('sitio.eliminar_cuenta.separadas')],
                 'secciones' => [
-                    ['titulo' => Lang::get('sitio.eliminar_cuenta.como.titulo'), 'items' => Lang::get('sitio.eliminar_cuenta.como.pasos')],
-                    ['titulo' => Lang::get('sitio.eliminar_cuenta.impedimentos.titulo'), 'parrafos' => [Lang::get('sitio.eliminar_cuenta.impedimentos.texto')], 'items' => Lang::get('sitio.eliminar_cuenta.impedimentos.items')],
+                    [
+                        'titulo' => Lang::get('sitio.eliminar_cuenta.como.titulo'),
+                        'items' => Lang::get('sitio.eliminar_cuenta.como.pasos'),
+                        'parrafos_finales' => [Lang::get('sitio.eliminar_cuenta.como.nota')],
+                    ],
+                    [
+                        'titulo' => Lang::get('sitio.eliminar_cuenta.sin_acceso.titulo'),
+                        'parrafos' => [Lang::get('sitio.eliminar_cuenta.sin_acceso.texto')],
+                        // Condicional ':valor', igual que en términos/privacidad: solo se muestra si el correo de
+                        // la empresa está configurado (`sec_datos_empresa`); lo resuelve la vista con $valores['correo'].
+                        'condicionales' => [
+                            ['si' => 'correo', 'texto' => Lang::get('sitio.eliminar_cuenta.sin_acceso.correo')],
+                        ],
+                    ],
+                    [
+                        'titulo' => Lang::get('sitio.eliminar_cuenta.impedimentos.titulo'),
+                        'parrafos' => [Lang::get('sitio.eliminar_cuenta.impedimentos.texto')],
+                        'items' => Lang::get('sitio.eliminar_cuenta.impedimentos.items'),
+                        'parrafos_finales' => [Lang::get('sitio.eliminar_cuenta.impedimentos.nota')],
+                    ],
                 ],
             ],
             'preguntas_frecuentes' => [

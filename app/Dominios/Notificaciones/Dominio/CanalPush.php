@@ -35,6 +35,7 @@ enum CanalPush: string
             TipoNotificacion::OfertaNoAdjudicada, TipoNotificacion::OfertaCreada,
             TipoNotificacion::SolicitudCancelada, TipoNotificacion::SolicitudAdjudicada,
             TipoNotificacion::SolicitudFinalizada, TipoNotificacion::SolicitudRescindida,
+            TipoNotificacion::SolicitudRepublicada,
             TipoNotificacion::SolicitudSinProveedor, TipoNotificacion::SolicitudAsignada,
             TipoNotificacion::SolicitudReasignada, TipoNotificacion::SolicitudReabierta,
             TipoNotificacion::SolicitudEditada => self::Ofertas,

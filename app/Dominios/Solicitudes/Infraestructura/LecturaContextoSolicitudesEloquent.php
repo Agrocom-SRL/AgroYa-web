@@ -39,6 +39,7 @@ final class LecturaContextoSolicitudesEloquent implements LecturaContextoSolicit
                     clienteUsuarioId: (int) $solicitud->cliente->usuario_id,
                     departamentoCodigo: $solicitud->departamento_codigo,
                     provinciaCodigo: $solicitud->provincia_codigo,
+                    republicadaEnId: $solicitud->republicada_en_id,
                 );
             });
 

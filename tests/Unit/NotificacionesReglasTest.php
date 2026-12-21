@@ -197,6 +197,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'mensaje_nuevo' => ['referencia'],
         'precio_final_confirmado' => ['solicitud', 'monto'],
         'solicitud_rescindida' => ['referencia', 'motivo'],
+        'solicitud_republicada' => ['referencia', 'solicitud', 'motivo'],
         // Rescisión escalonada (ADR 0058).
         'trabajo_iniciado' => ['solicitud'],
         'reprogramacion_propuesta' => ['solicitud', 'desde', 'hasta'],

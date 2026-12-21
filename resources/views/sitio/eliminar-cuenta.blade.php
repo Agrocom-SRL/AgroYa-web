@@ -10,10 +10,23 @@
     app (el flujo con código por la web está decidido pero no construido), así
     que esta página no tiene formulario: deriva a la app, a soporte y a la oficina.
 
-    Datos: $empresa (view composer). Plazos de `config/legal.php`.
+    Datos (`App\Dominios\Legal\Infraestructura\Http\Controllers\Web\DocumentoPublicoController::eliminarCuenta`):
+    - $empresa (view composer).
+    - $version (App\Dominios\Legal\Contratos\VersionLegalVigente, documento `eliminacion_cuenta`): trae `titulo`,
+      `titulo_pestana`, `introduccion` y `secciones` («Cómo eliminarla desde la app», «Si no puedes entrar a la
+      app», «Cuándo todavía no se puede»), con el mismo marcador `:valor` de condicionales que usa
+      `legal.documento` para el correo de contacto.
+
+    La línea de tiempo «Qué pasa al pedirla» (con avisos de peligro irreversibles) y la tabla «Qué se elimina y qué
+    se conserva» no caben en la forma genérica de secciones (avisos de peligro, columnas propias) y quedan fijas
+    acá, leídas directo de `lang/es/sitio.php` — no se editan desde el panel (ver README del PR).
 --}}
 @php
-    $titular = (string) config('legal.titular');
+    $contenido = $version->contenido;
+    $titulo = (string) ($contenido['titulo'] ?? '');
+    $tituloPestana = (string) ($contenido['titulo_pestana'] ?? $titulo);
+    $secciones = $contenido['secciones'] ?? [];
+
     $plazos = [
         'gracia' => (string) config('legal.eliminacion_gracia_dias'),
         'plazo' => (string) config('legal.eliminacion_plazo_dias'),
@@ -21,18 +34,24 @@
         'meses' => (string) config('legal.conservacion_verificacion_meses'),
         'respaldos' => (string) config('legal.respaldos_dias'),
     ];
+    $reemplazos = [':titular' => (string) config('legal.titular'), ':gracia' => $plazos['gracia'], ':plazo' => $plazos['plazo']];
+    $sinHuecos = fn (string $texto): string => strtr($texto, $reemplazos);
+
+    // Condicional ':valor': solo se muestra si el dato está configurado (Sistema › Datos de la empresa).
+    $valores = array_filter(['correo' => $empresa['correo'] ?? null], fn ($valor): bool => is_string($valor) && trim($valor) !== '');
 @endphp
 <x-templates.sitio-layout
-    :titulo="__('sitio.eliminar_cuenta.titulo_pestana').' · '.__('ui.logo.alt')"
+    :titulo="$tituloPestana.' · '.__('ui.logo.alt')"
     :descripcion="__('sitio.eliminar_cuenta.descripcion')"
     :empresa="$empresa"
 >
     <section class="s-pagina-cabecera">
         <div class="s-contenedor">
             <div class="s-pagina__cuerpo">
-                <h1 class="s-pagina__titulo">{{ __('sitio.eliminar_cuenta.titulo') }}</h1>
-                <p class="s-pagina__intro">{{ __('sitio.eliminar_cuenta.texto', ['titular' => $titular]) }}</p>
-                <p class="s-aviso">{{ __('sitio.eliminar_cuenta.separadas') }}</p>
+                <h1 class="s-pagina__titulo">{{ $titulo }}</h1>
+                @foreach ($contenido['introduccion'] ?? [] as $indice => $parrafo)
+                    <p class="{{ $indice === 0 ? 's-pagina__intro' : 's-aviso' }}">{{ $sinHuecos($parrafo) }}</p>
+                @endforeach
             </div>
         </div>
     </section>
@@ -40,39 +59,45 @@
     <div class="s-contenedor s-pagina">
         <div class="s-pagina__cuerpo">
 
-            <section class="s-bloque s-tarjeta" aria-labelledby="eliminar-como">
-                <h2 id="eliminar-como">{{ __('sitio.eliminar_cuenta.como.titulo') }}</h2>
-                <ol class="s-pasos">
-                    @foreach (__('sitio.eliminar_cuenta.como.pasos') as $paso)
-                        <li>{{ strtr($paso, [':gracia' => $plazos['gracia']]) }}</li>
+            @foreach ($secciones as $indice => $seccion)
+                @php
+                    $condicionales = collect($seccion['condicionales'] ?? [])
+                        ->filter(fn ($c) => isset($valores[$c['si']]))
+                        ->map(fn ($c) => $sinHuecos(strtr($c['texto'], [':valor' => $valores[$c['si']]])))
+                        ->values();
+                @endphp
+                <section class="s-bloque s-tarjeta" aria-labelledby="eliminar-seccion-{{ $indice }}">
+                    <h2 id="eliminar-seccion-{{ $indice }}">{{ $sinHuecos($seccion['titulo']) }}</h2>
+
+                    @foreach ($seccion['parrafos'] ?? [] as $parrafo)
+                        <p>{{ $sinHuecos($parrafo) }}</p>
                     @endforeach
-                </ol>
-                <p class="s-espacio">{{ __('sitio.eliminar_cuenta.como.nota') }}</p>
-            </section>
 
-            <section class="s-bloque" aria-labelledby="eliminar-sin-acceso">
-                <h2 id="eliminar-sin-acceso">{{ __('sitio.eliminar_cuenta.sin_acceso.titulo') }}</h2>
-                <p>{{ __('sitio.eliminar_cuenta.sin_acceso.texto') }}</p>
-                @if ($empresa['correo'])
-                    <p data-ag-correo-eliminacion>{{ __('sitio.eliminar_cuenta.sin_acceso.correo', ['correo' => $empresa['correo']]) }}</p>
-                @endif
-                @include('sitio._contacto')
-            </section>
+                    @if (! empty($seccion['items']))
+                        <ol class="s-pasos">
+                            @foreach ($seccion['items'] as $item)
+                                <li>{{ $sinHuecos($item) }}</li>
+                            @endforeach
+                        </ol>
+                    @endif
 
-            <section class="s-bloque" aria-labelledby="eliminar-impedimentos">
-                <h2 id="eliminar-impedimentos">{{ __('sitio.eliminar_cuenta.impedimentos.titulo') }}</h2>
-                <p>{{ __('sitio.eliminar_cuenta.impedimentos.texto') }}</p>
-                <ul class="s-lista s-espacio">
-                    @foreach (__('sitio.eliminar_cuenta.impedimentos.items') as $item)
-                        <li>{{ $item }}</li>
+                    @foreach ($condicionales as $texto)
+                        <p data-ag-correo-eliminacion>{{ $texto }}</p>
                     @endforeach
-                </ul>
-                <p class="s-espacio">{{ __('sitio.eliminar_cuenta.impedimentos.nota') }}</p>
-            </section>
 
+                    @if ($condicionales->isNotEmpty() || ! empty($seccion['condicionales']))
+                        @include('sitio._contacto')
+                    @endif
+
+                    @foreach ($seccion['parrafos_finales'] ?? [] as $parrafo)
+                        <p class="s-espacio">{{ $sinHuecos($parrafo) }}</p>
+                    @endforeach
+                </section>
+            @endforeach
+
+            {{-- Bloque fijo: línea de tiempo con avisos de peligro — no cabe en la forma genérica de secciones. --}}
             <section class="s-bloque" aria-labelledby="eliminar-proceso">
                 <h2 id="eliminar-proceso">{{ __('sitio.eliminar_cuenta.proceso.titulo') }}</h2>
-                {{-- Lo que no se deshace (pedirla y la eliminación final) va como alerta de peligro. --}}
                 <div class="s-linea-tiempo">
                     @foreach (__('sitio.eliminar_cuenta.proceso.pasos') as $paso)
                         @if ($paso['peligro'] ?? false)
@@ -90,6 +115,7 @@
                 </div>
             </section>
 
+            {{-- Bloque fijo: tabla de dos columnas — no cabe en la forma genérica de secciones. --}}
             <section class="s-bloque" aria-labelledby="eliminar-datos">
                 <h2 id="eliminar-datos">{{ __('sitio.eliminar_cuenta.datos.titulo') }}</h2>
                 <table class="s-tabla">

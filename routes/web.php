@@ -44,8 +44,9 @@ Route::get('/', function (AutorizacionPanelWeb $autorizacion, Request $request) 
 
 // Sitio público (sin sesión): soporte y eliminación de cuenta, que exigen las
 // fichas de Google Play y App Store (docs/politicas/tiendas-y-privacidad.md).
-Route::view('/soporte', 'sitio.soporte')->name('sitio.soporte');
-Route::view('/eliminar-cuenta', 'sitio.eliminar-cuenta')->name('sitio.eliminar-cuenta');
+// Leen la versión vigente de sus documentos del módulo `Legal` (ADR 0099 punto 7).
+Route::get('/soporte', [DocumentoPublicoController::class, 'soporte'])->name('sitio.soporte');
+Route::get('/eliminar-cuenta', [DocumentoPublicoController::class, 'eliminarCuenta'])->name('sitio.eliminar-cuenta');
 
 // Entrada del panel: solo cuentas de tipo `panel` (ADR 0046). Las cuentas de
 // app ingresan por `POST /api/auth/token`, desde su app; el portal web del
