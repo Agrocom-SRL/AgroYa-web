@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Dominios\Solicitudes\Dominio;
-
-use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+namespace App\Dominios\Compartido\Dominio;
 
 /**
- * Qué sigue de la verificación de identidad de un cliente (ADR 0046, punto 13). Los valores son los mismos que la app
- * ya conoce del proveedor (`siguiente_paso` de `GET /api/proveedores/mi`), sin los pasos del dron:
- * `listo`, `subir_documentos`, `en_revision`, `corregir`, `suspendido` y `baja`. Pura.
+ * Qué sigue de la verificación de identidad de una cuenta (ADR 0046, punto 13; ADR 0100, punto 9): los mismos
+ * valores para cliente, proveedor y operador, sin los pasos del dron (`registrar_dron`, `subir_fotos_dron`, que
+ * `GET /api/proveedores/mi` agrega por su cuenta): `listo`, `subir_documentos`, `en_revision`, `corregir`,
+ * `suspendido` y `baja`. Pura. Vive en `Compartido` porque la usan `Solicitudes` (para su cliente) y `Verificacion`
+ * (de forma genérica, para cualquier sujeto) sin importarse entre sí (ADR 0003, regla 2); antes de la F-C del ADR
+ * 0100 vivía en `Solicitudes\Dominio`, cuando solo el cliente la necesitaba.
  */
 enum SiguientePasoDeVerificacion: string
 {

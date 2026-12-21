@@ -43,6 +43,7 @@ return [
         'archivo' => 'archivo',
         'vence_en' => 'fecha de vencimiento',
         'motivo' => 'motivo',
+        'capturada_en' => 'cuándo se tomó la selfie',
     ],
 
     'errores' => [
@@ -62,6 +63,7 @@ return [
         'documento_no_se_puede_anular' => 'Este documento ya no se puede anular: lo aprobado queda vigente hasta que otra versión aprobada lo reemplace.',
         'limite_de_documentos' => 'Ya hay :maximo documentos esperando revisión. Espera a que se revisen para subir otro.',
         'documento_fiscal_duplicado' => 'El documento fiscal :documento ya pertenece a otro proveedor.',
+        'selfie_no_reciente' => 'La selfie debe tomarse con la cámara en este momento (hace menos de :minutos minutos). Tómala de nuevo.',
     ],
 
     'documentos' => [

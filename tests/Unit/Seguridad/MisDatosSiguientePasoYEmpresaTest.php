@@ -1,8 +1,8 @@
 <?php
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
-use App\Dominios\Seguridad\Dominio\SiguientePasoDeMisDatos;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -101,16 +101,16 @@ function spSubirDocumento(string $sujetoTipo, int $sujetoId, string $tipo, strin
     ]);
 }
 
-// --------------------------------------------------------------------------------------------- SiguientePasoDeMisDatos (puro)
+// --------------------------------------------------------------------------------------------- SiguientePasoDeVerificacion (puro)
 
 it('deriva el siguiente_paso por estado, sin importar los documentos en aprobado', function () {
-    expect(SiguientePasoDeMisDatos::de(EstadoAprobacion::Aprobado, [])->value)->toBe('listo')
-        ->and(SiguientePasoDeMisDatos::de(EstadoAprobacion::Aprobado, ['selfie'])->value)->toBe('listo')
-        ->and(SiguientePasoDeMisDatos::de(EstadoAprobacion::Pendiente, ['selfie'])->value)->toBe('subir_documentos')
-        ->and(SiguientePasoDeMisDatos::de(EstadoAprobacion::Pendiente, [])->value)->toBe('en_revision')
-        ->and(SiguientePasoDeMisDatos::de(EstadoAprobacion::Rechazado, [])->value)->toBe('corregir')
-        ->and(SiguientePasoDeMisDatos::de(EstadoAprobacion::Suspendido, [])->value)->toBe('suspendido')
-        ->and(SiguientePasoDeMisDatos::de(EstadoAprobacion::Baja, [])->value)->toBe('baja');
+    expect(SiguientePasoDeVerificacion::de(EstadoAprobacion::Aprobado, [])->value)->toBe('listo')
+        ->and(SiguientePasoDeVerificacion::de(EstadoAprobacion::Aprobado, ['selfie'])->value)->toBe('listo')
+        ->and(SiguientePasoDeVerificacion::de(EstadoAprobacion::Pendiente, ['selfie'])->value)->toBe('subir_documentos')
+        ->and(SiguientePasoDeVerificacion::de(EstadoAprobacion::Pendiente, [])->value)->toBe('en_revision')
+        ->and(SiguientePasoDeVerificacion::de(EstadoAprobacion::Rechazado, [])->value)->toBe('corregir')
+        ->and(SiguientePasoDeVerificacion::de(EstadoAprobacion::Suspendido, [])->value)->toBe('suspendido')
+        ->and(SiguientePasoDeVerificacion::de(EstadoAprobacion::Baja, [])->value)->toBe('baja');
 });
 
 // --------------------------------------------------------------------------------------------- documentos_por_subir

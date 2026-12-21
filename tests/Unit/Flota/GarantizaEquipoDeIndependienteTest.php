@@ -10,13 +10,19 @@ use Tests\TestCase;
 /*
  * El proveedor independiente es su propio operador (ADR 0028): su equipo (él
  * mismo + su dron) lo arma el sistema al registrar el dron y al aprobarlo, sin
- * que nadie tenga que armarlo a mano — ADR 0101.
+ * que nadie tenga que armarlo a mano — ADR 0101. La misma regla vale para
+ * cualquier `tipo` con una única cuenta operador vigente — un `tercero` o un
+ * `propio` (Agrocom) incluidos: es la cuenta operador lo que manda, no el
+ * tipo (enmienda del 2026-12-21). Una empresa con más de un operador sigue
+ * sin automatizarse: ahí no hay una única cuenta a la que asignarle el dron
+ * sola.
  */
 
 uses(TestCase::class);
 
 const GEI_TITULAR_INDEPENDIENTE = 801;
 const GEI_TITULAR_TERCERO = 802;
+const GEI_OPERADOR_TERCERO = 803;
 
 function geiMundo(): void
 {
@@ -41,6 +47,11 @@ function geiMundo(): void
 
     DB::table('prv_operadores')->insert([
         'id' => 11, 'proveedor_id' => 1, 'usuario_id' => GEI_TITULAR_INDEPENDIENTE, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+    ]);
+    // La empresa (tercero) tiene su propia cuenta operador (un empleado suyo, no el titular): una sola,
+    // así que es igual de inequívoca que la del independiente para el equipo automático.
+    DB::table('prv_operadores')->insert([
+        'id' => 12, 'proveedor_id' => 2, 'usuario_id' => GEI_OPERADOR_TERCERO, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 }
 
@@ -95,7 +106,22 @@ test('un dron que venía sin equipo (de antes de este ADR) lo recibe recién al 
         ->and((int) $equipo->operador_id)->toBe(11);
 });
 
-test('un proveedor tercero no recibe equipo automático al registrar un dron', function () {
+test('un proveedor tercero con una única cuenta operador también recibe el equipo automático al registrar un dron', function () {
+    $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_TERCERO, geiDatosDeDron('P100'));
+
+    $equipo = DB::table('flo_equipos')->where('dron_id', $dron->id)->first();
+
+    expect($equipo)->not->toBeNull()
+        ->and((int) $equipo->proveedor_id)->toBe(2)
+        ->and((int) $equipo->operador_id)->toBe(12)
+        ->and($equipo->vigente_hasta)->toBeNull();
+});
+
+test('un proveedor tercero con más de un operador no recibe equipo automático: no hay una única cuenta a la que asignarle el dron', function () {
+    DB::table('prv_operadores')->insert([
+        'id' => 13, 'proveedor_id' => 2, 'usuario_id' => GEI_OPERADOR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
     $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_TERCERO, geiDatosDeDron('P100'));
 
     expect(DB::table('flo_equipos')->where('dron_id', $dron->id)->count())->toBe(0);

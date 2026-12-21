@@ -29,6 +29,9 @@ return [
         'calificaciones.calificacion.calificar_proveedor',
         'reclamos.reclamo.gestionar_cliente',
         'soporte.ticket.gestionar',
+        // `GET /api/verificacion`, `POST /api/verificacion/documentos` y `DELETE /api/verificacion/documentos/{id}`
+        // (ADR 0100, F-C): la fachada única los exige por igual a las tres cuentas de app.
+        'proveedores.documento.cargar',
     ],
 
     'proveedor' => [

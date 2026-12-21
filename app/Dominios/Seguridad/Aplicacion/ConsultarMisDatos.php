@@ -3,10 +3,10 @@
 namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
+use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaDeDatosPropiosDelProveedor;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
-use App\Dominios\Seguridad\Dominio\SiguientePasoDeMisDatos;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecPersona;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
@@ -77,7 +77,7 @@ final class ConsultarMisDatos
             'estado' => $estadoValor,
             'documentos_faltantes' => $datos['verificacion']['documentos_faltantes'] ?? [],
             'documentos_por_subir' => $porSubir,
-            'siguiente_paso' => $estadoValor === null ? null : SiguientePasoDeMisDatos::de(EstadoAprobacion::from($estadoValor), $porSubir)->value,
+            'siguiente_paso' => $estadoValor === null ? null : SiguientePasoDeVerificacion::de(EstadoAprobacion::from($estadoValor), $porSubir)->value,
             'verificada_por_oficina' => ($datos['verificacion']['verificada_por_oficina'] ?? false) === true,
             'en_espera' => $datos['en_espera'] ?? null,
             'permisos' => $datos['permisos'] ?? ['puede_publicar' => false, 'recibe_solicitudes' => false, 've_solicitudes' => false, 'puede_ofertar' => false],
