@@ -66,7 +66,9 @@ return new class extends Migration
                 'updated_at' => now(),
             ]);
         } elseif ($existente->deleted_at !== null) {
-            DB::table('sec_menus')->where('id', $existente->id)->update(['deleted_at' => null, 'orden' => 3, 'updated_at' => now()]);
+            // `down()` también limpia `permiso_id` (ver su comentario); se restaura junto con la fila.
+            DB::table('sec_menus')->where('id', $existente->id)
+                ->update(['deleted_at' => null, 'orden' => 3, 'permiso_id' => $permisoId, 'updated_at' => now()]);
         }
     }
 
@@ -75,8 +77,11 @@ return new class extends Migration
         $padre = $this->cuentas();
 
         if ($padre !== null) {
+            // Se da de baja el ítem (invariante 8) y se libera su `permiso_id` ANTES de borrar el permiso:
+            // la fila sigue existiendo (soft delete), así que el FK (`restrictOnDelete`) seguiría apuntando
+            // al catálogo y el DELETE de `sec_permisos` fallaría por violar la integridad referencial.
             DB::table('sec_menus')->where('padre_id', $padre)->where('label', self::ETIQUETA_ITEM)->whereNull('deleted_at')
-                ->update(['deleted_at' => now(), 'updated_at' => now()]);
+                ->update(['deleted_at' => now(), 'permiso_id' => null, 'updated_at' => now()]);
         }
 
         if (! Schema::hasTable('sec_permisos')) {
