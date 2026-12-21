@@ -5,6 +5,7 @@ namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
+use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
@@ -100,13 +101,31 @@ trait ArmaFichasDeAprobacion
 
     /**
      * Documentos de un sujeto para la tabla de la ficha, con los días para
-     * vencer ya calculados.
+     * vencer ya calculados. La persona de un proveedor independiente es también
+     * su operador (dos filas, {@see SujetosEquivalentesDeProveedor}):
+     * `LecturaDocumentos::de()` ya trae los documentos de las dos, pero un mismo
+     * tipo puede tener una versión vigente bajo cada una (por ejemplo, si la persona
+     * subió su cédula tanto como proveedor como operador antes de que existiera esta
+     * ficha única). Acá se cuenta una sola vez por tipo: la versión vigente más nueva,
+     * que es la primera que aparece (la lista ya viene de la más nueva a la más vieja).
      *
      * @return list<DatosDocumento>
      */
     private function documentosDe(TipoSujeto $sujeto, int $sujetoId): array
     {
-        return app(LecturaDocumentos::class)->de($sujeto->value, $sujetoId);
+        $documentos = app(LecturaDocumentos::class)->de($sujeto->value, $sujetoId);
+
+        $vistos = [];
+        $unicos = [];
+        foreach ($documentos as $documento) {
+            if (isset($vistos[$documento->tipo])) {
+                continue;
+            }
+            $vistos[$documento->tipo] = true;
+            $unicos[] = $documento;
+        }
+
+        return $unicos;
     }
 
     private function fechaHora(?DateTimeInterface $momento, ?string $zonaHoraria): string
