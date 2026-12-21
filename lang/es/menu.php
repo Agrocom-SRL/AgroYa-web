@@ -33,6 +33,7 @@ return [
         'descripcion' => 'Las métricas del mercado, las solicitudes con sus ofertas, las calificaciones que reciben operadores y clientes, y los cultivos que sugiere la app.',
         'items' => [
             'solicitudes' => 'Solicitudes',
+            'mapa' => 'Mapa',
             'metricas' => 'Métricas del mercado',
             'calificaciones' => 'Calificaciones',
             'sanciones' => 'Penalizaciones',
