@@ -5251,6 +5251,75 @@ paths:
       security:
         -
           tokenDispositivo: []
+  /api/preferencias/app:
+    get:
+      tags:
+        - Preferencias
+      summary: 'Mi tema e idioma'
+      description: 'El tema y el idioma de la app de la cuenta del token, guardados en el servidor para que valgan en cualquier teléfono.'
+      operationId: verPreferenciasDeApp
+      responses:
+        '200':
+          description: 'Tema e idioma.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferencias:
+                    $ref: '#/components/schemas/PreferenciasDeApp'
+                required:
+                  - preferencias
+        '401':
+          description: 'Token ausente o revocado.'
+      security:
+        -
+          tokenDispositivo: []
+    put:
+      tags:
+        - Preferencias
+      summary: 'Guardar mi tema e idioma'
+      description: 'Guarda el tema y/o el idioma de la app; lo que no se envía conserva su valor.'
+      operationId: guardarPreferenciasDeApp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tema:
+                  type: string
+                  enum:
+                    - claro
+                    - oscuro
+                idioma:
+                  type: string
+                  enum:
+                    - es
+        required: true
+      responses:
+        '200':
+          description: 'Tema e idioma guardados.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferencias:
+                    $ref: '#/components/schemas/PreferenciasDeApp'
+                required:
+                  - preferencias
+        '401':
+          description: 'Token ausente o revocado.'
+        '422':
+          description: 'Tema o idioma no admitidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
   /api/auth/sesion:
     get:
       tags:
@@ -10699,6 +10768,27 @@ components:
       required:
         - editable
         - motivo
+    PreferenciasDeApp:
+      type: object
+      title: 'Tema e idioma de la app'
+      description: "Tema e idioma de la app, guardados en el servidor (ADR 0099 §C). El alcance sale del token: cada cuenta lee y escribe solo\nlo suyo."
+      properties:
+        tema:
+          type: string
+          description: 'Tema de color de la app. Sin nada guardado, `claro`.'
+          enum:
+            - claro
+            - oscuro
+          example: oscuro
+        idioma:
+          type: string
+          description: 'Idioma de la app. Por ahora solo `es`.'
+          enum:
+            - es
+          example: es
+      required:
+        - tema
+        - idioma
     Dispositivo:
       type: object
       title: 'Dispositivo con sesión'
