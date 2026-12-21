@@ -71,6 +71,20 @@
                     "rescindida": true
                 },
                 {
+                    "id": 134,
+                    "tipo": "solicitud_republicada",
+                    "titulo": "El proveedor dio de baja su cuenta y rescindimos el trabajo de tu solicitud de Maíz en Lote Este. Volvimos a publicar tu solicitud #59 para que reciba nuevas ofertas. Motivo: El proveedor dio de baja su cuenta desde la app.",
+                    "datos": {
+                        "solicitud_republicada_en": "59"
+                    },
+                    "recurso_tipo": "solicitud",
+                    "recurso_id": 58,
+                    "leida": false,
+                    "creada_en": "2026-12-08T08:06:35+00:00",
+                    "estado_solicitud": "cancelada",
+                    "rescindida": true
+                },
+                {
                     "id": 32,
                     "tipo": "oferta_recibida",
                     "titulo": "«Fumigaciones del Oriente SRL» ofrece 110.0000 por hectárea en la solicitud #6. Acéptala, haz una contraoferta o recházala antes de que venza.",
@@ -443,7 +457,7 @@
                     "rescindida": false
                 }
             ],
-            "no_leidas": 36
+            "no_leidas": 37
         }
     }
 }
