@@ -32,8 +32,8 @@ final class DashboardController
         'proveedores' => ['panel.cuentas.proveedores.index', 'proveedores.proveedor.ver'],
         'operadores' => ['panel.cuentas.operadores.index', 'proveedores.operador.ver'],
         'drones' => ['panel.cuentas.drones.index', 'flota.dron.ver'],
-        'fotos_de_dron' => ['panel.cuentas.drones.index', 'flota.dron.ver'],
-        'documentos' => ['panel.verificacion.documentos.index', 'proveedores.documento.ver'],
+        'fotos_de_dron' => ['panel.verificacion.fotos-de-drones.index', 'verificacion.foto_dron.ver'],
+        'documentos' => ['panel.verificacion.documentos.index', 'verificacion.documento.ver'],
         'calificaciones' => ['panel.calificaciones.index', 'calificaciones.calificacion.ver'],
         'reclamos' => ['panel.reclamos.index', 'reclamos.reclamo.ver'],
     ];

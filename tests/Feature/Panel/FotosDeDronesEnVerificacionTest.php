@@ -15,9 +15,9 @@ use Tests\Soporte\Esquema;
 use Tests\Soporte\ProveedoresFalsos;
 
 /*
- * Verificación › Fotos de drones (ADR 0096, F2b): la cola de las fotos de todos los drones con los permisos reales del rol
- * activo. Quien solo ve (`flota.dron.ver`) lista pero no revisa; quien revisa aprueba, o rechaza con motivo, y vuelve a la
- * bandeja.
+ * Verificación › Fotos de drones (ADR 0096, F2b y F4): la cola de las fotos de todos los drones con los permisos reales
+ * del rol activo. Quien solo ve (`verificacion.foto_dron.ver`) lista pero no revisa; quien revisa
+ * (`verificacion.foto_dron.revisar`) aprueba, o rechaza con motivo, y vuelve a la bandeja.
  */
 
 beforeEach(function () {
@@ -45,7 +45,7 @@ beforeEach(function () {
     (new SeguridadSeeder)->run();
 
     $lector = SecRole::query()->create(['name' => 'lector', 'description' => 'Rol de prueba', 'ambito' => 'panel', 'state' => true]);
-    DB::table('sec_rol_permisos')->insert(['rol_id' => $lector->id, 'permiso_id' => DB::table('sec_permisos')->where('code', 'flota.dron.ver')->value('id'), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('sec_rol_permisos')->insert(['rol_id' => $lector->id, 'permiso_id' => DB::table('sec_permisos')->where('code', 'verificacion.foto_dron.ver')->value('id'), 'created_at' => now(), 'updated_at' => now()]);
 
     $this->admin = fdvCuentaPanel('ana.panel', 'administrador');
     $this->lector = fdvCuentaPanel('leo.panel', 'lector');

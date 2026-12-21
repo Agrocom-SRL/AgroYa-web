@@ -408,7 +408,7 @@ En una página que no pertenece a ningún ítem (búsqueda, perfil, Mis notifica
 | Sistema | `panel/avisos` | Auditoría: lo que el sistema avisó a cada cuenta y si lo leyó; solo lectura (`notificaciones.aviso.ver`). Los avisos de la propia cuenta están en la campana |
 | Proveedores | `panel/proveedores`, `panel/operadores` | Aprobar, rechazar, suspender y dar de baja, con motivo |
 | Proveedores | `panel/documentos` | Revisión de documentos y descarga restringida |
-| Proveedores | `panel/drones-flota` | Aprobación del dron y revisión de sus fotos (`flota.dron.revisar_foto`); no se aprueba sin al menos una foto aprobada (ADR 0091) |
+| Proveedores | `panel/drones-flota` | Aprobación del dron y revisión de sus fotos (`verificacion.foto_dron.revisar`); no se aprueba sin al menos una foto aprobada (ADR 0091) |
 | Sistema | organización y configuración | Ajustes de la plataforma que se tocan poco; la organización va primero, luego los avisos y al final la configuración |
 | Seguridad | usuarios, permisos y bitácora | Roles del panel: `administrador` (todo) y los roles que el administrador crea (lo que marca su matriz) |
 

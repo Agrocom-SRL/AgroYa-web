@@ -167,7 +167,7 @@ it('los sensibles se asignan a un rol creado con aviso y no son reservados', fun
             ->and(PermisosReservados::esReservado($codigo))->toBeFalse();
     }
 
-    expect(PermisosReservados::SENSIBLES)->toContain('seguridad.verificacion.ver', 'proveedores.documento.ver', 'solicitudes.solicitud.ver_seguimiento', 'seguridad.bitacora.ver');
+    expect(PermisosReservados::SENSIBLES)->toContain('seguridad.verificacion.ver', 'verificacion.documento.ver', 'solicitudes.solicitud.ver_seguimiento', 'seguridad.bitacora.ver');
 });
 
 // --- 1. No se delega ---------------------------------------------------------------
@@ -217,12 +217,12 @@ it('el mensaje dice qué permiso y qué rol', function () {
 // --- 2. Lo que sí se puede ---------------------------------------------------------------
 
 it('otorga a un rol creado los permisos asignables y también los sensibles', function () {
-    [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver', 'proveedores.documento.ver']);
+    [$actor, $rolActor] = reservadosActor('administrador', [RESERVADOS_ASIGNAR, 'solicitudes.solicitud.ver', 'verificacion.documento.ver']);
     $destino = reservadosRol('supervisor');
 
-    reservadosAsignar($actor, $rolActor, $destino, ['solicitudes.solicitud.ver', 'proveedores.documento.ver']);
+    reservadosAsignar($actor, $rolActor, $destino, ['solicitudes.solicitud.ver', 'verificacion.documento.ver']);
 
-    expect(reservadosDelRol($destino))->toBe(['proveedores.documento.ver', 'solicitudes.solicitud.ver']);
+    expect(reservadosDelRol($destino))->toBe(['solicitudes.solicitud.ver', 'verificacion.documento.ver']);
 });
 
 // --- 3. Quitarlo siempre se puede ---------------------------------------------------------------

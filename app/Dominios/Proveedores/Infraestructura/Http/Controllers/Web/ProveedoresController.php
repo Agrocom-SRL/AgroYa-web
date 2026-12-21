@@ -147,7 +147,7 @@ final class ProveedoresController
             ->get();
 
         $documentos = $this->documentosDe(TipoSujeto::Proveedor, $proveedor->id);
-        $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'proveedores.documento.revisar');
+        $puedeRevisarDocumentos = $this->autorizacion->tienePermiso($request, 'verificacion.documento.revisar');
 
         return view('proveedores::pages.proveedores.show', [
             ...$cascara,
@@ -157,12 +157,12 @@ final class ProveedoresController
             'operadores' => $operadores,
             'nombres' => $nombres,
             'documentos' => $documentos,
-            'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'proveedores.documento.descargar')),
+            'itemsDocumentos' => ItemsDeRevisionDeDocumentos::deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
             'documentosFaltantes' => $estadoDocumental->faltantesDe(TipoSujeto::Proveedor, $proveedor->id),
             'aptoParaOfertas' => $equipos->tieneEquipoApto($proveedor->id),
             'acciones' => $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.proveedor', $proveedor->estado),
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
-            'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'proveedores.documento.ver'),
+            'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
             'puedeRegistrarOperador' => $proveedor->tipo === TipoProveedor::Tercero && $this->autorizacion->tienePermiso($request, 'proveedores.operador.crear'),
             'puedeRegistrarDron' => $this->autorizacion->tienePermiso($request, 'flota.dron.crear'),
             // Si lo cargó la oficina (no su propia cuenta), quién fue: esa persona no lo puede aprobar.

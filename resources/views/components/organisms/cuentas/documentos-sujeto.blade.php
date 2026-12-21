@@ -7,7 +7,7 @@
     Espera:
     - $itemsDocumentos (list<array>): ItemsDeRevisionDeDocumentos::deFicha().
     - $documentos (list<DatosDocumento>), $documentosFaltantes (list<TipoDocumento>).
-    - $puedeVerDocumentos (bool): sin `proveedores.documento.ver` no hay archivo que mostrar y la sección
+    - $puedeVerDocumentos (bool): sin `verificacion.documento.ver` no hay archivo que mostrar y la sección
       lista solo tipo y estado.
     - $puedeSubirDocumentos (bool, opcional), $sujetoTipo y $sujetoId: con el permiso de carga de la oficina, la
       sección ofrece subir varios archivos a la vez (`organisms/carga-documentos`).

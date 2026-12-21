@@ -13,9 +13,9 @@
     las listas de filtros y $puedeRevisar. El filtro por omisión es «En revisión»;
     «Limpiar filtros» lleva a `?estado=` (todos), no a la URL a secas.
 
-    Gateada por `proveedores.documento.ver`, verificado server-side en el
-    controlador; aprobar y rechazar exigen `proveedores.documento.revisar`; eliminar (última acción
-    de la fila, borrado lógico con motivo) exige `proveedores.documento.eliminar`.
+    Gateada por `verificacion.documento.ver`, verificado server-side en el
+    controlador; aprobar y rechazar exigen `verificacion.documento.revisar`; eliminar (última acción
+    de la fila, borrado lógico con motivo) exige `verificacion.documento.eliminar`.
     Estilos en resources/css/pages/proveedores.css — cero color hardcodeado
     (CLAUDE.md invariante 11).
 --}}

@@ -168,13 +168,14 @@ class SecMenuSeeder extends Seeder
         $this->item($cuentas, 'cuentas', 'proveedores', 'local_shipping', 3, ruta: 'panel.cuentas.proveedores.index', codigoPermiso: 'proveedores.proveedor.ver');
         $this->item($cuentas, 'cuentas', 'drones', 'airplanemode_active', 4, ruta: 'panel.cuentas.drones.index', codigoPermiso: 'flota.dron.ver');
 
-        // Verificación: la cola de revisión de la selfie y el documento de todas las cuentas (todavía con los permisos
-        // `proveedores.documento.*`).
-        $this->item($verificacion, 'verificacion', 'documentos', 'folder_open', 1, ruta: 'panel.verificacion.documentos.index', codigoPermiso: 'proveedores.documento.ver');
+        // Verificación: la cola de revisión de la selfie y el documento de todas las cuentas, con los permisos
+        // `verificacion.documento.*` (ADR 0096, F4).
+        $this->item($verificacion, 'verificacion', 'documentos', 'folder_open', 1, ruta: 'panel.verificacion.documentos.index', codigoPermiso: 'verificacion.documento.ver');
         // Cambios de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición; se
         // revisa contra su identidad, como los documentos.
-        // Fotos de drones (ADR 0096, F2b; ADR 0091): la cola de las fotos de todos los drones, las que esperan revisión primero.
-        $this->item($verificacion, 'verificacion', 'fotos_de_drones', 'photo_library', 2, ruta: 'panel.verificacion.fotos-de-drones.index', codigoPermiso: 'flota.dron.ver');
+        // Fotos de drones (ADR 0096, F2b y F4; ADR 0091): la cola de las fotos de todos los drones, las que esperan
+        // revisión primero, con el permiso propio `verificacion.foto_dron.ver`.
+        $this->item($verificacion, 'verificacion', 'fotos_de_drones', 'photo_library', 2, ruta: 'panel.verificacion.fotos-de-drones.index', codigoPermiso: 'verificacion.foto_dron.ver');
         $this->item($verificacion, 'verificacion', 'cambios_de_datos', 'manage_accounts', 3, ruta: 'panel.verificacion.cambios-de-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
 
         // Atención: lo que las personas piden o reportan: tickets de soporte, reclamos y reportes del chat.

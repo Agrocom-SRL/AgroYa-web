@@ -26,8 +26,8 @@ Route::post('/panel/verificacion/cambios-de-datos/{solicitud}/rechazar', [Solici
     ->whereNumber('solicitud')
     ->name('panel.verificacion.cambios-de-datos.rechazar');
 
-// Fotos de drones (ADR 0096, F2b; ADR 0091): la cola de las fotos de todos los drones y su revisión (aprobar, o rechazar con
-// motivo). Permisos `flota.dron.ver` y `flota.dron.revisar_foto`, en el controlador.
+// Fotos de drones (ADR 0096, F2b y F4; ADR 0091): la cola de las fotos de todos los drones y su revisión (aprobar, o
+// rechazar con motivo). Permisos `verificacion.foto_dron.ver` y `verificacion.foto_dron.revisar`, en el controlador.
 Route::get('/panel/verificacion/fotos-de-drones', [FotosDeDronController::class, 'index'])
     ->name('panel.verificacion.fotos-de-drones.index');
 

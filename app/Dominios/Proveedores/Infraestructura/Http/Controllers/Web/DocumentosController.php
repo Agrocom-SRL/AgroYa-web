@@ -34,20 +34,20 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * espera revisión, abre el archivo (acceso restringido, nunca por URL pública) y
  * lo aprueba o lo rechaza con motivo.
  *
- * `proveedores.documento.ver` abre la cola y el archivo; `.revisar` aprueba o
+ * `verificacion.documento.ver` abre la cola y el archivo; `.revisar` aprueba o
  * rechaza. Los dos se verifican contra el ROL ACTIVO.
  */
 final class DocumentosController
 {
-    private const PERMISO_VER = 'proveedores.documento.ver';
+    private const PERMISO_VER = 'verificacion.documento.ver';
 
-    private const PERMISO_REVISAR = 'proveedores.documento.revisar';
+    private const PERMISO_REVISAR = 'verificacion.documento.revisar';
 
-    private const PERMISO_ELIMINAR = 'proveedores.documento.eliminar';
+    private const PERMISO_ELIMINAR = 'verificacion.documento.eliminar';
 
-    private const PERMISO_SUBIR = 'proveedores.documento.cargar_oficina';
+    private const PERMISO_SUBIR = 'verificacion.documento.cargar_oficina';
 
-    private const PERMISO_DESCARGAR = 'proveedores.documento.descargar';
+    private const PERMISO_DESCARGAR = 'verificacion.documento.descargar';
 
     private const RUTA_FICHA = [
         'proveedor' => 'panel.cuentas.proveedores.show',
@@ -159,7 +159,7 @@ final class DocumentosController
     }
 
     /**
-     * Descarga del ORIGINAL con un permiso propio (`proveedores.documento.descargar`): los documentos de
+     * Descarga del ORIGINAL con un permiso propio (`verificacion.documento.descargar`): los documentos de
      * identidad y licencia son sensibles. Cada descarga queda en la bitácora (quién, qué y cuándo). El nombre
      * del archivo lo arma el servidor (`{tipo}-{id}.{ext}`): no repite el que subió la persona.
      */
@@ -239,7 +239,7 @@ final class DocumentosController
 
     /**
      * Elimina un documento (borrado lógico + retiro del archivo; ver {@see EliminarDocumento}). Permiso propio
-     * `proveedores.documento.eliminar`, sensible; el motivo es obligatorio.
+     * `verificacion.documento.eliminar`, sensible; el motivo es obligatorio.
      */
     public function destroy(EliminarDocumentoRequest $request, Documento $documento, EliminarDocumento $eliminar): RedirectResponse
     {

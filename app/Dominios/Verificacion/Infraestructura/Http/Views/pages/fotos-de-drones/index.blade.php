@@ -9,7 +9,8 @@
     - $items (list<array>, ItemDeRevisionDeMedio::aArray()) para la cuadrícula.
     - $filtros (array{q: ?string, estado: ?string}) y $estadosFiltro (list<string>).
 
-    Gateada por `flota.dron.ver` (y `flota.dron.revisar_foto` para revisar), verificado server-side en el controlador.
+    Gateada por `verificacion.foto_dron.ver` (y `verificacion.foto_dron.revisar` para revisar), verificado server-side en
+    el controlador (ADR 0096, F4).
 --}}
 <x-templates.panel-shell :title="__('flota.bandeja_fotos.titulo')" :tema="$tema">
     <x-templates.panel-layout

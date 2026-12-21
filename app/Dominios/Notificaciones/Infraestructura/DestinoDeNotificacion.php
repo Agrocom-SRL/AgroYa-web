@@ -32,7 +32,7 @@ final class DestinoDeNotificacion
             RecursoNotificable::Operador => ['panel.cuentas.operadores.show', 'proveedores.operador.ver', true],
             RecursoNotificable::Dron => ['panel.cuentas.drones.show', 'flota.dron.ver', true],
             // La cola de documentos no tiene ficha por documento: lleva a la cola.
-            RecursoNotificable::Documento => ['panel.verificacion.documentos.index', 'proveedores.documento.ver', false],
+            RecursoNotificable::Documento => ['panel.verificacion.documentos.index', 'verificacion.documento.ver', false],
             RecursoNotificable::Solicitud => ['panel.solicitudes.show', 'solicitudes.solicitud.ver', true],
             RecursoNotificable::Reclamo => ['panel.reclamos.show', 'reclamos.reclamo.ver', true],
             RecursoNotificable::Cliente => ['panel.cuentas.clientes.show', 'solicitudes.cliente.ver', true],

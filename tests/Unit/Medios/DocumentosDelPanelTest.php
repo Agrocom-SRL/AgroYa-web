@@ -91,7 +91,7 @@ function docPeticion(string $variante = ''): Request
 test('el visor sirve el original con encabezados seguros y deja constancia; la miniatura no la deja', function () {
     $documento = docMundo();
     Auth::guard('interno')->setUser(SecUser::query()->findOrFail(9));
-    $controlador = docControlador(['proveedores.documento.ver']);
+    $controlador = docControlador(['verificacion.documento.ver']);
 
     $original = $controlador->archivo(docPeticion(), $documento);
     $miniatura = $controlador->archivo(docPeticion('miniatura'), $documento);
@@ -109,7 +109,7 @@ test('el visor sirve el original con encabezados seguros y deja constancia; la m
 test('descargar exige su propio permiso: ver no alcanza', function () {
     $documento = docMundo();
 
-    expect(fn () => docControlador(['proveedores.documento.ver'])->descargar(docPeticion(), $documento))->toThrow(HttpException::class)
+    expect(fn () => docControlador(['verificacion.documento.ver'])->descargar(docPeticion(), $documento))->toThrow(HttpException::class)
         ->and(fn () => docControlador([])->archivo(docPeticion(), $documento))->toThrow(HttpException::class)
         ->and(Bitacora::query()->where('accion', AccionBitacora::Descargado->value)->count())->toBe(0);
 });
@@ -118,7 +118,7 @@ test('la descarga del original sale como adjunto con un nombre armado por el ser
     $documento = docMundo();
     Auth::guard('interno')->setUser(SecUser::query()->findOrFail(9));
 
-    $respuesta = docControlador(['proveedores.documento.descargar'])->descargar(docPeticion(), $documento);
+    $respuesta = docControlador(['verificacion.documento.descargar'])->descargar(docPeticion(), $documento);
     $disposicion = (string) $respuesta->headers->get('Content-Disposition');
 
     expect($disposicion)->toStartWith('attachment')->toContain("cedula_anverso-{$documento->id}.jpg")
@@ -135,7 +135,7 @@ test('si el archivo ya no está, el visor y la descarga responden 404 sin error 
     Storage::disk('local')->delete($documento->archivo_ref);
     Auth::guard('interno')->setUser(SecUser::query()->findOrFail(9));
 
-    foreach ([fn () => docControlador(['proveedores.documento.ver'])->archivo(docPeticion(), $documento), fn () => docControlador(['proveedores.documento.descargar'])->descargar(docPeticion(), $documento)] as $intento) {
+    foreach ([fn () => docControlador(['verificacion.documento.ver'])->archivo(docPeticion(), $documento), fn () => docControlador(['verificacion.documento.descargar'])->descargar(docPeticion(), $documento)] as $intento) {
         try {
             $intento();
             $codigo = 200;

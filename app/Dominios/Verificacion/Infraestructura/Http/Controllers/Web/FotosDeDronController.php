@@ -20,14 +20,14 @@ use Illuminate\View\View;
  * `POST /panel/verificacion/fotos-de-drones/{foto}/revisar` aprueba o rechaza una (el rechazo lleva motivo). La revisión es la
  * misma que en la ficha del dron: pasa por {@see BandejaDeFotosDeDron}, el contrato de Flota.
  *
- * Gateada por `flota.dron.ver` para ver y `flota.dron.revisar_foto` para revisar, verificados DENTRO del controlador contra el
- * ROL ACTIVO, como el resto del panel. La F4 del ADR 0096 los pasa a `verificacion.foto_dron.*`.
+ * Gateada por `verificacion.foto_dron.ver` para ver y `verificacion.foto_dron.revisar` para revisar, verificados DENTRO
+ * del controlador contra el ROL ACTIVO, como el resto del panel (ADR 0096, F4).
  */
 final class FotosDeDronController
 {
-    private const string PERMISO_VER = 'flota.dron.ver';
+    private const string PERMISO_VER = 'verificacion.foto_dron.ver';
 
-    private const string PERMISO_REVISAR = 'flota.dron.revisar_foto';
+    private const string PERMISO_REVISAR = 'verificacion.foto_dron.revisar';
 
     public function __construct(
         private readonly AutorizacionPanelWeb $autorizacion,
