@@ -7,8 +7,9 @@
 
     Datos esperados (ver ClientesController::show()): la cáscara de CascaraPanel,
     más $cliente, $cuenta (?DatosCuenta), $contactos (Collection<ClienteContacto>), $solicitudes (Collection<SolicitudServicio>),
-    $totalSolicitudes, $totalTerrenos, $puedeSuspender, $puedeAprobar y $puedeVerSolicitudes, más su verificación de
-    identidad: $documentos, $itemsDocumentos, $documentosFaltantes y $puedeVerDocumentos.
+    $totalSolicitudes, $totalTerrenos, $puedeSuspender, $puedeAprobar, $puedeVerSolicitudes y $puedeVerPropiedades
+    (ADR 0096 F7: el KPI de propiedades enlaza a Cuentas › Propiedades filtrado por este cliente), más su
+    verificación de identidad: $documentos, $itemsDocumentos, $documentosFaltantes y $puedeVerDocumentos.
 
     Gateada por `solicitudes.cliente.ver`; suspender y reactivar exigen además
     `solicitudes.cliente.suspender`, y aprobar y rechazar `solicitudes.cliente.aprobar`,
@@ -206,7 +207,14 @@
                     state="warning"
                 />
                 <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="info" />
-                <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
+                @if ($puedeVerPropiedades)
+                    {{-- F7 (ADR 0096): el KPI de propiedades lleva a Cuentas › Propiedades, ya filtrado por este cliente. --}}
+                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}">
+                        <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
+                    </a>
+                @else
+                    <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
+                @endif
             </div>
 
             <x-molecules.form-layout>

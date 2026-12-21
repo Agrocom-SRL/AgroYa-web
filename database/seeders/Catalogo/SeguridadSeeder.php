@@ -123,6 +123,7 @@ class SeguridadSeeder extends Seeder
         'solicitudes.cliente.ver' => 'Ver el listado y la ficha de los clientes del marketplace',
         'solicitudes.cliente.aprobar' => 'Aprobar o rechazar a un cliente pendiente, con motivo en el rechazo',
         'solicitudes.cliente.suspender' => 'Suspender a un cliente o reactivarlo, con motivo',
+        'solicitudes.propiedad.ver' => 'Ver el listado y la ficha de las propiedades (terrenos) de los clientes, con sus fotos',
         'solicitudes.solicitud.ver_seguimiento' => 'Ver el chat entre el cliente y el proveedor de una solicitud',
         'solicitudes.cultivo.ver' => 'Ver el catálogo de cultivos que la app del cliente sugiere',
         'solicitudes.cultivo.gestionar' => 'Crear, renombrar, activar, desactivar y eliminar cultivos del catálogo',
