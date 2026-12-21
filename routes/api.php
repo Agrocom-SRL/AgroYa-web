@@ -244,11 +244,15 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
         ->whereNumber('id')
         ->name('api.proveedores.operadores.reenviar');
 
-    Route::get('/proveedores/documentos', [DocumentosController::class, 'index'])->name('api.proveedores.documentos.index');
-    Route::post('/proveedores/documentos', [DocumentosController::class, 'store'])->name('api.proveedores.documentos.store');
+    // Adaptadores obsoletos (ADR 0100, puntos E.2/E.3 y fase F-D): delegan en los casos de uso de
+    // `Verificacion` sin cambiar su forma de respuesta; `ruta.obsoleta` agrega `Deprecation`/`Link` hacia
+    // `/api/verificacion`. Se retiran junto con `POST /api/proveedores/mi/reenviar` cuando la versión mínima
+    // de la app deje de admitir la versión instalada que todavía las llama (punto 18, fase F-F).
+    Route::get('/proveedores/documentos', [DocumentosController::class, 'index'])->middleware('ruta.obsoleta:/api/verificacion')->name('api.proveedores.documentos.index');
+    Route::post('/proveedores/documentos', [DocumentosController::class, 'store'])->middleware('ruta.obsoleta:/api/verificacion/documentos')->name('api.proveedores.documentos.store');
     // Versiones por requisito (ADR 0073): la vigente, el reemplazo pendiente y las acciones que el servidor permite.
-    Route::get('/proveedores/documentos/resumen', [DocumentosController::class, 'resumen'])->name('api.proveedores.documentos.resumen');
-    Route::delete('/proveedores/documentos/{id}', [DocumentosController::class, 'anular'])->whereNumber('id')->name('api.proveedores.documentos.anular');
+    Route::get('/proveedores/documentos/resumen', [DocumentosController::class, 'resumen'])->middleware('ruta.obsoleta:/api/verificacion')->name('api.proveedores.documentos.resumen');
+    Route::delete('/proveedores/documentos/{id}', [DocumentosController::class, 'anular'])->whereNumber('id')->middleware('ruta.obsoleta:/api/verificacion/documentos/{id}')->name('api.proveedores.documentos.anular');
 
     Route::get('/proveedores/drones', [DronesController::class, 'index'])->name('api.proveedores.drones.index');
     Route::post('/proveedores/drones', [DronesController::class, 'store'])->name('api.proveedores.drones.store');

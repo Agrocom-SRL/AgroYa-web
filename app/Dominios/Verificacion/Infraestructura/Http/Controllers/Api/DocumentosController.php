@@ -33,6 +33,13 @@ use OpenApi\Attributes as OA;
  * persona, ADR 0028) antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin
  * que el servidor vuelva a crear un documento bajo `proveedor`. Para un `tercero` o `propio` sin esa equivalencia
  * (ver {@see SujetosEquivalentesDeProveedor}) no hay a qué operador traducir todavía: sigue como lo pidió la app.
+ *
+ * **Obsoleto (ADR 0100, puntos E.2/E.3 y fase F-D).** Las cuatro rutas de esta clase quedan marcadas
+ * `deprecated` en `docs/api/openapi.yaml` y responden con las cabeceras `Deprecation`/`Link` (middleware
+ * `ruta.obsoleta` en `routes/api.php`) hacia su sucesora, `/api/verificacion` (`VerificacionController`),
+ * que ya delega en los mismos casos de uso de `Verificacion` que esta clase. No se retiran todavía: se
+ * retiran junto con `POST /api/proveedores/mi/reenviar` cuando la versión mínima de la app (ADR 0099, punto
+ * 1) deje de admitir la versión instalada que todavía las llama (punto 18, fase F-F).
  */
 final class DocumentosController
 {
@@ -71,9 +78,10 @@ final class DocumentosController
     #[OA\Get(
         path: '/api/proveedores/documentos',
         operationId: 'listarDocumentosProveedor',
-        description: 'Documentos de un sujeto que la cuenta gestiona, del más reciente al más antiguo, con su estado de revisión. '
-            .'El archivo no se descarga por la API.',
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `GET /api/verificacion`. Documentos de un sujeto que la cuenta gestiona, del más reciente al más antiguo, con su estado de revisión. '
+            .'El archivo no se descarga por la API. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Documentos de un sujeto',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [
@@ -114,10 +122,11 @@ final class DocumentosController
     #[OA\Get(
         path: '/api/proveedores/documentos/resumen',
         operationId: 'resumenDeDocumentosProveedor',
-        description: 'Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). '
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `GET /api/verificacion`. Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). '
             .'Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia. Cada versión trae URL firmadas y de corta vida de vista previa y las `acciones` que el servidor permite. '
-            .'Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente.',
+            .'Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Documentos por requisito con sus versiones',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [
@@ -148,9 +157,10 @@ final class DocumentosController
     #[OA\Delete(
         path: '/api/proveedores/documentos/{id}',
         operationId: 'anularDocumentoProveedor',
-        description: 'Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. '
-            .'La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría.',
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `DELETE /api/verificacion/documentos/{id}`. Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. '
+            .'La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Anula una versión sin revisar',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -182,12 +192,13 @@ final class DocumentosController
     #[OA\Post(
         path: '/api/proveedores/documentos',
         operationId: 'cargarDocumentoProveedor',
-        description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: '
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `POST /api/verificacion/documentos`. Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: '
             .'`selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
             .'Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. '
-            .'`vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Va como '
-            .'`multipart/form-data`.',
+            .'`vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). A diferencia de la ruta nueva, esta ruta no exige `capturada_en` en la selfie (no rompe a la app instalada que nunca la manda: ADR 0100, punto D.13). Va como '
+            .'`multipart/form-data`. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Carga un documento de verificación',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,

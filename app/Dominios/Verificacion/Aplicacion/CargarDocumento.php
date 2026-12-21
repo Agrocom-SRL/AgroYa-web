@@ -10,6 +10,7 @@ use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
 use App\Dominios\Verificacion\Aplicacion\MaquinaEstados\MaquinaEstadosDocumento;
 use App\Dominios\Verificacion\Contratos\CargaDocumentos;
 use App\Dominios\Verificacion\Contratos\DocumentoInvalido;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use App\Dominios\Verificacion\Dominio\EstadoDocumento;
 use App\Dominios\Verificacion\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Verificacion\Dominio\ReglasDeVersionesDeDocumento;
@@ -158,6 +159,12 @@ final class CargarDocumento implements CargaDocumentos
 
         // Si con esto ya no le queda nada por subir, la app que tiene abierta la cuenta se entera al instante (ADR 0066).
         $this->anuncio->ejecutar($sujeto, $sujetoId);
+
+        // ADR 0100, punto D.14: toda cuenta (no el dron, que no tiene una) reenvía sola a revisión al completar
+        // sus documentos — la regla de "cuándo" vive en el módulo dueño de la cuenta, que escucha este evento.
+        if ($sujeto !== TipoSujeto::Dron) {
+            event(new DocumentosDeSujetoActualizados($sujeto->value, $sujetoId, $usuarioId));
+        }
 
         return $documento;
     }

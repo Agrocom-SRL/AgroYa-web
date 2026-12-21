@@ -91,8 +91,8 @@ Aceptado en #646. Familia única `/api/verificacion` (`GET`, `POST /documentos`,
 | F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | ✅ #660 (conserva `SujetosEquivalentes` del #658 como contrato `SujetosEquivalentesDeProveedor`; `RevisarDocumento` y `EliminarDocumento` ya no miran el `vence_en` guardado) |
 | F-B | `prv_documentos` → `ver_documentos` | ✅ #664: índices, FK y CHECK renombrados con el prefijo `ver_documentos_`; `down()` simétrico e idempotente; el CI pasó `esquema-mariadb` contra MariaDB real. Pendiente: `docs/especificacion/marketplace.md:100` todavía nombra `prv_documentos` (se corrige en la F-C) |
 | F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | 🔴 #667 abierto: `laravel-tests` en rojo por las pruebas de consola del demo (`DemoCommandTest`, `CuentasDemoCommandTest`, `LimpiarBaseCommandTest`), que rompió #668 en develop y arregló #673 después de la corrida. Hay que actualizar la rama y volver a correr el CI |
-| F-D | Adaptadores obsoletos del proveedor | Pendiente |
-| F-E | Evento `DocumentosDeSujetoActualizados` y reenvío automático para toda cuenta | Pendiente |
+| F-D | Adaptadores obsoletos del proveedor | ✅ marcados `deprecated` en `docs/api/openapi.yaml` y en el código; responden con `Deprecation`/`Link` hacia `/api/verificacion` (middleware `ruta.obsoleta`). No se retiran: eso espera la versión mínima (punto 18, fase F-F) |
+| F-E | Evento `DocumentosDeSujetoActualizados` y reenvío automático para toda cuenta | ✅ `Verificacion` lo emite al terminar una subida (no para el dron); `Solicitudes` y `Proveedores` lo escuchan y reenvían a revisión solo si el sujeto está rechazado y ya no le falta nada (misma regla de antes, ahora por evento) |
 | F-F | La app operador usa `/api/verificacion`; retiro de rutas viejas con la versión mínima | Pendiente (fase 3 del ADR 0060) |
 | F-G | La cédula y la selfie no vencen (`TipoDocumento::vence()`), columna «Vence» fuera del panel | ✅ #650 |
 
