@@ -27,6 +27,8 @@ final class RegistrarProveedorPorCelularRequest extends FormRequest
             'correo' => ['nullable', 'string', 'email', 'max:255'],
             'nombre' => ['required', 'string', 'max:80'],
             'apellido' => ['required', 'string', 'max:80'],
+            // Dato de referencia opcional, sin exigir una organización formal (ADR 0096, punto 3).
+            'empresa' => ['nullable', 'string', 'max:150'],
             // La cédula de identidad (ADR 0093): crea o enlaza a la persona de la cuenta (ADR 0046, punto 7).
             ...ReglasDeContacto::reglasDocumentoDeIdentidad('documento_identidad', true),
             'tipo' => ['nullable', Rule::in($tipos)],

@@ -64,6 +64,9 @@ final class Esquema
                 'create_sol_solicitudes_servicio_table' => [$nombre, 'agrega_amplia_a_otros_departamentos_a_sol_solicitudes_servicio'],
                 // Cada archivo de `prv_documentos` es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
+                // La empresa de referencia opcional (ADR 0096, punto 3): el registro por celular la escribe siempre, declarada o no.
+                'create_sol_clientes_table' => [$nombre, 'agrega_empresa_a_sol_clientes'],
+                'create_prv_proveedores_table' => [$nombre, 'agrega_empresa_a_prv_proveedores'],
                 // El dron ya no tiene número de serie, año ni ancho de pasada (ADR 0090): toda prueba con drones usa la tabla sin ellos.
                 'create_flo_drones_table' => [$nombre, 'crea_respaldo_flo_drones', 'retira_serie_anio_y_ancho_de_flo_drones'],
                 // Las fotos del dron no tienen tipo (ADR 0091): toda prueba con fotos de dron usa la tabla sin él.

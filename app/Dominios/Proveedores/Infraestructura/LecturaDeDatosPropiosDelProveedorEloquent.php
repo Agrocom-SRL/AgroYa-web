@@ -26,6 +26,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
                 rol: 'titular',
                 tipo: $proveedor->tipo->value,
                 razonSocial: $proveedor->razon_social,
+                empresa: $proveedor->empresa,
                 documentoFiscal: $proveedor->documento_fiscal,
                 estado: $proveedor->estado->value,
                 motivoEstado: $this->motivo($proveedor->estado, $proveedor->motivo_estado),
@@ -50,6 +51,8 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             rol: 'operador',
             tipo: $operador->proveedor->tipo->value,
             razonSocial: $operador->proveedor->razon_social,
+            // El operador de una empresa no declara su propia «empresa opcional»: ya pertenece formalmente a una (ADR 0096).
+            empresa: null,
             documentoFiscal: null,
             estado: $operador->estado->value,
             motivoEstado: $this->motivo($operador->estado, $operador->motivo_estado),

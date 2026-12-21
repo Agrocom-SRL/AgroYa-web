@@ -125,6 +125,7 @@ final class ConsultarMisDatos
             'cliente' => $ficha === null ? null : [
                 'tipo' => $ficha->tipo,
                 'razon_social' => $ficha->razonSocial,
+                'empresa' => $ficha->empresa,
                 'documento_fiscal' => $ficha->documentoFiscal,
             ],
             'proveedor' => null,
@@ -153,6 +154,7 @@ final class ConsultarMisDatos
                 'rol' => $ficha->rol,
                 'tipo' => $ficha->tipo,
                 'razon_social' => $ficha->razonSocial,
+                'empresa' => $ficha->empresa,
                 'documento_fiscal' => $ficha->documentoFiscal,
             ],
             'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
