@@ -59,7 +59,8 @@ final class PenalizarRescision implements PenalizacionesPorRescision
             nivelActual: $this->parametros->nivelDe($puntosActual)->value,
             nivelResultante: $nivelResultante->value,
             proponeSuspension: in_array($nivelResultante->value, ['suspension_propuesta', 'revision'], true) && $estado === 'firme' && $tramo->puntos() > 0,
-            horasParaEvidencia: $estado === 'provisional' ? $this->parametros->evidenciaHoras() : 0,
+            // La baja de la cuenta no tiene ventana de evidencia: la resuelve conservar la cuenta o ejecutar la eliminación, no un plazo.
+            horasParaEvidencia: $estado === 'provisional' && ! $causaEnum->siempreProvisional() ? $this->parametros->evidenciaHoras() : 0,
         );
     }
 
@@ -86,7 +87,7 @@ final class PenalizarRescision implements PenalizacionesPorRescision
                 'puntos' => $consecuencia->puntos,
                 'causa' => $consecuencia->causa,
                 'origen' => 'rescision',
-                'evidencia_hasta' => $consecuencia->estado === 'provisional' ? Carbon::now()->addHours($this->parametros->evidenciaHoras()) : null,
+                'evidencia_hasta' => $consecuencia->estado === 'provisional' && $consecuencia->horasParaEvidencia > 0 ? Carbon::now()->addHours($consecuencia->horasParaEvidencia) : null,
             ], $consecuencia->estado));
         } catch (UniqueConstraintViolationException) {
             return null;
@@ -119,9 +120,17 @@ final class PenalizarRescision implements PenalizacionesPorRescision
         return Penalizacion::query()->vigentes()->where('cliente_id', $clienteId)->where('parte', self::CLIENTE)->count();
     }
 
-    /** Una de gracia pesa 0 y no hay nada que probar: queda firme. Una causa ajena a la propia queda provisional. */
+    /**
+     * Una de gracia pesa 0 y no hay nada que probar: queda firme. Una causa ajena a la propia queda provisional. La baja de
+     * la cuenta (ADR 0047 y 0099 §D) nunca nace firme, ni en gracia: la resuelve conservar la cuenta (firme) o ejecutar la
+     * eliminación (se descarta), no el tramo.
+     */
     private function estadoPara(TramoDeRescision $tramo, CausaDeRescision $causa): string
     {
+        if ($causa->siempreProvisional()) {
+            return 'provisional';
+        }
+
         return $tramo === TramoDeRescision::Gracia || ! $causa->esProvisional() ? 'firme' : 'provisional';
     }
 }

@@ -4509,7 +4509,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Estado de la eliminación de mi cuenta'
-      description: 'Estado de la eliminación de la cuenta del token y lo que la impediría hoy. Responde también con la cuenta ya en eliminación (es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `impedimentos` lista los motivos por los que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `operadores_vinculados`.'
+      description: 'Estado de la eliminación de la cuenta del token y la pantalla de bloqueo de lo que la impediría hoy (ADR 0099 §D). Responde también con la cuenta ya en eliminación (es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `pendientes` lista cada motivo por el que pedirla respondería `409 eliminacion_bloqueada`, con la `accion` que lo resuelve: `servicio_en_curso` es `dar_de_baja_trabajos` (operador: `GET`/`POST /api/cuenta/trabajos-en-curso/baja`) o `finalizar_o_rescindir_servicio` (cliente, servicio por servicio); `reclamo_propio_abierto` es `retirar_reclamo` (`POST /api/reclamos/{id}/retirar`); `reclamo_de_contraparte_abierto` es `esperar_reclamo` (sin acción: espera la resolución); `operadores_vinculados` es `pedir_cambio_de_encargado` (sin acción propia: pide a un administrador el cambio de encargado).'
       operationId: verEliminacionDeMiCuenta
       responses:
         '200':
@@ -4524,18 +4524,14 @@ paths:
                     allOf:
                       -
                         $ref: '#/components/schemas/Eliminacion'
-                  impedimentos:
+                  pendientes:
                     type: array
                     items:
-                      type: string
-                      enum:
-                        - servicio_en_curso
-                        - reclamo_abierto
-                        - operadores_vinculados
+                      $ref: '#/components/schemas/PendienteDeEliminacion'
                     example: []
                 required:
                   - eliminacion
-                  - impedimentos
+                  - pendientes
         '401':
           description: 'Token ausente o revocado.'
       security:
@@ -4575,7 +4571,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '409':
-          description: '`eliminacion_bloqueada`: algo la impide; la app explica cada motivo y su salida.'
+          description: '`eliminacion_bloqueada`: algo la impide; `pendientes` trae la misma lista con acción de `GET /api/cuenta/eliminacion`.'
           content:
             application/json:
               schema:
@@ -4589,20 +4585,14 @@ paths:
                     enum:
                       - eliminacion_bloqueada
                     example: eliminacion_bloqueada
-                  motivos:
+                  pendientes:
                     type: array
                     items:
-                      type: string
-                      enum:
-                        - servicio_en_curso
-                        - reclamo_abierto
-                        - operadores_vinculados
-                    example:
-                      - servicio_en_curso
+                      $ref: '#/components/schemas/PendienteDeEliminacion'
                 required:
                   - message
                   - codigo
-                  - motivos
+                  - pendientes
         '422':
           description: '`codigo_invalido` o datos inválidos (sin código).'
           content:
@@ -5456,6 +5446,101 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
+  /api/cuenta/trabajos-en-curso/baja:
+    get:
+      tags:
+        - Seguridad
+      summary: 'Vista previa de dar de baja todos mis trabajos'
+      description: 'La consecuencia sumada de «Dar de baja todos mis trabajos», antes de confirmar (ADR 0099 §D): cuántos trabajos adjudicados o en ejecución tiene la cuenta de proveedor y la penalización provisional (causa `baja_de_la_cuenta`) que resultaría en cada uno. Solo lee, no registra nada. `trabajos: 0` si no hay ninguno.'
+      operationId: vistaPreviaDeDarDeBajaTodosMisTrabajos
+      responses:
+        '200':
+          description: 'La consecuencia sumada.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trabajos:
+                    type: integer
+                    example: 2
+                  puntos:
+                    type: integer
+                    description: 'Puntos de reincidencia que sumaría si quedan firmes (ADR 0058).'
+                    example: 2
+                  peso:
+                    type: integer
+                    description: 'Estrellas de 1 que sumarían al promedio si quedan firmes.'
+                    example: 2
+                  detalle:
+                    type: array
+                    items:
+                      type: object
+                required:
+                  - trabajos
+                  - puntos
+                  - peso
+                  - detalle
+        '401':
+          description: 'Token ausente o revocado.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Seguridad
+      summary: 'Dar de baja todos mis trabajos'
+      description: 'Rescinde de una sola vez, con un motivo común, todos los trabajos adjudicados o en ejecución de la cuenta de proveedor (ADR 0047 y 0099 §D): todo o nada, en una sola transacción. Cada trabajo queda `cancelado` con causa `baja_de_la_cuenta` (penalización provisional: firme si la persona conserva la cuenta, se descarta si la eliminación se ejecuta) y avisa a la contraparte; la solicitud del cliente se republica sola. Sin trabajos en curso no es un error: `dados_de_baja: []`.'
+      operationId: darDeBajaTodosMisTrabajos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  description: 'De 10 a 500 caracteres.'
+                  example: 'Dejo de operar en la plataforma: elimino mi cuenta.'
+              required:
+                - motivo
+        required: true
+      responses:
+        '200':
+          description: 'Dados de baja (puede ser una lista vacía).'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dados_de_baja:
+                    type: array
+                    items:
+                      type: integer
+                    example:
+                      - 101
+                      - 102
+                required:
+                  - dados_de_baja
+        '401':
+          description: 'Token ausente o revocado.'
+        '422':
+          description: 'Motivo ausente o demasiado corto (menos de 10 caracteres).'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  errors:
+                    type: object
+                required:
+                  - message
+                  - errors
+      security:
+        -
+          tokenDispositivo: []
   /api/catalogos/ubicaciones:
     get:
       tags:
@@ -9040,6 +9125,32 @@ components:
         - ejecutar_desde
         - cancelada_en
         - motivo_posposicion
+    PendienteDeEliminacion:
+      type: object
+      title: 'Pendiente de la pantalla de bloqueo al eliminar la cuenta'
+      description: 'Un impedimento para eliminar la cuenta con la acción que lo resuelve (ADR 0099 §D). La pantalla de bloqueo es esta lista, no solo un aviso.'
+      properties:
+        motivo:
+          type: string
+          enum:
+            - servicio_en_curso
+            - reclamo_propio_abierto
+            - reclamo_de_contraparte_abierto
+            - operadores_vinculados
+          example: servicio_en_curso
+        accion:
+          type: string
+          description: '`dar_de_baja_trabajos`: cuenta de proveedor, `GET`/`POST /api/cuenta/trabajos-en-curso/baja`. `finalizar_o_rescindir_servicio`: cuenta de cliente, servicio por servicio. `retirar_reclamo`: `POST /api/reclamos/{id}/retirar`. `esperar_reclamo` y `pedir_cambio_de_encargado`: sin acción propia en la API.'
+          enum:
+            - dar_de_baja_trabajos
+            - finalizar_o_rescindir_servicio
+            - retirar_reclamo
+            - esperar_reclamo
+            - pedir_cambio_de_encargado
+          example: dar_de_baja_trabajos
+      required:
+        - motivo
+        - accion
     FotoDeDron:
       type: object
       title: 'Foto de un dron'

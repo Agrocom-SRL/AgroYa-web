@@ -3,6 +3,7 @@
 namespace App\Dominios\Calificaciones\Infraestructura;
 
 use App\Dominios\Calificaciones\Aplicacion\CalcularCumplimiento;
+use App\Dominios\Calificaciones\Aplicacion\ConfirmarPenalizacionesPorConservarCuenta;
 use App\Dominios\Calificaciones\Aplicacion\ConsultarEstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDeCalificaciones;
 use App\Dominios\Calificaciones\Aplicacion\EliminacionDePenalizaciones;
@@ -13,6 +14,7 @@ use App\Dominios\Calificaciones\Contratos\EstadoDeCalificacionDeLasSolicitudes;
 use App\Dominios\Calificaciones\Contratos\PenalizacionesPorRescision;
 use App\Dominios\Calificaciones\Contratos\PuntajesDelClienteEnSolicitudes;
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
+use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,6 +34,7 @@ final class CalificacionesServiceProvider extends ServiceProvider
         $this->app->tag(EliminacionDeCalificaciones::class, 'eliminacion.participantes');
 
         $this->app->bind(PenalizacionesPorRescision::class, PenalizarRescision::class);
+        $this->app->bind(ConfirmacionDePenalizacionesPorEliminacion::class, ConfirmarPenalizacionesPorConservarCuenta::class);
         $this->app->bind(RestriccionesDeCuenta::class, ReincidenciaDeLaCuenta::class);
         $this->app->bind(CumplimientoDeLasPartes::class, CalcularCumplimiento::class);
         $this->app->bind(EstadoDeCalificacionDeLasSolicitudes::class, ConsultarEstadoDeCalificacionDeLasSolicitudes::class);
