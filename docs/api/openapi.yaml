@@ -7598,10 +7598,26 @@ paths:
   /api/verificacion:
     get:
       tags:
-        - Clientes
+        - Verificación
       summary: 'Mi verificación de identidad'
-      description: 'Estado de la verificación de identidad de la cuenta de cliente: el estado de la cuenta, lo que falta subir, qué sigue y las fotos con su revisión. Es la misma forma que usa el proveedor (`siguiente_paso`, `documentos_faltantes`). Solo cuentas de cliente; una de proveedor recibe 403. Responde aunque la cuenta no esté aprobada.'
+      description: 'Estado de la verificación de identidad del sujeto: el estado de la cuenta, lo que falta subir, qué sigue y las fotos con su revisión. Una cuenta de cliente siempre ve la suya (ignora `sujeto_tipo`/`sujeto_id` si llegan). Una cuenta de campo (proveedor u operador) ve la suya si no manda nada, o la de un operador que gestiona (`sujeto_tipo=operador`) si lo manda. Responde aunque la cuenta no esté aprobada.'
       operationId: verMiVerificacion
+      parameters:
+        -
+          name: sujeto_tipo
+          in: query
+          description: 'Solo `operador`; lo ignora una cuenta de cliente. Sin este parámetro, el servidor resuelve el sujeto propio.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - operador
+        -
+          name: sujeto_id
+          in: query
+          required: false
+          schema:
+            type: integer
       responses:
         '200':
           description: 'Estado de la verificación.'
@@ -7617,9 +7633,9 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'La cuenta no es de cliente.'
+          description: 'El rol del token no tiene el permiso.'
         '404':
-          description: 'La cuenta no tiene ficha de cliente.'
+          description: 'El sujeto pedido no existe o no es de esta cuenta, o la cuenta no tiene ningún sujeto de verificación.'
       security:
         -
           tokenDispositivo: []
@@ -7732,7 +7748,7 @@ paths:
   '/api/verificacion/documentos/{id}':
     delete:
       tags:
-        - Clientes
+        - Verificación
       summary: 'Anula una foto sin revisar'
       description: 'Anula (retira) una foto que nadie revisó todavía: un reemplazo pendiente siempre (cancela el pedido y la vigente sigue valiendo); una primera foto, solo mientras la cuenta no está aprobada. La foto vigente aprobada no se anula. Responde la verificación actualizada.'
       operationId: anularDocumentoDeVerificacion
@@ -7758,7 +7774,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '403':
-          description: 'La cuenta no es de cliente.'
+          description: 'El rol del token no tiene el permiso.'
         '404':
           description: 'La foto no existe o no es de esta cuenta.'
         '422':
@@ -8377,6 +8393,79 @@ paths:
           description: 'El documento no existe o no es de esta cuenta.'
         '422':
           description: 'La versión ya no se puede anular (ya fue revisada, es la vigente, o es una primera versión de una cuenta aprobada).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  /api/verificacion/documentos:
+    post:
+      tags:
+        - Verificación
+      summary: 'Sube una foto de mi verificación'
+      description: 'Sube la selfie (imagen JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF; tomada con la cámara en el momento, no hay galería para ella) o un lado de la cédula de identidad (imagen o PDF, ADR 0070) del sujeto: `sujeto_tipo`/`sujeto_id` opcionales (sin ellos, el sujeto propio); una cuenta de cliente los ignora siempre. `capturada_en` es obligatoria para la selfie (máximo 10 minutos de antigüedad, nunca del futuro) y se exige sin importar el tipo de cuenta (ADR 0100, punto 13). `vence_en` no se admite: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Reemplaza a `PUT /api/verificacion/selfie`, `/documento` y a `POST /api/proveedores/documentos` (ADR 0100, punto B.6). Queda `en_revision`; si el requisito ya tiene una versión vigente aprobada, la nueva no la reemplaza (queda pendiente de verificación, ADR 0073). Va como `multipart/form-data`.'
+      operationId: cargarDocumentoDeVerificacion
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                sujeto_tipo:
+                  type: string
+                  nullable: true
+                  enum:
+                    - operador
+                sujeto_id:
+                  type: integer
+                  nullable: true
+                  example: 5
+                tipo:
+                  type: string
+                  enum:
+                    - selfie
+                    - cedula_anverso
+                    - cedula_reverso
+                archivo:
+                  type: string
+                  format: binary
+                capturada_en:
+                  type: string
+                  format: date-time
+                  description: 'Obligatoria con `tipo=selfie`; no se admite con la cédula.'
+                  nullable: true
+                  example: '2026-12-21T10:15:00-04:00'
+                pagina:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  example: 1
+              required:
+                - tipo
+                - archivo
+        required: true
+      responses:
+        '200':
+          description: 'Foto recibida, en revisión. Devuelve el estado de la verificación.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verificacion:
+                    $ref: '#/components/schemas/VerificacionDeIdentidad'
+                required:
+                  - verificacion
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no tiene el permiso.'
+        '404':
+          description: 'El sujeto pedido no existe o no es de esta cuenta.'
+        '422':
+          description: 'Archivo o datos inválidos (selfie no reciente, `vence_en` presente, u otro).'
           content:
             application/json:
               schema:
@@ -12386,3 +12475,6 @@ tags:
   -
     name: Proveedores
     description: Proveedores
+  -
+    name: Verificación
+    description: Verificación
