@@ -8,6 +8,7 @@ use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Dominio\Vigencia;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
+use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
@@ -42,6 +43,40 @@ final class CrearEquipo
     ): Equipo {
         $proveedor = $this->proveedores->proveedorDelTitular($actorUsuarioId) ?? throw OperacionDeFlotaInvalida::sinProveedor();
 
+        return $this->crear($proveedor, $operadorId, $dronId, $vigenteDesde, $vigenteHasta, $actorUsuarioId);
+    }
+
+    /**
+     * El mismo alta, con el proveedor ya resuelto por quien dispara la regla
+     * (p. ej. el equipo automático del independiente, ADR 0101) en vez de
+     * deducirlo del titular de `$actorUsuarioId` — quien actúa (un
+     * administrador que aprueba un dron) no tiene por qué ser el titular del
+     * proveedor.
+     *
+     * @throws OperacionDeFlotaInvalida
+     */
+    public function ejecutarParaProveedor(
+        DatosProveedor $proveedor,
+        int $operadorId,
+        int $dronId,
+        string $vigenteDesde,
+        ?string $vigenteHasta,
+        int $actorUsuarioId,
+    ): Equipo {
+        return $this->crear($proveedor, $operadorId, $dronId, $vigenteDesde, $vigenteHasta, $actorUsuarioId);
+    }
+
+    /**
+     * @throws OperacionDeFlotaInvalida
+     */
+    private function crear(
+        DatosProveedor $proveedor,
+        int $operadorId,
+        int $dronId,
+        string $vigenteDesde,
+        ?string $vigenteHasta,
+        int $actorUsuarioId,
+    ): Equipo {
         if (! $proveedor->admiteAltas()) {
             throw OperacionDeFlotaInvalida::proveedorNoAdmiteAltas();
         }

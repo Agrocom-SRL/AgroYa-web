@@ -16,12 +16,17 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
  * el dron a trabajar con otro proveedor) es una decisión que hoy toma un
  * administrador. El origen sale del proveedor: `flota_agrocom` para Agrocom,
  * `externo` para el resto — `vendido_por_agrocom` no se pide por la API.
+ *
+ * Si el proveedor es `independiente`, el sistema garantiza su equipo
+ * automático (él mismo con este dron) al registrarlo — ADR 0101: para él no
+ * hay nada que armar a mano.
  */
 final class RegistrarDron
 {
     public function __construct(
         private readonly LecturaProveedores $proveedores,
         private readonly MaquinaEstadosDron $estados,
+        private readonly GarantizaEquipoDeIndependiente $garantizaEquipo,
     ) {}
 
     /**
@@ -58,7 +63,7 @@ final class RegistrarDron
             throw OperacionDeFlotaInvalida::proveedorNoAdmiteAltas();
         }
 
-        return $this->estados->registrar([
+        $dron = $this->estados->registrar([
             'dueno_proveedor_id' => $proveedor->id,
             'operador_proveedor_id' => $proveedor->id,
             'marca' => $datos['marca'],
@@ -69,5 +74,9 @@ final class RegistrarDron
             'created_by' => $actorUsuarioId,
             'updated_by' => $actorUsuarioId,
         ]);
+
+        $this->garantizaEquipo->ejecutar($proveedor, $dron->id, $actorUsuarioId);
+
+        return $dron;
     }
 }
