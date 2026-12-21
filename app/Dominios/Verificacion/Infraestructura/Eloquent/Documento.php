@@ -10,7 +10,7 @@ use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use Illuminate\Support\Carbon;
 
 /**
- * Documento con vencimiento de un sujeto (`prv_documentos`). El archivo vive en
+ * Documento con vencimiento de un sujeto (`ver_documentos`). El archivo vive en
  * el disco privado bajo `archivo_ref` (ADR 0026) y solo lo ven administradores
  * y soporte (política de verificación, «Privacidad»).
  *
@@ -43,7 +43,7 @@ class Documento extends ModeloDominio
 {
     use RegistraBitacora;
 
-    protected $table = 'prv_documentos';
+    protected $table = 'ver_documentos';
 
     /** @var list<string> */
     protected $fillable = [

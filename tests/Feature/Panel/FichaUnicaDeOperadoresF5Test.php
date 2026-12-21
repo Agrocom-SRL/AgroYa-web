@@ -33,7 +33,7 @@ beforeEach(function () {
         'create_sec_menus_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
         'create_flo_drones_table',
         'create_flo_equipos_table',
@@ -48,7 +48,7 @@ beforeEach(function () {
         'create_neg_preferencias_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_roles', 'sec_menus', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'sec_eliminaciones', 'ntf_preferencias_avisos', 'neg_preferencias'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_roles', 'sec_menus', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'sec_eliminaciones', 'ntf_preferencias_avisos', 'neg_preferencias'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * Carga de documentos de un sujeto, también para los de otro módulo (el dron
- * es de `Flota`, pero sus documentos viven en `prv_documentos`). Quien llama
+ * es de `Flota`, pero sus documentos viven en `ver_documentos`). Quien llama
  * ya verificó que el solicitante puede gestionar al sujeto.
  */
 interface CargaDocumentos

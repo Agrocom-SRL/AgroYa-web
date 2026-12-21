@@ -34,12 +34,12 @@ function pvMundo(): void
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
         'create_prv_auxiliares_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_flo_drones_table',
         'create_flo_equipos_table',
     ]);
 
-    foreach (['flo_equipos', 'flo_drones', 'prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['flo_equipos', 'flo_drones', 'ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -192,7 +192,7 @@ test('una foto enviada sale de lo que falta subir y el paso pasa a revisión cua
     pvMundo();
     DB::table('prv_operadores')->where('id', 11)->update(['estado' => 'pendiente']);
     $ahora = now();
-    $subir = fn (string $tipo, string $estado) => DB::table('prv_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => 11, 'tipo' => $tipo, 'archivo_ref' => "documentos/{$tipo}.jpg", 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => $estado, 'subido_por' => PV_OPERADOR, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    $subir = fn (string $tipo, string $estado) => DB::table('ver_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => 11, 'tipo' => $tipo, 'archivo_ref' => "documentos/{$tipo}.jpg", 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => $estado, 'subido_por' => PV_OPERADOR, 'created_at' => $ahora, 'updated_at' => $ahora]);
     $leer = fn (): array => json_decode((string) pvMi(PV_OPERADOR, ['proveedores.cuenta.ver'])->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
     $subir('cedula_anverso', 'en_revision');

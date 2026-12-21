@@ -48,7 +48,7 @@ function dsMundo(): void
         'create_plt_bitacoras_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_sec_usuario_preferencias_table',
         'create_neg_preferencias_table',
         'create_flo_drones_table',
@@ -59,7 +59,7 @@ function dsMundo(): void
         'create_flo_dron_fotos_table',
     ]);
 
-    foreach (['prv_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
+    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

@@ -49,7 +49,7 @@ beforeEach(function () {
         'create_sec_usuario_preferencias_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
         'create_flo_drones_table',
         'create_flo_equipos_table',
@@ -64,7 +64,7 @@ beforeEach(function () {
     ]);
 
     foreach ([
-        'plt_bitacoras', 'prv_cambios_estado', 'prv_documentos', 'flo_equipos', 'flo_drones',
+        'plt_bitacoras', 'prv_cambios_estado', 'ver_documentos', 'flo_equipos', 'flo_drones',
         'prv_operadores', 'prv_proveedores', 'sec_usuarios',
         'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'sec_eliminaciones',
         'ntf_preferencias_avisos', 'neg_preferencias',

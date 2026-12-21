@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
  * la cédula de identidad por los dos lados (`cedula_anverso` y `cedula_reverso`), lo mismo que el operador. Cada cuenta sube la suya: nada
  * se reutiliza de la otra. El `documento_identidad` histórico (carnet, licencia o pasaporte) aprobado antes del ADR 0098 sigue valiendo por los dos lados.
  *
- * El mecanismo es el del proveedor: las fotos van a `prv_documentos` por el contrato {@see CargaDocumentos}, al disco privado
+ * El mecanismo es el del proveedor: las fotos van a `ver_documentos` por el contrato {@see CargaDocumentos}, al disco privado
  * con ruta por objeto, quedan `en_revision` y las aprueba o rechaza un administrador desde el panel. Este caso de uso solo sabe de
  * qué cliente se trata, qué estado permite subir y qué sigue; no lee ni escribe el contenido de las fotos.
  *

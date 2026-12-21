@@ -38,12 +38,12 @@ function cedulaMundo(): void
         'create_sec_usuario_preferencias_table',
         'create_prv_proveedores_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_versiones_a_prv_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -56,7 +56,7 @@ test('un documento aprobado con vence_en en el pasado no avisa, no vence y no su
     cedulaMundo();
 
     $ahora = now();
-    DB::table('prv_documentos')->insert([
+    DB::table('ver_documentos')->insert([
         'sujeto_tipo' => 'proveedor',
         'sujeto_id' => 1,
         'tipo' => 'cedula_anverso',

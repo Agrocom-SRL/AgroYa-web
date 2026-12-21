@@ -92,7 +92,7 @@ function negMundo(): void
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'agrega_cuenta_en_espera_a_sol_clientes',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_sol_solicitud_cambios_estado_table',

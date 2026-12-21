@@ -57,11 +57,11 @@ beforeEach(function () {
         'agrega_verificacion_por_oficina_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_operadores',
         'agrega_cuenta_en_espera_a_prv_proveedores',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
+    foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

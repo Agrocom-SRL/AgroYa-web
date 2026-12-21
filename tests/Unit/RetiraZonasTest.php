@@ -35,7 +35,7 @@ function zonasRetiradas(): void
         'create_flo_dron_fotos_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_prv_operadores_table',
-        'create_prv_documentos_table',
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
         'create_rcl_reclamos_table',

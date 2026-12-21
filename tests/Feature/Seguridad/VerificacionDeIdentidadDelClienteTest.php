@@ -68,12 +68,12 @@ beforeEach(function () {
         'create_sol_terreno_fotos_table',
         'create_sol_solicitudes_servicio_table',
         'create_prv_documentos_table',
-        'agrega_verificacion_de_cliente',
+        'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_cuenta_en_espera_a_sol_clientes',
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['sec_rol_permisos', 'sec_permisos', 'sec_menus', 'sec_eliminaciones', 'sec_codigos_verificacion', 'prv_documentos', 'sol_cliente_cambios_estado', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
+    foreach (['sec_rol_permisos', 'sec_permisos', 'sec_menus', 'sec_eliminaciones', 'sec_codigos_verificacion', 'ver_documentos', 'sol_cliente_cambios_estado', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -442,7 +442,7 @@ it('al eliminar la cuenta se borran la selfie y el documento, con sus archivos',
     expect(app(EliminacionDeCliente::class))->toBeInstanceOf(ParticipanteDeEliminacion::class);
     app(EliminacionDeCliente::class)->anonimizar($cliente->usuario_id);
 
-    expect(DB::table('prv_documentos')->count())->toBe(0);
+    expect(DB::table('ver_documentos')->count())->toBe(0);
     foreach ($archivos as $archivo) {
         Storage::disk('local')->assertMissing($archivo);
     }

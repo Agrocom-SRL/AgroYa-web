@@ -38,6 +38,7 @@ final class ConvencionEsquema
         'sec' => 'Seguridad',
         'sol' => 'Solicitudes',
         'sop' => 'Soporte',
+        'ver' => 'Verificacion',
         'respaldo' => 'Respaldo de datos retirados (invariante 15)',
     ];
 

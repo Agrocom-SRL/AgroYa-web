@@ -148,7 +148,7 @@ final class ArmarTableroDeMercado implements LecturaTableroDeMercado
             'operadores' => $vivos('prv_operadores')->where('estado', 'pendiente')->count(),
             'drones' => $vivos('flo_drones')->where('estado', 'pendiente')->count(),
             'fotos_de_dron' => $vivos('flo_dron_fotos')->where('estado', 'en_revision')->count(),
-            'documentos' => $vivos('prv_documentos')->where('estado', 'en_revision')->count(),
+            'documentos' => $vivos('ver_documentos')->where('estado', 'en_revision')->count(),
             'calificaciones' => $vivos('cal_calificaciones')->where('estado', 'en_moderacion')->count(),
             'reclamos' => $vivos('rcl_reclamos')->whereIn('estado', ['abierta', 'en_revision'])->count(),
         ];

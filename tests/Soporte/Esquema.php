@@ -62,7 +62,7 @@ final class Esquema
                 'create_ntf_preferencias_avisos_table' => [$nombre, 'agrega_silencio_a_ntf_preferencias_avisos'],
                 // La marca de ampliación a otros departamentos (ADR 0099, B) la escribe y lee el modelo de la solicitud.
                 'create_sol_solicitudes_servicio_table' => [$nombre, 'agrega_amplia_a_otros_departamentos_a_sol_solicitudes_servicio'],
-                // Cada archivo de `prv_documentos` es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
+                // Cada archivo de `ver_documentos` (antes `prv_documentos`) es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 // La empresa de referencia opcional (ADR 0096, punto 3): el registro por celular la escribe siempre, declarada o no.
                 'create_sol_clientes_table' => [$nombre, 'agrega_empresa_a_sol_clientes'],

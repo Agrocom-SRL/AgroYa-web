@@ -189,6 +189,6 @@ it('si algo falla no deja cuentas ni archivos', function () {
 
     expect($codigo)->toBe(1)
         ->and(DB::table('sec_usuarios')->where('tipo_cuenta', '!=', 'panel')->count())->toBe(0)
-        ->and(DB::table('prv_documentos')->count())->toBe(0)
+        ->and(DB::table('ver_documentos')->count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });

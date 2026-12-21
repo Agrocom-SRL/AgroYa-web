@@ -113,9 +113,9 @@ function paginaDeDocumentos(array $consulta): LengthAwarePaginator
 }
 
 it('la cola de documentos sirve la página 2 con «todos» (?estado=) sin reaplicar En revisión', function () {
-    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table']);
+    Esquema::migrar(['create_plt_bitacoras_table', 'create_sec_usuarios_table', 'create_sec_usuario_preferencias_table', 'create_prv_proveedores_table', 'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos']);
 
-    foreach (['prv_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
+    foreach (['ver_documentos', 'prv_proveedores', 'plt_bitacoras', 'sec_usuarios'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -124,7 +124,7 @@ it('la cola de documentos sirve la página 2 con «todos» (?estado=) sin reapli
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     foreach (range(1, 20) as $n) {
-        DB::table('prv_documentos')->insert([
+        DB::table('ver_documentos')->insert([
             'sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => "x/{$n}.jpg",
             'nombre_original' => "carnet-{$n}.jpg", 'mime' => 'image/jpeg', 'bytes' => 10,
             'estado' => $n <= 3 ? 'en_revision' : 'aprobado', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora,
