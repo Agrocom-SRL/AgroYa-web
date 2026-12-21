@@ -6,6 +6,7 @@ use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\Excepciones\MedioNoGuardado;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
+use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
 use App\Dominios\Verificacion\Aplicacion\MaquinaEstados\MaquinaEstadosDocumento;
 use App\Dominios\Verificacion\Contratos\CargaDocumentos;
 use App\Dominios\Verificacion\Contratos\DocumentoInvalido;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  * revisión a la vez.
  *
  * Que quien carga pueda gestionar a este sujeto lo verifica el controlador contra
- * {@see \App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor} (API) o el módulo que llama (el dron, en Flota).
+ * {@see AlcanceDeSujetoProveedor} (API) o el módulo que llama (el dron, en Flota).
  */
 final class CargarDocumento implements CargaDocumentos
 {

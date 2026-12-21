@@ -4,8 +4,8 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\CambiarEsperaDeCuenta;
 use App\Dominios\Compartido\Dominio\Excepciones\EsperaInvalida;
-use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Facades\DB;
 
 /**

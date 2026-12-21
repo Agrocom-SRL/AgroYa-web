@@ -10,9 +10,9 @@ use App\Dominios\Compartido\Dominio\Excepciones\MotivoRequerido;
 use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use App\Dominios\Solicitudes\Aplicacion\MaquinaEstados\MaquinaEstadosCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

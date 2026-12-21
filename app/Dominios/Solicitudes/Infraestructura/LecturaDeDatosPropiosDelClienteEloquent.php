@@ -4,10 +4,10 @@ namespace App\Dominios\Solicitudes\Infraestructura;
 
 use App\Dominios\Calificaciones\Contratos\RestriccionesDeCuenta;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use App\Dominios\Solicitudes\Contratos\DatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 
 /** Implementación Eloquent de {@see LecturaDeDatosPropiosDelCliente}. */
 final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPropiosDelCliente
