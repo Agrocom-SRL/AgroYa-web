@@ -43,6 +43,10 @@ fi
 
 export APP_ENV=local APP_DEBUG=false APP_LOCALE=es APP_FALLBACK_LOCALE=es \
     CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
+# Acceso por correo verificado (ADR 0089) con el código fijo 000000: el modo de desarrollo solo vale con APP_ENV
+# local o testing (CodigosDeVerificacion::modoDeDesarrollo), así que nunca abre nada en producción. Sin espera entre
+# códigos: el recorrido verifica el mismo correo para registrarse y para entrar desde otro aparato.
+export VERIFICACION_CELULAR_ACTIVO=true VERIFICACION_MODO_DESARROLLO=true VERIFICACION_INTERVALO_REENVIO=0
 export APP_KEY="${APP_KEY:-base64:aPIEaT+7R/iMkdhaovR9jpORpVHYbF4m/hcf13BCn9U=}"
 
 php artisan migrate --force --no-interaction
