@@ -3,7 +3,7 @@
 namespace App\Dominios\Notificaciones\Aplicacion;
 
 use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
-use App\Dominios\Notificaciones\Infraestructura\Eloquent\NtfPreferenciasAvisos;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Implementación de {@see LecturaPreferenciasDeAvisosDeUsuario}.
@@ -12,7 +12,7 @@ final class ObtenerPreferenciasDeAvisosDeUsuario implements LecturaPreferenciasD
 {
     public function delUsuario(int $usuarioId): array
     {
-        $preferencias = NtfPreferenciasAvisos::query()
+        $preferencias = DB::table('ntf_preferencias_avisos')
             ->where('usuario_id', $usuarioId)
             ->first(['silencio']);
 
@@ -21,7 +21,7 @@ final class ObtenerPreferenciasDeAvisosDeUsuario implements LecturaPreferenciasD
         }
 
         // silencio es un JSON array de categorías silenciadas
-        $silenciadas = $preferencias->silencio ?? [];
+        $silenciadas = json_decode((string) $preferencias->silencio, true) ?? [];
         $categorias = [
             'solicitudes' => ! in_array('solicitudes', $silenciadas),
             'ofertas' => ! in_array('ofertas', $silenciadas),
