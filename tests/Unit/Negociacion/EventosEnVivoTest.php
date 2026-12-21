@@ -176,6 +176,11 @@ function evoMundo(): void
         {
             return true;
         }
+
+        public function tieneDronAprobado(int $proveedorId): bool
+        {
+            return true;
+        }
     });
 }
 

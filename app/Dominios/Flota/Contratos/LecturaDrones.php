@@ -26,4 +26,11 @@ interface LecturaDrones
      * (ADR 0091): es lo que el registro guiado pide antes de esperar la revisión.
      */
     public function tieneDronConFotosSubidas(int $proveedorId): bool;
+
+    /**
+     * Si algún dron vivo del proveedor ya está aprobado: con esto, el titular que opera drones propios no tiene
+     * ningún paso de dron pendiente, también con la cuenta ya aprobada (un operador puede tener más de un dron, y
+     * uno nuevo pendiente de revisión no afecta a los que ya están aprobados).
+     */
+    public function tieneDronAprobado(int $proveedorId): bool;
 }
