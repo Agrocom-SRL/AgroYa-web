@@ -147,7 +147,8 @@ test('con latitud y longitud muestra el mapa con el polígono y el enlace a Goog
         ->and($html)->toContain('href="https://www.google.com/maps/search/?api=1&amp;query=-17.7800000,-63.1800000"')
         ->and($html)->toContain('target="_blank"')
         ->and($html)->toContain('rel="noopener"')
-        ->and($html)->toContain('Ver en Google Maps');
+        ->and($html)->toContain('ag-mapa-punto__enlace')
+        ->and($html)->toContain('Abrir en Google Maps');
 });
 
 test('sin latitud y longitud no hay mapa ni enlace y se explica por qué', function () {
