@@ -40,11 +40,13 @@ return [
         ],
     ],
 
-    // Las cuentas de las apps (reorganización del panel, fase 1): cada tipo con su ficha. Es la fila del viejo módulo
-    // Proveedores, renombrada; Proveedores queda de forma transitoria hasta que lo absorba la ficha de Operadores.
+    // Las cuentas de las apps: cada tipo con su ficha. Es la fila del viejo módulo Proveedores, renombrada
+    // (reorganización del panel, fase 1); Proveedores ya no es un ítem visible (ADR 0096, F5): su ficha se
+    // absorbe en la de Operadores y `SecMenuSeeder` ya no lo siembra. La clave de abajo queda igual: la
+    // sigue necesitando la fila retirada (una base vieja que el seeder mueve y da de baja en el mismo paso).
     'cuentas' => [
         'label' => 'Cuentas',
-        'descripcion' => 'Las cuentas de clientes, operadores y proveedores, con su aprobación, sus documentos y su contacto, y los drones registrados.',
+        'descripcion' => 'Las cuentas de clientes y operadores, con su aprobación, sus documentos, su contacto y los drones registrados.',
         'items' => [
             'clientes' => 'Clientes',
             'operadores' => 'Operadores',

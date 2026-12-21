@@ -1,17 +1,24 @@
 {{--
     Page: operadores/show (GET /panel/cuentas/operadores/{operador}, panel.cuentas.operadores.show)
     Ficha de revisión de un operador — arquetipo Detalle (§6.4 de
-    docs/diseno/guia_pantalla_panel.md): cabecera con el estado y las acciones de
-    aprobación que el rol activo puede hacer, KPIs, los datos de la licencia, los
-    documentos con su revisión y el historial.
+    docs/diseno/guia_pantalla_panel.md): F5 absorbe datos del proveedor (razón social, tipo,
+    documento fiscal, teléfono, estado de ofertas), y la lista de operadores vinculados
+    si es empresa. La cabecera tiene el estado y las acciones de aprobación que el rol
+    activo puede hacer; los KPIs, los datos, los documentos con su revisión y el historial.
 
     Datos esperados (ver OperadoresController::show()): la cáscara de CascaraPanel,
-    más $operador (con `proveedor`), $cuenta (?DatosCuenta), $documentos
-    (list<DatosDocumento>), $documentosFaltantes, $aprobarPorOficina, $verificadaPor, $acciones, los permisos
-    `$puede*` y $lineaDeTiempo.
+    más $operador, $proveedor, $esIndependiente, $cuenta (?DatosCuenta), $documentos
+    (list<DatosDocumento>), $documentosFaltantes, $aprobarPorOficina, $verificadaPor, $acciones,
+    los permisos `$puede*`, $lineaDeTiempo, $operadoresVinculados, $nombresOperadores, $aptoParaOfertas.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
+
+    F5 (ADR 0096): la ficha del proveedor ya no existe por separado. Mientras no exista la
+    aprobación única (F6, #648) el titular independiente tiene, además de la suya como operador,
+    su propia máquina de estados como proveedor ($accionesProveedor, $esperaProveedor), con el
+    mismo permiso `proveedores.proveedor.*` de siempre — es la misma persona, dos aprobaciones sin
+    unificar todavía, la misma cantidad de clics que antes, en una sola página.
 --}}
 @php
     $nombreOperador = $cuenta->nombre ?? "#{$operador->usuario_id}";
@@ -103,7 +110,8 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 5])">
+                {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 8 : 5])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>
@@ -117,13 +125,22 @@
                             @endif
                         </p>
                     </div>
+                    @if ($esIndependiente)
+                        <div class="ag-detalle__campo">
+                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_tipo') }}</p>
+                            <p class="ag-detalle__campo-valor">{{ __('proveedores.tipo.'.$proveedor->tipo->value) }}</p>
+                        </div>
+                        <div class="ag-detalle__campo">
+                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_documento_fiscal') }}</p>
+                            <p class="ag-detalle__campo-valor">{{ $proveedor->documento_fiscal ?? __('proveedores.sin_dato') }}</p>
+                        </div>
+                    @endif
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_proveedor') }}</p>
                         <p class="ag-detalle__campo-valor">
-                            @if ($puedeVerProveedor)
-                                <a href="{{ route('panel.cuentas.proveedores.show', $operador->proveedor) }}">{{ $operador->proveedor->razon_social }}</a>
-                            @else
-                                {{ $operador->proveedor->razon_social }}
+                            {{ $proveedor->razon_social }}
+                            @if (!$esIndependiente)
+                                <span class="ag-proveedores__sub">{{ __('proveedores.tipo.'.$proveedor->tipo->value) }}</span>
                             @endif
                         </p>
                     </div>
@@ -139,9 +156,72 @@
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_categoria') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $operador->categoria_habilitacion ?? __('proveedores.sin_dato') }}</p>
                     </div>
+                    @if ($esIndependiente)
+                        <div class="ag-detalle__campo">
+                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>
+                            <p class="ag-detalle__campo-valor">{{ $proveedor->telefono ?? __('proveedores.sin_dato') }}</p>
+                        </div>
+                        <div class="ag-detalle__campo">
+                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_ofertas') }}</p>
+                            <p class="ag-detalle__campo-valor"><x-atoms.badge :variant="$aptoParaOfertas ? 'success' : 'neutral'">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si') : __('proveedores.proveedores.apto_no') }}</x-atoms.badge>
+                            <span class="ag-proveedores__sub">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si_pie') : __('proveedores.proveedores.apto_no_pie') }}</span></p>
+                        </div>
+                    @endif
                 </x-molecules.form-section>
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="operador" :sujeto-id="$operador->id" />
+
+                {{--
+                    F5: el titular independiente tiene, además de su aprobación como operador (arriba), la de su
+                    proveedor (misma persona, otra máquina de estados — sin unificar hasta la F6, #648). La ficha del
+                    proveedor ya no existe por separado, así que esta sección es la única forma de aprobarlo, rechazarlo,
+                    ponerlo en espera o darlo de baja.
+                --}}
+                @if ($esIndependiente && $puedeVerProveedor)
+                    <x-molecules.form-section accent="primary-2" :title="__('proveedores.proveedores.seccion_aprobacion')">
+                        <div class="ag-form-section__field--full">
+                            <div class="ag-detalle__campo">
+                                <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.seccion_aprobacion_ayuda') }}</p>
+                            </div>
+                            <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$accionesProveedor" :estado="$proveedor->estado" modal-base="proveedor" />
+                            <x-organisms.cuentas.modales-aprobacion :acciones="$accionesProveedor" :estado="$proveedor->estado" :nombre="$proveedor->razon_social" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
+                            @isset($esperaProveedor)
+                                <x-organisms.cuentas.espera-de-cuenta :espera="$esperaProveedor" modal-base="proveedor" :nombre="$proveedor->razon_social" />
+                            @endisset
+                            <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$accionesProveedor" modal-base="proveedor" />
+                        </div>
+                    </x-molecules.form-section>
+                @endif
+
+                {{-- F5: Sección de operadores vinculados (si no es independiente) --}}
+                @if (!$esIndependiente && $operadoresVinculados->isNotEmpty())
+                    <x-molecules.form-section accent="distintivo-1" :title="__('proveedores.proveedores.seccion_operadores')" :count="(string) $operadoresVinculados->count()">
+                        <div class="ag-form-section__field--full">
+                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                                <x-slot:head>
+                                    <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
+                                    <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
+                                    <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
+                                    <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
+                                </x-slot:head>
+                                @foreach ($operadoresVinculados as $operadorVinculado)
+                                    <div class="ag-index-table__row" role="row">
+                                        <span role="cell">{{ $nombresOperadores[$operadorVinculado->usuario_id]->nombre ?? "#{$operadorVinculado->usuario_id}" }}</span>
+                                        <span role="cell">{{ $operadorVinculado->licencia_numero ? $operadorVinculado->licencia_numero.' · '.$operadorVinculado->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
+                                        <span role="cell"><x-atoms.badge :variant="$operadorVinculado->estado->tono()">{{ __('aprobacion.estado.'.$operadorVinculado->estado->value) }}</x-atoms.badge></span>
+                                        <span role="cell" class="ag-index-table__acciones">
+                                            <x-organisms.row-actions>
+                                                <x-slot:ver>
+                                                    <x-molecules.row-action kind="ver" :href="route('panel.cuentas.operadores.show', $operadorVinculado)" icon="visibility" :label="__('proveedores.ver')" />
+                                                </x-slot:ver>
+                                            </x-organisms.row-actions>
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </x-molecules.index-table>
+                        </div>
+                    </x-molecules.form-section>
+                @endif
 
                 <x-slot:aside>
                     <x-molecules.form-section accent="info" :title="__('proveedores.historial.titulo')" :count="(string) count($lineaDeTiempo)">

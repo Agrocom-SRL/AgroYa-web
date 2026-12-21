@@ -3,7 +3,8 @@
 /*
  * Fija el árbol del menú del panel (docs/especificacion/marketplace.md §10.4):
  * Inicio y seis módulos —Mercado, Cuentas, Verificación, Atención, Seguridad y
- * Sistema— con sus ítems en orden (23 en total; reorganización del panel, fase 1, más «Fotos de drones» del ADR 0096 F2b). Lee
+ * Sistema— con sus ítems en orden (22 en total; reorganización del panel, fase 1, más «Fotos de
+ * drones» del ADR 0096 F2b y menos «Proveedores», retirado en la F5). Lee
  * el código del `SecMenuSeeder` (única
  * fuente del menú) sin tocar la base, y comprueba que cada ítem tenga su
  * texto en `lang/es/menu.php` y su ruta en `routes/web.php`.
@@ -46,7 +47,7 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
     expect(menuSembrado($raiz))->toBe([
         'inicio' => ['tablero', 'mapas'],
         'solicitudes' => ['solicitudes', 'metricas', 'calificaciones', 'cultivos', 'sanciones'],
-        'cuentas' => ['clientes', 'operadores', 'proveedores', 'drones'],
+        'cuentas' => ['clientes', 'operadores', 'drones'],
         'verificacion' => ['documentos', 'fotos_de_drones', 'cambios_de_datos'],
         'atencion' => ['soporte', 'reclamos', 'reportes_chat'],
         'seguridad' => ['usuarios', 'roles', 'bitacora'],
@@ -54,9 +55,9 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
     ]);
 });
 
-it('el menú tiene 23 ítems y Zonas ya no está', function () use ($raiz) {
+it('el menú tiene 22 ítems y Zonas ya no está', function () use ($raiz) {
     $total = array_sum(array_map('count', menuSembrado($raiz)));
-    expect($total)->toBe(23);
+    expect($total)->toBe(22);
 
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
     expect($codigo)
@@ -68,7 +69,9 @@ it('las etiquetas dicen lo que hay, sin adjetivos obvios ni repetir el módulo',
     /** @var array<string, array<string, mixed>> $lang */
     $lang = require $raiz.'/lang/es/menu.php';
 
-    // Dentro de Cuentas, cada ítem es un tipo de cuenta; el módulo Proveedores ya no existe.
+    // Dentro de Cuentas, cada ítem es un tipo de cuenta; el módulo Proveedores ya no existe. Su ítem
+    // tampoco se siembra más (ADR 0096, F5: se absorbió en la ficha de Operadores), pero la clave de
+    // texto se conserva porque todavía la usa la fila retirada en una base que ya tenía el ítem viejo.
     expect($lang['cuentas']['label'])->toBe('Cuentas')
         ->and($lang['cuentas']['items']['proveedores'])->toBe('Proveedores')
         ->and($lang['verificacion']['label'])->toBe('Verificación')
@@ -156,4 +159,19 @@ it('renombra el módulo Proveedores a Cuentas con su misma fila y mueve los íte
         ->toContain('public function down(): void')
         ->toContain("'menu.proveedores.items.documentos' => ['menu.verificacion.items.documentos', 'menu.verificacion.label', 1, 'panel.verificacion.documentos.index'")
         ->toContain("'menu.atencion.items.solicitudes_datos' => ['menu.verificacion.items.cambios_de_datos', 'menu.verificacion.label', 2, 'panel.verificacion.cambios-de-datos.index'");
+});
+
+it('F5 (ADR 0096): Proveedores no se siembra y se da de baja en una base ya sembrada', function () use ($raiz) {
+    $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
+
+    expect($codigo)
+        ->not->toContain("'cuentas', 'proveedores', 'local_shipping'")
+        ->toContain("'menu.cuentas.items.proveedores',");
+
+    $migracion = (string) file_get_contents($raiz.'/database/migrations/2027_02_01_100000_retira_proveedores_del_menu.php');
+
+    expect($migracion)
+        ->toContain("'menu.cuentas.items.proveedores'")
+        ->toContain('public function down(): void')
+        ->toContain("'deleted_at' => null");
 });

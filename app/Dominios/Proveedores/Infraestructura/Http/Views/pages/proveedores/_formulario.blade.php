@@ -19,7 +19,8 @@
         :subtitle="__('proveedores.alta_manual.proveedor_subtitulo')"
     >
         <x-slot:actions>
-            <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" :label="__('proveedores.proveedores.volver')" />
+            {{-- F5 (ADR 0096): "Proveedores" ya no tiene listado propio (redirige a Operadores); el volver va directo ahí. --}}
+            <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
         </x-slot:actions>
     </x-organisms.page-header>
 
@@ -78,7 +79,7 @@
 
         <x-organisms.form-actions-bar :status="__('proveedores.alta_manual.estado_form')">
             <x-slot:actions>
-                <x-molecules.boton-volver :href="route('panel.cuentas.proveedores.index')" cancelar />
+                <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" cancelar />
                 <x-atoms.button type="submit" variant="primary">{{ __('proveedores.alta_manual.guardar') }}</x-atoms.button>
             </x-slot:actions>
         </x-organisms.form-actions-bar>
