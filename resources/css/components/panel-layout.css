@@ -12,18 +12,20 @@
  */
 
 .ag-panel {
-    /* Ancla de todo `position: absolute` del panel (inputs visualmente
-       ocultos de carga de documentos, switches, radios, etc.). Sin un
-       ancestro posicionado, esos elementos resuelven contra el viewport, el
-       `overflow` de este contenedor no los recorta y su posición estática
-       (más abajo que el viewport en las fichas largas) estira el documento:
-       la ventana scrollea por fuera del armazón y queda fondo vacío bajo el
-       pie. Con esto el desborde queda contenido en `.ag-panel__content`. */
+    /* Ancla de los `position: absolute` que no están dentro del contenido
+       (barra lateral, encabezado). Los del contenido se anclan en
+       `.ag-panel__content`, que es el que scrollea. */
     position: relative;
     display: flex;
     height: 100dvh;
     width: 100%;
+    /* `clip` y no `hidden`: un contenedor `hidden` sigue siendo desplazable
+       por programa (foco, `scrollIntoView`), y al enfocar un input oculto
+       que se le escapaba al contenido el navegador corría el armazón entero
+       hacia arriba y quedaba fondo vacío bajo el pie. `clip` recorta igual
+       pero no se desplaza nunca. */
     overflow: hidden;
+    overflow: clip;
     background: var(--ag-color-bg);
 }
 
@@ -43,6 +45,10 @@
    que SÍ envuelven, este gap no cambia nada: un único hijo directo no
    produce separación visible. */
 .ag-panel__content {
+    /* Ancla de todo `position: absolute` del contenido (inputs visualmente
+       ocultos de carga de documentos, switches, radios): así quedan dentro
+       del contenedor que scrollea y no estiran ni desplazan el armazón. */
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
