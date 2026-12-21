@@ -40,6 +40,7 @@ use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
 use App\Dominios\Solicitudes\Dominio\TipoCliente;
+use App\Dominios\Soporte\Dominio\ParteDeTicket;
 
 /**
  * @param  class-string<BackedEnum>  $enum
@@ -153,6 +154,9 @@ function familiasDinamicasIdioma(): array
         'reclamos.motivo.' => valoresDeEnumIdioma(MotivoReclamo::class),
         'reclamos.resultado.' => valoresDeEnumIdioma(ResultadoReclamo::class),
         'reclamos.panel.abierta_por_' => valoresDeEnumIdioma(ParteDeReclamo::class),
+        'reclamos.panel.filtro_abierta_por_opcion_' => valoresDeEnumIdioma(ParteDeReclamo::class),
+        'soporte.panel.filtro_tipo_cuenta_opcion_' => valoresDeEnumIdioma(ParteDeTicket::class),
+        'negociacion.panel.reportes.filtro_reportante_por_opcion.' => ['cliente', 'proveedor'],
         'calificaciones.estado.' => valoresDeEnumIdioma(EstadoCalificacion::class),
         'calificaciones.sujeto.' => valoresDeEnumIdioma(SujetoCalificacion::class),
         'calificaciones.autor.' => valoresDeEnumIdioma(AutorCalificacion::class),

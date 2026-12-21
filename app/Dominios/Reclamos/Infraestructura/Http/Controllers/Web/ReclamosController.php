@@ -10,6 +10,7 @@ use App\Dominios\Reclamos\Aplicacion\ResolverReclamo;
 use App\Dominios\Reclamos\Aplicacion\TomarReclamo;
 use App\Dominios\Reclamos\Dominio\EstadoReclamo;
 use App\Dominios\Reclamos\Dominio\Excepciones\ReclamoInvalido;
+use App\Dominios\Reclamos\Dominio\ParteDeReclamo;
 use App\Dominios\Reclamos\Dominio\ResultadoReclamo;
 use App\Dominios\Reclamos\Infraestructura\Eloquent\MensajeDeReclamo;
 use App\Dominios\Reclamos\Infraestructura\Eloquent\Reclamo;
@@ -53,7 +54,7 @@ final class ReclamosController
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $estado = EstadoReclamo::tryFrom(TextoDeFiltro::de($request, 'estado'));
-
+        $abiertaPor = ParteDeReclamo::tryFrom(TextoDeFiltro::de($request, 'abierta_por'));
         $busqueda = TextoDeFiltro::de($request, 'q');
 
         $reclamos = Reclamo::query()
@@ -61,6 +62,7 @@ final class ReclamosController
                 BusquedaTexto::aplicar($consulta, ['detalle'], $busqueda);
             })
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
+            ->when($abiertaPor !== null, fn ($consulta) => $consulta->where('abierta_por_rol', $abiertaPor->value))
             ->orderByRaw("CASE estado WHEN 'abierta' THEN 0 WHEN 'en_revision' THEN 1 WHEN 'resuelta' THEN 2 ELSE 3 END")
             ->orderBy('id')
             ->paginate(15)
@@ -70,8 +72,9 @@ final class ReclamosController
             ...$this->autorizacion->cascara($request),
             'reclamos' => $reclamos,
             'nombres' => $this->nombresDeProveedores($reclamos->getCollection()->all()),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'abierta_por' => $abiertaPor?->value],
             'estadosFiltro' => EstadoReclamo::cases(),
+            'abiertaPorFiltro' => ParteDeReclamo::cases(),
         ]);
     }
 

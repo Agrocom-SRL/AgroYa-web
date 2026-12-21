@@ -30,6 +30,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class ModerarReportesDelChat
 {
+    /** Los valores válidos de `reportante_rol`: un valor ajeno al filtro se ignora, como con `estado`. */
+    private const array ROLES_REPORTANTE = ['cliente', 'proveedor'];
+
     public function __construct(
         private readonly AlmacenDeMedios $almacen,
         private readonly MaquinaEstadosReporte $estados,
@@ -37,11 +40,11 @@ final class ModerarReportesDelChat
 
     /**
      * La cola: lo abierto primero (el más viejo antes) y luego lo resuelto (lo último antes). La búsqueda es por número de
-     * reporte, de servicio o por el detalle.
+     * reporte, de servicio o por el detalle. Se puede filtrar por quien reportó (cliente o proveedor).
      *
      * @return LengthAwarePaginator<int, Reporte>
      */
-    public function listar(?string $estado, ?string $busqueda = null, int $porPagina = 20): LengthAwarePaginator
+    public function listar(?string $estado, ?string $busqueda = null, ?string $reportantePor = null, int $porPagina = 20): LengthAwarePaginator
     {
         return Reporte::query()
             ->when(EstadoDeReporte::tryFrom((string) $estado) !== null, fn ($q) => $q->where('estado', $estado))
@@ -49,6 +52,7 @@ final class ModerarReportesDelChat
                 ->where('id', ctype_digit($busqueda) ? (int) $busqueda : 0)
                 ->orWhere('solicitud_id', ctype_digit($busqueda) ? (int) $busqueda : 0)
                 ->orWhere('detalle', 'like', '%'.addcslashes($busqueda, '%_\\').'%')))
+            ->when(in_array($reportantePor, self::ROLES_REPORTANTE, true), fn ($q) => $q->where('reportante_rol', $reportantePor))
             ->orderByRaw("CASE WHEN estado = 'abierto' THEN 0 ELSE 1 END")
             ->orderByRaw("CASE WHEN estado = 'abierto' THEN id ELSE -id END")
             ->paginate($porPagina);

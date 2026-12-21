@@ -46,14 +46,16 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
+                $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['reportante_por'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion => __('negociacion.panel.reportes.estado.'.$opcion)])->all();
+                $opcionesReportantePor = collect($reportantePorFiltro)->mapWithKeys(fn ($opcion) => [$opcion => __('negociacion.panel.reportes.filtro_reportante_por_opcion.'.$opcion)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $reportes->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.reportes-chat.index')"
-                        :active-count="$filtros['estado'] !== null ? 1 : 0"
+                        :active-count="$filtrosPanelActivos"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -62,6 +64,14 @@
                             :label="__('negociacion.panel.reportes.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
+                            :placeholder="__('negociacion.panel.reportes.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="reportante_por"
+                            id="filtro-reportante-por"
+                            :label="__('negociacion.panel.reportes.filtro_reportante_por')"
+                            :options="$opcionesReportantePor"
+                            :value="$filtros['reportante_por']"
                             :placeholder="__('negociacion.panel.reportes.filtro_todos')"
                         />
                     </x-organisms.filter-panel>

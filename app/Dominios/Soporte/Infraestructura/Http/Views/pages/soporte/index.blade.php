@@ -38,9 +38,10 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['categoria'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
+                $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['categoria'] ?? null, $filtros['tipo_cuenta'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.estado.'.$opcion->value)])->all();
                 $opcionesCategoria = collect($categoriasFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.categoria.'.$opcion->value)])->all();
+                $opcionesTipoCuenta = collect($tiposCuentaFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.panel.filtro_tipo_cuenta_opcion_'.$opcion->value)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $tickets->isNotEmpty())
@@ -64,6 +65,14 @@
                             :label="__('soporte.panel.filtro_categoria')"
                             :options="$opcionesCategoria"
                             :value="$filtros['categoria']"
+                            :placeholder="__('soporte.panel.filtro_todos')"
+                        />
+                        <x-atoms.select
+                            name="tipo_cuenta"
+                            id="filtro-tipo-cuenta"
+                            :label="__('soporte.panel.filtro_tipo_cuenta')"
+                            :options="$opcionesTipoCuenta"
+                            :value="$filtros['tipo_cuenta']"
                             :placeholder="__('soporte.panel.filtro_todos')"
                         />
                     </x-organisms.filter-panel>
