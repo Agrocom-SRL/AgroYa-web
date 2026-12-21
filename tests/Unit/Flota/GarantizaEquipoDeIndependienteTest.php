@@ -1,0 +1,125 @@
+<?php
+
+use App\Dominios\Compartido\Dominio\AccionAprobacion;
+use App\Dominios\Flota\Aplicacion\RegistrarDron;
+use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
+use Illuminate\Support\Facades\DB;
+use Tests\Soporte\Esquema;
+use Tests\TestCase;
+
+/*
+ * El proveedor independiente es su propio operador (ADR 0028): su equipo (él
+ * mismo + su dron) lo arma el sistema al registrar el dron y al aprobarlo, sin
+ * que nadie tenga que armarlo a mano — ADR 0101.
+ */
+
+uses(TestCase::class);
+
+const GEI_TITULAR_INDEPENDIENTE = 801;
+const GEI_TITULAR_TERCERO = 802;
+
+function geiMundo(): void
+{
+    Esquema::migrar([
+        'create_plt_bitacoras_table',
+        'create_sec_usuarios_table',
+        'create_prv_proveedores_table',
+        'create_prv_operadores_table',
+        'create_prv_auxiliares_table',
+        'create_flo_drones_table',
+        'create_flo_equipos_table',
+        'create_flo_dron_fotos_table',
+        'create_flo_dron_cambios_estado_table',
+    ]);
+
+    $ahora = now();
+
+    DB::table('prv_proveedores')->insert([
+        ['id' => 1, 'usuario_titular_id' => GEI_TITULAR_INDEPENDIENTE, 'tipo' => 'independiente', 'razon_social' => 'Alberto Operador', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 2, 'usuario_titular_id' => GEI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones del Oriente', 'documento_fiscal' => '2222', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+    ]);
+
+    DB::table('prv_operadores')->insert([
+        'id' => 11, 'proveedor_id' => 1, 'usuario_id' => GEI_TITULAR_INDEPENDIENTE, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
+    ]);
+}
+
+/** @return array{marca: string, modelo: string, capacidad_tanque_l: string} */
+function geiDatosDeDron(string $modelo = 'T40'): array
+{
+    return ['marca' => 'DJI', 'modelo' => $modelo, 'capacidad_tanque_l' => '40.00'];
+}
+
+function geiFotoAprobada(int $dronId): void
+{
+    DB::table('flo_dron_fotos')->insert(['dron_id' => $dronId, 'archivo' => 'drones/'.$dronId.'/foto.jpg', 'estado' => 'aprobada', 'created_at' => now(), 'updated_at' => now()]);
+}
+
+beforeEach(fn () => geiMundo());
+
+test('el independiente con un dron nuevo recibe su equipo automático al registrarlo', function () {
+    $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron());
+
+    $equipo = DB::table('flo_equipos')->where('dron_id', $dron->id)->first();
+
+    expect($equipo)->not->toBeNull()
+        ->and((int) $equipo->proveedor_id)->toBe(1)
+        ->and((int) $equipo->operador_id)->toBe(11)
+        ->and($equipo->vigente_hasta)->toBeNull();
+});
+
+test('aprobar el dron no duplica el equipo que ya se armó al registrarlo', function () {
+    $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron());
+    geiFotoAprobada($dron->id);
+
+    app(ResolverAprobacionDron::class)->ejecutar($dron->id, AccionAprobacion::Aprobar, 999);
+
+    expect(DB::table('flo_equipos')->where('dron_id', $dron->id)->count())->toBe(1)
+        ->and(DB::table('flo_drones')->where('id', $dron->id)->value('estado'))->toBe('aprobado');
+});
+
+test('un dron que venía sin equipo (de antes de este ADR) lo recibe recién al aprobarlo', function () {
+    $dronId = DB::table('flo_drones')->insertGetId([
+        'dueno_proveedor_id' => 1, 'operador_proveedor_id' => 1, 'marca' => 'DJI', 'modelo' => 'T40',
+        'capacidad_tanque_l' => '40.00', 'estado' => 'pendiente', 'origen' => 'externo', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    geiFotoAprobada($dronId);
+
+    expect(DB::table('flo_equipos')->where('dron_id', $dronId)->count())->toBe(0);
+
+    app(ResolverAprobacionDron::class)->ejecutar($dronId, AccionAprobacion::Aprobar, 999);
+
+    $equipo = DB::table('flo_equipos')->where('dron_id', $dronId)->first();
+
+    expect($equipo)->not->toBeNull()
+        ->and((int) $equipo->operador_id)->toBe(11);
+});
+
+test('un proveedor tercero no recibe equipo automático al registrar un dron', function () {
+    $dron = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_TERCERO, geiDatosDeDron('P100'));
+
+    expect(DB::table('flo_equipos')->where('dron_id', $dron->id)->count())->toBe(0);
+});
+
+test('un segundo dron del independiente no desplaza el equipo del primero, y el registro igual se completa', function () {
+    $dronA = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T40'));
+    $dronB = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T50'));
+
+    expect(DB::table('flo_equipos')->count())->toBe(1)
+        ->and(DB::table('flo_equipos')->where('dron_id', $dronA->id)->whereNull('vigente_hasta')->exists())->toBeTrue()
+        ->and(DB::table('flo_equipos')->where('dron_id', $dronB->id)->exists())->toBeFalse()
+        // El segundo dron se registró igual, sin que la falta de equipo lo frene.
+        ->and(DB::table('flo_drones')->where('id', $dronB->id)->exists())->toBeTrue();
+});
+
+test('aprobar el segundo dron tampoco pisa el equipo del primero, y la aprobación igual se completa', function () {
+    $dronA = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T40'));
+    $dronB = app(RegistrarDron::class)->ejecutar(GEI_TITULAR_INDEPENDIENTE, geiDatosDeDron('T50'));
+    geiFotoAprobada($dronB->id);
+
+    app(ResolverAprobacionDron::class)->ejecutar($dronB->id, AccionAprobacion::Aprobar, 999);
+
+    expect(DB::table('flo_drones')->where('id', $dronB->id)->value('estado'))->toBe('aprobado')
+        ->and(DB::table('flo_equipos')->where('dron_id', $dronB->id)->exists())->toBeFalse()
+        ->and(DB::table('flo_equipos')->where('dron_id', $dronA->id)->exists())->toBeTrue();
+});
