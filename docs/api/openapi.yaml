@@ -3875,6 +3875,12 @@ paths:
                 apellido:
                   type: string
                   example: Mamani
+                empresa:
+                  type: string
+                  description: '«Empresa (opcional)»: dato de referencia que declara el titular independiente, sin exigir una organización formal (ADR 0096); no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.'
+                  nullable: true
+                  maxLength: 150
+                  example: 'Agroservicios del Sur'
                 documento_identidad:
                   type: object
                   description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
@@ -6130,6 +6136,12 @@ paths:
                 apellido:
                   type: string
                   example: Condori
+                empresa:
+                  type: string
+                  description: 'Dato de referencia opcional, sin exigir una organización formal (ADR 0096): no se fusiona con otras. Las apps publicadas antes de este cambio no lo envían.'
+                  nullable: true
+                  maxLength: 150
+                  example: 'Agropecuaria Los Andes'
                 documento_identidad:
                   type: object
                   description: 'Cédula de identidad, obligatoria (ADR 0093). `tipo` es opcional y solo puede ser `ci`, el valor por defecto (ADR 0098; `pasaporte` y `licencia_conducir` responden 422); `numero` de 4 a 20 caracteres y, si es `ci`, con la forma `1234567`, complemento y extensión opcionales (`1234567-1A LP`). Errores `422` en `documento_identidad`, `documento_identidad.tipo` o `documento_identidad.numero`. Si ese documento ya tiene una cuenta de este tipo responde `409 cuenta_ya_registrada`; si es de una persona con cuenta del otro tipo, la cuenta nueva se enlaza a ella (ADR 0046).'
@@ -10064,6 +10076,11 @@ components:
         razon_social:
           type: string
           example: 'Fumigaciones del Oriente SRL'
+        empresa:
+          type: string
+          description: 'Dato de referencia opcional que declaró el titular independiente al registrarse o en «Mis datos» (ADR 0096); no es una organización formal ni se fusiona con otras. `null` si no la declaró o si es un proveedor `tercero` (su razón social ya es la de una empresa).'
+          nullable: true
+          example: 'Agroservicios del Sur'
         documento_fiscal:
           type: string
           nullable: true
@@ -10622,6 +10639,11 @@ components:
             razon_social:
               type: string
               example: 'Camila Rojas Pinto'
+            empresa:
+              type: string
+              description: 'Dato de referencia opcional que la persona declaró al registrarse (ADR 0096); no es una organización formal. `null` si no la declaró.'
+              nullable: true
+              example: 'Agropecuaria Los Andes'
             documento_fiscal:
               type: string
               nullable: true
@@ -10645,6 +10667,11 @@ components:
             razon_social:
               type: string
               example: 'Drones del Valle'
+            empresa:
+              type: string
+              description: 'Dato de referencia opcional que declaró el titular independiente al registrarse (ADR 0096); no es una organización formal. Siempre `null` para un operador vinculado a una empresa: ya pertenece a una.'
+              nullable: true
+              example: 'Agroservicios del Sur'
             documento_fiscal:
               type: string
               description: 'Siempre `null` para un operador de empresa: no ve el de la empresa.'
@@ -11552,6 +11579,11 @@ components:
         razon_social:
           type: string
           example: 'Agropecuaria San Rafael SRL'
+        empresa:
+          type: string
+          description: 'Dato de referencia opcional que la persona declaró al registrarse o en «Mis datos» (ADR 0096); no es una organización formal ni se fusiona con otras. `null` si no la declaró.'
+          nullable: true
+          example: 'Agropecuaria Los Andes'
         documento_fiscal:
           type: string
           nullable: true

@@ -9,6 +9,8 @@ final readonly class DatosPropiosDelCliente
     public function __construct(
         public string $tipo,
         public string $razonSocial,
+        /** Dato de referencia opcional que la persona declaró (ADR 0096, punto 3); `null` si no la declaró. */
+        public ?string $empresa,
         public ?string $documentoFiscal,
         public string $estado,
         public ?string $motivoEstado,

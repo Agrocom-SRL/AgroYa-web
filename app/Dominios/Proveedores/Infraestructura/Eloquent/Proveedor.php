@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $usuario_titular_id
  * @property TipoProveedor $tipo
  * @property string $razon_social
+ * @property string|null $empresa Dato de referencia opcional que la persona declara (ADR 0096, punto 3); no se fusionan duplicados.
  * @property string|null $documento_fiscal
  * @property string|null $telefono
  * @property EstadoAprobacion $estado
@@ -47,6 +48,7 @@ class Proveedor extends ModeloDominio
         'usuario_titular_id',
         'tipo',
         'razon_social',
+        'empresa',
         'documento_fiscal',
         'telefono',
         'nombres',

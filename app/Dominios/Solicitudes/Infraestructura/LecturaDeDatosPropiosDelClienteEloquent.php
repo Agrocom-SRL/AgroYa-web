@@ -27,6 +27,7 @@ final class LecturaDeDatosPropiosDelClienteEloquent implements LecturaDeDatosPro
         return new DatosPropiosDelCliente(
             tipo: $cliente->tipo->value,
             razonSocial: $cliente->razon_social,
+            empresa: $cliente->empresa,
             documentoFiscal: $cliente->documento_fiscal,
             estado: $cliente->estado->value,
             // El motivo solo se entrega cuando explica un rechazo, un bloqueo o una baja; en `pendiente` y `aprobado` no aplica.

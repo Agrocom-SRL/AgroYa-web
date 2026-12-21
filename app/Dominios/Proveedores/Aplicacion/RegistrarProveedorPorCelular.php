@@ -36,7 +36,7 @@ final class RegistrarProveedorPorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{proveedor: Proveedor, sesion: array<string, mixed>}
      *
      * @throws VersionLegalDesactualizada si una versión aceptada ya no es la vigente.
@@ -73,11 +73,14 @@ final class RegistrarProveedorPorCelular
             $this->celular->marcarContactoVerificado($usuarioId, $contacto);
             $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
 
+            $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
+
             // Nace `pendiente`: nadie opera sin la aprobación de un administrador.
             $proveedor = $this->estados->registrarProveedor([
                 'usuario_titular_id' => $usuarioId,
                 'tipo' => $tipo,
                 'razon_social' => $nombreCompleto,
+                'empresa' => $empresa,
                 'documento_fiscal' => null,
                 'telefono' => $telefono,
                 'nombres' => $datos['nombre'],
