@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 /*
  * ADR 0101, enmienda del cierre del 2026-12-21: la migración
- * `2027_02_06_100000_migra_documentos_de_proveedor_tercero_propio_a_operador` mueve los documentos bajo sujeto
+ * `2027_02_06_100100_migra_documentos_de_proveedor_tercero_propio_a_operador` mueve los documentos bajo sujeto
  * `proveedor` de un `tercero` o `propio` a `operador` SOLO cuando el titular del proveedor es también uno de sus
  * propios operadores (`usuario_id` del operador = `usuario_titular_id` del proveedor) — el caso más común de un
  * `tercero` con personal a cargo (el titular no opera él mismo) no tiene equivalencia y no se toca.
