@@ -61,7 +61,8 @@ final class ConsultarMisDatos
 
     /**
      * El estado de la cuenta a la vista, sin tener que abrir `aprobacion` ni `verificacion` (ADR 0066): lo que la app necesita al abrir la
-     * sesión y al recibir `CuentaActualizada`. Todo lo decide el servidor; la app solo lo muestra.
+     * sesión y al recibir `CuentaActualizada`. Todo lo decide el servidor; la app solo lo muestra. Del proveedor reusa el `siguiente_paso` que
+     * ya arma `Proveedores` (incluye sus pasos de dron, ADR 0046 punto 26); del cliente lo calcula acá porque no los tiene.
      *
      * @param  array<string, mixed>  $datos
      * @return array{estado: string|null, documentos_faltantes: list<string>, documentos_por_subir: list<string>, siguiente_paso: string|null, verificada_por_oficina: bool, en_espera: array{desde: string, motivo: string|null}|null, permisos: array{puede_publicar: bool, recibe_solicitudes: bool, ve_solicitudes: bool, puede_ofertar: bool}}
@@ -73,11 +74,17 @@ final class ConsultarMisDatos
         /** @var list<string> $porSubir */
         $porSubir = $datos['verificacion']['documentos_por_subir'] ?? [];
 
+        $siguientePaso = match (true) {
+            $estadoValor === null => null,
+            $datos['proveedor'] !== null => $datos['proveedor']['siguiente_paso'],
+            default => SiguientePasoDeVerificacion::de(EstadoAprobacion::from($estadoValor), $porSubir)->value,
+        };
+
         return [
             'estado' => $estadoValor,
             'documentos_faltantes' => $datos['verificacion']['documentos_faltantes'] ?? [],
             'documentos_por_subir' => $porSubir,
-            'siguiente_paso' => $estadoValor === null ? null : SiguientePasoDeVerificacion::de(EstadoAprobacion::from($estadoValor), $porSubir)->value,
+            'siguiente_paso' => $siguientePaso,
             'verificada_por_oficina' => ($datos['verificacion']['verificada_por_oficina'] ?? false) === true,
             'en_espera' => $datos['en_espera'] ?? null,
             'permisos' => $datos['permisos'] ?? ['puede_publicar' => false, 'recibe_solicitudes' => false, 've_solicitudes' => false, 'puede_ofertar' => false],
@@ -176,6 +183,7 @@ final class ConsultarMisDatos
                 'razon_social' => $ficha->razonSocial,
                 'empresa' => $ficha->empresa,
                 'documento_fiscal' => $ficha->documentoFiscal,
+                'siguiente_paso' => $ficha->siguientePaso,
             ],
             'en_espera' => $ficha === null || $ficha->enEsperaDesde === null ? null : ['desde' => $ficha->enEsperaDesde, 'motivo' => $ficha->enEsperaMotivo],
             // Ver el mapa no exige la aprobación: basta estar aprobada, en revisión o rechazada y sin espera; ofertar sí (ADR 0094). `recibe_solicitudes` sigue siendo el aviso de nuevas.

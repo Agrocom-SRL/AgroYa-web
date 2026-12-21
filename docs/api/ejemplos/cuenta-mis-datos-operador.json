@@ -35,7 +35,8 @@
                     "rol": "operador",
                     "tipo": "propio",
                     "razon_social": "Agrocom SRL",
-                    "documento_fiscal": null
+                    "documento_fiscal": null,
+                    "siguiente_paso": "listo"
                 },
                 "en_espera": null,
                 "permisos": {
