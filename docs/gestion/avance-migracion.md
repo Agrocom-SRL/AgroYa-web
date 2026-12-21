@@ -1,0 +1,84 @@
+# Avance de la migración: panel por ADR 0096, sincronía web ↔ apps y arquitectura compartida de las apps
+
+Bitácora viva de la migración que el dueño marcó como crucial: el panel se reorganiza (ADR 0096) y muestra todo lo que las apps tienen; las apps (`agroya`, cliente y operador) comparten sus flujos en `nucleo` (ADR 0060 de `agroya`); web y apps se sincronizan (ADR 0099) y la verificación de identidad usa un solo endpoint (ADR 0100). Cada PR que avance una fase actualiza este archivo; es la memoria del trabajo cuando se condensan las conversaciones. El estado de la API está en [`estado-api.md`](estado-api.md).
+
+Última actualización: 2026-12-21.
+
+## Decisiones del dueño (2026-12-21)
+
+- **Tema de la app:** solo `claro` y `oscuro`; se guarda en el servidor (`/api/preferencias/app`).
+- **Acento de las apps:** el ámbar `#F5A524` del botón principal, no el naranja `#FF6A00` del logo (que queda solo en logo, ícono y splash). Nunca como texto sobre fondo claro. El tono de `ambarTexto` se confirma con capturas (fase 6).
+- **Estado de la cuenta en el cliente:** página completa en `nucleo`, raíz mientras falte algo, igual que en el operador.
+- **Verificación de identidad:** un solo endpoint y una sola pantalla para las dos apps (ADR 0100).
+- **Onboarding y «Retomar registro»:** en las dos apps, desde `nucleo`.
+- **Reenvío a revisión:** el operador y el proveedor igual que el cliente: al completar sus documentos vuelven solos a revisión.
+- **La cédula no vence** para ninguna cuenta: la plataforma no controla su vencimiento.
+- **Beta tiene solo datos demo:** no hay datos sensibles ni críticos que preservar.
+- **Forma de trabajo:** el coordinador reparte el trabajo entre agentes en segundo plano, cada uno en su git worktree desde `origin/develop`, y vigila que ninguno se quede esperando; revisa cada PR en GitHub antes de darlo por bueno.
+
+## ADR 0099 — sincronía web ↔ apps (agroya-web)
+
+| Punto | Qué | Estado |
+|---|---|---|
+| 1 | Versión mínima y recomendada de las apps, 426 bajo la mínima | ✅ #630 |
+| 2 | Departamentos de trabajo y silencio decididos por el servidor | ✅ #631, #632 (app: PR #459 abierto) |
+| 3 | Oleadas de avisos medidas; «en visto» a las 24 h sin contar silencio ni Ocupado | ✅ #641 |
+| 4 | Escala de la tasa | ⏸️ espera decisión del dueño |
+| 5 | Notificaciones unificadas (sin categorías booleanas) y `/api/preferencias/app` | ✅ #643 (app: PR gemelo pendiente, entra en la fase 5 del ADR 0060) |
+| 6, 7 | — | Pendientes |
+
+Otros: #642 sube `mtdowling/jmespath.php` a 2.11.0 (GHSA-c9fr-hwjh-j52m bloqueaba CI).
+
+## ADR 0096 — reorganización del panel (agroya-web)
+
+| Fase | Qué | Estado |
+|---|---|---|
+| F1 | Menú y rutas con 301 | ✅ #622 |
+| F2a | Módulo `Verificacion` (con Cambios de datos) | ✅ #636 — los documentos siguen en `Proveedores`; se mueven en la F-A del ADR 0100 |
+| F2b | Bandeja de fotos de drones en Verificación | ✅ #645 |
+| F3 | Atención: filtro Cliente / Operador en Soporte, Reclamos y Reportes del chat | ✅ #644 (avisos del punto 7 ya en #624) |
+| F4 | Permisos `verificacion.documento.*` y `verificacion.foto_dron.{ver,revisar}`; migración que copia antes de dar de baja | ✅ #649 (probada en MariaDB con un rol parcial) |
+| F5 | Ficha única de Operadores; «Proveedores» sale del menú con 301 | 🟡 #647 — falla `PaginasFueraDelMenuTest` por las rutas de Proveedores |
+| F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — el montaje en Operadores va tras la F5 |
+| F7 | Cuentas › Propiedades | Pendiente (tras F5 y F6) |
+| F8 | Empresa opcional en el registro (contrato antes que las apps) | Pendiente |
+
+## ADR 0100 — un solo endpoint de verificación (agroya-web)
+
+Aceptado en #646. Familia única `/api/verificacion` (`GET`, `POST /documentos`, `DELETE /documentos/{id}`) del módulo `Verificacion` para las tres cuentas; las rutas `/api/proveedores/documentos*` quedan como adaptadores obsoletos hasta que la versión mínima permita retirarlas. Cierra la brecha de frescura de la selfie del proveedor y del operador (ADR 0046, punto 14).
+
+| Fase | Qué | Estado |
+|---|---|---|
+| F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | Pendiente (tras F5, que toca los mismos archivos). Incluir: `RevisarDocumento::aprobar()` y `EliminarDocumento` todavía miran un `vence_en` guardado |
+| F-B | `prv_documentos` → `ver_documentos` | Pendiente |
+| F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | Pendiente |
+| F-D | Adaptadores obsoletos del proveedor | Pendiente |
+| F-E | Evento `DocumentosDeSujetoActualizados` y reenvío automático para toda cuenta | Pendiente |
+| F-F | La app operador usa `/api/verificacion`; retiro de rutas viejas con la versión mínima | Pendiente (fase 3 del ADR 0060) |
+| F-G | La cédula y la selfie no vencen (`TipoDocumento::vence()`), columna «Vence» fuera del panel | ✅ #650 |
+
+## ADR 0060 de `agroya` — flujos compartidos en `nucleo` y ámbar como acento
+
+Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_compartidos_test.dart` con listas de deuda que solo pueden bajar; cada fase borra las entradas que paga.
+
+| Fase | Qué | Estado |
+|---|---|---|
+| 0 | Vigilancia y deudas congeladas (45 clases gemelas, 25 flujos en apps, 1 puerta HTTP extra, 6 usos de `ColoresCampo`) | ✅ agroya #461 |
+| 1a | Un `LienzoAcceso(rol)` y un dominio del registro en `nucleo` | ✅ agroya #462 (−12 deudas) |
+| 1b | `AccesoRepositorio`, `PuertaAcceso` y `ArranqueCubit` comunes; onboarding en `nucleo` también para el operador; arreglar los 4 goldens del onboarding que fallan en develop | 🟡 en curso |
+| 1c | Registro único y «Retomar registro» en las dos apps | Pendiente (tras 1b) |
+| 2 | Estado de la cuenta como página completa en las dos apps | Pendiente |
+| 3 | Verificación única | Pendiente (espera F-C del ADR 0100) |
+| 4 | Mis datos y una sola puerta HTTP | Pendiente |
+| 5 | Preferencias de avisos (y PR gemelo del punto 5 del ADR 0099) | Pendiente (tras agroya #459) |
+| 6 | Paleta: `ambarTexto`, ámbar en los cinco usos, fuera `naranjaMarca` y `ColoresCampo` sueltos | 🟡 en curso, PR en borrador hasta que el dueño confirme el tono con capturas |
+| 7 | Chat compartido | Pendiente |
+| 8 | Un catálogo de componentes y alarma compartida | Pendiente |
+
+## Lecciones de la orquestación
+
+- Revisar cada PR en GitHub (diff, CI) antes de darlo por bueno: dos agentes de tipo `frontend` reportaron como terminados PR con pruebas que nunca corrieron (F3 #644, F6 #648). Los de tipo `backend` entregaron con evidencia.
+- Pedir en cada encargo la evidencia real (línea final de Pest, `gh pr checks`, estado del PR) y un límite a las esperas de CI.
+- Vigilar a los agentes en curso; el que lleva más de 15 minutos sin avanzar se detiene y se reemplaza por uno con un encargo acotado.
+- Un agente sin Bash no puede crear ramas: no se le encarga escribir en el repo.
+- Fallas locales del entorno que no son del cambio: claves de idioma devueltas en lugar del texto, `TypeError` en `FormRequest::attributes()`, tabla `jobs` ausente.

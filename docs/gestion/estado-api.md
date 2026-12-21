@@ -60,6 +60,8 @@ El motor está implementado; lo que sigue pendiente de `negociacion-contrato.md`
 
 ### Sincronía web ↔ apps (ADR 0099)
 
+El avance por fase de la migración (ADR 0096, 0099, 0100 y el ADR 0060 de las apps) está en [`avance-migracion.md`](avance-migracion.md).
+
 El orden de entrega es el de la sección F del ADR. Hechos: 1 (versión mínima, #630), 2 (registro de avisos, «Omitir», departamentos y silencio en el servidor, #631 y #632), 3 (oleadas reales, #641) y 5 (notificaciones unificadas). Faltan:
 
 - **4. Penalización por prioridad y Panel › Mercado › Avisos**: tasa de respuesta menor al 50 % en 30 días que baja a oleadas más tardías, la tasa propia en «Mi cuenta» del operador y la pantalla de métricas. Espera el pendiente 1 del ADR (escala de la tasa).
