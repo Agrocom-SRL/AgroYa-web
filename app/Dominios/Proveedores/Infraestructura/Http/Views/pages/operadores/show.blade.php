@@ -16,11 +16,13 @@
     Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
 
-    F5 (ADR 0096): la ficha del proveedor ya no existe por separado. Mientras no exista la
-    aprobación única (F6, #648) el titular independiente tiene, además de la suya como operador,
-    su propia máquina de estados como proveedor ($accionesProveedor, $esperaProveedor), con el
-    mismo permiso `proveedores.proveedor.*` de siempre — es la misma persona, dos aprobaciones sin
-    unificar todavía, la misma cantidad de clics que antes, en una sola página.
+    F5/ADR 0096 punto 2 (aprobación única): la ficha del proveedor ya no existe por separado, y desde
+    ResolverAprobacion tampoco hace falta su propia máquina de estados acá — aprobar, rechazar, suspender,
+    rehabilitar o dar de baja a este operador aplica la misma decisión al registro de proveedor de la misma
+    persona, en una sola transacción. $proveedorDesparejo avisa si quedaron desparejas (p. ej. por el bug
+    corregido en #658, antes de que existiera esta sincronización); la próxima acción las realinea. «En
+    espera» ($esperaProveedor) sigue siendo un interruptor aparte del proveedor (ADR 0066, no es parte de la
+    máquina de aprobación) y conserva su propio permiso `proveedores.proveedor.suspender`.
 
     F6 (ADR 0096, #648): el principio rector («todo lo que la persona crea o ve en las apps se
     puede ver en el panel») monta acá las mismas secciones que ya tiene la ficha de Clientes —
@@ -187,25 +189,30 @@
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="operador" :sujeto-id="$operador->id" />
 
                 {{--
-                    F5: el titular independiente tiene, además de su aprobación como operador (arriba), la de su
-                    proveedor (misma persona, otra máquina de estados — sin unificar hasta la F6, #648). La ficha del
-                    proveedor ya no existe por separado, así que esta sección es la única forma de aprobarlo, rechazarlo,
-                    ponerlo en espera o darlo de baja.
+                    ADR 0096 punto 2 (aprobación única): un independiente es titular y operador a la vez —misma
+                    persona, dos filas—; las acciones de arriba (aprobar, rechazar, suspender, rehabilitar, dar de
+                    baja) ya aplican también a su registro de proveedor (ResolverAprobacion, en una sola
+                    transacción), así que no hay una segunda máquina de estados que mostrar acá. Si quedaron
+                    desparejas por el bug corregido en #658 (antes de que existiera esta sincronización), se avisa:
+                    la próxima acción sobre este operador las realinea. «En espera» sigue siendo un interruptor
+                    aparte del proveedor (ADR 0066): no es parte de esta aprobación y conserva su propio permiso.
                 --}}
                 @if ($esIndependiente && $puedeVerProveedor)
-                    <x-molecules.form-section accent="primary-2" :title="__('proveedores.proveedores.seccion_aprobacion')">
-                        <div class="ag-form-section__field--full">
-                            <div class="ag-detalle__campo">
-                                <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.seccion_aprobacion_ayuda') }}</p>
-                            </div>
-                            <x-organisms.cuentas.maquina-estado-aprobacion :acciones="$accionesProveedor" :estado="$proveedor->estado" modal-base="proveedor" />
-                            <x-organisms.cuentas.modales-aprobacion :acciones="$accionesProveedor" :estado="$proveedor->estado" :nombre="$proveedor->razon_social" :url-resolver="route('panel.cuentas.proveedores.resolver', $proveedor)" modal-base="proveedor" />
-                            @isset($esperaProveedor)
-                                <x-organisms.cuentas.espera-de-cuenta :espera="$esperaProveedor" modal-base="proveedor" :nombre="$proveedor->razon_social" />
-                            @endisset
-                            <x-molecules.cuentas.boton-eliminar-aprobacion :acciones="$accionesProveedor" modal-base="proveedor" />
-                        </div>
-                    </x-molecules.form-section>
+                    @if ($proveedorDesparejo)
+                        <x-molecules.alert-strip variant="warning" icon="sync_problem">
+                            {{ __('proveedores.proveedores.aprobacion_desparejo', [
+                                'estadoProveedor' => __('aprobacion.estado.'.$proveedor->estado->value),
+                                'estadoOperador' => __('aprobacion.estado.'.$operador->estado->value),
+                            ]) }}
+                        </x-molecules.alert-strip>
+                    @else
+                        <x-molecules.alert-strip variant="info" icon="verified_user">
+                            {{ __('proveedores.proveedores.aprobacion_unica_ayuda') }}
+                        </x-molecules.alert-strip>
+                    @endif
+                    @isset($esperaProveedor)
+                        <x-organisms.cuentas.espera-de-cuenta :espera="$esperaProveedor" modal-base="proveedor" :nombre="$proveedor->razon_social" />
+                    @endisset
                 @endif
 
                 {{-- F5: Sección de operadores vinculados (si no es independiente) --}}

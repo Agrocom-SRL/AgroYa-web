@@ -191,12 +191,13 @@ final class OperadoresController
         // F5: Absorber datos del proveedor. Si el operador es titular (independiente), mostrar datos del proveedor.
         // Si el operador es vinculado a empresa, mostrar el proveedor empresa y sus otros operadores.
         $esIndependiente = $proveedor->tipo === TipoProveedor::Independiente;
-        // F5: la ficha del proveedor ya no existe por separado (ADR 0096): mientras no exista la aprobación única
-        // (F6, #648), el independiente aprueba acá, por separado, también a su proveedor — misma cuenta, misma
-        // persona, dos máquinas de estado sin unificar todavía.
-        $accionesProveedor = $esIndependiente
-            ? $this->accionesOfrecidas($request, $this->autorizacion, 'proveedores.proveedor', $proveedor->estado)
-            : [];
+        // ADR 0096, punto 2: un independiente es titular y operador a la vez —misma persona, dos filas—; desde
+        // ResolverAprobacion (ver su documentación) una sola acción sobre este operador sincroniza las dos, así
+        // que la ficha ya no ofrece una segunda aprobación para el proveedor (antes de este cambio, el
+        // administrador tenía que aprobar acá y, por separado, en la ficha de Proveedores — ver #658). Si
+        // quedaron desparejas (por ejemplo, por ese bug, antes de que existiera esta sincronización), se avisa:
+        // la próxima acción sobre este operador las vuelve a alinear.
+        $proveedorDesparejo = $esIndependiente && $proveedor->estado !== $operador->estado;
         $operadoresVinculados = collect();
         if (! $esIndependiente && $proveedor->tipo === TipoProveedor::Tercero) {
             $operadoresVinculados = Operador::query()
@@ -233,9 +234,9 @@ final class OperadoresController
             'puedeRevisarDocumentos' => $puedeRevisarDocumentos,
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
             'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.cargar_oficina'),
-            // F5: gatea la sección de aprobación del proveedor (ver nota arriba), no un enlace a su ficha (ya no existe).
+            // F5: gatea la nota de aprobación única del proveedor (ver nota arriba), no un enlace a su ficha (ya no existe).
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
-            'accionesProveedor' => $accionesProveedor,
+            'proveedorDesparejo' => $proveedorDesparejo,
             'esperaProveedor' => $esIndependiente
                 ? $this->datosDeEspera($request, $this->autorizacion, $cuentas, $proveedor, 'proveedores.proveedor.suspender', route('panel.cuentas.proveedores.espera', $proveedor))
                 : null,

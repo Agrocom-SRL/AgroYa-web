@@ -42,7 +42,8 @@
                 "cambiada_en": null,
                 "cambiada_por_usuario_id": null,
                 "cambiada_por_propia": null
-            }
+            },
+            "categoria_habilitacion": "RPAS"
         }
     }
 }

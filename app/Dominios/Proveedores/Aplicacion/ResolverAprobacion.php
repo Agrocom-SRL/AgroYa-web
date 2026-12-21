@@ -33,6 +33,20 @@ use Illuminate\Support\Facades\DB;
  * anuncia {@see EstadoDeAprobacionCambiado}. Todo en una transacción, con la
  * fila bloqueada: dos administradores decidiendo a la vez no se pisan.
  *
+ * **Aprobación única del independiente (ADR 0096, punto 2).** Un proveedor independiente es su propio
+ * operador: la misma persona tiene dos filas, `prv_proveedores` y `prv_operadores`
+ * ({@see SujetosEquivalentes::otro()}). Pedir una acción sobre cualquiera de las dos aplica la MISMA
+ * transición a la otra, en esta misma transacción y con las dos filas bloqueadas: se escribe un historial
+ * por cada fila que de verdad cambia de estado y se avisa una sola vez (el destinatario es la misma persona
+ * de los dos lados, así que un único evento alcanza). Si el otro lado ya está en el estado destino —por
+ * ejemplo, quedaron desparejos por el bug corregido en el PR #658, antes de que existiera esta
+ * sincronización—, no se lo toca: nada que mutar, ni historial, ni aviso para ese lado; la próxima acción
+ * sobre cualquiera de los dos los deja alineados. Si en cambio el otro lado está en un estado desde el que
+ * esta acción no corresponde (desincronizados de verdad, no solo adelantados), la operación entera no se
+ * aplica —ni siquiera al sujeto pedido—: la transacción se revierte y la excepción indica cuál de los dos lo
+ * impide. Un operador de una empresa (`tercero`) o de Agrocom (`propio`) no tiene fila de proveedor propia:
+ * para ellos esto no cambia nada de lo que ya hacía.
+ *
  * Quién puede decidir (el permiso por acción) lo verifica el controlador contra
  * el rol activo; quién puede reenviar (el solicitante) lo verifica el alcance
  * de la API. Acá solo se aplican las reglas del dominio. El cliente y el dron no pasan por acá: se resuelven en
@@ -45,6 +59,7 @@ final class ResolverAprobacion
         private readonly LecturaCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
         private readonly RecordarDocumentosDeOperadores $recordatorio,
+        private readonly SujetosEquivalentes $equivalentes,
     ) {}
 
     /**
@@ -91,6 +106,25 @@ final class ResolverAprobacion
                 $marcarPorOficina = $faltantes !== [];
             }
 
+            // ADR 0096, punto 2: si `$sujeto` es la persona de un proveedor independiente, el otro lado
+            // (proveedor↔operador) se bloquea y se valida ACÁ, antes de escribir nada: si de verdad no
+            // corresponde (más allá de que ya haya llegado a destino), la transacción entera se revierte.
+            $par = $this->equivalentes->otro($tipo, $sujetoId);
+
+            /** @var array{sujeto: Proveedor|Operador, anterior: EstadoAprobacion, tipo: TipoSujetoProveedor, id: int}|null $sincronizacion */
+            $sincronizacion = null;
+
+            if ($par !== null) {
+                $otroSujeto = $this->bloquear($par['tipo'], $par['id']);
+
+                if ($otroSujeto->estado !== $destino) {
+                    $this->estados->destino($otroSujeto, $accion, $motivo);
+                    SeparacionDeFunciones::exigir($accion, $otroSujeto->created_by, $actorUsuarioId);
+
+                    $sincronizacion = ['sujeto' => $otroSujeto, 'anterior' => $otroSujeto->estado, 'tipo' => $par['tipo'], 'id' => $par['id']];
+                }
+            }
+
             $this->estados->aplicar($sujeto, $accion, $destino, $actorUsuarioId, $motivo);
 
             if ($marcarPorOficina) {
@@ -113,6 +147,22 @@ final class ResolverAprobacion
             ]);
             $historial->save();
 
+            if ($sincronizacion !== null) {
+                $this->estados->aplicar($sincronizacion['sujeto'], $accion, $destino, $actorUsuarioId, $motivo);
+
+                (new HistorialEstado([
+                    'sujeto_tipo' => $sincronizacion['tipo'],
+                    'sujeto_id' => $sincronizacion['id'],
+                    'estado_anterior' => $sincronizacion['anterior'],
+                    'estado_nuevo' => $destino,
+                    'accion' => $accion,
+                    'origen' => $origen,
+                    'actor_usuario_id' => $actorUsuarioId,
+                    'motivo' => $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
+                ]))->save();
+            }
+
+            // Un solo aviso: la persona de los dos lados es la misma (`anunciar()` ya deduplica sus cuentas).
             $this->anunciar($tipo, $sujeto, $historial->id, $accion, $motivo, $origen);
             $this->anunciarEnVivo($tipo, $sujeto);
 
