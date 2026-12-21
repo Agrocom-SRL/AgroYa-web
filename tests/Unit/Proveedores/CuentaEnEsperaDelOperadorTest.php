@@ -63,6 +63,10 @@ beforeEach(function () {
         'agrega_cuenta_en_espera_a_prv_proveedores',
         'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         'create_prv_cambios_estado_table',
+        // `ResolverAprobacion` aprueba a este operador (destino `aprobado`): el oyente de `Flota` que
+        // cascadea sus drones pendientes reacciona al evento real, así que la tabla tiene que existir aunque
+        // esta prueba no tenga ningún dron (ADR 0101).
+        'create_flo_drones_table', 'create_flo_equipos_table', 'create_flo_dron_fotos_table', 'create_flo_dron_cambios_estado_table',
     ]);
 
     foreach (['prv_cambios_estado', 'ver_documentos', 'prv_operadores', 'prv_proveedores', 'sec_usuarios'] as $tabla) {

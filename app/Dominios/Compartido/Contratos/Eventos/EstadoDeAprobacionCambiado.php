@@ -29,5 +29,7 @@ final readonly class EstadoDeAprobacionCambiado implements ShouldDispatchAfterCo
         /** @var list<int> */
         public array $usuariosDestinatarios,
         public bool $porElSistema = false,
+        /** Quién decidió, cuando lo hizo un administrador (`null` con `$porElSistema`, o si quien emite el evento no lo conoce). */
+        public ?int $actorUsuarioId = null,
     ) {}
 }
