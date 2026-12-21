@@ -1,0 +1,24 @@
+{
+    "operationId": "listarDocumentosLegalesVigentes",
+    "descripcion": "Versión vigente de cada documento legal y de ayuda (ADR 0099 punto 7); sin token, de solo lectura.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/legal/documentos",
+        "autenticada": false
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "terminos": {
+                "clave": "terminos",
+                "version": "2026-9",
+                "vigente_desde": "2026-12-17",
+                "contenido": {
+                    "titulo": "Términos y condiciones del servicio",
+                    "introduccion": ["AgroYa es un servicio de Agrocom que conecta clientes y operadores de drones."],
+                    "secciones": []
+                }
+            }
+        }
+    }
+}

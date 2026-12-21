@@ -1,0 +1,22 @@
+{
+    "operationId": "verDocumentoLegalVigente",
+    "descripcion": "La versión vigente de un documento legal o de ayuda puntual (ADR 0099 punto 7); sin token, de solo lectura.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/legal/documentos/soporte",
+        "autenticada": false
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "clave": "soporte",
+            "version": "2026-1",
+            "vigente_desde": "2026-12-21",
+            "contenido": {
+                "titulo": "Soporte",
+                "introduccion": ["Ayuda para las apps AgroYa y AgroYa Operador."],
+                "secciones": []
+            }
+        }
+    }
+}

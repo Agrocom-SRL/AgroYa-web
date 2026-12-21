@@ -31,5 +31,8 @@ class CatalogoSeeder extends Seeder
         $this->call(ProveedorPropioSeeder::class);
         // Datos reales de la organización (Empresa y Sitio público): solo completa lo vacío.
         $this->call(DatosOrganizacionSeeder::class);
+        // Documentos legales y de ayuda versionados (ADR 0099 punto 7): siembra el catálogo y, si falta, la
+        // primera versión publicada de cada uno desde el texto que hoy vive en `lang/es/legal.php` y `lang/es/sitio.php`.
+        $this->call(LegalDocumentosSeeder::class);
     }
 }

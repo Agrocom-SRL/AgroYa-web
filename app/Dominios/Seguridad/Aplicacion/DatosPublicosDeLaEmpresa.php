@@ -48,8 +48,9 @@ final class DatosPublicosDeLaEmpresa
             'razon_social' => $dato('empresa', 'razon_social', config('legal.empresa.razon_social')),
             'nit' => $dato('empresa', 'nit', config('legal.empresa.nit')),
             'jurisdiccion' => $dato('empresa', 'jurisdiccion', config('legal.empresa.jurisdiccion')),
-            'correo' => $dato('empresa', 'email', config('legal.contacto.correo')),
-            'telefono' => $dato('empresa', 'telefono', config('legal.contacto.telefono')),
+            // Contacto único (ADR 0099 punto 7): ya no tiene respaldo en el entorno, solo en Panel › Organización.
+            'correo' => $dato('empresa', 'email'),
+            'telefono' => $dato('empresa', 'telefono'),
             'direccion' => $dato('empresa', 'direccion', config('legal.direccion')),
             'ciudad' => $dato('sitio', 'ciudad'),
             'url_publica' => $dato('sitio', 'url_publica', config('legal.sitio')),

@@ -26,6 +26,7 @@ final class ConvencionEsquema
         'cal' => 'Calificaciones',
         'dis' => 'Distribución del APK',
         'flo' => 'Flota',
+        'leg' => 'Legal',
         'man' => 'Mantenimiento (sistema anterior)',
         'mez' => 'Mezclas (sistema anterior)',
         'neg' => 'Negociacion',
