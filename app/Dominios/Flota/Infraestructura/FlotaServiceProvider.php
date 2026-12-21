@@ -10,6 +10,7 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Flota\Contratos\LecturaOperadoresDeEquipos;
 use App\Dominios\Flota\Infraestructura\Busqueda\BusquedaDrones;
+use App\Dominios\Flota\Infraestructura\Console\EquiposDeIndependientesCommand;
 use App\Dominios\Operaciones\Contratos\Eventos\RecargaRegistrada;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
@@ -48,5 +49,9 @@ final class FlotaServiceProvider extends ServiceProvider
         Event::listen(function (RecargaRegistrada $evento): void {
             app(IncrementarCiclosBateriaDron::class)->ejecutar($evento->dronId);
         });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([EquiposDeIndependientesCommand::class]);
+        }
     }
 }

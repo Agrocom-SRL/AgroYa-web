@@ -13,6 +13,7 @@ Bitácora viva de la migración que el dueño marcó como crucial: el panel se r
 - **Onboarding y «Retomar registro»:** en las dos apps, desde `nucleo`.
 - **Reenvío a revisión:** el operador y el proveedor igual que el cliente: al completar sus documentos vuelven solos a revisión.
 - **La cédula no vence** para ninguna cuenta: la plataforma no controla su vencimiento.
+- **Toda cuenta de campo es operador, nunca «proveedor» de cara al usuario (ADR 0101):** documentos siempre bajo el sujeto `operador` (migrar lo existente es otro encargo), sin `categoria_habilitacion` ni licencia para nadie (otro encargo, toca el contrato), `prv_proveedores` del independiente como registro técnico interno y su equipo (él + su dron) armado solo por el sistema. `tercero` y `propio` quedan pendientes de confirmar.
 - **Beta tiene solo datos demo:** no hay datos sensibles ni críticos que preservar.
 - **Forma de trabajo:** el coordinador reparte el trabajo entre agentes en segundo plano, cada uno en su git worktree desde `origin/develop`, y vigila que ninguno se quede esperando; revisa cada PR en GitHub antes de darlo por bueno.
 
@@ -79,6 +80,7 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 
 - **#658 — documentos del operador independiente (2026-12-21).** La app sube la selfie y la cédula con el sujeto `proveedor`, y la ficha única de Operadores (F5) aprobaba por el sujeto `operador`, sin documentos: «Aprobar» fallaba siempre con documentos incompletos. `SujetosEquivalentes` hace que, para un independiente, los documentos de cualquiera de sus dos sujetos cuenten para la persona en aprobación, ficha, reenvío, app y equipos. Sin cambio de contrato.
 - **#663 — aprobación única del independiente (ADR 0096, punto 2).** Una sola acción aprueba al proveedor y a su operador, con las dos filas bloqueadas y un solo aviso. `GET /api/proveedores/mi` devuelve `categoria_habilitacion` (nullable) en las dos ramas. El alta demo (`AltaDeCuentasDemo::operadorAprobado`) aprueba con una sola llamada.
+- **#668 — equipo automático del independiente (ADR 0101).** Un independiente aprobado, con su dron aprobado, no recibía solicitudes porque nada armaba su fila en `flo_equipos`. `GarantizaEquipoDeIndependiente` lo arma de forma idempotente al registrar el dron (`RegistrarDron`) y al aprobarlo (`ResolverAprobacionDron`); `CrearEquipo::ejecutarParaProveedor()` expone la misma regla con el proveedor ya resuelto. Comando de reparación `agroya:equipos-de-independientes [--simular]` para los datos existentes. El resto del ADR (documentos siempre como `operador`, sin licencia ni categoría de habilitación) queda escrito para otro encargo.
 - **En curso:** la F-C del ADR 0100; `GET /api/cuenta/mis-datos` con `siguiente_paso` y `documentos_por_subir`, y la edición de `empresa`; la fase 7 del ADR 0060 (chat compartido); la reparación de agroya #459.
 - **Pendiente de decisión del dueño:** cuánto más tolerante ser al aprobar clientes sin documentos (hoy se puede con el motivo de la oficina).
 
