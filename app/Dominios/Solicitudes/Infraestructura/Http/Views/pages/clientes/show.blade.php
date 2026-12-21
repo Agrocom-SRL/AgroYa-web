@@ -307,29 +307,27 @@
 
                 {{-- Secciones de F6: dispositivos, términos y eliminación piden su propio permiso de lectura
                      (seguridad.sesion.ver): no son el expediente comercial de la ficha, son datos de
-                     seguridad de la cuenta. --}}
+                     seguridad de la cuenta. Componentes compartidos con la ficha de Operadores: viven en
+                     resources/views/components, no en este módulo (AcoplamientoEntreModulosTest). --}}
                 @if ($puedeVerSesiones)
-                    @include('solicitudes::components.seccion-dispositivos-y-sesiones', [
-                        'sesionesVivas' => $sesionesVivas,
-                        'sesionesRevocadas' => $sesionesRevocadas,
-                        'usuarioId' => $cliente->usuario_id,
-                        'puedeCerrarSesion' => $puedeCerrarSesion,
-                    ])
+                    <x-organisms.cuentas.seccion-dispositivos-y-sesiones
+                        :sesiones-vivas="$sesionesVivas"
+                        :sesiones-revocadas="$sesionesRevocadas"
+                        :usuario-id="$cliente->usuario_id"
+                        :puede-cerrar-sesion="$puedeCerrarSesion"
+                        ruta-cerrar-sesion="panel.cuentas.clientes.cerrar-sesion"
+                    />
 
-                    @include('solicitudes::components.seccion-terminos-aceptados', [
-                        'aceptaciones' => $aceptaciones,
-                    ])
+                    <x-organisms.cuentas.seccion-terminos-aceptados :aceptaciones="$aceptaciones" />
 
-                    @include('solicitudes::components.seccion-eliminacion-de-cuenta', [
-                        'eliminacion' => $eliminacion,
-                    ])
+                    <x-organisms.cuentas.seccion-eliminacion-de-cuenta :eliminacion="$eliminacion" />
                 @endif
 
-                @include('solicitudes::components.seccion-notificaciones-y-disponibilidad', [
-                    'preferenciaAvisos' => $preferenciaAvisos,
-                    'preferenciaOperador' => null,
-                    'esOperador' => false,
-                ])
+                <x-organisms.cuentas.seccion-notificaciones-y-disponibilidad
+                    :preferencia-avisos="$preferenciaAvisos"
+                    :preferencia-operador="null"
+                    :es-operador="false"
+                />
                 <x-slot:aside>
                     <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_relacionado')">
                         <div class="ag-form-section__field--full">

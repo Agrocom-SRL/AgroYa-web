@@ -4,12 +4,20 @@
     Muestra las sesiones vivas (accesos actuales) y revocadas (cerrados)
     de un usuario en la ficha del panel. Incluye la opción de cerrar una sesión.
 
+    Compartida por las fichas de Clientes y Operadores (ADR 0096 F6: «todo lo que la persona crea o
+    ve en las apps se puede ver en el panel», la misma sección en las dos fichas) — vive en
+    resources/views/components, no en el módulo Solicitudes, porque ninguna vista de un módulo puede
+    incluir la de otro (AcoplamientoEntreModulosTest).
+
     Props:
     - $sesionesVivas: list<array> sesiones activas
     - $sesionesRevocadas: list<array> sesiones revocadas
     - $usuarioId: int usuario dueño
     - $puedeCerrarSesion: bool permisos
+    - $rutaCerrarSesion: string nombre de la ruta `POST .../cerrar-sesion/{tokenId}` de la ficha que
+      incluye el componente (`panel.cuentas.clientes.cerrar-sesion` o `panel.cuentas.operadores.cerrar-sesion`).
 --}}
+@props(['sesionesVivas', 'sesionesRevocadas', 'usuarioId', 'puedeCerrarSesion', 'rutaCerrarSesion'])
 @if ($sesionesVivas->isNotEmpty() || $sesionesRevocadas->isNotEmpty())
     <x-molecules.form-section accent="info" :title="__('solicitudes.cuentas.seccion_dispositivos')" :count="(string) ($sesionesVivas->count() + $sesionesRevocadas->count())">
         <div class="ag-form-section__field--full">
@@ -38,7 +46,7 @@
                                     <td class="ag-tablero__num">
                                         <x-organisms.row-actions>
                                             @if ($puedeCerrarSesion)
-                                                <form method="POST" action="{{ route('panel.cuentas.clientes.cerrar-sesion', [$usuarioId, $sesion['id']]) }}" style="display: inline;">
+                                                <form method="POST" action="{{ route($rutaCerrarSesion, [$usuarioId, $sesion['id']]) }}" style="display: inline;">
                                                     @csrf
                                                     <x-atoms.button type="submit" variant="danger-outline" icon="logout" size="sm">
                                                         {{ __('solicitudes.cuentas.cerrar_sesion') }}

@@ -78,6 +78,12 @@ Route::post('/panel/cuentas/operadores/{operador}/correo', [OperadoresPanelContr
     ->whereNumber('operador')
     ->name('panel.cuentas.operadores.correo');
 
+// F6 (ADR 0096): cierre auditado de sesiones del usuario desde la ficha (mismo patrón que Clientes, #648).
+Route::post('/panel/cuentas/operadores/{usuarioId}/cerrar-sesion/{tokenId}', [OperadoresPanelController::class, 'cerrarSesion'])
+    ->whereNumber('usuarioId')
+    ->whereNumber('tokenId')
+    ->name('panel.cuentas.operadores.cerrar-sesion');
+
 Route::post('/panel/cuentas/operadores/{id}/espera', [AprobacionController::class, 'esperaOperador'])
     ->whereNumber('id')
     ->name('panel.cuentas.operadores.espera');

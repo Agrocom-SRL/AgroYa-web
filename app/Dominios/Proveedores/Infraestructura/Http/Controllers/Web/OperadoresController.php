@@ -6,6 +6,8 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
+use App\Dominios\Negociacion\Contratos\LecturaPreferenciasDelOperador;
+use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\EstadoDocumentalDeSujeto;
@@ -24,7 +26,10 @@ use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
+use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,6 +55,9 @@ final class OperadoresController
     private const PERMISO_CAMBIAR_CELULAR = 'proveedores.operador.cambiar_celular';
 
     private const PERMISO_CAMBIAR_CORREO = 'proveedores.operador.cambiar_correo';
+
+    /** Lectura de sesiones, términos aceptados y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
+    private const PERMISO_VER_SESIONES = 'seguridad.sesion.ver';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
@@ -138,8 +146,20 @@ final class OperadoresController
         return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('proveedores.alta_manual.operador_registrado'));
     }
 
-    public function show(Request $request, Operador $operador, LecturaCuentas $cuentas, EstadoDocumentalDeSujeto $estadoDocumental, CambioDeCelular $celular, CambioDeCorreo $correo, LecturaEquipos $equipos): View
-    {
+    public function show(
+        Request $request,
+        Operador $operador,
+        LecturaCuentas $cuentas,
+        EstadoDocumentalDeSujeto $estadoDocumental,
+        CambioDeCelular $celular,
+        CambioDeCorreo $correo,
+        LecturaEquipos $equipos,
+        LecturaSesionesDeUsuario $sesiones,
+        LecturaAceptacionesDeUsuario $aceptaciones,
+        LecturaEliminacionDeUsuario $eliminaciones,
+        LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
+        LecturaPreferenciasDelOperador $preferenciasOperador,
+    ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $cascara = $this->autorizacion->cascara($request);
@@ -179,6 +199,15 @@ final class OperadoresController
         }
         $nombresOperadores = $cuentas->porIds($operadoresVinculados->pluck('usuario_id')->all());
 
+        // F6 (ADR 0096): las mismas secciones que absorbió la ficha de Clientes (#648), montadas acá con el
+        // mismo criterio — dispositivos y sesiones, términos aceptados y eliminación piden su propio permiso
+        // de lectura (seguridad.sesion.ver), distinto del que abre la ficha; notificaciones y disponibilidad
+        // no. La cuenta es siempre la del operador ($operador->usuario_id), también para el titular
+        // independiente: es la misma persona, el mismo login, sin una cuenta aparte para el proveedor.
+        $puedeVerSesiones = $this->autorizacion->tienePermiso($request, self::PERMISO_VER_SESIONES);
+        $sesionesVivas = $puedeVerSesiones ? collect($sesiones->vivasDelUsuario($operador->usuario_id)) : collect();
+        $sesionesRevocadas = $puedeVerSesiones ? collect($sesiones->revocadasDelUsuario($operador->usuario_id)) : collect();
+
         return view('proveedores::pages.operadores.show', [
             ...$cascara,
             'operador' => $operador,
@@ -214,6 +243,15 @@ final class OperadoresController
             'correo' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CORREO)
                 ? ['actual' => $correo->actual($operador->usuario_id), 'url' => route('panel.cuentas.operadores.correo', $operador)]
                 : null,
+            // F6: secciones nuevas (ver nota arriba).
+            'puedeVerSesiones' => $puedeVerSesiones,
+            'sesionesVivas' => $sesionesVivas,
+            'sesionesRevocadas' => $sesionesRevocadas,
+            'puedeCerrarSesion' => $puedeVerSesiones && $this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'),
+            'aceptaciones' => $puedeVerSesiones ? collect($aceptaciones->delUsuario($operador->usuario_id)) : collect(),
+            'eliminacion' => $puedeVerSesiones ? $eliminaciones->delUsuario($operador->usuario_id) : null,
+            'preferenciaAvisos' => $preferenciasAvisos->delUsuario($operador->usuario_id, 'operador'),
+            'preferenciaOperador' => $preferenciasOperador->delUsuario($operador->usuario_id),
         ]);
     }
 
@@ -260,6 +298,30 @@ final class OperadoresController
 
         return redirect()->route('panel.cuentas.operadores.show', $operador)
             ->with('estado', __($cambio ? 'proveedores.correo.cambiado' : 'proveedores.correo.sin_cambios'));
+    }
+
+    /**
+     * `POST /panel/cuentas/operadores/{usuarioId}/cerrar-sesion/{tokenId}`: revoca una sesión (F6, ADR 0096),
+     * con el mismo contrato que usa `ClientesController::cerrarSesion()` (#648). El cierre queda auditado
+     * (invariante 9 de CLAUDE.md).
+     */
+    public function cerrarSesion(
+        Request $request,
+        int $usuarioId,
+        int $tokenId,
+        LecturaSesionesDeUsuario $sesiones,
+    ): RedirectResponse {
+        abort_unless($this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'), 403);
+
+        // {$usuarioId} es sec_usuarios.id (Operador::usuario_id), no el id propio de prv_operadores. Resolverlo
+        // primero exige además que sea una cuenta de operador real antes de tocar ninguna sesión.
+        $operador = Operador::query()->where('usuario_id', $usuarioId)->firstOrFail();
+
+        // Revoca solo si el token es de este usuario: uno ajeno pasado por la URL responde 404 (ModelNotFoundException),
+        // no se revoca. Revocar una sesión ya revocada no es un error (dos personas del panel pueden pulsar el mismo botón).
+        $sesiones->revocar($tokenId, $usuarioId, (int) Auth::guard('interno')->id());
+
+        return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('seguridad.sesion.cerrada'));
     }
 
     /**

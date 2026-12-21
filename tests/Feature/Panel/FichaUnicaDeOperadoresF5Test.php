@@ -37,9 +37,18 @@ beforeEach(function () {
         'create_prv_cambios_estado_table',
         'create_flo_drones_table',
         'create_flo_equipos_table',
+        // F6 (ADR 0096, #648): la ficha ahora monta también dispositivos y sesiones, términos aceptados,
+        // eliminación y notificaciones/disponibilidad; `create_neg_preferencias_table` arrastra
+        // `create_ntf_preferencias_avisos_table` y su migración de silencio (ver Esquema::migrar()).
+        'create_sec_tokens_dispositivo_table',
+        'create_ntf_dispositivos_table',
+        'agrega_app_y_sesion_a_ntf_dispositivos',
+        'create_sec_aceptaciones_table',
+        'create_sec_eliminaciones_table',
+        'create_neg_preferencias_table',
     ]);
 
-    foreach (['prv_cambios_estado', 'prv_documentos', 'flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_roles', 'sec_menus'] as $tabla) {
+    foreach (['prv_cambios_estado', 'prv_documentos', 'flo_equipos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sec_usuario_roles', 'sec_rol_permisos', 'sec_permisos', 'sec_usuarios', 'sec_roles', 'sec_menus', 'sec_tokens_dispositivo', 'ntf_dispositivos', 'sec_aceptaciones', 'sec_eliminaciones', 'ntf_preferencias_avisos', 'neg_preferencias'] as $tabla) {
         DB::table($tabla)->delete();
     }
 

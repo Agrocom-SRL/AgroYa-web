@@ -1,11 +1,13 @@
 {{--
     Sección: Términos aceptados (ADR 0096 F6)
 
-    Lista los términos y políticas aceptados por el usuario.
+    Lista los términos y políticas aceptados por el usuario. Compartida por las fichas de Clientes y
+    Operadores (ver nota de resources/views/components/organisms/cuentas/seccion-dispositivos-y-sesiones.blade.php).
 
     Props:
     - $aceptaciones: list<array> documentos aceptados
 --}}
+@props(['aceptaciones'])
 @if ($aceptaciones->isNotEmpty())
     <x-molecules.form-section accent="info" :title="__('solicitudes.cuentas.seccion_terminos')" :count="(string) $aceptaciones->count()">
         <div class="ag-form-section__field--full">
