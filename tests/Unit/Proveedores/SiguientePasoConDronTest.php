@@ -160,3 +160,42 @@ test('un dron dado de baja no cuenta como dron registrado', function () {
 
     expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('registrar_dron');
 });
+
+/*
+ * Un titular ya aprobado admite más de un dron (el equipo lo arma el sistema, ADR 0046 punto 26); si agrega uno nuevo y
+ * todavía no tiene ninguno aprobado, el paso de dron vuelve aunque la cuenta en sí ya esté `aprobado`.
+ */
+
+test('un independiente ya aprobado sin ningún dron todavía debe registrar uno', function () {
+    sdMundo();
+    DB::table('prv_proveedores')->update(['estado' => 'aprobado']);
+
+    expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('registrar_dron');
+});
+
+test('un independiente ya aprobado con un dron nuevo sin fotos debe subirlas', function () {
+    sdMundo();
+    sdDron();
+    DB::table('prv_proveedores')->update(['estado' => 'aprobado']);
+
+    expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('subir_fotos_dron');
+});
+
+test('un independiente ya aprobado con las fotos del dron nuevo subidas espera su revisión', function () {
+    sdMundo();
+    sdDron();
+    sdFoto();
+    DB::table('prv_proveedores')->update(['estado' => 'aprobado']);
+
+    expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('esperar_revision_dron');
+});
+
+test('un independiente ya aprobado con su dron también aprobado no tiene paso de dron pendiente', function () {
+    sdMundo();
+    sdDron();
+    sdFoto('aprobada');
+    DB::table('flo_drones')->update(['estado' => 'aprobado']);
+    DB::table('prv_proveedores')->update(['estado' => 'aprobado']);
+
+    expect(sdPaso(SD_TITULAR, ['proveedores.cuenta.gestionar']))->toBe('listo');
+});

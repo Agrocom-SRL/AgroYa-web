@@ -11,6 +11,7 @@ final readonly class DatosPropiosDelProveedor
     /**
      * @param  list<string>  $documentosFaltantes  Documentos obligatorios del propio registro sin una foto aprobada y vigente.
      * @param  list<string>  $documentosPorSubir  Lo que todavía falta subir: los `documentosFaltantes` sin una foto en revisión (un rechazado sigue contando).
+     * @param  string  $siguientePaso  Mismo vocabulario que `GET /api/proveedores/mi` (incluye los pasos del dron: `registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`).
      */
     public function __construct(
         public string $rol,
@@ -24,6 +25,7 @@ final readonly class DatosPropiosDelProveedor
         public ?string $aprobadoEn,
         public array $documentosFaltantes,
         public array $documentosPorSubir,
+        public string $siguientePaso,
         /** La oficina aprobó al operador sin todos sus documentos y todavía le faltan (ADR 0062); `false` para el titular, que no tiene la marca. */
         public bool $verificadaPorOficina = false,
         /** Desde cuándo un administrador la tiene «en espera» (ADR 0066), en ISO 8601; `null` si no lo está. */

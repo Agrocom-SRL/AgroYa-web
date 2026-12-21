@@ -50,6 +50,7 @@ beforeEach(function () {
         'create_prv_operadores_table',
         'create_prv_documentos_table',
         'create_flo_drones_table',
+        'create_flo_dron_fotos_table',
         'agrega_verificacion_de_cliente', 'renombra_prv_documentos_a_ver_documentos',
         'agrega_cuenta_en_espera_a_sol_clientes',
         'agrega_cuenta_en_espera_a_prv_operadores',
@@ -58,7 +59,7 @@ beforeEach(function () {
         ...Autorregistro::MIGRACIONES,
     ]);
 
-    foreach (['ver_documentos', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'plt_bitacoras'] as $tabla) {
+    foreach (['ver_documentos', 'flo_dron_fotos', 'flo_drones', 'prv_operadores', 'prv_proveedores', 'sol_cliente_contactos', 'sol_clientes', 'sec_tokens_dispositivo', 'sec_eliminaciones', 'sec_aceptaciones', 'sec_usuario_roles', 'sec_usuarios', 'sec_personas', 'sec_roles', 'plt_bitacoras'] as $tabla) {
         DB::table($tabla)->delete();
     }
 
@@ -161,6 +162,15 @@ it('siguiente_paso coincide con el estado de la ficha para cliente y proveedor',
     spRegistrar($ruta, 'rosa.estado', '+59170000103', '7845123 SC');
     $usuarioId = (int) DB::table('sec_usuarios')->where('username', 'rosa.estado')->value('id');
     $sesion = spEntrar('rosa.estado', $app);
+
+    // El proveedor independiente necesita un dron propio aprobado, además del estado de la ficha, para llegar a `listo`
+    // (ADR 0046, punto 26): con un dron aprobado y su foto, este caso no se mezcla con el de los pasos de dron.
+    if ($tabla === 'prv_proveedores') {
+        $proveedorId = (int) DB::table('prv_proveedores')->where($columna, $usuarioId)->value('id');
+        DB::table('flo_drones')->insert(['dueno_proveedor_id' => $proveedorId, 'operador_proveedor_id' => $proveedorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'externo', 'created_at' => now(), 'updated_at' => now()]);
+        $dronId = (int) DB::table('flo_drones')->where('dueno_proveedor_id', $proveedorId)->value('id');
+        DB::table('flo_dron_fotos')->insert(['dron_id' => $dronId, 'archivo' => 'foto.jpg', 'estado' => 'aprobada', 'created_at' => now(), 'updated_at' => now()]);
+    }
 
     DB::table($tabla)->where($columna, $usuarioId)->update(['estado' => 'rechazado', 'motivo_estado' => 'Documento ilegible']);
     expect(comoDispositivo($sesion)->getJson('/api/cuenta/mis-datos')->json('datos.siguiente_paso'))->toBe('corregir');

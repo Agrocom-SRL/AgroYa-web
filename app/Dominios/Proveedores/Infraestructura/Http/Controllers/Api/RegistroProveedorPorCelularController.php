@@ -75,7 +75,7 @@ final class RegistroProveedorPorCelularController
                         new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
                         new OA\Property(property: 'legal_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/LegalPendiente')]),
                         new OA\Property(property: 'proveedor', ref: '#/components/schemas/Proveedor'),
-                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro, igual que en `GET /api/proveedores/mi`: en la cuenta recién creada, `subir_documentos`.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
+                        new OA\Property(property: 'siguiente_paso', description: 'Qué sigue del registro, igual que en `GET /api/proveedores/mi`: en la cuenta recién creada, `subir_documentos`.', type: 'string', enum: ['listo', 'subir_documentos', 'registrar_dron', 'subir_fotos_dron', 'esperar_revision_dron', 'en_revision', 'corregir', 'suspendido', 'baja'], example: 'subir_documentos'),
                     ],
                     type: 'object',
                 ),
