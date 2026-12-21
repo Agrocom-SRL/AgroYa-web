@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\FotosDeDronController;
 use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Web\SolicitudesCambioDatosController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,3 +25,12 @@ Route::post('/panel/verificacion/cambios-de-datos/{solicitud}/aprobar', [Solicit
 Route::post('/panel/verificacion/cambios-de-datos/{solicitud}/rechazar', [SolicitudesCambioDatosController::class, 'rechazar'])
     ->whereNumber('solicitud')
     ->name('panel.verificacion.cambios-de-datos.rechazar');
+
+// Fotos de drones (ADR 0096, F2b; ADR 0091): la cola de las fotos de todos los drones y su revisión (aprobar, o rechazar con
+// motivo). Permisos `flota.dron.ver` y `flota.dron.revisar_foto`, en el controlador.
+Route::get('/panel/verificacion/fotos-de-drones', [FotosDeDronController::class, 'index'])
+    ->name('panel.verificacion.fotos-de-drones.index');
+
+Route::post('/panel/verificacion/fotos-de-drones/{foto}/revisar', [FotosDeDronController::class, 'revisar'])
+    ->whereNumber('foto')
+    ->name('panel.verificacion.fotos-de-drones.revisar');

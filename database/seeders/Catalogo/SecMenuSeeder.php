@@ -173,7 +173,9 @@ class SecMenuSeeder extends Seeder
         $this->item($verificacion, 'verificacion', 'documentos', 'folder_open', 1, ruta: 'panel.verificacion.documentos.index', codigoPermiso: 'proveedores.documento.ver');
         // Cambios de datos personales (ADR 0088): lo que las personas piden corregir después de su única edición; se
         // revisa contra su identidad, como los documentos.
-        $this->item($verificacion, 'verificacion', 'cambios_de_datos', 'manage_accounts', 2, ruta: 'panel.verificacion.cambios-de-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
+        // Fotos de drones (ADR 0096, F2b; ADR 0091): la cola de las fotos de todos los drones, las que esperan revisión primero.
+        $this->item($verificacion, 'verificacion', 'fotos_de_drones', 'photo_library', 2, ruta: 'panel.verificacion.fotos-de-drones.index', codigoPermiso: 'flota.dron.ver');
+        $this->item($verificacion, 'verificacion', 'cambios_de_datos', 'manage_accounts', 3, ruta: 'panel.verificacion.cambios-de-datos.index', codigoPermiso: 'seguridad.solicitud_datos.ver');
 
         // Atención: lo que las personas piden o reportan: tickets de soporte, reclamos y reportes del chat.
         $this->item($atencion, 'atencion', 'soporte', 'support_agent', 1, ruta: 'panel.soporte.index', codigoPermiso: 'soporte.ticket.ver');

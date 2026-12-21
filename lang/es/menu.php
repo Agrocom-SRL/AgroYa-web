@@ -56,9 +56,10 @@ return [
     // Las bandejas de revisión de identidad de todas las cuentas.
     'verificacion' => [
         'label' => 'Verificación',
-        'descripcion' => 'La revisión de la selfie y el documento de identidad de todas las cuentas, y de los cambios de datos personales que piden.',
+        'descripcion' => 'La revisión de la selfie y el documento de identidad de todas las cuentas, de las fotos de los drones y de los cambios de datos personales que piden.',
         'items' => [
             'documentos' => 'Documentos',
+            'fotos_de_drones' => 'Fotos de drones',
             'cambios_de_datos' => 'Cambios de datos',
         ],
     ],
