@@ -41,7 +41,7 @@
                 $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['categoria'] ?? null, $filtros['tipo_cuenta'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.estado.'.$opcion->value)])->all();
                 $opcionesCategoria = collect($categoriasFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.categoria.'.$opcion->value)])->all();
-                $opcionesTipoCuenta = collect($tiposCuentaFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.panel.autor_'.$opcion->value)])->all();
+                $opcionesTipoCuenta = collect($tiposCuentaFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('soporte.panel.filtro_tipo_cuenta_opcion_'.$opcion->value)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $tickets->isNotEmpty())

@@ -40,7 +40,7 @@
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
                 $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['abierta_por'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('reclamos.estado.'.$opcion->value)])->all();
-                $opcionesAbiertaPor = collect($abiertaPorFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('reclamos.panel.abierta_por_'.$opcion->value)])->all();
+                $opcionesAbiertaPor = collect($abiertaPorFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('reclamos.panel.filtro_abierta_por_opcion_'.$opcion->value)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $reclamos->isNotEmpty())

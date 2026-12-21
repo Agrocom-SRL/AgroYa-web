@@ -93,6 +93,8 @@ return [
         'vacio_detalle' => 'Aparecen cuando un cliente o un proveedor abre un reclamo sobre un servicio.',
         'filtro_estado' => 'Estado',
         'filtro_abierta_por' => 'Abierto por',
+        'filtro_abierta_por_opcion_cliente' => 'Cliente',
+        'filtro_abierta_por_opcion_proveedor' => 'Operador',
         'filtro_todos' => 'Todos',
         'filtro_vacio_titulo' => 'Sin resultados para este filtro',
         'filtro_vacio_detalle' => 'Cambia el estado, quien lo abrió o la búsqueda para ver más reclamos.',

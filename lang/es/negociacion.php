@@ -97,6 +97,10 @@ return [
             'buscador_placeholder' => 'Buscar por número de reporte, de servicio o por el detalle',
             'filtro_estado' => 'Estado',
             'filtro_reportante_por' => 'Reportó',
+            'filtro_reportante_por_opcion' => [
+                'cliente' => 'Cliente',
+                'proveedor' => 'Operador',
+            ],
             'filtro_todos' => 'Todos',
             'filtro_vacio_titulo' => 'Ningún reporte coincide',
             'filtro_vacio_detalle' => 'Cambia el estado, quien reportó o la búsqueda para ver otros reportes.',

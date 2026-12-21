@@ -48,7 +48,7 @@
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
                 $filtrosPanelActivos = collect([$filtros['estado'] ?? null, $filtros['reportante_por'] ?? null])->filter(fn ($valor) => $valor !== null && $valor !== '')->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion => __('negociacion.panel.reportes.estado.'.$opcion)])->all();
-                $opcionesReportantePor = collect($reportantePorFiltro)->mapWithKeys(fn ($opcion) => [$opcion => __('negociacion.panel.reportes.rol.'.$opcion)])->all();
+                $opcionesReportantePor = collect($reportantePorFiltro)->mapWithKeys(fn ($opcion) => [$opcion => __('negociacion.panel.reportes.filtro_reportante_por_opcion.'.$opcion)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $reportes->isNotEmpty())
