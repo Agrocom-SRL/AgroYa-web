@@ -128,7 +128,7 @@ final class Negociar
                     'solicitud' => $solicitudId,
                     'proveedor' => $proveedor->razonSocial,
                     'precio' => $precio,
-                ], $solicitudId, [$solicitud->clienteUsuarioId], 'ofertas', $this->usuariosDe($proveedor->id));
+                ], $solicitudId, [$solicitud->clienteUsuarioId], $this->usuariosDe($proveedor->id));
 
                 return $oferta;
             }), true];
@@ -206,7 +206,7 @@ final class Negociar
                 'solicitud' => $solicitud->id,
                 'proveedor' => $this->nombreDeProveedor($actual->proveedor_id),
                 'precio' => $precio,
-            ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+            ], $solicitud->id, $lado === self::LADO_CLIENTE ? $this->usuariosDe($actual->proveedor_id) : [$solicitud->clienteUsuarioId], [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $nueva;
         }), true];
@@ -296,7 +296,7 @@ final class Negociar
             $this->estados->transicionar($actual, EstadoOferta::Rechazada);
             $this->reabrirSiNoQuedan($solicitud->id);
 
-            $this->avisos->avisar('oferta_rechazada', "oferta_rechazada:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($actual->autor, $solicitud, $actual), 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+            $this->avisos->avisar('oferta_rechazada', "oferta_rechazada:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($actual->autor, $solicitud, $actual), [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $actual;
         });
@@ -324,7 +324,7 @@ final class Negociar
             $this->reabrirSiNoQuedan($solicitud->id);
 
             $contraparte = $actual->autor === self::LADO_CLIENTE ? self::LADO_PROVEEDOR : self::LADO_CLIENTE;
-            $this->avisos->avisar('oferta_retirada_por_autor', "oferta_retirada_por_autor:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($contraparte, $solicitud, $actual), 'ofertas', [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
+            $this->avisos->avisar('oferta_retirada_por_autor', "oferta_retirada_por_autor:{$actual->id}", ['solicitud' => $solicitud->id], $solicitud->id, $this->usuariosDelLado($contraparte, $solicitud, $actual), [$solicitud->clienteUsuarioId, ...$this->usuariosDe($actual->proveedor_id)]);
 
             return $actual;
         });

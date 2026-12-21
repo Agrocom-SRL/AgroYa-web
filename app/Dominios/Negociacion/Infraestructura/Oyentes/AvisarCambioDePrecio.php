@@ -37,6 +37,6 @@ final class AvisarCambioDePrecio
         $this->avisos->avisar('precio_cambiado', "precio_cambiado:{$evento->solicitudId}:{$evento->precioNuevo}", [
             'solicitud' => $evento->solicitudId,
             'precio' => $evento->precioNuevo,
-        ], $evento->solicitudId, $usuarios, 'ofertas', $this->clienteDe($evento->solicitudId));
+        ], $evento->solicitudId, $usuarios, $this->clienteDe($evento->solicitudId));
     }
 }

@@ -465,8 +465,12 @@ try {
     registrar('notificaciones-proveedor', 'listarNotificaciones', 'Bandeja del proveedor: nuevas solicitudes, ofertas y mensajes.', 'GET', '/api/notificaciones', null, $tokenProveedor, 200);
     registrar('notificaciones-preferencias', 'verPreferenciasDeAviso', 'Qué avisos recibe el proveedor: nuevas solicitudes con sus filtros (hectáreas mínimas, departamentos y tipos de aplicación que no acepta) y los filtros que el servidor conoce.', 'GET', '/api/notificaciones/preferencias', null, $tokenProveedor, 200);
     registrar('notificaciones-preferencias-guardar', 'guardarPreferenciasDeAviso', 'Activa o apaga los avisos de nuevas solicitudes y los filtra: hectáreas mínimas, departamentos y tipos de aplicación excluidos.', 'PUT', '/api/notificaciones/preferencias', [
-        'nuevas_solicitudes' => ['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_excluidos' => ['09'], 'tipos_aplicacion_excluidos' => ['desecante']], 'ofertas' => true, 'mensajes' => true, 'avance' => true, 'calificaciones' => true,
+        'nuevas_solicitudes' => ['activo' => true, 'hectareas_minimas' => '50.0000', 'departamentos_excluidos' => ['09'], 'tipos_aplicacion_excluidos' => ['desecante']],
     ], $tokenProveedor, 200);
+
+    // Tema e idioma de la app, guardados en el servidor (ADR 0099 §C).
+    registrar('preferencias-app', 'verPreferenciasDeApp', 'El tema y el idioma de la app de la cuenta, guardados en el servidor.', 'GET', '/api/preferencias/app', null, $tokenProveedor, 200);
+    registrar('preferencias-app-guardar', 'guardarPreferenciasDeApp', 'Guarda el tema de la app; el idioma no enviado se conserva.', 'PUT', '/api/preferencias/app', ['tema' => 'oscuro'], $tokenProveedor, 200);
 
     // Mapa de solicitudes abiertas: sin datos privados del cliente.
     [, $mapa] = registrar('mercado-mapa', 'listarSolicitudesAbiertas', 'Solicitudes abiertas para el mapa del operador, con sus filtros; sin nombre ni teléfono del cliente.', 'GET', '/api/solicitudes-abiertas?hectareas_min=50', null, $tokenProveedor, 200);

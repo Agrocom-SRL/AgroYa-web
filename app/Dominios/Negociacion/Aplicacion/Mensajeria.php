@@ -91,7 +91,7 @@ final class Mensajeria
         }
 
         $destinatarios = $lado === Participantes::CLIENTE ? $this->participantes->cuentasDelProveedor($solicitud) : [$solicitud->clienteUsuarioId];
-        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), 'mensajes', [$usuarioId]);
+        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), [$usuarioId]);
         $this->difundir($solicitud->proveedorId, $mensaje);
 
         return [$mensaje, true];
@@ -152,7 +152,7 @@ final class Mensajeria
         }
 
         $destinatarios = $lado === Participantes::CLIENTE ? $this->participantes->cuentasDelProveedor($solicitud) : [$solicitud->clienteUsuarioId];
-        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), 'mensajes', [$usuarioId]);
+        $this->avisos->avisar('mensaje_nuevo', "mensaje_nuevo:{$mensaje->id}", ['solicitud' => $solicitudId], $solicitudId, array_values(array_diff($destinatarios, [$usuarioId])), [$usuarioId]);
         $this->difundir($solicitud->proveedorId, $mensaje);
 
         return [$mensaje, true];

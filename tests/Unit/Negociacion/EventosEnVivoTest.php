@@ -8,7 +8,6 @@ use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Flota\Contratos\LecturaIntegrantesDeEquipo;
 use App\Dominios\Negociacion\Aplicacion\Mensajeria;
 use App\Dominios\Negociacion\Aplicacion\Negociar;
-use App\Dominios\Negociacion\Aplicacion\PreferenciasDeAviso;
 use App\Dominios\Negociacion\Aplicacion\Presentacion;
 use App\Dominios\Negociacion\Contratos\Eventos\AvisoDeNegociacion;
 use App\Dominios\Negociacion\Contratos\Eventos\EstadoDeSolicitudCambio;
@@ -294,13 +293,12 @@ test('cancelar, finalizar y rescindir emiten solicitud.cambio', function () {
     }
 });
 
-test('se emite aunque el usuario tenga apagados los avisos', function () {
+test('una oferta deja el aviso en la bandeja del cliente y emite el evento en vivo; el push lo decide su categoría (ADR 0099 §C)', function () {
     evoMundo();
-    app(PreferenciasDeAviso::class)->guardar(EVO_CLIENTE, ['ofertas' => false, 'mensajes' => false, 'avance' => false, 'calificaciones' => false]);
     $solicitud = evoAbierta();
     evoOfertar(EVO_TITULAR_7, $solicitud);
 
-    expect(evoAvisos('oferta_recibida'))->toBeEmpty()
+    expect(evoUsuarios('oferta_recibida'))->toContain(EVO_CLIENTE)
         ->and(evoCanales(evoCambios('oferta_recibida')[0]))->toContain('private-usuario.'.EVO_CLIENTE);
 });
 
@@ -436,9 +434,8 @@ test('rescindir, de cualquiera de las partes y por mutuo acuerdo, avisa a las do
         ->and(evoAvisos('solicitud_rescindida'))->toHaveCount(1);
 });
 
-test('trabajo terminado avisa a las dos partes aunque el cliente tenga apagados los avisos', function () {
+test('trabajo terminado avisa a las dos partes', function () {
     evoMundo();
-    app(PreferenciasDeAviso::class)->guardar(EVO_CLIENTE, ['ofertas' => false, 'mensajes' => false, 'avance' => false, 'calificaciones' => false]);
     $solicitud = evoAbierta();
     app(AvisarFinalizacionPorCliente::class)->handle(new SolicitudFinalizadaPorCliente($solicitud, EVO_CLIENTE, 7, '10000.00'));
 
@@ -535,17 +532,6 @@ test('un mensaje de chat guarda el aviso del destinatario antes de emitir sus ev
     expect($registro->avisosAlEmitir['cambio'])->toBe(1)
         ->and($registro->avisosAlEmitir['mensaje'])->toBe(1)
         ->and($registro->orden[0])->toBe('aviso');
-});
-
-test('con el aviso apagado el evento en vivo sale igual y no hay aviso en la bandeja', function () {
-    evoMundo();
-    app(PreferenciasDeAviso::class)->guardar(EVO_CLIENTE, ['ofertas' => false, 'mensajes' => false, 'avance' => false, 'calificaciones' => false]);
-    $solicitud = evoAbierta();
-    $registro = evoEspiarOrden(EVO_CLIENTE);
-    evoOfertar(EVO_TITULAR_7, $solicitud);
-
-    expect($registro->orden)->toBe(['estado', 'cambio'])
-        ->and($registro->avisosAlEmitir['cambio'])->toBe(0);
 });
 
 test('un rollback de la acción no emite el evento en vivo', function () {

@@ -142,7 +142,7 @@ final class OleadasDeAvisos
                 'solicitud' => $solicitudId,
                 'hectareas' => $datos['hectareas'],
                 'precio' => $datos['precio'],
-            ], $solicitudId, $nuevos, null, [$clienteUsuarioId]);
+            ], $solicitudId, $nuevos, [$clienteUsuarioId]);
         }
 
         return count($nuevos);

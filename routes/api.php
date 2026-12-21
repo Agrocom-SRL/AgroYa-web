@@ -33,6 +33,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\EliminacionDeCue
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\FotoDePerfilController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\MisDatosController;
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\PreferenciasDeAppController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
@@ -186,6 +187,10 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     // Foto de perfil de la propia cuenta (cliente, proveedor o operador).
     Route::put('/perfil/foto', [FotoDePerfilController::class, 'update'])->name('api.perfil.foto.update');
     Route::delete('/perfil/foto', [FotoDePerfilController::class, 'destroy'])->name('api.perfil.foto.destroy');
+
+    // Tema e idioma de la app, guardados en el servidor (ADR 0099 §C).
+    Route::get('/preferencias/app', [PreferenciasDeAppController::class, 'show'])->name('api.preferencias.app.show');
+    Route::put('/preferencias/app', [PreferenciasDeAppController::class, 'update'])->middleware('throttle:30,1')->name('api.preferencias.app.update');
 
     // Dispositivos del propio operario. El scoping vive en los casos de uso
     // (consultan desde la relación del usuario del token, nunca desde la

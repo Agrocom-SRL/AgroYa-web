@@ -683,13 +683,13 @@ test('las preferencias activan, filtran por hectáreas y apagan los avisos de nu
         ->and($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['hectareas_minimas'])->toBe('50.0000')
         ->and(negCodigo(fn () => $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['macrorregiones' => ['valles']]])))->toBe('filtro_desconocido:422');
 
-    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['activo' => false], 'mensajes' => false]);
+    $preferencias->guardar(NEG_TITULAR_7, ['nuevas_solicitudes' => ['activo' => false]]);
 
     // Apagar las nuevas solicitudes solo calla el push (ADR 0072): el aviso sigue llegando a la campana.
     expect($preferencias->de(NEG_TITULAR_7)['nuevas_solicitudes']['activo'])->toBeFalse()
         ->and($preferencias->coincide(NEG_TITULAR_7, $solicitud('500')))->toBeTrue()
-        ->and($preferencias->permite(NEG_TITULAR_7, 'mensajes'))->toBeFalse()
-        ->and($preferencias->permite(NEG_TITULAR_7, 'ofertas'))->toBeTrue();
+        // Los booleanos de categoría se retiraron (ADR 0099 §C): las categorías viven en `/api/preferencias/avisos`.
+        ->and(array_keys($preferencias->de(NEG_TITULAR_7)))->toBe(['nuevas_solicitudes', 'filtros_disponibles']);
 });
 
 test('los montos y las hectáreas son decimales exactos con redondeo a 2 decimales mitad hacia arriba', function () {

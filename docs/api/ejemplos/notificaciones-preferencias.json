@@ -16,10 +16,6 @@
                     "departamentos_trabajo": [],
                     "tipos_aplicacion_excluidos": []
                 },
-                "ofertas": true,
-                "mensajes": true,
-                "avance": true,
-                "calificaciones": true,
                 "filtros_disponibles": [
                     {
                         "clave": "hectareas_minimas",

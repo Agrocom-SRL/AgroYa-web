@@ -30,7 +30,7 @@ use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserPreferencia;
 final class ActualizarPreferenciaUsuario
 {
     /** @var list<string> Único idioma habilitado en v1 (ADR 0013). */
-    private const IDIOMAS_SOPORTADOS = ['es'];
+    public const array IDIOMAS_SOPORTADOS = ['es'];
 
     /**
      * @throws IdiomaNoSoportado si `$idioma` no está entre los habilitados.

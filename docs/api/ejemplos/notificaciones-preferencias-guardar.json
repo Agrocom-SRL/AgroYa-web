@@ -15,11 +15,7 @@
                 "tipos_aplicacion_excluidos": [
                     "desecante"
                 ]
-            },
-            "ofertas": true,
-            "mensajes": true,
-            "avance": true,
-            "calificaciones": true
+            }
         }
     },
     "respuesta": {
@@ -36,10 +32,6 @@
                         "desecante"
                     ]
                 },
-                "ofertas": true,
-                "mensajes": true,
-                "avance": true,
-                "calificaciones": true,
                 "filtros_disponibles": [
                     {
                         "clave": "hectareas_minimas",
