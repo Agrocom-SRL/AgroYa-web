@@ -124,9 +124,6 @@ function aocOperador(array $cambios = []): array
         'email' => 'carla@example.com',
         'telefono' => '70099887',
         'mayor_de_edad' => true,
-        'licencia_numero' => 'RPA-2291',
-        'licencia_vence' => now()->addYear()->toDateString(),
-        'categoria_habilitacion' => 'RPAS agrícola',
         ...$cambios,
     ];
 }

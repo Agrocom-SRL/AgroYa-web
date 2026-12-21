@@ -112,9 +112,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @php
-                $licenciaVencida = $operador->licencia_vence?->isPast() ?? false;
-            @endphp
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card
                     :label="__('proveedores.operadores.kpi_documentos')"
@@ -128,7 +125,7 @@
 
             <x-molecules.form-layout>
                 {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 9 : 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 7 : 3])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>
@@ -169,18 +166,6 @@
                             </p>
                         </div>
                     @endif
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_licencia') }}</p>
-                        <p class="ag-detalle__campo-valor">@if ($operador->licencia_numero){{ $operador->licencia_numero }} · {{ $operador->licencia_vence?->format('d/m/Y') }}@else{{ __('proveedores.sin_dato') }}@endif
-                            @if ($licenciaVencida)
-                                <x-atoms.badge variant="warning">{{ __('proveedores.operadores.licencia_vencida') }}</x-atoms.badge>
-                            @endif
-                        </p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_categoria') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $operador->categoria_habilitacion ?? __('proveedores.sin_dato') }}</p>
-                    </div>
                     @if ($esIndependiente)
                         <div class="ag-detalle__campo">
                             <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>
@@ -227,17 +212,15 @@
                 @if (!$esIndependiente && $operadoresVinculados->isNotEmpty())
                     <x-molecules.form-section accent="distintivo-1" :title="__('proveedores.proveedores.seccion_operadores')" :count="(string) $operadoresVinculados->count()">
                         <div class="ag-form-section__field--full">
-                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                                 <x-slot:head>
                                     <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
-                                    <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
                                     <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
                                     <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                                 </x-slot:head>
                                 @foreach ($operadoresVinculados as $operadorVinculado)
                                     <div class="ag-index-table__row" role="row">
                                         <span role="cell">{{ $nombresOperadores[$operadorVinculado->usuario_id]->nombre ?? "#{$operadorVinculado->usuario_id}" }}</span>
-                                        <span role="cell">{{ $operadorVinculado->licencia_numero ? $operadorVinculado->licencia_numero.' · '.$operadorVinculado->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
                                         <span role="cell"><x-atoms.badge :variant="$operadorVinculado->estado->tono()">{{ __('aprobacion.estado.'.$operadorVinculado->estado->value) }}</x-atoms.badge></span>
                                         <span role="cell" class="ag-index-table__acciones">
                                             <x-organisms.row-actions>

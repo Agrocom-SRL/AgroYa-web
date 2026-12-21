@@ -78,9 +78,8 @@ final class OperadoresController
             ->when($enEspera, fn ($consulta) => $consulta->whereNotNull('en_espera_desde'))
             ->when($proveedorId !== null, fn ($consulta) => $consulta->where('proveedor_id', $proveedorId))
             ->when($busqueda !== '', fn ($consulta) => $consulta->where(function ($interna) use ($busqueda): void {
-                $interna->where('licencia_numero', 'like', '%'.$busqueda.'%');
                 // El nombre vive en la cuenta (otro módulo): se resuelve por contrato, no con un join.
-                $interna->orWhereIn('usuario_id', $this->idsDeCuentaPorNombre($busqueda));
+                $interna->whereIn('usuario_id', $this->idsDeCuentaPorNombre($busqueda));
                 // Empresa (ADR 0096, punto 3): la razón social del proveedor tercero o la de referencia
                 // opcional que declaró el titular independiente, junto a la búsqueda por persona.
                 $interna->orWhereIn('proveedor_id', $this->idsDeProveedorPorEmpresa($busqueda));

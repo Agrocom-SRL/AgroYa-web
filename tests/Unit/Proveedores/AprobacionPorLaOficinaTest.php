@@ -57,7 +57,7 @@ beforeEach(function () {
 
     $ahora = now();
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => AO_TITULAR, 'tipo' => 'independiente', 'razon_social' => 'Proveedor', 'documento_fiscal' => '1111', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
-    DB::table('prv_operadores')->insert(['id' => AO_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => AO_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
+    DB::table('prv_operadores')->insert(['id' => AO_OPERADOR_ID, 'proveedor_id' => 1, 'usuario_id' => AO_OPERADOR, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     Event::fake([EstadoDeAprobacionCambiado::class]);
 

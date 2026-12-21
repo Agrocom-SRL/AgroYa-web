@@ -152,17 +152,15 @@
                         </div>
                     @else
                         <div class="ag-form-section__field--full">
-                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                            <x-molecules.index-table columns="minmax(0, 1.4fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                                 <x-slot:head>
                                     <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
-                                    <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
                                     <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
                                     <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                                 </x-slot:head>
                                 @foreach ($operadores as $operador)
                                     <div class="ag-index-table__row" role="row">
                                         <span role="cell">{{ $nombres[$operador->usuario_id]->nombre ?? "#{$operador->usuario_id}" }}</span>
-                                        <span role="cell">{{ $operador->licencia_numero ? $operador->licencia_numero.' · '.$operador->licencia_vence?->format('d/m/Y') : __('proveedores.sin_dato') }}</span>
                                         <span role="cell"><x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge></span>
                                         <span role="cell" class="ag-index-table__acciones">
                                             @if ($puedeVerOperadores)

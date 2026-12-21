@@ -32,7 +32,7 @@ final class RegistrarOperador
     ) {}
 
     /**
-     * @param  array{nombre: string, email?: ?string, telefono: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
+     * @param  array{nombre: string, email?: ?string, telefono: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws RegistroInvalido si la cuenta no es titular de un proveedor, el proveedor no admite altas o es independiente.
      * @throws CuentaDuplicada si el `email` ya existe.
@@ -49,7 +49,7 @@ final class RegistrarOperador
      * El alta que carga la oficina desde el panel: el mismo registro, sobre un proveedor
      * elegido por su id y con quien lo carga como autor.
      *
-     * @param  array{nombre: string, email?: ?string, telefono: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
+     * @param  array{nombre: string, email?: ?string, telefono: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws RegistroInvalido si el proveedor no existe, no admite altas o es independiente.
      * @throws CuentaDuplicada si el `email` ya existe.
@@ -62,7 +62,7 @@ final class RegistrarOperador
         return $this->registrarEn($proveedor, $registradoPor, $datos);
     }
 
-    /** @param  array{nombre: string, email?: ?string, telefono: string, licencia_numero: string, licencia_vence: string, categoria_habilitacion: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos */
+    /** @param  array{nombre: string, email?: ?string, telefono: string, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos */
     private function registrarEn(Proveedor $proveedor, int $actorUsuarioId, array $datos): Operador
     {
         if ($proveedor->tipo === TipoProveedor::Independiente) {
@@ -86,9 +86,6 @@ final class RegistrarOperador
             return $this->estados->registrarOperador([
                 'proveedor_id' => $proveedor->id,
                 'usuario_id' => $usuarioId,
-                'licencia_numero' => $datos['licencia_numero'],
-                'licencia_vence' => $datos['licencia_vence'],
-                'categoria_habilitacion' => $datos['categoria_habilitacion'],
                 'created_by' => $actorUsuarioId,
                 'updated_by' => $actorUsuarioId,
             ]);

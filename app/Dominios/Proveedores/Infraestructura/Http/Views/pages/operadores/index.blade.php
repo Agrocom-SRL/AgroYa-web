@@ -125,12 +125,11 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_operador') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_proveedor') }}</span>
-                        <span role="columnheader">{{ __('proveedores.operadores.col_licencia') }}</span>
                         <span role="columnheader">{{ __('proveedores.operadores.col_estado') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
                     </x-slot:head>
@@ -142,15 +141,8 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? "#{$fila->usuario_id}" }}</span>
-                                <span class="ag-proveedores__sub">{{ $fila->categoria_habilitacion }}</span>
                             </span>
                             <span role="cell">{{ $proveedores[$fila->proveedor_id] ?? "#{$fila->proveedor_id}" }}</span>
-                            <span role="cell">
-                                {{ $fila->licencia_numero ?? __('proveedores.sin_dato') }}
-                                @if ($fila->licencia_vence)
-                                    <span class="ag-proveedores__sub">{{ __('proveedores.operadores.licencia_vence', ['fecha' => $fila->licencia_vence->format('d/m/Y')]) }}</span>
-                                @endif
-                            </span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$fila->estado->tono()">{{ __('aprobacion.estado.'.$fila->estado->value) }}</x-atoms.badge>
                             </span>

@@ -83,19 +83,16 @@ final class OperadoresController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['nombre', 'email', 'telefono', 'mayor_de_edad', 'licencia_numero', 'licencia_vence', 'categoria_habilitacion'],
+                required: ['nombre', 'email', 'telefono', 'mayor_de_edad'],
                 properties: [
                     new OA\Property(property: 'nombre', type: 'string', example: 'Marcelo Terrazas'),
                     new OA\Property(property: 'email', description: 'Correo con el que el operador entra a su app (ahí le llega el código). Se guarda en minúsculas y es único entre las cuentas de proveedor.', type: 'string', format: 'email', example: 'marcelo@example.com'),
-                    new OA\Property(property: 'licencia_numero', type: 'string', example: 'RPA-2291'),
                     new OA\Property(property: 'mayor_de_edad', description: 'Declaración «Soy mayor de 18 años»: debe ser `true`.', type: 'boolean', example: true),
                     new OA\Property(property: 'telefono', description: 'Celular del operador, dato de contacto sin verificar. Se guarda en E.164 y es único entre las cuentas de proveedor.', type: 'string', example: '+591 70012345'),
                     new OA\Property(property: 'documento_tipo', type: 'string', description: 'Solo `ci` (ADR 0098); `pasaporte` y `licencia_conducir` responden 422.', enum: ['ci'], nullable: true),
                     new OA\Property(property: 'documento_numero', description: 'Documento del operador: con `nombres` y `apellidos`, lo identifica como persona única.', type: 'string', nullable: true),
                     new OA\Property(property: 'nombres', type: 'string', nullable: true),
                     new OA\Property(property: 'apellidos', type: 'string', nullable: true),
-                    new OA\Property(property: 'licencia_vence', type: 'string', format: 'date', example: '2027-06-30'),
-                    new OA\Property(property: 'categoria_habilitacion', type: 'string', example: 'RPAS agrícola'),
                 ],
                 type: 'object',
             ),

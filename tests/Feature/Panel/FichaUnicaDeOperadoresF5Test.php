@@ -125,8 +125,7 @@ function fuoIndependiente(int $usuarioId = 501, string $razonSocial = 'Rosa Cond
         'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([
-        'proveedor_id' => $proveedorId, 'usuario_id' => $usuarioId, 'licencia_numero' => 'L-900',
-        'estado' => 'aprobado', 'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
+        'proveedor_id' => $proveedorId, 'usuario_id' => $usuarioId,         'estado' => 'aprobado', 'aprobado_en' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     return [$proveedorId, $operadorId];
@@ -141,8 +140,7 @@ function fuoEmpresaConOperador(int $usuarioIdOperador = 601, string $razonSocial
         'documento_fiscal' => '1122334', 'telefono' => null, 'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
     $operadorId = DB::table('prv_operadores')->insertGetId([
-        'proveedor_id' => $proveedorId, 'usuario_id' => $usuarioIdOperador, 'licencia_numero' => 'L-901',
-        'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
+        'proveedor_id' => $proveedorId, 'usuario_id' => $usuarioIdOperador,         'estado' => 'pendiente', 'created_at' => $ahora, 'updated_at' => $ahora,
     ]);
 
     return [$proveedorId, $operadorId];

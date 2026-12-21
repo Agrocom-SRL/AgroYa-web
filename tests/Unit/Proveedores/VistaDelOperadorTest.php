@@ -49,8 +49,8 @@ function pvMundo(): void
         ['id' => 2, 'usuario_titular_id' => 999, 'tipo' => 'tercero', 'razon_social' => 'Otro Proveedor', 'documento_fiscal' => '2222', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
     DB::table('prv_operadores')->insert([
-        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'licencia_numero' => 'RPA-1', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
-        ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_OPERADOR, 'licencia_numero' => 'RPA-2', 'licencia_vence' => '2027-12-31', 'categoria_habilitacion' => 'RPAS', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 11, 'proveedor_id' => 1, 'usuario_id' => PV_OPERADOR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
+        ['id' => 12, 'proveedor_id' => 2, 'usuario_id' => PV_OTRO_OPERADOR, 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora],
     ]);
     foreach ([[1, 1, 'Agras T40'], [2, 1, 'Agras T25'], [3, 2, 'Dron ajeno']] as [$id, $proveedor, $modelo]) {
         DB::table('flo_drones')->insert(['id' => $id, 'dueno_proveedor_id' => $proveedor, 'operador_proveedor_id' => $proveedor, 'marca' => 'DJI', 'modelo' => $modelo, 'capacidad_tanque_l' => '40.00', 'estado' => 'aprobado', 'origen' => 'flota_agrocom', 'created_at' => $ahora, 'updated_at' => $ahora]);
@@ -149,8 +149,6 @@ test('el operador propio de Agrocom ve su proveedor en solo lectura, sin el docu
         ->and($datos['proveedor']['documento_fiscal'])->toBeNull()
         ->and($datos['apto_para_ofertas'])->toBeTrue()
         ->and($datos['documentos_faltantes'])->toBeArray()
-        // La categoría de habilitación es la del propio registro de operador (ADR 0096, punto de la API de la app).
-        ->and($datos['categoria_habilitacion'])->toBe('RPAS')
         ->and(json_encode($datos))->not->toContain('1018273029');
 });
 
@@ -158,9 +156,7 @@ test('el titular sigue viendo su proveedor completo con el permiso de gestión',
     pvMundo();
     $datos = json_decode((string) pvMi(PV_TITULAR, ['proveedores.cuenta.gestionar'])->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
-    expect($datos['proveedor']['documento_fiscal'])->toBe('1018273029')
-        // Agrocom (`propio`) no tiene registro de operador para su titular: sin categoría de habilitación.
-        ->and($datos['categoria_habilitacion'])->toBeNull();
+    expect($datos['proveedor']['documento_fiscal'])->toBe('1018273029');
 });
 
 test('una cuenta sin permiso de proveedor recibe 403 y un operador sin registro recibe 404', function () {
@@ -216,22 +212,4 @@ test('una foto enviada sale de lo que falta subir y el paso pasa a revisión cua
 
     expect($datos['documentos_por_subir'])->toBe([])
         ->and($datos['siguiente_paso'])->toBe('en_revision');
-});
-
-test('el titular independiente ve en /api/proveedores/mi la categoría de habilitación de su propio registro de operador', function () {
-    pvMundo();
-    $ahora = now();
-    DB::table('prv_proveedores')->insert([
-        'id' => 3, 'usuario_titular_id' => 401, 'tipo' => 'independiente', 'razon_social' => 'Juana Mamani',
-        'documento_fiscal' => '5556667', 'telefono' => '+59170055667', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
-    ]);
-    DB::table('prv_operadores')->insert([
-        'id' => 13, 'proveedor_id' => 3, 'usuario_id' => 401, 'categoria_habilitacion' => 'RPAS agrícola',
-        'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora,
-    ]);
-
-    $datos = json_decode((string) pvMi(401, ['proveedores.cuenta.gestionar'])->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-    expect($datos['proveedor']['tipo'])->toBe('independiente')
-        ->and($datos['categoria_habilitacion'])->toBe('RPAS agrícola');
 });
