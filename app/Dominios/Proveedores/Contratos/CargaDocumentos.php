@@ -15,7 +15,8 @@ interface CargaDocumentos
     /**
      * @param  string  $sujetoTipo  `proveedor`, `operador` o `dron`.
      * @param  string  $tipo  Valor de `TipoDocumento`.
-     * @param  string|null  $venceEn  Fecha `Y-m-d`; `null` si el documento no vence.
+     * @param  string|null  $venceEn  Fecha `Y-m-d`; `null` si el documento no vence. Se ignora (no se graba) para un `$tipo`
+     *                                cuyo `TipoDocumento::vence()` sea falso — hoy ningún tipo de este catálogo vence (ADR 0100, punto 15).
      * @return int Id del documento, que queda `en_revision`.
      *
      * @throws DocumentoInvalido si el documento no se puede aceptar (por ejemplo, ya venció).

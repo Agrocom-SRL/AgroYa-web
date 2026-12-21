@@ -5,6 +5,7 @@ namespace App\Dominios\Proveedores\Aplicacion;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\OrigenCambio;
+use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Idioma\Texto;
 use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosDocumento;
 use App\Dominios\Proveedores\Contratos\Eventos\DocumentoPorVencer;
@@ -29,6 +30,11 @@ use Illuminate\Support\Facades\DB;
  * vencido ni suspende a quien ya está suspendido. Un documento vencido no
  * suspende si el sujeto tiene otro del mismo tipo aprobado y vigente.
  *
+ * Solo recorre tipos que vencen ({@see TipoDocumento::vence()}): la cédula de identidad no vence para ninguna
+ * cuenta (ADR 0100, punto 15 y fase F-G) y hoy no hay otro tipo en el catálogo, así que este proceso no tiene
+ * nada que recorrer. Un `vence_en` que haya quedado grabado en un documento de identidad de antes de esa
+ * decisión no avisa, no vence y no suspende a nadie.
+ *
  * El dron lo suspende `Flota`, que escucha `DocumentoVencido`.
  */
 final class ProcesarVencimientos
@@ -48,9 +54,15 @@ final class ProcesarVencimientos
         $hoy ??= new DateTimeImmutable('today');
         $resumen = ['avisos_30' => 0, 'avisos_7' => 0, 'vencidos' => 0, 'suspendidos' => 0];
 
+        $tiposQueVencen = array_map(
+            static fn (TipoDocumento $tipo): string => $tipo->value,
+            array_filter(TipoDocumento::cases(), static fn (TipoDocumento $tipo): bool => $tipo->vence()),
+        );
+
         Documento::query()
             ->where('estado', EstadoDocumento::Aprobado->value)
             ->whereNotNull('vence_en')
+            ->whereIn('tipo', $tiposQueVencen)
             ->orderBy('id')
             ->each(function (Documento $documento) use ($hoy, &$resumen): void {
                 $vence = $documento->vence_en->format('Y-m-d');

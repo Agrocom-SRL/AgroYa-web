@@ -10,7 +10,10 @@ use Illuminate\Validation\Rule;
 /**
  * Cuerpo (multipart) de `POST /api/proveedores/documentos` y del alta de un
  * Selfie (solo imagen) y cédula de identidad anverso y reverso (imagen o PDF; las tres obligatorias, ADR 0054
- * y 0070); la fecha de vencimiento es opcional. Un solo archivo por petición, hasta `proveedores.documento_max_kb`.
+ * y 0070). Un solo archivo por petición, hasta `proveedores.documento_max_kb`.
+ *
+ * `vence_en` sigue siendo un campo aceptado (no rompe a la app instalada que todavía lo manda), pero se ignora
+ * para toda cuenta: la cédula de identidad no vence (ADR 0100, punto 15 y fase F-G). Queda obsoleto en esta ruta.
  */
 class CargarDocumentoRequest extends FormRequest
 {

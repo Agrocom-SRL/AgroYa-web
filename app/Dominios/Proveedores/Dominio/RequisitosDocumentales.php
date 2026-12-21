@@ -58,7 +58,7 @@ final class RequisitosDocumentales
         $vigentes = [];
 
         foreach ($documentos as $documento) {
-            if (self::estaVigente($documento['estado'], $documento['vence_en'], $hoy)) {
+            if (self::estaVigente($documento['estado'], self::venceEnQueAplica($documento), $hoy)) {
                 $vigentes[$documento['tipo']] = true;
             }
         }
@@ -85,7 +85,7 @@ final class RequisitosDocumentales
 
         foreach ($sustitutos as $requisito => $historico) {
             foreach ($documentos as $documento) {
-                if ($documento['tipo'] === $historico && self::estaVigente($documento['estado'], $documento['vence_en'], $hoy)) {
+                if ($documento['tipo'] === $historico && self::estaVigente($documento['estado'], self::venceEnQueAplica($documento), $hoy)) {
                     $cubiertos[] = $requisito;
                     break;
                 }
@@ -103,5 +103,20 @@ final class RequisitosDocumentales
         }
 
         return $venceEn === null || $venceEn >= $hoy->format('Y-m-d');
+    }
+
+    /**
+     * El `vence_en` que de verdad aplica a un documento (ADR 0100, punto 15): si su tipo no vence —hoy, ningún
+     * documento de identidad vence—, un `vence_en` que haya quedado grabado de antes no cuenta para nada, ni para
+     * marcarlo vencido ni para pedirlo de nuevo. Un tipo retirado del catálogo (`tryFrom` no lo reconoce, como la
+     * licencia de conducir histórica) no se toca: conserva su `vence_en` tal cual llegó.
+     *
+     * @param  array{tipo: string, estado: string, vence_en: ?string}  $documento
+     */
+    private static function venceEnQueAplica(array $documento): ?string
+    {
+        $tipo = TipoDocumento::tryFrom($documento['tipo']);
+
+        return ($tipo === null || $tipo->vence()) ? $documento['vence_en'] : null;
     }
 }

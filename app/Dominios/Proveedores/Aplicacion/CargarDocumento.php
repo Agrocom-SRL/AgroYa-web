@@ -83,6 +83,13 @@ final class CargarDocumento implements CargaDocumentos
         string $origen = 'usuario',
         int $pagina = 1,
     ): Documento {
+        // La cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15 y fase F-G): la ruta vieja del
+        // proveedor sigue aceptando `vence_en` para no romper la app instalada, pero para un tipo que no vence se
+        // ignora, nunca se graba.
+        if (! $tipo->vence()) {
+            $venceEn = null;
+        }
+
         if ($venceEn !== null && $venceEn < now()->toDateString()) {
             throw RegistroInvalido::documentoVencido();
         }

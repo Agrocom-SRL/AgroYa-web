@@ -120,12 +120,11 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('proveedores.documentos.col_sujeto') }}</span>
                         <span role="columnheader">{{ __('proveedores.documentos.col_tipo') }}</span>
-                        <span role="columnheader">{{ __('proveedores.documentos.col_vence') }}</span>
                         <span role="columnheader">{{ __('proveedores.documentos.col_estado') }}</span>
                         <span role="columnheader">{{ __('proveedores.documentos.col_subido') }}</span>
                         <span role="columnheader" class="ag-index-table__acciones-head">{{ __('ui.tabla.col_acciones') }}</span>
@@ -141,7 +140,6 @@
                                 <span class="ag-proveedores__sub">{{ __('aprobacion.sujeto.'.$documento->sujeto_tipo->value) }}</span>
                             </span>
                             <span role="cell">{{ __('proveedores.documentos.tipo.'.$documento->tipo->value) }}</span>
-                            <span role="cell">{{ $documento->vence_en?->format('d/m/Y') ?? __('proveedores.documentos.sin_vencimiento') }}</span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$tonoPorEstado[$documento->estado->value] ?? 'neutral'">{{ __('proveedores.documentos.estado.'.$documento->estado->value) }}</x-atoms.badge>
                             </span>
