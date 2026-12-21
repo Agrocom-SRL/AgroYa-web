@@ -50,7 +50,8 @@ return [
         'cuenta_en_espera_cliente' => 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.',
         'cuenta_en_espera_proveedor' => 'Tu cuenta está en espera: no recibes ni puedes ofertar en solicitudes nuevas por ahora. Tus trabajos en curso siguen igual.',
         'cuenta_no_aprobada_aprobado' => 'Tu cuenta está aprobada.',
-        'aprobacion_propia' => 'No puedes aprobar lo que registraste tú. Pide a otra persona de la oficina que lo revise y lo apruebe.',
+        'aprobacion_propia' => 'No puedes aprobar tu propia cuenta. Pide a otra persona de la oficina que la revise y la apruebe.',
+        'aprobacion_propia_dron' => 'No puedes aprobar lo que registraste tú. Pide a otra persona de la oficina que lo revise y lo apruebe.',
     ],
 
     // Cuenta «en espera» (ADR 0066): marca manual de un administrador que no bloquea la cuenta.

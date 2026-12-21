@@ -58,7 +58,7 @@ final class ResolverAprobacionDron
 
             $destino = $this->estados->destino($dron, $accion, $motivo);
 
-            SeparacionDeFunciones::exigir($accion, $dron->created_by, $actorUsuarioId);
+            SeparacionDeFunciones::exigir($accion, $dron->created_by, $actorUsuarioId, esDron: true);
 
             if ($destino === EstadoAprobacion::Aprobado) {
                 // Rehabilitar a uno que ya estuvo aprobado no vuelve a pedir las fotos: las pidió la primera vez.
