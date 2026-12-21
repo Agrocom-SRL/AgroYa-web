@@ -39,9 +39,9 @@ Otros: #642 sube `mtdowling/jmespath.php` a 2.11.0 (GHSA-c9fr-hwjh-j52m bloqueab
 | F3 | Atención: filtro Cliente / Operador en Soporte, Reclamos y Reportes del chat | ✅ #644 (avisos del punto 7 ya en #624) |
 | F4 | Permisos `verificacion.documento.*` y `verificacion.foto_dron.{ver,revisar}`; migración que copia antes de dar de baja | ✅ #649 (probada en MariaDB con un rol parcial) |
 | F5 | Ficha única de Operadores; «Proveedores» sale del menú con 301 | ✅ #647 — `index` y `show` de Proveedores quedan como 301 con su nombre de ruta; el alta de proveedor (`create`) sigue viva como «Registrar proveedor», con botón en la cola de Operadores |
-| F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — el montaje en Operadores: 🟡 en curso |
-| F7 | Cuentas › Propiedades | 🟡 en curso |
-| F8 | Empresa opcional en el registro (contrato antes que las apps) | ✅ API y contrato en #653: columna `empresa` nullable en `sol_clientes` y `prv_proveedores` (distinta de `razon_social`, que es el nombre para mostrar), aceptada en el registro por celular de las dos apps y devuelta en `/clientes/mi`, `/proveedores/mi` y `GET /api/cuenta/mis-datos`. Pendiente: editarla por `PATCH /api/cuenta/mis-datos` (necesita un contrato de escritura de Seguridad hacia Solicitudes y Proveedores), mostrarla y filtrar por ella en las fichas del panel, y el campo en las apps |
+| F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — montada también en Operadores en #656 (los componentes pasaron a `resources/views/components/organisms/cuentas/`) |
+| F7 | Cuentas › Propiedades | 🟡 #657 con CI en verde, por fusionarse (permiso `solicitudes.propiedad.ver`) |
+| F8 | Empresa opcional en el registro (contrato antes que las apps) | ✅ API y contrato en #653: columna `empresa` nullable en `sol_clientes` y `prv_proveedores` (distinta de `razon_social`, que es el nombre para mostrar), aceptada en el registro por celular de las dos apps y devuelta en `/clientes/mi`, `/proveedores/mi` y `GET /api/cuenta/mis-datos`. En curso: mostrarla y filtrar por ella en las fichas, y editarla por `PATCH /api/cuenta/mis-datos` si cabe en un contrato del módulo dueño. Pendiente: (necesita un contrato de escritura de Seguridad hacia Solicitudes y Proveedores), mostrarla y filtrar por ella en las fichas del panel, y el campo en las apps |
 
 ## ADR 0100 — un solo endpoint de verificación (agroya-web)
 
@@ -65,15 +65,21 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 |---|---|---|
 | 0 | Vigilancia y deudas congeladas (45 clases gemelas, 25 flujos en apps, 1 puerta HTTP extra, 6 usos de `ColoresCampo`) | ✅ agroya #461 |
 | 1a | Un `LienzoAcceso(rol)` y un dominio del registro en `nucleo` | ✅ agroya #462 (−12 deudas) |
-| 1b | `AccesoRepositorio`, `PuertaAcceso` y `ArranqueCubit` comunes; onboarding en `nucleo` también para el operador; arreglar los 4 goldens del onboarding que fallan en develop | 🟡 en curso |
-| 1c | Registro único y «Retomar registro» en las dos apps | Pendiente (tras 1b) |
-| 2 | Estado de la cuenta como página completa en las dos apps | Pendiente |
+| 1b | `AccesoRepositorio`, `PuertaAcceso` y `ArranqueCubit` comunes; onboarding en `nucleo` también para el operador; arreglar los 4 goldens del onboarding que fallan en develop | ✅ agroya #464 (goldens del onboarding regenerados: los rompió #452 al cambiar los textos de la portada) |
+| 1c | Registro único y «Retomar registro» en las dos apps, con el campo `empresa` opcional | 🟡 en curso |
+| 2 | Estado de la cuenta como página completa en las dos apps | 🟡 en curso |
 | 3 | Verificación única | Pendiente (espera F-C del ADR 0100) |
 | 4 | Mis datos y una sola puerta HTTP | Pendiente |
 | 5 | Preferencias de avisos (y PR gemelo del punto 5 del ADR 0099) | Pendiente (tras agroya #459) |
 | 6 | Paleta: `ambarTexto`, ámbar en los cinco usos, fuera `naranjaMarca` y `ColoresCampo` sueltos | 🟡 agroya #463 en borrador con CI en verde; `ambarTexto` `#8A5A00` (claro cliente), `#6B4600` (claro operador), `#FFC547` (oscuro); espera que el dueño confirme el tono con las capturas de `docs/diseno/capturas/ambar/` |
 | 7 | Chat compartido | Pendiente |
 | 8 | Un catálogo de componentes y alarma compartida | Pendiente |
+
+## Arreglos fuera de fase
+
+- **#658 — documentos del operador independiente (2026-12-21).** La app sube la selfie y la cédula con el sujeto `proveedor`, y la ficha única de Operadores (F5) aprobaba por el sujeto `operador`, sin documentos: «Aprobar» fallaba siempre con documentos incompletos. `SujetosEquivalentes` hace que, para un independiente, los documentos de cualquiera de sus dos sujetos cuenten para la persona en aprobación, ficha, reenvío, app y equipos. Sin cambio de contrato.
+- **En curso:** aprobación única del independiente (ADR 0096, punto 2: hoy son dos acciones, proveedor y operador) y `categoria_habilitacion` en `GET /api/proveedores/mi` para la app.
+- **Pendiente de decisión del dueño:** cuánto más tolerante ser al aprobar clientes sin documentos (hoy se puede con el motivo de la oficina).
 
 ## Lecciones de la orquestación
 
