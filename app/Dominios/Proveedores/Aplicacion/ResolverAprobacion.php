@@ -72,7 +72,7 @@ final class ResolverAprobacion
     /**
      * @throws TransicionDeAprobacionInvalida
      * @throws MotivoRequerido
-     * @throws AprobacionPropia si el actor aprueba lo que él mismo registró en el panel.
+     * @throws AprobacionPropia si el actor es el titular de la cuenta que aprueba (nadie aprueba su propia cuenta).
      * @throws DocumentosIncompletos si se aprueba o rehabilita a quien no tiene todos sus documentos obligatorios aprobados y vigentes.
      *
      * `$motivoDeLaOficina` (solo operadores y solo al aprobar; ADR 0062, que amplía el 0046 punto 19): si faltan documentos y la
@@ -94,7 +94,7 @@ final class ResolverAprobacion
 
             $destino = $this->estados->destino($sujeto, $accion, $motivo);
 
-            SeparacionDeFunciones::exigir($accion, $sujeto->created_by, $actorUsuarioId);
+            SeparacionDeFunciones::exigir($accion, $this->titular($sujeto), $actorUsuarioId);
 
             $motivoDeLaOficina = trim((string) $motivoDeLaOficina);
             $marcarPorOficina = false;
@@ -137,7 +137,7 @@ final class ResolverAprobacion
 
                 if ($otroSujeto->estado !== $destino) {
                     $this->estados->destino($otroSujeto, $accion, $motivo);
-                    SeparacionDeFunciones::exigir($accion, $otroSujeto->created_by, $actorUsuarioId);
+                    SeparacionDeFunciones::exigir($accion, $this->titular($otroSujeto), $actorUsuarioId);
 
                     $sincronizacion = ['sujeto' => $otroSujeto, 'anterior' => $otroSujeto->estado, 'tipo' => $par['tipo'], 'id' => $par['id']];
                 }
@@ -189,6 +189,16 @@ final class ResolverAprobacion
                 $this->recordatorio->alAprobar($sujeto);
             }
         });
+    }
+
+    /**
+     * La cuenta dueña del sujeto, para {@see SeparacionDeFunciones}: «nadie aprueba su propia cuenta» (ADR 0046, punto 20;
+     * ADR 0044, punto 3). No es `created_by`: el administrador que dio de alta al operador en la oficina puede aprobarlo,
+     * también sin sus documentos, como al cliente (ADR 0062, enmienda del 2026-12-21).
+     */
+    private function titular(Proveedor|Operador $sujeto): ?int
+    {
+        return $sujeto instanceof Operador ? $sujeto->usuario_id : $sujeto->usuario_titular_id;
     }
 
     private function bloquear(TipoSujetoProveedor $tipo, int $id): Proveedor|Operador

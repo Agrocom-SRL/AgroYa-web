@@ -6,12 +6,13 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 
 /**
- * Quien registra a un proveedor, operador o dron no lo aprueba (invariante 4,
- * por analogía: el que captura no valida). Un registro que se autorregistra
- * desde la app lo crea su propia cuenta, que no es administrador; el que se
- * carga a mano en el panel lo crea el administrador, y ese mismo
- * administrador no puede aprobarlo. Otra persona con permiso sí. Se puede
- * apagar con `proveedores.separar_funciones` si el dueño decide lo contrario.
+ * Nadie aprueba lo suyo. Para un proveedor o un operador, `$registradoPor` es la
+ * cuenta dueña del sujeto (ADR 0046, punto 20): nadie aprueba su propia cuenta,
+ * y el administrador que dio de alta al operador en la oficina sí puede
+ * aprobarlo, como al cliente. Para un dron sigue siendo quien lo cargó
+ * (`created_by`): el administrador que lo registró no lo aprueba; otra persona
+ * con permiso sí. Se puede apagar con `proveedores.separar_funciones` si el
+ * dueño decide lo contrario.
  */
 final class SeparacionDeFunciones
 {

@@ -177,10 +177,10 @@ return [
         'motivo_etiqueta' => 'Motivo',
         'cambio_aria' => 'Cambio de estado: de :de a :a',
         'motivo_ayuda' => 'El solicitante verá este motivo.',
-        // Aprobar a un operador al que le faltan documentos, tras comprobar su identidad en persona (ADR 0062).
+        // Aprobar a un operador al que le faltan documentos, tras comprobar su identidad en persona (ADR 0062), como al cliente.
         'oficina' => [
-            'boton' => 'Aprobar por la oficina',
-            'titulo' => 'Aprobar a «:nombre» por la oficina',
+            'boton' => 'Aprobar sin sus documentos',
+            'titulo' => 'Aprobar a «:nombre» sin sus documentos',
             'mensaje' => 'Aún faltan documentos por aprobar. Si comprobaste su identidad en persona, apruébalo con el motivo: queda «verificado por la oficina» y tú respondes de la decisión.',
             'motivo_etiqueta' => 'Cómo comprobaste su identidad',
             'motivo_ayuda' => 'Queda en la ficha con tu nombre y la fecha. Máximo 255 caracteres.',
@@ -240,13 +240,13 @@ return [
     'alta_manual' => [
         'registrar_proveedor' => 'Registrar proveedor',
         'proveedor_titulo' => 'Registrar proveedor',
-        'proveedor_subtitulo' => 'Para quien llega a la oficina: se crea la cuenta de acceso y el proveedor queda pendiente. Otra persona de la oficina lo aprueba cuando estén sus documentos; tú no podrás aprobarlo.',
+        'proveedor_subtitulo' => 'Para quien llega a la oficina: se crea la cuenta de acceso y el proveedor queda pendiente. Lo apruebas desde su ficha cuando estén sus documentos o, si comprobaste su identidad en persona, sin ellos.',
         'registrado' => 'El proveedor quedó registrado y pendiente de aprobación. Súbele los documentos. El titular entra a su app con el correo registrado y el código que llega a ese correo.',
         'registrar_operador' => 'Registrar operador',
         'operador_titulo' => 'Registrar operador',
-        'operador_subtitulo' => 'Suma un operador a un proveedor tercero. Queda pendiente: otra persona de la oficina lo aprueba.',
+        'operador_subtitulo' => 'Suma un operador a un proveedor tercero. Queda pendiente hasta que lo apruebes desde su ficha.',
         'operador_registrado' => 'El operador quedó registrado y pendiente de aprobación.',
-        'registrado_por' => 'Lo registró :nombre desde el panel. Otra persona de la oficina debe aprobarlo.',
+        'registrado_por' => 'Lo registró :nombre desde el panel.',
         'sin_proveedores_terceros' => 'Todavía no hay proveedores terceros',
         'sin_proveedores_terceros_detalle' => 'Registra primero al proveedor tercero para poder sumarle operadores.',
         'seccion_cuenta' => 'Cuenta de acceso',
