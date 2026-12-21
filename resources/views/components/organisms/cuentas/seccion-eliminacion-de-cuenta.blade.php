@@ -1,11 +1,13 @@
 {{--
     Sección: Eliminación de cuenta (ADR 0096 F6, ADR 0047)
 
-    Muestra el estado de una solicitud de eliminación de cuenta.
+    Muestra el estado de una solicitud de eliminación de cuenta. Compartida por las fichas de
+    Clientes y Operadores (ver nota de resources/views/components/organisms/cuentas/seccion-dispositivos-y-sesiones.blade.php).
 
     Props:
     - $eliminacion: ?array estado de la solicitud
 --}}
+@props(['eliminacion'])
 @if ($eliminacion)
     <x-molecules.form-section accent="alert" :title="__('solicitudes.cuentas.seccion_eliminacion')" :count="null">
         <div class="ag-form-section__field--full">

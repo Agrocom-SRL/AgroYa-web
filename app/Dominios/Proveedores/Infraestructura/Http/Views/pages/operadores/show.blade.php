@@ -10,6 +10,8 @@
     más $operador, $proveedor, $esIndependiente, $cuenta (?DatosCuenta), $documentos
     (list<DatosDocumento>), $documentosFaltantes, $aprobarPorOficina, $verificadaPor, $acciones,
     los permisos `$puede*`, $lineaDeTiempo, $operadoresVinculados, $nombresOperadores, $aptoParaOfertas.
+    F6 (ADR 0096): $puedeVerSesiones, $sesionesVivas, $sesionesRevocadas, $puedeCerrarSesion,
+    $aceptaciones, $eliminacion, $preferenciaAvisos, $preferenciaOperador.
 
     Gateada por `proveedores.operador.ver`, verificado server-side en el
     controlador; cada acción exige además su propio permiso.
@@ -19,6 +21,13 @@
     su propia máquina de estados como proveedor ($accionesProveedor, $esperaProveedor), con el
     mismo permiso `proveedores.proveedor.*` de siempre — es la misma persona, dos aprobaciones sin
     unificar todavía, la misma cantidad de clics que antes, en una sola página.
+
+    F6 (ADR 0096, #648): el principio rector («todo lo que la persona crea o ve en las apps se
+    puede ver en el panel») monta acá las mismas secciones que ya tiene la ficha de Clientes —
+    dispositivos y sesiones (con cierre auditado), notificaciones y disponibilidad, términos
+    aceptados y eliminación de cuenta — con los componentes compartidos de
+    resources/views/components/organisms/cuentas, sobre la cuenta del operador (la misma persona,
+    también si es el titular independiente de su proveedor).
 --}}
 @php
     $nombreOperador = $cuenta->nombre ?? "#{$operador->usuario_id}";
@@ -222,6 +231,31 @@
                         </div>
                     </x-molecules.form-section>
                 @endif
+
+                {{-- Secciones de F6 (ADR 0096, #648): dispositivos y sesiones, términos aceptados y
+                     eliminación piden su propio permiso de lectura (seguridad.sesion.ver), distinto del
+                     que abre la ficha; notificaciones y disponibilidad no. Componentes compartidos con
+                     la ficha de Clientes: viven en resources/views/components, no en este módulo
+                     (AcoplamientoEntreModulosTest). --}}
+                @if ($puedeVerSesiones)
+                    <x-organisms.cuentas.seccion-dispositivos-y-sesiones
+                        :sesiones-vivas="$sesionesVivas"
+                        :sesiones-revocadas="$sesionesRevocadas"
+                        :usuario-id="$operador->usuario_id"
+                        :puede-cerrar-sesion="$puedeCerrarSesion"
+                        ruta-cerrar-sesion="panel.cuentas.operadores.cerrar-sesion"
+                    />
+
+                    <x-organisms.cuentas.seccion-terminos-aceptados :aceptaciones="$aceptaciones" />
+
+                    <x-organisms.cuentas.seccion-eliminacion-de-cuenta :eliminacion="$eliminacion" />
+                @endif
+
+                <x-organisms.cuentas.seccion-notificaciones-y-disponibilidad
+                    :preferencia-avisos="$preferenciaAvisos"
+                    :preferencia-operador="$preferenciaOperador"
+                    :es-operador="true"
+                />
 
                 <x-slot:aside>
                     <x-molecules.form-section accent="info" :title="__('proveedores.historial.titulo')" :count="(string) count($lineaDeTiempo)">
