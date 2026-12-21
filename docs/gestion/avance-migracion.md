@@ -38,10 +38,10 @@ Otros: #642 sube `mtdowling/jmespath.php` a 2.11.0 (GHSA-c9fr-hwjh-j52m bloqueab
 | F2b | Bandeja de fotos de drones en Verificación | ✅ #645 |
 | F3 | Atención: filtro Cliente / Operador en Soporte, Reclamos y Reportes del chat | ✅ #644 (avisos del punto 7 ya en #624) |
 | F4 | Permisos `verificacion.documento.*` y `verificacion.foto_dron.{ver,revisar}`; migración que copia antes de dar de baja | ✅ #649 (probada en MariaDB con un rol parcial) |
-| F5 | Ficha única de Operadores; «Proveedores» sale del menú con 301 | 🟡 #647 — falla `PaginasFueraDelMenuTest` por las rutas de Proveedores |
-| F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — el montaje en Operadores va tras la F5 |
-| F7 | Cuentas › Propiedades | Pendiente (tras F5 y F6) |
-| F8 | Empresa opcional en el registro (contrato antes que las apps) | Pendiente |
+| F5 | Ficha única de Operadores; «Proveedores» sale del menú con 301 | ✅ #647 — `index` y `show` de Proveedores quedan como 301 con su nombre de ruta; el alta de proveedor (`create`) sigue viva como «Registrar proveedor», con botón en la cola de Operadores |
+| F6 | Secciones de la ficha de cuenta (sesiones con cierre auditado, notificaciones y disponibilidad, términos, eliminación), montadas en Clientes | ✅ #648 (permiso `seguridad.sesion.cerrar` por migración) — el montaje en Operadores: 🟡 en curso |
+| F7 | Cuentas › Propiedades | 🟡 en curso |
+| F8 | Empresa opcional en el registro (contrato antes que las apps) | 🟡 en curso la parte de API y contrato; mostrar y filtrar la empresa en las fichas va después |
 
 ## ADR 0100 — un solo endpoint de verificación (agroya-web)
 
@@ -49,7 +49,7 @@ Aceptado en #646. Familia única `/api/verificacion` (`GET`, `POST /documentos`,
 
 | Fase | Qué | Estado |
 |---|---|---|
-| F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | Pendiente (tras F5, que toca los mismos archivos). Incluir: `RevisarDocumento::aprobar()` y `EliminarDocumento` todavía miran un `vence_en` guardado |
+| F-A | Mover documentos a `Verificacion` sin cambiar comportamiento | 🟡 en curso. Incluye: `RevisarDocumento::aprobar()` y `EliminarDocumento` todavía miran un `vence_en` guardado |
 | F-B | `prv_documentos` → `ver_documentos` | Pendiente |
 | F-C | Rutas nuevas y permiso `proveedores.documento.cargar` también para el cliente | Pendiente |
 | F-D | Adaptadores obsoletos del proveedor | Pendiente |
@@ -71,7 +71,7 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 | 3 | Verificación única | Pendiente (espera F-C del ADR 0100) |
 | 4 | Mis datos y una sola puerta HTTP | Pendiente |
 | 5 | Preferencias de avisos (y PR gemelo del punto 5 del ADR 0099) | Pendiente (tras agroya #459) |
-| 6 | Paleta: `ambarTexto`, ámbar en los cinco usos, fuera `naranjaMarca` y `ColoresCampo` sueltos | 🟡 en curso, PR en borrador hasta que el dueño confirme el tono con capturas |
+| 6 | Paleta: `ambarTexto`, ámbar en los cinco usos, fuera `naranjaMarca` y `ColoresCampo` sueltos | 🟡 agroya #463 en borrador con CI en verde; `ambarTexto` `#8A5A00` (claro cliente), `#6B4600` (claro operador), `#FFC547` (oscuro); espera que el dueño confirme el tono con las capturas de `docs/diseno/capturas/ambar/` |
 | 7 | Chat compartido | Pendiente |
 | 8 | Un catálogo de componentes y alarma compartida | Pendiente |
 
