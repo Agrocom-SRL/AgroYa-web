@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Dominio\TemaPreferencia;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUserPreferencia;
+use Illuminate\Database\QueryException;
 
 /**
  * Tema, idioma y canales del aviso (sonido y vibración) de la app de la cuenta, guardados en el servidor
@@ -34,10 +35,21 @@ final class PreferenciasDeApp implements CanalesDeAvisoDeCuenta
         ];
     }
 
-    /** {@see CanalesDeAvisoDeCuenta}: lo que lee `ArmarPush` de otro módulo, sin tema ni idioma. */
+    /**
+     * {@see CanalesDeAvisoDeCuenta}: lo que lee `ArmarPush` de otro módulo, sin tema ni idioma.
+     *
+     * Un fallo al leer los canales (la fila, incluso la tabla) nunca debe impedir el envío del aviso: se
+     * trata igual que «sin preferencias guardadas» y los dos canales quedan en `true`.
+     */
     public function canales(int $usuarioId): array
     {
-        return $this->canalesDe(SecUserPreferencia::query()->where('usuario_id', $usuarioId)->first());
+        try {
+            $preferencia = SecUserPreferencia::query()->where('usuario_id', $usuarioId)->first();
+        } catch (QueryException) {
+            return ['sonido' => true, 'vibracion' => true];
+        }
+
+        return $this->canalesDe($preferencia);
     }
 
     /**
