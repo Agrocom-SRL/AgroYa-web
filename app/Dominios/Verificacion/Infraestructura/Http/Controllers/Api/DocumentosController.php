@@ -5,6 +5,7 @@ namespace App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
+use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
 use App\Dominios\Verificacion\Aplicacion\EstadoDocumentalDeSujeto;
@@ -25,6 +26,13 @@ use OpenApi\Attributes as OA;
  * Documentos de verificación de proveedor y operador (el del dron lo
  * resuelve `Flota`). Se carga o lista solo lo que la cuenta gestiona (ver
  * {@see AlcanceDeSujetoProveedor}): un sujeto ajeno es 404.
+ *
+ * Adaptador viejo (ADR 0101, punto 1): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca
+ * `proveedor`. La app instalada de un proveedor independiente sigue mandando `sujeto_tipo=proveedor` con su
+ * propio `proveedor_id` (así la escribió antes de este ADR) — acá se traduce a su operador equivalente (la misma
+ * persona, ADR 0028) antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin
+ * que el servidor vuelva a crear un documento bajo `proveedor`. Para un `tercero` o `propio` sin esa equivalencia
+ * (ver {@see SujetosEquivalentesDeProveedor}) no hay a qué operador traducir todavía: sigue como lo pidió la app.
  */
 final class DocumentosController
 {
@@ -35,10 +43,30 @@ final class DocumentosController
     public function __construct(
         private readonly IdentidadOperarioToken $identidad,
         private readonly AlcanceDeSujetoProveedor $alcance,
+        private readonly SujetosEquivalentesDeProveedor $equivalentes,
         private readonly CargarDocumento $cargar,
         private readonly EstadoDocumentalDeSujeto $estadoDocumental,
         private readonly VersionesDeDocumentos $versiones,
     ) {}
+
+    /**
+     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce a su operador equivalente
+     * (ADR 0101, punto 1) cuando existe uno (el independiente, ADR 0028); si no, sigue siendo `proveedor` —
+     * un `tercero` o `propio` todavía no tienen esa equivalencia (ver docblock de la clase).
+     *
+     * @return array{0: TipoSujeto, 1: int}
+     */
+    private function sujetoDeEscritura(TipoSujeto $tipoPedido, int $sujetoIdPedido): array
+    {
+        if ($tipoPedido !== TipoSujeto::Proveedor) {
+            return [$tipoPedido, $sujetoIdPedido];
+        }
+
+        $equivalente = collect($this->equivalentes->de($tipoPedido->value, $sujetoIdPedido))
+            ->first(static fn (array $par): bool => $par['tipo'] === TipoSujeto::Operador->value);
+
+        return $equivalente === null ? [$tipoPedido, $sujetoIdPedido] : [TipoSujeto::Operador, (int) $equivalente['id']];
+    }
 
     #[OA\Get(
         path: '/api/proveedores/documentos',
@@ -70,9 +98,11 @@ final class DocumentosController
 
         abort_unless($this->alcance->puedeGestionar($this->usuarioId($request), $tipo->value, (int) $datos['sujeto_id']), 404, __('proveedores.errores.sujeto_ajeno'));
 
+        [$tipo, $sujetoId] = $this->sujetoDeEscritura($tipo, (int) $datos['sujeto_id']);
+
         $documentos = Documento::query()
             ->where('sujeto_tipo', $tipo->value)
-            ->where('sujeto_id', (int) $datos['sujeto_id'])
+            ->where('sujeto_id', $sujetoId)
             // Lo anulado y lo archivado es historia (ADR 0073): una app anterior no conoce esos estados, así que solo sale con `historial=1`.
             ->when(! $request->boolean('historial'), static fn ($consulta) => $consulta->whereNotIn('estado', [EstadoDocumento::Anulado->value, EstadoDocumento::Archivado->value]))
             ->orderByDesc('id')
@@ -110,7 +140,9 @@ final class DocumentosController
 
         abort_unless($this->alcance->puedeGestionar($this->usuarioId($request), $tipo->value, (int) $datos['sujeto_id']), 404, __('proveedores.errores.sujeto_ajeno'));
 
-        return response()->json(['data' => $this->versiones->resumen($tipo->value, (int) $datos['sujeto_id'])]);
+        [$tipo, $sujetoId] = $this->sujetoDeEscritura($tipo, (int) $datos['sujeto_id']);
+
+        return response()->json(['data' => $this->versiones->resumen($tipo->value, $sujetoId)]);
     }
 
     #[OA\Delete(
@@ -198,10 +230,13 @@ final class DocumentosController
 
         abort_unless($this->alcance->puedeGestionar($usuarioId, $tipo->value, (int) $datos['sujeto_id']), 404, __('proveedores.errores.sujeto_ajeno'));
 
+        // ADR 0101, punto 1: se guarda siempre como `operador` cuando hay uno equivalente (ver docblock de la clase).
+        [$tipoDeGuardado, $sujetoIdDeGuardado] = $this->sujetoDeEscritura($tipo, (int) $datos['sujeto_id']);
+
         try {
             $documento = $this->cargar->ejecutar(
-                $tipo,
-                (int) $datos['sujeto_id'],
+                $tipoDeGuardado,
+                $sujetoIdDeGuardado,
                 TipoDocumento::from($datos['tipo']),
                 $request->file('archivo'),
                 $datos['vence_en'] ?? null,
