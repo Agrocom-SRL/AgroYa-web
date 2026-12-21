@@ -74,6 +74,11 @@ class SeguridadSeeder extends Seeder
         'seguridad.solicitud_datos.ver' => 'Ver las solicitudes de cambio de datos personales, con el antes y el después',
         'seguridad.solicitud_datos.resolver' => 'Aprobar (aplica los datos) o rechazar con motivo una solicitud de cambio de datos personales',
         'seguridad.bitacora.ver' => 'Ver la bitácora de auditoría (quién hizo qué, cuándo y en qué zona horaria)',
+        // Sesiones de dispositivos del usuario (ADR 0096 F6): ver y cerrar sesiones desde el panel.
+        // Son datos de seguridad de la cuenta (sesiones, términos aceptados, eliminación), no el
+        // expediente comercial que ya ve `*.cliente.ver` / `*.operador.ver` — permiso aparte.
+        'seguridad.sesion.ver' => 'Ver las sesiones de dispositivo, los términos aceptados y el estado de eliminación de una cuenta de app',
+        'seguridad.sesion.cerrar' => 'Cerrar una sesión activa de un usuario (revocación auditada)',
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
         'proveedores.proveedor.crear' => 'Registrar a mano a un proveedor que llega a la oficina (queda pendiente; quien lo registra no lo aprueba)',
         'proveedores.operador.crear' => 'Registrar a mano a un operador de un proveedor tercero (queda pendiente)',

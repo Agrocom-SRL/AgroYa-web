@@ -83,6 +83,12 @@ Route::post('/panel/cuentas/clientes/{cliente}/correo', [ClientesController::cla
     ->whereNumber('cliente')
     ->name('panel.cuentas.clientes.correo');
 
+// F6 (ADR 0096): cierre auditado de sesiones del usuario desde la ficha.
+Route::post('/panel/cuentas/clientes/{usuarioId}/cerrar-sesion/{tokenId}', [ClientesController::class, 'cerrarSesion'])
+    ->whereNumber('usuarioId')
+    ->whereNumber('tokenId')
+    ->name('panel.cuentas.clientes.cerrar-sesion');
+
 // Cultivos que la app del cliente sugiere al describir un terreno: el administrador los mantiene
 // (`solicitudes.cultivo.ver` / `.gestionar`). Eliminar es borrado lógico.
 Route::get('/panel/cultivos', [CultivosController::class, 'index'])

@@ -924,6 +924,11 @@ return [
         'proveedor' => 'proveedor',
     ],
 
+    // Sesiones: cierre auditado (ADR 0096 F6).
+    'sesion' => [
+        'cerrada' => 'Sesión cerrada.',
+    ],
+
     // Respuestas del sistema.
     'respuestas' => [
         'sesion_finalizada' => 'Sesión finalizada.',

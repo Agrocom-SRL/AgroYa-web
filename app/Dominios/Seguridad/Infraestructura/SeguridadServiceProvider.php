@@ -12,6 +12,9 @@ use App\Dominios\Seguridad\Aplicacion\EjecutarEliminacionesDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
+use App\Dominios\Seguridad\Aplicacion\ObtenerAceptacionesDeUsuario;
+use App\Dominios\Seguridad\Aplicacion\ObtenerEliminacionDeUsuario;
+use App\Dominios\Seguridad\Aplicacion\ObtenerSesionesDeUsuario;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
@@ -22,7 +25,10 @@ use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
+use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
+use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
+use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaUsuariosPorRol;
 use App\Dominios\Seguridad\Contratos\RegistroCuentas;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
@@ -129,6 +135,11 @@ final class SeguridadServiceProvider extends ServiceProvider
 
         // Foto de perfil de la cuenta: otros módulos piden solo su URL firmada.
         $this->app->bind(FotosDePerfil::class, GestionarFotoDePerfil::class);
+
+        // Lectura de sesiones, aceptaciones y eliminaciones del usuario (ADR 0096 F6).
+        $this->app->bind(LecturaSesionesDeUsuario::class, ObtenerSesionesDeUsuario::class);
+        $this->app->bind(LecturaAceptacionesDeUsuario::class, ObtenerAceptacionesDeUsuario::class);
+        $this->app->bind(LecturaEliminacionDeUsuario::class, ObtenerEliminacionDeUsuario::class);
 
         // Buscador global: el agregador recibe TODOS los proveedores que cada
         // módulo taggeó, sin conocer ninguno (ADR 0003, regla 2 — acá el
