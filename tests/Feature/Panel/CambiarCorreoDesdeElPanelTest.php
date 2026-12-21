@@ -1,6 +1,7 @@
 <?php
 
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Proveedores\Aplicacion\RegistrarOperador;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
@@ -156,14 +157,17 @@ function cccProveedor(string $tipo = 'tercero', string $telefono = '70011223', s
     return $id;
 }
 
+/**
+ * Decisión del dueño (2026-12-21, ADR 0101): el alta de un operador bajo una empresa ya existente se retiró
+ * del panel (ya no nacen empresas con varios operadores por ahí); estas pruebas de cambio de correo siguen
+ * necesitando esa cuenta, así que la arman invocando el mismo caso de uso que usaba esa ruta.
+ */
 function cccOperador(int $proveedorId, string $telefono = '70099887'): int
 {
-    test()->post('/panel/cuentas/operadores', [
-        'proveedor_id' => $proveedorId, 'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
-        'mayor_de_edad' => '1',
-    ])->assertRedirect();
+    $id = app(RegistrarOperador::class)->ejecutarParaProveedor($proveedorId, CCC_OFICINA, [
+        'nombre' => 'Carla Rojas', 'email' => 'o'.$telefono.'@example.com', 'telefono' => $telefono,
+    ])->id;
 
-    $id = (int) DB::table('prv_operadores')->orderByDesc('id')->value('id');
     DB::table('sec_usuarios')->where('id', DB::table('prv_operadores')->where('id', $id)->value('usuario_id'))->update(['email' => null]);
 
     return $id;
