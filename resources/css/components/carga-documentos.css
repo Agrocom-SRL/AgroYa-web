@@ -12,6 +12,7 @@
     background-color: var(--ag-color-surface-card);
     border: 1px solid var(--ag-color-border-card);
     border-radius: var(--ag-radius-md);
+    overflow: hidden;
 }
 
 .ag-carga-docs__titulo {
