@@ -31,8 +31,11 @@ use OpenApi\Attributes as OA;
  * `proveedor`. La app instalada de un proveedor independiente sigue mandando `sujeto_tipo=proveedor` con su
  * propio `proveedor_id` (así la escribió antes de este ADR) — acá se traduce a su operador equivalente (la misma
  * persona, ADR 0028) antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin
- * que el servidor vuelva a crear un documento bajo `proveedor`. Para un `tercero` o `propio` sin esa equivalencia
- * (ver {@see SujetosEquivalentesDeProveedor}) no hay a qué operador traducir todavía: sigue como lo pidió la app.
+ * que el servidor vuelva a crear un documento bajo `proveedor`. Desde la enmienda del 2026-12-21 (punto 3) lo
+ * mismo vale para un `tercero` o `propio` cuyo titular es también uno de sus operadores; un `tercero` cuyo
+ * titular NO opera (el caso más común: lleva la empresa pero no es uno de sus operadores) sigue sin esa
+ * equivalencia (ver {@see SujetosEquivalentesDeProveedor}) y no hay a qué operador traducir: sigue como lo pidió
+ * la app.
  *
  * **Obsoleto (ADR 0100, puntos E.2/E.3 y fase F-D).** Las cuatro rutas de esta clase quedan marcadas
  * `deprecated` en `docs/api/openapi.yaml` y responden con las cabeceras `Deprecation`/`Link` (middleware
@@ -58,8 +61,9 @@ final class DocumentosController
 
     /**
      * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce a su operador equivalente
-     * (ADR 0101, punto 1) cuando existe uno (el independiente, ADR 0028); si no, sigue siendo `proveedor` —
-     * un `tercero` o `propio` todavía no tienen esa equivalencia (ver docblock de la clase).
+     * (ADR 0101, punto 1) cuando existe uno (siempre el independiente, ADR 0028; desde la enmienda del
+     * 2026-12-21 punto 3 también un `tercero` o `propio` cuyo titular es también uno de sus operadores); si no,
+     * sigue siendo `proveedor` (ver docblock de la clase).
      *
      * @return array{0: TipoSujeto, 1: int}
      */

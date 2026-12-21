@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Builder;
  * verificación). Lee los documentos y delega la regla en
  * {@see RequisitosDocumentales}; el catálogo de requisitos sale de
  * `config/proveedores.php`. El sujeto de un documento no siempre es el
- * propio: la persona de un proveedor independiente es también su operador
+ * propio: el titular de un proveedor que además es uno de sus propios
+ * operadores (siempre el independiente; desde el ADR 0101 punto 3 también un
+ * `tercero`/`propio` en ese mismo caso) es la misma persona en dos sujetos
  * ({@see SujetosEquivalentesDeProveedor}, un contrato de Proveedores — Verificacion
  * no conoce esa regla), así que acá se leen los documentos de todos
  * los sujetos equivalentes a `$sujeto`, no solo los suyos.
