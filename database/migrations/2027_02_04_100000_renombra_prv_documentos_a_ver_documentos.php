@@ -18,7 +18,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('prv_documentos')) {
+        // Idempotente: si `ver_documentos` ya existe, el renombre ya corrió (y las pruebas de
+        // `Tests\Soporte\Esquema` migran dos veces en el mismo test; un `prv_documentos` recreado
+        // después del primer renombre no debe disparar un segundo `RENAME TABLE`).
+        if (Schema::hasTable('ver_documentos') || ! Schema::hasTable('prv_documentos')) {
             return;
         }
 
@@ -64,7 +67,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (! Schema::hasTable('ver_documentos')) {
+        // Simétrico a `up()`: si `prv_documentos` ya existe, el reverso ya corrió.
+        if (Schema::hasTable('prv_documentos') || ! Schema::hasTable('ver_documentos')) {
             return;
         }
 
