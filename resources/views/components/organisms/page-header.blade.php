@@ -12,6 +12,8 @@
     - title (requerido): título de la pantalla, ya traducido. Se renderiza
       como el único `h1` de la página.
     - subtitle (nullable): bajada de una línea, ya traducida.
+    - destacado (bool): título un escalón más grande (`--ag-title-destacado-size`),
+      para la ficha cuyo nombre propio es lo primero que se busca.
 
     Slots con nombre:
     - actions: botones de la cabecera (`atoms/button`), un único sólido
@@ -25,9 +27,10 @@
 @props([
     'title',
     'subtitle' => null,
+    'destacado' => false,
 ])
 
-<div {{ $attributes->class(['ag-page-header']) }}>
+<div {{ $attributes->class(['ag-page-header', 'ag-page-header--destacado' => $destacado]) }}>
     <div class="ag-page-header__heading">
         <h1 class="ag-page-header__title">{{ $title }}</h1>
 

@@ -43,6 +43,7 @@
     >
         <div class="ag-detalle">
             <x-organisms.page-header
+                destacado
                 :title="$solicitud->terreno->nombre"
                 :subtitle="__('solicitudes.panel.detalle_subtitulo', ['id' => $solicitud->id, 'cliente' => $solicitud->cliente->razon_social])"
             >
@@ -126,6 +127,27 @@
             </div>
 
             <x-molecules.form-layout>
+                <x-molecules.form-section accent="danger" :title="__('solicitudes.panel.seccion_ubicacion')">
+                    <div class="ag-form-section__field--full">
+                        @php
+                            $lugar = implode(' · ', array_filter([$ubicacion['municipio'], $ubicacion['provincia'], $ubicacion['departamento']]));
+                        @endphp
+                        @if ($lugar !== '')
+                            <p class="ag-mapa-punto__resumen">{{ $lugar }}</p>
+                        @endif
+                        <x-molecules.mapa-punto
+                            amplio
+                            :latitud="$ubicacion['latitud']"
+                            :longitud="$ubicacion['longitud']"
+                            :geometria="$ubicacion['geometria']"
+                            :enlace="$ubicacion['enlace']"
+                            :label="__('solicitudes.panel.mapa_etiqueta')"
+                            :link-label="__('solicitudes.panel.ver_en_google_maps')"
+                            :empty-text="__('solicitudes.panel.mapa_sin_punto')"
+                        />
+                    </div>
+                </x-molecules.form-section>
+
                 <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 8])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_aplicacion') }}</p>
@@ -192,17 +214,6 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_departamento') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $ubicacion['departamento'] ?? '—' }}</p>
-                    </div>
-                    <div class="ag-form-section__field--full">
-                        <x-molecules.mapa-punto
-                            :latitud="$ubicacion['latitud']"
-                            :longitud="$ubicacion['longitud']"
-                            :geometria="$ubicacion['geometria']"
-                            :enlace="$ubicacion['enlace']"
-                            :label="__('solicitudes.panel.mapa_etiqueta')"
-                            :link-label="__('solicitudes.panel.ver_en_google_maps')"
-                            :empty-text="__('solicitudes.panel.mapa_sin_punto')"
-                        />
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_acceso') }}</p>
