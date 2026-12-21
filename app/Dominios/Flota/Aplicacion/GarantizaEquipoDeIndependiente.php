@@ -9,12 +9,16 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use Illuminate\Support\Carbon;
 
 /**
- * El proveedor `independiente` no existe, para quien lo usa, aparte de la
- * persona que opera (ADR 0101): su equipo no lo arma nadie a mano, lo arma el
- * sistema al registrar su dron ({@see RegistrarDron}) y al aprobarlo
- * ({@see ResolverAprobacionDron}). Para `propio` y `tercero` esta clase no
- * hace nada: ahí el titular sigue armando el equipo él mismo con
- * {@see CrearEquipo}.
+ * Decisión del dueño (2026-12-21): es la cuenta operador la que manda, sin
+ * importar `tipo` — también para una empresa (`tercero`) o para Agrocom
+ * (`propio`), igual que para el `independiente` (ADR 0101, enmienda). Cuando
+ * el proveedor tiene una única cuenta operador, su equipo no lo arma nadie a
+ * mano: lo arma el sistema al registrar su dron ({@see RegistrarDron}) y al
+ * aprobarlo ({@see ResolverAprobacionDron}). Esto no inventa un reparto para
+ * una empresa con varios operadores: ahí no hay una única cuenta a la que
+ * asignarle el dron sola, así que esta clase no hace nada y el titular sigue
+ * armando el equipo él mismo con {@see CrearEquipo} (que operador usa qué
+ * dron es, ahí sí, una decisión manual).
  *
  * Idempotente: si el operador ya tiene un equipo abierto con ese mismo dron,
  * no hace nada. Si el operador (o el dron) ya está en un equipo abierto con
@@ -33,15 +37,15 @@ final class GarantizaEquipoDeIndependiente
 
     public function ejecutar(DatosProveedor $proveedor, int $dronId, ?int $actorUsuarioId): void
     {
-        if ($proveedor->tipo !== 'independiente') {
+        $operadores = $this->proveedores->operadoresDe($proveedor->id);
+
+        // Con cero o con más de un operador no hay una única cuenta a la que
+        // asignarle el dron sola: se deja para que alguien lo decida a mano.
+        if (count($operadores) !== 1) {
             return;
         }
 
-        $operador = $this->proveedores->operadoresDe($proveedor->id)[0] ?? null;
-
-        if ($operador === null) {
-            return;
-        }
+        $operador = $operadores[0];
 
         $yaVinculado = Equipo::query()
             ->where('operador_id', $operador->id)

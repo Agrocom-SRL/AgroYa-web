@@ -6,8 +6,10 @@ use Tests\TestCase;
 
 /*
  * `agroya:equipos-de-independientes` repara los datos de antes del ADR 0101:
- * un proveedor independiente con un dron `pendiente` o `aprobado` que se
- * quedó sin su equipo automático.
+ * un proveedor con una única cuenta operador vigente — el independiente,
+ * pero también un `tercero` o `propio` con un solo operador (enmienda del
+ * 2026-12-21: es la cuenta operador lo que manda, no `tipo`) — con un dron
+ * `pendiente` o `aprobado` que se quedó sin su equipo automático.
  */
 
 uses(TestCase::class);
@@ -88,8 +90,23 @@ test('correrlo de nuevo no duplica lo ya reparado', function () {
     expect(DB::table('flo_equipos')->where('dron_id', 1)->count())->toBe(1);
 });
 
-test('un dron de un proveedor tercero no se toca', function () {
+test('un dron de un proveedor tercero con una única cuenta operador también se repara', function () {
     DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones SRL', 'documento_fiscal' => '3333', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_operadores')->insert(['id' => 12, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    ediDron(5, 'aprobado', 2);
+
+    $this->artisan('agroya:equipos-de-independientes')->assertSuccessful();
+
+    $equipo = DB::table('flo_equipos')->where('dron_id', 5)->first();
+
+    expect($equipo)->not->toBeNull()
+        ->and((int) $equipo->operador_id)->toBe(12);
+});
+
+test('un dron de un proveedor tercero con más de un operador no se toca: no hay una única cuenta a la que asignarle el dron', function () {
+    DB::table('prv_proveedores')->insert(['id' => 2, 'usuario_titular_id' => EDI_TITULAR_TERCERO, 'tipo' => 'tercero', 'razon_social' => 'Drones SRL', 'documento_fiscal' => '3333', 'telefono' => null, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_operadores')->insert(['id' => 12, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 1, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('prv_operadores')->insert(['id' => 13, 'proveedor_id' => 2, 'usuario_id' => EDI_TITULAR_TERCERO + 2, 'estado' => 'aprobado', 'created_at' => now(), 'updated_at' => now()]);
     ediDron(5, 'aprobado', 2);
 
     $this->artisan('agroya:equipos-de-independientes')->assertSuccessful();
