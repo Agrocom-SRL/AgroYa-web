@@ -51,14 +51,33 @@ final class RescindirSolicitud
      */
     public function ejecutar(int $usuarioId, int $solicitudId, string $motivo, string $causa = 'propia', ?string $versionConsecuencia = null): SolicitudServicio
     {
+        if (! in_array($causa, ConsultarConsecuenciaDeRescision::CAUSAS, true)) {
+            throw SolicitudInvalida::causaInvalida();
+        }
+
+        return $this->rescindir($usuarioId, $solicitudId, $motivo, $causa, $versionConsecuencia);
+    }
+
+    /**
+     * La misma rescisión, pero por «Dar de baja todos mis trabajos» al pedir eliminar la cuenta (ADR 0047 y 0099 §D): la
+     * causa es siempre `baja_de_la_cuenta` (nunca la declara la persona, así que no pasa por el filtro de
+     * {@see ConsultarConsecuenciaDeRescision::CAUSAS}) y no hay versión de consecuencia que verificar: la vista previa de la
+     * baja masiva ya la mostró sumada. Sigue siendo la misma máquina de estados y la misma transacción por solicitud.
+     *
+     * @throws SolicitudInvalida `solicitudAjena` (404) si la cuenta no es parte; `motivoRequerido` (422)
+     * @throws EstadoNoPermiteAccion 409 si ya no está `adjudicada` ni `en_ejecucion`
+     */
+    public function porEliminacionDeCuenta(int $usuarioId, int $solicitudId, string $motivo): SolicitudServicio
+    {
+        return $this->rescindir($usuarioId, $solicitudId, $motivo, 'baja_de_la_cuenta', null);
+    }
+
+    private function rescindir(int $usuarioId, int $solicitudId, string $motivo, string $causa, ?string $versionConsecuencia): SolicitudServicio
+    {
         $motivo = TextoLibre::sanear($motivo);
 
         if ($motivo === null || mb_strlen($motivo) < self::MOTIVO_MIN || mb_strlen($motivo) > self::MOTIVO_MAX) {
             throw SolicitudInvalida::motivoRequerido();
-        }
-
-        if (! in_array($causa, ConsultarConsecuenciaDeRescision::CAUSAS, true)) {
-            throw SolicitudInvalida::causaInvalida();
         }
 
         $resultado = DB::transaction(function () use ($usuarioId, $solicitudId, $motivo, $causa, $versionConsecuencia): array {

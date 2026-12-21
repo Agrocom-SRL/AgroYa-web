@@ -35,6 +35,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\PreferenciasDeAp
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\BajaMasivaDeTrabajosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ContactosController;
@@ -184,6 +185,10 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/cuenta/eliminacion/codigo', [EliminacionDeCuentaController::class, 'codigo'])->name('api.cuenta.eliminacion.codigo');
     Route::post('/cuenta/eliminacion', [EliminacionDeCuentaController::class, 'store'])->middleware('throttle:5,1')->name('api.cuenta.eliminacion.solicitar');
     Route::post('/cuenta/eliminacion/cancelar', [EliminacionDeCuentaController::class, 'cancelar'])->name('api.cuenta.eliminacion.cancelar');
+
+    // «Dar de baja todos mis trabajos» (ADR 0047 y 0099 §D): vista previa y ejecución, todo o nada.
+    Route::get('/cuenta/trabajos-en-curso/baja', [BajaMasivaDeTrabajosController::class, 'vistaPrevia'])->name('api.cuenta.trabajos_en_curso.baja.vista_previa');
+    Route::post('/cuenta/trabajos-en-curso/baja', [BajaMasivaDeTrabajosController::class, 'ejecutar'])->middleware('throttle:5,1')->name('api.cuenta.trabajos_en_curso.baja.ejecutar');
 
     // Foto de perfil de la propia cuenta (cliente, proveedor o operador).
     Route::put('/perfil/foto', [FotoDePerfilController::class, 'update'])->name('api.perfil.foto.update');

@@ -80,7 +80,7 @@ Casi todo lo corregido en la jornada del 2026-12-18 fue desalineación entre la 
 - **La pantalla de bloqueo es una lista de pendientes, cada uno con su acción:**
   - «Dar de baja todos mis trabajos»: con un motivo común; la app muestra antes la consecuencia sumada; el servidor procesa en una sola operación, todo o nada, y avisa a cada contraparte.
   - Retirar los reclamos que abrió la persona. Si los abrió la contraparte, se espera su resolución.
-  - «Liberar a mis operadores», con un endpoint nuevo.
+  - ~~«Liberar a mis operadores», con un endpoint nuevo.~~ **Retirado (decisión del dueño, 2026-12-21, enmienda al ADR 0101):** la unidad es la cuenta de operador y ya no hay empresas con varios operadores vinculados, así que este endpoint no se implementa. El impediment `operadores_vinculados` que queda en el código es del modelo anterior (`Proveedores\EliminacionDeProveedor`); su acción en la pantalla de bloqueo es «pide a un administrador el cambio de encargado» (ya existente en la política), no un endpoint de autoservicio.
 - **Penalización provisional.** La penalización de esa baja se registra como provisional con la causa «baja de la cuenta». Queda firme solo si la persona conserva la cuenta; si la eliminación se ejecuta, se descarta.
 - **La solicitud del cliente vuelve sola al mercado** (se republica) cuando el operador da de baja el trabajo, y el cliente recibe un aviso.
 - **Se corrige la política** `docs/politicas/eliminacion_de_cuenta.md`: los impedimentos «incidencia grave o de emergencia abierta» y «registros del lote sin sincronizar» no existen en el código y se quitan de la política o se anotan como pendientes (ver «Pendiente por decidir»).

@@ -916,6 +916,8 @@ return [
         'terreno_anonimo' => 'Terreno eliminado',
         'mensaje_borrado' => '[mensaje eliminado]',
         'motivo_borrado' => '[motivo eliminado]',
+        'penalizacion_confirmada_por_conservar' => 'La persona conservó la cuenta: la penalización de la baja masiva queda firme.',
+        'penalizacion_descartada_por_eliminacion' => 'La eliminación de la cuenta se ejecutó: la penalización de la baja masiva se descarta.',
     ],
 
     // Tipo de cuenta (ADR 0046), tal como se le nombra a quien ingresó en la app equivocada.

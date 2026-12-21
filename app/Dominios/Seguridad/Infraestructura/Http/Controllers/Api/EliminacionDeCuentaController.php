@@ -27,9 +27,12 @@ final class EliminacionDeCuentaController
     #[OA\Get(
         path: '/api/cuenta/eliminacion',
         operationId: 'verEliminacionDeMiCuenta',
-        description: 'Estado de la eliminación de la cuenta del token y lo que la impediría hoy. Responde también con la cuenta ya en eliminación '
-            .'(es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `impedimentos` lista los motivos por los '
-            .'que pedirla respondería `409 eliminacion_bloqueada`: `servicio_en_curso` (un servicio adjudicado o en ejecución), `reclamo_abierto` y `operadores_vinculados`.',
+        description: 'Estado de la eliminación de la cuenta del token y la pantalla de bloqueo de lo que la impediría hoy (ADR 0099 §D). Responde también con la cuenta ya en eliminación '
+            .'(es una de las pocas rutas que esa sesión puede usar). `eliminacion` es `null` si no hay una solicitud vigente; `pendientes` lista cada motivo por el '
+            .'que pedirla respondería `409 eliminacion_bloqueada`, con la `accion` que lo resuelve: `servicio_en_curso` es `dar_de_baja_trabajos` (operador: '
+            .'`GET`/`POST /api/cuenta/trabajos-en-curso/baja`) o `finalizar_o_rescindir_servicio` (cliente, servicio por servicio); `reclamo_propio_abierto` es '
+            .'`retirar_reclamo` (`POST /api/reclamos/{id}/retirar`); `reclamo_de_contraparte_abierto` es `esperar_reclamo` (sin acción: espera la resolución); '
+            .'`operadores_vinculados` es `pedir_cambio_de_encargado` (sin acción propia: pide a un administrador el cambio de encargado).',
         summary: 'Estado de la eliminación de mi cuenta',
         security: [['tokenDispositivo' => []]],
         tags: ['Seguridad'],
@@ -38,10 +41,10 @@ final class EliminacionDeCuentaController
                 response: 200,
                 description: 'Estado.',
                 content: new OA\JsonContent(
-                    required: ['eliminacion', 'impedimentos'],
+                    required: ['eliminacion', 'pendientes'],
                     properties: [
                         new OA\Property(property: 'eliminacion', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/Eliminacion')]),
-                        new OA\Property(property: 'impedimentos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'operadores_vinculados']), example: []),
+                        new OA\Property(property: 'pendientes', type: 'array', items: new OA\Items(ref: '#/components/schemas/PendienteDeEliminacion'), example: []),
                     ],
                     type: 'object',
                 ),
@@ -56,7 +59,7 @@ final class EliminacionDeCuentaController
 
         return response()->json([
             'eliminacion' => EliminacionResource::de($vigente),
-            'impedimentos' => $vigente === null ? $this->eliminar->impedimentos($usuario) : [],
+            'pendientes' => $vigente === null ? $this->eliminar->pendientes($usuario) : [],
         ]);
     }
 
@@ -143,13 +146,13 @@ final class EliminacionDeCuentaController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(
                 response: 409,
-                description: '`eliminacion_bloqueada`: algo la impide; la app explica cada motivo y su salida.',
+                description: '`eliminacion_bloqueada`: algo la impide; `pendientes` trae la misma lista con acción de `GET /api/cuenta/eliminacion`.',
                 content: new OA\JsonContent(
-                    required: ['message', 'codigo', 'motivos'],
+                    required: ['message', 'codigo', 'pendientes'],
                     properties: [
                         new OA\Property(property: 'message', type: 'string', example: 'No puedes eliminar tu cuenta todavía. Resuelve lo pendiente y vuelve a intentarlo.'),
                         new OA\Property(property: 'codigo', type: 'string', enum: ['eliminacion_bloqueada'], example: 'eliminacion_bloqueada'),
-                        new OA\Property(property: 'motivos', type: 'array', items: new OA\Items(type: 'string', enum: ['servicio_en_curso', 'reclamo_abierto', 'operadores_vinculados']), example: ['servicio_en_curso']),
+                        new OA\Property(property: 'pendientes', type: 'array', items: new OA\Items(ref: '#/components/schemas/PendienteDeEliminacion')),
                     ],
                     type: 'object',
                 ),

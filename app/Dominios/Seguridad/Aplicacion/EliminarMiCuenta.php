@@ -4,8 +4,10 @@ namespace App\Dominios\Seguridad\Aplicacion;
 
 use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
+use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\ParticipanteDeEliminacion;
 use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
+use App\Dominios\Seguridad\Dominio\AccionDeImpedimento;
 use App\Dominios\Seguridad\Dominio\EstadoDeEliminacion;
 use App\Dominios\Seguridad\Dominio\Excepciones\CanalNoDisponible;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
@@ -28,6 +30,7 @@ final class EliminarMiCuenta
         private readonly RevocarTokensDeCuenta $revocar,
         private readonly MaquinaEstadosEliminacion $estados,
         private readonly iterable $participantes,
+        private readonly ConfirmacionDePenalizacionesPorEliminacion $penalizaciones,
     ) {}
 
     /** La solicitud vigente (`solicitada` o `pospuesta`) de la cuenta, si la hay. */
@@ -38,6 +41,20 @@ final class EliminarMiCuenta
             ->whereIn('estado', [EstadoDeEliminacion::Solicitada->value, EstadoDeEliminacion::Pospuesta->value])
             ->latest('id')
             ->first();
+    }
+
+    /**
+     * La pantalla de bloqueo (ADR 0099 §D): lo que impide eliminar la cuenta ahora, cada uno con su acción
+     * ({@see AccionDeImpedimento}), sin duplicados.
+     *
+     * @return list<array{motivo: string, accion: string}>
+     */
+    public function pendientes(SecUser $usuario): array
+    {
+        return array_map(
+            fn (string $motivo): array => ['motivo' => $motivo, 'accion' => AccionDeImpedimento::de($motivo, $usuario->tipo_cuenta)],
+            $this->impedimentos($usuario),
+        );
     }
 
     /**
@@ -87,10 +104,10 @@ final class EliminarMiCuenta
             return $vigente;
         }
 
-        $motivos = $this->impedimentos($usuario);
+        $pendientes = $this->pendientes($usuario);
 
-        if ($motivos !== []) {
-            throw new EliminacionBloqueada($motivos);
+        if ($pendientes !== []) {
+            throw new EliminacionBloqueada($pendientes);
         }
 
         return DB::transaction(function () use ($usuario): SecEliminacion {
@@ -121,6 +138,11 @@ final class EliminarMiCuenta
             return null;
         }
 
-        return $this->estados->cancelar($vigente);
+        $cancelada = $this->estados->cancelar($vigente);
+
+        // Se arrepintió: las penalizaciones provisionales de «Dar de baja todos mis trabajos» (ADR 0099 §D) quedan firmes.
+        $this->penalizaciones->confirmarPorConservarLaCuenta($usuario->id);
+
+        return $cancelada;
     }
 }

@@ -169,6 +169,24 @@ use OpenApi\Attributes as OA;
     ],
     type: 'object',
 )]
+#[OA\Schema(
+    schema: 'PendienteDeEliminacion',
+    title: 'Pendiente de la pantalla de bloqueo al eliminar la cuenta',
+    description: 'Un impedimento para eliminar la cuenta con la acción que lo resuelve (ADR 0099 §D). La pantalla de bloqueo es esta lista, no solo un aviso.',
+    required: ['motivo', 'accion'],
+    properties: [
+        new OA\Property(property: 'motivo', type: 'string', enum: ['servicio_en_curso', 'reclamo_propio_abierto', 'reclamo_de_contraparte_abierto', 'operadores_vinculados'], example: 'servicio_en_curso'),
+        new OA\Property(
+            property: 'accion',
+            description: '`dar_de_baja_trabajos`: cuenta de proveedor, `GET`/`POST /api/cuenta/trabajos-en-curso/baja`. `finalizar_o_rescindir_servicio`: cuenta de cliente, servicio por servicio. '
+                .'`retirar_reclamo`: `POST /api/reclamos/{id}/retirar`. `esperar_reclamo` y `pedir_cambio_de_encargado`: sin acción propia en la API.',
+            type: 'string',
+            enum: ['dar_de_baja_trabajos', 'finalizar_o_rescindir_servicio', 'retirar_reclamo', 'esperar_reclamo', 'pedir_cambio_de_encargado'],
+            example: 'dar_de_baja_trabajos',
+        ),
+    ],
+    type: 'object',
+)]
 final class DocumentacionApi
 {
     // Intencionalmente vacía: existe solo como ancla de los atributos OpenAPI.

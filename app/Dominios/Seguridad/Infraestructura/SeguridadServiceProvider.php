@@ -22,6 +22,7 @@ use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
+use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
@@ -126,6 +127,7 @@ final class SeguridadServiceProvider extends ServiceProvider
             $app->make(RevocarTokensDeCuenta::class),
             $app->make(MaquinaEstadosEliminacion::class),
             $app->tagged('eliminacion.participantes'),
+            $app->make(ConfirmacionDePenalizacionesPorEliminacion::class),
         ));
         $this->app->bind(EjecutarEliminacionesDeCuenta::class, static fn ($app): EjecutarEliminacionesDeCuenta => new EjecutarEliminacionesDeCuenta(
             $app->tagged('eliminacion.participantes'),
