@@ -105,7 +105,7 @@ final class ProcesarVencimientos
     /** @param  array{avisos_30: int, avisos_7: int, vencidos: int, suspendidos: int}  $resumen */
     private function vencer(Documento $documento, DateTimeImmutable $hoy, array &$resumen): void
     {
-        DB::transaction(function () use ($documento, $hoy, &$resumen): void {
+        DB::transaction(function () use ($documento, &$resumen): void {
             $this->estados->vencer($documento);
 
             $resumen['vencidos']++;
