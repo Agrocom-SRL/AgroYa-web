@@ -14,6 +14,10 @@ El ADR 0046 permite aprobar una cuenta «verificada por la oficina» cuando el a
 4. **Panel.** `POST /panel/operadores/{id}/resolver` acepta `motivo_oficina` (opcional, máximo 255). La ficha muestra «Aprobar sin sus documentos» (antes «Aprobar por la oficina») solo si faltan documentos y la ficha admite aprobar; abre el modal de aprobación con el motivo obligatorio. Tras aprobar, la ficha muestra la marca «Verificado por la oficina» con quién, cuándo y por qué.
 5. **API pública sin cambios por ahora.** `GET /api/mis-datos` ya declara `verificacion.verificada_por_oficina`, que para el proveedor y el operador responde `null`. Exponerlo para el operador exige que la app le pida completar sus documentos (como al cliente, ADR 0046 punto 19) y es un cambio de contrato aparte, con su PR en la app.
 
+## Enmienda (2026-12-21): la verificación por la oficina habilita al operador para operar, igual que al cliente
+
+Aprobar a un operador sin documentos no lo dejaba ofertar: `Flota` (`LecturaEquiposEloquent::aptosDe()`) seguía exigiendo `documentos_faltantes === []` para la aptitud de su equipo, sin mirar la marca de la oficina — el cliente verificado por la oficina sí podía operar (ADR 0046), pero el operador no. Decisión del dueño: la verificación por la oficina habilita al operador para operar, igual que al cliente. `DatosOperador` (el contrato de `Proveedores` que usan `Flota` y `Negociacion`) suma `verificadaPorOficina`; la aptitud del equipo cuenta al operador como documentado si no le faltan documentos **o** si está verificado por la oficina. No cambia nada más: la app le sigue pidiendo completar sus documentos (punto 5 sigue pendiente, aparte), y la marca solo existe cuando de verdad faltaban documentos al aprobar.
+
 ## Alternativas descartadas
 
 - **Marcar al aprobar aunque no falten documentos:** la marca diría algo falso. Solo se marca cuando de verdad faltaban.
