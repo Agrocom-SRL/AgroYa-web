@@ -52,37 +52,33 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado', 'sujeto_tipo', 'tipo'])
+                $filtrosPanelActivos = collect(['estado', 'tipo'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('proveedores.documentos.estado.'.$opcion->value)])->all();
-                $opcionesSujeto = collect($sujetosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.sujeto.'.$opcion->value)])->all();
                 $opcionesTipo = collect($tiposFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('proveedores.documentos.tipo.'.$opcion->value)])->all();
                 $tonoPorEstado = ['en_revision' => 'warning', 'aprobado' => 'success', 'rechazado' => 'danger', 'vencido' => 'danger'];
             @endphp
+
+            <x-molecules.tabs :items="$tabs" :aria-label="__('verificacion.documentos.tabs_aria')" />
 
             @if ($hayFiltrosActivos || $documentos->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.verificacion.documentos.index')"
                         :active-count="$filtrosPanelActivos"
-                        :clear-url="route('panel.verificacion.documentos.index', ['estado' => ''])"
+                        :clear-url="route('panel.verificacion.documentos.index')"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
+                        @if ($filtros['sujeto_tipo'])
+                            <input type="hidden" name="sujeto_tipo_tab" value="{{ $filtros['sujeto_tipo'] }}">
+                        @endif
                         <x-atoms.select
                             name="estado"
                             id="filtro-estado"
                             :label="__('proveedores.documentos.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
-                            :placeholder="__('proveedores.filtro_todos')"
-                        />
-                        <x-atoms.select
-                            name="sujeto_tipo"
-                            id="filtro-sujeto"
-                            :label="__('proveedores.documentos.filtro_sujeto')"
-                            :options="$opcionesSujeto"
-                            :value="$filtros['sujeto_tipo']"
                             :placeholder="__('proveedores.filtro_todos')"
                         />
                         <x-atoms.select
@@ -100,7 +96,7 @@
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.documentos.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
-                        :preserve="['estado' => $filtros['estado'] ?? '', 'sujeto_tipo' => $filtros['sujeto_tipo'], 'tipo' => $filtros['tipo']]"
+                        :preserve="['estado' => $filtros['estado'] ?? '', 'sujeto_tipo_tab' => $filtros['sujeto_tipo'] ?? '', 'tipo' => $filtros['tipo']]"
                     />
                 </div>
             @endif
@@ -136,8 +132,16 @@
                                 {{ ($documentos->currentPage() - 1) * $documentos->perPage() + $loop->iteration }}
                             </span>
                             <span role="cell">
-                                <span class="ag-proveedores__nombre">{{ $etiquetas[$documento->id] }}</span>
-                                <span class="ag-proveedores__sub">{{ __('aprobacion.sujeto.'.$documento->sujeto_tipo->value) }}</span>
+                                <a href="{{ route($rutaFicha[$documento->sujeto_tipo->value], $documento->sujeto_id) }}" class="ag-proveedores__nombre">
+                                    {{ $etiquetas[$documento->id] }}
+                                </a>
+                                <span class="ag-proveedores__sub">
+                                    @if ($documento->sujeto_tipo->value === 'dron')
+                                        {{ __('verificacion.documentos.dron_de', ['operador' => $etiquetas[$documento->id]]) }}
+                                    @else
+                                        {{ __('verificacion.documentos.tipo_cuenta.'.$documento->sujeto_tipo->value) }}
+                                    @endif
+                                </span>
                             </span>
                             <span role="cell">{{ __('proveedores.documentos.tipo.'.$documento->tipo->value) }}</span>
                             <span role="cell">

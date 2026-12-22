@@ -70,7 +70,11 @@ final class DocumentosController
         $estado = $request->has('estado')
             ? EstadoDocumento::tryFrom($estado)
             : EstadoDocumento::EnRevision;
-        $sujetoTipo = TipoSujeto::tryFrom(TextoDeFiltro::de($request, 'sujeto_tipo'));
+        $sujetoTipoFiltro = TextoDeFiltro::de($request, 'sujeto_tipo_tab');
+        // Mapea los valores de las tabs a TipoSujeto (cliente, operador, dron) o null para "Todos"
+        $sujetoTipo = $sujetoTipoFiltro !== ''
+            ? TipoSujeto::tryFrom($sujetoTipoFiltro)
+            : null;
         $tipo = TipoDocumento::tryFrom(TextoDeFiltro::de($request, 'tipo'));
 
         $busqueda = TextoDeFiltro::de($request, 'q');
@@ -85,17 +89,60 @@ final class DocumentosController
             ->withQueryString()
             // `?estado=` (todos) llega vacío y el middleware lo vuelve null: sin esto el enlace de la página 2
             // pierde el parámetro y se reaplica «En revisión» por omisión (la página 2 salía vacía).
-            ->appends($request->has('estado') ? ['estado' => (string) $request->query('estado')] : []);
+            ->appends($request->has('estado') ? ['estado' => (string) $request->query('estado')] : [])
+            ->appends($sujetoTipoFiltro !== '' ? ['sujeto_tipo_tab' => $sujetoTipoFiltro] : []);
 
         $etiquetas = [];
+        $sujetosInfo = [];
         foreach ($documentos->getCollection() as $documento) {
-            $etiquetas[$documento->id] = $sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id)->nombre ?? "#{$documento->sujeto_id}";
+            $sujeto = $sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id);
+            $etiquetas[$documento->id] = $sujeto?->nombre ?? "#{$documento->sujeto_id}";
+            $sujetosInfo[$documento->id] = [
+                'nombre' => $etiquetas[$documento->id],
+                'tipo' => $documento->sujeto_tipo->value,
+            ];
         }
+
+        // Contadores de documentos por tipo de sujeto para las tabs
+        $contadores = Documento::query()
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
+            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
+            ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
+            ->selectRaw('sujeto_tipo, COUNT(*) as cantidad')
+            ->groupBy('sujeto_tipo')
+            ->pluck('cantidad', 'sujeto_tipo')
+            ->all();
+
+        $totalDocumentos = Documento::query()
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
+            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
+            ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
+            ->count();
+
+        // Arma las tabs: Todos, Clientes, Operadores
+        $tabs = [
+            [
+                'id' => 'ag-tab-documentos-todos',
+                'label' => __('verificacion.documentos.tab_todos', ['count' => $totalDocumentos]),
+                'active' => $sujetoTipo === null,
+            ],
+            [
+                'id' => 'ag-tab-documentos-clientes',
+                'label' => __('verificacion.documentos.tab_clientes', ['count' => $contadores[TipoSujeto::Cliente->value] ?? 0]),
+                'active' => $sujetoTipo === TipoSujeto::Cliente,
+            ],
+            [
+                'id' => 'ag-tab-documentos-operadores',
+                'label' => __('verificacion.documentos.tab_operadores', ['count' => $contadores[TipoSujeto::Operador->value] ?? 0 + $contadores[TipoSujeto::Dron->value] ?? 0]),
+                'active' => $sujetoTipo === TipoSujeto::Operador || $sujetoTipo === TipoSujeto::Dron,
+            ],
+        ];
 
         return view('verificacion::pages.documentos.index', [
             ...$this->autorizacion->cascara($request),
             'documentos' => $documentos,
             'etiquetas' => $etiquetas,
+            'sujetosInfo' => $sujetosInfo,
             'rutaFicha' => self::RUTA_FICHA,
             'itemsDocumentos' => $this->itemsDeLaCola(Documento::query()->whereIn('id', array_keys($etiquetas))->orderBy('created_at')->orderBy('id')->get()->all(), $etiquetas, $request),
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'sujeto_tipo' => $sujetoTipo?->value, 'tipo' => $tipo?->value],
@@ -104,6 +151,7 @@ final class DocumentosController
             'tiposFiltro' => TipoDocumento::cases(),
             'puedeRevisar' => $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR),
             'puedeEliminar' => $this->autorizacion->tienePermiso($request, self::PERMISO_ELIMINAR),
+            'tabs' => $tabs,
         ]);
     }
 
