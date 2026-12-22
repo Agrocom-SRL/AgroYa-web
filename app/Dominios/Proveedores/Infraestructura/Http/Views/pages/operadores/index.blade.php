@@ -127,9 +127,9 @@
                                 {{ ($operadores->currentPage() - 1) * $operadores->perPage() + $loop->iteration }}
                             </span>
                             <span role="cell">
-                                <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? "#{$fila->usuario_id}" }}</span>
+                                <span class="ag-proveedores__nombre">{{ $nombres[$fila->usuario_id]->nombre ?? ($proveedores[$fila->proveedor_id] ?? "#{$fila->usuario_id}") }}</span>
                                 @if ($proveedoresObjetos[$fila->proveedor_id]?->empresa)
-                                    <span class="ag-tabla-secundaria">{{ $proveedoresObjetos[$fila->proveedor_id]->empresa }}</span>
+                                    <span class="ag-proveedores__sub">{{ $proveedoresObjetos[$fila->proveedor_id]->empresa }}</span>
                                 @endif
                             </span>
                             <span role="cell">
