@@ -31,7 +31,7 @@ return [
         'reenviar' => 'Reenviar a revisión',
     ],
     'sujeto' => [
-        'proveedor' => 'Proveedor',
+        'proveedor' => 'Operador',
         'operador' => 'Operador',
         'dron' => 'Dron',
         'cliente' => 'Cliente',
