@@ -36,3 +36,7 @@ Invariante 7: cada estado lo escribe solo su máquina, con la tabla de transicio
 - **Iniciar el trabajo automáticamente al llegar la fecha.** Penalizaría a quien no pudo marcarlo y reglas de ubicación o de tiempo que Agrocom no registra.
 - **Suspender automáticamente.** Una persona confirma: una racha de rescisiones de fuerza mayor no debe bloquear una cuenta sola.
 - **Seguir con la tasa de cancelación.** Mezcla cancelaciones previas a la adjudicación con rescisiones y no distingue tramos.
+
+## Enmienda (2026-12-21): la contraparte no ve el motivo de la rescisión
+
+El dueño decidió que el motivo que escribe quien rescinde (`motivo_rescision`) solo lo ve quien lo escribió, además del panel; la contraparte recibe el aviso de que se rescindió el trabajo, pero no el motivo. Si fue de mutuo acuerdo, las dos partes lo ven, porque las dos lo acordaron. Esto alcanza también a la rescisión automática por baja de cuenta (ADR 0047/0099 §D, `DarDeBajaTodosMisTrabajos`), cuyo aviso `solicitud_republicada` tampoco nombra el motivo a quien recibe la solicitud reabierta. El campo `motivo_rescision` de la API sigue existiendo por compatibilidad; para quien no rescindió viaja en `null`.

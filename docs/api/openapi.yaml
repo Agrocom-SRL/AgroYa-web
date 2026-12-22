@@ -11328,6 +11328,7 @@ components:
             - mutuo
         motivo_rescision:
           type: string
+          description: 'Motivo que escribió quien rescindió. Nulo si no se rescindió o si el proveedor es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026).'
           nullable: true
         rescindida_en:
           type: string
@@ -12148,7 +12149,7 @@ components:
               $ref: '#/components/schemas/RescisionMutuaPendiente'
         motivo_rescision:
           type: string
-          description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.'
+          description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió o si quien consulta es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026).'
           nullable: true
         rescindida_en:
           type: string
