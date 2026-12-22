@@ -18,6 +18,10 @@ El ADR 0046 permite aprobar una cuenta «verificada por la oficina» cuando el a
 
 Aprobar a un operador sin documentos no lo dejaba ofertar: `Flota` (`LecturaEquiposEloquent::aptosDe()`) seguía exigiendo `documentos_faltantes === []` para la aptitud de su equipo, sin mirar la marca de la oficina — el cliente verificado por la oficina sí podía operar (ADR 0046), pero el operador no. Decisión del dueño: la verificación por la oficina habilita al operador para operar, igual que al cliente. `DatosOperador` (el contrato de `Proveedores` que usan `Flota` y `Negociacion`) suma `verificadaPorOficina`; la aptitud del equipo cuenta al operador como documentado si no le faltan documentos **o** si está verificado por la oficina. No cambia nada más: la app le sigue pidiendo completar sus documentos (punto 5 sigue pendiente, aparte), y la marca solo existe cuando de verdad faltaban documentos al aprobar.
 
+## Nota sobre la persistencia de la marca (2026-12-21/22)
+
+La marca «verificado por la oficina» (`verificada_por_oficina_en`/`_por`/`_motivo`) es **persistente**: una vez puesta, no caduca ni se revisa de nuevo aunque los documentos del operador cambien después (se suban, venzan o se rechacen). `LecturaEquiposEloquent::aptosDe()` cuenta al operador como documentado mientras la marca exista, sin mirar el estado real de sus documentos en ese momento. Queda como decisión del dueño revisar si corresponde darle un vencimiento, revalidarla al cambiar los documentos, o dejarla como está.
+
 ## Alternativas descartadas
 
 - **Marcar al aprobar aunque no falten documentos:** la marca diría algo falso. Solo se marca cuando de verdad faltaban.

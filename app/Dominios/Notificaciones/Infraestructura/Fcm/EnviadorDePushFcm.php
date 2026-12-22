@@ -103,7 +103,7 @@ final class EnviadorDePushFcm implements EnviadorDePush
             'ttl' => ((int) config('fcm.ttl', 86400)).'s',
             'notification' => array_filter([
                 'channel_id' => $mensaje->categoria?->canalAndroid() ?? $perfil?->canalAndroid() ?? $mensaje->canal->value,
-                // Sin el canal de sonido de la cuenta (ADR 0099 punto 5), el push sale sin sonido propio. Android fija el
+                // Sin el canal de sonido de la cuenta (ADR 0099 punto 5 bis), el push sale sin sonido propio. Android fija el
                 // sonido y la vibración por canal al crearlo la primera vez (limitación del SO): si el canal local ya trae
                 // sonido o vibración, este campo no lo cambia hasta que la app lo recree.
                 'sound' => $mensaje->sonido ? $perfil?->sonido() : null,

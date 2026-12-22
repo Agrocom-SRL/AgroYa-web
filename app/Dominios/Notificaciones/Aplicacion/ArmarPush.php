@@ -16,8 +16,11 @@ use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
  * forma exacta del `data` que las apps usan para enrutar el toque. Nunca copia los parámetros del aviso: el texto es
  * genérico y el `data` solo lleva identificadores.
  *
- * El sonido y la vibración son el canal del aviso de la cuenta destinataria (ADR 0099 punto 5), no del tipo de aviso:
- * se piden al final, por `$usuarioId`, vía {@see CanalesDeAvisoDeCuenta} (Seguridad), sin importar su tabla.
+ * El sonido y la vibración son el canal del aviso de la cuenta destinataria (ADR 0099 punto 5 bis), no del tipo de
+ * aviso: se piden al final, por `$usuarioId`, vía {@see CanalesDeAvisoDeCuenta} (Seguridad), sin importar su tabla.
+ * La alarma de nueva solicitud ignora ese canal y siempre suena y vibra (ADR 0068 puntos 4 y 6): leer el canal de la
+ * cuenta nunca debe impedir el reparto a los demás destinatarios, así que un fallo ahí (cualquiera, no solo de la
+ * base) se reporta y cae al valor por defecto (los dos encendidos).
  */
 final class ArmarPush
 {
@@ -70,7 +73,7 @@ final class ArmarPush
             $estado['reclamo_id'] = (string) $armada->parametros['dato_reclamo_id'];
         }
 
-        $canalesDeLaCuenta = $this->canales->canales($usuarioId);
+        $canalesDeLaCuenta = $this->canalesDeLaCuenta($usuarioId);
 
         return new MensajePush(
             titulo: __("push.titulo.{$tipo}"),
@@ -90,8 +93,27 @@ final class ArmarPush
             perfil: $categoria->perfil(),
             alarma: $alarma,
             categoria: $categoria,
-            sonido: $canalesDeLaCuenta['sonido'],
-            vibracion: $canalesDeLaCuenta['vibracion'],
+            // La alarma ignora el canal de la cuenta: suena y vibra siempre (ADR 0068 puntos 4 y 6).
+            sonido: $alarma || $canalesDeLaCuenta['sonido'],
+            vibracion: $alarma || $canalesDeLaCuenta['vibracion'],
         );
+    }
+
+    /**
+     * Nunca deja que un fallo al leer el canal de la cuenta frene el reparto del push a los demás destinatarios
+     * (`EntregarNotificacion` arma uno por destinatario en el mismo bucle): ante cualquier excepción se reporta y
+     * se usa el valor por defecto, igual que «sin preferencias guardadas».
+     *
+     * @return array{sonido: bool, vibracion: bool}
+     */
+    private function canalesDeLaCuenta(int $usuarioId): array
+    {
+        try {
+            return $this->canales->canales($usuarioId);
+        } catch (\Throwable $excepcion) {
+            report($excepcion);
+
+            return ['sonido' => true, 'vibracion' => true];
+        }
     }
 }

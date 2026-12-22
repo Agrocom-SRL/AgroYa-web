@@ -13,8 +13,8 @@ final readonly class MensajePush
      * @param  PerfilSonoroPush|null  $perfil  canal y sonido propios (ADR 0068); sin perfil, el canal sin sonido propio
      * @param  bool  $alarma  el aviso debe sonar como alarma (nueva solicitud del operador)
      * @param  CategoriaDeAviso|null  $categoria  categoría fina del aviso (ADR 0072): fija el canal de Android y la categoría de iOS
-     * @param  bool  $sonido  canal del aviso de la cuenta (ADR 0099 punto 5): `false` envía el push sin sonido propio
-     * @param  bool  $vibracion  canal del aviso de la cuenta (ADR 0099 punto 5): `false` pide no vibrar; Android puede
+     * @param  bool  $sonido  canal del aviso de la cuenta (ADR 0099 punto 5 bis): `false` envía el push sin sonido propio
+     * @param  bool  $vibracion  canal del aviso de la cuenta (ADR 0099 punto 5 bis): `false` pide no vibrar; Android puede
      *                           seguir vibrando si el canal local de la app ya lo trae fijado (limitación del SO, no de este contrato)
      */
     public function __construct(

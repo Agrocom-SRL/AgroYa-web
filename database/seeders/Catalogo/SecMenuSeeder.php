@@ -158,11 +158,13 @@ class SecMenuSeeder extends Seeder
         // Las solicitudes primero (lo que se atiende a diario), luego las métricas y,
         // al final, lo que opinan los clientes y proveedores de cada servicio.
         $this->item($mercado, 'solicitudes', 'solicitudes', 'request_quote', 1, ruta: 'panel.solicitudes.index', codigoPermiso: 'solicitudes.solicitud.ver');
-        $this->item($mercado, 'solicitudes', 'metricas', 'insights', 2, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
-        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 4, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
-        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 6, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
+        // Mapa general (ADR 0080): el mapa de solicitudes y propiedades, accesible también desde Mercado con el mismo permiso de ver solicitudes.
+        $this->item($mercado, 'solicitudes', 'mapa', 'map', 2, ruta: 'panel.inicio.mapa.index', codigoPermiso: 'solicitudes.solicitud.ver');
+        $this->item($mercado, 'solicitudes', 'metricas', 'insights', 3, ruta: 'panel.metricas.index', codigoPermiso: 'metricas.panel.ver');
+        $this->item($mercado, 'solicitudes', 'calificaciones', 'star', 5, ruta: 'panel.calificaciones.index', codigoPermiso: 'calificaciones.calificacion.ver');
+        $this->item($mercado, 'solicitudes', 'sanciones', 'gavel', 7, ruta: 'panel.sanciones.index', codigoPermiso: 'calificaciones.sancion.ver');
         // Catálogo que la app del cliente usa como sugerencias al describir un terreno.
-        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 5, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
+        $this->item($mercado, 'solicitudes', 'cultivos', 'grass', 6, ruta: 'panel.cultivos.index', codigoPermiso: 'solicitudes.cultivo.ver');
 
         // Cuentas: cada tipo de cuenta de las apps con su ficha (datos, estado y aprobación, documentos y contacto).
         // Proveedores (ADR 0096, F5) ya no es un ítem visible: su ficha se absorbe en la de Operadores y sus rutas
