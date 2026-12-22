@@ -7,8 +7,10 @@ use App\Dominios\Compartido\Aplicacion\ExigirCuentaAprobada;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
+use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Compartido\Dominio\TextoLibre;
 use App\Dominios\Flota\Contratos\DatosEquipoApto;
+use App\Dominios\Flota\Contratos\LecturaDrones;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Negociacion\Aplicacion\MaquinaEstados\MaquinaEstadosOferta;
 use App\Dominios\Negociacion\Dominio\EstadoOferta;
@@ -18,9 +20,11 @@ use App\Dominios\Negociacion\Infraestructura\Eloquent\Oferta;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudNegociable;
+use App\Dominios\Solicitudes\Contratos\LecturaDeDatosPropiosDelCliente;
 use App\Dominios\Solicitudes\Contratos\LecturaEstadoDeCliente;
 use App\Dominios\Solicitudes\Contratos\PasosDeSolicitud;
 use App\Dominios\Solicitudes\Contratos\SolicitudNoNegociable;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -55,6 +59,9 @@ final class Negociar
         private readonly SinAutocontratacion $autocontratacion,
         private readonly ExigirCuentaAprobada $compuerta,
         private readonly LecturaEstadoDeCliente $estadoDeClientes,
+        private readonly LecturaDeDatosPropiosDelCliente $datosPropiosDelCliente,
+        private readonly VerificacionDocumental $verificacionDocumental,
+        private readonly LecturaDrones $drones,
         private readonly RestriccionesDeCuenta $restricciones,
         private readonly Bloqueos $bloqueos,
         private readonly RegistroDeAvisos $registroDeAvisos,
@@ -379,7 +386,10 @@ final class Negociar
             $proveedor ??= $this->proveedores->proveedorDeLaCuenta($usuarioId);
 
             if ($proveedor !== null) {
-                $this->compuerta->exigir(EstadoAprobacion::from($proveedor->estado));
+                $estado = EstadoAprobacion::from($proveedor->estado);
+                // Lo que falta solo se calcula cuando de verdad frena (evita la consulta extra en el camino feliz,
+                // el único que migran los tests de negociación que no tocan documentos).
+                $this->compuerta->exigir($estado, $estado === EstadoAprobacion::Aprobado ? [] : $this->faltaDeProveedor($estado, $proveedor));
             }
 
             // Suspensión confirmada por un administrador (ADR 0058): ofertar, contraofertar y aceptar responden `403 cuenta_restringida`.
@@ -391,10 +401,64 @@ final class Negociar
         $estado = $this->estadoDeClientes->deLaCuenta($usuarioId);
 
         if ($estado !== null) {
-            $this->compuerta->exigir($estado);
+            $this->compuerta->exigir($estado, $estado === EstadoAprobacion::Aprobado ? [] : $this->faltaDeCliente($usuarioId));
         }
 
         $this->restricciones->exigirSinRestriccion($usuarioId);
+    }
+
+    /**
+     * Qué le falta al proveedor para quedar aprobado, con el mismo vocabulario que `siguiente_paso` de
+     * `GET /api/proveedores/mi`: documentos (`VerificacionDocumental`, por contrato) y, si no es el
+     * proveedor propio, dron (`Flota`, por contrato). Nunca por su modelo Eloquent (ADR 0003, regla 2).
+     *
+     * @return list<string>
+     */
+    private function faltaDeProveedor(EstadoAprobacion $estado, DatosProveedor $proveedor): array
+    {
+        if ($this->verificacionDocumental->sinSubir('proveedor', $proveedor->id) !== []) {
+            return ['subir_documentos'];
+        }
+
+        if ($proveedor->tipo !== 'propio') {
+            if (! $this->drones->tieneDron($proveedor->id)) {
+                return ['registrar_dron'];
+            }
+
+            if (! $this->drones->tieneDronConFotosSubidas($proveedor->id)) {
+                return ['subir_fotos_dron'];
+            }
+
+            // `esperar_revision_dron` es solo de la cuenta ya `aprobada` que agrega un dron nuevo: acá
+            // la cuenta en sí todavía no lo está, así que con documentos y fotos del dron al día pasa a
+            // `en_revision` (o al código del estado) como cualquier otro pendiente.
+        }
+
+        return match ($estado) {
+            EstadoAprobacion::Pendiente => ['en_revision'],
+            EstadoAprobacion::Rechazado => ['corregir'],
+            EstadoAprobacion::Suspendido => ['suspendido'],
+            EstadoAprobacion::Baja => ['baja'],
+            EstadoAprobacion::Aprobado => [],
+        };
+    }
+
+    /**
+     * Como {@see faltaDeProveedor()} pero para el cliente: se lo pide a `Solicitudes` por contrato.
+     *
+     * @return list<string>
+     */
+    private function faltaDeCliente(int $usuarioId): array
+    {
+        $datos = $this->datosPropiosDelCliente->de($usuarioId);
+
+        if ($datos === null) {
+            return [];
+        }
+
+        $paso = SiguientePasoDeVerificacion::de(EstadoAprobacion::from($datos->estado), $datos->documentosPorSubir)->value;
+
+        return $paso === 'listo' ? [] : [$paso];
     }
 
     /** @throws NegociacionInvalida 404 si la oferta no es de la cuenta. */

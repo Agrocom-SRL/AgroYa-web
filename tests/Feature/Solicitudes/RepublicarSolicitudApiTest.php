@@ -50,6 +50,8 @@ beforeEach(function () {
         'create_cal_calificaciones_table',
         'create_cal_moderaciones_table',
         'create_sol_solicitud_cambios_estado_table',
+        // `ClienteDeLaCuenta::aprobado()` calcula `falta` consultando `VerificacionDocumental` (ver_documentos) cuando la cuenta no está aprobada.
+        'create_prv_documentos_table', 'renombra_prv_documentos_a_ver_documentos',
         ...Esquema::PENALIZACIONES,
         'agrega_republicacion_a_sol_solicitudes_servicio',
     ]);

@@ -74,7 +74,7 @@ return [
         'version_vigente' => 'Versión vigente',
         'version_nueva' => 'Reemplazo pendiente',
         'carga' => [
-            'titulo' => 'Subir documentos desde la oficina',
+            'titulo' => 'Subir documentos',
             'ayuda' => 'Elige o arrastra uno o varios archivos (imagen o PDF, hasta :mb MB cada uno), indica a qué documento corresponde cada uno y revisa la vista previa antes de subirlos. Cada archivo se sube por separado.',
             'elegir' => 'Elegir archivos',
             'zona' => 'Arrastra aquí los archivos o usa el botón para elegirlos',

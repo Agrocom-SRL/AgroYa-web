@@ -21,7 +21,7 @@ return [
         'abrir' => 'Abrir en una pestaña nueva',
         'ampliar' => 'Ampliar',
         'reducir' => 'Reducir',
-        'no_disponible' => 'El archivo no está disponible. No se puede aprobar hasta que el proveedor suba uno nuevo.',
+        'no_disponible' => 'El archivo no está disponible. No se puede aprobar hasta que el operador suba uno nuevo.',
         'datos' => 'Datos del archivo',
         'dato_tipo' => 'Tipo',
         'dato_estado' => 'Estado',

@@ -8,8 +8,10 @@ use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaEnEspera;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaNoAprobada;
 use App\Dominios\Compartido\Dominio\Excepciones\CuentaRestringida;
+use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 
 /**
  * Resuelve el cliente de la cuenta autenticada. Es el ancla del alcance de
@@ -18,7 +20,11 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
  */
 final class ClienteDeLaCuenta
 {
-    public function __construct(private readonly ExigirCuentaAprobada $compuerta, private readonly RestriccionesDeCuenta $restricciones) {}
+    public function __construct(
+        private readonly ExigirCuentaAprobada $compuerta,
+        private readonly RestriccionesDeCuenta $restricciones,
+        private readonly VerificacionDocumental $verificacion,
+    ) {}
 
     /** @throws SolicitudInvalida si la cuenta no tiene ficha de cliente. */
     public function resolver(int $usuarioId): Cliente
@@ -62,11 +68,26 @@ final class ClienteDeLaCuenta
     {
         $cliente = $this->resolver($usuarioId);
 
-        $this->compuerta->exigir($cliente->estado);
+        // Lo que falta solo se calcula cuando de verdad frena (evita la consulta extra en el camino feliz).
+        $this->compuerta->exigir($cliente->estado, $cliente->estado === EstadoAprobacion::Aprobado ? [] : $this->falta($cliente));
         // Una suspensión que un administrador confirmó por rescisiones repetidas (ADR 0058): `403 cuenta_restringida`.
         $this->restricciones->exigirSinRestriccion($usuarioId);
 
         return $cliente;
+    }
+
+    /**
+     * Qué le falta a la cuenta para quedar aprobada, con el mismo vocabulario que `siguiente_paso` de
+     * `GET /api/proveedores/mi` y `GET /api/verificacion` (sin los pasos del dron, que no tiene el cliente).
+     *
+     * @return list<string>
+     */
+    private function falta(Cliente $cliente): array
+    {
+        $sinSubir = $this->verificacion->sinSubir('cliente', $cliente->id);
+        $paso = SiguientePasoDeVerificacion::de($cliente->estado, $sinSubir)->value;
+
+        return $paso === 'listo' ? [] : [$paso];
     }
 
     /**
