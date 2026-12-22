@@ -31,6 +31,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'en_otro_departamento', description: 'true si la solicitud llega por ampliación del cliente: la cuenta declaró sus departamentos (`nuevas_solicitudes.departamentos_trabajo`) y el de la solicitud no es uno de ellos. Calculado por el servidor para la cuenta que pregunta.', type: 'boolean', example: false),
         new OA\Property(property: 'provincia_codigo', description: 'Código INE de la provincia, del mismo departamento.', type: 'string', nullable: true, example: '0702'),
         new OA\Property(property: 'cultivo', type: 'string', nullable: true),
+        new OA\Property(property: 'categoria_cultivo', description: 'Solo en la lista: categoría del catálogo de cultivos del cultivo de la solicitud (`cultivo` o `pastura`), comparando nombres sin distinguir mayúsculas; nula si el cultivo no está en el catálogo.', type: 'string', enum: ['cultivo', 'pastura'], nullable: true),
         new OA\Property(property: 'tipo_aplicacion', type: 'string'),
         new OA\Property(property: 'ventana_desde', description: 'Fecha deseada (opcional; nulo si el cliente no pidió fecha).', type: 'string', format: 'date', nullable: true),
         new OA\Property(property: 'ventana_hasta', type: 'string', format: 'date', nullable: true),

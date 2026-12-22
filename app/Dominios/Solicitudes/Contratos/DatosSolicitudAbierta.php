@@ -42,6 +42,8 @@ final readonly class DatosSolicitudAbierta
         public ?int $numeroAplicaciones = null,
         public ?string $limpieza = null,
         public ?string $disposicionLotes = null,
+        /** Categoría del catálogo (`cultivo` o `pastura`) del cultivo de la solicitud; nula si no está en el catálogo o en el detalle. */
+        public ?string $categoriaCultivo = null,
         public bool $ampliaAOtrosDepartamentos = false,
         /** Solo para calcular el cumplimiento del cliente que ve el operador; nunca se serializa tal cual. */
         public int $clienteId = 0,

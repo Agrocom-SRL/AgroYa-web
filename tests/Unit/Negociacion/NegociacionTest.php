@@ -89,6 +89,7 @@ const NEG_TITULAR_8 = 702;
 function negMundo(): void
 {
     Esquema::migrar([
+        'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos',
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'agrega_cuenta_en_espera_a_sol_clientes',
@@ -308,7 +309,6 @@ test('el mapa filtra por hectáreas y precio, e ignora el orden por distancia y 
 
 test('el mapa filtra por categoría del catálogo: pastura trae Pasto y Potrero sin importar mayúsculas, y la lista trae la disposición de los lotes', function () {
     negMundo();
-    Esquema::migrar(['create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos']);
     DB::table('sol_cultivos')->delete();
     foreach (['Soya' => 'cultivo', 'Pasto' => 'pastura', 'Potrero' => 'pastura'] as $nombre => $categoria) {
         DB::table('sol_cultivos')->insert(['nombre' => $nombre, 'categoria' => $categoria, 'activo' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -326,7 +326,9 @@ test('el mapa filtra por categoría del catálogo: pastura trae Pasto y Potrero 
         ->and($ids(['categoria_cultivo' => 'otra']))->toBe([])
         ->and($ids(['categoria_cultivo' => '']))->toBe([$soya, $pasto, $potrero])
         ->and(collect($mercado->listar(NEG_TITULAR_7, [])['items'])->pluck('disposicion_lotes', 'id')->all())
-        ->toBe([$potrero => null, $pasto => 'separados', $soya => null]);
+        ->toBe([$potrero => null, $pasto => 'separados', $soya => null])
+        ->and(collect($mercado->listar(NEG_TITULAR_7, [])['items'])->pluck('categoria_cultivo', 'id')->all())
+        ->toBe([$potrero => 'pastura', $pasto => 'pastura', $soya => 'cultivo']);
 });
 
 test('quien no es un proveedor habilitado no ve el mapa', function () {

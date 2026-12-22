@@ -29,8 +29,8 @@ return [
     ],
 
     'errores' => [
-        'sin_proveedor' => 'Tu cuenta no pertenece a ningún proveedor.',
-        'proveedor_no_habilitado' => 'Tu proveedor todavía no está habilitado: necesita aprobación y un equipo apto para ver solicitudes y ofertar.',
+        'sin_proveedor' => 'Tu cuenta no tiene un equipo registrado.',
+        'proveedor_no_habilitado' => 'Tu equipo todavía no está habilitado: necesita aprobación y documentos vigentes para ver solicitudes y ofertar.',
         'solicitud_ajena' => 'La solicitud no existe.',
         'aviso_ajeno' => 'No recibiste un aviso de esta solicitud.',
         'oferta_ajena' => 'La oferta no existe.',
@@ -84,7 +84,7 @@ return [
 
     // Intervención del administrador desde el panel (ficha de la solicitud).
     'panel' => [
-        'negociacion_cerrada' => 'Cerraste la negociación. El cliente y el proveedor reciben el motivo.',
+        'negociacion_cerrada' => 'Cerraste la negociación. El cliente y el operador reciben el motivo.',
         'error_motivo_requerido' => 'Escribe el motivo del cierre.',
         'error_motivo_corto' => 'El motivo debe tener al menos 3 caracteres.',
         'error_motivo_largo' => 'El motivo no puede tener más de 500 caracteres.',
@@ -127,7 +127,7 @@ return [
             'campo_detalle' => 'Detalle de quien reportó',
             'sin_detalle' => 'Sin detalle.',
             'campo_resolucion' => 'Decisión',
-            'reportado_proveedor' => 'El proveedor del servicio',
+            'reportado_proveedor' => 'El operador del servicio',
             'contexto_titulo' => 'Lo reportado y su contexto',
             'contexto_aviso' => 'Solo lo reportado y su contexto cercano. Cada lectura queda registrada.',
             'contexto_vacio' => 'No hay mensajes que mostrar.',
@@ -143,7 +143,7 @@ return [
             'motivo_ayuda' => 'Queda registrado con tu nombre. Entre 3 y 500 caracteres.',
             'estado' => ['abierto' => 'Abierto', 'resuelto' => 'Resuelto'],
             'objeto' => ['mensaje' => 'Un mensaje o una foto', 'conversacion' => 'La conversación'],
-            'rol' => ['cliente' => 'Cliente', 'proveedor' => 'Proveedor', 'sistema' => 'Sistema'],
+            'rol' => ['cliente' => 'Cliente', 'proveedor' => 'Operador', 'sistema' => 'Sistema'],
             'motivo' => [
                 'acoso_o_insultos' => 'Acoso o insultos',
                 'amenazas' => 'Amenazas',
