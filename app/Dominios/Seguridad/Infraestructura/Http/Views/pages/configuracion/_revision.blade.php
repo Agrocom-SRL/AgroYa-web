@@ -3,23 +3,27 @@
     El código se muestra para copiarlo a App Store Connect o a Play Console.
     Variables: $cuentasDeRevision (colección de cuentas), $revisionActivas (boolean).
 --}}
+<div class="ag-configuracion__revision">
+    <div class="ag-configuracion__revision-header">
+        <p class="ag-configuracion__ayuda">{{ __('configuracion.revision.ayuda') }}</p>
+        <form method="POST" action="{{ route('panel.configuracion.revision.interruptor') }}" class="ag-configuracion__switch">
+            @csrf
+            <input type="hidden" name="activas" value="0">
+            <x-atoms.switch
+                name="activas"
+                value="1"
+                :checked="$revisionActivas"
+                :label="__('configuracion.revision.activas')"
+                onchange="this.form.submit()"
+            />
+        </form>
+    </div>
+</div>
+
 <x-molecules.form-section
     :title="__('configuracion.revision.titulo')"
-    :count="__('configuracion.revision.contador', ['cantidad' => $cuentasDeRevision->count()])"
+    :count="trans_choice('configuracion.revision.contador', $cuentasDeRevision->count(), ['cantidad' => $cuentasDeRevision->count()])"
 >
-    <p class="ag-configuracion__ayuda">{{ __('configuracion.revision.ayuda') }}</p>
-
-    <form method="POST" action="{{ route('panel.configuracion.revision.interruptor') }}" class="ag-configuracion__switch">
-        @csrf
-        <input type="hidden" name="activas" value="0">
-        <x-atoms.switch
-            name="activas"
-            value="1"
-            :checked="$revisionActivas"
-            :label="__('configuracion.revision.activas')"
-            onchange="this.form.submit()"
-        />
-    </form>
 
     @if ($cuentasDeRevision->isEmpty())
         <x-molecules.empty-state

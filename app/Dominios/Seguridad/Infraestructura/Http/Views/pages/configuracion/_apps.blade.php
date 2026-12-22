@@ -16,6 +16,12 @@
     };
 @endphp
 
+<x-atoms.alert
+    variant="info"
+    :detail="__('configuracion.apps.nota_tiendas')"
+    class="ag-configuracion__alert-apps"
+/>
+
 <form
     class="ag-configuracion__form"
     method="POST"
@@ -34,7 +40,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.cliente_android_minima]"
-                    :label="__('configuracion.claves')['apps.cliente_android_minima']"
+                    label="Versión mínima"
                     :value="$valor('apps.cliente_android_minima')"
                     :error="$errors->first('valores.apps.cliente_android_minima')"
                     :help="__('configuracion.ayuda_version')"
@@ -47,7 +53,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.cliente_android_recomendada]"
-                    :label="__('configuracion.claves')['apps.cliente_android_recomendada']"
+                    label="Versión recomendada"
                     :value="$valor('apps.cliente_android_recomendada')"
                     :error="$errors->first('valores.apps.cliente_android_recomendada')"
                     :help="__('configuracion.ayuda_version')"
@@ -65,7 +71,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.cliente_ios_minima]"
-                    :label="__('configuracion.claves')['apps.cliente_ios_minima']"
+                    label="Versión mínima"
                     :value="$valor('apps.cliente_ios_minima')"
                     :error="$errors->first('valores.apps.cliente_ios_minima')"
                     :help="__('configuracion.ayuda_version')"
@@ -78,7 +84,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.cliente_ios_recomendada]"
-                    :label="__('configuracion.claves')['apps.cliente_ios_recomendada']"
+                    label="Versión recomendada"
                     :value="$valor('apps.cliente_ios_recomendada')"
                     :error="$errors->first('valores.apps.cliente_ios_recomendada')"
                     :help="__('configuracion.ayuda_version')"
@@ -96,7 +102,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.operador_android_minima]"
-                    :label="__('configuracion.claves')['apps.operador_android_minima']"
+                    label="Versión mínima"
                     :value="$valor('apps.operador_android_minima')"
                     :error="$errors->first('valores.apps.operador_android_minima')"
                     :help="__('configuracion.ayuda_version')"
@@ -109,7 +115,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.operador_android_recomendada]"
-                    :label="__('configuracion.claves')['apps.operador_android_recomendada']"
+                    label="Versión recomendada"
                     :value="$valor('apps.operador_android_recomendada')"
                     :error="$errors->first('valores.apps.operador_android_recomendada')"
                     :help="__('configuracion.ayuda_version')"
@@ -127,7 +133,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.operador_ios_minima]"
-                    :label="__('configuracion.claves')['apps.operador_ios_minima']"
+                    label="Versión mínima"
                     :value="$valor('apps.operador_ios_minima')"
                     :error="$errors->first('valores.apps.operador_ios_minima')"
                     :help="__('configuracion.ayuda_version')"
@@ -140,7 +146,7 @@
                 <x-atoms.input
                     type="text"
                     name="valores[apps.operador_ios_recomendada]"
-                    :label="__('configuracion.claves')['apps.operador_ios_recomendada']"
+                    label="Versión recomendada"
                     :value="$valor('apps.operador_ios_recomendada')"
                     :error="$errors->first('valores.apps.operador_ios_recomendada')"
                     :help="__('configuracion.ayuda_version')"
@@ -152,8 +158,6 @@
                 />
             </div>
         </div>
-
-        <p class="ag-configuracion__apps-nota">{{ __('configuracion.apps.nota_tiendas') }}</p>
     </x-molecules.form-section>
 
     @if ($puedeEditar)

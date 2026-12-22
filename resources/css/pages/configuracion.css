@@ -108,18 +108,25 @@
     letter-spacing: 0.05em;
 }
 
-.ag-configuracion__apps-nota {
-    margin: 0;
-    padding: var(--ag-space-3);
-    background-color: var(--ag-color-info-subtle);
-    border-left: 4px solid var(--ag-color-info-border);
-    font-size: var(--ag-font-size-sm);
-    color: var(--ag-color-text-muted);
+.ag-configuracion__alert-apps {
+    width: 100%;
 }
 
 /* Pestaña de revisión: tabla de cuentas */
+.ag-configuracion__revision {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+}
+
+.ag-configuracion__revision-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-2);
+}
+
 .ag-configuracion__switch {
-    margin-bottom: var(--ag-space-4);
+    margin-bottom: 0;
 }
 
 .ag-configuracion__cuentas {

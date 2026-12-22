@@ -88,7 +88,7 @@ return [
     'ayuda_version' => 'Formato: 1.2.0',
 
     'apps' => [
-        'nota_tiendas' => 'Los enlaces a las tiendas se administran en Sistema › Organización, pestaña Sitio — una sola fuente de verdad.',
+        'nota_tiendas' => 'Los enlaces a las tiendas se editan en Sistema › Organización, pestaña Sitio.',
     ],
 
     // Errores por campo de los grupos «apps» y «oleadas» (ver ActualizarConfiguracionRequest::erroresPorClave()).
@@ -101,7 +101,7 @@ return [
     'grupo_revision' => 'Cuentas de revisión',
     'revision' => [
         'titulo' => 'Cuentas de revisión de las tiendas',
-        'contador' => 'plurales:cuenta|cuentas,cantidad',
+        'contador' => '{0} 0 cuentas|{1} :cantidad cuenta|[2,*] :cantidad cuentas',
         'ayuda' => 'Los correos de esta lista entran a la app con su código fijo, sin recibir correo, solo mientras «Activas» está encendido. Cada ingreso queda en la bitácora.',
         'activas' => 'Activas',
         'insignia' => 'Revisión de tiendas',
@@ -118,7 +118,7 @@ return [
         'regenerar' => 'Generar otro código',
         'quitar' => 'Quitar',
         'vacio_titulo' => 'Sin cuentas de revisión',
-        'vacio_detalle' => 'Agrega correos de las tiendas para permitir que revisen las apps mientras está en desarrollo.',
+        'vacio_detalle' => 'Agrega el correo que usan los revisores de App Store y Google Play para entrar a las apps.',
         'agregada' => 'Cuenta de revisión guardada.',
         'regenerado' => 'Código nuevo generado. El anterior ya no vale.',
         'quitada' => 'Cuenta de revisión quitada y sus sesiones cerradas.',
