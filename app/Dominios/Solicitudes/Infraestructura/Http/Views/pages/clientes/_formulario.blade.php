@@ -45,7 +45,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.clientes.seccion_cliente')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 5])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 4, ['cantidad' => 4])"
         >
             <x-atoms.input
                 type="text"
@@ -93,7 +93,7 @@
         <x-molecules.form-section
             accent="info"
             :title="__('solicitudes.clientes.seccion_cuenta')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 1])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 1, ['cantidad' => 1])"
         >
             <x-atoms.input
                 type="email"
@@ -119,7 +119,7 @@
             <x-molecules.form-section
                 accent="distintivo-1"
                 :title="__('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])"
-                :count="__('solicitudes.panel.campos_contador', ['cantidad' => 3])"
+                :count="trans_choice('solicitudes.panel.campos_contador', 3, ['cantidad' => 3])"
             >
                 <x-atoms.input
                     type="text"

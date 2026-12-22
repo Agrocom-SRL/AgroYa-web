@@ -34,7 +34,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('flota.alta_manual.seccion_dron')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 7])"
+            :count="trans_choice('proveedores.campos_contador', 4, ['cantidad' => 4])"
         >
             @if (count($operadores) > 0)
                 <x-atoms.select
