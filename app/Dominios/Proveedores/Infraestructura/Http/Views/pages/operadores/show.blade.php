@@ -48,14 +48,20 @@
         :vista-actual="$nombreOperador"
     >
         <div class="ag-detalle">
+            @php
+                $subtitulo = null;
+                if ($esIndependiente && $proveedor->empresa && $proveedor->empresa !== $nombreOperador) {
+                    $subtitulo = __('proveedores.operadores.detalle_subtitulo_empresa', ['empresa' => $proveedor->empresa]);
+                }
+            @endphp
             <x-organisms.page-header
                 :title="$nombreOperador"
-                :subtitle="__('proveedores.operadores.detalle_subtitulo', ['proveedor' => $proveedor->razon_social])"
+                :subtitle="$subtitulo"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
                     @if ($preferenciaOperador && $preferenciaOperador['nuevas_solicitudes'] !== null)
-                        <x-atoms.badge variant="primary">{{ $preferenciaOperador['nuevas_solicitudes'] ? __('solicitudes.cuentas.operador_si') : __('solicitudes.cuentas.operador_no') }}</x-atoms.badge>
+                        <x-atoms.badge :variant="$preferenciaOperador['nuevas_solicitudes'] ? 'success' : 'neutral'">{{ $preferenciaOperador['nuevas_solicitudes'] ? __('solicitudes.cuentas.operador_disponible') : __('solicitudes.cuentas.operador_no_disponible') }}</x-atoms.badge>
                     @endif
                 </x-slot:chip>
                 <x-slot:actions>
@@ -107,56 +113,52 @@
                 />
             </div>
 
+            @php
+                // Contar campos reales que se muestran
+                $camposConteo = 3; // Nombre, Correo, Teléfono siempre
+                if ($esIndependiente && $proveedor->empresa) {
+                    $camposConteo++;
+                }
+                $camposConteo++; // Puede ofertar siempre
+            @endphp
             <x-molecules.form-layout>
-                {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 7 : 3])">
+                {{-- F5: Sección de datos del operador --}}
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $camposConteo])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_cuenta') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_correo') }}</p>
                         <p class="ag-detalle__campo-valor">
                             {{ $cuenta->email ?? __('proveedores.sin_dato') }}
                         </p>
                     </div>
-                    @if ($esIndependiente)
-                        <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_tipo') }}</p>
-                            <p class="ag-detalle__campo-valor">{{ __('proveedores.tipo.'.$proveedor->tipo->value) }}</p>
-                        </div>
-                        <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_documento_fiscal') }}</p>
-                            <p class="ag-detalle__campo-valor">{{ $proveedor->documento_fiscal ?? __('proveedores.sin_dato') }}</p>
-                        </div>
-                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular
-                             independiente; el operador de una empresa ya muestra la suya como «campo_proveedor». --}}
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $proveedor->telefono ?? __('proveedores.sin_dato') }}</p>
+                    </div>
+                    {{-- Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular
+                         independiente; el operador de una empresa ya muestra la suya como «campo_proveedor». --}}
+                    @if ($esIndependiente && $proveedor->empresa)
                         <div class="ag-detalle__campo">
                             <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_empresa') }}</p>
-                            <p class="ag-detalle__campo-valor">{{ $proveedor->empresa ?? __('proveedores.sin_dato') }}</p>
-                        </div>
-                    @else
-                        {{-- Un operador de una empresa (tercero) o de Agrocom (propio) sí tiene un proveedor
-                             propio (su empleador): el independiente no — es la misma persona, ya mostrada
-                             arriba, así que este campo no se repite para él (decisión del dueño, 2026-12-21). --}}
-                        <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_proveedor') }}</p>
-                            <p class="ag-detalle__campo-valor">
-                                {{ $proveedor->razon_social }}
-                                <span class="ag-proveedores__sub">{{ __('proveedores.tipo.'.$proveedor->tipo->value) }}</span>
-                            </p>
+                            <p class="ag-detalle__campo-valor">{{ $proveedor->empresa }}</p>
                         </div>
                     @endif
-                    @if ($esIndependiente)
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_ofertas') }}</p>
+                        <p class="ag-detalle__campo-valor"><x-atoms.badge :variant="$aptoParaOfertas ? 'success' : 'neutral'">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si') : __('proveedores.proveedores.apto_no') }}</x-atoms.badge>
+                        <span class="ag-proveedores__sub">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si_pie') : __('proveedores.proveedores.apto_no_pie') }}</span></p>
+                    </div>
+                    @if ($preferenciaOperador && $preferenciaOperador['hectareas_minimas'])
                         <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_telefono') }}</p>
-                            <p class="ag-detalle__campo-valor">{{ $proveedor->telefono ?? __('proveedores.sin_dato') }}</p>
+                            <p class="ag-detalle__campo-label">{{ __('solicitudes.cuentas.operador_hectareas_minimas') }}</p>
+                            <p class="ag-detalle__campo-valor">{{ $preferenciaOperador['hectareas_minimas'] }} ha</p>
                         </div>
-                        <div class="ag-detalle__campo">
-                            <p class="ag-detalle__campo-label">{{ __('proveedores.proveedores.campo_ofertas') }}</p>
-                            <p class="ag-detalle__campo-valor"><x-atoms.badge :variant="$aptoParaOfertas ? 'success' : 'neutral'">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si') : __('proveedores.proveedores.apto_no') }}</x-atoms.badge>
-                            <span class="ag-proveedores__sub">{{ $aptoParaOfertas ? __('proveedores.proveedores.apto_si_pie') : __('proveedores.proveedores.apto_no_pie') }}</span></p>
-                        </div>
+                        @php
+                            $camposConteo++;
+                        @endphp
                     @endif
                 </x-molecules.form-section>
 
@@ -257,7 +259,7 @@
                         </x-molecules.form-section>
                     @endif
 
-                    <x-molecules.form-section accent="info" :title="__('solicitudes.cuentas.seccion_notificaciones')" :count="null">
+                    <x-molecules.form-section accent="info" :title="__('proveedores.operadores.seccion_notificaciones')" :count="null">
                         <div class="ag-form-section__field--full">
                             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
                                 @forelse($preferenciaAvisos['categorias'] as $categoria)
@@ -269,10 +271,6 @@
                                     <p class="ag-detalle__campo-valor">{{ __('solicitudes.cuentas.preferencias_no_disponibles') }}</p>
                                 @endforelse
                             </div>
-                            @if ($preferenciaOperador && $preferenciaOperador['hectareas_minimas'])
-                                <p class="ag-detalle__campo-label" style="margin-top: 1rem;">{{ __('solicitudes.cuentas.operador_hectareas_minimas') }}</p>
-                                <p class="ag-detalle__campo-valor">{{ $preferenciaOperador['hectareas_minimas'] }} ha</p>
-                            @endif
                         </div>
                     </x-molecules.form-section>
 
