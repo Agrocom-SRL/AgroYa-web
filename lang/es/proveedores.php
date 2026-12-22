@@ -150,7 +150,7 @@ return [
             'rechazar' => 'Documento rechazado.',
         ],
         'cola_titulo' => 'Documentos',
-        'cola_subtitulo' => 'Documentos de verificación de operadores y drones por revisar.',
+        'cola_subtitulo' => 'Documentos de verificación de clientes, operadores y drones por revisar.',
         'filtro_estado' => 'Estado',
         'filtro_sujeto' => 'Pertenece a',
         'filtro_tipo' => 'Documento',

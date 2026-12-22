@@ -21,6 +21,14 @@ interface LecturaProveedores
      */
     public function admitenAltas(): array;
 
+    /**
+     * Operadores que pueden recibir altas de drones (pendientes o aprobados), por nombre de persona:
+     * lo que ofrece un selector al registrar a mano un dron. Solo operadores vivos, no proveedores.
+     *
+     * @return array<int, string> id => nombre de persona
+     */
+    public function operadoresQueAdmiten(): array;
+
     /** El proveedor Agrocom (único, tipo `propio`), si ya existe. */
     public function proveedorPropio(): ?DatosProveedor;
 
