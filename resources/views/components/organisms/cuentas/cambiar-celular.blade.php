@@ -6,12 +6,12 @@
     El controlador solo lo pasa si el rol activo tiene el permiso `*.cambiar_celular` del tipo.
     Un error de validación o un celular repetido vuelve a la ficha y se lee en el aviso de errores.
 --}}
-@props(['celular', 'modalBase', 'nombre'])
+@props(['celular', 'modalBase', 'nombre', 'buttonBlock' => false])
 @php
     $idForm = "{$modalBase}-celular-form";
 @endphp
 <div>
-    <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalBase }}-celular-modal" variant="neutral-outline" icon="smartphone">
+    <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalBase }}-celular-modal" variant="neutral-outline" icon="smartphone" :block="$buttonBlock">
         {{ __('proveedores.celular.boton') }}
     </x-atoms.button>
 </div>

@@ -336,7 +336,6 @@ return [
         'paginacion_aria' => 'Paginación de operadores',
         'detalle_subtitulo' => 'Operador de :proveedor',
         'volver' => 'Volver a operadores',
-        'kpi_documentos' => 'Documentos',
         'seccion_datos' => 'Datos del operador',
         'acciones_titulo' => 'Acciones de la cuenta',
         'campo_nombre' => 'Nombre',

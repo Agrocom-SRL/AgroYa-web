@@ -50,10 +50,12 @@
         <div class="ag-detalle">
             <x-organisms.page-header
                 :title="$nombreOperador"
-                :subtitle="__('proveedores.operadores.detalle_subtitulo', ['proveedor' => $operador->proveedor->razon_social])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
+                    @if ($preferenciaOperador && $preferenciaOperador['nuevas_solicitudes'] !== null)
+                        <x-atoms.badge variant="primary">{{ $preferenciaOperador['nuevas_solicitudes'] ? __('solicitudes.cuentas.operador_si') : __('solicitudes.cuentas.operador_no') }}</x-atoms.badge>
+                    @endif
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.cuentas.operadores.index')" :label="__('proveedores.operadores.volver')" />
@@ -104,7 +106,7 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_cuenta') }}</p>
                         <p class="ag-detalle__campo-valor">
-                            {{ $cuenta->email ?? '—' }}
+                            {{ $cuenta->email ?? __('proveedores.sin_dato') }}
                         </p>
                     </div>
                     @if ($esIndependiente)
@@ -223,23 +225,23 @@
                     @endphp
                     @if ($accionesCount > 0)
                         <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) $accionesCount">
-                            <div class="ag-form-section__field--full">
+                            <div class="ag-form-section__field--full" style="display: flex; flex-direction: column; gap: 0.75rem;">
                                 @isset($espera)
-                                    <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" />
+                                    <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
                                 @endisset
 
                                 @isset($celular)
-                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" />
+                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
                                 @endisset
 
                                 @isset($correo)
-                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" />
+                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
                                 @endisset
 
                                 @if ($puedeRegistrarDron)
                                     <x-atoms.button
-                                        href="{{ route('panel.cuentas.drones.create', ['operador' => $operador->id]) }}"
-                                        variant="outline"
+                                        :href="route('panel.cuentas.drones.create', ['operador' => $operador->id])"
+                                        variant="neutral-outline"
                                         icon="add"
                                         block
                                     >
@@ -249,6 +251,21 @@
                             </div>
                         </x-molecules.form-section>
                     @endif
+
+                    <x-molecules.form-section accent="info" :title="__('solicitudes.cuentas.seccion_notificaciones')" :count="null">
+                        <div class="ag-form-section__field--full">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                                @forelse($preferenciaAvisos['categorias'] as $categoria)
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <x-atoms.icon :name="$categoria['activo'] ? 'notifications_active' : 'notifications_off'" />
+                                        <span>{{ $categoria['titulo'] }}</span>
+                                    </div>
+                                @empty
+                                    <p class="ag-detalle__campo-valor">{{ __('solicitudes.cuentas.preferencias_no_disponibles') }}</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    </x-molecules.form-section>
 
                     <x-molecules.form-section accent="info" :title="__('proveedores.historial.titulo')" :count="(string) count($lineaDeTiempo)">
                         <div class="ag-form-section__field--full">
