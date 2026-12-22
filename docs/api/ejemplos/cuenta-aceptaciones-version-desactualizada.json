@@ -1,0 +1,38 @@
+{
+    "operationId": "aceptarDocumentosLegales",
+    "descripcion": "La app envió una versión que ya no es la vigente: no se guarda nada y la respuesta trae las versiones vigentes.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/cuenta/aceptaciones",
+        "autenticada": true,
+        "cuerpo": {
+            "terminos_version": "2026-5",
+            "privacidad_version": "2026-7"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Los términos o la política de privacidad cambiaron mientras los leías. Vuelve a leerlos y acéptalos para seguir.",
+            "codigo": "version_legal_desactualizada",
+            "errors": {
+                "terminos_version": [
+                    "Los términos o la política de privacidad cambiaron mientras los leías. Vuelve a leerlos y acéptalos para seguir."
+                ]
+            },
+            "vigentes": {
+                "terminos": {
+                    "version": "2026-6",
+                    "vigente_desde": "2026-12-10",
+                    "url": "http://localhost/terminos"
+                },
+                "privacidad": {
+                    "version": "2026-7",
+                    "vigente_desde": "2026-12-10",
+                    "url": "http://localhost/privacidad"
+                },
+                "edad_minima": 18
+            }
+        }
+    }
+}
