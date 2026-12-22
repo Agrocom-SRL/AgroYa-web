@@ -253,7 +253,23 @@ test('cada campo de fondo y cada campo menor se clasifican como corresponde', fu
     'producto indicado (menor)' => [['producto_indicado' => 'Glifosato 360'], false],
     'justificación (menor)' => [['justificacion_precio' => 'Es la tarifa de la zona'], false],
     'ampliar a otros departamentos (menor)' => [['amplia_a_otros_departamentos' => true], false],
+    'limpieza (menor)' => [['limpieza' => 'muchos_obstaculos'], false],
+    'disposición de los lotes (menor)' => [['disposicion_lotes' => 'distantes'], false],
 ]);
+
+test('la disposición de los lotes se guarda, se devuelve y se puede quitar', function () {
+    $id = editarSolicitud($this->clienteAna, $this->terreno, 'abierta');
+
+    $solicitud = editarComo($this->ana)->patchJson("/api/solicitudes/{$id}", ['disposicion_lotes' => 'separados'])->assertOk()->json('solicitud');
+
+    expect($solicitud['disposicion_lotes'])->toBe('separados')
+        ->and(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('disposicion_lotes'))->toBe('separados');
+
+    $solicitud = editarComo($this->ana)->patchJson("/api/solicitudes/{$id}", ['disposicion_lotes' => null])->assertOk()->json('solicitud');
+
+    expect($solicitud['disposicion_lotes'])->toBeNull()
+        ->and(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('disposicion_lotes'))->toBeNull();
+});
 
 test('un cambio de precio reutiliza el aviso de precio cambiado y no manda otro de edición', function () {
     $id = editarSolicitud($this->clienteAna, $this->terreno, 'con_ofertas');
@@ -405,6 +421,7 @@ test('las reglas de publicar valen al editar: precio, fecha deseada, urgencia y 
     'urgente sin fecha límite' => [['urgente' => true], 'fecha_limite'],
     'producto de otro tipo de insumo' => [['productos' => ['semilla_pasto']], 'productos'],
     'sin producto alguno' => [['producto_indicado' => null, 'productos' => []], 'producto_indicado'],
+    'disposición de los lotes fuera del catálogo' => [['disposicion_lotes' => 'dispersos'], 'disposicion_lotes'],
 ]);
 
 test('el cambio de fondo en borrador no avisa ni toca ofertas, y la ubicación sigue sin congelar', function () {

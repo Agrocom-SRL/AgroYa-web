@@ -4951,12 +4951,12 @@ paths:
     get:
       tags:
         - Preferencias
-      summary: 'Mi tema e idioma'
-      description: 'El tema y el idioma de la app de la cuenta del token, guardados en el servidor para que valgan en cualquier teléfono.'
+      summary: 'Mi tema, idioma y canales del aviso'
+      description: 'El tema, el idioma y los canales del aviso (sonido y vibración) de la app de la cuenta del token, guardados en el servidor para que valgan en cualquier teléfono.'
       operationId: verPreferenciasDeApp
       responses:
         '200':
-          description: 'Tema e idioma.'
+          description: 'Tema, idioma y canales.'
           content:
             application/json:
               schema:
@@ -4974,8 +4974,8 @@ paths:
     put:
       tags:
         - Preferencias
-      summary: 'Guardar mi tema e idioma'
-      description: 'Guarda el tema y/o el idioma de la app; lo que no se envía conserva su valor.'
+      summary: 'Guardar mi tema, idioma y canales del aviso'
+      description: 'Guarda el tema, el idioma y/o los canales del aviso; lo que no se envía conserva su valor. `canales` es parcial: se puede enviar solo `sonido` o solo `vibracion`.'
       operationId: guardarPreferenciasDeApp
       requestBody:
         content:
@@ -4992,10 +4992,17 @@ paths:
                   type: string
                   enum:
                     - es
+                canales:
+                  type: object
+                  properties:
+                    sonido:
+                      type: boolean
+                    vibracion:
+                      type: boolean
         required: true
       responses:
         '200':
-          description: 'Tema e idioma guardados.'
+          description: 'Tema, idioma y canales guardados.'
           content:
             application/json:
               schema:
@@ -5008,7 +5015,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '422':
-          description: 'Tema o idioma no admitidos.'
+          description: 'Tema, idioma o canal no admitidos.'
           content:
             application/json:
               schema:
@@ -5614,6 +5621,20 @@ paths:
                     description: 'Valores de `limpieza` del terreno y de la solicitud.'
                     items:
                       $ref: '#/components/schemas/OpcionDeCatalogo'
+                  disposicion_lotes:
+                    type: object
+                    description: 'Título y opciones de `disposicion_lotes` de la solicitud: cómo están dispuestos los lotes a fumigar.'
+                    properties:
+                      titulo:
+                        type: string
+                        example: 'Disposición de los lotes'
+                      opciones:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OpcionDeCatalogo'
+                    required:
+                      - titulo
+                      - opciones
                 required:
                   - tipos_insumo
                   - aplicaciones_maximas
@@ -9559,6 +9580,14 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
+        disposicion_lotes:
+          type: string
+          description: 'Solo en el detalle: disposición de los lotes a fumigar que declaró el cliente (todo junto, separados o distantes entre sí), para que el operador cotice. Nula si no la dio.'
+          nullable: true
+          enum:
+            - continuos
+            - separados
+            - distantes
         observaciones:
           type: string
           description: 'Solo en el detalle.'
@@ -10956,8 +10985,8 @@ components:
         - motivo
     PreferenciasDeApp:
       type: object
-      title: 'Tema e idioma de la app'
-      description: "Tema e idioma de la app, guardados en el servidor (ADR 0099 §C). El alcance sale del token: cada cuenta lee y escribe solo\nlo suyo."
+      title: 'Tema, idioma y canales del aviso de la app'
+      description: "Tema, idioma y canales del aviso (sonido y vibración) de la app, guardados en el servidor (ADR 0099 §C y punto 5,\ndecisión del dueño noche del 2026-12-21). El alcance sale del token: cada cuenta lee y escribe solo lo suyo."
       properties:
         tema:
           type: string
@@ -10972,9 +11001,25 @@ components:
           enum:
             - es
           example: es
+        canales:
+          type: object
+          description: 'Canales del aviso (ADR 0099 punto 5 bis). Sin nada guardado, los dos `true`.'
+          properties:
+            sonido:
+              type: boolean
+              description: 'El push suena.'
+              example: true
+            vibracion:
+              type: boolean
+              description: 'El push vibra (según lo que el sistema operativo permita por canal).'
+              example: true
+          required:
+            - sonido
+            - vibracion
       required:
         - tema
         - idioma
+        - canales
     Dispositivo:
       type: object
       title: 'Dispositivo con sesión'
@@ -11942,6 +11987,14 @@ components:
             - limpio
             - algunos_obstaculos
             - muchos_obstaculos
+        disposicion_lotes:
+          type: string
+          description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). La declara el cliente para que el operador cotice; opcional, nula si no la dio.'
+          nullable: true
+          enum:
+            - continuos
+            - separados
+            - distantes
         observaciones:
           type: string
           nullable: true

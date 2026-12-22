@@ -168,6 +168,82 @@ test('si el otro lado está en un estado desde el que la acción no corresponde,
     Event::assertNotDispatched(EstadoDeAprobacionCambiado::class);
 });
 
+const AU_OPERADOR_OTRO_ID = 23;
+
+/**
+ * Un `tercero` con DOS operadores, donde uno de ellos (`AU_OPERADOR_ID`) es también el titular del proveedor
+ * (`usuario_titular_id = usuario_id`), el mismo dato que ahora hace equivalentes los documentos (#704). El
+ * otro operador (`AU_OPERADOR_OTRO_ID`) es una persona distinta, sin relación con el titular.
+ */
+function auTerceroConTitularOperador(string $estadoProveedor, string $estadoTitular, string $estadoOtro = 'aprobado'): void
+{
+    $ahora = now();
+    DB::table('prv_proveedores')->insert([
+        'id' => AU_PROVEEDOR_ID, 'usuario_titular_id' => AU_USUARIO, 'tipo' => 'tercero', 'razon_social' => 'Fumigaciones Oriente SRL',
+        'documento_fiscal' => '7654321', 'telefono' => null, 'estado' => $estadoProveedor, 'created_at' => $ahora, 'updated_at' => $ahora,
+    ]);
+    DB::table('prv_operadores')->insert([
+        'id' => AU_OPERADOR_ID, 'proveedor_id' => AU_PROVEEDOR_ID, 'usuario_id' => AU_USUARIO, 'estado' => $estadoTitular,
+        'created_at' => $ahora, 'updated_at' => $ahora,
+    ]);
+    DB::table('prv_operadores')->insert([
+        'id' => AU_OPERADOR_OTRO_ID, 'proveedor_id' => AU_PROVEEDOR_ID, 'usuario_id' => 799, 'estado' => $estadoOtro,
+        'created_at' => $ahora, 'updated_at' => $ahora,
+    ]);
+}
+
+function auOperadorOtro(): object
+{
+    return DB::table('prv_operadores')->where('id', AU_OPERADOR_OTRO_ID)->first();
+}
+
+/*
+ * El bug del PR #704 generalizó `SujetosEquivalentes::otro()` (la sincronización de ESTADO que usa
+ * ResolverAprobacion, no la de documentos) a cualquier `TipoProveedor`, no solo independiente. Eso hacía que
+ * decidir sobre el operador titular de un `tercero`/`propio` intentara aplicar la MISMA transición a la
+ * empresa — rompiendo con `TransicionDeAprobacionInvalida` en cuanto los estados no coinciden, y si coincidían
+ * por casualidad, habría congelado (vía `AptitudDeEquipo`, Flota) a TODOS los demás operadores de la empresa
+ * por una decisión sobre uno solo. Un `tercero`/`propio`, aunque su titular sea también uno de sus operadores,
+ * sigue teniendo máquinas de estado separadas para la empresa y para cada operador (ver docblock de
+ * `SujetosEquivalentes`).
+ */
+test('un tercero con 2+ operadores, uno titular: aprobar al titular no toca el estado del proveedor ni del otro operador', function () {
+    auTerceroConTitularOperador(estadoProveedor: 'aprobado', estadoTitular: 'pendiente', estadoOtro: 'aprobado');
+    auDocumentosCompletos('operador', AU_OPERADOR_ID);
+
+    auEjecutar(TipoSujeto::Operador, AU_OPERADOR_ID, AccionAprobacion::Aprobar);
+
+    expect(auOperador()->estado)->toBe('aprobado')
+        ->and(auProveedor()->estado)->toBe('aprobado') // ya lo estaba: no se tocó, ni se revirtió por el otro operador.
+        ->and(auOperadorOtro()->estado)->toBe('aprobado') // el otro operador sigue apto, sin congelarse.
+        ->and(DB::table('prv_cambios_estado')->count())->toBe(1)
+        ->and(DB::table('prv_cambios_estado')->where('sujeto_tipo', 'proveedor')->count())->toBe(0);
+    Event::assertDispatchedTimes(EstadoDeAprobacionCambiado::class, 1);
+});
+
+test('un tercero con 2+ operadores, uno titular: suspender al titular no toca el estado del proveedor ni del otro operador', function () {
+    auTerceroConTitularOperador(estadoProveedor: 'aprobado', estadoTitular: 'aprobado', estadoOtro: 'aprobado');
+
+    auEjecutar(TipoSujeto::Operador, AU_OPERADOR_ID, AccionAprobacion::Suspender, 'Dron sin mantenimiento');
+
+    expect(auOperador()->estado)->toBe('suspendido')
+        ->and(auProveedor()->estado)->toBe('aprobado')
+        ->and(auOperadorOtro()->estado)->toBe('aprobado')
+        ->and(DB::table('prv_cambios_estado')->count())->toBe(1);
+});
+
+test('un tercero con 2+ operadores, uno titular: reenviar al titular rechazado no toca el estado del proveedor', function () {
+    auTerceroConTitularOperador(estadoProveedor: 'aprobado', estadoTitular: 'rechazado', estadoOtro: 'aprobado');
+    auDocumentosCompletos('operador', AU_OPERADOR_ID);
+
+    auEjecutar(TipoSujeto::Operador, AU_OPERADOR_ID, AccionAprobacion::Reenviar);
+
+    expect(auOperador()->estado)->toBe('pendiente')
+        ->and(auProveedor()->estado)->toBe('aprobado')
+        ->and(auOperadorOtro()->estado)->toBe('aprobado')
+        ->and(DB::table('prv_cambios_estado')->where('sujeto_tipo', 'proveedor')->count())->toBe(0);
+});
+
 test('un operador de una empresa no sincroniza nada: no tiene fila de proveedor propia', function () {
     auOperadorDeEmpresa('pendiente');
     auDocumentosCompletos('operador', AU_OPERADOR_ID);

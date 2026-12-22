@@ -29,6 +29,7 @@ use App\Dominios\Seguridad\Dominio\TemaPreferencia;
  * @property int $usuario_id
  * @property TemaPreferencia $tema
  * @property string $idioma
+ * @property array{sonido?: bool, vibracion?: bool}|null $canales
  * @property string|null $zona_horaria
  * @property int|null $rol_preferido_id
  * @property int|null $ultimo_rol_id
@@ -42,6 +43,7 @@ class SecUserPreferencia extends ModeloDominio
         'usuario_id',
         'tema',
         'idioma',
+        'canales',
         'zona_horaria',
         'rol_preferido_id',
         'ultimo_rol_id',
@@ -53,6 +55,7 @@ class SecUserPreferencia extends ModeloDominio
         return [
             'usuario_id' => 'integer',
             'tema' => TemaPreferencia::class,
+            'canales' => 'array',
             'rol_preferido_id' => 'integer',
             'ultimo_rol_id' => 'integer',
         ];

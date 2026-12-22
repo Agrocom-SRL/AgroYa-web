@@ -148,7 +148,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 8])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 9])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_aplicacion') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('solicitudes.tipo_aplicacion.'.$solicitud->tipo_aplicacion->value) }}</p>
@@ -183,7 +183,7 @@
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_observaciones') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->observaciones ?? '—' }}</p>
                     </div>
-                                    <div class="ag-detalle__campo">
+                    <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_ventana') }}</p>
                         <p class="ag-detalle__campo-valor">
                             {{ $solicitud->ventana_desde !== null ? $solicitud->ventana_desde->format('d/m').' – '.$solicitud->ventana_hasta->format('d/m') : __('solicitudes.panel.sin_fecha_deseada') }}
@@ -192,7 +192,11 @@
                             @endif
                         </p>
                     </div>
-</x-molecules.form-section>
+                    <div class="ag-detalle__campo">
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_disposicion_lotes') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $solicitud->disposicion_lotes !== null ? __('solicitudes.disposicion_lotes.'.$solicitud->disposicion_lotes->value) : '—' }}</p>
+                    </div>
+                </x-molecules.form-section>
 
                 <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 7])">
                     <div class="ag-detalle__campo">

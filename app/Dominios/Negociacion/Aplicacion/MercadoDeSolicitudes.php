@@ -104,6 +104,7 @@ final class MercadoDeSolicitudes
             'productos' => $solicitud->productos,
             'numero_aplicaciones' => $solicitud->numeroAplicaciones,
             'limpieza' => $solicitud->limpieza,
+            'disposicion_lotes' => $solicitud->disposicionLotes,
             'observaciones' => $solicitud->observaciones,
             'justificacion_precio' => $solicitud->justificacionPrecio,
             'terreno' => $solicitud->terreno,

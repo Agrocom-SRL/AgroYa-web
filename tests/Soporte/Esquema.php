@@ -60,8 +60,10 @@ final class Esquema
                 // Las preferencias de la negociación leen el interruptor de nuevas solicitudes de las preferencias de aviso (ADR 0072).
                 'create_neg_preferencias_table' => [$nombre, 'create_ntf_preferencias_avisos_table', 'agrega_silencio_a_ntf_preferencias_avisos'],
                 'create_ntf_preferencias_avisos_table' => [$nombre, 'agrega_silencio_a_ntf_preferencias_avisos'],
-                // La marca de ampliación a otros departamentos (ADR 0099, B) la escribe y lee el modelo de la solicitud.
-                'create_sol_solicitudes_servicio_table' => [$nombre, 'agrega_amplia_a_otros_departamentos_a_sol_solicitudes_servicio'],
+                // Los canales del aviso (sonido, vibración) de la app viven en la misma columna del tema (ADR 0099 punto 5 bis).
+                'create_sec_usuario_preferencias_table' => [$nombre, 'agrega_canales_a_sec_usuario_preferencias'],
+                // La marca de ampliación a otros departamentos (ADR 0099, B) y la disposición de los lotes las escribe y lee el modelo de la solicitud.
+                'create_sol_solicitudes_servicio_table' => [$nombre, 'agrega_amplia_a_otros_departamentos_a_sol_solicitudes_servicio', 'agrega_disposicion_lotes_a_sol_solicitudes_servicio'],
                 // Cada archivo de `ver_documentos` (antes `prv_documentos`) es una versión del requisito (ADR 0073): el modelo lee y escribe sus columnas.
                 'create_prv_documentos_table' => [$nombre, 'agrega_versiones_a_prv_documentos'],
                 // La empresa de referencia opcional (ADR 0096, punto 3): el registro por celular la escribe siempre, declarada o no.

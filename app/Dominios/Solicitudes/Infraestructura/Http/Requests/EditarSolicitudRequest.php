@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Requests;
 
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
+use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
 use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
 use App\Dominios\Solicitudes\Dominio\MotivoUrgencia;
 use App\Dominios\Solicitudes\Dominio\TipoAplicacionServicio;
@@ -44,6 +45,7 @@ final class EditarSolicitudRequest extends FormRequest
             'motivo_urgencia' => ['sometimes', 'nullable', Rule::enum(MotivoUrgencia::class)],
             'amplia_a_otros_departamentos' => ['sometimes', 'boolean'],
             'limpieza' => ['sometimes', 'nullable', Rule::enum(LimpiezaTerreno::class)],
+            'disposicion_lotes' => ['sometimes', 'nullable', Rule::enum(DisposicionLotes::class)],
             'observaciones' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'precio_ha_propuesto' => ['sometimes', 'required', 'numeric', 'gt:0', 'max:99999999', 'decimal:0,4'],
             'justificacion_precio' => ['sometimes', 'nullable', 'string', 'max:500'],
