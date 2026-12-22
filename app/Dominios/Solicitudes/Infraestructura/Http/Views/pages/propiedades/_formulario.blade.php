@@ -32,7 +32,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_cliente')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 1])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 1, ['cantidad' => 1])"
         >
             <x-atoms.select
                 name="cliente_id"
@@ -50,7 +50,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_propiedad')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 6])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 6, ['cantidad' => 6])"
         >
             <x-atoms.input
                 type="text"
@@ -124,7 +124,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_detalles')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 3])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 3, ['cantidad' => 3])"
         >
             <x-atoms.input
                 type="text"
@@ -158,7 +158,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_ubicacion')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 2])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 2, ['cantidad' => 2])"
             :help="__('solicitudes.propiedades.ubicacion_ayuda_seccion')"
         >
             @php
