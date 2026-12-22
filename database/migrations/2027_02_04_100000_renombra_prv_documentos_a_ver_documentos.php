@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Schema;
  *
  * `down()` es la inversa exacta: vuelve a `prv_documentos` con los nombres de antes.
  *
- * Reconsolidada (decisión del dueño, 2026-12-22; invariante 15 de CLAUDE.md, excepción vigente sin datos
- * reales): `ver_documentos_sujeto_tipo_check` ya no admite `proveedor` (toda cuenta de campo es operador; la
- * migración que trasladó sus documentos restantes y la ruta vieja de la API garantizan que ninguna fila
- * necesita ese valor). No es un `DROP` de datos: solo el CHECK, y `down()` es igual de coherente.
+ * `ver_documentos_sujeto_tipo_check` admite todavía `proveedor`: al renombrar, los documentos de una base con
+ * datos siguen con ese valor, y los trasladan a `operador` las migraciones posteriores (`2027_02_05_100200`,
+ * `2027_02_06_100100` y `2027_02_10_100000`). Lo retira después `2027_02_13_100000`. Retirarlo acá hacía fallar
+ * el despliegue con la tabla ya renombrada y sin sus CHECK.
  */
 return new class extends Migration
 {
@@ -64,7 +64,7 @@ return new class extends Migration
 
         DB::statement("ALTER TABLE `{$p}ver_documentos`
             ADD CONSTRAINT `{$p}ver_documentos_estado_check` CHECK (`estado` IN ('en_revision', 'aprobado', 'rechazado', 'vencido', 'anulado', 'archivado')),
-            ADD CONSTRAINT `{$p}ver_documentos_sujeto_tipo_check` CHECK (`sujeto_tipo` IN ('operador', 'auxiliar', 'dron', 'cliente')),
+            ADD CONSTRAINT `{$p}ver_documentos_sujeto_tipo_check` CHECK (`sujeto_tipo` IN ('proveedor', 'operador', 'auxiliar', 'dron', 'cliente')),
             ADD CONSTRAINT `{$p}ver_documentos_tipo_check` CHECK (`tipo` IN ('selfie', 'cedula_anverso', 'cedula_reverso', 'licencia_conducir', 'habilitacion_dron', 'seguro_responsabilidad', 'registro_dron', 'certificado_fumigacion', 'antecedentes', 'otro', 'documento_identidad')),
             ADD CONSTRAINT `{$p}ver_documentos_origen_subida_check` CHECK (`origen_subida` IN ('usuario', 'oficina')),
             ADD CONSTRAINT `{$p}ver_documentos_pagina_check` CHECK (`pagina` BETWEEN 1 AND 10)");
@@ -89,7 +89,7 @@ return new class extends Migration
 
             DB::statement("ALTER TABLE `{$p}ver_documentos`
                 ADD CONSTRAINT `{$p}prv_documentos_estado_check` CHECK (`estado` IN ('en_revision', 'aprobado', 'rechazado', 'vencido', 'anulado', 'archivado')),
-                ADD CONSTRAINT `{$p}prv_documentos_sujeto_tipo_check` CHECK (`sujeto_tipo` IN ('operador', 'auxiliar', 'dron', 'cliente')),
+                ADD CONSTRAINT `{$p}prv_documentos_sujeto_tipo_check` CHECK (`sujeto_tipo` IN ('proveedor', 'operador', 'auxiliar', 'dron', 'cliente')),
                 ADD CONSTRAINT `{$p}prv_documentos_tipo_check` CHECK (`tipo` IN ('selfie', 'cedula_anverso', 'cedula_reverso', 'licencia_conducir', 'habilitacion_dron', 'seguro_responsabilidad', 'registro_dron', 'certificado_fumigacion', 'antecedentes', 'otro', 'documento_identidad')),
                 ADD CONSTRAINT `{$p}prv_documentos_origen_subida_check` CHECK (`origen_subida` IN ('usuario', 'oficina')),
                 ADD CONSTRAINT `{$p}prv_documentos_pagina_check` CHECK (`pagina` BETWEEN 1 AND 10)");
