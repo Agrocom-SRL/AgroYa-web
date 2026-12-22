@@ -50,7 +50,7 @@ return [
         'subtitulo' => 'Para el dron de un proveedor que llega a la oficina. Queda pendiente: otra persona de la oficina lo aprueba con sus documentos y sus fotos; tú no podrás aprobarlo.',
         'registrado' => 'El dron quedó registrado y pendiente de aprobación. Faltan sus fotos.',
         'seccion_dron' => 'Datos del dron',
-        'campo_proveedor' => 'Proveedor dueño del dron',
+        'campo_proveedor' => 'Operador dueño del dron',
         'campo_proveedor_placeholder' => 'Elige un proveedor',
         'campo_marca' => 'Marca',
         'campo_modelo' => 'Modelo',
