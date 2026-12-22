@@ -21,7 +21,7 @@ return [
     'vacio_ayuda' => 'Prueba con menos palabras, o con una parte del nombre: la búsqueda encuentra el texto aunque esté en el medio.',
 
     'inicial_titulo' => 'Escribe algo para buscar',
-    'inicial_ayuda' => 'Se busca en clientes, proveedores y drones. Puedes escribir varias palabras y no hace falta que estén en orden ni con acentos.',
+    'inicial_ayuda' => 'Se busca en clientes, operadores y drones. Puedes escribir varias palabras y no hace falta que estén en orden ni con acentos.',
 
     'corta_titulo' => 'Escribe un poco más',
     'corta_ayuda' => 'Con una sola letra salen casi todos los resultados. Escribe al menos dos.',
@@ -30,7 +30,7 @@ return [
 
     'bloques' => [
         'clientes' => 'Clientes',
-        'proveedores' => 'Proveedores',
+        'proveedores' => 'Operadores',
         'drones' => 'Drones',
     ],
 
