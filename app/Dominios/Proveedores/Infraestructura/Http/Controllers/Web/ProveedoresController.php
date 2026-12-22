@@ -37,9 +37,10 @@ use Illuminate\View\View;
  * y tres tipos; la ficha reúne datos, documentos, personal, flota e historial,
  * y ofrece las acciones de aprobación que el rol activo puede hacer.
  *
- * También el alta a mano para quien llega a la oficina (`GET /panel/cuentas/proveedores/crear`,
- * `POST /panel/cuentas/proveedores`): reutiliza {@see RegistrarProveedor}, deja al proveedor
- * `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
+ * También el alta a mano para quien llega a la oficina (`GET /panel/cuentas/operadores/crear`,
+ * `POST /panel/cuentas/operadores`; las rutas viejas bajo `/panel/cuentas/proveedores` solo
+ * redirigen, salvo el `POST`, que sigue aceptando): reutiliza {@see RegistrarProveedor}, deja al
+ * proveedor `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
  *
  * Gateada por `proveedores.proveedor.ver`; el alta, por `proveedores.proveedor.crear`, y el cambio del celular
  * del titular (`POST /panel/cuentas/proveedores/{proveedor}/celular`, ADR 0082, enmienda del 2026-12-16), por
@@ -112,6 +113,8 @@ final class ProveedoresController
      */
     public function store(RegistrarProveedorDesdePanelRequest $request, RegistrarProveedor $registrar): RedirectResponse
     {
+        // El nombre completo y la razón social (ya no se piden en este formulario, ADR 0101) los arma
+        // RegistrarProveedor::ejecutar() a partir de nombres + apellidos — no este controlador.
         $datos = $request->validated();
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
 
@@ -124,7 +127,11 @@ final class ProveedoresController
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->with('estado', __('proveedores.alta_manual.registrado'));
+        // A la ficha del operador (toda alta del panel es independiente, su propio operador, ADR 0101):
+        // directo, sin pasar por el salto 301 de la ficha vieja de Proveedores (F5, ADR 0096).
+        $operador = $proveedor->operadores()->firstOrFail();
+
+        return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('proveedores.alta_manual.registrado'));
     }
 
     public function show(

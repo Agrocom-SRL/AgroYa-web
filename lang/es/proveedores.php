@@ -266,7 +266,7 @@ return [
         'campo_documento_fiscal' => 'NIT o documento fiscal',
         'campo_telefono' => 'Celular',
         'ya_registrado' => 'Ese celular o ese documento ya tiene una cuenta de operador. Búscala en el listado de operadores.',
-        'campo_telefono_ayuda' => 'Dato de contacto, sin verificar. El titular entra a la app del proveedor con el correo registrado: ahí le llega un código, sin usuario ni contraseña.',
+        'campo_telefono_ayuda' => 'Dato de contacto, sin verificar. El operador entra a la app de operador con el correo registrado: ahí le llega un código, sin usuario ni contraseña.',
         'campo_celular_operador' => 'Celular',
         'campo_celular_operador_ayuda' => 'Dato de contacto, sin verificar. El operador entra a su app con el correo registrado: ahí le llega un código, sin usuario ni contraseña.',
         'campo_nombres' => 'Nombres',

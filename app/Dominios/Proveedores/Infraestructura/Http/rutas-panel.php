@@ -26,8 +26,10 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/panel/cuentas/proveedores', '/panel/cuentas/operadores', 301)
     ->name('panel.cuentas.proveedores.index');
 
-// Alta a mano de proveedores, operadores y drones (pendientes de aprobación, como el registro de la app).
-Route::get('/panel/cuentas/proveedores/crear', [ProveedoresController::class, 'create'])
+// Alta a mano de operadores y drones (pendientes de aprobación, como el registro de la app). F5 (ADR 0096):
+// la ruta canónica vive bajo Operadores; la vieja de Proveedores solo redirige (se mantiene su nombre de
+// ruta para no romper enlaces existentes) y su POST sigue aceptando (un formulario o integración vieja).
+Route::redirect('/panel/cuentas/proveedores/crear', '/panel/cuentas/operadores/crear', 301)
     ->name('panel.cuentas.proveedores.create');
 
 Route::post('/panel/cuentas/proveedores', [ProveedoresController::class, 'store'])
@@ -60,6 +62,12 @@ Route::post('/panel/cuentas/proveedores/{id}/resolver', [AprobacionController::c
 // `panel.cuentas.proveedores.create` (crea su propio registro, con la empresa como dato opcional de texto).
 Route::get('/panel/cuentas/operadores', [OperadoresPanelController::class, 'index'])
     ->name('panel.cuentas.operadores.index');
+
+Route::get('/panel/cuentas/operadores/crear', [ProveedoresController::class, 'create'])
+    ->name('panel.cuentas.operadores.create');
+
+Route::post('/panel/cuentas/operadores', [ProveedoresController::class, 'store'])
+    ->name('panel.cuentas.operadores.store');
 
 Route::get('/panel/cuentas/operadores/{operador}', [OperadoresPanelController::class, 'show'])
     ->whereNumber('operador')

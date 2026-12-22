@@ -39,7 +39,8 @@ use Illuminate\View\View;
  * (`POST /panel/cuentas/operadores/{operador}/celular`, ADR 0082, enmienda del 2026-12-16) por
  * `proveedores.operador.cambiar_celular`, contra el ROL ACTIVO. Decisión del dueño (2026-12-21, ADR 0101):
  * «Registrar operador» bajo una empresa ya existente se retiró — dar de alta una cuenta operadora nueva es
- * siempre `panel.cuentas.proveedores.create` ({@see ProveedoresController}).
+ * siempre `panel.cuentas.operadores.create` ({@see ProveedoresController}); la ruta vieja
+ * `panel.cuentas.proveedores.create` solo redirige (301).
  */
 final class OperadoresController
 {
@@ -99,7 +100,7 @@ final class OperadoresController
             'empresaFiltrada' => $empresaFiltrada,
             'estadosFiltro' => EstadoAprobacion::cases(),
             // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú, pero dar de alta una cuenta operadora
-            // (`panel.cuentas.proveedores.create`) sigue siendo la única puerta para eso — acá se ofrece
+            // (`panel.cuentas.operadores.create`) sigue siendo la única puerta para eso — acá se ofrece
             // como botón, no en un ítem propio. «Registrar operador» bajo una empresa ya existente se
             // retiró (decisión del dueño, 2026-12-21): ya no nacen empresas con varios operadores.
             'puedeCrearProveedor' => $this->autorizacion->tienePermiso($request, RegistrarProveedorDesdePanelRequest::PERMISO),

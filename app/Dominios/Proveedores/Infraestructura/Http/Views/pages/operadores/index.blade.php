@@ -37,7 +37,7 @@
                         {{-- F5 (ADR 0096): "Proveedores" ya no tiene ítem propio en el menú; su alta se ofrece acá.
                              «Registrar operador» bajo una empresa ya existente se retiró (decisión del dueño,
                              2026-12-21, ADR 0101): dar de alta una cuenta operadora nueva es siempre esta. --}}
-                        <x-atoms.button :href="route('panel.cuentas.proveedores.create')" variant="primary" icon="domain_add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.operadores.create')" variant="primary" icon="domain_add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>

@@ -31,10 +31,12 @@ function rutasDelPanelQueNoSonPagina(string $nombre): bool
     // F5 (ADR 0096): las rutas GET del listado y la ficha de Proveedores quedan como `301` hacia
     // Operadores (ninguna pinta una página propia); el nombre se conserva a propósito para que
     // la bitácora, los avisos guardados y los enlaces de otros módulos sigan resolviendo
-    // `route('panel.cuentas.proveedores.*')` (ver RedireccionDeProveedorAOperador).
+    // `route('panel.cuentas.proveedores.*')` (ver RedireccionDeProveedorAOperador). El alta a mano
+    // (ADR 0101, cierre) se mudó a `panel.cuentas.operadores.create`: la vieja también queda en `301`.
     $redireccionesConNombreConservado = [
         'panel.cuentas.proveedores.index',
         'panel.cuentas.proveedores.show',
+        'panel.cuentas.proveedores.create',
     ];
 
     return $nombre === 'panel.dashboard'

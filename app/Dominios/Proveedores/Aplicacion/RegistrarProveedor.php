@@ -46,7 +46,12 @@ final class RegistrarProveedor
      * Sin `username` ni `password` (alta desde el panel, ADR 0086, enmienda del 2026-12-16) la cuenta nace solo con
      * el celular y entra con el código de un solo uso (`POST /api/sesion/por-celular`).
      *
-     * @param  array{tipo: string, nombre: string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, razon_social: string, empresa?: ?string, documento_fiscal: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
+     * El alta a mano del panel (ADR 0101, cierre) ya no pide «Nombre completo» ni razón social: si `nombre` o
+     * `razon_social` no llegan, se arman acá desde `nombres` + `apellidos`, como lo hace
+     * {@see RegistrarProveedorPorCelular::ejecutar()} con el registro de la app. Así el FormRequest y el
+     * controlador del panel no arman nada — la regla vive una sola vez.
+     *
+     * @param  array{tipo: string, nombre?: ?string, username?: ?string, email: ?string, password?: ?string, telefono: ?string, razon_social?: ?string, empresa?: ?string, documento_fiscal?: ?string, nombres?: ?string, apellidos?: ?string, documento_identidad?: ?string, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
@@ -73,12 +78,18 @@ final class RegistrarProveedor
                 ? new DatosDePersona($datos['documento_tipo'] ?? 'ci', (string) $numero, $datos['nombres'], $datos['apellidos'])
                 : null;
 
+            // Nombre completo y razón social: si no llegan armados, se arman desde nombres + apellidos (alta a
+            // mano del panel, ADR 0101); si tampoco hay nombres/apellidos, quedan vacíos (no debería pasar: la
+            // validación los exige en todo alta vigente).
+            $nombreCompleto = $datos['nombre'] ?? trim(($datos['nombres'] ?? '').' '.($datos['apellidos'] ?? ''));
+            $razonSocial = $datos['razon_social'] ?? $nombreCompleto;
+
             // Solo el autorregistro verifica el teléfono (ADR 0071): la oficina carga la cuenta sin token.
             if ($constancia !== null) {
                 $this->verificacionDeTelefono->exigirParaRegistro($constancia->tokenDeVerificacion, $telefono);
             }
 
-            $usuarioId = $this->cuentas->crear($datos['nombre'], $datos['username'] ?? null, $datos['email'] ?? null, $datos['password'] ?? null, TipoCuenta::Proveedor, $roles, $telefono, $persona);
+            $usuarioId = $this->cuentas->crear($nombreCompleto, $datos['username'] ?? null, $datos['email'] ?? null, $datos['password'] ?? null, TipoCuenta::Proveedor, $roles, $telefono, $persona);
 
             if ($constancia !== null) {
                 $this->verificacionDeTelefono->consumir($constancia->tokenDeVerificacion, $usuarioId);
@@ -94,7 +105,7 @@ final class RegistrarProveedor
                 $proveedor = $this->estados->registrarProveedor([
                     'usuario_titular_id' => $usuarioId,
                     'tipo' => $tipo,
-                    'razon_social' => $datos['razon_social'],
+                    'razon_social' => $razonSocial,
                     'empresa' => $empresa,
                     'documento_fiscal' => $datos['documento_fiscal'] ?? null,
                     'telefono' => $telefono ?? ($datos['telefono'] ?? null),
