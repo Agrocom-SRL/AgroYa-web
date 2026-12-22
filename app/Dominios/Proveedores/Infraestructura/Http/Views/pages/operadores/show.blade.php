@@ -82,24 +82,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            {{-- Acciones secundarias en una sola fila horizontal que se ajusta, no apiladas una por fila
-                 (pedido del dueño, 2026-12-21): ver resources/css/pages/detalle.css. --}}
-            @if (isset($espera) || isset($celular) || isset($correo))
-                <div class="ag-detalle__acciones-secundarias">
-                    @isset($espera)
-                        <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" />
-                    @endisset
-
-                    @isset($celular)
-                        <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" />
-                    @endisset
-
-                    @isset($correo)
-                        <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" />
-                    @endisset
-                </div>
-            @endif
-
             @if (session('estado'))
                 <x-molecules.alert-strip variant="success" icon="check_circle">
                     {{ session('estado') }}
@@ -133,10 +115,7 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_cuenta') }}</p>
                         <p class="ag-detalle__campo-valor">
-                            {{ $cuenta->username ?? __('proveedores.sin_dato') }}
-                            @if ($cuenta?->email)
-                                <span class="ag-proveedores__sub">{{ $cuenta->email }}</span>
-                            @endif
+                            {{ $cuenta->email ?? '—' }}
                         </p>
                     </div>
                     @if ($esIndependiente)
@@ -262,6 +241,24 @@
                 />
 
                 <x-slot:aside>
+                    @if (isset($espera) || isset($celular) || isset($correo))
+                        <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) collect([$espera, $celular, $correo])->filter()->count()">
+                            <div class="ag-form-section__field--full">
+                                @isset($espera)
+                                    <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" />
+                                @endisset
+
+                                @isset($celular)
+                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" />
+                                @endisset
+
+                                @isset($correo)
+                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" />
+                                @endisset
+                            </div>
+                        </x-molecules.form-section>
+                    @endif
+
                     <x-molecules.form-section accent="info" :title="__('proveedores.historial.titulo')" :count="(string) count($lineaDeTiempo)">
                         <div class="ag-form-section__field--full">
                             @if ($lineaDeTiempo === [])

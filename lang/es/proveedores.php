@@ -338,6 +338,7 @@ return [
         'volver' => 'Volver a operadores',
         'kpi_documentos' => 'Documentos',
         'seccion_datos' => 'Datos del operador',
+        'acciones_titulo' => 'Acciones de la cuenta',
         'campo_nombre' => 'Nombre',
         'campo_cuenta' => 'Cuenta',
         // Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular independiente;

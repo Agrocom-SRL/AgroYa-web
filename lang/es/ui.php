@@ -137,7 +137,7 @@ return [
         'configuracion' => 'Configuración',
     ],
     'header' => [
-        'buscador_placeholder' => 'Buscar cliente, proveedor o dron',
+        'buscador_placeholder' => 'Buscar cliente, operador o dron',
         'buscador_aria' => 'Buscador global',
         'atajo_buscador' => '⌘K',
     ],
