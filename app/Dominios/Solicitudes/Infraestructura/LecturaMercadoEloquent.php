@@ -29,6 +29,8 @@ final class LecturaMercadoEloquent implements LecturaMercado
             ->when(! empty($filtros['fecha_hasta']), fn (Builder $q) => $q->where(fn (Builder $f) => $f->whereNull('ventana_desde')->orWhereDate('ventana_desde', '<=', $filtros['fecha_hasta'])))
             ->when(! empty($filtros['cultivo']), fn (Builder $q) => $q->where('cultivo', 'like', '%'.$filtros['cultivo'].'%'))
             ->when(! empty($filtros['tipo_aplicacion']), fn (Builder $q) => $q->where('tipo_aplicacion', $filtros['tipo_aplicacion']))
+            // Filtro rápido «Urgente» (agroya #488): solo urgente=1 filtra; urgente=0 o ausente no restringe.
+            ->when(isset($filtros['urgente']) && filter_var($filtros['urgente'], FILTER_VALIDATE_BOOLEAN), fn (Builder $q) => $q->where('urgente', true))
             ->orderByDesc('id')
             ->get()
             ->map(fn (SolicitudServicio $solicitud): DatosSolicitudAbierta => $this->datos($solicitud, false))
