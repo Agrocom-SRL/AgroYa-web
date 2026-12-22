@@ -13,6 +13,23 @@
     gap: var(--ag-space-5);
 }
 
+/* Contenido de una pestaña sobre el fondo gris, con la misma medida que el lienzo de «Métricas del
+   mercado» (components/lienzo.css), sin su reparto de alturas: una lista crece con sus filas. */
+.ag-proveedores__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+    min-width: 0;
+    padding: var(--ag-space-3);
+    border-radius: var(--ag-radius-lg);
+    background-color: var(--ag-color-bg-lienzo);
+}
+
+/* El fondo propio del buscador es del mismo gris que el panel: aquí va blanco, como las tarjetas. */
+.ag-proveedores__panel .ag-table-search {
+    background-color: var(--ag-color-surface-card);
+}
+
 /* Celda de dos líneas: el dato principal y, debajo, el secundario atenuado. */
 .ag-proveedores__nombre {
     display: block;

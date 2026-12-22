@@ -51,7 +51,8 @@
             @endif
 
             @php
-                $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
+                // La pestaña no es un filtro: vacía dice «nada por revisar», no «ningún documento coincide».
+                $hayFiltrosActivos = collect($filtros)->except('sujeto_tipo')->contains(fn ($valor) => $valor !== null && $valor !== '');
                 $filtrosPanelActivos = collect(['estado', 'tipo'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
@@ -62,12 +63,13 @@
 
             <x-molecules.tabs :items="$tabs" :aria-label="__('verificacion.documentos.tabs_aria')" />
 
-            @if ($hayFiltrosActivos || $documentos->isNotEmpty())
+            <div class="ag-proveedores__panel">
+            @if ($hayFiltrosActivos || $filtros['sujeto_tipo'] !== null || $documentos->isNotEmpty())
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.verificacion.documentos.index')"
                         :active-count="$filtrosPanelActivos"
-                        :clear-url="route('panel.verificacion.documentos.index')"
+                        :clear-url="route('panel.verificacion.documentos.index', array_filter(['sujeto_tipo_tab' => $filtros['sujeto_tipo']]))"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         @if ($filtros['sujeto_tipo'])
@@ -96,7 +98,7 @@
                         :value="$filtros['q']"
                         :placeholder="__('proveedores.documentos.filtro_busqueda_placeholder')"
                         :clear-label="__('ui.tabla.buscador_limpiar')"
-                        :preserve="['estado' => $filtros['estado'] ?? '', 'sujeto_tipo_tab' => $filtros['sujeto_tipo'] ?? '', 'tipo' => $filtros['tipo']]"
+                        :preserve="['estado' => $estadoEnUrl, 'sujeto_tipo_tab' => $filtros['sujeto_tipo'], 'tipo' => $filtros['tipo']]"
                     />
                 </div>
             @endif
@@ -210,6 +212,7 @@
 
                 <x-molecules.pagination :paginator="$documentos" :aria-label="__('proveedores.documentos.paginacion_aria')" />
             @endif
+            </div>
         </div>
     </x-templates.panel-layout>
 </x-templates.panel-shell>

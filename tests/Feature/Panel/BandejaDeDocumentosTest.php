@@ -110,3 +110,21 @@ it('con un filtro del usuario sin resultados el vacío es "ningún documento coi
         ->assertSee('Ningún documento coincide')
         ->assertDontSee('No hay documentos por revisar');
 });
+
+it('cada pestaña enlaza a su filtro conservando el estado y la búsqueda de la URL', function () {
+    bddEntrar($this, $this->admin);
+
+    $this->get('/panel/verificacion/documentos?estado=&q=cedula')
+        ->assertOk()
+        ->assertSee('sujeto_tipo_tab=cliente&amp;estado=&amp;q=cedula', false)
+        ->assertSee('sujeto_tipo_tab=operador&amp;estado=&amp;q=cedula', false);
+});
+
+it('una pestaña vacía dice que no hay nada por revisar y queda marcada como actual', function () {
+    bddEntrar($this, $this->admin);
+
+    $this->get('/panel/verificacion/documentos?sujeto_tipo_tab=cliente')
+        ->assertOk()
+        ->assertSee('No hay documentos por revisar')
+        ->assertSeeInOrder(['sujeto_tipo_tab=cliente', 'aria-current="page"', 'Clientes'], false);
+});
