@@ -70,16 +70,6 @@ return [
             'predeterminado' => 'AgroYa',
         ],
 
-        // Versión mínima y recomendada de cada app y plataforma (ADR 0099, paso 1).
-        // Los enlaces a tienda se administran en /panel/organizacion, pestaña Sitio.
-        'apps.cliente_android_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.android.minima'],
-        'apps.cliente_android_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.android.recomendada'],
-        'apps.cliente_ios_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.ios.minima'],
-        'apps.cliente_ios_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.cliente.ios.recomendada'],
-        'apps.operador_android_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.android.minima'],
-        'apps.operador_android_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.android.recomendada'],
-        'apps.operador_ios_minima' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.ios.minima'],
-        'apps.operador_ios_recomendada' => ['grupo' => 'apps', 'es_secreto' => false, 'formato' => 'corto', 'respaldo' => 'apps.operador.ios.recomendada'],
 
         // Oleadas de aviso de nuevas solicitudes (ADR 0099, B): cada cuántos minutos pasa al siguiente anillo, de cuántas cuentas es cada
         // anillo y tras cuántas horas sin respuesta un aviso pasa a «en visto».
@@ -98,6 +88,6 @@ return [
 
     // Sectores de la pantalla, en el orden en que se pintan. El sector `integraciones` se retiró junto con WhatsApp
     // (ADR 0086): un sector nuevo se agrega aquí cuando tenga claves en el catálogo.
-    'grupos' => ['mapas', 'correo', 'apps', 'oleadas'],
+    'grupos' => ['mapas', 'correo', 'oleadas'],
 
 ];

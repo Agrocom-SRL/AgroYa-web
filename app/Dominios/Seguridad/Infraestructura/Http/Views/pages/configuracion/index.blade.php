@@ -71,8 +71,6 @@
                     <div class="tab-pane fade {{ $grupo['active'] ? 'show active' : '' }}" id="ag-tab-{{ $grupo['clave'] }}" role="tabpanel" tabindex="0">
                         @if ($grupo['clave'] === 'correo')
                             @include('seguridad::pages.configuracion._correo', ['filas' => $filas])
-                        @elseif ($grupo['clave'] === 'apps')
-                            @include('seguridad::pages.configuracion._apps', ['filas' => $filas])
                         @else
                             <form
                                 class="ag-configuracion__form"

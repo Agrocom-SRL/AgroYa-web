@@ -85,33 +85,6 @@
     color: var(--ag-color-text-muted);
 }
 
-/* Pestaña de Versiones de las apps: grid de cuatro columnas (una por app/plataforma) */
-.ag-configuracion__apps-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: var(--ag-space-5);
-    margin-bottom: var(--ag-space-5);
-}
-
-.ag-configuracion__apps-seccion {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ag-space-3);
-}
-
-.ag-configuracion__apps-titulo {
-    margin: 0;
-    font-size: var(--ag-font-size-sm);
-    font-weight: 600;
-    color: var(--ag-color-text-primary);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.ag-configuracion__alert-apps {
-    width: 100%;
-}
-
 /* Pestaña de revisión: tabla de cuentas */
 .ag-configuracion__revision {
     display: flex;

@@ -11,7 +11,6 @@ return [
 
     'grupo_mapas' => 'Mapas',
     'grupo_correo' => 'Correo',
-    'grupo_apps' => 'Versiones de las apps',
     'grupo_oleadas' => 'Oleadas de avisos',
 
     'guardada' => 'Configuración actualizada.',
@@ -39,14 +38,6 @@ return [
         'correo.password' => 'Contraseña de aplicación',
         'correo.remitente' => 'Correo de Gmail del remitente',
         'correo.remitente_nombre' => 'Nombre visible del remitente',
-        'apps.cliente_android_minima' => 'Versión mínima, app Cliente en Android',
-        'apps.cliente_android_recomendada' => 'Versión recomendada, app Cliente en Android',
-        'apps.cliente_ios_minima' => 'Versión mínima, app Cliente en iOS',
-        'apps.cliente_ios_recomendada' => 'Versión recomendada, app Cliente en iOS',
-        'apps.operador_android_minima' => 'Versión mínima, app Operador en Android',
-        'apps.operador_android_recomendada' => 'Versión recomendada, app Operador en Android',
-        'apps.operador_ios_minima' => 'Versión mínima, app Operador en iOS',
-        'apps.operador_ios_recomendada' => 'Versión recomendada, app Operador en iOS',
         'oleadas.minutos_normal' => 'Minutos entre anillos, solicitud normal',
         'oleadas.minutos_urgente' => 'Minutos entre anillos, solicitud urgente',
         'oleadas.tamano_anillo' => 'Cuentas por anillo',
@@ -85,21 +76,7 @@ return [
         ],
     ],
 
-    'ayuda_version' => 'Formato: 1.2.0',
-
-    'apps' => [
-        'nota_tiendas' => 'Los enlaces a las tiendas se editan en Sistema › Organización, pestaña Sitio.',
-        'cliente_android_minima' => 'Versión mínima, app Cliente en Android',
-        'cliente_android_recomendada' => 'Versión recomendada, app Cliente en Android',
-        'cliente_ios_minima' => 'Versión mínima, app Cliente en iOS',
-        'cliente_ios_recomendada' => 'Versión recomendada, app Cliente en iOS',
-        'operador_android_minima' => 'Versión mínima, app Operador en Android',
-        'operador_android_recomendada' => 'Versión recomendada, app Operador en Android',
-        'operador_ios_minima' => 'Versión mínima, app Operador en iOS',
-        'operador_ios_recomendada' => 'Versión recomendada, app Operador en iOS',
-    ],
-
-    // Errores por campo de los grupos «apps» y «oleadas» (ver ActualizarConfiguracionRequest::erroresPorClave()).
+    // Errores por campo del grupo «oleadas» (ver ActualizarConfiguracionRequest::erroresPorClave()).
     'errores' => [
         'entero_positivo' => 'Escribe un número entero mayor que cero.',
         'enlace' => 'Escribe un enlace que empiece con http:// o https://.',
