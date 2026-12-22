@@ -73,7 +73,8 @@ class CargaDocumentos {
     }
 
     subirTodos() {
-        this.items.filter((i) => i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR).forEach((i) => { if (i.tipo && !i.error) i.estado = 'en-cola'; });
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        this.items.filter((i) => i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR).forEach((i) => { if ((tienesTipos ? i.tipo : true) && !i.error) i.estado = 'en-cola'; });
         this.pintar();
         this.bombear();
     }
@@ -136,7 +137,8 @@ class CargaDocumentos {
         cola.replaceChildren();
         this.items.forEach((item) => cola.append(this.crearItem(item)));
         this.q('pie').hidden = this.items.length === 0;
-        this.q('subir-todos').disabled = !this.items.some((i) => (i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR) && i.tipo && !i.error);
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        this.q('subir-todos').disabled = !this.items.some((i) => (i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR) && (tienesTipos ? i.tipo : true) && !i.error);
         this.q('recargar').hidden = !this.huboExito;
     }
 
@@ -163,7 +165,8 @@ class CargaDocumentos {
         cuerpo.append(elemento('span', 'ag-carga-docs__nombre', item.archivo.name));
 
         const editable = item.estado === ESTADOS.LISTO || item.estado === ESTADOS.ERROR;
-        if (editable) {
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        if (editable && tienesTipos) {
             const select = document.createElement('select');
             select.className = 'ag-carga-docs__requisito';
             select.setAttribute('aria-label', this.textos.requisito);
@@ -177,7 +180,7 @@ class CargaDocumentos {
                 this.pintar();
             });
             cuerpo.append(select);
-        } else {
+        } else if (!editable && tienesTipos) {
             cuerpo.append(elemento('span', 'ag-carga-docs__requisito-texto', this.tipos[item.tipo] ?? ''));
         }
 
