@@ -19,7 +19,7 @@ final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
             ->whereNull('s.deleted_at')
             ->whereNotNull('t.latitud')
             ->whereNotNull('t.longitud')
-            ->selectRaw('s.id, s.estado, s.hectareas_solicitadas, s.cliente_id, s.cultivo, s.monto_final, s.monto_estimado, s.precio_ha_acordado, s.precio_ha_propuesto, s.tarifa_hectarea, s.fecha_limite')
+            ->selectRaw('s.id, s.estado, s.hectareas_solicitadas, s.cliente_id, s.cultivo, s.monto_final, s.monto_estimado, s.precio_ha_acordado, s.precio_ha_propuesto, s.tarifa_hectarea, s.fecha_limite, s.urgente')
             ->selectRaw('COALESCE(t.departamento_codigo, s.departamento_codigo) as departamento_codigo, COALESCE(t.provincia_codigo, s.provincia_codigo) as provincia_codigo, COALESCE(t.municipio, s.municipio) as municipio')
             ->addSelect(['t.nombre as terreno', 't.latitud', 't.longitud', 'c.razon_social as cliente'])
             ->orderByDesc('s.id')
@@ -38,6 +38,7 @@ final class LecturaMapaDeSolicitudesEloquent implements LecturaMapaDeSolicitudes
                     'monto' => $fila->monto_final ?? $fila->monto_estimado,
                     'precio_ha' => $fila->precio_ha_acordado ?? $fila->precio_ha_propuesto ?? $fila->tarifa_hectarea,
                     'fecha_limite' => $fila->fecha_limite === null ? null : (string) $fila->fecha_limite,
+                    'urgente' => (bool) $fila->urgente,
                     'departamento_codigo' => self::texto($fila->departamento_codigo),
                     'provincia_codigo' => self::texto($fila->provincia_codigo),
                     'municipio' => self::texto($fila->municipio),
