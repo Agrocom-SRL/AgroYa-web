@@ -96,8 +96,10 @@ it('crea el cliente y el proveedor aprobados y verificados por la oficina, con d
         ->and((int) $proveedor->created_by)->toBe($this->adminId)
         ->and($fichaOperador->estado)->toBe('aprobado');
 
-    $documentos = DB::table('ver_documentos')->whereIn('sujeto_tipo', ['proveedor', 'operador'])->get();
-    expect($documentos)->toHaveCount(6)
+    // Solo existen como `operador`: ya no hay documento con sujeto `proveedor` (ADR 0101, enmienda 2026-12-22).
+    expect(DB::table('ver_documentos')->where('sujeto_tipo', 'proveedor')->count())->toBe(0);
+    $documentos = DB::table('ver_documentos')->where('sujeto_tipo', 'operador')->get();
+    expect($documentos)->toHaveCount(3)
         ->and($documentos->pluck('estado')->unique()->all())->toBe(['aprobado'])
         ->and($documentos->pluck('subido_por')->unique()->map(fn ($id) => (int) $id)->all())->toBe([$this->adminId]);
     expect(DB::table('prv_cambios_estado')->where('estado_nuevo', 'aprobado')->pluck('motivo')->all())

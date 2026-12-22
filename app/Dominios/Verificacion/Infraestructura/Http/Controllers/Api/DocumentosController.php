@@ -5,7 +5,6 @@ namespace App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
-use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
 use App\Dominios\Verificacion\Aplicacion\EstadoDocumentalDeSujeto;
@@ -28,14 +27,16 @@ use OpenApi\Attributes as OA;
  * {@see AlcanceDeSujetoProveedor}): un sujeto ajeno es 404.
  *
  * Adaptador viejo (ADR 0101, punto 1, cerrado por la decisión del dueño del 2026-12-22 «solo hay cuentas cliente
- * u operador»): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca `proveedor`.
- * `sujeto_tipo=proveedor` sigue aceptándose por compatibilidad (la app instalada de un proveedor sigue
- * mandándolo con su propio `proveedor_id`, así la escribía antes de este ADR), pero es **obsoleto**: acá se
- * traduce siempre a su operador equivalente (la misma persona, ADR 0028, {@see SujetosEquivalentesDeProveedor})
- * antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin que el servidor
- * vuelva a crear o a leer un documento bajo `proveedor`. Todo proveedor (independiente, tercero o propio) tiene
- * su titular garantizado como operador — el registro, el alta del panel y la migración de datos de este mismo
- * encargo se encargan de que la traducción nunca se quede sin equivalente.
+ * u operador»): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca `proveedor` (el esquema
+ * ya no admite ese valor en `ver_documentos.sujeto_tipo`). `sujeto_tipo=proveedor` sigue aceptándose por
+ * compatibilidad (la app instalada de un proveedor sigue mandándolo con su propio `proveedor_id`, así la
+ * escribía antes de este ADR), pero es **obsoleto**: acá se traduce siempre al operador titular de ese proveedor
+ * (la misma persona, ADR 0028, {@see AlcanceDeSujetoProveedor::operadorTitularDe()}) antes de guardar y antes de
+ * leer, para que esta ruta vieja responda igual que siempre sin que el servidor vuelva a crear o a leer un
+ * documento bajo `proveedor`. Todo proveedor (independiente, tercero o propio) tiene su titular garantizado
+ * como operador — el registro, el alta del panel y la migración de datos de este mismo encargo se encargan de
+ * que la traducción nunca se quede sin equivalente; si de todos modos no lo hay, responde 404 como un sujeto
+ * ajeno, nunca guarda ni lee bajo `proveedor`.
  *
  * **Obsoleto (ADR 0100, puntos E.2/E.3 y fase F-D).** Las cuatro rutas de esta clase quedan marcadas
  * `deprecated` en `docs/api/openapi.yaml` y responden con las cabeceras `Deprecation`/`Link` (middleware
@@ -53,18 +54,16 @@ final class DocumentosController
     public function __construct(
         private readonly IdentidadOperarioToken $identidad,
         private readonly AlcanceDeSujetoProveedor $alcance,
-        private readonly SujetosEquivalentesDeProveedor $equivalentes,
         private readonly CargarDocumento $cargar,
         private readonly EstadoDocumentalDeSujeto $estadoDocumental,
         private readonly VersionesDeDocumentos $versiones,
     ) {}
 
     /**
-     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce siempre a su operador
-     * equivalente (ADR 0101, punto 1, cerrado el 2026-12-22 — ver docblock de la clase). El `fallback` que
-     * mantenía `proveedor` cuando el titular todavía no tenía su propio operador queda solo como defensa: con el
-     * registro, el alta del panel y la migración de datos garantizando esa fila para todo titular, no debería
-     * ejercitarse más.
+     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce siempre a su operador titular
+     * (ADR 0101, punto 1, cerrado el 2026-12-22 — ver docblock de la clase). Si ese proveedor no tiene operador
+     * titular (no debería pasar: ver docblock de la clase), es un 404 de sujeto ajeno — nunca se guarda ni se
+     * lee bajo `proveedor`.
      *
      * @return array{0: TipoSujeto, 1: int}
      */
@@ -74,10 +73,11 @@ final class DocumentosController
             return [$tipoPedido, $sujetoIdPedido];
         }
 
-        $equivalente = collect($this->equivalentes->de($tipoPedido->value, $sujetoIdPedido))
-            ->first(static fn (array $par): bool => $par['tipo'] === TipoSujeto::Operador->value);
+        $operadorId = $this->alcance->operadorTitularDe($sujetoIdPedido);
 
-        return $equivalente === null ? [$tipoPedido, $sujetoIdPedido] : [TipoSujeto::Operador, (int) $equivalente['id']];
+        abort_if($operadorId === null, 404, __('proveedores.errores.sujeto_ajeno'));
+
+        return [TipoSujeto::Operador, $operadorId];
     }
 
     #[OA\Get(
@@ -263,8 +263,9 @@ final class DocumentosController
             return RechazoDeDominio::respuesta($excepcion, isset($datos['pagina']) && str_contains($excepcion->getMessage(), 'página') ? 'pagina' : 'vence_en');
         }
 
-        // Sin nada más por subir, el paso es el terminal `inicio` (ADR 0066): la app sigue al inicio sin esperar la revisión.
-        $sinSubir = $this->estadoDocumental->sinSubir($tipo->value, (int) $datos['sujeto_id']);
+        // Sin nada más por subir, el paso es el terminal `inicio` (ADR 0066): la app sigue al inicio sin esperar la
+        // revisión. Con el sujeto YA traducido (ya no hay equivalencia proveedor↔operador que lo resuelva sola).
+        $sinSubir = $this->estadoDocumental->sinSubir($tipoDeGuardado->value, $sujetoIdDeGuardado);
 
         return response()->json([
             'documento' => (new DocumentoResource($documento))->resolve($request),

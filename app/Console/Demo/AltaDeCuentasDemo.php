@@ -185,14 +185,12 @@ final class AltaDeCuentasDemo
         $titularId = (int) $proveedor->usuario_titular_id;
         $disco = (string) config('proveedores.disco_documentos', 'local');
 
-        // El sujeto se recorre como string ('proveedor'/'operador') porque `CargarDocumento` (Verificacion) y
-        // `ResolverAprobacion` (Proveedores) ya no comparten un mismo enum desde la F-A del ADR 0100.
-        foreach ([['proveedor', $proveedor->id], ['operador', $operador->id]] as [$sujetoTipo, $id]) {
-            foreach (RequisitosDocumentales::POR_DEFECTO[$sujetoTipo] as $tipo) {
-                $documento = $this->cargarDocumento->ejecutar(TipoSujeto::from($sujetoTipo), $id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
-                $this->archivos[] = [$disco, (string) $documento->archivo_ref];
-                $this->revisarDocumento->aprobar($documento->id, $adminId);
-            }
+        // Los documentos de identidad se cargan solo como `operador`: ya no existe documento con sujeto
+        // `proveedor` (ADR 0101, enmienda del 2026-12-22), y la equivalencia cubre a la fila de proveedor.
+        foreach (RequisitosDocumentales::POR_DEFECTO[TipoSujeto::Operador->value] as $tipo) {
+            $documento = $this->cargarDocumento->ejecutar(TipoSujeto::Operador, $operador->id, TipoDocumento::from($tipo), $this->marcador("verificada-por-la-oficina-{$tipo}"), null, $adminId);
+            $this->archivos[] = [$disco, (string) $documento->archivo_ref];
+            $this->revisarDocumento->aprobar($documento->id, $adminId);
         }
 
         // ADR 0096, punto 2 (aprobación única): este proveedor es independiente, así que aprobar a su

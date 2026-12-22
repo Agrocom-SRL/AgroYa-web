@@ -67,6 +67,7 @@ return [
         'limite_de_documentos' => 'Ya hay :maximo documentos esperando revisión. Espera a que se revisen para subir otro.',
         'documento_fiscal_duplicado' => 'El documento fiscal :documento ya pertenece a otro operador.',
         'selfie_no_reciente' => 'La selfie debe tomarse con la cámara en este momento (hace menos de :minutos minutos). Tómala de nuevo.',
+        'sujeto_proveedor_obsoleto' => 'Los documentos ya no se guardan con sujeto "proveedor": se guardan siempre como operador.',
     ],
 
     'documentos' => [
