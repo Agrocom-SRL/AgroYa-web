@@ -306,6 +306,29 @@ test('el mapa filtra por hectáreas y precio, e ignora el orden por distancia y 
         ->and(fn () => $mercado->listar(NEG_TITULAR_7, ['bbox' => 'x']))->toThrow(NegociacionInvalida::class);
 });
 
+test('el mapa filtra por categoría del catálogo: pastura trae Pasto y Potrero sin importar mayúsculas, y la lista trae la disposición de los lotes', function () {
+    negMundo();
+    Esquema::migrar(['create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos']);
+    DB::table('sol_cultivos')->delete();
+    foreach (['Soya' => 'cultivo', 'Pasto' => 'pastura', 'Potrero' => 'pastura'] as $nombre => $categoria) {
+        DB::table('sol_cultivos')->insert(['nombre' => $nombre, 'categoria' => $categoria, 'activo' => true, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $soya = negAbierta();
+    $pasto = negAbierta();
+    $potrero = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $pasto)->update(['cultivo' => 'pasto', 'disposicion_lotes' => 'separados']);
+    DB::table('sol_solicitudes_servicio')->where('id', $potrero)->update(['cultivo' => 'Potrero']);
+    $mercado = app(MercadoDeSolicitudes::class);
+    $ids = fn (array $filtros): array => collect($mercado->listar(NEG_TITULAR_7, $filtros)['items'])->pluck('id')->sort()->values()->all();
+
+    expect($ids(['categoria_cultivo' => 'pastura']))->toBe([$pasto, $potrero])
+        ->and($ids(['categoria_cultivo' => 'cultivo']))->toBe([$soya])
+        ->and($ids(['categoria_cultivo' => 'otra']))->toBe([])
+        ->and($ids(['categoria_cultivo' => '']))->toBe([$soya, $pasto, $potrero])
+        ->and(collect($mercado->listar(NEG_TITULAR_7, [])['items'])->pluck('disposicion_lotes', 'id')->all())
+        ->toBe([$potrero => null, $pasto => 'separados', $soya => null]);
+});
+
 test('quien no es un proveedor habilitado no ve el mapa', function () {
     negMundo();
     negAbierta();
