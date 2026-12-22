@@ -6,17 +6,13 @@ use App\Dominios\Legal\Dominio\Excepciones\VersionYaPublicada;
 use App\Dominios\Legal\Infraestructura\DocumentosLegalesPublicosEloquent;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegDocumento;
 use App\Dominios\Legal\Infraestructura\Eloquent\LegVersion;
-use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
-use App\Dominios\Seguridad\Contratos\TipoCuenta;
-use App\Dominios\Seguridad\Infraestructura\AceptacionesLegalesEloquent;
-use App\Dominios\Seguridad\Infraestructura\Eloquent\SecAceptacion;
 use Illuminate\Support\Facades\DB;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
  * Documentos legales versionados (ADR 0099 punto 7): publicar crea una versión nueva sin tocar la anterior,
- * la vigente es siempre la última publicada, y la constancia de aceptación guarda la versión aceptada.
+ * y la vigente es siempre la última publicada.
  */
 
 uses(TestCase::class);
@@ -76,50 +72,4 @@ test('un documento sin ninguna versión publicada no tiene vigente', function ()
     LegDocumento::query()->create(['clave' => 'soporte', 'nombre' => 'Soporte']);
 
     expect((new DocumentosLegalesPublicosEloquent)->vigente('soporte'))->toBeNull();
-});
-
-test('registrar la aceptación de una cuenta nueva guarda la versión de leg_versiones que aceptó', function () {
-    Esquema::migrar(['create_sec_usuarios_table', 'create_sec_aceptaciones_table', 'agrega_version_legal_a_sec_aceptaciones']);
-    DB::table('sec_aceptaciones')->delete();
-    DB::table('sec_usuarios')->delete();
-
-    $terminos = LegDocumento::query()->create(['clave' => 'terminos', 'nombre' => 'Términos y condiciones']);
-    $privacidad = LegDocumento::query()->create(['clave' => 'privacidad', 'nombre' => 'Política de privacidad']);
-
-    $versionTerminos = LegVersion::query()->create([
-        'documento_id' => $terminos->id,
-        'version' => '2026-1',
-        'contenido' => ['titulo' => 'Términos', 'introduccion' => [], 'secciones' => []],
-        'vigente_desde' => '2026-01-01',
-        'publicada_en' => now(),
-    ]);
-    $versionPrivacidad = LegVersion::query()->create([
-        'documento_id' => $privacidad->id,
-        'version' => '2026-1',
-        'contenido' => ['titulo' => 'Privacidad', 'introduccion' => [], 'secciones' => []],
-        'vigente_desde' => '2026-01-01',
-        'publicada_en' => now(),
-    ]);
-
-    $usuarioId = DB::table('sec_usuarios')->insertGetId([
-        'name' => 'Cliente de prueba',
-        'username' => 'cliente-prueba-'.uniqid(),
-        'password' => 'x',
-        'tipo_cuenta' => 'cliente',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    $aceptaciones = new AceptacionesLegalesEloquent(new DocumentosLegalesPublicosEloquent);
-    $aceptaciones->registrarAlCrearCuenta($usuarioId, new ConstanciaDeRegistro(
-        $versionTerminos->version,
-        $versionPrivacidad->version,
-        TipoCuenta::Cliente,
-    ));
-
-    $filaTerminos = SecAceptacion::query()->where('usuario_id', $usuarioId)->where('documento', 'terminos')->firstOrFail();
-    $filaPrivacidad = SecAceptacion::query()->where('usuario_id', $usuarioId)->where('documento', 'privacidad')->firstOrFail();
-
-    expect($filaTerminos->version_legal_id)->toBe($versionTerminos->id);
-    expect($filaPrivacidad->version_legal_id)->toBe($versionPrivacidad->id);
 });

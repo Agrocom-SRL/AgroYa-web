@@ -128,7 +128,7 @@ it('crea la cuenta sin usuario ni contraseña, con el correo verificado y el cel
         ->and($usuario->telefono_verificado_en)->toBeNull()
         ->and($usuario->name)->toBe('Rosa Condori')
         ->and(DB::table('sol_clientes')->where('usuario_id', $usuario->id)->count())->toBe(1)
-        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuario->id)->count())->toBeGreaterThanOrEqual(2)
+        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuario->id)->count())->toBe(0)
         ->and(DB::table('sec_tokens_dispositivo')->where('usuario_id', $usuario->id)->count())->toBe(1)
         ->and(SecVerificacionDeTelefono::query()->whereNotNull('token_usado_en')->count())->toBe(1);
 });
@@ -173,16 +173,25 @@ it('permite el mismo teléfono con una cuenta de proveedor', function () {
     expect(SecUser::query()->count())->toBe(2);
 });
 
-it('rechaza las versiones legales que no son las vigentes', function () {
+it('acepta y se ignora cualquier versión legal que mande una app instalada', function () {
     [$token] = tokenDeCelular();
 
-    registrarPorCelular(cuerpoPorCelular($token, ['acepta_terminos_version' => '1999-1']))
-        ->assertStatus(422)->assertJsonPath('codigo', 'version_legal_desactualizada');
-    expect(SecVerificacionDeTelefono::query()->whereNull('token_usado_en')->count())->toBe(1);
+    registrarPorCelular(cuerpoPorCelular($token, ['acepta_terminos_version' => '1999-1']))->assertCreated();
+    expect(DB::table('sec_aceptaciones')->count())->toBe(0)
+        ->and(SecVerificacionDeTelefono::query()->whereNotNull('token_usado_en')->count())->toBe(1);
+});
+
+it('registra sin los campos de aceptación: ya no son obligatorios', function () {
+    [$token] = tokenDeCelular();
+    $cuerpo = cuerpoPorCelular($token);
+    unset($cuerpo['mayor_de_edad'], $cuerpo['acepta_terminos_version'], $cuerpo['acepta_privacidad_version']);
+
+    registrarPorCelular($cuerpo)->assertCreated();
+    expect(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
 it('valida los campos obligatorios', function () {
-    registrarPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'telefono', 'nombre', 'apellido', 'mayor_de_edad', 'acepta_terminos_version', 'uuid_dispositivo']);
+    registrarPorCelular([])->assertStatus(422)->assertJsonValidationErrors(['token_de_verificacion', 'telefono', 'nombre', 'apellido', 'uuid_dispositivo']);
 });
 
 it('responde 503 con el acceso por celular apagado', function () {

@@ -256,7 +256,7 @@ test('la ficha muestra la disponibilidad en un badge junto al nombre y las hectÃ
 
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
-        ->assertSee(__('solicitudes.cuentas.seccion_notificaciones'))
-        ->assertSee(__('solicitudes.cuentas.operador_no'))
+        ->assertSee(__('proveedores.operadores.seccion_notificaciones'))
+        ->assertSee(__('solicitudes.cuentas.operador_no_disponible'))
         ->assertSee('12.5000 ha', false);
 });

@@ -5,7 +5,6 @@ namespace App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokenDispositivo;
-use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Resources\DispositivoResource;
@@ -42,7 +41,6 @@ final class SesionCampoController
         private readonly EmitirTokenDispositivo $emitirToken,
         private readonly RevocarTokenDispositivo $revocarToken,
         private readonly EliminarMiCuenta $eliminacion,
-        private readonly AceptacionesLegales $legal,
     ) {}
 
     #[OA\Get(
@@ -83,7 +81,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
-            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
+            'legal_pendiente' => null, // Retirado (2026-12-22); el campo se conserva siempre null por compatibilidad.
         ]);
     }
 
@@ -142,7 +140,7 @@ final class SesionCampoController
             'rol' => new RolActivoResource($token->rol),
             'dispositivo' => new DispositivoResource($token),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
-            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
+            'legal_pendiente' => null, // Retirado (2026-12-22); el campo se conserva siempre null por compatibilidad.
         ], 201);
     }
 

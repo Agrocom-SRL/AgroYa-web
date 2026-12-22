@@ -9,7 +9,6 @@ use App\Dominios\Proveedores\Dominio\Excepciones\RegistroDuplicado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
-use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
@@ -19,7 +18,6 @@ use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
 use App\Dominios\Seguridad\Contratos\VerificacionPreviaDeTelefono;
-use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -33,15 +31,14 @@ use Illuminate\Support\Facades\DB;
  * Nunca registra el tipo `propio`: Agrocom se siembra, no se auto-registra. El panel
  * lo reutiliza para el alta en la oficina (`registrado_por` es quien lo carga y no
  * podrá aprobarlo). El autorregistro desde la app trae además su
- * {@see ConstanciaDeRegistro}: las versiones legales aceptadas, que deben ser las
- * vigentes, y la declaración de mayoría de edad (ADR 0046, punto 31).
+ * {@see ConstanciaDeRegistro}, con el token de verificación del teléfono (ADR 0071). Hasta
+ * el 2026-12-22 también traía las versiones legales aceptadas; se retiró.
  */
 final class RegistrarProveedor
 {
     public function __construct(
         private readonly RegistroCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
-        private readonly AceptacionesLegales $aceptaciones,
         private readonly VerificacionPreviaDeTelefono $verificacionDeTelefono,
     ) {}
 
@@ -59,7 +56,6 @@ final class RegistrarProveedor
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      * @throws RegistroDuplicado si el documento fiscal ya pertenece a otro proveedor.
-     * @throws VersionLegalDesactualizada si la constancia trae una versión legal que ya no es la vigente.
      * @throws TokenDeVerificacionInvalido si el autorregistro no trae una verificación de teléfono que sirva (ADR 0071).
      */
     public function ejecutar(array $datos, ?ConstanciaDeRegistro $constancia = null): Proveedor
@@ -68,10 +64,6 @@ final class RegistrarProveedor
 
         if (! $tipo->seRegistraPorSiMismo()) {
             throw new \InvalidArgumentException('El proveedor propio no se registra por la API.');
-        }
-
-        if ($constancia !== null) {
-            $this->aceptaciones->exigirVigentes($constancia);
         }
 
         $proveedor = DB::transaction(function () use ($datos, $tipo, $constancia): Proveedor {
@@ -100,7 +92,6 @@ final class RegistrarProveedor
             $usuarioId = $this->cuentas->crear($nombreCompleto, $datos['username'] ?? null, $datos['email'] ?? null, $datos['password'] ?? null, TipoCuenta::Proveedor, $roles, $telefono, $persona);
 
             if ($constancia !== null) {
-                $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
                 $this->verificacionDeTelefono->consumir($constancia->tokenDeVerificacion, $usuarioId);
             }
             // Quien registra: la propia cuenta (app) o la persona de la oficina que lo carga a mano (panel).

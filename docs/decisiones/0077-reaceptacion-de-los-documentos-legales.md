@@ -1,6 +1,6 @@
 # ADR 0077 — Re-aceptación de los documentos legales
 
-**Estado:** aceptada, revisable · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (punto 31), ADR 0076 · App: ADR 0041 de `agroya` · Política: `docs/politicas/legal.md`
+**Estado:** retirada por la enmienda del 2026-12-22 · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (punto 31), ADR 0076 · App: ADR 0041 de `agroya` · Política: `docs/politicas/legal.md`
 
 ## Contexto
 
@@ -18,3 +18,13 @@ La aceptación de los términos y la privacidad se guardaba solo al registrarse 
 
 - Cada subida de versión de `config/legal.php` pone a todas las cuentas ante la pantalla de aceptación: subir la versión es una decisión de fondo.
 - La app lo implementa en su ADR 0041.
+
+## Enmienda (2026-12-22): se retira por completo
+
+Decisión del dueño: «nadie que no acepte se va a registrar; no deberíamos ni guardar ese check, y peor aún mostrarlo en el panel». Esta ADR queda retirada entera, no solo el punto 4 (el bloqueo en servidor nunca se construyó):
+
+1. El servidor ya no exige que la versión aceptada sea la vigente, ni al registrarse (ADR 0046 punto 31) ni con `POST /api/cuenta/aceptaciones`: esa ruta se conserva solo para no romper una app instalada, pero ya no hace nada y siempre responde `200` con `legal_pendiente: null`.
+2. Ya no se guarda ninguna constancia: `AceptacionesLegalesEloquent` perdió los métodos `exigirVigentes`, `registrarAlCrearCuenta`, `pendientesDe` y `aceptarVigentes`; el contrato `AceptacionesLegales` solo conserva `vigentes()` (lo que sigue usando `GET /api/legal/vigentes` y el editor versionado de `/terminos` y `/privacidad`, que no se tocan). `sec_usuarios.mayoria_declarada_en` deja de escribirse.
+3. La ficha del panel (ADR 0096 F6) deja de mostrar aceptaciones: `LecturaAceptacionesDeUsuario` (su implementación `ObtenerAceptacionesDeUsuario`) ahora siempre devuelve una lista vacía.
+4. La purga programada (`cuentas:purgar-constancias`, ADR 0047 punto 6) se retira: sin aceptaciones nuevas no hay nada que purgar. La tabla `sec_aceptaciones` sigue en el esquema por ahora (fila sembrada antes del retiro, o de datos reales si ya los hubiera); queda pendiente reconsolidarla y quitarla por completo siguiendo el patrón de otros retiros (invariante 15 de `CLAUDE.md`, excepción vigente en beta).
+5. Lo que una app instalada todavía mande (`mayor_de_edad`, `acepta_terminos_version`, `acepta_privacidad_version` en el registro; `terminos_version`/`privacidad_version` en `POST /api/cuenta/aceptaciones`) se recibe y se ignora: ningún `422` por eso.

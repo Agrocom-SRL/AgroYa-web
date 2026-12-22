@@ -12,8 +12,8 @@ use Tests\TestCase;
 
 /*
  * Los tres contratos de lectura de Seguridad para la ficha del panel (ADR 0096 F6): sesiones de dispositivo, términos
- * aceptados y estado de eliminación. Contra el esquema real de `sec_tokens_dispositivo`, `sec_aceptaciones` y
- * `sec_eliminaciones`, en SQLite.
+ * aceptados (retirado el 2026-12-22: siempre vacío) y estado de eliminación. Contra el esquema real de
+ * `sec_tokens_dispositivo`, `sec_aceptaciones` y `sec_eliminaciones`, en SQLite.
  */
 
 uses(TestCase::class);
@@ -116,20 +116,17 @@ test('revocar dos veces la misma sesión no es un error', function () {
 });
 
 // --- ObtenerAceptacionesDeUsuario -----------------------------------------------------------
+//
+// La aceptación de términos y privacidad por cuenta se retiró (decisión del dueño, 2026-12-22): ya no se exige, no
+// se guarda y no se muestra en el panel. `delUsuario` queda siempre vacío, incluso si la tabla tuviera filas viejas.
 
-test('delUsuario trae solo las aceptaciones de ese usuario, ordenadas por documento', function () {
+test('delUsuario ya no muestra nada: la aceptación por cuenta se retiró', function () {
     $ana = ldfuCuenta('ana');
-    $beto = ldfuCuenta('beto');
     DB::table('sec_aceptaciones')->insert([
         ['usuario_id' => $ana, 'documento' => 'privacidad', 'version' => '1.0', 'aceptado_en' => now(), 'app' => 'cliente', 'created_at' => now(), 'updated_at' => now()],
-        ['usuario_id' => $ana, 'documento' => 'terminos', 'version' => '2.0', 'aceptado_en' => now(), 'app' => 'cliente', 'created_at' => now(), 'updated_at' => now()],
-        ['usuario_id' => $beto, 'documento' => 'terminos', 'version' => '1.0', 'aceptado_en' => now(), 'app' => 'cliente', 'created_at' => now(), 'updated_at' => now()],
     ]);
 
-    $aceptaciones = app(ObtenerAceptacionesDeUsuario::class)->delUsuario($ana);
-
-    expect($aceptaciones)->toHaveCount(2)
-        ->and(array_column($aceptaciones, 'documento'))->toBe(['privacidad', 'terminos']);
+    expect(app(ObtenerAceptacionesDeUsuario::class)->delUsuario($ana))->toBe([]);
 });
 
 // --- ObtenerEliminacionDeUsuario ------------------------------------------------------------

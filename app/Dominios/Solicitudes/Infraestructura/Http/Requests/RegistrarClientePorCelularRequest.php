@@ -27,9 +27,11 @@ final class RegistrarClientePorCelularRequest extends FormRequest
             'empresa' => ['nullable', 'string', 'max:150'],
             // La cédula de identidad (ADR 0093): crea o enlaza a la persona de la cuenta (ADR 0046, punto 7).
             ...ReglasDeContacto::reglasDocumentoDeIdentidad('documento_identidad', true),
-            'mayor_de_edad' => ['required', 'accepted'],
-            'acepta_terminos_version' => ['required', 'string', 'max:20'],
-            'acepta_privacidad_version' => ['required', 'string', 'max:20'],
+            // La aceptación de términos y privacidad se retiró (2026-12-22): lo que la app instalada todavía
+            // mande en estos tres campos se recibe y se ignora, sin exigirlo ni validarlo.
+            'mayor_de_edad' => ['sometimes'],
+            'acepta_terminos_version' => ['sometimes', 'string', 'max:20'],
+            'acepta_privacidad_version' => ['sometimes', 'string', 'max:20'],
             'uuid_dispositivo' => ['required', 'uuid'],
             'nombre_dispositivo' => ['nullable', 'string', 'max:120'],
         ];
@@ -38,14 +40,5 @@ final class RegistrarClientePorCelularRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         ReglasDeContacto::documentoConTipoPorDefecto($this, 'documento_identidad');
-    }
-
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        return [
-            'mayor_de_edad.required' => __('seguridad.legal.mayoria_requerida'),
-            'mayor_de_edad.accepted' => __('seguridad.legal.mayoria_requerida'),
-        ];
     }
 }

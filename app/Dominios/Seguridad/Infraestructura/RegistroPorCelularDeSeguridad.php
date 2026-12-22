@@ -6,7 +6,6 @@ use App\Dominios\Seguridad\Aplicacion\AccesoPorCelularActivo;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
-use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ContactoVerificado;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -26,7 +25,6 @@ final class RegistroPorCelularDeSeguridad implements RegistroPorCelular
         private readonly TokensDeVerificacionDeTelefono $tokens,
         private readonly EmitirTokenDispositivo $emitirToken,
         private readonly EliminarMiCuenta $eliminacion,
-        private readonly AceptacionesLegales $legal,
     ) {}
 
     public function activo(): bool
@@ -58,7 +56,9 @@ final class RegistroPorCelularDeSeguridad implements RegistroPorCelular
             'rol' => (new RolActivoResource($token->rol))->resolve($peticion),
             'dispositivo' => (new DispositivoResource($token))->resolve($peticion),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
-            'legal_pendiente' => $this->legal->pendientesDe($usuario->id),
+            // La aceptación de términos y privacidad se retiró (2026-12-22): el campo se conserva, siempre
+            // `null`, para que una app instalada que todavía lo lea no se rompa.
+            'legal_pendiente' => null,
         ];
     }
 }

@@ -180,7 +180,7 @@ it('la ficha del operador independiente absorbe los datos del proveedor, sin una
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
         ->assertSee('Rosa Condori')
-        ->assertSee('7654321') // documento fiscal del proveedor
+        ->assertDontSee('7654321') // el documento fiscal ya no se muestra: el operador es una persona
         ->assertDontSee(__('proveedores.proveedores.aprobacion_desparejo', [
             'estadoProveedor' => __('aprobacion.estado.aprobado'),
             'estadoOperador' => __('aprobacion.estado.aprobado'),
@@ -201,7 +201,7 @@ it('la ficha avisa cuando el independiente quedó desparejo entre su proveedor y
         ]));
 });
 
-it('la ficha de un operador de una empresa muestra el proveedor y sus operadores vinculados', function () {
+it('la ficha de un operador registrado con el modelo anterior de empresa sigue abriendo con su nombre', function () {
     fuoEntrar($this, $this->admin, 'administrador');
     [$proveedorId, $operadorId] = fuoEmpresaConOperador(601, 'Drones Oriente SRL');
     $otroOperadorId = DB::table('prv_operadores')->insertGetId([

@@ -82,7 +82,7 @@ Los documentos se van actualizando versión a versión.
 | Cuenta falsa con documento ajeno: la oficina compara y elimina | ADR 0046 §3 punto 9 |
 | Contenido de usuarios, reportar y bloquear, filtro y moderación | `seguimiento_y_privacidad.md`, ADR 0047 (puntos 15 a 19) |
 | Eliminación de cuenta, gracia, plazos, qué se borra y qué se conserva (privacidad 2026-4: lo que hacen hoy los participantes de la eliminación, `app/Dominios/*/Aplicacion/Eliminacion*.php` y `AnonimizarCuentaDeSeguridad`) | `eliminacion_de_cuenta.md`, ADR 0047 |
-| Tras eliminar la cuenta: selfie y documento borrados y persona anonimizada al ejecutar (sin registro antifraude), comentario de las calificaciones borrado, constancia de aceptación 36 meses, bitácora redactada, logs de 14 días, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0047 (enmienda del 2026-12-09), `AnonimizarCuentaDeSeguridad`, `EliminacionDeCalificaciones`, `PurgarConstanciasDeAceptacion`, `RedactarBitacora`, `config/logging.php` |
+| Tras eliminar la cuenta: selfie y documento borrados y persona anonimizada al ejecutar (sin registro antifraude), comentario de las calificaciones borrado, bitácora redactada, logs de 14 días, respaldos de 30 días | `eliminacion_de_cuenta.md`, ADR 0047 (enmienda del 2026-12-09), `AnonimizarCuentaDeSeguridad`, `EliminacionDeCalificaciones`, `RedactarBitacora`, `config/logging.php` |
 | Ubicación de emergencia (90 días tras cerrar la incidencia) | `seguridad.md`, `seguimiento_y_privacidad.md`, ADR 0047 |
 | Edad mínima de 18 años | `tiendas-y-privacidad.md` (1.8) |
 | Sin costo por ahora; precios con aviso previo | `precio_y_pago.md`, ADR 0048 (exploratorio) |
