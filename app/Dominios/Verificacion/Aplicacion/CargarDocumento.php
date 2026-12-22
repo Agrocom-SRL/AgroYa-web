@@ -35,6 +35,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class CargarDocumento implements CargaDocumentos
 {
+    /** Veces que se intenta la transacción de carga si la base la aborta por interbloqueo. */
+    private const int INTENTOS_ANTE_INTERBLOQUEO = 3;
+
     private const array RAIZ_POR_SUJETO = [
         'proveedor' => 'proveedores',
         'operador' => 'operadores',
@@ -120,6 +123,9 @@ final class CargarDocumento implements CargaDocumentos
             throw RegistroInvalido::archivoNoDisponible();
         }
 
+        // El cargador del panel y la app suben varios archivos del mismo sujeto a la vez: en MariaDB dos
+        // de esas transacciones pueden interbloquearse (bloqueo de hueco + insert). Laravel reintenta la
+        // transacción entera ante ese error; el archivo ya está guardado fuera de ella.
         $documento = DB::transaction(function () use ($sujeto, $sujetoId, $tipo, $archivo, $venceEn, $usuarioId, $capturadaEn, $origen, $pagina, $ruta): Documento {
             $vigente = Documento::query()
                 ->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipo->value)->where('pagina', $pagina)
@@ -155,7 +161,7 @@ final class CargarDocumento implements CargaDocumentos
             }
 
             return $nuevo;
-        });
+        }, self::INTENTOS_ANTE_INTERBLOQUEO);
 
         // Si con esto ya no le queda nada por subir, la app que tiene abierta la cuenta se entera al instante (ADR 0066).
         $this->anuncio->ejecutar($sujeto, $sujetoId);
