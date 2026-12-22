@@ -83,7 +83,7 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 6])">
+                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 5])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_marca') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->marca }}</p>
@@ -97,18 +97,14 @@
                         <p class="ag-detalle__campo-valor">{{ __('flota.origen.'.$dron->origen->value) }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_dueno') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_operador') }}</p>
                         <p class="ag-detalle__campo-valor">
-                            @if ($dueno && $puedeVerProveedor)
-                                <a href="{{ route('panel.cuentas.proveedores.show', $dueno->id) }}">{{ $dueno->razonSocial }}</a>
+                            @if ($operador && $puedeVerProveedor)
+                                <a href="{{ route('panel.cuentas.operadores.show', $operador->id) }}" class="ag-detalle__link">{{ $operador->razonSocial }}</a>
                             @else
-                                {{ $dueno->razonSocial ?? __('proveedores.sin_dato') }}
+                                {{ $operador->razonSocial ?? __('proveedores.sin_dato') }}
                             @endif
                         </p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_operador') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $operador->razonSocial ?? __('proveedores.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_aprobado') }}</p>
@@ -118,7 +114,7 @@
 
                 <x-molecules.form-section accent="success" :title="__('flota.fotos.seccion')" :count="(string) count($itemsFotos)">
                     <div class="ag-form-section__field--full">
-                        <p class="ag-detalle__campo-label">{{ __('flota.fotos.ayuda') }}</p>
+                        <p class="ag-form-section__ayuda">{{ __('flota.fotos.ayuda') }}</p>
                         @if ($fotosCompletas)
                             <x-molecules.alert-strip variant="success" icon="check_circle">{{ __('flota.fotos.completas') }}</x-molecules.alert-strip>
                         @else
