@@ -69,3 +69,7 @@ Tras ver la página, el dueño pidió estos cambios, que reemplazan lo dicho arr
 El borrador no se dibuja (usa `distintivo-5` solo para no repetir). Esta tabla sustituye a la del cuerpo del ADR.
 
 - **Paleta de clientes (`ColorDeCliente`), solo para los pines de propiedades**: 16 colores sólidos y saturados del círculo cromático, con buen contraste con el ícono blanco y sobre el satélite: cian, azules, índigos, morados, violetas, magenta, rosa, turquesa oscuro, marrón y pizarra. Regla: **ningún verde ni lima** (matiz 60°-175°), ningún naranja, amarillo, rojo ni vino vivo (reservados al estado: abierta, cancelada) y ningún color repetido; `ColorDeClienteTest` la hace cumplir. Esto sustituye al punto 7, que admitía limas fluorescentes.
+
+## Enmienda (2026-12-21): marcar urgencia sin pisar estado
+
+- **Urgencia separada del estado**: una solicitud «Abierta» urgente NO cambia su tono a `warning` (que es de «En reclamo»); sigue siendo `accent`. La urgencia se marca en la píldora con un anillo/borde `warning` sin relleno adicional, y en el popup con un badge separado «Urgente». Así cada estado mantiene su color único en el mapa.
