@@ -236,6 +236,40 @@
 
                 <x-organisms.cuentas.documentos-sujeto :documentos="$documentos" :documentos-faltantes="$documentosFaltantes" :puede-ver-documentos="$puedeVerDocumentos" :items-documentos="$itemsDocumentos" :puede-subir-documentos="$puedeSubirDocumentos" sujeto-tipo="cliente" :sujeto-id="$cliente->id" />
 
+                <x-molecules.form-section accent="distintivo-1" :title="__('solicitudes.clientes.seccion_contactos')" :count="(string) $contactos->count()">
+                    <div class="ag-form-section__field--full">
+                        @if ($contactos->isEmpty())
+                            <x-molecules.empty-state icon="contacts" :title="__('solicitudes.clientes.contactos_vacio_titulo')" :detail="__('solicitudes.clientes.contactos_vacio_detalle')" />
+                        @else
+                            <div class="ag-tablero__scroll">
+                                <table class="ag-tablero__tabla">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_nombre') }}</th>
+                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_cargo') }}</th>
+                                            <th scope="col">{{ __('solicitudes.clientes.campo_contacto_telefono') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($contactos as $contacto)
+                                            <tr>
+                                                <th scope="row">
+                                                    {{ $contacto->nombre }}
+                                                    @if ($contacto->es_principal)
+                                                        <x-atoms.badge variant="info">{{ __('solicitudes.clientes.contacto_principal') }}</x-atoms.badge>
+                                                    @endif
+                                                </th>
+                                                <td>{{ $contacto->cargo ?? '—' }}</td>
+                                                <td>{{ $contacto->telefono }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+                </x-molecules.form-section>
+
                 <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_solicitudes')" :count="(string) $totalSolicitudes">
                     <div class="ag-form-section__field--full">
                         @if ($solicitudes->isEmpty())
@@ -272,10 +306,12 @@
                     </div>
                 </x-molecules.form-section>
 
-                {{-- Secciones de F6: dispositivos, términos y eliminación piden su propio permiso de lectura
+                {{-- Secciones de F6: dispositivos y eliminación piden su propio permiso de lectura
                      (seguridad.sesion.ver): no son el expediente comercial de la ficha, son datos de
                      seguridad de la cuenta. Componentes compartidos con la ficha de Operadores: viven en
-                     resources/views/components, no en este módulo (AcoplamientoEntreModulosTest). --}}
+                     resources/views/components, no en este módulo (AcoplamientoEntreModulosTest).
+                     Términos aceptados y notificaciones no van en la ficha del cliente (decisión del
+                     dueño, 2026-12-22): sí siguen en la ficha de Operadores. --}}
                 @if ($puedeVerSesiones)
                     <x-organisms.cuentas.seccion-dispositivos-y-sesiones
                         :sesiones-vivas="$sesionesVivas"
@@ -288,13 +324,12 @@
                     <x-organisms.cuentas.seccion-eliminacion-de-cuenta :eliminacion="$eliminacion" />
                 @endif
                 <x-slot:aside>
-                    @if (isset($espera) || isset($celular) || isset($correo))
-                        <x-molecules.form-section accent="distintivo-2" :title="__('solicitudes.clientes.acciones_titulo')" :count="(string) collect([$espera, $celular, $correo])->filter()->count()">
+                    {{-- «Poner en espera» no entra en esta versión (decisión del dueño, 2026-12-22):
+                         es un tema de cobro/suscripción que todavía no existe; queda para otro PR. El
+                         organism y la ruta siguen, solo se dejan de mostrar acá. --}}
+                    @if (isset($celular) || isset($correo))
+                        <x-molecules.form-section accent="distintivo-2" :title="__('solicitudes.clientes.acciones_titulo')" :count="(string) collect([$celular, $correo])->filter()->count()">
                             <div class="ag-form-section__field--full ag-detalle__acciones-stack">
-                                @isset($espera)
-                                    <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="cliente" :nombre="$cliente->razon_social" />
-                                @endisset
-
                                 @isset($celular)
                                     <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" />
                                 @endisset

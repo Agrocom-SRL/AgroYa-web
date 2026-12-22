@@ -11,13 +11,11 @@ use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
-use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
-use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -71,7 +69,7 @@ final class ClientesController
 
     private const PERMISO_CAMBIAR_CORREO = 'solicitudes.cliente.cambiar_correo';
 
-    /** Lectura de sesiones, términos aceptados y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
+    /** Lectura de sesiones y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
     private const PERMISO_VER_SESIONES = 'seguridad.sesion.ver';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
@@ -151,9 +149,7 @@ final class ClientesController
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
         LecturaSesionesDeUsuario $sesiones,
-        LecturaAceptacionesDeUsuario $aceptaciones,
         LecturaEliminacionDeUsuario $eliminaciones,
-        LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -170,7 +166,7 @@ final class ClientesController
 
         $cascara = $this->autorizacion->cascara($request);
 
-        // Sesiones, aceptaciones y eliminación (ADR 0096 F6): detrás de su propio permiso de lectura,
+        // Sesiones y eliminación (ADR 0096 F6): detrás de su propio permiso de lectura,
         // no del genérico de ver la ficha (son datos de seguridad de la cuenta, no el expediente comercial).
         $puedeVerSesiones = $this->autorizacion->tienePermiso($request, self::PERMISO_VER_SESIONES);
         $sesionesVivas = $puedeVerSesiones ? collect($sesiones->vivasDelUsuario($cliente->usuario_id)) : collect();
@@ -195,13 +191,9 @@ final class ClientesController
             'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
             'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.cargar_oficina'),
-            'espera' => [
-                'desde' => $cliente->en_espera_desde,
-                'motivo' => $cliente->en_espera_motivo,
-                'por' => $cliente->en_espera_por === null ? null : ($cuentas->porIds([$cliente->en_espera_por])[$cliente->en_espera_por]->nombre ?? "#{$cliente->en_espera_por}"),
-                'puede' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
-                'url' => route('panel.cuentas.clientes.espera', $cliente),
-            ],
+            // «Poner en espera» no entra en esta versión (decisión del dueño, 2026-12-22): la ficha ya
+            // no la muestra, así que no arma su dato. El endpoint `POST .../espera` y el caso de uso
+            // siguen (los decide otro PR).
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.celular', $cliente)]
                 : null,
@@ -213,9 +205,7 @@ final class ClientesController
             'sesionesVivas' => $sesionesVivas,
             'sesionesRevocadas' => $sesionesRevocadas,
             'puedeCerrarSesion' => $puedeVerSesiones && $this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'),
-            'aceptaciones' => $puedeVerSesiones ? collect($aceptaciones->delUsuario($cliente->usuario_id)) : collect(),
             'eliminacion' => $puedeVerSesiones ? $eliminaciones->delUsuario($cliente->usuario_id) : null,
-            'preferenciaAvisos' => $preferenciasAvisos->delUsuario($cliente->usuario_id, 'cliente'),
         ]);
     }
 
