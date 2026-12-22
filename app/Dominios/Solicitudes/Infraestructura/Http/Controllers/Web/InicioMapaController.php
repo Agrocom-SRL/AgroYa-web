@@ -67,6 +67,12 @@ final class InicioMapaController
 
         $features = array_map(static function (array $punto) use ($ubicacion): array {
             $estado = EstadoSolicitud::from($punto['estado']);
+            $tono = $estado->tonoDelMapa();
+
+            // Si es "Abierta" y urgente, usa el tono de alerta (warning) en lugar de accent
+            if ($estado === EstadoSolicitud::Abierta && $punto['urgente']) {
+                $tono = 'warning';
+            }
 
             return [
                 'type' => 'Feature',
@@ -81,7 +87,7 @@ final class InicioMapaController
                     'ubicacion' => $ubicacion($punto['municipio'], $punto['provincia_codigo'], $punto['departamento_codigo']),
                     'estado_codigo' => $estado->value,
                     'estado' => __('solicitudes.estado.'.$estado->value),
-                    'tono' => $estado->tonoDelMapa(),
+                    'tono' => $tono,
                     'hectareas' => number_format((float) $punto['hectareas'], 2, ',', '.'),
                     'monto' => $punto['monto'] === null ? null : 'Bs '.number_format((float) $punto['monto'], 0, ',', '.'),
                     'precio_ha' => $punto['precio_ha'] === null ? null : 'Bs '.number_format((float) $punto['precio_ha'], 2, ',', '.'),
