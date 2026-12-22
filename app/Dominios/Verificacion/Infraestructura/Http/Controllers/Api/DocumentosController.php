@@ -27,15 +27,15 @@ use OpenApi\Attributes as OA;
  * resuelve `Flota`). Se carga o lista solo lo que la cuenta gestiona (ver
  * {@see AlcanceDeSujetoProveedor}): un sujeto ajeno es 404.
  *
- * Adaptador viejo (ADR 0101, punto 1): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca
- * `proveedor`. La app instalada de un proveedor independiente sigue mandando `sujeto_tipo=proveedor` con su
- * propio `proveedor_id` (así la escribió antes de este ADR) — acá se traduce a su operador equivalente (la misma
- * persona, ADR 0028) antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin
- * que el servidor vuelva a crear un documento bajo `proveedor`. Desde la enmienda del 2026-12-21 (punto 3) lo
- * mismo vale para un `tercero` o `propio` cuyo titular es también uno de sus operadores; un `tercero` cuyo
- * titular NO opera (el caso más común: lleva la empresa pero no es uno de sus operadores) sigue sin esa
- * equivalencia (ver {@see SujetosEquivalentesDeProveedor}) y no hay a qué operador traducir: sigue como lo pidió
- * la app.
+ * Adaptador viejo (ADR 0101, punto 1, cerrado por la decisión del dueño del 2026-12-22 «solo hay cuentas cliente
+ * u operador»): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca `proveedor`.
+ * `sujeto_tipo=proveedor` sigue aceptándose por compatibilidad (la app instalada de un proveedor sigue
+ * mandándolo con su propio `proveedor_id`, así la escribía antes de este ADR), pero es **obsoleto**: acá se
+ * traduce siempre a su operador equivalente (la misma persona, ADR 0028, {@see SujetosEquivalentesDeProveedor})
+ * antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin que el servidor
+ * vuelva a crear o a leer un documento bajo `proveedor`. Todo proveedor (independiente, tercero o propio) tiene
+ * su titular garantizado como operador — el registro, el alta del panel y la migración de datos de este mismo
+ * encargo se encargan de que la traducción nunca se quede sin equivalente.
  *
  * **Obsoleto (ADR 0100, puntos E.2/E.3 y fase F-D).** Las cuatro rutas de esta clase quedan marcadas
  * `deprecated` en `docs/api/openapi.yaml` y responden con las cabeceras `Deprecation`/`Link` (middleware
@@ -60,10 +60,11 @@ final class DocumentosController
     ) {}
 
     /**
-     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce a su operador equivalente
-     * (ADR 0101, punto 1) cuando existe uno (siempre el independiente, ADR 0028; desde la enmienda del
-     * 2026-12-21 punto 3 también un `tercero` o `propio` cuyo titular es también uno de sus operadores); si no,
-     * sigue siendo `proveedor` (ver docblock de la clase).
+     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce siempre a su operador
+     * equivalente (ADR 0101, punto 1, cerrado el 2026-12-22 — ver docblock de la clase). El `fallback` que
+     * mantenía `proveedor` cuando el titular todavía no tenía su propio operador queda solo como defensa: con el
+     * registro, el alta del panel y la migración de datos garantizando esa fila para todo titular, no debería
+     * ejercitarse más.
      *
      * @return array{0: TipoSujeto, 1: int}
      */
@@ -200,7 +201,7 @@ final class DocumentosController
             .'`selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
             .'Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. '
             .'`vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). A diferencia de la ruta nueva, esta ruta no exige `capturada_en` en la selfie (no rompe a la app instalada que nunca la manda: ADR 0100, punto D.13). Va como '
-            .'`multipart/form-data`. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
+            .'`multipart/form-data`. `sujeto_tipo=proveedor` es obsoleto: se acepta por compatibilidad y se guarda siempre como `operador` (el de la misma cuenta). Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Carga un documento de verificación',
         deprecated: true,
         security: [['tokenDispositivo' => []]],
@@ -211,7 +212,7 @@ final class DocumentosController
                 schema: new OA\Schema(
                     required: ['sujeto_tipo', 'sujeto_id', 'tipo', 'archivo'],
                     properties: [
-                        new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'operador']),
+                        new OA\Property(property: 'sujeto_tipo', description: '`proveedor` es obsoleto: se acepta por compatibilidad y se guarda siempre como `operador`, el de la misma cuenta.', type: 'string', enum: ['proveedor', 'operador']),
                         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
                         new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso']),
                         new OA\Property(property: 'archivo', type: 'string', format: 'binary'),

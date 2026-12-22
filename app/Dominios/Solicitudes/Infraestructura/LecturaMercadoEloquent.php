@@ -24,6 +24,11 @@ final class LecturaMercadoEloquent implements LecturaMercado
 {
     public function abiertas(array $filtros): array
     {
+        // La categoría del catálogo de cada nombre, para los filtros rápidos de cultivo de la app.
+        $categorias = Cultivo::query()->get(['nombre', 'categoria'])
+            ->mapWithKeys(fn (Cultivo $cultivo): array => [mb_strtolower($cultivo->nombre) => $cultivo->categoria->value])
+            ->all();
+
         return $this->consulta()
             ->when(isset($filtros['hectareas_min']), fn (Builder $q) => $q->where('hectareas_solicitadas', '>=', $filtros['hectareas_min']))
             ->when(isset($filtros['hectareas_max']), fn (Builder $q) => $q->where('hectareas_solicitadas', '<=', $filtros['hectareas_max']))
@@ -39,7 +44,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             ->when(isset($filtros['urgente']) && filter_var($filtros['urgente'], FILTER_VALIDATE_BOOLEAN), fn (Builder $q) => $q->where('urgente', true))
             ->orderByDesc('id')
             ->get()
-            ->map(fn (SolicitudServicio $solicitud): DatosSolicitudAbierta => $this->datos($solicitud, false))
+            ->map(fn (SolicitudServicio $solicitud): DatosSolicitudAbierta => $this->datos($solicitud, false, $categorias))
             ->all();
     }
 
@@ -76,7 +81,8 @@ final class LecturaMercadoEloquent implements LecturaMercado
             ->whereNotNull('precio_ha_propuesto');
     }
 
-    private function datos(SolicitudServicio $solicitud, bool $conTerreno): DatosSolicitudAbierta
+    /** @param  array<string, string>  $categorias  categoría del catálogo por nombre de cultivo en minúsculas. */
+    private function datos(SolicitudServicio $solicitud, bool $conTerreno, array $categorias = []): DatosSolicitudAbierta
     {
         $terreno = $solicitud->terreno;
 
@@ -107,6 +113,7 @@ final class LecturaMercadoEloquent implements LecturaMercado
             numeroAplicaciones: $solicitud->numero_aplicaciones,
             limpieza: $solicitud->limpieza?->value,
             disposicionLotes: $solicitud->disposicion_lotes?->value,
+            categoriaCultivo: $solicitud->cultivo === null ? null : ($categorias[mb_strtolower($solicitud->cultivo)] ?? null),
             ampliaAOtrosDepartamentos: (bool) $solicitud->amplia_a_otros_departamentos,
             clienteId: $solicitud->cliente_id,
             fotoPortadaUrl: ($portada = $terreno->fotos->first()) === null ? null : GestionarFotosDeTerreno::urls($portada->id, $portada->archivo)['url_media'],
