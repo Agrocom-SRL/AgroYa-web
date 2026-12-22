@@ -137,7 +137,7 @@
                                 </a>
                                 <span class="ag-proveedores__sub">
                                     @if ($documento->sujeto_tipo->value === 'dron')
-                                        {{ __('verificacion.documentos.dron_de', ['operador' => $etiquetas[$documento->id]]) }}
+                                        {{ __('verificacion.documentos.dron_de', ['operador' => $duenosDron[$documento->id] ?? $etiquetas[$documento->id]]) }}
                                     @else
                                         {{ __('verificacion.documentos.tipo_cuenta.'.$documento->sujeto_tipo->value) }}
                                     @endif

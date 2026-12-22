@@ -94,6 +94,7 @@ final class DocumentosController
 
         $etiquetas = [];
         $sujetosInfo = [];
+        $duenosDron = [];
         foreach ($documentos->getCollection() as $documento) {
             $sujeto = $sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id);
             $etiquetas[$documento->id] = $sujeto?->nombre ?? "#{$documento->sujeto_id}";
@@ -101,6 +102,11 @@ final class DocumentosController
                 'nombre' => $etiquetas[$documento->id],
                 'tipo' => $documento->sujeto_tipo->value,
             ];
+            // Para drones, necesitamos el nombre del dueño (proveedor)
+            if ($documento->sujeto_tipo->value === 'dron' && $sujeto?->proveedorId !== null) {
+                $dueno = $sujetos->ejecutar(TipoSujeto::Proveedor, $sujeto->proveedorId);
+                $duenosDron[$documento->id] = $dueno?->nombre ?? $etiquetas[$documento->id];
+            }
         }
 
         // Contadores de documentos por tipo de sujeto para las tabs
@@ -133,7 +139,7 @@ final class DocumentosController
             ],
             [
                 'id' => 'ag-tab-documentos-operadores',
-                'label' => __('verificacion.documentos.tab_operadores', ['count' => $contadores[TipoSujeto::Operador->value] ?? 0 + $contadores[TipoSujeto::Dron->value] ?? 0]),
+                'label' => __('verificacion.documentos.tab_operadores', ['count' => ($contadores[TipoSujeto::Operador->value] ?? 0) + ($contadores[TipoSujeto::Dron->value] ?? 0)]),
                 'active' => $sujetoTipo === TipoSujeto::Operador || $sujetoTipo === TipoSujeto::Dron,
             ],
         ];
@@ -143,6 +149,7 @@ final class DocumentosController
             'documentos' => $documentos,
             'etiquetas' => $etiquetas,
             'sujetosInfo' => $sujetosInfo,
+            'duenosDron' => $duenosDron,
             'rutaFicha' => self::RUTA_FICHA,
             'itemsDocumentos' => $this->itemsDeLaCola(Documento::query()->whereIn('id', array_keys($etiquetas))->orderBy('created_at')->orderBy('id')->get()->all(), $etiquetas, $request),
             'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'sujeto_tipo' => $sujetoTipo?->value, 'tipo' => $tipo?->value],
