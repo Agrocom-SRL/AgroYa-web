@@ -32,3 +32,7 @@ Route::get('/panel/cuentas/drones/{dron}', [DronesFlotaController::class, 'show'
 Route::post('/panel/cuentas/drones/{dron}/resolver', [DronesFlotaController::class, 'resolver'])
     ->whereNumber('dron')
     ->name('panel.cuentas.drones.resolver');
+
+Route::post('/panel/cuentas/drones/{dron}/fotos', [DronesFlotaController::class, 'subirFoto'])
+    ->whereNumber('dron')
+    ->name('panel.cuentas.drones.subir-foto');
