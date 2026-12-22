@@ -20,7 +20,8 @@
       (`variant="primary"`) y el resto `outline` (regla fija, §5).
     - chip (opcional): indicador corto en línea junto al subtítulo (p. ej.
       "Borrador") — arma su propia pastilla/tono, este componente
-      solo le da un lugar al lado del subtítulo. Sin `chip`, el subtítulo
+      solo le da un lugar al lado del subtítulo (o solo, si no hay
+      subtítulo). Sin `chip`, el subtítulo
       se ve exactamente igual que antes (compatible con las ~40 pantallas
       que no lo usan).
 --}}
@@ -34,17 +35,15 @@
     <div class="ag-page-header__heading">
         <h1 class="ag-page-header__title">{{ $title }}</h1>
 
-        @if ($subtitle || isset($chip))
-            @if (isset($chip))
-                <div class="ag-page-header__subtitle-row">
-                    @if ($subtitle)
-                        <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
-                    @endif
-                    {{ $chip }}
-                </div>
-            @else
-                <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
-            @endif
+        @if (isset($chip))
+            <div class="ag-page-header__subtitle-row">
+                @if ($subtitle)
+                    <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
+                @endif
+                {{ $chip }}
+            </div>
+        @elseif ($subtitle)
+            <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
         @endif
     </div>
 

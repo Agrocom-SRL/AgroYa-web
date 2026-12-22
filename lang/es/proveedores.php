@@ -334,14 +334,17 @@ return [
         'col_estado' => 'Estado',
         'paginacion_aria' => 'Paginación de operadores',
         'detalle_subtitulo' => 'Operador de :proveedor',
+        'detalle_subtitulo_empresa' => 'Trabaja con :empresa',
         'volver' => 'Volver a operadores',
         'seccion_datos' => 'Datos del operador',
+        'seccion_notificaciones' => 'Notificaciones',
         'acciones_titulo' => 'Acciones de la cuenta',
         'campo_nombre' => 'Nombre',
         'campo_cuenta' => 'Cuenta',
+        'campo_correo' => 'Correo',
         // Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular independiente;
         // el operador de una empresa ya muestra su empresa formal en «campo_proveedor».
-        'campo_empresa' => 'Empresa (opcional)',
+        'campo_empresa' => 'Empresa',
         'campo_proveedor' => 'Proveedor',
     ],
 

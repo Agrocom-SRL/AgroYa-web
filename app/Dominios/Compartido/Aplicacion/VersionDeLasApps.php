@@ -2,19 +2,15 @@
 
 namespace App\Dominios\Compartido\Aplicacion;
 
-use App\Dominios\Compartido\Contratos\LecturaConfiguracion;
-
 /**
- * Versión mínima y recomendada de cada app y plataforma (ADR 0099, paso 1). Los valores se editan en
- * Panel › Configuración (grupo `apps`); sin fila en el panel responde `config/apps.php`.
+ * Versión mínima y recomendada de cada app y plataforma (ADR 0099, paso 1). Los valores se leen
+ * de `config/apps.php` (variables de entorno y valores por defecto).
  */
 final class VersionDeLasApps
 {
     public const array APPS = ['cliente', 'operador'];
 
     public const array PLATAFORMAS = ['android', 'ios'];
-
-    public function __construct(private readonly LecturaConfiguracion $configuracion) {}
 
     /** @return array{minima: ?string, recomendada: ?string, url_tienda: ?string} */
     public function de(string $app, string $plataforma): array
@@ -47,8 +43,8 @@ final class VersionDeLasApps
 
     private function valor(string $app, string $plataforma, string $campo): ?string
     {
-        $valor = $this->configuracion->valor("apps.{$app}_{$plataforma}_{$campo}");
+        $valor = config("apps.{$app}.{$plataforma}.{$campo}");
 
-        return $valor === null || trim($valor) === '' ? null : trim($valor);
+        return $valor === null || trim((string) $valor) === '' ? null : trim((string) $valor);
     }
 }

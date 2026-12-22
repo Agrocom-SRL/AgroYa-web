@@ -50,7 +50,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_propiedad')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 2])"
+            :count="__('proveedores.campos_contador', ['cantidad' => 6])"
         >
             <x-atoms.input
                 type="text"
@@ -72,14 +72,21 @@
                 required
                 autocomplete="off"
             />
-            <x-atoms.input
-                type="text"
+            @php
+                $opcionesCultivos = $cultivosPorCategoria
+                    ->flatten()
+                    ->pluck('nombre')
+                    ->mapWithKeys(fn ($nombre) => [$nombre => $nombre])
+                    ->all();
+            @endphp
+            <x-atoms.select
                 name="cultivo"
+                id="propiedad-cultivo"
                 :label="__('solicitudes.campos.cultivo')"
+                :options="$opcionesCultivos"
                 :value="old('cultivo', '')"
                 :error="$errors->first('cultivo')"
-                maxlength="80"
-                autocomplete="off"
+                :placeholder="__('solicitudes.propiedades.registrar_cultivo_placeholder')"
             />
             <x-atoms.input
                 type="text"
@@ -115,7 +122,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_detalles')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 3])"
+            :count="__('proveedores.campos_contador', ['cantidad' => 5])"
         >
             <x-atoms.input
                 type="text"
@@ -144,6 +151,40 @@
                     :error="$errors->first('acceso_dificil')"
                 />
             </div>
+            @php
+                $tieneUbicacion = old('geometria.coordinates.0') || old('geometria.coordinates.1');
+            @endphp
+            @if ($tieneUbicacion)
+                <input type="hidden" name="geometria[type]" value="Point" />
+            @endif
+            <x-atoms.input
+                type="number"
+                name="geometria[coordinates][1]"
+                id="propiedad-latitud"
+                :label="__('solicitudes.campos.geometria.coordinates.1')"
+                :value="old('geometria.coordinates.1', '')"
+                :error="$errors->first('geometria.coordinates.1')"
+                min="-90"
+                max="90"
+                step="0.000001"
+                placeholder="-25.5"
+                autocomplete="off"
+                :help="__('solicitudes.propiedades.ubicacion_ayuda_latitud')"
+            />
+            <x-atoms.input
+                type="number"
+                name="geometria[coordinates][0]"
+                id="propiedad-longitud"
+                :label="__('solicitudes.campos.geometria.coordinates.0')"
+                :value="old('geometria.coordinates.0', '')"
+                :error="$errors->first('geometria.coordinates.0')"
+                min="-180"
+                max="180"
+                step="0.000001"
+                placeholder="-57.5"
+                autocomplete="off"
+                :help="__('solicitudes.propiedades.ubicacion_ayuda_longitud')"
+            />
         </x-molecules.form-section>
     </x-molecules.form-layout>
 

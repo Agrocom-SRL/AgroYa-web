@@ -10,6 +10,7 @@ use App\Dominios\Seguridad\Contratos\PropositoDeCodigo;
 use App\Dominios\Seguridad\Dominio\Excepciones\CodigoInvalido;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ViewErrorBag;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
@@ -136,6 +137,8 @@ it('genera códigos de 6 dígitos que no son triviales', function () {
 
 it('la pestaña lista las cuentas con la insignia y el código para copiarlo', function () {
     $cuenta = app(CuentasDeRevision::class)->agregar('revisor@apple.com', 'proveedor', 'App Store');
+
+    view()->share('errors', new ViewErrorBag);
 
     $html = view('seguridad::pages.configuracion._revision', [
         'cuentasDeRevision' => app(CuentasDeRevision::class)->listar(),

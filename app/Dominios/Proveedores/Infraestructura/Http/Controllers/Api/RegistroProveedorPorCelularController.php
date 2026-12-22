@@ -11,7 +11,6 @@ use App\Dominios\Seguridad\Contratos\CanalDeCodigo;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
-use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use App\Dominios\Verificacion\Contratos\VerificacionDocumental;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
@@ -100,7 +99,7 @@ final class RegistroProveedorPorCelularController
             $resultado = $registrar->ejecutar($request->validated());
         } catch (CuentaYaRegistrada $excepcion) {
             return response()->json($excepcion->cuerpo(), 409);
-        } catch (VersionLegalDesactualizada|TokenDeVerificacionInvalido $excepcion) {
+        } catch (TokenDeVerificacionInvalido $excepcion) {
             return response()->json($excepcion->cuerpo(), 422);
         }
 
