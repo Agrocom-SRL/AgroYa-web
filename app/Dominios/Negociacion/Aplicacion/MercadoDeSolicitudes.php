@@ -37,7 +37,7 @@ final class MercadoDeSolicitudes
     private array $cumplimientoDeClientes = [];
 
     /**
-     * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, tipo_aplicacion, bbox, orden, cursor, limite
+     * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, categoria_cultivo, tipo_aplicacion, bbox, orden, cursor, limite
      * @return array{items: list<array<string, mixed>>, siguiente_cursor: string|null}
      *
      * @throws NegociacionInvalida
@@ -188,6 +188,7 @@ final class MercadoDeSolicitudes
             'precio_ha_max' => $filtros['precio_ha_max'] ?? null,
             'fecha_hasta' => $filtros['fecha_hasta'] ?? null,
             'cultivo' => $filtros['cultivo'] ?? null,
+            'categoria_cultivo' => $filtros['categoria_cultivo'] ?? null,
             'tipo_aplicacion' => $filtros['tipo_aplicacion'] ?? null,
             'urgente' => $filtros['urgente'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
@@ -293,6 +294,8 @@ final class MercadoDeSolicitudes
             'dias_restantes' => $this->diasRestantes($s),
             // El filtro rápido «Urgente» de la app (agroya #488) lo lee de acá; el detalle ya lo traía.
             'urgente' => $s->urgente,
+            // Continuos, separados o distantes: el operador lo ve en la tarjeta antes de abrir el detalle.
+            'disposicion_lotes' => $s->disposicionLotes,
             'foto_portada_url' => $s->fotoPortadaUrl,
             // En la lista, solo el nombre de la propiedad (lo mismo que ya ve en el detalle antes de ofertar); el detalle trae el terreno completo.
             'terreno' => $s->terreno === null ? null : ['nombre' => $s->terreno['nombre'] ?? null],
