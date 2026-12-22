@@ -432,6 +432,7 @@ return [
         'seccion_datos' => 'Datos del cliente',
         'seccion_solicitudes' => 'Solicitudes',
         'seccion_relacionado' => 'Relacionado',
+        'acciones_titulo' => 'Acciones de la cuenta',
         'historial_titulo' => 'Historial',
         'historial_vacio' => 'Todavía no hubo cambios de estado.',
         'historial_alta' => 'Cliente registrado',
