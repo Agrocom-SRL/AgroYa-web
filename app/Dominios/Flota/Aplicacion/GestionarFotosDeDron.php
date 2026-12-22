@@ -38,15 +38,39 @@ final class GestionarFotosDeDron
     {
         $dron = $this->dronDelTitular($usuarioId, $dronId);
 
-        $existentes = DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->count();
+        return $this->subirADron($dron->id, $archivo, $usuarioId);
+    }
+
+    /**
+     * El administrador sube una foto en nombre del dron, desde el panel.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws OperacionDeFlotaInvalida
+     */
+    public function subirDesdePanel(int $dronId, UploadedFile $archivo, int $adminId): array
+    {
+        $dron = Dron::query()->find($dronId) ?? throw OperacionDeFlotaInvalida::dronAjeno();
+
+        return $this->subirADron($dron->id, $archivo, $adminId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws OperacionDeFlotaInvalida
+     */
+    private function subirADron(int $dronId, UploadedFile $archivo, int $usuarioId): array
+    {
+        $existentes = DB::table('flo_dron_fotos')->where('dron_id', $dronId)->whereNull('deleted_at')->count();
 
         if ($this->limites->excede('dron_fotos', $existentes)) {
             throw OperacionDeFlotaInvalida::fotosDeDronLlenas($this->limites->porEntidad('dron_fotos'));
         }
 
-        $ruta = $this->almacen->guardar($archivo, "drones/{$dron->id}/fotos");
+        $ruta = $this->almacen->guardar($archivo, "drones/{$dronId}/fotos");
 
-        $id = $this->estados->crear($dron->id, $ruta, $usuarioId);
+        $id = $this->estados->crear($dronId, $ruta, $usuarioId);
 
         return $this->fila($id);
     }

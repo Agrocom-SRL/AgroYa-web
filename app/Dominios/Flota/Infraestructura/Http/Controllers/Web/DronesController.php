@@ -24,6 +24,7 @@ use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequest;
 use App\Dominios\Flota\Infraestructura\Http\Requests\ResolverAprobacionDronRequest;
+use App\Dominios\Flota\Infraestructura\Http\Requests\SubirFotoDeDronDesdePanelRequest;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
@@ -241,6 +242,23 @@ final class DronesController
         abort_if($respuesta === null, 404);
 
         return $respuesta;
+    }
+
+    /**
+     * `POST /panel/cuentas/drones/{dron}/fotos`: sube una foto desde el panel en nombre del dron.
+     * Responde JSON para manejo de carga múltiple.
+     */
+    public function subirFoto(SubirFotoDeDronDesdePanelRequest $request, Dron $dron, GestionarFotosDeDron $fotos): \Illuminate\Http\JsonResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, SubirFotoDeDronDesdePanelRequest::PERMISO), 403);
+
+        try {
+            $foto = $fotos->subirDesdePanel($dron->id, $request->file('archivo'), (int) Auth::guard('interno')->id());
+        } catch (OperacionDeFlotaInvalida $excepcion) {
+            return response()->json(['message' => $excepcion->getMessage()], 422);
+        }
+
+        return response()->json(['foto' => $foto], 201);
     }
 
     /** `POST /panel/cuentas/drones/fotos/{foto}/revisar`: aprueba o rechaza una foto (el rechazo lleva motivo). */
