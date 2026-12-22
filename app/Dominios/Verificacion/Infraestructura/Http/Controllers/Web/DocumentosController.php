@@ -97,7 +97,7 @@ final class DocumentosController
         $duenosDron = [];
         foreach ($documentos->getCollection() as $documento) {
             $sujeto = $sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id);
-            $etiquetas[$documento->id] = $sujeto?->nombre ?? "#{$documento->sujeto_id}";
+            $etiquetas[$documento->id] = $sujeto ? $sujeto->nombre : "#{$documento->sujeto_id}";
             $sujetosInfo[$documento->id] = [
                 'nombre' => $etiquetas[$documento->id],
                 'tipo' => $documento->sujeto_tipo->value,
@@ -105,7 +105,7 @@ final class DocumentosController
             // Para drones, necesitamos el nombre del dueño (proveedor)
             if ($documento->sujeto_tipo->value === 'dron' && $sujeto?->proveedorId !== null) {
                 $dueno = $sujetos->ejecutar(TipoSujeto::Proveedor, $sujeto->proveedorId);
-                $duenosDron[$documento->id] = $dueno?->nombre ?? $etiquetas[$documento->id];
+                $duenosDron[$documento->id] = $dueno ? $dueno->nombre : $etiquetas[$documento->id];
             }
         }
 
