@@ -533,6 +533,7 @@ return [
         'registrar_estado_form' => 'La propiedad queda registrada al guardar.',
         'registrar_guardar' => 'Guardar',
         'registrada' => 'La propiedad quedó registrada.',
+        'registrar_boton' => 'Registrar propiedad',
     ],
 
     // Catálogo de cultivos que la app del cliente sugiere (panel: /panel/cultivos).
