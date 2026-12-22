@@ -84,3 +84,87 @@
     margin: 0;
     color: var(--ag-color-text-muted);
 }
+
+/* Pestaña de Versiones de las apps: grid de cuatro columnas (una por app/plataforma) */
+.ag-configuracion__apps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--ag-space-5);
+    margin-bottom: var(--ag-space-5);
+}
+
+.ag-configuracion__apps-seccion {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+}
+
+.ag-configuracion__apps-titulo {
+    margin: 0;
+    font-size: var(--ag-font-size-sm);
+    font-weight: 600;
+    color: var(--ag-color-text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.ag-configuracion__apps-nota {
+    margin: 0;
+    padding: var(--ag-space-3);
+    background-color: var(--ag-color-info-subtle);
+    border-left: 4px solid var(--ag-color-info-border);
+    font-size: var(--ag-font-size-sm);
+    color: var(--ag-color-text-muted);
+}
+
+/* Pestaña de revisión: tabla de cuentas */
+.ag-configuracion__switch {
+    margin-bottom: var(--ag-space-4);
+}
+
+.ag-configuracion__cuentas {
+    margin: var(--ag-space-5) 0;
+}
+
+.ag-configuracion__correo {
+    font-weight: 500;
+    display: block;
+    margin-bottom: var(--ag-space-1);
+}
+
+.ag-configuracion__nota {
+    margin: var(--ag-space-2) 0 0 0;
+    font-size: var(--ag-font-size-xs);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-configuracion__codigo {
+    display: inline-block;
+    padding: 2px 4px;
+    background-color: var(--ag-color-bg-code);
+    border-radius: 2px;
+    font-family: var(--ag-font-family-mono);
+    font-size: var(--ag-font-size-xs);
+}
+
+/* Formulario de agregar cuenta de revisión */
+.ag-configuracion__form-agregar {
+    margin-top: var(--ag-space-5);
+    padding-top: var(--ag-space-4);
+    border-top: 1px solid var(--ag-color-border-card);
+}
+
+.ag-configuracion__campos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc(50% - var(--ag-space-4) / 2)), 1fr));
+    gap: var(--ag-space-4) var(--ag-space-5);
+    margin-bottom: var(--ag-space-4);
+}
+
+.ag-row-action {
+    display: contents;
+}
+
+.ag-row-action button {
+    width: 100%;
+}
