@@ -126,6 +126,11 @@ return [
         'aprobada' => 'Aprobaste la foto.',
         'rechazada' => 'Rechazaste la foto. El proveedor ve el motivo.',
         'motivo_requerido' => 'Escribe el motivo del rechazo.',
+        'subir_desde_panel' => 'Sube las fotos que el proveedor envió por WhatsApp u otro medio',
+        'subiendo' => 'Subiendo...',
+        'subida' => 'Subida',
+        'error' => 'Error en la carga',
+        'error_red' => 'Error de conexión',
     ],
 
     // Verificación › Fotos de drones (ADR 0096, F2b).

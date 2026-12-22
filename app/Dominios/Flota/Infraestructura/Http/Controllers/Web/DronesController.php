@@ -170,6 +170,7 @@ final class DronesController
         }
 
         $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO);
+        $puedeSubirFotos = $this->autorizacion->tienePermiso($request, SubirFotoDeDronDesdePanelRequest::PERMISO);
 
         return view('flota::pages.drones.show', [
             ...$cascara,
@@ -185,6 +186,7 @@ final class DronesController
             ),
             'fotosCompletas' => $fotosObligatorias->completas($dron->id),
             'puedeRevisarFotos' => $puedeRevisarFotos,
+            'puedeSubirFotos' => $puedeSubirFotos,
             'puedeVerProveedor' => $this->autorizacion->tienePermiso($request, 'proveedores.proveedor.ver'),
             'lineaDeTiempo' => $historial->map(fn (HistorialEstadoDron $fila): array => [
                 'title' => __('proveedores.historial.cambio', [

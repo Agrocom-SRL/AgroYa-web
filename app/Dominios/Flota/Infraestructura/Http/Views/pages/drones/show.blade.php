@@ -132,6 +132,15 @@
                         @else
                             <x-organisms.cuadricula-medios id="fotos-dron" :items="$itemsFotos" :label="__('flota.fotos.seccion')" />
                         @endif
+
+                        @if ($puedeSubirFotos)
+                            <x-organisms.cuentas.fotos-dron-subir
+                                :dronId="$dron->id"
+                                :ruta="route('panel.cuentas.drones.fotos-subir', $dron)"
+                                :token="csrf_token()"
+                                :permiso="true"
+                            />
+                        @endif
                     </div>
                 </x-molecules.form-section>
 
