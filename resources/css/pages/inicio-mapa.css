@@ -68,6 +68,11 @@
     transform: translate(calc(-50% + var(--ag-mapa-dx, 0px)), calc(-50% + var(--ag-mapa-dy, 0px)));
 }
 
+/* Píldora urgente: anillo/borde adicional de alerta */
+.ag-inicio-mapa__pildora--urgente {
+    box-shadow: var(--ag-shadow-md), 0 0 0 2px var(--ag-color-warning);
+}
+
 .ag-mapa--oculto { display: none; }
 
 /* Pin de la propiedad: redondo, del color del cliente, con una casa. Forma distinta a la píldora. */
@@ -232,7 +237,9 @@
 }
 .ag-mapa-popup__cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ag-space-2); }
 .ag-mapa-popup__titulo { margin: 0; font-size: var(--ag-font-size-base); font-weight: var(--ag-font-weight-bold); color: var(--ag-color-text); }
+.ag-mapa-popup__badges { display: flex; flex-direction: column; gap: var(--ag-space-1); }
 .ag-mapa-popup__estado { flex: 0 0 auto; background: var(--ag-mapa-relleno); color: var(--ag-color-gray-0); }
+.ag-mapa-popup__urgente { flex: 0 0 auto; background: var(--ag-color-warning-subtle); color: var(--ag-color-warning-strong); }
 .ag-mapa-popup__cliente { margin: var(--ag-space-1) 0 var(--ag-space-3); color: var(--ag-color-text-muted); font-size: var(--ag-font-size-sm); }
 .ag-mapa-popup__lista { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ag-space-2) var(--ag-space-3); margin: 0 0 var(--ag-space-3); }
 .ag-mapa-popup__dato { min-width: 0; }
