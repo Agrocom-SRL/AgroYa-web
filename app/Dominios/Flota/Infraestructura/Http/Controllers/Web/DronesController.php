@@ -29,6 +29,7 @@ use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use DateTimeInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -265,7 +266,7 @@ final class DronesController
      * `POST /panel/cuentas/drones/{dron}/fotos`: el administrador sube una foto del dron desde el panel.
      * Responde JSON esperado por carga-documentos.js.
      */
-    public function subirFoto(Request $request, Dron $dron, GestionarFotosDeDron $fotos)
+    public function subirFoto(Request $request, Dron $dron, GestionarFotosDeDron $fotos): Response
     {
         abort_unless($this->autorizacion->tienePermiso($request, 'flota.dron.crear'), 403);
 
@@ -276,6 +277,7 @@ final class DronesController
 
         try {
             $foto = $fotos->subirDesdePanel((int) Auth::guard('interno')->id(), $dron->id, $archivo);
+
             return response()->json(['es_reemplazo' => false] + $foto, 201);
         } catch (OperacionDeFlotaInvalida $e) {
             return response()->json(['message' => $e->getMessage()], 422);

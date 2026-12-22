@@ -104,6 +104,7 @@ return [
 
     // Revisión de las fotos de un dron (ADR 0042 y 0091): el proveedor sube las que quiera, sin tipo; el administrador aprueba o rechaza cada una.
     'fotos' => [
+        'archivo_invalido' => 'El archivo no es válido.',
         'titulo' => 'Foto :numero',
         'estado' => [
             'en_revision' => 'En revisión',
