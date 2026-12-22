@@ -6,8 +6,6 @@ use App\Dominios\Proveedores\Aplicacion\MaquinaEstados\MaquinaEstadosAprobacion;
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Eloquent\Proveedor;
-use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
-use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
 use App\Dominios\Seguridad\Contratos\DatosDePersona;
@@ -16,15 +14,17 @@ use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Contratos\TokenDeVerificacionInvalido;
-use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Registro del proveedor por celular, sin usuario ni contraseña (ADR 0082). En una sola transacción canjea el token de
- * la verificación (app `proveedor`; el teléfono sale de él), crea la cuenta con el teléfono verificado, las aceptaciones
- * legales, la ficha del proveedor `pendiente` con su propio operador, y la sesión del dispositivo.
+ * la verificación (app `proveedor`; el teléfono sale de él), crea la cuenta con el teléfono verificado, la ficha del
+ * proveedor `pendiente` con su propio operador, y la sesión del dispositivo.
  * Si algo falla, nada queda escrito y el token no se gasta. El documento, el correo y lo demás se completan con la
  * sesión abierta. El registro con usuario y contraseña ({@see RegistrarProveedor}) ya no tiene ruta pública: queda para el alta del panel.
+ * Hasta el 2026-12-22 también exigía y guardaba la aceptación de los documentos legales; se retiró. Los campos
+ * `acepta_terminos_version`, `acepta_privacidad_version` y `mayor_de_edad` que todavía manda la app instalada se
+ * reciben y se ignoran.
  *
  * Decisión del dueño (2026-12-21, ADR 0101): el registro público ya no crea proveedores `tercero` — toda
  * cuenta que se registra por su cuenta es `independiente` (su propio operador), sin importar lo que `tipo`
@@ -36,14 +36,12 @@ final class RegistrarProveedorPorCelular
         private readonly RegistroPorCelular $celular,
         private readonly RegistroCuentas $cuentas,
         private readonly MaquinaEstadosAprobacion $estados,
-        private readonly AceptacionesLegales $aceptaciones,
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, acepta_terminos_version: string, acepta_privacidad_version: string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, tipo?: ?string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{proveedor: Proveedor, sesion: array<string, mixed>}
      *
-     * @throws VersionLegalDesactualizada si una versión aceptada ya no es la vigente.
      * @throws TokenDeVerificacionInvalido si el token no existe, venció, ya se usó o es de otra app.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de proveedor.
      */
@@ -52,10 +50,7 @@ final class RegistrarProveedorPorCelular
         // `$datos['tipo']` ya no se usa: toda alta pública es independiente (ver nota de clase).
         $tipo = TipoProveedor::Independiente;
 
-        $constancia = new ConstanciaDeRegistro($datos['acepta_terminos_version'], $datos['acepta_privacidad_version'], TipoCuenta::Proveedor, $datos['uuid_dispositivo']);
-        $this->aceptaciones->exigirVigentes($constancia);
-
-        $resultado = DB::transaction(function () use ($datos, $tipo, $constancia): array {
+        $resultado = DB::transaction(function () use ($datos, $tipo): array {
             // El contacto verificado sale del token; el otro, si viene en el cuerpo, queda sin verificar (ADR 0087).
             $contacto = $this->celular->canjear($datos['token_de_verificacion'], TipoCuenta::Proveedor);
             $telefono = $contacto->telefono ?? (isset($datos['telefono']) && $datos['telefono'] !== '' ? (string) $datos['telefono'] : null);
@@ -72,7 +67,6 @@ final class RegistrarProveedorPorCelular
                 throw new CuentaYaRegistrada(TipoCuenta::Proveedor);
             }
             $this->celular->marcarContactoVerificado($usuarioId, $contacto);
-            $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $constancia);
 
             $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;
 

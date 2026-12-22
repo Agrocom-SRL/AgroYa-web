@@ -4129,8 +4129,8 @@ paths:
     post:
       tags:
         - Legal
-      summary: 'Acepta las versiones vigentes de los documentos legales'
-      description: 'La cuenta con sesión acepta las versiones vigentes de los términos y de la privacidad que la app le mostró (las de `legal_pendiente` o las de `GET /api/legal/vigentes`). Si las dos coinciden con las vigentes, guarda la constancia (una fila por documento pendiente, con fecha, app y dispositivo) y responde la cuenta al día; repetirlo no duplica nada. Si alguna no coincide, `422` con `codigo: version_legal_desactualizada` y las versiones vigentes: la app recarga los textos. No aplica a una cuenta con la eliminación pedida (`403 cuenta_en_eliminacion`). Límite de 10 por minuto.'
+      summary: 'Retirada: no hace nada, responde la cuenta al día'
+      description: 'Retirada (2026-12-22): la aceptación de los documentos legales por cuenta ya no existe (no se exige al registrar ni se guarda). La ruta se conserva sin hacer nada, para que una app instalada que todavía la llame no reciba un error: siempre responde `200` con `legal_pendiente: null`. Límite de 10 por minuto.'
       operationId: aceptarDocumentosLegales
       requestBody:
         content:
@@ -4140,19 +4140,16 @@ paths:
               properties:
                 terminos_version:
                   type: string
-                  description: 'Versión de los términos que la app mostró.'
+                  description: 'Se ignora.'
                   example: 2026-6
                 privacidad_version:
                   type: string
-                  description: 'Versión de la política de privacidad que la app mostró.'
+                  description: 'Se ignora.'
                   example: 2026-7
-              required:
-                - terminos_version
-                - privacidad_version
-        required: true
+        required: false
       responses:
         '200':
-          description: 'Aceptación guardada; la cuenta quedó al día.'
+          description: 'Siempre: no hace nada.'
           content:
             application/json:
               schema:
@@ -4160,23 +4157,13 @@ paths:
                 properties:
                   legal_pendiente:
                     type: object
-                    description: 'Siempre `null`: la cuenta está al día.'
+                    description: 'Siempre `null`.'
                     nullable: true
                     example: null
                 required:
                   - legal_pendiente
         '401':
           description: 'Token ausente, revocado o caducado.'
-        '422':
-          description: 'Faltan las versiones, o alguna no es la vigente (`codigo: version_legal_desactualizada`, con los campos en `errors` y las `vigentes`).'
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  -
-                    $ref: '#/components/schemas/ErrorValidacion'
-                  -
-                    $ref: '#/components/schemas/VersionLegalDesactualizada'
         '429':
           description: 'Más de 10 intentos por minuto; reintentar tras `Retry-After` segundos.'
       security:

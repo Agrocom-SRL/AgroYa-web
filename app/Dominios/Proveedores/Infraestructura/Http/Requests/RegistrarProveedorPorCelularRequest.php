@@ -31,9 +31,11 @@ final class RegistrarProveedorPorCelularRequest extends FormRequest
             // `tercero` — toda cuenta nueva es independiente (su propio operador). `tipo` ya no elige nada;
             // se acepta sin error (incluido `tercero`, de una app vieja) para no romperlas, y se ignora.
             'tipo' => ['nullable', 'string', 'max:20'],
-            'mayor_de_edad' => ['required', 'accepted'],
-            'acepta_terminos_version' => ['required', 'string', 'max:20'],
-            'acepta_privacidad_version' => ['required', 'string', 'max:20'],
+            // La aceptación de términos y privacidad se retiró (2026-12-22): lo que la app instalada todavía
+            // mande en estos tres campos se recibe y se ignora, sin exigirlo ni validarlo.
+            'mayor_de_edad' => ['sometimes'],
+            'acepta_terminos_version' => ['sometimes', 'string', 'max:20'],
+            'acepta_privacidad_version' => ['sometimes', 'string', 'max:20'],
             'uuid_dispositivo' => ['required', 'uuid'],
             'nombre_dispositivo' => ['nullable', 'string', 'max:120'],
         ];
@@ -42,14 +44,5 @@ final class RegistrarProveedorPorCelularRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         ReglasDeContacto::documentoConTipoPorDefecto($this, 'documento_identidad');
-    }
-
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        return [
-            'mayor_de_edad.required' => __('seguridad.legal.mayoria_requerida'),
-            'mayor_de_edad.accepted' => __('seguridad.legal.mayoria_requerida'),
-        ];
     }
 }

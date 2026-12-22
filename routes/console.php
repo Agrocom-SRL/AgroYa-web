@@ -85,16 +85,11 @@ Schedule::command('cuentas:ejecutar-eliminaciones')
 
 /*
  * Retención (ADR 0047, puntos 6 y 9, enmienda del 2026-12-09): una vez al día borra el chat (mensajes y fotos) y el texto
- * de los reclamos de los servicios cerrados hace más de `retencion.servicio_meses` (12) y sin reclamo abierto, y la
- * constancia de aceptación de las cuentas eliminadas hace más de `retencion.aceptaciones_meses` (36). Idempotentes.
+ * de los reclamos de los servicios cerrados hace más de `retencion.servicio_meses` (12) y sin reclamo abierto. Idempotente.
+ * (La purga de la constancia de aceptación de términos se retiró el 2026-12-22 junto con la aceptación por cuenta.)
  */
 Schedule::command('servicios:purgar-retencion')
     ->dailyAt('02:45')
-    ->withoutOverlapping()
-    ->onOneServer();
-
-Schedule::command('cuentas:purgar-constancias')
-    ->dailyAt('02:50')
     ->withoutOverlapping()
     ->onOneServer();
 

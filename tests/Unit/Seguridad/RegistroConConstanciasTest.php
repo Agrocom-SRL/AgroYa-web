@@ -6,7 +6,6 @@ use App\Dominios\Proveedores\Infraestructura\Http\Requests\RegistrarProveedorReq
 use App\Dominios\Seguridad\Aplicacion\AnonimizarCuentaDeSeguridad;
 use App\Dominios\Seguridad\Contratos\ConstanciaDeRegistro;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
-use App\Dominios\Seguridad\Contratos\VersionLegalDesactualizada;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\LegalController;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RegistrarClienteRequest;
@@ -19,10 +18,12 @@ use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
 /*
- * El autorregistro desde las dos apps (ADR 0046, puntos 24 y 31; `tiendas-y-privacidad.md` 1.8): exige el correo de
- * respaldo, la declaración «Soy mayor de 18 años» y las versiones vigentes de los términos y la privacidad, y guarda
- * la constancia (`sec_aceptaciones`, solo se inserta, y `sec_usuarios.mayoria_declarada_en`). Las altas de la oficina
- * siguen sin esas exigencias. Contra el esquema real (las migraciones, en SQLite en memoria) y los casos de uso reales.
+ * El autorregistro desde las dos apps (ADR 0046, punto 24; `tiendas-y-privacidad.md` 1.8): exige el correo de
+ * respaldo. Hasta el 2026-12-22 también exigía la declaración «Soy mayor de 18 años» y las versiones vigentes de los
+ * términos y la privacidad, y guardaba la constancia (`sec_aceptaciones`, y `sec_usuarios.mayoria_declarada_en`):
+ * decisión del dueño, se retiró por completo (no se exige, no se guarda, no se muestra en el panel). Las altas de la
+ * oficina siguen sin exigencias de contacto. Contra el esquema real (las migraciones, en SQLite en memoria) y los
+ * casos de uso reales.
  */
 
 uses(TestCase::class);
@@ -168,64 +169,52 @@ test('regresión: las reglas del alta de la oficina no piden correo, declaració
         ->and(camposConError(RegistrarProveedorRequest::reglasDeRegistro(), $proveedor))->toBe([]);
 });
 
-// --- Versión vigente y constancia (los casos de uso) ----------------------------------------------------------
+// --- Retiro de la aceptación por cuenta (decisión del dueño, 2026-12-22) --------------------------------------
+//
+// El registro ya no exige que la versión aceptada sea la vigente, ni guarda ninguna constancia: ni siquiera una
+// versión vieja de los términos o de la privacidad bloquea el alta, y la cuenta nace sin ninguna fila en
+// `sec_aceptaciones` ni `mayoria_declarada_en`. `ConstanciaDeRegistro` solo sigue existiendo por el token de
+// verificación del teléfono (ADR 0071): las versiones que trae ya no se usan para nada.
 
-test('una versión vieja de los términos no crea nada y responde version_legal_desactualizada con las vigentes', function () {
+test('una versión vieja de los términos ya no bloquea el registro del cliente, y no crea ninguna aceptación', function () {
     $datos = autorregistroDeCliente('rosa.vieja', ['acepta_terminos_version' => '2026-1']);
 
-    try {
-        app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
-        $this->fail('Se esperaba VersionLegalDesactualizada.');
-    } catch (VersionLegalDesactualizada $excepcion) {
-        $cuerpo = $excepcion->cuerpo();
+    $cliente = app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
 
-        expect($cuerpo['codigo'])->toBe('version_legal_desactualizada')
-            ->and(array_keys($cuerpo['errors']))->toBe(['acepta_terminos_version'])
-            ->and($cuerpo['vigentes']['terminos']['version'])->toBe('2026-2')
-            ->and($cuerpo['vigentes']['privacidad']['version'])->toBe('2026-2');
-    }
-
-    expect(DB::table('sec_usuarios')->count())->toBe(0)
-        ->and(DB::table('sol_clientes')->count())->toBe(0)
+    expect(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->exists())->toBeTrue()
+        ->and(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->toBeNull()
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
-test('una versión vieja de la privacidad también se rechaza en el registro del proveedor', function () {
+test('una versión vieja de la privacidad tampoco bloquea el registro del proveedor', function () {
     $datos = autorregistroDeProveedor('carlos.viejo', ['acepta_privacidad_version' => '2026-1']);
 
-    expect(fn () => app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor)))
-        ->toThrow(fn (VersionLegalDesactualizada $e) => expect($e->campos)->toBe(['acepta_privacidad_version']));
+    $proveedor = app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor));
 
-    expect(DB::table('sec_usuarios')->count())->toBe(0)
-        ->and(DB::table('prv_proveedores')->count())->toBe(0);
+    expect(DB::table('prv_proveedores')->where('id', $proveedor->id)->exists())->toBeTrue()
+        ->and(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
-test('el cliente que cumple todo queda creado con su correo, su declaración y una aceptación por documento', function () {
+test('el cliente que se autorregistra queda creado con su correo y sin ninguna aceptación', function () {
     $datos = autorregistroDeCliente();
 
     $cliente = app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
     $cuenta = DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->first();
-    $aceptaciones = DB::table('sec_aceptaciones')->where('usuario_id', $cliente->usuario_id)->orderBy('documento')->get();
 
     expect($cuenta->email)->toBe('rosa.condori@correo.test')
-        ->and(Carbon::parse($cuenta->mayoria_declarada_en)->toDateTimeString())->toBe('2026-12-02 10:00:00')
-        ->and($aceptaciones->pluck('documento')->all())->toBe(['privacidad', 'terminos'])
-        ->and($aceptaciones->pluck('version')->unique()->all())->toBe(['2026-2'])
-        ->and($aceptaciones->pluck('app')->unique()->all())->toBe(['cliente'])
-        ->and($aceptaciones->pluck('uuid_dispositivo')->unique()->all())->toBe([UUID_DISPOSITIVO_REGISTRO])
-        ->and(Carbon::parse($aceptaciones->first()->aceptado_en)->toDateTimeString())->toBe('2026-12-02 10:00:00');
+        ->and($cuenta->mayoria_declarada_en)->toBeNull()
+        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $cliente->usuario_id)->count())->toBe(0);
 });
 
-test('el proveedor que cumple todo queda creado con la constancia de la app del proveedor', function () {
+test('el proveedor que se autorregistra queda creado sin ninguna aceptación', function () {
     $datos = autorregistroDeProveedor();
     unset($datos['uuid_dispositivo']);
 
     $proveedor = app(RegistrarProveedor::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Proveedor));
     $usuarioId = $proveedor->usuario_titular_id;
 
-    expect(DB::table('sec_usuarios')->where('id', $usuarioId)->value('mayoria_declarada_en'))->not->toBeNull()
-        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->where('app', 'proveedor')->count())->toBe(2)
-        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->whereNotNull('uuid_dispositivo')->count())->toBe(0);
+    expect(DB::table('sec_usuarios')->where('id', $usuarioId)->value('mayoria_declarada_en'))->toBeNull()
+        ->and(DB::table('sec_aceptaciones')->where('usuario_id', $usuarioId)->count())->toBe(0);
 });
 
 test('regresión: el alta de la oficina, sin constancia, crea la cuenta sin aceptaciones ni declaración', function () {
@@ -235,15 +224,13 @@ test('regresión: el alta de la oficina, sin constancia, crea la cuenta sin acep
         ->and(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
-test('al eliminar la cuenta la constancia se conserva sin el identificador del dispositivo', function () {
+test('eliminar la cuenta no toca sec_aceptaciones: nunca tuvo ninguna fila', function () {
     $datos = autorregistroDeCliente();
     $cliente = app(RegistrarCliente::class)->ejecutar($datos, ConstanciaDeRegistro::desdeRegistro($datos, TipoCuenta::Cliente));
 
     app(AnonimizarCuentaDeSeguridad::class)->ejecutar($cliente->usuario_id);
 
-    expect(DB::table('sec_aceptaciones')->where('usuario_id', $cliente->usuario_id)->count())->toBe(2)
-        ->and(DB::table('sec_aceptaciones')->whereNotNull('uuid_dispositivo')->count())->toBe(0)
-        ->and(DB::table('sec_usuarios')->where('id', $cliente->usuario_id)->value('mayoria_declarada_en'))->not->toBeNull();
+    expect(DB::table('sec_aceptaciones')->count())->toBe(0);
 });
 
 // --- GET /api/legal/vigentes ----------------------------------------------------------------------------------
