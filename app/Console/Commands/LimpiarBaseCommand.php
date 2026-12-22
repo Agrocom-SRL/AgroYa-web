@@ -77,6 +77,13 @@ final class LimpiarBaseCommand extends Command
         // Empresa y sitio público (Organización › pestaña «Sitio público»).
         'sec_datos_empresa', 'sec_datos_sitio',
 
+        // Términos, privacidad, eliminación de cuenta y ayuda (ADR 0099 punto 7): sus versiones se editan en el
+        // panel y se corrigen por migración. Resembrar repone solo la primera, no la vigente.
+        'leg_documentos', 'leg_versiones',
+
+        // Correos y códigos de revisión de App Store y Google Play (ADR 0097): los carga la oficina a mano.
+        'sec_cuentas_revision',
+
         // Catálogos sembrados en todo entorno (incluida producción) y configuración de la plataforma.
         'sol_departamentos', 'sol_provincias', 'sol_cultivos', 'ope_categorias_insumo',
         'plt_configuraciones', 'dis_versiones_apk',

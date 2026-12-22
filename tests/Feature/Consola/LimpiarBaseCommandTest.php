@@ -114,3 +114,21 @@ it('borra las cuentas de app, los terrenos, las ofertas y los mensajes, y conser
     expect(DB::table('sec_usuario_roles')->where('usuario_id', $this->adminId)->exists())->toBeTrue()
         ->and(DB::table('sec_usuario_roles')->count())->toBe(1);
 });
+
+it('conserva los documentos legales con sus versiones y las cuentas de revisión de las tiendas', function () {
+    $baseDatos = lbBaseDatos();
+    DB::table('sec_cuentas_revision')->insert(['correo' => 'revision@ejemplo.com', 'app' => 'cliente', 'codigo' => 'cifrado', 'created_at' => now(), 'updated_at' => now()]);
+    $documentos = DB::table('leg_documentos')->count();
+    $versiones = DB::table('leg_versiones')->count();
+
+    expect($versiones)->toBeGreaterThan(0);
+
+    $this->artisan('agroya:limpiar-base')
+        ->expectsQuestion(__('ui.consola.limpiar_base.confirmar', ['base' => $baseDatos]), $baseDatos)
+        ->assertExitCode(0)
+        ->run();
+
+    expect(DB::table('leg_documentos')->count())->toBe($documentos)
+        ->and(DB::table('leg_versiones')->count())->toBe($versiones)
+        ->and(DB::table('sec_cuentas_revision')->count())->toBe(1);
+});

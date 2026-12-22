@@ -446,8 +446,9 @@ Sin `Origin` (o con uno no listado) la conexión se rechaza: es lo esperado. La 
 ## Vaciar la base de datos de prueba
 
 `agroya:limpiar-base` deja solo lo que el panel necesita para seguir funcionando (el o los
-administradores, los roles, los permisos, los menús, los catálogos, la configuración y los datos de
-empresa y del sitio público) y borra todo lo demás: cuentas de app, personas, clientes,
+administradores, los roles, los permisos, los menús, los catálogos, la configuración, los datos de
+empresa y del sitio público, los documentos legales con sus versiones y las cuentas de revisión de
+las tiendas) y borra todo lo demás: cuentas de app, personas, clientes,
 proveedores, operadores, drones, terrenos, solicitudes, ofertas, mensajes, notificaciones, tokens,
 la bitácora de esos datos, sus archivos en disco y, por la misma regla, el modelo operativo
 anterior (sesiones, trabajos, personal, mezclas) que el invariante 15 de `CLAUDE.md` da por
