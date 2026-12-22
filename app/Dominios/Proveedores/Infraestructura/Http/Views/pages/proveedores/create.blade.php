@@ -1,5 +1,6 @@
 {{--
-    Page: proveedores/create (GET /panel/cuentas/proveedores/crear, panel.cuentas.proveedores.create)
+    Page: proveedores/create (GET /panel/cuentas/operadores/crear, panel.cuentas.operadores.create; la ruta
+    vieja /panel/cuentas/proveedores/crear solo redirige, ADR 0096 F5)
     Alta a mano de un proveedor (siempre independiente, ADR 0101) para quien llega a la
     oficina: el formulario real vive en `_formulario.blade.php`.
 

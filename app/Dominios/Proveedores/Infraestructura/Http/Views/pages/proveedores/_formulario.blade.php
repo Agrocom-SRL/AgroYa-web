@@ -10,7 +10,7 @@
     y el código de un solo uso (ADR 0086).
 --}}
 
-<form method="POST" action="{{ route('panel.cuentas.proveedores.store') }}" class="ag-proveedores" novalidate>
+<form method="POST" action="{{ route('panel.cuentas.operadores.store') }}" class="ag-proveedores" novalidate>
     @csrf
 
     <x-organisms.page-header
