@@ -34,4 +34,15 @@ interface AlcanceDeSujetoProveedor
      *                  que todavía no tiene su propio operador).
      */
     public function operadorPropio(int $usuarioId): ?int;
+
+    /**
+     * El operador que es, él mismo, el titular de este proveedor (la misma persona, ADR 0028 y la enmienda del
+     * 2026-12-21 al ADR 0101 punto 3). `Verificacion` lo usa para traducir un `sujeto_tipo=proveedor` entrante
+     * (la ruta vieja, que la app instalada sigue mandando) a su operador equivalente antes de guardar o leer un
+     * documento (decisión del dueño, 2026-12-22: ya no existe documento con sujeto `proveedor`).
+     *
+     * @return int|null El id de `prv_operadores` del titular; `null` si el proveedor no existe o su titular
+     *                  todavía no tiene su propio operador.
+     */
+    public function operadorTitularDe(int $proveedorId): ?int;
 }

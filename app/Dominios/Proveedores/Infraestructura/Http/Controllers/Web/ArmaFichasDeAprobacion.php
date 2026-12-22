@@ -5,7 +5,7 @@ namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TransicionesAprobacion;
-use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
+use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
 use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor as TipoSujeto;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
@@ -100,19 +100,21 @@ trait ArmaFichasDeAprobacion
     }
 
     /**
-     * Documentos de un sujeto para la tabla de la ficha, con los días para
-     * vencer ya calculados. La persona de un proveedor independiente es también
-     * su operador (dos filas, {@see SujetosEquivalentesDeProveedor}):
-     * `LecturaDocumentos::de()` ya trae los documentos de las dos, pero un mismo
-     * tipo puede tener una versión vigente bajo cada una (por ejemplo, si la persona
-     * subió su cédula tanto como proveedor como operador antes de que existiera esta
-     * ficha única). Acá se cuenta una sola vez por tipo: la versión vigente más nueva,
-     * que es la primera que aparece (la lista ya viene de la más nueva a la más vieja).
+     * Documentos de un sujeto para la tabla de la ficha, con los días para vencer ya calculados. Decisión del
+     * dueño (2026-12-22): ya no existe documento con sujeto `proveedor` (todo quedó bajo `operador`), así que
+     * una ficha de proveedor lee los documentos de su operador titular ({@see AlcanceDeSujetoProveedor::operadorTitularDe()}),
+     * no los suyos propios; sin titular (o sin operador todavía), no hay documentos que mostrar.
      *
      * @return list<DatosDocumento>
      */
     private function documentosDe(TipoSujeto $sujeto, int $sujetoId): array
     {
+        if ($sujeto === TipoSujeto::Proveedor) {
+            $operadorId = app(AlcanceDeSujetoProveedor::class)->operadorTitularDe($sujetoId);
+
+            return $operadorId === null ? [] : app(LecturaDocumentos::class)->de(TipoSujeto::Operador->value, $operadorId);
+        }
+
         $documentos = app(LecturaDocumentos::class)->de($sujeto->value, $sujetoId);
 
         $vistos = [];

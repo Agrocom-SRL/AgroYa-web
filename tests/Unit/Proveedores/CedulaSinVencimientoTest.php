@@ -101,10 +101,11 @@ test('la carga de una cédula ignora vence_en: no lo graba aunque llegue una fec
 
     $cargar = app(CargarDocumento::class);
 
-    $futuro = $cargar->ejecutar(TipoSujeto::Proveedor, 1, TipoDocumento::CedulaAnverso, UploadedFile::fake()->image('c.jpg', 900, 600), now()->addYear()->toDateString(), 1);
+    // `operador`: ya no existe documento con sujeto `proveedor` (decisión del dueño, 2026-12-22).
+    $futuro = $cargar->ejecutar(TipoSujeto::Operador, 1, TipoDocumento::CedulaAnverso, UploadedFile::fake()->image('c.jpg', 900, 600), now()->addYear()->toDateString(), 1);
     expect($futuro->vence_en)->toBeNull();
 
     // Ni siquiera una fecha ya pasada rompe la carga: se ignora antes de mirar si ya venció.
-    $pasado = $cargar->ejecutar(TipoSujeto::Proveedor, 1, TipoDocumento::CedulaReverso, UploadedFile::fake()->image('r.jpg', 900, 600), now()->subYear()->toDateString(), 1);
+    $pasado = $cargar->ejecutar(TipoSujeto::Operador, 1, TipoDocumento::CedulaReverso, UploadedFile::fake()->image('r.jpg', 900, 600), now()->subYear()->toDateString(), 1);
     expect($pasado->vence_en)->toBeNull();
 });

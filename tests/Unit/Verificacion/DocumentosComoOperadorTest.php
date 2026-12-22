@@ -5,6 +5,7 @@ use App\Dominios\Verificacion\Dominio\TipoSujeto;
 use App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api\DocumentosController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Soporte\Esquema;
 use Tests\TestCase;
 
@@ -92,8 +93,10 @@ test('traduce proveedor al operador equivalente del independiente; un tercero si
     [$tipo, $id] = $metodo->invoke($controlador, TipoSujeto::Proveedor, DCO_PROVEEDOR_INDEPENDIENTE);
     expect($tipo)->toBe(TipoSujeto::Operador)->and($id)->toBe(DCO_OPERADOR_INDEPENDIENTE);
 
-    [$tipo, $id] = $metodo->invoke($controlador, TipoSujeto::Proveedor, DCO_PROVEEDOR_TERCERO);
-    expect($tipo)->toBe(TipoSujeto::Proveedor)->and($id)->toBe(DCO_PROVEEDOR_TERCERO);
+    // Decisión del dueño (2026-12-22): ya no hay fallback a `proveedor`. Un `tercero` sin operador equivalente
+    // es un sujeto ajeno (404), nunca se guarda ni se lee con sujeto `proveedor`.
+    expect(fn () => $metodo->invoke($controlador, TipoSujeto::Proveedor, DCO_PROVEEDOR_TERCERO))
+        ->toThrow(NotFoundHttpException::class);
 
     // `operador` nunca se traduce: ya es el sujeto final.
     [$tipo, $id] = $metodo->invoke($controlador, TipoSujeto::Operador, DCO_OPERADOR_INDEPENDIENTE);
