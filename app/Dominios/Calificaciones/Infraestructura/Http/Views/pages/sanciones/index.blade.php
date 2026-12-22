@@ -63,7 +63,7 @@
                 </div>
             @endif
 
-            <x-molecules.section-head title="{{ __('calificaciones.sanciones.penalizaciones_titulo') }}" />
+            <x-molecules.section-head :title="__('calificaciones.sanciones.penalizaciones_titulo')" />
 
             @if ($penalizaciones->isEmpty())
                 @if ($hayFiltrosActivos)
@@ -93,8 +93,8 @@
                         @php $formulario = 'penalizacion-resolver-'.$penalizacion->id; @endphp
                         <div class="ag-index-table__row" role="row">
                             <span role="cell">
-                                <span class="ag-solicitudes__nombre">{{ __('calificaciones.panel.de_servicio', ['solicitud' => $penalizacion->solicitud_id]) }}</span>
-                                <span class="ag-solicitudes__sub">{{ __('calificaciones.sanciones.rescindio_'.$penalizacion->parte) }} · {{ __('calificaciones.sanciones.tramo_'.$penalizacion->tramo) }} · {{ $penalizacion->peso }} / {{ $penalizacion->puntos }}</span>
+                                <span class="ag-solicitudes__nombre">{{ __('calificaciones.sanciones.de_servicio', ['solicitud' => $penalizacion->solicitud_id]) }}</span>
+                                <span class="ag-solicitudes__sub">{{ __('calificaciones.sanciones.rescindio_'.$penalizacion->parte) }} · {{ __('calificaciones.sanciones.tramo_'.$penalizacion->tramo) }} · {{ __('calificaciones.sanciones.peso_y_puntos', ['peso' => $penalizacion->peso, 'puntos' => $penalizacion->puntos]) }}</span>
                             </span>
                             <span role="cell">{{ __('calificaciones.sanciones.causa_'.$penalizacion->causa) }}</span>
                             <span role="cell">
@@ -141,6 +141,11 @@
                                             required
                                         />
                                     </x-molecules.confirm-modal>
+                                    <x-organisms.row-actions>
+                                        <x-slot:transiciones>
+                                            <x-molecules.row-action kind="transicion" tone="neutral" :modal="'penalizacion-resolver-modal-'.$penalizacion->id" icon="gavel" :label="__('calificaciones.sanciones.resolver')" />
+                                        </x-slot:transiciones>
+                                    </x-organisms.row-actions>
                                 @endif
                             </span>
                         </div>
@@ -148,7 +153,7 @@
                 </x-molecules.index-table>
             @endif
 
-            <x-molecules.section-head title="{{ __('calificaciones.sanciones.restricciones_titulo') }}" />
+            <x-molecules.section-head :title="__('calificaciones.sanciones.restricciones_titulo')" />
 
             @if ($restricciones->isEmpty())
                 @if ($hayFiltrosActivos)
@@ -225,6 +230,11 @@
                                             required
                                         />
                                     </x-molecules.confirm-modal>
+                                    <x-organisms.row-actions>
+                                        <x-slot:transiciones>
+                                            <x-molecules.row-action kind="transicion" tone="neutral" :modal="'restriccion-resolver-modal-'.$restriccion->id" icon="shield" :label="__('calificaciones.sanciones.resolver')" />
+                                        </x-slot:transiciones>
+                                    </x-organisms.row-actions>
                                 @endif
                             </span>
                         </div>

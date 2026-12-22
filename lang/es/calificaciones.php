@@ -143,6 +143,8 @@ return [
         'col_propuesta' => 'Propuesta',
         'col_situacion' => 'Situación',
         'col_apelacion' => 'Apelación',
+        'de_servicio' => 'Servicio #:solicitud',
+        'peso_y_puntos' => ':peso calificaciones de 1 estrella · :puntos puntos',
         'rescindio_cliente' => 'Rescindió el cliente',
         'rescindio_proveedor' => 'Rescindió el operador',
         'tramo_gracia' => 'Gracia',
