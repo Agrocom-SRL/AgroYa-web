@@ -196,8 +196,9 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'solicitud_finalizada' => ['referencia', 'monto'],
         'mensaje_nuevo' => ['referencia'],
         'precio_final_confirmado' => ['solicitud', 'monto'],
-        'solicitud_rescindida' => ['referencia', 'motivo'],
-        'solicitud_republicada' => ['referencia', 'solicitud', 'motivo'],
+        // La contraparte no recibe el motivo de la rescisión (decisión del 21/12/2026): solo quien rescindió lo ve, y el panel.
+        'solicitud_rescindida' => ['referencia'],
+        'solicitud_republicada' => ['referencia', 'solicitud'],
         // Rescisión escalonada (ADR 0058).
         'trabajo_iniciado' => ['solicitud'],
         'reprogramacion_propuesta' => ['solicitud', 'desde', 'hasta'],

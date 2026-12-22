@@ -89,7 +89,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'rescision_tramo', description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.', type: 'string', enum: ['gracia', 'anticipada', 'cercana', 'iniciada', 'sin_tramo'], nullable: true),
         new OA\Property(property: 'reprogramacion_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/ReprogramacionPendiente')]),
         new OA\Property(property: 'rescision_mutua_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/RescisionMutuaPendiente')]),
-        new OA\Property(property: 'motivo_rescision', description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.', type: 'string', nullable: true),
+        new OA\Property(property: 'motivo_rescision', description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió o si quien consulta es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026).', type: 'string', nullable: true),
         new OA\Property(property: 'rescindida_en', description: 'Cuándo se rescindió; desde ahí corre el plazo de calificación. Nulo si no se rescindió.', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'departamento_codigo', description: 'Ubicación congelada al publicar: código INE del departamento. Nulo en `borrador`.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Ubicación congelada al publicar: código INE de la provincia.', type: 'string', nullable: true, example: '0702'),
@@ -192,7 +192,9 @@ final class SolicitudServicioResource extends JsonResource
             'motivo_cancelacion' => $this->motivo_cancelacion,
             'cancelada_por' => $this->cancelada_por?->value,
             'rescindida_por' => $this->rescindida_por?->value,
-            'motivo_rescision' => $this->motivo_rescision,
+            // Quien rescindió ve su propio motivo (y las dos partes si fue de mutuo acuerdo); la contraparte, no (decisión del 21/12/2026).
+            // Este recurso lo arman tanto el cliente (`SolicitudesController`) como el proveedor adjudicado (`TrabajoController`).
+            'motivo_rescision' => $this->motivoRescisionVisible($request) ? $this->motivo_rescision : null,
             'rescindida_en' => $this->rescindida_en?->toIso8601String(),
             'inicio_desde' => $this->inicio_desde?->toDateString(),
             'inicio_hasta' => $this->inicio_hasta?->toDateString(),
@@ -242,6 +244,20 @@ final class SolicitudServicioResource extends JsonResource
     private function puedeRepublicar(): bool
     {
         return $this->estado === EstadoSolicitud::Cancelada && $this->republicada_en_id === null && $this->resource->terreno()->exists();
+    }
+
+    /**
+     * Si quien consulta puede ver el motivo de la rescisión: quien rescindió (o las dos partes, si fue de
+     * mutuo acuerdo), nunca la contraparte (decisión del 21/12/2026). Nulo si no se rescindió.
+     */
+    private function motivoRescisionVisible(Request $request): bool
+    {
+        return match ($this->rescindida_por?->value) {
+            null => false,
+            'mutuo' => true,
+            'cliente' => $this->esDelClienteQueConsulta($request),
+            default => ! $this->esDelClienteQueConsulta($request),
+        };
     }
 
     /** El dueño se resuelve una sola vez por petición. */
