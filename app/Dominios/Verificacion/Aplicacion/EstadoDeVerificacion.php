@@ -40,6 +40,9 @@ final class EstadoDeVerificacion implements EstadoDeSujeto
                 ? SiguientePasoDeVerificacion::trasSubir($estadoAprobacion, $sinSubir)
                 : SiguientePasoDeVerificacion::de($estadoAprobacion, $sinSubir))->value,
             'documentos_faltantes' => $faltantes,
+            // Una foto en revisión ya no es tarea de la persona (igual que `GET /api/proveedores/mi`): lo pendiente
+            // sale de esto, no de `documentos_faltantes`, que sigue contando lo que no tiene aprobación vigente.
+            'documentos_por_subir' => $sinSubir,
             'verificada_por_oficina' => $verificadaPorOficina && $faltantes !== [],
             'requisitos' => $requisitos,
             'documentos' => array_map(static fn (DatosDocumento $documento): array => [

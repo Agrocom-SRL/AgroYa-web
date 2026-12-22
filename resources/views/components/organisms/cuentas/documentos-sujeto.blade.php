@@ -57,6 +57,7 @@
                 :tipos="collect(\App\Dominios\Compartido\Dominio\TipoDocumento::cases())->mapWithKeys(fn ($tipo) => [$tipo->value => __('proveedores.documentos.tipo.'.$tipo->value)])->all()"
                 :max-mb="(int) round(config('proveedores.documento_max_kb') / 1024)"
                 :extensiones="array_values(array_unique([...config('proveedores.imagen_extensiones'), ...config('proveedores.documento_extensiones')]))"
+                :estaVacio="count($documentos) === 0"
             />
         </div>
     @endif

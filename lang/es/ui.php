@@ -245,6 +245,12 @@ return [
         'google_maps_no_disponible' => 'No se pudo cargar Google Maps. Revisa tu conexión y vuelve a intentarlo.',
     ],
 
+    // Botones plegables: aria-label y texto del botón para expandir/contraer.
+    'plegable' => [
+        'contraer' => 'Contraer',
+        'expandir' => 'Expandir',
+    ],
+
     // Textos de los comandos de consola.
     'consola' => [
         'listar_modelos_ruta_inexistente' => 'No existe :ruta',
