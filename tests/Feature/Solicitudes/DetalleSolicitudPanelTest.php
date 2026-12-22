@@ -169,7 +169,7 @@ test('sin latitud y longitud no hay mapa ni enlace y se explica por qué', funct
 
     expect($html)->not->toContain('data-ag-mapa-punto')
         ->and($html)->not->toContain('google.com/maps')
-        ->and($html)->toContain('Este terreno todavía no tiene un punto en el mapa.');
+        ->and($html)->toContain('Esta propiedad todavía no tiene un punto en el mapa.');
 });
 
 test('sin el permiso de ver solicitudes responde 403', function () {

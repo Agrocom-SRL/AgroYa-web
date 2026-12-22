@@ -34,10 +34,12 @@
     <div class="ag-page-header__heading">
         <h1 class="ag-page-header__title">{{ $title }}</h1>
 
-        @if ($subtitle)
+        @if ($subtitle || isset($chip))
             @if (isset($chip))
                 <div class="ag-page-header__subtitle-row">
-                    <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
+                    @if ($subtitle)
+                        <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
+                    @endif
                     {{ $chip }}
                 </div>
             @else

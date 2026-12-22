@@ -102,7 +102,9 @@ beforeEach(function () {
 /** @return array<string, mixed> */
 function clienteDelPanel(array $cambios = []): array
 {
-    $d = ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => '72288410', ...$cambios];
+    // Igual que el alta de la app (ADR 0096): nombre y apellido por separado, sin tipo, razón
+    // social ni NIT; la empresa de referencia es siempre opcional.
+    $d = ['nombre' => 'Luis', 'apellido' => 'Antelo', 'telefono' => '72288410', ...$cambios];
 
     // El correo es obligatorio en el alta (ADR 0089, enmienda del 2026-12-17): uno distinto por celular.
     return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
@@ -120,9 +122,9 @@ function proveedorDelPanel(array $cambios = []): array
     return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
 }
 
-test('registrar una empresa guarda sus contactos, el principal elegido y a quien la cargó', function () {
+test('registrar un cliente con empresa de referencia y contactos guarda la empresa, los contactos, el principal elegido y a quien lo cargó', function () {
     $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel([
-        'tipo' => 'empresa', 'razon_social' => 'San Rafael SRL', 'documento_fiscal' => '1029',
+        'empresa' => 'San Rafael SRL',
         'contactos' => [
             ['nombre' => 'Rosa Condori', 'telefono' => '76543210', 'cargo' => 'Gerente'],
             ['nombre' => '', 'telefono' => '', 'cargo' => ''],
@@ -134,23 +136,32 @@ test('registrar una empresa guarda sus contactos, el principal elegido y a quien
     $cliente = DB::table('sol_clientes')->first();
     $respuesta->assertRedirect(route('panel.cuentas.clientes.show', $cliente->id));
 
-    expect($cliente->tipo)->toBe('empresa')
+    expect($cliente->tipo)->toBe('persona')
+        ->and($cliente->empresa)->toBe('San Rafael SRL')
         ->and($cliente->estado)->toBe('pendiente')
         ->and((int) $cliente->created_by)->toBe(ADMIN_OFICINA)
         ->and(DB::table('sol_cliente_contactos')->count())->toBe(2)
         ->and(DB::table('sol_cliente_contactos')->where('es_principal', true)->value('nombre'))->toBe('Mario Suárez');
 });
 
-test('una empresa sin contactos se rechaza y no crea nada', function () {
-    $this->postJson('/panel/cuentas/clientes', clienteDelPanel(['tipo' => 'empresa', 'razon_social' => 'San Rafael SRL', 'documento_fiscal' => '1029']))
-        ->assertJsonValidationErrors('contactos');
+test('un cliente se registra sin empresa ni contactos, y un tipo que aún llegue del cliente se ignora', function () {
+    // «tipo» ya no es un campo del formulario (ADR 0096): si algo lo manda, el servidor lo ignora y fija persona.
+    $this->post('/panel/cuentas/clientes', clienteDelPanel(['tipo' => 'empresa']))->assertRedirect();
 
-    expect(DB::table('sol_clientes')->count())->toBe(0)->and(DB::table('sec_usuarios')->count())->toBe(0);
+    $cliente = DB::table('sol_clientes')->first();
+    expect($cliente->tipo)->toBe('persona')
+        ->and($cliente->empresa)->toBeNull()
+        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
 });
 
 test('un cliente persona se registra sin contactos y comparte las reglas de cuenta del registro público', function () {
     $this->post('/panel/cuentas/clientes', clienteDelPanel())->assertRedirect();
-    expect(DB::table('sol_clientes')->count())->toBe(1)->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
+
+    $cliente = DB::table('sol_clientes')->first();
+    expect(DB::table('sol_clientes')->count())->toBe(1)
+        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0)
+        ->and($cliente->razon_social)->toBe('Luis Antelo')
+        ->and($cliente->empresa)->toBeNull();
 });
 
 test('el cliente se registra sin usuario ni contraseña, con el celular en E.164, e ignora los que aún lleguen', function () {
@@ -176,7 +187,7 @@ test('el cliente no se registra desde el panel sin celular o con uno que no es v
 test('un celular que ya tiene cuenta de cliente no abre otra desde el panel', function () {
     $this->post('/panel/cuentas/clientes', clienteDelPanel())->assertRedirect();
 
-    $this->from('/panel/cuentas/clientes/crear')->post('/panel/cuentas/clientes', clienteDelPanel(['nombre' => 'Otra persona', 'telefono' => '+591 72288410']))
+    $this->from('/panel/cuentas/clientes/crear')->post('/panel/cuentas/clientes', clienteDelPanel(['nombre' => 'Otra', 'apellido' => 'Persona', 'telefono' => '+591 72288410']))
         ->assertRedirect('/panel/cuentas/clientes/crear');
 
     expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'));

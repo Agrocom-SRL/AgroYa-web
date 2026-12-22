@@ -28,6 +28,9 @@
 .ag-detalle__kpis {
     display: grid;
     grid-template-columns: 1fr;
+    /* Las tres tarjetas de una fila a la misma altura aunque una traiga pie de
+       texto (p. ej. calificación) y las otras no — nunca una altura fija en px. */
+    align-items: stretch;
     gap: var(--ag-space-4);
 }
 
@@ -91,6 +94,7 @@
 
 /* KPI como enlace: quita el subrayado y mantiene el color de la tarjeta. */
 .ag-detalle__kpi-link {
+    display: flex;
     text-decoration: none;
     color: inherit;
 }

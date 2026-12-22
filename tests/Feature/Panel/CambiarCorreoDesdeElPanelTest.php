@@ -136,7 +136,7 @@ function cccAbrirSesion(int $usuarioId): void
 
 function cccCliente(string $telefono = '72288410'): int
 {
-    test()->post('/panel/cuentas/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
+    test()->post('/panel/cuentas/clientes', ['nombre' => 'Luis', 'apellido' => 'Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
 
     $id = (int) DB::table('sol_clientes')->orderByDesc('id')->value('id');
     // El alta exige correo (ADR 0089, enmienda del 2026-12-17); estas pruebas parten de una cuenta sin correo.

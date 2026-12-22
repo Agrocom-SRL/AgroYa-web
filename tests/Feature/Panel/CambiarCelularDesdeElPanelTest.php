@@ -170,7 +170,7 @@ function ccpEntrar(string $telefono, string $app): TestResponse
 
 function ccpCliente(string $telefono = '72288410'): int
 {
-    test()->post('/panel/cuentas/clientes', ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
+    test()->post('/panel/cuentas/clientes', ['nombre' => 'Luis', 'apellido' => 'Antelo', 'email' => 'c'.$telefono.'@example.com', 'telefono' => $telefono])->assertRedirect();
 
     return (int) DB::table('sol_clientes')->orderByDesc('id')->value('id');
 }

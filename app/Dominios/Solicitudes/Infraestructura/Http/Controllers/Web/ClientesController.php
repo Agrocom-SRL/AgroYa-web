@@ -130,6 +130,8 @@ final class ClientesController
         // Alinea con el registro de la app: tipo, razon_social, documento_fiscal, sin documento de identidad.
         $datos['tipo'] = 'persona';
         $datos['razon_social'] = trim($datos['nombre'].' '.$datos['apellido']);
+        // El caso de uso usa `nombre` como nombre de la cuenta (RegistroCuentas::crear); acá es el nombre completo.
+        $datos['nombre'] = $datos['razon_social'];
         $datos['documento_fiscal'] = null;
         $datos['documento_tipo'] = null;
         $datos['documento_numero'] = null;
