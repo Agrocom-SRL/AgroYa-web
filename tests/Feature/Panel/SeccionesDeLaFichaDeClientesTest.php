@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUser;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ResolverRolActivo;
+use App\Dominios\Solicitudes\Aplicacion\GestionarContactos;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -18,10 +19,16 @@ use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 
 /*
- * Secciones de F6 (ADR 0096) en la ficha de un cliente: dispositivos y sesiones, términos aceptados,
- * eliminación de cuenta, con su propio permiso de lectura (`seguridad.sesion.ver`, distinto de
+ * Secciones de F6 (ADR 0096) en la ficha de un cliente: dispositivos y sesiones, eliminación de
+ * cuenta, con su propio permiso de lectura (`seguridad.sesion.ver`, distinto de
  * `solicitudes.cliente.ver` que abre la ficha), y el cierre auditado de una sesión
  * (`POST /panel/cuentas/clientes/{usuarioId}/cerrar-sesion/{tokenId}`, permiso `seguridad.sesion.cerrar`).
+ *
+ * Decisión del dueño (2026-12-22): la ficha del cliente no muestra «Términos aceptados» ni
+ * «Notificaciones» (esas secciones siguen en la ficha de Operadores); «Contacto de referencia» se
+ * queda, porque la app de cliente sí lo captura. «Poner en espera» no entra en esta versión (es un
+ * tema de cobro/suscripción que todavía no existe): solo «Cambiar celular» y «Cambiar correo» viven
+ * dentro de la tarjeta lateral «Acciones de la cuenta».
  */
 
 const SLF_OFICINA = 801;
@@ -167,7 +174,7 @@ function slfAceptacion(int $usuarioId, string $documento = 'terminos'): void
     ]);
 }
 
-test('con el permiso de ver sesiones, la ficha muestra dispositivos, términos y eliminación', function () {
+test('con el permiso de ver sesiones, la ficha muestra dispositivos y eliminación', function () {
     [$clienteId, $usuarioId] = slfCliente('Luis Antelo', '71112222');
     slfToken($usuarioId, 'Moto G84 de Luis');
     slfAceptacion($usuarioId);
@@ -180,11 +187,10 @@ test('con el permiso de ver sesiones, la ficha muestra dispositivos, términos y
         ->assertOk()
         ->assertSee(__('solicitudes.cuentas.seccion_dispositivos'))
         ->assertSee('Moto G84 de Luis')
-        ->assertSee(__('solicitudes.cuentas.seccion_terminos'))
         ->assertSee(__('solicitudes.cuentas.seccion_eliminacion'));
 });
 
-test('sin el permiso de ver sesiones, la ficha no muestra dispositivos, ni términos, ni eliminación', function () {
+test('sin el permiso de ver sesiones, la ficha no muestra dispositivos ni eliminación', function () {
     [$clienteId, $usuarioId] = slfCliente('Rosa Condori', '71112223');
     slfToken($usuarioId, 'iPhone de Rosa, único en la prueba');
     slfAceptacion($usuarioId);
@@ -195,8 +201,46 @@ test('sin el permiso de ver sesiones, la ficha no muestra dispositivos, ni térm
         ->assertOk()
         ->assertDontSee('iPhone de Rosa, único en la prueba')
         ->assertDontSee(__('solicitudes.cuentas.seccion_dispositivos'))
-        ->assertDontSee(__('solicitudes.cuentas.seccion_terminos'))
         ->assertDontSee(__('solicitudes.cuentas.seccion_eliminacion'));
+});
+
+/*
+ * Decisión del dueño (2026-12-22): la ficha del cliente quita «Términos aceptados» y
+ * «Notificaciones» (siguen en la de Operadores), mantiene «Contacto de referencia» (la app de
+ * cliente sí lo captura) y agrupa «Cambiar celular» y «Cambiar correo» —sin «Poner en espera»,
+ * que no entra en esta versión— dentro de la tarjeta lateral «Acciones de la cuenta».
+ */
+test('la ficha del cliente muestra sus contactos de referencia, sin términos ni notificaciones, y agrupa cambiar celular y cambiar correo en «Acciones de la cuenta», sin poner en espera', function () {
+    [$clienteId] = slfCliente('Luis Antelo', '71112236');
+    app(GestionarContactos::class)->agregar(Cliente::query()->findOrFail($clienteId), [
+        'nombre' => 'Marta Villca', 'telefono' => '71112237',
+    ]);
+
+    slfPermisos([
+        'solicitudes.cliente.ver',
+        'solicitudes.cliente.cambiar_celular',
+        'solicitudes.cliente.cambiar_correo',
+    ]);
+
+    $contenido = $this->get("/panel/cuentas/clientes/{$clienteId}")->assertOk()->getContent();
+
+    expect($contenido)
+        ->toContain(__('solicitudes.clientes.seccion_contactos'))
+        ->toContain('Marta Villca')
+        ->not->toContain(__('solicitudes.cuentas.seccion_terminos'))
+        ->not->toContain(__('solicitudes.cuentas.seccion_notificaciones'))
+        ->not->toContain(__('proveedores.aprobacion.espera.poner_boton'));
+
+    $inicioAcciones = mb_strpos($contenido, __('solicitudes.clientes.acciones_titulo'));
+    $finAcciones = mb_strpos($contenido, __('solicitudes.clientes.seccion_relacionado'), $inicioAcciones);
+    expect($inicioAcciones)->not->toBeFalse()->and($finAcciones)->not->toBeFalse();
+
+    $tarjetaAcciones = mb_substr($contenido, $inicioAcciones, $finAcciones - $inicioAcciones);
+
+    expect($tarjetaAcciones)
+        ->toContain(__('proveedores.celular.boton'))
+        ->toContain(__('proveedores.correo.boton'))
+        ->not->toContain(__('proveedores.aprobacion.espera.poner_boton'));
 });
 
 test('la ficha de un cliente no muestra las sesiones ni los términos de otra cuenta', function () {
