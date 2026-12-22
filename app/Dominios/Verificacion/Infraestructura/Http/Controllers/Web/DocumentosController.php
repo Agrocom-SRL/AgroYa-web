@@ -73,10 +73,13 @@ final class DocumentosController
             ? EstadoDocumento::tryFrom($estado)
             : EstadoDocumento::EnRevision;
         $sujetoTipoFiltro = TextoDeFiltro::de($request, 'sujeto_tipo_tab');
-        // Mapea los valores de las tabs a TipoSujeto (cliente, operador, dron) o null para "Todos"
-        $sujetoTipo = $sujetoTipoFiltro !== ''
-            ? TipoSujeto::tryFrom($sujetoTipoFiltro)
-            : null;
+        // La pestaña elegida, o null para «Todos». El dron es del operador: sus documentos van en esa pestaña.
+        $sujetoTipo = TipoSujeto::tryFrom($sujetoTipoFiltro);
+        $sujetosDeLaPestana = match ($sujetoTipo) {
+            null => [],
+            TipoSujeto::Operador, TipoSujeto::Dron => [TipoSujeto::Operador->value, TipoSujeto::Dron->value],
+            default => [$sujetoTipo->value],
+        };
         $tipo = TipoDocumento::tryFrom(TextoDeFiltro::de($request, 'tipo'));
 
         $busqueda = TextoDeFiltro::de($request, 'q');
@@ -84,7 +87,7 @@ final class DocumentosController
         $documentos = Documento::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
             ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
-            ->when($sujetoTipo !== null, fn ($consulta) => $consulta->where('sujeto_tipo', $sujetoTipo->value))
+            ->when($sujetosDeLaPestana !== [], fn ($consulta) => $consulta->whereIn('sujeto_tipo', $sujetosDeLaPestana))
             ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
             ->orderBy('created_at')
             ->paginate(15)
@@ -127,21 +130,33 @@ final class DocumentosController
             ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
             ->count();
 
+        // `?estado=` (todos) es distinto de no mandarlo («En revisión» por omisión): se conserva tal como vino.
+        $estadoEnUrl = $request->has('estado') ? $estado : null;
+        $urlDePestana = static fn (?TipoSujeto $sujeto): string => route('panel.verificacion.documentos.index', array_filter([
+            'sujeto_tipo_tab' => $sujeto?->value,
+            'estado' => $estadoEnUrl,
+            'tipo' => $tipo?->value,
+            'q' => $busqueda !== '' ? $busqueda : null,
+        ], static fn (?string $valor): bool => $valor !== null));
+
         // Arma las tabs: Todos, Clientes, Operadores
         $tabs = [
             [
                 'id' => 'ag-tab-documentos-todos',
                 'label' => __('verificacion.documentos.tab_todos', ['count' => $totalDocumentos]),
+                'url' => $urlDePestana(null),
                 'active' => $sujetoTipo === null,
             ],
             [
                 'id' => 'ag-tab-documentos-clientes',
                 'label' => __('verificacion.documentos.tab_clientes', ['count' => $contadores[TipoSujeto::Cliente->value] ?? 0]),
+                'url' => $urlDePestana(TipoSujeto::Cliente),
                 'active' => $sujetoTipo === TipoSujeto::Cliente,
             ],
             [
                 'id' => 'ag-tab-documentos-operadores',
                 'label' => __('verificacion.documentos.tab_operadores', ['count' => ($contadores[TipoSujeto::Operador->value] ?? 0) + ($contadores[TipoSujeto::Dron->value] ?? 0)]),
+                'url' => $urlDePestana(TipoSujeto::Operador),
                 'active' => $sujetoTipo === TipoSujeto::Operador || $sujetoTipo === TipoSujeto::Dron,
             ],
         ];
@@ -161,6 +176,7 @@ final class DocumentosController
             'puedeRevisar' => $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR),
             'puedeEliminar' => $this->autorizacion->tienePermiso($request, self::PERMISO_ELIMINAR),
             'tabs' => $tabs,
+            'estadoEnUrl' => $estadoEnUrl,
         ]);
     }
 

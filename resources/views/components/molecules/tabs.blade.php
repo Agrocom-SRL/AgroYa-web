@@ -14,7 +14,8 @@
     Props:
     - items (requerido): array de `['id' => 'ag-tab-x', 'label' => '...', 'active' => bool]`,
       labels ya traducidos por el llamador. `id` es el id del `tab-pane`
-      correspondiente (sin el `#`).
+      correspondiente (sin el `#`). Con `url` la pestaña es un enlace a esa vista: para listados
+      que filtra y pagina el servidor, donde no hay un `tab-pane` por pestaña que mostrar.
     - ariaLabel (nullable): rótulo del `role="tablist"` para lectores de pantalla.
     - variant ('underline'|'segmented', default 'underline'): 'underline' es la
       fila de pestañas de la página (subrayado ámbar en la activa);
@@ -31,9 +32,15 @@
     'variant' => 'underline',
 ])
 
-<div {{ $attributes->class(['ag-tabs', 'ag-tabs--segmented' => $variant === 'segmented']) }} role="tablist" @if ($ariaLabel) aria-label="{{ $ariaLabel }}" @endif>
+@php $conEnlaces = collect($items)->contains(fn (array $item): bool => isset($item['url'])); @endphp
+
+<div {{ $attributes->class(['ag-tabs', 'ag-tabs--segmented' => $variant === 'segmented']) }} role="{{ $conEnlaces ? 'navigation' : 'tablist' }}" @if ($ariaLabel) aria-label="{{ $ariaLabel }}" @endif>
     @foreach ($items as $item)
         @php $active = $item['active'] ?? false; @endphp
+        @isset($item['url'])
+            <a href="{{ $item['url'] }}" class="ag-tabs__tab {{ $active ? 'active' : '' }}" @if ($active) aria-current="page" @endif>{{ $item['label'] }}</a>
+            @continue
+        @endisset
         <button
             type="button"
             class="ag-tabs__tab {{ $active ? 'active' : '' }}"
