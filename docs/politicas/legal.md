@@ -19,7 +19,7 @@ Las tiendas de aplicaciones y las apps necesitan dos páginas web públicas que 
 
 ## Producto y titular
 
-El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servicio que **conecta** a clientes con quienes prestan la fumigación (operadores), al estilo de un marketplace: Agrocom es el nexo y el registro del estado y del resultado, y no fumiga ni presta el servicio operativo. Los textos nunca dicen lo contrario. El sitio del servicio es `https://agroya.com.bo` y el de la empresa, `https://agrocom.com.bo`.
+El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servicio que **conecta** a clientes con quienes prestan la fumigación (operadores), al estilo de un marketplace: Agrocom es el nexo y el registro del estado y del resultado, y no fumiga ni presta el servicio operativo. Los textos nunca dicen lo contrario. El sitio del servicio es `https://app.agroya.com.bo` y el de la empresa, `https://agrocom.com.bo`.
 
 ## Versión, vigencia y datos del titular
 

@@ -10435,7 +10435,7 @@ components:
             url:
               type: string
               format: uri
-              example: 'https://agroya.com.bo/terminos'
+              example: 'https://app.agroya.com.bo/terminos'
           required:
             - version
             - url
@@ -10449,7 +10449,7 @@ components:
             url:
               type: string
               format: uri
-              example: 'https://agroya.com.bo/privacidad'
+              example: 'https://app.agroya.com.bo/privacidad'
           required:
             - version
             - url
@@ -10635,7 +10635,7 @@ components:
           type: string
           format: uri
           description: 'Página pública del documento, sin sesión.'
-          example: 'https://agroya.com.bo/terminos'
+          example: 'https://app.agroya.com.bo/terminos'
       required:
         - version
         - vigente_desde

@@ -13,7 +13,7 @@ declare(strict_types=1);
 | API (ADR 0084). Solo un navegador en otro origen queda afuera.
 |
 | `CORS_ALLOWED_ORIGINS`: orígenes completos con esquema, separados por comas
-| (p. ej. `https://agroya.com.bo`). Vacía, vale solo el origen de `APP_URL`
+| (p. ej. `https://app.agroya.com.bo`). Vacía, vale solo el origen de `APP_URL`
 | (esquema, host y puerto, sin ruta). Nunca `*`.
 |
 | `/api/broadcasting/auth` entra por `api/*`. `/sanctum/csrf-cookie` no se

@@ -19,11 +19,11 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'terminos', description: 'Presente solo si los términos están pendientes.', required: ['version', 'url'], properties: [
             new OA\Property(property: 'version', type: 'string', example: '2026-6'),
-            new OA\Property(property: 'url', type: 'string', format: 'uri', example: 'https://agroya.com.bo/terminos'),
+            new OA\Property(property: 'url', type: 'string', format: 'uri', example: 'https://app.agroya.com.bo/terminos'),
         ], type: 'object'),
         new OA\Property(property: 'privacidad', description: 'Presente solo si la privacidad está pendiente.', required: ['version', 'url'], properties: [
             new OA\Property(property: 'version', type: 'string', example: '2026-7'),
-            new OA\Property(property: 'url', type: 'string', format: 'uri', example: 'https://agroya.com.bo/privacidad'),
+            new OA\Property(property: 'url', type: 'string', format: 'uri', example: 'https://app.agroya.com.bo/privacidad'),
         ], type: 'object'),
     ],
     type: 'object',
