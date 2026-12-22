@@ -206,7 +206,7 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="trans_choice('solicitudes.panel.campos_contador', 5, ['cantidad' => 5])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>

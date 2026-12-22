@@ -124,7 +124,7 @@
             @endphp
             <x-molecules.form-layout>
                 {{-- F5: Sección de datos del operador --}}
-                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $camposConteo])">
+                <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="trans_choice('proveedores.campos_contador', $camposConteo, ['cantidad' => $camposConteo])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('proveedores.operadores.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $nombreOperador }}</p>

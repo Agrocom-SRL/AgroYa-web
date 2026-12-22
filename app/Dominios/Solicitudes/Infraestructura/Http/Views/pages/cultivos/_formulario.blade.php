@@ -38,7 +38,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.cultivos.seccion_datos')"
-            :count="__('solicitudes.cultivos.campos_contador', ['cantidad' => 2])"
+            :count="trans_choice('solicitudes.cultivos.campos_contador', 2, ['cantidad' => 2])"
         >
             <x-atoms.input
                 class="ag-form-section__field--full"

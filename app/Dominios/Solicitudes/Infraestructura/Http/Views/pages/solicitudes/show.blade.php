@@ -148,7 +148,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 9])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.panel.seccion_servicio')" :count="trans_choice('solicitudes.panel.campos_contador', 9, ['cantidad' => 9])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_aplicacion') }}</p>
                         <p class="ag-detalle__campo-valor">{{ __('solicitudes.tipo_aplicacion.'.$solicitud->tipo_aplicacion->value) }}</p>
@@ -198,7 +198,7 @@
                     </div>
                 </x-molecules.form-section>
 
-                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 7])">
+                <x-molecules.form-section accent="info" :title="__('solicitudes.panel.seccion_terreno')" :count="trans_choice('solicitudes.panel.campos_contador', 7, ['cantidad' => 7])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.panel.campo_terreno') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $solicitud->terreno->nombre }}</p>
