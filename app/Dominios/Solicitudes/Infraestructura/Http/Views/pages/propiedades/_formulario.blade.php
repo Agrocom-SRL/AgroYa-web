@@ -32,7 +32,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_cliente')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 1])"
+            :count="1"
         >
             <x-atoms.select
                 name="cliente_id"
@@ -50,7 +50,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_propiedad')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 6])"
+            :count="6"
         >
             <x-atoms.input
                 type="text"
@@ -74,9 +74,11 @@
             />
             @php
                 $opcionesCultivos = $cultivosPorCategoria
-                    ->flatten()
-                    ->pluck('nombre')
-                    ->mapWithKeys(fn ($nombre) => [$nombre => $nombre])
+                    ->map(fn ($cultivos) => $cultivos
+                        ->pluck('nombre')
+                        ->mapWithKeys(fn ($nombre) => [$nombre => $nombre])
+                        ->all()
+                    )
                     ->all();
             @endphp
             <x-atoms.select
@@ -122,7 +124,7 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.propiedades.registrar_seccion_detalles')"
-            :count="__('proveedores.campos_contador', ['cantidad' => 5])"
+            :count="3"
         >
             <x-atoms.input
                 type="text"
@@ -151,39 +153,41 @@
                     :error="$errors->first('acceso_dificil')"
                 />
             </div>
+        </x-molecules.form-section>
+
+        <x-molecules.form-section
+            accent="primary-2"
+            :title="__('solicitudes.propiedades.registrar_seccion_ubicacion')"
+            :count="2"
+            :help="__('solicitudes.propiedades.ubicacion_ayuda_seccion')"
+        >
             @php
-                $tieneUbicacion = old('geometria.coordinates.0') || old('geometria.coordinates.1');
+                $tieneUbicacion = old('latitud') || old('longitud');
             @endphp
             @if ($tieneUbicacion)
                 <input type="hidden" name="geometria[type]" value="Point" />
             @endif
             <x-atoms.input
-                type="number"
-                name="geometria[coordinates][1]"
+                type="text"
+                name="latitud"
                 id="propiedad-latitud"
-                :label="__('solicitudes.campos.geometria.coordinates.1')"
-                :value="old('geometria.coordinates.1', '')"
-                :error="$errors->first('geometria.coordinates.1')"
-                min="-90"
-                max="90"
-                step="0.000001"
-                placeholder="-25.5"
+                :label="__('solicitudes.campos.latitud')"
+                :value="old('latitud', '')"
+                :error="$errors->first('latitud')"
+                inputmode="decimal"
+                placeholder="-17.7833"
                 autocomplete="off"
-                :help="__('solicitudes.propiedades.ubicacion_ayuda_latitud')"
             />
             <x-atoms.input
-                type="number"
-                name="geometria[coordinates][0]"
+                type="text"
+                name="longitud"
                 id="propiedad-longitud"
-                :label="__('solicitudes.campos.geometria.coordinates.0')"
-                :value="old('geometria.coordinates.0', '')"
-                :error="$errors->first('geometria.coordinates.0')"
-                min="-180"
-                max="180"
-                step="0.000001"
-                placeholder="-57.5"
+                :label="__('solicitudes.campos.longitud')"
+                :value="old('longitud', '')"
+                :error="$errors->first('longitud')"
+                inputmode="decimal"
+                placeholder="-63.1821"
                 autocomplete="off"
-                :help="__('solicitudes.propiedades.ubicacion_ayuda_longitud')"
             />
         </x-molecules.form-section>
     </x-molecules.form-layout>

@@ -117,13 +117,36 @@
     // array_key_exists() exige un array real, a diferencia de count()/foreach,
     // que aceptan cualquier Traversable/Countable.
     $options = $options instanceof \Illuminate\Support\Collection ? $options->all() : $options;
+
+    // Detectar si es un array agrupado (grupo => opciones) o plano (valor => etiqueta)
+    $esAgrupado = !empty($options) && is_array(reset($options)) && is_array(reset(reset($options)));
+
     $selectId = $id ?? $name;
     $helpId = $help ? "{$selectId}-help" : null;
     $errorId = $error ? "{$selectId}-error" : null;
     $describedBy = trim(($helpId ?? '').' '.($errorId ?? ''));
     $listboxId = "{$selectId}-listbox";
-    $esBuscable = $searchable ?? (count($options) > 8);
-    $etiquetaActual = $value !== null && array_key_exists($value, $options) ? $options[$value] : null;
+
+    // Para búsqueda, contar todas las opciones (aplanadas si está agrupado)
+    $totalOpciones = $esAgrupado
+        ? array_sum(array_map('count', $options))
+        : count($options);
+    $esBuscable = $searchable ?? ($totalOpciones > 8);
+
+    // Buscar la etiqueta actual
+    $etiquetaActual = null;
+    if ($value !== null) {
+        if ($esAgrupado) {
+            foreach ($options as $grupo) {
+                if (array_key_exists($value, $grupo)) {
+                    $etiquetaActual = $grupo[$value];
+                    break;
+                }
+            }
+        } else {
+            $etiquetaActual = array_key_exists($value, $options) ? $options[$value] : null;
+        }
+    }
 @endphp
 
 <div
@@ -166,9 +189,19 @@
                      hubiera elegido. --}}
                 <option value="" @selected($value === null || $value === '') disabled hidden>{{ $placeholder }}</option>
             @endif
-            @foreach ($options as $optValue => $optLabel)
-                <option value="{{ $optValue }}" @selected((string) $value === (string) $optValue)>{{ $optLabel }}</option>
-            @endforeach
+            @if ($esAgrupado)
+                @foreach ($options as $grupoNombre => $grupoOpciones)
+                    <optgroup label="{{ $grupoNombre }}">
+                        @foreach ($grupoOpciones as $optValue => $optLabel)
+                            <option value="{{ $optValue }}" @selected((string) $value === (string) $optValue)>{{ $optLabel }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            @else
+                @foreach ($options as $optValue => $optLabel)
+                    <option value="{{ $optValue }}" @selected((string) $value === (string) $optValue)>{{ $optLabel }}</option>
+                @endforeach
+            @endif
         </select>
 
         {{-- Combobox armado por resources/js/atoms/select.js. Oculto por
