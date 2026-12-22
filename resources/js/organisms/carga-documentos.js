@@ -116,10 +116,11 @@ class CargaDocumentos {
             item.avance = Math.round((e.loaded / e.total) * 100);
             this.pintarItem(item);
         });
-        const terminar = (ok, mensaje, esReemplazo = false) => {
+        const terminar = (ok, mensaje, esReemplazo = false, estadoDocumento = null) => {
             item.estado = ok ? ESTADOS.OK : ESTADOS.ERROR;
             item.mensaje = mensaje;
             item.esReemplazo = esReemplazo;
+            item.estadoDocumento = estadoDocumento;
             if (ok) this.huboExito = true;
             this.pintar();
             this.bombear();
@@ -127,9 +128,13 @@ class CargaDocumentos {
         xhr.addEventListener('load', () => {
             let cuerpo = {};
             try { cuerpo = JSON.parse(xhr.responseText); } catch { /* respuesta no JSON */ }
-            if (xhr.status >= 200 && xhr.status < 300) return terminar(true, null, Boolean(cuerpo.es_reemplazo));
-            const detalle = cuerpo.errors ? Object.values(cuerpo.errors).flat()[0] : cuerpo.message;
-            return terminar(false, detalle || this.textos.error);
+            if (xhr.status >= 200 && xhr.status < 300) return terminar(true, null, Boolean(cuerpo.es_reemplazo), cuerpo.estado);
+            if (xhr.status === 422) {
+                const detalle = cuerpo.errors ? Object.values(cuerpo.errors).flat()[0] : this.textos.error;
+                return terminar(false, detalle);
+            }
+            if (xhr.status === 413) return terminar(false, this.textos.peso_excedido);
+            return terminar(false, this.textos.error);
         });
         xhr.addEventListener('error', () => terminar(false, this.textos.error_red));
         xhr.addEventListener('timeout', () => terminar(false, this.textos.error_red));
@@ -178,8 +183,9 @@ class CargaDocumentos {
         const editable = item.estado === ESTADOS.LISTO || item.estado === ESTADOS.ERROR;
         const tienesTipos = Object.keys(this.tipos).length > 0;
         if (editable && tienesTipos) {
+            const wrapper = elemento('div', 'ag-select ag-carga-docs__requisito');
             const select = document.createElement('select');
-            select.className = 'ag-carga-docs__requisito';
+            select.className = 'ag-select__native';
             select.setAttribute('aria-label', this.textos.requisito);
             const vacio = new Option(this.textos.sin_requisito, '');
             select.append(vacio);
@@ -190,7 +196,8 @@ class CargaDocumentos {
                 this.pintarItem(item);
                 this.pintar();
             });
-            cuerpo.append(select);
+            wrapper.append(select);
+            cuerpo.append(wrapper);
         } else if (!editable && tienesTipos) {
             cuerpo.append(elemento('span', 'ag-carga-docs__requisito-texto', this.tipos[item.tipo] ?? ''));
         }
@@ -204,7 +211,12 @@ class CargaDocumentos {
             barra.value = item.avance;
             estado.append(barra, elemento('span', null, this.textos.subiendo.replace(':avance', item.avance)));
         } else if (item.estado === ESTADOS.OK) {
-            estado.textContent = item.esReemplazo ? this.textos.subido_reemplazo : this.textos.subido;
+            const textoBase = item.esReemplazo ? this.textos.subido_reemplazo : this.textos.subido;
+            if (item.estadoDocumento === 'en_revision' && this.textos.queda_en_revision) {
+                estado.textContent = textoBase + ' — ' + this.textos.queda_en_revision;
+            } else {
+                estado.textContent = textoBase;
+            }
         } else if (item.estado === ESTADOS.ERROR) {
             estado.textContent = item.mensaje ?? this.textos.error;
         } else {
@@ -221,7 +233,7 @@ class CargaDocumentos {
     }
 
     boton(texto, alClick) {
-        const b = elemento('button', 'ag-carga-docs__boton', texto);
+        const b = elemento('button', 'ag-button ag-button--outline ag-button--sm', texto);
         b.type = 'button';
         b.addEventListener('click', alClick);
         return b;

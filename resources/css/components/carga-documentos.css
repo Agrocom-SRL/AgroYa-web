@@ -68,10 +68,10 @@
 }
 
 .ag-carga-docs__item {
-    display: grid;
-    grid-template-columns: 5rem 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--ag-space-3);
-    align-items: center;
+    align-items: flex-start;
     padding: var(--ag-space-2);
     background-color: var(--ag-color-surface-card);
     border: 1px solid var(--ag-color-border-card);
@@ -97,6 +97,7 @@
     overflow: hidden;
     background-color: var(--ag-color-bg);
     border-radius: var(--ag-radius-sm);
+    flex-shrink: 0;
 }
 
 .ag-carga-docs__previa img {
@@ -115,6 +116,8 @@
     flex-direction: column;
     gap: var(--ag-space-1);
     min-inline-size: 0;
+    flex: 1;
+    flex-basis: 100%;
 }
 
 .ag-carga-docs__nombre {
@@ -127,11 +130,6 @@
 
 .ag-carga-docs__requisito {
     max-inline-size: 20rem;
-    padding: var(--ag-space-1) var(--ag-space-2);
-    color: var(--ag-color-text);
-    background-color: var(--ag-color-surface-card);
-    border: 1px solid var(--ag-color-border-strong);
-    border-radius: var(--ag-radius-sm);
 }
 
 .ag-carga-docs__estado {
@@ -154,27 +152,10 @@
 .ag-carga-docs__acciones {
     display: flex;
     gap: var(--ag-space-2);
+    flex-basis: 100%;
+    justify-content: flex-end;
 }
 
-.ag-carga-docs__boton {
-    padding: var(--ag-space-1) var(--ag-space-2);
-    font: inherit;
-    color: var(--ag-color-text);
-    background: transparent;
-    border: 1px solid var(--ag-color-border-strong);
-    border-radius: var(--ag-radius-sm);
-    cursor: pointer;
-    transition: background-color var(--ag-transition-fast);
-}
-
-.ag-carga-docs__boton:hover {
-    background-color: var(--ag-color-bg);
-}
-
-.ag-carga-docs__boton:focus-visible {
-    outline: 2px solid var(--ag-color-focus-ring);
-    outline-offset: 2px;
-}
 
 .ag-carga-docs__pie {
     display: flex;
@@ -213,10 +194,14 @@
 
 @media (max-width: 575.98px) {
     .ag-carga-docs__item {
-        grid-template-columns: 4rem 1fr;
+        gap: var(--ag-space-2);
+    }
+
+    .ag-carga-docs__previa {
+        inline-size: 4rem;
     }
 
     .ag-carga-docs__acciones {
-        grid-column: 1 / -1;
+        flex-basis: auto;
     }
 }

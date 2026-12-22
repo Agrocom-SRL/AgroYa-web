@@ -88,6 +88,7 @@ return [
             'subiendo' => 'Subiendo… :avance %',
             'subido' => 'Subido',
             'subido_reemplazo' => 'Subido: queda como reemplazo pendiente de verificación',
+            'queda_en_revision' => 'Queda en revisión',
             'error' => 'No se pudo subir',
             'error_red' => 'Se cortó la conexión. Puedes reintentar.',
             'sin_vista' => 'Sin vista previa',
