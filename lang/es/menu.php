@@ -51,7 +51,7 @@ return [
         'items' => [
             'clientes' => 'Clientes',
             'operadores' => 'Operadores',
-            'proveedores' => 'Proveedores',
+            'proveedores' => 'Operadores',
             'propiedades' => 'Propiedades',
             'drones' => 'Drones',
         ],

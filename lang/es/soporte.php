@@ -64,7 +64,7 @@ return [
     // Panel de soporte: bandeja, ficha y respuesta.
     'panel' => [
         'titulo' => 'Tickets de soporte',
-        'subtitulo' => 'Lo que clientes y proveedores le escriben a soporte desde las apps: reclamos, quejas, sugerencias, consultas y problemas técnicos. Responde en el hilo y la persona recibe el aviso en su app.',
+        'subtitulo' => 'Lo que clientes y operadores le escriben a soporte desde las apps: reclamos, quejas, sugerencias, consultas y problemas técnicos. Responde en el hilo y la persona recibe el aviso en su app.',
         'filtro_busqueda_placeholder' => 'Buscar por asunto o detalle',
         'vacio_titulo' => 'Todavía no hay tickets',
         'vacio_detalle' => 'Aparecen cuando alguien le escribe a soporte desde la app.',
@@ -87,7 +87,7 @@ return [
         'detalle_titulo' => 'Ticket #:id',
         'detalle_subtitulo' => ':asunto',
         'autor_cliente' => 'Cliente',
-        'autor_proveedor' => 'Proveedor',
+        'autor_proveedor' => 'Operador',
         'autor_soporte' => 'Soporte',
         'app_cliente' => 'App del cliente',
         'app_operador' => 'App del operador',
@@ -115,7 +115,7 @@ return [
         'campo_cierre' => 'Cierre',
         'cierre_por' => 'Cerrado por :quien el :fecha',
         'cierre_quien_cliente' => 'el cliente',
-        'cierre_quien_proveedor' => 'el proveedor',
+        'cierre_quien_proveedor' => 'el operador',
         'cierre_quien_soporte' => 'soporte',
         'cierre_quien_sistema' => 'el sistema (sin respuesta)',
         'ver_servicio' => 'Ver la solicitud #:solicitud',

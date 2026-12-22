@@ -31,7 +31,7 @@ return [
         'reenviar' => 'Reenviar a revisión',
     ],
     'sujeto' => [
-        'proveedor' => 'Proveedor',
+        'proveedor' => 'Operador',
         'operador' => 'Operador',
         'dron' => 'Dron',
         'cliente' => 'Cliente',
@@ -48,7 +48,7 @@ return [
         'cuenta_no_aprobada_suspendido' => 'Tu cuenta está suspendida y no puede operar en el mercado. Escríbenos si crees que es un error.',
         'cuenta_no_aprobada_baja' => 'Tu cuenta fue eliminada y no puede operar en el mercado.',
         'cuenta_en_espera_cliente' => 'Tu cuenta está en espera: no puedes publicar solicitudes nuevas por ahora. Tus solicitudes y trabajos en curso siguen igual.',
-        'cuenta_en_espera_proveedor' => 'Tu cuenta está en espera: no recibes ni puedes ofertar en solicitudes nuevas por ahora. Tus trabajos en curso siguen igual.',
+        'cuenta_en_espera_proveedor' => 'Tu cuenta está en espera: no recibes ofertas ni puedes ofertar en solicitudes nuevas por ahora. Tus trabajos en curso siguen igual.',
         'cuenta_no_aprobada_aprobado' => 'Tu cuenta está aprobada.',
         'aprobacion_propia' => 'No puedes aprobar tu propia cuenta. Pide a otra persona de la oficina que la revise y la apruebe.',
         'aprobacion_propia_dron' => 'No puedes aprobar lo que registraste tú. Pide a otra persona de la oficina que lo revise y lo apruebe.',
