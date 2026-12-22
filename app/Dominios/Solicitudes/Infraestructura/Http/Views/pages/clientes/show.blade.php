@@ -197,7 +197,7 @@
                 <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="info" />
                 @if ($puedeVerPropiedades)
                     {{-- F7 (ADR 0096): el KPI de propiedades lleva a Cuentas › Propiedades, ya filtrado por este cliente. --}}
-                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}" style="text-decoration: none;">
+                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}" class="ag-detalle__kpi-link">
                         <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
                     </a>
                 @else
@@ -290,7 +290,7 @@
                 <x-slot:aside>
                     @if (isset($espera) || isset($celular) || isset($correo))
                         <x-molecules.form-section accent="distintivo-2" :title="__('solicitudes.clientes.acciones_titulo')" :count="(string) collect([$espera, $celular, $correo])->filter()->count()">
-                            <div class="ag-form-section__field--full">
+                            <div class="ag-form-section__field--full ag-detalle__acciones-stack">
                                 @isset($espera)
                                     <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="cliente" :nombre="$cliente->razon_social" />
                                 @endisset

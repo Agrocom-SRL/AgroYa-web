@@ -88,3 +88,24 @@
 .ag-detalle__acciones-secundarias > .ag-alert-strip {
     flex-basis: 100%;
 }
+
+/* KPI como enlace: quita el subrayado y mantiene el color de la tarjeta. */
+.ag-detalle__kpi-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* Contenedor de acciones para apiladas verticalmente en una form-section. */
+.ag-detalle__acciones-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+}
+
+.ag-detalle__acciones-stack > div {
+    width: 100%;
+}
+
+.ag-detalle__acciones-stack button {
+    width: 100%;
+}
