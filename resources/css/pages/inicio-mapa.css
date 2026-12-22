@@ -31,6 +31,8 @@
 .ag-inicio-mapa__lienzo {
     position: absolute;
     inset: 0;
+    /* Los paneles de Leaflet usan z-index 400: el lienzo los encierra para que los filtros y controles hermanos queden encima. */
+    isolation: isolate;
 }
 
 /*
