@@ -72,14 +72,21 @@
                 required
                 autocomplete="off"
             />
-            <x-atoms.input
-                type="text"
+            @php
+                $opcionesCultivos = $cultivosPorCategoria
+                    ->flatten()
+                    ->pluck('nombre')
+                    ->mapWithKeys(fn ($nombre) => [$nombre => $nombre])
+                    ->all();
+            @endphp
+            <x-atoms.select
                 name="cultivo"
+                id="propiedad-cultivo"
                 :label="__('solicitudes.campos.cultivo')"
+                :options="$opcionesCultivos"
                 :value="old('cultivo', '')"
                 :error="$errors->first('cultivo')"
-                maxlength="80"
-                autocomplete="off"
+                :placeholder="__('solicitudes.propiedades.registrar_cultivo_placeholder')"
             />
             <x-atoms.input
                 type="text"

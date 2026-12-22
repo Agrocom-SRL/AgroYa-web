@@ -531,6 +531,7 @@ return [
         'registrar_campo_cliente_placeholder' => 'Elige el cliente',
         'registrar_departamento_placeholder' => 'Elige el departamento',
         'registrar_provincia_placeholder' => 'Elige la provincia',
+        'registrar_cultivo_placeholder' => 'Elige del catálogo o escribe uno',
         'registrar_estado_form' => 'La propiedad queda registrada al guardar.',
         'registrar_guardar' => 'Guardar',
         'registrada' => 'La propiedad quedó registrada.',

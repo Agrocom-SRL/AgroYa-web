@@ -9,8 +9,10 @@ use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
+use App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Departamento;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Provincia;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -103,10 +105,19 @@ final class PropiedadesController
             $clienteElegido = null;
         }
 
+        // Cultivos agrupados por categoría para el selector opcional
+        $cultivosPorCategoria = Cultivo::query()
+            ->where('activo', true)
+            ->orderBy('categoria')
+            ->orderBy('nombre')
+            ->get()
+            ->groupBy(fn (Cultivo $c): string => $c->categoria->etiqueta());
+
         return view('solicitudes::pages.propiedades.create', [
             ...$this->autorizacion->cascara($request),
             'clientes' => $clientes,
             'clienteElegido' => $clienteElegido,
+            'cultivosPorCategoria' => $cultivosPorCategoria,
         ]);
     }
 
