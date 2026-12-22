@@ -32,7 +32,8 @@
     también si es el titular independiente de su proveedor).
 --}}
 @php
-    $nombreOperador = $cuenta->nombre ?? "#{$operador->usuario_id}";
+    // Sin nombre de persona en la cuenta, el nombre con el que se registró.
+    $nombreOperador = $cuenta->nombre ?? ($proveedor->razon_social ?: "#{$operador->usuario_id}");
 @endphp
 <x-templates.panel-shell :title="$nombreOperador" :tema="$tema">
     <x-templates.panel-layout
