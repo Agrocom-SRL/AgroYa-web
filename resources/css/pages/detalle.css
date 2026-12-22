@@ -109,3 +109,19 @@
 .ag-detalle__acciones-stack button {
     width: 100%;
 }
+
+/* Enlace inline en un campo de solo lectura (dentro de `.ag-detalle__campo-valor`):
+   usa el token de color de enlace con soporte para theming (tokens/semantic/theme-*.css). */
+.ag-detalle__link {
+    color: var(--ag-color-accent-link);
+    text-decoration: none;
+}
+
+.ag-detalle__link:hover {
+    text-decoration: underline;
+}
+
+.ag-detalle__link:focus-visible {
+    outline: 2px solid var(--ag-color-focus-ring);
+    outline-offset: 2px;
+}
