@@ -26,6 +26,7 @@ beforeEach(function () {
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
     Esquema::migrar([
+        'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos',
         'create_plt_bitacoras_table',
         'create_sec_eliminaciones_table',
         'create_sec_usuarios_table',

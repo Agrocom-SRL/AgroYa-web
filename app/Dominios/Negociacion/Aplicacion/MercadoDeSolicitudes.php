@@ -282,6 +282,8 @@ final class MercadoDeSolicitudes
                 && ! in_array($s->departamentoCodigo, $departamentosPropios, true),
             'provincia_codigo' => $s->provinciaCodigo,
             'cultivo' => $s->cultivo,
+            // Los filtros rápidos de la app separan cultivos de pasturas con esto, sin listas en duro.
+            'categoria_cultivo' => $s->categoriaCultivo,
             'tipo_aplicacion' => $s->tipoAplicacion,
             'ventana_desde' => $s->ventanaDesde,
             'ventana_hasta' => $s->ventanaHasta,
