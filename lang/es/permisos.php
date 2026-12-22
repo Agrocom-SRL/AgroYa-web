@@ -52,8 +52,8 @@ return [
         'seguridad.sesion.cerrar' => 'Cerrar una sesión de dispositivo abierta',
 
         // Operadores y drones del mercado: altas, aprobación, suspensión y baja.
-        'proveedores.proveedor.crear' => 'Registrar a mano a un operador que llega a la oficina',
-        'proveedores.operador.crear' => 'Registrar a mano a un operador que llega a la oficina',
+        'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel',
+        'proveedores.operador.crear' => 'Registrar a un operador desde el panel',
         'proveedores.proveedor.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
         'proveedores.proveedor.cambiar_correo' => 'Cambiar el correo con el que un operador entra a su app',
         'proveedores.operador.cambiar_celular' => 'Cambiar el celular con el que un operador entra a su app',
@@ -93,7 +93,7 @@ return [
         // Clientes y solicitudes en el panel: consulta, cancelación e intervención con motivo.
         'solicitudes.solicitud.ver' => 'Ver el listado y la ficha de las solicitudes de servicio',
         'solicitudes.solicitud.cancelar' => 'Cancelar una solicitud de servicio, con motivo',
-        'solicitudes.cliente.crear' => 'Registrar a mano a un cliente que llega a la oficina',
+        'solicitudes.cliente.crear' => 'Registrar a un cliente desde el panel',
         'solicitudes.cliente.cambiar_celular' => 'Cambiar el celular con el que un cliente entra a su app',
         'solicitudes.cliente.cambiar_correo' => 'Cambiar el correo con el que un cliente entra a su app',
         'solicitudes.cliente.ver' => 'Ver el listado y la ficha de los clientes del mercado',
@@ -162,6 +162,90 @@ return [
         'reclamos' => 'Reclamos',
         'soporte' => 'Soporte',
         'metricas' => 'Métricas',
+    ],
+
+    /**
+     * Etiquetas cortas de chips de acción (última palabra de un código de
+     * permiso): 1 a 3 palabras legibles sin guiones bajos ni términos
+     * retirados de la vista (proveedor, dueño, terreno). Si falta una entrada,
+     * EtiquetaDePermiso::accion() genera humanizado del último segmento
+     * (guiones bajos → espacios, primer carácter mayúscula).
+     */
+    'acciones' => [
+        // Seguridad
+        'seguridad.usuario.crear' => 'Crear',
+        'seguridad.usuario.editar' => 'Editar',
+        'seguridad.usuario.bloquear' => 'Bloquear',
+        'seguridad.usuario.eliminar' => 'Eliminar',
+        'seguridad.usuario.asignar_rol_administrador' => 'Asignar rol',
+        'seguridad.rol.crear' => 'Crear',
+        'seguridad.rol.editar' => 'Editar',
+        'seguridad.rol.eliminar' => 'Eliminar',
+        'seguridad.rol.asignar_permiso' => 'Asignar permiso',
+        'seguridad.organizacion.editar' => 'Editar',
+        'seguridad.legal.editar' => 'Editar',
+        'seguridad.configuracion.editar' => 'Editar',
+        'seguridad.solicitud_datos.resolver' => 'Resolver',
+        'seguridad.sesion.cerrar' => 'Cerrar',
+
+        // Operadores
+        'proveedores.proveedor.crear' => 'Crear',
+        'proveedores.operador.crear' => 'Crear',
+        'proveedores.proveedor.cambiar_celular' => 'Cambiar celular',
+        'proveedores.proveedor.cambiar_correo' => 'Cambiar correo',
+        'proveedores.operador.cambiar_celular' => 'Cambiar celular',
+        'proveedores.operador.cambiar_correo' => 'Cambiar correo',
+        'proveedores.proveedor.aprobar' => 'Aprobar',
+        'proveedores.proveedor.suspender' => 'Suspender',
+        'proveedores.proveedor.dar_baja' => 'Eliminar',
+        'proveedores.operador.aprobar' => 'Aprobar',
+        'proveedores.operador.suspender' => 'Suspender',
+        'proveedores.operador.dar_baja' => 'Eliminar',
+        'proveedores.documento.cargar' => 'Cargar',
+
+        // Drones
+        'flota.dron.crear' => 'Crear',
+        'flota.dron.aprobar' => 'Aprobar',
+        'flota.dron.suspender' => 'Suspender',
+        'flota.dron.dar_baja' => 'Eliminar',
+
+        // Verificación
+        'verificacion.documento.descargar' => 'Descargar',
+        'verificacion.documento.eliminar' => 'Eliminar',
+        'verificacion.documento.cargar_oficina' => 'Cargar documentos',
+        'verificacion.documento.revisar' => 'Revisar',
+        'verificacion.foto_dron.revisar' => 'Revisar',
+
+        // Clientes y solicitudes
+        'solicitudes.solicitud.cancelar' => 'Cancelar',
+        'solicitudes.cliente.crear' => 'Crear',
+        'solicitudes.cliente.cambiar_celular' => 'Cambiar celular',
+        'solicitudes.cliente.cambiar_correo' => 'Cambiar correo',
+        'solicitudes.cliente.aprobar' => 'Aprobar',
+        'solicitudes.cliente.suspender' => 'Suspender',
+        'solicitudes.propiedad.crear' => 'Crear',
+        'solicitudes.solicitud.ver_seguimiento' => 'Ver seguimiento',
+        'solicitudes.solicitud.intervenir' => 'Intervenir',
+        'solicitudes.cultivo.gestionar' => 'Gestionar',
+
+        // Negociación
+        'negociacion.reporte.resolver' => 'Resolver',
+
+        // Calificaciones
+        'calificaciones.calificacion.calificar_proveedor' => 'Calificar',
+        'calificaciones.calificacion.calificar_cliente' => 'Calificar',
+        'calificaciones.calificacion.reportar' => 'Reportar',
+        'calificaciones.calificacion.moderar' => 'Moderar',
+        'calificaciones.sancion.resolver' => 'Resolver',
+
+        // Reclamos
+        'reclamos.reclamo.gestionar_cliente' => 'Gestionar',
+        'reclamos.reclamo.gestionar_proveedor' => 'Gestionar',
+        'reclamos.reclamo.atender' => 'Atender',
+        'reclamos.reclamo.resolver' => 'Resolver',
+
+        // Soporte
+        'soporte.ticket.atender' => 'Atender',
     ],
 
 ];

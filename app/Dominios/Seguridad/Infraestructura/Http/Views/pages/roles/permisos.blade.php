@@ -215,7 +215,9 @@
                                                         <x-atoms.icon name="lock" size="sm" :label="__('seguridad.roles.permisos_bloqueado')" />
                                                     @endif
                                                 </span>
-                                                <span class="ag-permisos__codigo">{{ $pantalla['codigo'] }}</span>
+                                                <span class="ag-permisos__codigo" title="{{ $pantalla['codigo'] }}">
+                                                    {{ \App\Dominios\Seguridad\Infraestructura\Http\Presentacion\EtiquetaDePermiso::nombre($pantalla['codigo']) }}
+                                                </span>
                                             </span>
                                         </label>
 
@@ -251,7 +253,7 @@
                                                     class="ag-permisos__chip"
                                                     title="{{ $accionTrabada
                                                         ? __($bloqueado($accion['id']) ? 'seguridad.roles.permisos_bloqueado' : 'seguridad.roles.permisos_no_concedible')
-                                                        : $accion['descripcion'] }}"
+                                                        : \App\Dominios\Seguridad\Infraestructura\Http\Presentacion\EtiquetaDePermiso::nombre($accion['codigo']) }}"
                                                     @class(['is-trabada' => $accionTrabada])
                                                 >
                                                     <input
@@ -264,7 +266,7 @@
                                                         @disabled($accionTrabada)
                                                     >
                                                     <span class="ag-permisos__chip-punto" aria-hidden="true"></span>
-                                                    <span class="ag-permisos__chip-texto">{{ $accion['accion'] }}</span>
+                                                    <span class="ag-permisos__chip-texto">{{ \App\Dominios\Seguridad\Infraestructura\Http\Presentacion\EtiquetaDePermiso::accion($accion['codigo']) }}</span>
                                                 </label>
 
                                                 @if ($accionTrabada && $accionActiva)

@@ -85,7 +85,7 @@ class SeguridadSeeder extends Seeder
         'seguridad.sesion.ver' => 'Ver las sesiones de dispositivo, los términos aceptados y el estado de eliminación de una cuenta de app',
         'seguridad.sesion.cerrar' => 'Cerrar una sesión activa de un usuario (revocación auditada)',
         // Proveedores y flota en el panel (ADR 0032): aprobar, suspender y dar de baja.
-        'proveedores.proveedor.crear' => 'Registrar a mano a un operador que llega a la oficina (queda pendiente; quien lo registra no lo aprueba)',
+        'proveedores.proveedor.crear' => 'Registrar a un operador desde el panel (queda pendiente; quien lo registra no lo aprueba)',
         'proveedores.operador.crear' => 'Registrar a mano a un operador adicional de una cuenta ya existente (queda pendiente)',
         'proveedores.proveedor.cambiar_celular' => 'Cargar o corregir el celular con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
         'proveedores.proveedor.cambiar_correo' => 'Cargar o corregir el correo con el que el titular de una cuenta de operador entra a su app (queda sin verificar y se cierran sus sesiones)',
@@ -122,7 +122,7 @@ class SeguridadSeeder extends Seeder
         // Solicitudes y clientes en el panel (ADR 0027): consulta, cancelación e intervención con motivo.
         'solicitudes.solicitud.ver' => 'Ver el listado y la ficha de las solicitudes de servicio',
         'solicitudes.solicitud.cancelar' => 'Cancelar una solicitud de servicio desde el panel, con motivo',
-        'solicitudes.cliente.crear' => 'Registrar a mano a un cliente (persona o empresa con sus contactos) que llega a la oficina',
+        'solicitudes.cliente.crear' => 'Registrar a un cliente desde el panel (persona o empresa con sus contactos)',
         'solicitudes.cliente.cambiar_celular' => 'Cargar o corregir el celular con el que un cliente entra a su app (queda sin verificar y se cierran sus sesiones)',
         'solicitudes.cliente.cambiar_correo' => 'Cargar o corregir el correo con el que un cliente entra a su app (queda sin verificar y se cierran sus sesiones)',
         'solicitudes.cliente.ver' => 'Ver el listado y la ficha de los clientes del marketplace',
