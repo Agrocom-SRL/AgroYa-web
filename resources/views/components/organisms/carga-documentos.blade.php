@@ -57,9 +57,10 @@
             :aria-label="$expandido ? __('ui.plegable.contraer') : __('ui.plegable.expandir')"
         />
     </div>
-    <p class="ag-carga-docs__ayuda">{{ $t('ayuda', ['mb' => $maxMb]) }}</p>
 
     <div class="ag-carga-docs__contenido @if(!$expandido) ag-carga-docs__contenido--plegado @endif" id="ag-carga-docs-contenido">
+        <p class="ag-carga-docs__ayuda">{{ $t('ayuda', ['mb' => $maxMb]) }}</p>
+
         <div class="ag-carga-docs__zona" data-carga="zona">
         <x-atoms.icon name="upload_file" size="lg" />
         <span>{{ $t('zona') }}</span>
