@@ -6265,6 +6265,14 @@ paths:
                     - limpio
                     - algunos_obstaculos
                     - muchos_obstaculos
+                disposicion_lotes:
+                  type: string
+                  description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). La declara el cliente para que el operador cotice; opcional.'
+                  nullable: true
+                  enum:
+                    - continuos
+                    - separados
+                    - distantes
                 observaciones:
                   type: string
                   nullable: true
@@ -6525,6 +6533,14 @@ paths:
                     - limpio
                     - algunos_obstaculos
                     - muchos_obstaculos
+                disposicion_lotes:
+                  type: string
+                  description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). Cambio menor: no cierra las ofertas vigentes.'
+                  nullable: true
+                  enum:
+                    - continuos
+                    - separados
+                    - distantes
                 observaciones:
                   type: string
                   nullable: true
