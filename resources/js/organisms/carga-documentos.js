@@ -212,7 +212,7 @@ class CargaDocumentos {
             estado.append(barra, elemento('span', null, this.textos.subiendo.replace(':avance', item.avance)));
         } else if (item.estado === ESTADOS.OK) {
             const textoBase = item.esReemplazo ? this.textos.subido_reemplazo : this.textos.subido;
-            if (item.estadoDocumento === 'en_revision' && this.textos.queda_en_revision) {
+            if (!item.esReemplazo && item.estadoDocumento === 'en_revision' && this.textos.queda_en_revision) {
                 estado.textContent = textoBase + ' — ' + this.textos.queda_en_revision;
             } else {
                 estado.textContent = textoBase;
