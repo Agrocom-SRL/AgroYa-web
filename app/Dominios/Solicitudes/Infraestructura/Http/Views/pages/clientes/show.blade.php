@@ -38,7 +38,7 @@
         <div class="ag-detalle">
             <x-organisms.page-header
                 :title="$titulo"
-                :subtitle="__('solicitudes.clientes.detalle_subtitulo', ['tipo' => mb_strtolower(__('solicitudes.clientes.tipo.'.$cliente->tipo->value))])"
+                :subtitle="$cliente->empresa ? __('solicitudes.clientes.detalle_subtitulo', ['empresa' => $cliente->empresa]) : null"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
@@ -206,27 +206,23 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 6])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 5])">
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_razon_social') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona, distinto de la razón social. --}}
+                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona. --}}
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_empresa') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->empresa ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_documento') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->documento_fiscal ?? '—' }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_telefono') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->telefono ?? '—' }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cliente->telefono ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_cuenta') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cuenta->nombre ?? '—' }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_correo') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cuenta?->email ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_alta') }}</p>
@@ -327,15 +323,24 @@
                     {{-- «Poner en espera» no entra en esta versión (decisión del dueño, 2026-12-22):
                          es un tema de cobro/suscripción que todavía no existe; queda para otro PR. El
                          organism y la ruta siguen, solo se dejan de mostrar acá. --}}
-                    @if (isset($celular) || isset($correo))
-                        <x-molecules.form-section accent="distintivo-2" :title="__('solicitudes.clientes.acciones_titulo')" :count="(string) collect([$celular, $correo])->filter()->count()">
+                    @php
+                        $accionesCount = collect([$celular, $correo])->filter()->count() + ($puedeCrearPropiedad ? 1 : 0);
+                    @endphp
+                    @if ($accionesCount > 0)
+                        <x-molecules.form-section accent="distintivo-2" :title="__('solicitudes.clientes.acciones_titulo')" :count="(string) $accionesCount">
                             <div class="ag-form-section__field--full ag-detalle__acciones-stack">
+                                @if ($puedeCrearPropiedad)
+                                    <x-atoms.button :href="route('panel.cuentas.propiedades.create', ['cliente' => $cliente->id])" variant="neutral-outline" icon="add" block>
+                                        {{ __('solicitudes.clientes.registrar_propiedad') }}
+                                    </x-atoms.button>
+                                @endif
+
                                 @isset($celular)
-                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" />
+                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
                                 @endisset
 
                                 @isset($correo)
-                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" />
+                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
                                 @endisset
                             </div>
                         </x-molecules.form-section>

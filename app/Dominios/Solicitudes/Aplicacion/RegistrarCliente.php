@@ -44,7 +44,7 @@ final class RegistrarCliente
      * Sin `username` ni `password` (alta desde el panel, ADR 0086, enmienda del 2026-12-16) la cuenta nace solo con
      * el celular y entra con el código de un solo uso (`POST /api/sesion/por-celular`).
      *
-     * @param  array{nombre: string, username?: ?string, email: ?string, password?: ?string, tipo: string, razon_social: ?string, documento_fiscal: ?string, telefono: ?string, contactos?: list<array{nombre: string, telefono: string, cargo?: ?string, es_principal?: ?bool}>, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
+     * @param  array{nombre: string, username?: ?string, email: ?string, password?: ?string, tipo: string, razon_social: ?string, empresa?: ?string, documento_fiscal: ?string, telefono: ?string, contactos?: list<array{nombre: string, telefono: string, cargo?: ?string, es_principal?: ?bool}>, registrado_por?: ?int, documento_tipo?: ?string, documento_numero?: ?string, nombres?: ?string, apellidos?: ?string}  $datos
      *
      * @throws CuentaDuplicada si el `username` o el `email` ya existen.
      * @throws CuentaYaRegistrada si el teléfono o el documento ya tienen una cuenta de cliente.
@@ -83,6 +83,7 @@ final class RegistrarCliente
                     'usuario_id' => $usuarioId,
                     'tipo' => TipoCliente::from($datos['tipo']),
                     'razon_social' => $datos['razon_social'] ?? $datos['nombre'],
+                    'empresa' => $datos['empresa'] ?? null,
                     'documento_fiscal' => $datos['documento_fiscal'] ?? null,
                     'telefono' => $telefono ?? ($datos['telefono'] ?? null),
                     'created_by' => $autorId,

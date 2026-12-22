@@ -27,7 +27,6 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteHistorialEstado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -68,6 +67,8 @@ final class ClientesController
     private const PERMISO_CAMBIAR_CELULAR = 'solicitudes.cliente.cambiar_celular';
 
     private const PERMISO_CAMBIAR_CORREO = 'solicitudes.cliente.cambiar_correo';
+
+    private const PERMISO_CREAR_PROPIEDAD = 'solicitudes.propiedad.crear';
 
     /** Lectura de sesiones y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
     private const PERMISO_VER_SESIONES = 'seguridad.sesion.ver';
@@ -111,21 +112,31 @@ final class ClientesController
 
         return view('solicitudes::pages.clientes.create', [
             ...$this->autorizacion->cascara($request),
-            'tipos' => TipoCliente::cases(),
             'filasDeContacto' => RegistrarClienteDesdePanelRequest::FILAS_DE_CONTACTO,
         ]);
     }
 
     /**
      * `POST /panel/cuentas/clientes`: registra al cliente con el mismo caso de uso que el alta
-     * pública. El autor queda en `created_by` y en la bitácora; el cliente nace activo,
-     * como el que se registra solo (no hay aprobación de clientes).
+     * pública, alineado al registro de la app: tipo=persona, razon_social=nombre+apellido,
+     * documento_fiscal=null, sin documento de identidad. El autor queda en `created_by` y en
+     * la bitácora; el cliente nace activo, como el que se registra solo (no hay aprobación de clientes).
      */
     public function store(RegistrarClienteDesdePanelRequest $request, RegistrarCliente $registrar): RedirectResponse
     {
         $datos = $request->validated();
         $datos['contactos'] = array_values($datos['contactos'] ?? []);
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
+        // Alinea con el registro de la app: tipo, razon_social, documento_fiscal, sin documento de identidad.
+        $datos['tipo'] = 'persona';
+        $datos['razon_social'] = trim($datos['nombre'].' '.$datos['apellido']);
+        // El caso de uso usa `nombre` como nombre de la cuenta (RegistroCuentas::crear); acá es el nombre completo.
+        $datos['nombre'] = $datos['razon_social'];
+        $datos['documento_fiscal'] = null;
+        $datos['documento_tipo'] = null;
+        $datos['documento_numero'] = null;
+        $datos['nombres'] = null;
+        $datos['apellidos'] = null;
 
         try {
             $cliente = $registrar->ejecutar($datos);
@@ -186,6 +197,7 @@ final class ClientesController
             'puedeVerSolicitudes' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
             // F7 (ADR 0096): el KPI de propiedades enlaza a Cuentas › Propiedades, filtrado por este cliente.
             'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
+            'puedeCrearPropiedad' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR_PROPIEDAD),
             'documentos' => $documentos,
             'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
             'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
