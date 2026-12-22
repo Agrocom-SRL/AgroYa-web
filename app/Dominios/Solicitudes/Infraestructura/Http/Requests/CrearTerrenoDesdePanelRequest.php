@@ -29,10 +29,8 @@ final class CrearTerrenoDesdePanelRequest extends FormRequest
             'nombre' => ['required', 'string', 'max:120'],
             'hectareas' => ['required', 'numeric', 'gt:0', 'max:99999999', 'decimal:0,4'],
             'cultivo' => ['nullable', 'string', 'max:80'],
-            'geometria' => ['nullable', 'array'],
-            'geometria.type' => ['required_with:geometria', Rule::in(['Point', 'Polygon', 'MultiPolygon'])],
-            'geometria.coordinates' => ['required_with:geometria', 'array', 'min:1'],
-            ...$this->reglasDelPunto(),
+            'latitud' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitud'],
+            'longitud' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitud'],
             'limpieza' => ['nullable', Rule::enum(LimpiezaTerreno::class)],
             'referencias_acceso' => ['nullable', 'string', 'max:1000'],
             'colindantes_sensibles' => ['nullable', 'string', 'max:1000'],
@@ -49,27 +47,33 @@ final class CrearTerrenoDesdePanelRequest extends FormRequest
         ];
     }
 
-    /**
-     * Un `Point` GeoJSON es `[longitud, latitud]`, dos números dentro de su rango.
-     *
-     * @return array<string, mixed>
-     */
-    private function reglasDelPunto(): array
-    {
-        if ($this->input('geometria.type') !== 'Point') {
-            return [];
-        }
-
-        return [
-            'geometria.coordinates' => ['required', 'array', 'list', 'size:2'],
-            'geometria.coordinates.0' => ['required', 'numeric', 'between:-180,180'],
-            'geometria.coordinates.1' => ['required', 'numeric', 'between:-90,90'],
-        ];
-    }
-
     /** @return array<string, string> */
     public function attributes(): array
     {
         return __('solicitudes.campos');
+    }
+
+    /** @return array<string, mixed> */
+    public function validated($key = null, $default = null): mixed
+    {
+        $datos = parent::validated($key, $default);
+
+        if (is_array($datos)) {
+            $latitud = $datos['latitud'] ?? null;
+            $longitud = $datos['longitud'] ?? null;
+
+            // Convertir latitud y longitud a geometría Point GeoJSON si ambas están presentes
+            if ($latitud !== null && $longitud !== null) {
+                $datos['geometria'] = [
+                    'type' => 'Point',
+                    'coordinates' => [(float) $longitud, (float) $latitud],
+                ];
+            }
+
+            // Limpiar los campos separados
+            unset($datos['latitud'], $datos['longitud']);
+        }
+
+        return $datos;
     }
 }

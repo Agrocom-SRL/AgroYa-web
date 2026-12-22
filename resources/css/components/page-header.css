@@ -13,6 +13,7 @@
     justify-content: space-between;
     gap: var(--ag-space-4);
     flex-wrap: wrap;
+    margin-bottom: var(--ag-space-5);
 }
 
 .ag-page-header__heading {
