@@ -11,7 +11,7 @@ return [
     'ver' => 'Ver',
     'revisar' => 'Revisar',
     'sin_dato' => 'Sin dato',
-    'campos_contador' => ':cantidad campos',
+    'campos_contador' => '{1} :cantidad campo|[2,*] :cantidad campos',
 
     'tipo' => [
         'propio' => 'Propio (Agrocom)',
@@ -157,7 +157,7 @@ return [
         'filtro_vacio_titulo' => 'Ningún documento coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los documentos.',
         'cola_vacia_titulo' => 'No hay documentos por revisar',
-        'cola_vacia_detalle' => 'Cuando un operador o dron suba un documento, aparece aquí hasta que lo apruebes o lo rechaces.',
+        'cola_vacia_detalle' => 'Cuando un cliente o un operador suba un documento, aparece aquí hasta que lo apruebes o lo rechaces.',
         'paginacion_aria' => 'Paginación de documentos',
     ],
 
@@ -240,7 +240,7 @@ return [
     'alta_manual' => [
         'registrar_proveedor' => 'Registrar operador',
         'proveedor_titulo' => 'Registrar operador',
-        'proveedor_subtitulo' => 'Para quien llega a la oficina: se crea la cuenta de acceso y el operador queda pendiente. Lo apruebas desde su ficha cuando estén sus documentos o, si comprobaste su identidad en persona, sin ellos.',
+        'proveedor_subtitulo' => 'Para quien te contacta y no puede registrarse solo: se crea la cuenta de acceso y el operador queda pendiente. Lo apruebas desde su ficha cuando estén sus documentos o, si comprobaste su identidad en persona, sin ellos.',
         'registrado' => 'El operador quedó registrado y pendiente de aprobación. Súbele los documentos. El titular entra a su app con el correo registrado y el código que llega a ese correo.',
         'registrar_operador' => 'Registrar operador',
         'operador_titulo' => 'Registrar operador',
@@ -262,7 +262,7 @@ return [
         'campo_correo_ayuda' => 'Obligatorio. Es el correo con el que se entra a la app: ahí llega el código de acceso.',
         'campo_razon_social' => 'Razón social o nombre comercial',
         'campo_empresa' => 'Empresa (opcional)',
-        'campo_empresa_ayuda' => 'Dato de referencia que declara el titular; no es una organización formal, distinta de la razón social.',
+        'campo_empresa_ayuda' => 'Referencia opcional. El nombre de la empresa o cooperativa con la que trabaja.',
         'campo_documento_fiscal' => 'NIT o documento fiscal',
         'campo_telefono' => 'Celular',
         'ya_registrado' => 'Ese celular o ese documento ya tiene una cuenta de operador. Búscala en el listado de operadores.',
