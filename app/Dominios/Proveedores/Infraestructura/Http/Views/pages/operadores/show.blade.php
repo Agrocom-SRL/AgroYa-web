@@ -50,6 +50,7 @@
         <div class="ag-detalle">
             <x-organisms.page-header
                 :title="$nombreOperador"
+                :subtitle="__('proveedores.operadores.detalle_subtitulo', ['proveedor' => $proveedor->razon_social])"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$operador->estado->tono()">{{ __('aprobacion.estado.'.$operador->estado->value) }}</x-atoms.badge>
@@ -95,6 +96,16 @@
                     {{ __('proveedores.proveedores.motivo_estado', ['estado' => mb_strtolower(__('aprobacion.estado.'.$operador->estado->value)), 'motivo' => $operador->motivo_estado]) }}
                 </x-molecules.alert-strip>
             @endif
+
+            <div class="ag-detalle__kpis">
+                <x-molecules.stat-card
+                    :label="__('proveedores.proveedores.kpi_calificacion')"
+                    icon="star"
+                    :value="$proveedor->calificaciones_conteo > 0 ? $proveedor->calificacion_promedio : '—'"
+                    :foot="__('proveedores.proveedores.kpi_calificacion_pie', ['conteo' => $proveedor->calificaciones_conteo])"
+                    state="distintivo-1"
+                />
+            </div>
 
             <x-molecules.form-layout>
                 {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
@@ -157,21 +168,16 @@
                     baja) ya aplican también a su registro de proveedor (ResolverAprobacion, en una sola
                     transacción), así que no hay una segunda máquina de estados que mostrar acá. Si quedaron
                     desparejas por el bug corregido en #658 (antes de que existiera esta sincronización), se avisa:
-                    la próxima acción sobre este operador las realinea. «En espera» sigue siendo un interruptor
-                    aparte del proveedor (ADR 0066): no es parte de esta aprobación y conserva su propio permiso.
+                    la próxima acción sobre este operador las realinea. «En espera» sale de esta versión (decisión
+                    del dueño, 2026-12-22): no se renderiza acá — se retoma en otro PR cuando haya cobro/suscripción.
                 --}}
-                @if ($esIndependiente && $puedeVerProveedor)
-                    @if ($proveedorDesparejo)
-                        <x-molecules.alert-strip variant="warning" icon="sync_problem">
-                            {{ __('proveedores.proveedores.aprobacion_desparejo', [
-                                'estadoProveedor' => __('aprobacion.estado.'.$proveedor->estado->value),
-                                'estadoOperador' => __('aprobacion.estado.'.$operador->estado->value),
-                            ]) }}
-                        </x-molecules.alert-strip>
-                    @endif
-                    @isset($esperaProveedor)
-                        <x-organisms.cuentas.espera-de-cuenta :espera="$esperaProveedor" modal-base="proveedor" :nombre="$proveedor->razon_social" />
-                    @endisset
+                @if ($esIndependiente && $puedeVerProveedor && $proveedorDesparejo)
+                    <x-molecules.alert-strip variant="warning" icon="sync_problem">
+                        {{ __('proveedores.proveedores.aprobacion_desparejo', [
+                            'estadoProveedor' => __('aprobacion.estado.'.$proveedor->estado->value),
+                            'estadoOperador' => __('aprobacion.estado.'.$operador->estado->value),
+                        ]) }}
+                    </x-molecules.alert-strip>
                 @endif
 
                 {{-- F5: Sección de operadores vinculados (si no es independiente) --}}
@@ -220,16 +226,15 @@
                 @endif
 
                 <x-slot:aside>
+                    {{-- «Poner en espera» sale de esta versión (decisión del dueño, 2026-12-22): es un tema
+                         para cuando haya cobro/suscripción, no una cuenta gratuita. El organism y su backend
+                         siguen vivos (otro PR los retoma); acá simplemente no se muestra ni cuenta. --}}
                     @php
-                        $accionesCount = collect([$espera, $celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
+                        $accionesCount = collect([$celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
                     @endphp
                     @if ($accionesCount > 0)
                         <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) $accionesCount">
                             <div class="ag-form-section__field--full" style="display: flex; flex-direction: column; gap: 0.75rem;">
-                                @isset($espera)
-                                    <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
-                                @endisset
-
                                 @isset($celular)
                                     <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="operador" :nombre="$nombreOperador" :buttonBlock="true" />
                                 @endisset
@@ -264,6 +269,10 @@
                                     <p class="ag-detalle__campo-valor">{{ __('solicitudes.cuentas.preferencias_no_disponibles') }}</p>
                                 @endforelse
                             </div>
+                            @if ($preferenciaOperador && $preferenciaOperador['hectareas_minimas'])
+                                <p class="ag-detalle__campo-label" style="margin-top: 1rem;">{{ __('solicitudes.cuentas.operador_hectareas_minimas') }}</p>
+                                <p class="ag-detalle__campo-valor">{{ $preferenciaOperador['hectareas_minimas'] }} ha</p>
+                            @endif
                         </div>
                     </x-molecules.form-section>
 

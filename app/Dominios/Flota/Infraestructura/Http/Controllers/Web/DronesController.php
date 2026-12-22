@@ -25,11 +25,9 @@ use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequest;
 use App\Dominios\Flota\Infraestructura\Http\Requests\ResolverAprobacionDronRequest;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
-use App\Dominios\Proveedores\Infraestructura\Eloquent\Operador;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -128,14 +126,9 @@ final class DronesController
 
         $proveedorElegido = $request->integer('proveedor') ?: null;
 
-        // Si se pasa operador_id, resuelve el proveedor_id del operador
+        // Si se pasa ?operador=, resuelve el proveedor dueño de ese operador (ignora el parámetro si no existe).
         if (! $proveedorElegido && $operadorId = $request->integer('operador') ?: null) {
-            try {
-                $operador = Operador::findOrFail($operadorId);
-                $proveedorElegido = $operador->proveedor_id;
-            } catch (ModelNotFoundException) {
-                // Si el operador no existe, ignora el parámetro
-            }
+            $proveedorElegido = $this->proveedores->operador($operadorId)?->proveedorId;
         }
 
         return view('flota::pages.drones.create', [
