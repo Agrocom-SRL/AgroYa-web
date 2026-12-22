@@ -2,6 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Requests;
 
+use App\Dominios\Proveedores\Aplicacion\RegistrarProveedor;
 use App\Dominios\Proveedores\Dominio\TipoProveedor;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\ReglasDeContacto;
@@ -14,7 +15,7 @@ use Illuminate\Validation\Rule;
  * pide la app (ADR 0101, cierre): nombres, apellidos, celular, correo, documento de identidad y una empresa
  * opcional de referencia. Sin «Nombre completo», razón social, NIT ni usuario/contraseña — el nombre completo y la
  * razón social (igual al nombre completo, para un independiente) los arma
- * {@see \App\Dominios\Proveedores\Aplicacion\RegistrarProveedor::ejecutar()}, no esta clase ni el controlador.
+ * {@see RegistrarProveedor::ejecutar()}, no esta clase ni el controlador.
  * El correo es obligatorio: el titular entra a su app con el código que le llega
  * ahí (ADR 0089, enmienda del 2026-12-17); el celular también, como contacto.
  *
