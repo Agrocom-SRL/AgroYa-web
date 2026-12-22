@@ -6,10 +6,13 @@ use App\Dominios\Compartido\Dominio\CentroideDeGeometria;
 use App\Dominios\Solicitudes\Aplicacion\GestionarFotosDeTerreno;
 use App\Dominios\Solicitudes\Contratos\DatosSolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\LecturaMercado;
+use App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\TerrenoFoto;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Lee del mercado solo lo que un operador puede ver antes de ofertar
@@ -28,6 +31,9 @@ final class LecturaMercadoEloquent implements LecturaMercado
             ->when(isset($filtros['precio_ha_max']), fn (Builder $q) => $q->where('precio_ha_propuesto', '<=', $filtros['precio_ha_max']))
             ->when(! empty($filtros['fecha_hasta']), fn (Builder $q) => $q->where(fn (Builder $f) => $f->whereNull('ventana_desde')->orWhereDate('ventana_desde', '<=', $filtros['fecha_hasta'])))
             ->when(! empty($filtros['cultivo']), fn (Builder $q) => $q->where('cultivo', 'like', '%'.$filtros['cultivo'].'%'))
+            // «Potrero» de la app: todas las pasturas del catálogo (Pasto, Potrero y demás), sin importar mayúsculas.
+            // El cultivo de la solicitud es texto libre; una categoría desconocida no trae nada.
+            ->when(! empty($filtros['categoria_cultivo']), fn (Builder $q) => $this->deCategoria($q, (string) $filtros['categoria_cultivo']))
             ->when(! empty($filtros['tipo_aplicacion']), fn (Builder $q) => $q->where('tipo_aplicacion', $filtros['tipo_aplicacion']))
             // Filtro rápido «Urgente» (agroya #488): solo urgente=1 filtra; urgente=0 o ausente no restringe.
             ->when(isset($filtros['urgente']) && filter_var($filtros['urgente'], FILTER_VALIDATE_BOOLEAN), fn (Builder $q) => $q->where('urgente', true))
@@ -42,6 +48,23 @@ final class LecturaMercadoEloquent implements LecturaMercado
         $solicitud = $this->consulta()->find($solicitudId);
 
         return $solicitud === null ? null : $this->datos($solicitud, true);
+    }
+
+    /**
+     * @param  Builder<SolicitudServicio>  $consulta
+     * @return Builder<SolicitudServicio>
+     */
+    private function deCategoria(Builder $consulta, string $categoria): Builder
+    {
+        $caso = CategoriaDeCultivo::tryFrom($categoria);
+        if ($caso === null) {
+            return $consulta->whereRaw('1 = 0');
+        }
+
+        return $consulta->whereIn(
+            DB::raw('LOWER(cultivo)'),
+            Cultivo::query()->where('categoria', $caso->value)->selectRaw('LOWER(nombre)'),
+        );
     }
 
     /** @return Builder<SolicitudServicio> */

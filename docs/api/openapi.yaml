@@ -1864,6 +1864,16 @@ paths:
           schema:
             type: string
         -
+          name: categoria_cultivo
+          in: query
+          description: 'Filtra por la categoría del catálogo de cultivos (`GET /api/catalogos/cultivos`): `pastura` trae Pasto, Potrero y las demás pasturas; `cultivo`, los cultivos. Compara el cultivo de la solicitud con los nombres del catálogo, sin distinguir mayúsculas. Un valor desconocido no trae solicitudes.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - cultivo
+              - pastura
+        -
           name: tipo_aplicacion
           in: query
           required: false
@@ -9605,7 +9615,7 @@ components:
             - muchos_obstaculos
         disposicion_lotes:
           type: string
-          description: 'Solo en el detalle: disposición de los lotes a fumigar que declaró el cliente (todo junto, separados o distantes entre sí), para que el operador cotice. Nula si no la dio.'
+          description: 'En la lista y en el detalle: disposición de los lotes a fumigar que declaró el cliente (todo junto, separados o distantes entre sí), para que el operador cotice. Nula si no la dio.'
           nullable: true
           enum:
             - continuos
