@@ -1,7 +1,8 @@
 {{--
     Page: sanciones/index (GET /panel/sanciones, panel.sanciones.index)
-    Penalizaciones provisionales por rescisión y restricciones de cuenta (ADR 0058): dos listados, cabecera → tabla.
-    Cada decisión pide un motivo y queda como registro del administrador.
+    Penalizaciones provisionales por rescisión y restricciones de cuenta (ADR 0058): arquetipo Listado, §6.2
+    de docs/diseno/guia_pantalla_panel.md — cabecera → toolbar → tablas. Dos entidades relacionadas, cada una
+    con su tabla. Cada decisión pide un motivo y queda como registro del administrador.
 
     Datos esperados (ver SancionesController::index()): la cáscara de CascaraPanel, más:
     - $penalizaciones (Collection<Penalizacion>) provisionales sin resolver, con sus evidencias.
@@ -42,21 +43,42 @@
                 </x-molecules.alert-strip>
             @endif
 
-            <x-molecules.table-search
-                :action="route('panel.sanciones.index')"
-                :value="$filtros['q']"
-                :placeholder="__('calificaciones.sanciones.busqueda_placeholder')"
-                :clear-label="__('ui.tabla.buscador_limpiar')"
-            />
+            @php
+                $hayFiltrosActivos = $filtros['q'] !== null && $filtros['q'] !== '';
+            @endphp
 
-            <h2>{{ __('calificaciones.sanciones.penalizaciones_titulo') }}</h2>
+            @if ($hayFiltrosActivos || $penalizaciones->isNotEmpty() || $restricciones->isNotEmpty())
+                <div class="ag-table-toolbar">
+                    <x-organisms.filter-panel
+                        :action="route('panel.sanciones.index')"
+                        :active-count="0"
+                    />
+
+                    <x-molecules.table-search
+                        :action="route('panel.sanciones.index')"
+                        :value="$filtros['q']"
+                        :placeholder="__('calificaciones.sanciones.busqueda_placeholder')"
+                        :clear-label="__('ui.tabla.buscador_limpiar')"
+                    />
+                </div>
+            @endif
+
+            <x-molecules.section-head title="{{ __('calificaciones.sanciones.penalizaciones_titulo') }}" />
 
             @if ($penalizaciones->isEmpty())
-                <x-molecules.empty-state
-                    icon="gavel"
-                    :title="__('calificaciones.sanciones.penalizaciones_vacio_titulo')"
-                    :detail="__('calificaciones.sanciones.penalizaciones_vacio_detalle')"
-                />
+                @if ($hayFiltrosActivos)
+                    <x-molecules.empty-state
+                        icon="search_off"
+                        :title="__('calificaciones.sanciones.penalizaciones_filtro_vacio_titulo')"
+                        :detail="__('calificaciones.sanciones.penalizaciones_filtro_vacio_detalle')"
+                    />
+                @else
+                    <x-molecules.empty-state
+                        icon="gavel"
+                        :title="__('calificaciones.sanciones.penalizaciones_vacio_titulo')"
+                        :detail="__('calificaciones.sanciones.penalizaciones_vacio_detalle')"
+                    />
+                @endif
             @else
                 <x-molecules.index-table columns="minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) var(--ag-row-actions-width)">
                     <x-slot:head>
@@ -126,14 +148,22 @@
                 </x-molecules.index-table>
             @endif
 
-            <h2>{{ __('calificaciones.sanciones.restricciones_titulo') }}</h2>
+            <x-molecules.section-head title="{{ __('calificaciones.sanciones.restricciones_titulo') }}" />
 
             @if ($restricciones->isEmpty())
-                <x-molecules.empty-state
-                    icon="shield"
-                    :title="__('calificaciones.sanciones.restricciones_vacio_titulo')"
-                    :detail="__('calificaciones.sanciones.restricciones_vacio_detalle')"
-                />
+                @if ($hayFiltrosActivos)
+                    <x-molecules.empty-state
+                        icon="search_off"
+                        :title="__('calificaciones.sanciones.restricciones_filtro_vacio_titulo')"
+                        :detail="__('calificaciones.sanciones.restricciones_filtro_vacio_detalle')"
+                    />
+                @else
+                    <x-molecules.empty-state
+                        icon="shield"
+                        :title="__('calificaciones.sanciones.restricciones_vacio_titulo')"
+                        :detail="__('calificaciones.sanciones.restricciones_vacio_detalle')"
+                    />
+                @endif
             @else
                 <x-molecules.index-table columns="minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) var(--ag-row-actions-width)">
                     <x-slot:head>
