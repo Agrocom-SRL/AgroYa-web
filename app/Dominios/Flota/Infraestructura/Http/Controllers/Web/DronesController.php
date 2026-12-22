@@ -119,15 +119,22 @@ final class DronesController
         return $porEstado;
     }
 
-    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?proveedor=` preselecciona al proveedor. */
+    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?proveedor=` o `?operador=` preselecciona al proveedor. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
 
+        $proveedorElegido = $request->integer('proveedor') ?: null;
+
+        // Si se pasa ?operador=, resuelve el proveedor dueño de ese operador (ignora el parámetro si no existe).
+        if (! $proveedorElegido && $operadorId = $request->integer('operador') ?: null) {
+            $proveedorElegido = $this->proveedores->operador($operadorId)?->proveedorId;
+        }
+
         return view('flota::pages.drones.create', [
             ...$this->autorizacion->cascara($request),
             'proveedores' => $this->proveedores->admitenAltas(),
-            'proveedorElegido' => $request->integer('proveedor') ?: null,
+            'proveedorElegido' => $proveedorElegido,
         ]);
     }
 

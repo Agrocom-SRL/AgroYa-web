@@ -4,7 +4,7 @@
     Datos esperados: $espera {desde, motivo, por, puede, url}, $modalBase (`cliente`, `operador` o `proveedor`) y $nombre.
     El permiso lo verifica el controlador; acá solo se dibuja lo que $espera['puede'] deja ver.
 --}}
-@props(['espera', 'modalBase', 'nombre'])
+@props(['espera', 'modalBase', 'nombre', 'buttonBlock' => false])
 @php
     $enEspera = $espera['desde'] !== null;
     $lado = $modalBase === 'cliente' ? 'cliente' : 'proveedor';
@@ -22,7 +22,7 @@
 
 @if ($espera['puede'])
     <div>
-        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalBase }}-espera-modal" variant="neutral-outline" :icon="$enEspera ? 'play_circle' : 'pause_circle'">
+        <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalBase }}-espera-modal" variant="neutral-outline" :icon="$enEspera ? 'play_circle' : 'pause_circle'" :block="$buttonBlock">
             {{ __('proveedores.aprobacion.espera.'.$accion.'_boton') }}
         </x-atoms.button>
     </div>

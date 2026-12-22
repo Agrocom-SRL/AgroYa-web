@@ -170,17 +170,21 @@ it('el listado de Operadores lista una fila por cuenta, con la razón social y e
         ->assertSee('Pendiente');
 });
 
-it('la ficha del operador independiente absorbe los datos del proveedor y avisa que la aprobación es única', function () {
+it('la ficha del operador independiente absorbe los datos del proveedor, sin una segunda máquina de aprobación', function () {
     fuoEntrar($this, $this->admin, 'administrador');
     [$proveedorId, $operadorId] = fuoIndependiente(501, 'Rosa Condori');
 
     // ADR 0096 punto 2: con las dos filas en el mismo estado ("aprobado"), la ficha no ofrece una segunda
-    // máquina de aprobación para el proveedor — avisa que la de arriba (la del operador) ya lo cubre.
+    // máquina de aprobación para el proveedor ni ningún aviso al respecto (el aviso «esta persona es su
+    // propio proveedor» se quitó: el concepto de proveedor ya no es visible — decisión del dueño, 2026-12-22).
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
         ->assertSee('Rosa Condori')
         ->assertSee('7654321') // documento fiscal del proveedor
-        ->assertSee(__('proveedores.proveedores.aprobacion_unica_ayuda'));
+        ->assertDontSee(__('proveedores.proveedores.aprobacion_desparejo', [
+            'estadoProveedor' => __('aprobacion.estado.aprobado'),
+            'estadoOperador' => __('aprobacion.estado.aprobado'),
+        ]));
 });
 
 it('la ficha avisa cuando el independiente quedó desparejo entre su proveedor y su operador', function () {
@@ -194,8 +198,7 @@ it('la ficha avisa cuando el independiente quedó desparejo entre su proveedor y
         ->assertSee(__('proveedores.proveedores.aprobacion_desparejo', [
             'estadoProveedor' => __('aprobacion.estado.aprobado'),
             'estadoOperador' => __('aprobacion.estado.pendiente'),
-        ]))
-        ->assertDontSee(__('proveedores.proveedores.aprobacion_unica_ayuda'));
+        ]));
 });
 
 it('la ficha de un operador de una empresa muestra el proveedor y sus operadores vinculados', function () {
@@ -207,8 +210,7 @@ it('la ficha de un operador de una empresa muestra el proveedor y sus operadores
 
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
-        ->assertSee('Drones Oriente SRL')
-        ->assertDontSee(__('proveedores.proveedores.aprobacion_unica_ayuda'));
+        ->assertSee('Drones Oriente SRL');
 });
 
 it('la ficha del operador independiente muestra su empresa de referencia opcional, con «Sin dato» si no la declaró (ADR 0096, punto 3)', function () {

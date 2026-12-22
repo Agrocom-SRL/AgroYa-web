@@ -145,7 +145,7 @@ function sfoAceptacion(int $usuarioId, string $documento = 'terminos'): void
     ]);
 }
 
-test('con el permiso de ver sesiones, la ficha muestra dispositivos, términos y eliminación', function () {
+test('con el permiso de ver sesiones, la ficha muestra dispositivos y eliminación (sin términos aceptados: decisión del dueño, 2026-12-22)', function () {
     [, $operadorId] = sfoIndependiente(601, 'Rosa Condori');
     sfoToken(601, 'Moto G84 de Rosa');
     sfoAceptacion(601);
@@ -158,11 +158,11 @@ test('con el permiso de ver sesiones, la ficha muestra dispositivos, términos y
         ->assertOk()
         ->assertSee(__('solicitudes.cuentas.seccion_dispositivos'))
         ->assertSee('Moto G84 de Rosa')
-        ->assertSee(__('solicitudes.cuentas.seccion_terminos'))
+        ->assertDontSee(__('solicitudes.cuentas.seccion_terminos'))
         ->assertSee(__('solicitudes.cuentas.seccion_eliminacion'));
 });
 
-test('sin el permiso de ver sesiones, la ficha no muestra dispositivos, ni términos, ni eliminación', function () {
+test('sin el permiso de ver sesiones, la ficha no muestra dispositivos ni eliminación', function () {
     [, $operadorId] = sfoIndependiente(602, 'Beto Mamani');
     sfoToken(602, 'iPhone de Beto, único en la prueba');
     sfoAceptacion(602);
@@ -250,14 +250,13 @@ test('un usuario_id que no es ninguna cuenta de operador responde 404 al cerrar 
     expect(DB::table('sec_tokens_dispositivo')->where('id', $tokenId)->value('deleted_at'))->toBeNull();
 });
 
-test('la ficha muestra la disponibilidad y las hectáreas mínimas del operador, propias de su ficha', function () {
+test('la ficha muestra la disponibilidad en un badge junto al nombre y las hectáreas mínimas del operador en notificaciones', function () {
     [, $operadorId] = sfoIndependiente(611, 'Rosa Condori');
     app(PreferenciasDeAviso::class)->guardar(611, ['nuevas_solicitudes' => ['activo' => false, 'hectareas_minimas' => '12.5000']]);
 
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
         ->assertSee(__('solicitudes.cuentas.seccion_notificaciones'))
-        ->assertSee(__('solicitudes.cuentas.operador_disponible'))
         ->assertSee(__('solicitudes.cuentas.operador_no'))
         ->assertSee('12.5000 ha', false);
 });

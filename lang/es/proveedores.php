@@ -309,7 +309,6 @@ return [
         'kpi_calificacion_pie' => ':conteo calificaciones',
         'seccion_datos' => 'Datos del proveedor',
         'seccion_operadores' => 'Operadores',
-        'aprobacion_unica_ayuda' => 'Esta persona es su propio operador: aprobarla, rechazarla, suspenderla, rehabilitarla o eliminarla aquí también mueve su registro de operador, en el mismo paso.',
         'aprobacion_desparejo' => 'La cuenta quedó en :estadoProveedor y el operador en :estadoOperador: la próxima acción sobre este operador sincroniza los dos.',
         'campo_razon_social' => 'Razón social',
         'campo_tipo' => 'Tipo',
@@ -336,8 +335,8 @@ return [
         'paginacion_aria' => 'Paginación de operadores',
         'detalle_subtitulo' => 'Operador de :proveedor',
         'volver' => 'Volver a operadores',
-        'kpi_documentos' => 'Documentos',
         'seccion_datos' => 'Datos del operador',
+        'acciones_titulo' => 'Acciones de la cuenta',
         'campo_nombre' => 'Nombre',
         'campo_cuenta' => 'Cuenta',
         // Empresa de referencia opcional (ADR 0096, punto 3): solo la declara el titular independiente;

@@ -9,6 +9,7 @@ use Database\Seeders\Catalogo\SeguridadSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Soporte\Esquema;
 
 /*
@@ -161,9 +162,11 @@ it('aprueba al operador independiente cuyos documentos quedaron subidos como pro
     }
 
     // La ficha ya no dice que faltan documentos: los cuenta aunque estén bajo el sujeto `proveedor`.
+    // (La ficha ya no muestra un KPI "Documentos" — decisión del dueño, 2026-12-22 — así que la completitud
+    // se comprueba por la ausencia del aviso de faltantes y del botón de aprobación por la oficina.)
     $this->get("/panel/cuentas/operadores/{$operadorId}")
         ->assertOk()
-        ->assertSee(__('proveedores.documentos.completos'))
+        ->assertDontSee(Str::before(__('proveedores.documentos.faltantes'), ':documentos'), false)
         ->assertDontSee(__('proveedores.aprobacion.oficina.boton'));
 
     $this->post("/panel/cuentas/operadores/{$operadorId}/resolver", ['accion' => 'aprobar'])

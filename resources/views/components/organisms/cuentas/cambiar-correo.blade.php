@@ -6,12 +6,12 @@
     El controlador solo lo pasa si el rol activo tiene el permiso `*.cambiar_correo` del tipo.
     Un error de validación o un correo repetido vuelve a la ficha y se lee en el aviso de errores.
 --}}
-@props(['correo', 'modalBase', 'nombre'])
+@props(['correo', 'modalBase', 'nombre', 'buttonBlock' => false])
 @php
     $idForm = "{$modalBase}-correo-form";
 @endphp
 <div>
-    <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalBase }}-correo-modal" variant="neutral-outline" icon="mail">
+    <x-atoms.button type="button" data-bs-toggle="modal" data-bs-target="#{{ $modalBase }}-correo-modal" variant="neutral-outline" icon="mail" :block="$buttonBlock">
         {{ __('proveedores.correo.boton') }}
     </x-atoms.button>
 </div>
