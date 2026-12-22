@@ -2,6 +2,8 @@
 
 **Estado:** Aceptada · **Fecha:** 2026-12-16 · **Decide:** el dueño · **Relacionada con:** ADR 0084 (dominio oficial `agroya.com.bo`, panel, API y socket en el mismo host), ADR 0008 (tokens de dispositivo).
 
+> **Enmienda (2026-12-22, el dueño):** producción se sirve en **`https://app.agroya.com.bo`**: panel, API, socket y páginas legales. Donde este ADR fija `agroya.com.bo` como host de la aplicación (`APP_URL`, `CORS_ALLOWED_ORIGINS`, `REVERB_ALLOWED_ORIGINS`, `LEGAL_SITIO`, `API_BASE_URL`, `REVERB_HOST`) se lee `app.agroya.com.bo`. El dominio raíz es otro sitio. El resto de la decisión no cambia.
+
 ## Contexto
 
 - El repositorio no tenía `config/cors.php`, así que regía el valor por defecto de Laravel: `paths` `api/*` y `sanctum/csrf-cookie`, cualquier origen (`*`), cualquier método y cualquier cabecera. Cualquier página web podía llamar a la API desde el navegador de un usuario.

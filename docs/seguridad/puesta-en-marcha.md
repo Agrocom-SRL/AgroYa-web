@@ -84,7 +84,7 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `APP_KEY` | `base64:` de 32 bytes, generada una vez (`php artisan key:generate --show` en un `run --rm` de la imagen) | Sí: sin ella Laravel no cifra sesiones ni lee `plt_configuraciones` (ADR 0016 §4) | `config/app.php` 113 |
 | `APP_ENV` | `production` (`AdminPlataformaSeeder` no corre fuera de `local`/`staging`) | Sí | `database/seeders/DatabaseSeeder.php` 28; [`despliegue.md`](despliegue.md) § 7 |
 | `APP_DEBUG` | `false` | Sí | [`entornos.md`](../gestion/entornos.md) línea 23 |
-| `APP_URL` | `https://agroya.com.bo` (dominio oficial de producción, decisión del dueño del 2026-12-15, ADR 0084; paso 5) | Sí | `.env.example` 10 |
+| `APP_URL` | `https://app.agroya.com.bo` (dominio oficial de producción, decisión del dueño del 2026-12-15, ADR 0084; paso 5) | Sí | `.env.example` 10 |
 | `APP_VERSION` | el tag desplegado, opcional (pie del panel) | No | `.env.example` 5-6 |
 | `LOG_STACK`, `LOG_DAILY_DAYS` | `daily`, `14` | Sí (lo promete la política de privacidad) | `produccion-variables.ejemplo` 30-31 |
 | `LOG_LEVEL` | `<POR COMPLETAR: nivel de log en producción>` (`.env.example` trae `debug`, que es de desarrollo) | No | `.env.example` |
@@ -95,9 +95,9 @@ Instalación de los scripts y unidades, una vez: [`despliegue.md` §§ 4 a 7](de
 | `REVERB_APP_SECRET` | `openssl rand -hex 24` | Con Reverb | `produccion-variables.ejemplo` 20 |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | `127.0.0.1`, `8080`, `http` (PHP publica dentro del contenedor) | Con Reverb | `.env.example`; `docker/supervisord.conf` 32 |
 | `REVERB_SERVER_HOST`, `REVERB_SERVER_PORT` | `0.0.0.0`, `8080` (el programa de `supervisord` fuerza `--host=127.0.0.1 --port=8080`) | Con Reverb | `produccion-variables.ejemplo` 24-25; `docker/supervisord.conf` 32 |
-| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `agroya.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
+| `REVERB_ALLOWED_ORIGINS` | el host público de la API, sin esquema: `app.agroya.com.bo` (paso 5) | Con Reverb; vacío rechaza todo | `produccion-variables.ejemplo` 26 |
 | `REVERB_MAX_CONNECTIONS` | `500` | No | `produccion-variables.ejemplo` 27 |
-| `CORS_ALLOWED_ORIGINS` | `https://agroya.com.bo`, con esquema (ADR 0085); vacía toma el origen de `APP_URL`. Nunca `*` | No: vacía ya restringe al origen de `APP_URL` | `config/cors.php`; `produccion-variables.ejemplo`, al final |
+| `CORS_ALLOWED_ORIGINS` | `https://app.agroya.com.bo`, con esquema (ADR 0085); vacía toma el origen de `APP_URL`. Nunca `*` | No: vacía ya restringe al origen de `APP_URL` | `config/cors.php`; `produccion-variables.ejemplo`, al final |
 | `FIREBASE_CREDENTIALS` | `storage/app/firebase/agroya-firebase-credenciales.json` (paso 4) o el JSON en una línea | Para que haya push; vacía o sin archivo, el push queda apagado y la API sigue | `.env.example` 140-141; ADR 0059 §2 |
 | `FIREBASE_PROJECT_ID` | `agroya-b37c8`, explícito (vacío toma el `project_id` de la credencial; se fija para que no dependa del archivo, [`bitacora-despliegues.md`](bitacora-despliegues.md) v2.2.0) | No | `.env.example` 143; ADR 0059 §Contexto |
 | `MAIL_*` | respaldo: el servidor de correo se configura en el panel (`plt_configuraciones`, grupo `correo`) | No | [`correo.md`](correo.md) |
@@ -291,7 +291,8 @@ Lo que dice el repositorio:
 
 - El contenedor `app` publica solo el puerto **80** del servidor (`docker-compose.prod.yml` 37-38), sin TLS. Dentro, Nginx sirve la app y reenvía `/app` y `/apps` a Reverb en `127.0.0.1:8080` (`docker/nginx.conf` 33-34); el 8080 nunca se expone.
 - ADR 0017 §5: la beta del equipo se sirve por IP y puerto, sin dominio ni HTTPS. **Su revisión del 27/11/2026** dice que eso no vale para publicar: las tiendas exigen HTTPS, y dominio, certificado y páginas públicas son trabajo del dueño antes del primer envío. Nginx Proxy Manager del Proxmox es «una vía» para el certificado, no una decisión tomada.
-- El dominio del servicio es `https://agroya.com.bo` ([`politicas/legal.md`](../politicas/legal.md) línea 22; `.env.example` 10; `config/legal.php` 89). El sitio de la empresa sigue siendo `https://agrocom.com.bo` (`config/legal.php` 90).
+- **Vigente (dueño, 2026-12-22):** producción responde en `https://app.agroya.com.bo` (panel, API y socket). `agroya.com.bo` es otro sitio y responde 404 en las rutas de la aplicación. Donde los puntos siguientes hablen de mover el dominio raíz, son la decisión anterior.
+- El dominio del servicio es `https://app.agroya.com.bo` ([`politicas/legal.md`](../politicas/legal.md) línea 22; `.env.example` 10; `config/legal.php` 89). El sitio de la empresa sigue siendo `https://agrocom.com.bo` (`config/legal.php` 90).
 - **Decisión del dueño (2026-12-15, [ADR 0084](../decisiones/0084-dominio-oficial-agroya-com-bo-servidor-nuevo-y-reinicio-de-version.md)): `agroya.com.bo` es el dominio oficial de producción**: panel, API y socket en el mismo host, sin subdominio `api.`. Sustituye a `drones.agrocom.com.bo`, que fue el dominio de producción entre el 2026-12-11 y el 2026-12-15 y con el que no se pudo habilitar el código de autenticación por WhatsApp. Las apps usan `API_BASE_URL=https://agroya.com.bo`, **sin sufijo**: la app arma cada ruta con el prefijo `/api/`, toma `API_BASE_URL` tal cual y deriva de él el `Origin` del socket (repositorio `AgroYa`: `lib/nucleo/entorno/api_base_url.dart` y `lib/nucleo/entorno/config_reverb.dart`), con `REVERB_HOST=agroya.com.bo` y `REVERB_PORT=443`. El cambio en ese repositorio (`config/env.produccion.json.example`, `docs/seguridad/configurar-tiendas.md`) va en su propio PR.
 - **DNS (verificado el 2026-12-15):** la zona `agroya.com.bo` está en Cloudflare y su registro A apunta hoy a un hosting compartido de Hostinger (`82.112.247.17`), **no** al servidor nuevo. Hasta que se cambie, `https://agroya.com.bo` no llega a esta aplicación.
 - **Acceso del equipo al servidor nuevo:** por una VPN WireGuard. Cómo entra el tráfico público (el servidor no se alcanza desde internet sin la VPN) está sin definir: ver los pendientes de abajo.
@@ -362,10 +363,10 @@ Columna «Respecto del actual»: **igual** (mismo procedimiento que en el LXC 11
 
 | Variable | Valor en el servidor nuevo | Antes |
 |---|---|---|
-| `APP_URL` | `https://agroya.com.bo` | `https://drones.agrocom.com.bo` |
-| `REVERB_ALLOWED_ORIGINS` | `agroya.com.bo` | `drones.agrocom.com.bo` |
-| `CORS_ALLOWED_ORIGINS` | `https://agroya.com.bo` (nueva, ADR 0085) | no existía: CORS abierto a cualquier origen |
-| `LEGAL_SITIO` | sin definir (el valor por defecto ya es `https://agroya.com.bo`), o ese mismo valor | sin definir o `https://drones.agrocom.com.bo` |
+| `APP_URL` | `https://app.agroya.com.bo` | `https://drones.agrocom.com.bo` |
+| `REVERB_ALLOWED_ORIGINS` | `app.agroya.com.bo` | `drones.agrocom.com.bo` |
+| `CORS_ALLOWED_ORIGINS` | `https://app.agroya.com.bo` (nueva, ADR 0085) | no existía: CORS abierto a cualquier origen |
+| `LEGAL_SITIO` | sin definir (el valor por defecto ya es `https://app.agroya.com.bo`), o ese mismo valor | sin definir o `https://drones.agrocom.com.bo` |
 | `LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL` | si están definidas, con el host nuevo: `https://agroya.com.bo/terminos` y `https://agroya.com.bo/privacidad`; `<POR COMPLETAR: si se definen o se dejan por defecto>` | con el host anterior, si estaban definidas |
 | `LEGAL_CONTACTO_*` | `<POR COMPLETAR: datos de contacto legales>` (no dependen del dominio salvo que el correo use `@agroya.com.bo`) | igual |
 | `DB_HOST` | `<POR COMPLETAR: IP privada de la MariaDB>` | IP de la MariaDB actual |
