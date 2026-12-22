@@ -8337,7 +8337,7 @@ paths:
       tags:
         - Proveedores
       summary: 'Carga un documento de verificación'
-      description: 'Obsoleta (ADR 0100, fase F-D): usa `POST /api/verificacion/documentos`. Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. `vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). A diferencia de la ruta nueva, esta ruta no exige `capturada_en` en la selfie (no rompe a la app instalada que nunca la manda: ADR 0100, punto D.13). Va como `multipart/form-data`. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.'
+      description: 'Obsoleta (ADR 0100, fase F-D): usa `POST /api/verificacion/documentos`. Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: `selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. `vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). A diferencia de la ruta nueva, esta ruta no exige `capturada_en` en la selfie (no rompe a la app instalada que nunca la manda: ADR 0100, punto D.13). Va como `multipart/form-data`. `sujeto_tipo=proveedor` es obsoleto: se acepta por compatibilidad y se guarda siempre como `operador` (el de la misma cuenta). Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.'
       operationId: cargarDocumentoProveedor
       requestBody:
         content:
@@ -8347,6 +8347,7 @@ paths:
               properties:
                 sujeto_tipo:
                   type: string
+                  description: '`proveedor` es obsoleto: se acepta por compatibilidad y se guarda siempre como `operador`, el de la misma cuenta.'
                   enum:
                     - proveedor
                     - operador
