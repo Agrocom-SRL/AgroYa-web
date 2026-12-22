@@ -270,11 +270,12 @@ test('un proveedor independiente se registra sin licencia ni categoría (ADR 010
         ->and(DB::table('prv_operadores')->count())->toBe(1);
 });
 
-test('el dron se registra pendiente para un proveedor solo con marca, modelo y capacidad', function () {
+test('el dron se registra pendiente para un operador solo con marca, modelo y capacidad', function () {
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertRedirect();
     $proveedorId = DB::table('prv_proveedores')->value('id');
+    $operadorId = DB::table('prv_operadores')->value('id');
     // Lo que el dron ya no tiene (ADR 0090) se ignora si todavía llega.
-    $dron = ['proveedor_id' => $proveedorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40', 'numero_serie' => 'SN-001', 'anio' => 2024, 'ancho_pasada_m' => '9'];
+    $dron = ['operador_id' => $operadorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40', 'numero_serie' => 'SN-001', 'anio' => 2024, 'ancho_pasada_m' => '9'];
 
     $this->post('/panel/cuentas/drones', $dron)->assertRedirect()->assertSessionHasNoErrors();
     $fila = DB::table('flo_drones')->first();

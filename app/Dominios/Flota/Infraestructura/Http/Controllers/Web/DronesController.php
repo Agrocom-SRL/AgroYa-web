@@ -18,7 +18,6 @@ use App\Dominios\Flota\Aplicacion\ItemsDeRevisionDeFotos;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
-use App\Dominios\Flota\Dominio\OrigenDron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequest;
@@ -71,12 +70,10 @@ final class DronesController
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
-        $origen = OrigenDron::tryFrom(TextoDeFiltro::de($request, 'origen'));
 
         $drones = Dron::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['marca', 'modelo'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            ->when($origen !== null, fn ($consulta) => $consulta->where('origen', $origen->value))
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
             ->orderBy('created_at')
             ->paginate(15)
@@ -91,9 +88,8 @@ final class DronesController
             ...$this->autorizacion->cascara($request),
             'drones' => $drones,
             'duenos' => $duenos,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'origen' => $origen?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
             'estadosFiltro' => EstadoAprobacion::cases(),
-            'origenesFiltro' => OrigenDron::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
             'accionesPorEstado' => $this->accionesPorEstado($request),
         ]);

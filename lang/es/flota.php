@@ -64,7 +64,6 @@ return [
     'drones' => [
         'titulo' => 'Drones',
         'subtitulo' => 'Los drones del marketplace con su operador. Ninguno recibe ofertas sin tu aprobación ni sin documentos vigentes.',
-        'filtro_origen' => 'Origen',
         'filtro_busqueda_placeholder' => 'Buscar por marca o modelo',
         'filtro_vacio_titulo' => 'Ningún dron coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los drones.',

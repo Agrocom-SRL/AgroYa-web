@@ -7,8 +7,8 @@
 
     Datos esperados (ver DronesController::index()): la cáscara de CascaraPanel,
     más $drones (LengthAwarePaginator<Dron>), $duenos (array<int, string>:
-    nombre del proveedor dueño), $filtros (array{q: string, estado: ?string,
-    origen: ?string}), $estadosFiltro y $origenesFiltro.
+    nombre del proveedor dueño), $filtros (array{q: string, estado: ?string})
+    y $estadosFiltro.
 
     Gateada por `flota.dron.ver`, verificado server-side en el controlador.
     Estilos en resources/css/pages/proveedores.css — cero color hardcodeado
@@ -53,11 +53,10 @@
 
             @php
                 $hayFiltrosActivos = collect($filtros)->contains(fn ($valor) => $valor !== null && $valor !== '');
-                $filtrosPanelActivos = collect(['estado', 'origen'])
+                $filtrosPanelActivos = collect(['estado'])
                     ->filter(fn ($campo) => $filtros[$campo] !== null && $filtros[$campo] !== '')
                     ->count();
                 $opcionesEstado = collect($estadosFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('aprobacion.estado.'.$opcion->value)])->all();
-                $opcionesOrigen = collect($origenesFiltro)->mapWithKeys(fn ($opcion) => [$opcion->value => __('flota.origen.'.$opcion->value)])->all();
             @endphp
 
             @if ($hayFiltrosActivos || $drones->isNotEmpty())
@@ -73,14 +72,6 @@
                             :label="__('proveedores.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
-                            :placeholder="__('proveedores.filtro_todos')"
-                        />
-                        <x-atoms.select
-                            name="origen"
-                            id="filtro-origen"
-                            :label="__('flota.drones.filtro_origen')"
-                            :options="$opcionesOrigen"
-                            :value="$filtros['origen']"
                             :placeholder="__('proveedores.filtro_todos')"
                         />
                     </x-organisms.filter-panel>
@@ -130,7 +121,6 @@
                             </span>
                             <span role="cell">
                                 {{ $duenos[$dron->dueno_proveedor_id] ?? "#{$dron->dueno_proveedor_id}" }}
-                                <span class="ag-proveedores__sub">{{ __('flota.origen.'.$dron->origen->value) }}</span>
                             </span>
                             <span role="cell" class="ag-proveedores__cifra">{{ __('flota.drones.litros', ['litros' => $dron->capacidad_tanque_l]) }}</span>
                             <span role="cell" class="ag-proveedores__cifra">{{ $dron->ciclos_bateria }}</span>
