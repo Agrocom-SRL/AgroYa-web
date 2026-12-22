@@ -118,7 +118,13 @@ jobs:
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             --label "org.opencontainers.image.version=${TAG}" \
             --tag "${IMAGEN}:${TAG}" \
-            --push .
+            --load .
+          # La subida va aparte, con skopeo (viene en el runner), y no con `--push`: GHCR
+          # rechazó tres veces seguidas la subida del motor de Docker con «unknown blob»
+          # (v1.0.4). Desde un archivo sube cada capa completa y reintenta sin reconstruir.
+          docker save --output "$RUNNER_TEMP/imagen.tar" "${IMAGEN}:${TAG}"
+          skopeo copy --retry-times 5 "docker-archive:$RUNNER_TEMP/imagen.tar" "docker://${IMAGEN}:${TAG}"
+          rm -f "$RUNNER_TEMP/imagen.tar"
           # El digest lo da el registro (concurrency `release`: nadie más publica esta etiqueta).
           DIGEST=$(docker buildx imagetools inspect "${IMAGEN}:${TAG}" --format '{{json .Manifest}}' | jq -r .digest)
           echo "$DIGEST" | grep -qE '^sha256:[0-9a-f]{64}$' || { echo "::error::digest inválido: $DIGEST"; exit 1; }
