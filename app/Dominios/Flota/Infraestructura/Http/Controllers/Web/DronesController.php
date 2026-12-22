@@ -27,9 +27,9 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use DateTimeInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -266,7 +266,7 @@ final class DronesController
      * `POST /panel/cuentas/drones/{dron}/fotos`: el administrador sube una foto del dron desde el panel.
      * Responde JSON esperado por carga-documentos.js.
      */
-    public function subirFoto(Request $request, Dron $dron, GestionarFotosDeDron $fotos): Response
+    public function subirFoto(Request $request, Dron $dron, GestionarFotosDeDron $fotos): JsonResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, 'flota.dron.crear'), 403);
 
