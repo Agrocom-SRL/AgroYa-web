@@ -127,7 +127,7 @@ return [
         'rechazada' => 'Rechazaste la foto. El operador ve el motivo.',
         'motivo_requerido' => 'Escribe el motivo del rechazo.',
         'carga' => [
-            'titulo' => 'Subir fotos del dron desde la oficina',
+            'titulo' => 'Subir fotos del dron',
             'ayuda' => 'Elige o arrastra una o varias fotos (imagen, hasta :mb MB cada una) que el operador te envió. Revisa la vista previa antes de subirlas. Cada foto se sube por separado.',
             'elegir' => 'Elegir fotos',
             'zona' => 'Arrastra aquí las fotos o usa el botón para elegirlas',

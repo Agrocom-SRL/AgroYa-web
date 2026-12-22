@@ -182,6 +182,35 @@
     gap: var(--ag-space-3);
 }
 
+.ag-carga-docs__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ag-space-2);
+}
+
+.ag-carga-docs__btn-plegable {
+    flex-shrink: 0;
+}
+
+.ag-carga-docs__btn-plegable[aria-expanded="false"] {
+    transform: rotate(-180deg);
+}
+
+.ag-carga-docs__contenido {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+}
+
+.ag-carga-docs__contenido--plegado {
+    display: none;
+}
+
+.ag-carga-docs__recargar {
+    text-decoration: underline;
+}
+
 @media (max-width: 575.98px) {
     .ag-carga-docs__item {
         grid-template-columns: 4rem 1fr;

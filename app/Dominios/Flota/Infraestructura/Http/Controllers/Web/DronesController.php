@@ -20,7 +20,6 @@ use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
 use App\Dominios\Flota\Dominio\OrigenDron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
-use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequest;
 use App\Dominios\Flota\Infraestructura\Http\Requests\ResolverAprobacionDronRequest;
@@ -162,12 +161,6 @@ final class DronesController
         $historial = HistorialEstadoDron::query()->where('dron_id', $dron->id)->orderByDesc('id')->get();
         $actores = $cuentas->porIds($historial->pluck('actor_usuario_id')->filter()->unique()->values()->all());
 
-        $equipos = Equipo::query()->where('dron_id', $dron->id)->orderByDesc('id')->get();
-        $operadores = [];
-        foreach ($equipos as $equipo) {
-            $operadores[$equipo->operador_id] = $this->proveedores->operador($equipo->operador_id)->nombre ?? "#{$equipo->operador_id}";
-        }
-
         $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO);
 
         return view('flota::pages.drones.show', [
@@ -175,8 +168,6 @@ final class DronesController
             'dron' => $dron,
             'dueno' => $this->proveedores->proveedor($dron->dueno_proveedor_id),
             'operador' => $this->proveedores->proveedor($dron->operador_proveedor_id),
-            'equipos' => $equipos,
-            'operadores' => $operadores,
             'acciones' => $acciones,
             'itemsFotos' => ItemsDeRevisionDeFotos::de(
                 DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'estado', 'motivo', 'archivo', 'created_at'])->all(),

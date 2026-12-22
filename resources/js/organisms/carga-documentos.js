@@ -45,6 +45,17 @@ class CargaDocumentos {
         zona.addEventListener('drop', (e) => this.agregar([...(e.dataTransfer?.files ?? [])]));
         this.q('subir-todos').addEventListener('click', () => this.subirTodos());
         this.q('recargar').addEventListener('click', (e) => { e.preventDefault(); window.location.reload(); });
+
+        // Botón plegable
+        const btnPlegable = this.q('btn-plegable');
+        const contenido = this.raiz.querySelector('#ag-carga-docs-contenido');
+        if (btnPlegable && contenido) {
+            btnPlegable.addEventListener('click', () => {
+                const expanded = btnPlegable.getAttribute('aria-expanded') === 'true';
+                btnPlegable.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                contenido.classList.toggle('ag-carga-docs__contenido--plegado');
+            });
+        }
     }
 
     // Un archivo que no cumple queda en la cola con su error: la persona ve por qué y puede quitarlo.
