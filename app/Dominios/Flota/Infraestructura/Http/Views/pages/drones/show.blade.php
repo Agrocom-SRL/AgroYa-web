@@ -138,7 +138,7 @@
                         <x-organisms.carga-documentos
                             :url="route('panel.cuentas.drones.subir-foto', $dron)"
                             sujetoTipo="dron"
-                            :sujetoId="(string) $dron->id"
+                            :sujetoId="(string)$dron->id"
                             :extensiones="['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif']"
                             :maxMb="10"
                             clavesIdioma="flota.fotos.carga"
