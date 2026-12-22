@@ -270,6 +270,27 @@ final class DronesController
         return $volver->with('estado', __($aprobar ? 'flota.fotos.aprobada' : 'flota.fotos.rechazada'));
     }
 
+    /**
+     * `POST /panel/cuentas/drones/{dron}/fotos`: el administrador sube una foto del dron desde el panel.
+     * Responde JSON esperado por carga-documentos.js.
+     */
+    public function subirFoto(Request $request, Dron $dron, GestionarFotosDeDron $fotos)
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, 'flota.dron.crear'), 403);
+
+        $archivo = $request->file('archivo');
+        if (! $archivo || ! $archivo->isValid()) {
+            return response()->json(['message' => __('flota.fotos.archivo_invalido')], 422);
+        }
+
+        try {
+            $foto = $fotos->subirDesdePanel((int) Auth::guard('interno')->id(), $dron->id, $archivo);
+            return response()->json(['es_reemplazo' => false] + $foto, 201);
+        } catch (OperacionDeFlotaInvalida $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
     /** Aprobar, rechazar y rehabilitar comparten `aprobar`; suspender y dar de baja tienen el suyo. */
     private static function permisoDeAccion(AccionAprobacion $accion): string
     {

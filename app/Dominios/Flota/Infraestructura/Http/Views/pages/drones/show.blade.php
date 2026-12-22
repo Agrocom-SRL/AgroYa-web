@@ -133,6 +133,17 @@
                             <x-organisms.cuadricula-medios id="fotos-dron" :items="$itemsFotos" :label="__('flota.fotos.seccion')" />
                         @endif
                     </div>
+
+                    <div class="ag-form-section__field--full">
+                        <x-organisms.carga-documentos
+                            :url="route('panel.cuentas.drones.subir-foto', $dron)"
+                            sujetoTipo="dron"
+                            :sujetoId="(string) $dron->id"
+                            :extensiones="['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif']"
+                            :maxMb="10"
+                            clavesIdioma="flota.fotos.carga"
+                        />
+                    </div>
                 </x-molecules.form-section>
 
                 <x-molecules.form-section accent="distintivo-1" :title="__('flota.drones.seccion_equipos')" :count="(string) $equipos->count()">

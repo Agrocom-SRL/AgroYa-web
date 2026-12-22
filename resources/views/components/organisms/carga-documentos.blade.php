@@ -20,10 +20,11 @@
     'tipos' => [],
     'maxMb' => 50,
     'extensiones' => [],
+    'clavesIdioma' => 'proveedores.documentos.carga',
 ])
 
 @php
-    $t = fn (string $clave, array $r = []) => __('proveedores.documentos.carga.'.$clave, $r);
+    $t = fn (string $clave, array $r = []) => __($clavesIdioma.'.'.$clave, $r);
     $textos = collect(['requisito', 'sin_requisito', 'subir', 'quitar', 'reintentar', 'en_cola', 'subiendo', 'subido', 'subido_reemplazo', 'error', 'error_red', 'sin_vista', 'formato_no_admitido', 'selfie_solo_imagen'])
         ->mapWithKeys(fn (string $clave) => [$clave => $t($clave)])
         ->put('peso_excedido', $t('peso_excedido', ['mb' => $maxMb]))
