@@ -91,9 +91,17 @@ Route::post('/panel/cuentas/clientes/{usuarioId}/cerrar-sesion/{tokenId}', [Clie
     ->name('panel.cuentas.clientes.cerrar-sesion');
 
 // Cuentas › Propiedades (ADR 0096, F7): los terrenos de los clientes, con sus fotos y sus
-// solicitudes. Ficha de solo lectura; la propiedad se registra y se corrige desde la app.
+// solicitudes. Ficha de solo lectura; la propiedad se registra y se corrige desde la app,
+// pero también se pueden registrar a mano desde el panel.
 Route::get('/panel/cuentas/propiedades', [PropiedadesController::class, 'index'])
     ->name('panel.cuentas.propiedades.index');
+
+// Alta a mano para quien llama por teléfono.
+Route::get('/panel/cuentas/propiedades/crear', [PropiedadesController::class, 'create'])
+    ->name('panel.cuentas.propiedades.create');
+
+Route::post('/panel/cuentas/propiedades', [PropiedadesController::class, 'store'])
+    ->name('panel.cuentas.propiedades.store');
 
 Route::get('/panel/cuentas/propiedades/fotos/{foto}/archivo', [PropiedadesController::class, 'foto'])
     ->whereNumber('foto')

@@ -33,6 +33,7 @@ return new class extends Migration
         $p = DB::getTablePrefix();
         $minutos = fn (string $desde, string $hasta): string => $this->minutosEntre($desde, $hasta);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_solicitudes`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_solicitudes` AS
             SELECT s.id AS solicitud_id, s.publicada_en, s.adjudicada_en, s.estado, s.proveedor_id,
@@ -43,6 +44,7 @@ return new class extends Migration
             WHERE s.deleted_at IS NULL
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_aceptaciones`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_aceptaciones` AS
             SELECT o.id AS oferta_id, s.id AS solicitud_id, o.proveedor_id, s.publicada_en, s.adjudicada_en,
@@ -56,6 +58,7 @@ return new class extends Migration
               AND s.adjudicada_en IS NOT NULL
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_negociaciones`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_negociaciones` AS
             SELECT solicitud_id, proveedor_id, MAX(numero) AS rondas, COUNT(*) AS ofertas
@@ -64,6 +67,7 @@ return new class extends Migration
             GROUP BY solicitud_id, proveedor_id
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_finalizaciones`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_finalizaciones` AS
             SELECT solicitud_id, created_at AS finalizada_en
@@ -71,6 +75,7 @@ return new class extends Migration
             WHERE deleted_at IS NULL AND estado_nuevo = 'finalizada'
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_respuestas_proveedor`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_respuestas_proveedor` AS
             SELECT id AS oferta_id, proveedor_id, created_at AS ofrecida_en, respondida_en,
@@ -79,6 +84,7 @@ return new class extends Migration
             WHERE deleted_at IS NULL AND autor = 'cliente' AND respondida_en IS NOT NULL
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_ofertas_proveedor`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_ofertas_proveedor` AS
             SELECT id AS oferta_id, estado, created_at AS ofrecida_en, respondida_en
@@ -86,6 +92,7 @@ return new class extends Migration
             WHERE deleted_at IS NULL AND autor = 'proveedor'
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_cancelaciones_proveedor`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_cancelaciones_proveedor` AS
             SELECT id AS cancelacion_id, created_at AS cancelada_en
@@ -93,6 +100,7 @@ return new class extends Migration
             WHERE deleted_at IS NULL AND parte = 'proveedor'
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_catalogo`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_catalogo` AS
             SELECT 'proveedor' AS clase, estado FROM `{$p}prv_proveedores` WHERE deleted_at IS NULL
@@ -100,6 +108,7 @@ return new class extends Migration
             SELECT 'dron' AS clase, estado FROM `{$p}flo_drones` WHERE deleted_at IS NULL
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_calificaciones`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_calificaciones` AS
             SELECT id AS calificacion_id, created_at AS calificada_en, estrellas, estado,
@@ -108,6 +117,7 @@ return new class extends Migration
             WHERE deleted_at IS NULL
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_reclamos`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_reclamos` AS
             SELECT id AS reclamo_id, created_at AS abierto_en, estado
@@ -115,6 +125,7 @@ return new class extends Migration
             WHERE deleted_at IS NULL
         SQL);
 
+        DB::statement("DROP VIEW IF EXISTS `{$p}vw_metricas_resoluciones`");
         DB::statement(<<<SQL
             CREATE VIEW `{$p}vw_metricas_resoluciones` AS
             SELECT reclamo_id, ronda, resuelta_en, monto_reembolso, comision_ajuste

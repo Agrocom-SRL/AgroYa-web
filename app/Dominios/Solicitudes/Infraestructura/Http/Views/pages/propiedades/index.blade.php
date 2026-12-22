@@ -30,7 +30,13 @@
             <x-organisms.page-header
                 :title="__('solicitudes.propiedades.titulo')"
                 :subtitle="__('solicitudes.propiedades.subtitulo')"
-            />
+            >
+                @if ($puedeCrear)
+                    <x-slot:actions>
+                        <x-atoms.button :href="route('panel.cuentas.propiedades.create')" variant="primary" icon="add">{{ __('solicitudes.propiedades.registrar_boton') }}</x-atoms.button>
+                    </x-slot:actions>
+                @endif
+            </x-organisms.page-header>
 
             @if ($clienteFiltro)
                 <x-molecules.alert-strip variant="info" icon="filter_alt">

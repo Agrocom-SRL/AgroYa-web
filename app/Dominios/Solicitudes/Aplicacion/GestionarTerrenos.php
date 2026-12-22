@@ -67,6 +67,42 @@ final class GestionarTerrenos
     }
 
     /**
+     * Para el panel: registra un terreno en nombre de un cliente elegido,
+     * sin validar que sea activo (el rol puede elegir a quién registrar).
+     * El administrador que llama queda como `created_by` en la bitácora (invariante 9).
+     *
+     * @param  array<string, mixed>  $datos
+     *
+     * @throws SolicitudInvalida
+     */
+    public function crearParaCliente(int $clienteId, array $datos): Terreno
+    {
+        $uuid = isset($datos['uuid_cliente']) && $datos['uuid_cliente'] !== '' ? (string) $datos['uuid_cliente'] : null;
+        unset($datos['uuid_cliente']);
+
+        if ($uuid !== null) {
+            $existente = $this->porUuid($uuid);
+            if ($existente !== null) {
+                return $this->deLaCuenta($existente, $clienteId);
+            }
+            $datos['uuid_cliente'] = $uuid;
+        }
+
+        try {
+            $terreno = Terreno::query()->create([...$datos, 'cliente_id' => $clienteId]);
+        } catch (QueryException $excepcion) {
+            $ganador = $uuid === null ? null : $this->porUuid($uuid);
+            if ($ganador === null) {
+                throw $excepcion;
+            }
+
+            return $this->deLaCuenta($ganador, $clienteId);
+        }
+
+        return $terreno->refresh()->load('fotos');
+    }
+
+    /**
      * @param  array<string, mixed>  $datos
      * @return array{0: Terreno, 1: bool} el terreno y si se creó ahora (`false` = reintento con el mismo `uuid_cliente`).
      *
