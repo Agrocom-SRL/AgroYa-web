@@ -2,10 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
-use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
-use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
@@ -61,34 +58,17 @@ final class ProveedoresController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request, LecturaCuentas $cuentas): View
+    /**
+     * Redirección a operadores. ADR 0101 (decisión del dueño, 2026-12-21): el panel ya no ofrece
+     * un listado de proveedores formal; toda gestión de operadores se hace desde /panel/cuentas/operadores.
+     * Esta ruta la consulta el test `RedireccionesDeRutasMovidasTest.php`.
+     */
+    public function index(Request $request): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
-        $busqueda = TextoDeFiltro::de($request, 'q');
-        $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
-        $tipo = TipoProveedor::tryFrom(TextoDeFiltro::de($request, 'tipo'));
-
-        $proveedores = Proveedor::query()
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'documento_fiscal'], $busqueda))
-            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
-            // La cola de revisión primero: los pendientes más antiguos arriba.
-            ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
-            ->orderBy('created_at')
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('proveedores::pages.proveedores.index', [
-            ...$this->autorizacion->cascara($request),
-            'proveedores' => $proveedores,
-            'titulares' => $cuentas->porIds($proveedores->getCollection()->pluck('usuario_titular_id')->filter()->all()),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'tipo' => $tipo?->value],
-            'estadosFiltro' => EstadoAprobacion::cases(),
-            'tiposFiltro' => TipoProveedor::cases(),
-            'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
-            'accionesPorEstado' => $this->accionesPorEstado($request, $this->autorizacion, 'proveedores.proveedor'),
-        ]);
+        return redirect(route('panel.cuentas.operadores.index'), 301)
+            ->with('query', $request->query());
     }
 
     /**
