@@ -3,8 +3,8 @@
 /*
  * Fija el árbol del menú del panel (docs/especificacion/marketplace.md §10.4):
  * Inicio y seis módulos —Mercado, Cuentas, Verificación, Atención, Seguridad y
- * Sistema— con sus ítems en orden (24 en total; reorganización del panel, fase 1, más «Fotos de
- * drones» del ADR 0096 F2b y «Propiedades» de la F7, y menos «Proveedores», retirado en la F5). Lee
+ * Sistema— con sus ítems en orden (25 en total; reorganización del panel, fase 1, más «Fotos de
+ * drones» del ADR 0096 F2b, «Propiedades» de la F7, «Mapa» del ADR 0080 en Mercado, y menos «Proveedores», retirado en la F5). Lee
  * el código del `SecMenuSeeder` (única
  * fuente del menú) sin tocar la base, y comprueba que cada ítem tenga su
  * texto en `lang/es/menu.php` y su ruta en `routes/web.php`.
@@ -46,7 +46,7 @@ function menuSembrado(string $raiz): array
 it('siembra los módulos con sus ítems en este orden', function () use ($raiz) {
     expect(menuSembrado($raiz))->toBe([
         'inicio' => ['tablero', 'mapas'],
-        'solicitudes' => ['solicitudes', 'metricas', 'calificaciones', 'cultivos', 'sanciones'],
+        'solicitudes' => ['solicitudes', 'mapa', 'metricas', 'calificaciones', 'cultivos', 'sanciones'],
         'cuentas' => ['clientes', 'operadores', 'propiedades', 'drones'],
         'verificacion' => ['documentos', 'fotos_de_drones', 'cambios_de_datos'],
         'atencion' => ['soporte', 'reclamos', 'reportes_chat'],
@@ -55,9 +55,9 @@ it('siembra los módulos con sus ítems en este orden', function () use ($raiz) 
     ]);
 });
 
-it('el menú tiene 24 ítems y Zonas ya no está', function () use ($raiz) {
+it('el menú tiene 25 ítems y Zonas ya no está', function () use ($raiz) {
     $total = array_sum(array_map('count', menuSembrado($raiz)));
-    expect($total)->toBe(24);
+    expect($total)->toBe(25);
 
     $codigo = (string) file_get_contents($raiz.'/database/seeders/Catalogo/SecMenuSeeder.php');
     expect($codigo)
