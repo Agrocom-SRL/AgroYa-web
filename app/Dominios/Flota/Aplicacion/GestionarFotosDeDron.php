@@ -52,6 +52,31 @@ final class GestionarFotosDeDron
     }
 
     /**
+     * El administrador sube fotos del dron de un operador a distancia (desde el panel).
+     * No valida que el usuario sea el titular, solo que el dron exista.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws OperacionDeFlotaInvalida
+     */
+    public function subirDesdePanel(int $adminUsuarioId, int $dronId, UploadedFile $archivo): array
+    {
+        $dron = Dron::query()->find($dronId) ?? throw OperacionDeFlotaInvalida::dronAjeno();
+
+        $existentes = DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->count();
+
+        if ($this->limites->excede('dron_fotos', $existentes)) {
+            throw OperacionDeFlotaInvalida::fotosDeDronLlenas($this->limites->porEntidad('dron_fotos'));
+        }
+
+        $ruta = $this->almacen->guardar($archivo, "drones/{$dron->id}/fotos");
+
+        $id = $this->estados->crear($dron->id, $ruta, $adminUsuarioId);
+
+        return $this->fila($id);
+    }
+
+    /**
      * @return list<array<string, mixed>>
      *
      * @throws OperacionDeFlotaInvalida

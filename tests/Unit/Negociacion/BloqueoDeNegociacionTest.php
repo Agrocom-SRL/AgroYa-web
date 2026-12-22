@@ -54,6 +54,7 @@ const BLQ_TITULAR_8 = 702;
 function blqMundo(): void
 {
     Esquema::migrar([
+        'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos',
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'create_sol_terrenos_table',

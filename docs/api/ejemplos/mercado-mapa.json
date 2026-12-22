@@ -20,6 +20,7 @@
                     "en_otro_departamento": false,
                     "provincia_codigo": "0702",
                     "cultivo": "Soya",
+                    "categoria_cultivo": "cultivo",
                     "tipo_aplicacion": "herbicida",
                     "ventana_desde": "2027-01-11",
                     "ventana_hasta": "2027-01-17",

@@ -45,6 +45,17 @@ class CargaDocumentos {
         zona.addEventListener('drop', (e) => this.agregar([...(e.dataTransfer?.files ?? [])]));
         this.q('subir-todos').addEventListener('click', () => this.subirTodos());
         this.q('recargar').addEventListener('click', (e) => { e.preventDefault(); window.location.reload(); });
+
+        // Botón plegable
+        const btnPlegable = this.q('btn-plegable');
+        const contenido = this.raiz.querySelector('#ag-carga-docs-contenido');
+        if (btnPlegable && contenido) {
+            btnPlegable.addEventListener('click', () => {
+                const expanded = btnPlegable.getAttribute('aria-expanded') === 'true';
+                btnPlegable.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                contenido.classList.toggle('ag-carga-docs__contenido--plegado');
+            });
+        }
     }
 
     // Un archivo que no cumple queda en la cola con su error: la persona ve por qué y puede quitarlo.
@@ -73,7 +84,8 @@ class CargaDocumentos {
     }
 
     subirTodos() {
-        this.items.filter((i) => i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR).forEach((i) => { if (i.tipo && !i.error) i.estado = 'en-cola'; });
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        this.items.filter((i) => i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR).forEach((i) => { if ((tienesTipos ? i.tipo : true) && !i.error) i.estado = 'en-cola'; });
         this.pintar();
         this.bombear();
     }
@@ -136,7 +148,8 @@ class CargaDocumentos {
         cola.replaceChildren();
         this.items.forEach((item) => cola.append(this.crearItem(item)));
         this.q('pie').hidden = this.items.length === 0;
-        this.q('subir-todos').disabled = !this.items.some((i) => (i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR) && i.tipo && !i.error);
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        this.q('subir-todos').disabled = !this.items.some((i) => (i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR) && (tienesTipos ? i.tipo : true) && !i.error);
         this.q('recargar').hidden = !this.huboExito;
     }
 
@@ -163,7 +176,8 @@ class CargaDocumentos {
         cuerpo.append(elemento('span', 'ag-carga-docs__nombre', item.archivo.name));
 
         const editable = item.estado === ESTADOS.LISTO || item.estado === ESTADOS.ERROR;
-        if (editable) {
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        if (editable && tienesTipos) {
             const select = document.createElement('select');
             select.className = 'ag-carga-docs__requisito';
             select.setAttribute('aria-label', this.textos.requisito);
@@ -177,7 +191,7 @@ class CargaDocumentos {
                 this.pintar();
             });
             cuerpo.append(select);
-        } else {
+        } else if (!editable && tienesTipos) {
             cuerpo.append(elemento('span', 'ag-carga-docs__requisito-texto', this.tipos[item.tipo] ?? ''));
         }
 

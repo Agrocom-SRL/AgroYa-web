@@ -9525,6 +9525,13 @@ components:
         cultivo:
           type: string
           nullable: true
+        categoria_cultivo:
+          type: string
+          description: 'Solo en la lista: categoría del catálogo de cultivos del cultivo de la solicitud (`cultivo` o `pastura`), comparando nombres sin distinguir mayúsculas; nula si el cultivo no está en el catálogo.'
+          nullable: true
+          enum:
+            - cultivo
+            - pastura
         tipo_aplicacion:
           type: string
         ventana_desde:

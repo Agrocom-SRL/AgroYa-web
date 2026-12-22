@@ -29,14 +29,14 @@ return [
     ],
 
     'sujeto' => [
-        'proveedor' => 'Proveedor',
+        'proveedor' => 'Operador',
         'operador' => 'Operador',
         'cliente' => 'Cliente',
     ],
 
     'autor' => [
         'cliente' => 'La escribió el cliente',
-        'proveedor' => 'La escribió el proveedor',
+        'proveedor' => 'La escribió el operador',
     ],
 
     'etiqueta' => [
@@ -51,20 +51,20 @@ return [
 
     'causa' => [
         'insultos_o_datos_personales' => 'Insultos o datos personales',
-        'causa_ajena' => 'Causa ajena al proveedor (clima o demora del cliente)',
+        'causa_ajena' => 'Causa ajena al operador (clima o demora del cliente)',
         'represalia' => 'Represalia tras un reclamo',
         'sin_servicio_real' => 'Cuenta sin servicio real',
         'otra' => 'Otra causa',
     ],
 
     'respuestas' => [
-        'autor_sin_nombre' => 'Proveedor',
+        'autor_sin_nombre' => 'Operador',
     ],
 
     'errores' => [
         'servicio_ajeno' => 'El servicio no existe.',
         'calificacion_ajena' => 'La calificación no existe.',
-        'sin_proveedor' => 'Tu cuenta no pertenece a ningún proveedor.',
+        'sin_proveedor' => 'Tu cuenta no tiene un equipo registrado.',
         'sin_cliente' => 'Tu cuenta no tiene un perfil de cliente.',
         'servicio_no_completado' => 'Solo se califica un servicio completado.',
         'plazo_vencido' => 'El plazo para calificar este servicio venció: es de :dias días desde que se completó.',
@@ -92,7 +92,7 @@ return [
         'titulo' => 'Calificaciones',
         'subtitulo' => 'Modera las calificaciones que incumplen la política. Ocultar no borra: la calificación deja de contar para el promedio, pero queda guardada.',
         'vacio_titulo' => 'Todavía no hay calificaciones',
-        'vacio_detalle' => 'Aparecen cuando los clientes y los proveedores califican un servicio completado.',
+        'vacio_detalle' => 'Aparecen cuando los clientes y los operadores califican un servicio completado.',
         'filtro_estado' => 'Estado',
         'filtro_sujeto' => 'Destinatario',
         'filtro_todos' => 'Todos',
@@ -108,7 +108,7 @@ return [
         'sin_comentario' => 'Sin comentario',
         'ultima_moderacion' => ':rol: :motivo',
         'autor_administrador' => 'Administrador',
-        'autor_proveedor' => 'Proveedor (reporte)',
+        'autor_proveedor' => 'Operador (reporte)',
         'ocultar' => 'Ocultar',
         'ocultar_titulo' => 'Ocultar la calificación',
         'ocultar_mensaje' => 'La calificación deja de contar para el promedio y queda guardada con tu nombre, la causa y el motivo. Puedes dejarla visible de nuevo cuando quieras.',
@@ -144,7 +144,7 @@ return [
         'col_situacion' => 'Situación',
         'col_apelacion' => 'Apelación',
         'rescindio_cliente' => 'Rescindió el cliente',
-        'rescindio_proveedor' => 'Rescindió el proveedor',
+        'rescindio_proveedor' => 'Rescindió el operador',
         'tramo_gracia' => 'Gracia',
         'tramo_anticipada' => 'Anticipada',
         'tramo_cercana' => 'Cercana',
@@ -158,7 +158,7 @@ return [
         'sin_apelacion' => 'Sin apelación',
         'cuenta' => 'Cuenta #:id',
         'sujeto_cliente' => 'Cliente',
-        'sujeto_proveedor' => 'Proveedor',
+        'sujeto_proveedor' => 'Operador',
         'nivel_suspension' => 'Suspensión de 14 días',
         'nivel_revision' => 'Revisión del administrador',
         'puntos' => ':puntos puntos',
