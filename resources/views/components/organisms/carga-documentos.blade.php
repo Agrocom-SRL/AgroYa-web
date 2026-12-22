@@ -26,7 +26,7 @@
 
 @php
     $t = fn (string $clave, array $r = []) => __($clavesIdioma.'.'.$clave, $r);
-    $textos = collect(['requisito', 'sin_requisito', 'subir', 'quitar', 'reintentar', 'en_cola', 'subiendo', 'subido', 'subido_reemplazo', 'error', 'error_red', 'sin_vista', 'formato_no_admitido', 'selfie_solo_imagen'])
+    $textos = collect(['requisito', 'sin_requisito', 'subir', 'quitar', 'reintentar', 'en_cola', 'subiendo', 'subido', 'subido_reemplazo', 'error', 'error_red', 'sin_vista', 'formato_no_admitido', 'selfie_solo_imagen', 'queda_en_revision'])
         ->mapWithKeys(fn (string $clave) => [$clave => $t($clave)])
         ->put('peso_excedido', $t('peso_excedido', ['mb' => $maxMb]))
         ->all();
