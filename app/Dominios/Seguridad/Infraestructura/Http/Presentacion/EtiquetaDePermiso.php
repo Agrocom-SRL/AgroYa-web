@@ -46,4 +46,26 @@ final class EtiquetaDePermiso
 
         return is_string($nombre) ? $nombre : $prefijo;
     }
+
+    /**
+     * Etiqueta corta de un chip de acción (última palabra de un código de permiso),
+     * o humanizado del último segmento si no está en el catálogo (guiones bajos
+     * → espacios, primer carácter mayúscula).
+     */
+    public static function accion(string $codigo): string
+    {
+        $acciones = Lang::has('permisos.acciones') ? trans('permisos.acciones') : [];
+
+        $etiqueta = is_array($acciones) ? ($acciones[$codigo] ?? null) : null;
+
+        if (is_string($etiqueta)) {
+            return $etiqueta;
+        }
+
+        // Humanizar: último segmento con guiones bajos → espacios, capitalizar.
+        $segmento = explode('.', $codigo);
+        $accion = end($segmento);
+
+        return mb_convert_case(str_replace('_', ' ', $accion), MB_CASE_TITLE);
+    }
 }
