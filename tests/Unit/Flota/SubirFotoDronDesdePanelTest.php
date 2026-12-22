@@ -1,13 +1,7 @@
 <?php
 
-use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
-use App\Dominios\Compartido\Aplicacion\Medios\GeneradorDeDerivados;
-use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Flota\Aplicacion\GestionarFotosDeDron;
-use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosFotoDeDron;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
-use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
-use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;

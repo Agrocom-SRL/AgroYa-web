@@ -29,6 +29,7 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use DateTimeInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -250,7 +251,7 @@ final class DronesController
      * `POST /panel/cuentas/drones/{dron}/fotos`: sube una foto desde el panel en nombre del dron.
      * Responde JSON para manejo de carga múltiple.
      */
-    public function subirFoto(SubirFotoDeDronDesdePanelRequest $request, Dron $dron, GestionarFotosDeDron $fotos): \Illuminate\Http\JsonResponse
+    public function subirFoto(SubirFotoDeDronDesdePanelRequest $request, Dron $dron, GestionarFotosDeDron $fotos): JsonResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, SubirFotoDeDronDesdePanelRequest::PERMISO), 403);
 

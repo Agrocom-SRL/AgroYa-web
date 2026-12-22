@@ -4,7 +4,6 @@ namespace App\Dominios\Flota\Infraestructura\Http\Requests;
 
 use App\Dominios\Compartido\Dominio\FormatosDeDocumento;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 /**
  * Una foto del dron que el administrador sube en nombre de un proveedor (`POST /panel/cuentas/drones/{id}/fotos`).
