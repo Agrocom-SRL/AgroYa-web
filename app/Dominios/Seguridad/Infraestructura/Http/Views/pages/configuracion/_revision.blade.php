@@ -33,7 +33,7 @@
         />
     @else
         <x-molecules.index-table
-            :columns="['1fr', '1fr', '2fr', 'var(--ag-row-actions-width)']"
+            columns="1fr 1fr 2fr var(--ag-row-actions-width)"
             class="ag-configuracion__cuentas"
         >
             <x-slot:head>
@@ -62,19 +62,23 @@
                     </div>
                     <div class="ag-index-table__cell">
                         <x-organisms.row-actions>
-                            <form method="POST" action="{{ route('panel.configuracion.revision.regenerar', $cuenta->id) }}" class="ag-row-action">
-                                @csrf
-                                <x-atoms.button type="submit" variant="info-outline" icon="refresh" size="sm">
-                                    {{ __('configuracion.revision.regenerar') }}
-                                </x-atoms.button>
-                            </form>
-                            <form method="POST" action="{{ route('panel.configuracion.revision.quitar', $cuenta->id) }}" class="ag-row-action">
-                                @csrf
-                                @method('DELETE')
-                                <x-atoms.button type="submit" variant="danger-outline" icon="delete" size="sm">
-                                    {{ __('configuracion.revision.quitar') }}
-                                </x-atoms.button>
-                            </form>
+                            <x-slot:transiciones>
+                                <form method="POST" action="{{ route('panel.configuracion.revision.regenerar', $cuenta->id) }}" class="ag-row-action">
+                                    @csrf
+                                    <x-atoms.button type="submit" variant="info-outline" icon="refresh" size="sm">
+                                        {{ __('configuracion.revision.regenerar') }}
+                                    </x-atoms.button>
+                                </form>
+                            </x-slot:transiciones>
+                            <x-slot:eliminar>
+                                <form method="POST" action="{{ route('panel.configuracion.revision.quitar', $cuenta->id) }}" class="ag-row-action">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-atoms.button type="submit" icon="delete" size="sm">
+                                        {{ __('configuracion.revision.quitar') }}
+                                    </x-atoms.button>
+                                </form>
+                            </x-slot:eliminar>
                         </x-organisms.row-actions>
                     </div>
                 </div>

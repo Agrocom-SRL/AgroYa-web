@@ -89,6 +89,14 @@ return [
 
     'apps' => [
         'nota_tiendas' => 'Los enlaces a las tiendas se editan en Sistema › Organización, pestaña Sitio.',
+        'cliente_android_minima' => 'Versión mínima, app Cliente en Android',
+        'cliente_android_recomendada' => 'Versión recomendada, app Cliente en Android',
+        'cliente_ios_minima' => 'Versión mínima, app Cliente en iOS',
+        'cliente_ios_recomendada' => 'Versión recomendada, app Cliente en iOS',
+        'operador_android_minima' => 'Versión mínima, app Operador en Android',
+        'operador_android_recomendada' => 'Versión recomendada, app Operador en Android',
+        'operador_ios_minima' => 'Versión mínima, app Operador en iOS',
+        'operador_ios_recomendada' => 'Versión recomendada, app Operador en iOS',
     ],
 
     // Errores por campo de los grupos «apps» y «oleadas» (ver ActualizarConfiguracionRequest::erroresPorClave()).

@@ -137,6 +137,8 @@ it('genera códigos de 6 dígitos que no son triviales', function () {
 it('la pestaña lista las cuentas con la insignia y el código para copiarlo', function () {
     $cuenta = app(CuentasDeRevision::class)->agregar('revisor@apple.com', 'proveedor', 'App Store');
 
+    view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+
     $html = view('seguridad::pages.configuracion._revision', [
         'cuentasDeRevision' => app(CuentasDeRevision::class)->listar(),
         'revisionActivas' => false,
