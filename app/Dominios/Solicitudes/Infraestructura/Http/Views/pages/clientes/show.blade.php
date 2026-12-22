@@ -195,14 +195,17 @@
                     state="warning"
                 />
                 <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="info" />
-                @if ($puedeVerPropiedades)
-                    {{-- F7 (ADR 0096): el KPI de propiedades lleva a Cuentas › Propiedades, ya filtrado por este cliente. --}}
-                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}" class="ag-detalle__kpi-link">
-                        <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
-                    </a>
-                @else
-                    <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
-                @endif
+                {{-- F7 (ADR 0096): el KPI de propiedades lleva a Cuentas › Propiedades, ya filtrado por este cliente. --}}
+                <x-molecules.stat-card
+                    :label="__('solicitudes.clientes.kpi_terrenos')"
+                    icon="landscape"
+                    :value="(string) $totalTerrenos"
+                    state="distintivo-1"
+                    @if ($puedeVerPropiedades)
+                        onclick="window.location.href='{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}'"
+                        class="ag-detalle__kpi-clickeable"
+                    @endif
+                />
             </div>
 
             <x-molecules.form-layout>
