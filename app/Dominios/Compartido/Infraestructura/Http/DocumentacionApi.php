@@ -100,7 +100,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'message', type: 'string', example: 'Tu cuenta está en revisión. Cuando la aprobemos podrás publicar y negociar; mientras tanto puedes revisar tus datos.'),
         new OA\Property(property: 'codigo', type: 'string', enum: ['cuenta_no_aprobada'], example: 'cuenta_no_aprobada'),
         new OA\Property(property: 'estado', type: 'string', enum: ['pendiente', 'rechazado', 'suspendido', 'baja'], example: 'pendiente'),
-        new OA\Property(property: 'falta', description: 'Qué impide aprobar la cuenta (`verificacion`, `documentos`, `dron_fotos`, `equipo`…). Mientras no existan esos pasos viene vacío.', type: 'array', items: new OA\Items(type: 'string'), example: []),
+        new OA\Property(property: 'falta', description: 'Qué impide aprobar la cuenta, con el mismo vocabulario que `siguiente_paso` de `GET /api/proveedores/mi` y `GET /api/verificacion` (`subir_documentos`, `registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`, `en_revision`, `corregir`, `suspendido`, `baja`). Vacío solo si la cuenta no tiene todavía ficha de cliente o de proveedor que lo diga.', type: 'array', items: new OA\Items(type: 'string'), example: ['en_revision']),
     ],
     type: 'object',
 )]

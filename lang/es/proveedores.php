@@ -74,7 +74,7 @@ return [
         'version_vigente' => 'Versión vigente',
         'version_nueva' => 'Reemplazo pendiente',
         'carga' => [
-            'titulo' => 'Subir documentos desde la oficina',
+            'titulo' => 'Subir documentos',
             'ayuda' => 'Elige o arrastra uno o varios archivos (imagen o PDF, hasta :mb MB cada uno), indica a qué documento corresponde cada uno y revisa la vista previa antes de subirlos. Cada archivo se sube por separado.',
             'elegir' => 'Elegir archivos',
             'zona' => 'Arrastra aquí los archivos o usa el botón para elegirlos',
@@ -309,7 +309,7 @@ return [
         'kpi_calificacion_pie' => ':conteo calificaciones',
         'seccion_datos' => 'Datos del proveedor',
         'seccion_operadores' => 'Operadores',
-        'aprobacion_unica_ayuda' => 'Esta persona es su propio proveedor: aprobarla, rechazarla, suspenderla, rehabilitarla o eliminarla aquí también mueve su registro de proveedor, en el mismo paso.',
+        'aprobacion_unica_ayuda' => 'Esta persona es su propio operador: aprobarla, rechazarla, suspenderla, rehabilitarla o eliminarla aquí también mueve su registro de operador, en el mismo paso.',
         'aprobacion_desparejo' => 'La cuenta quedó en :estadoProveedor y el operador en :estadoOperador: la próxima acción sobre este operador sincroniza los dos.',
         'campo_razon_social' => 'Razón social',
         'campo_tipo' => 'Tipo',

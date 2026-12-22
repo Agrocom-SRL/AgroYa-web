@@ -20,14 +20,17 @@
     'tipos' => [],
     'maxMb' => 50,
     'extensiones' => [],
+    'clavesIdioma' => 'proveedores.documentos.carga',
+    'estaVacio' => true,
 ])
 
 @php
-    $t = fn (string $clave, array $r = []) => __('proveedores.documentos.carga.'.$clave, $r);
+    $t = fn (string $clave, array $r = []) => __($clavesIdioma.'.'.$clave, $r);
     $textos = collect(['requisito', 'sin_requisito', 'subir', 'quitar', 'reintentar', 'en_cola', 'subiendo', 'subido', 'subido_reemplazo', 'error', 'error_red', 'sin_vista', 'formato_no_admitido', 'selfie_solo_imagen'])
         ->mapWithKeys(fn (string $clave) => [$clave => $t($clave)])
         ->put('peso_excedido', $t('peso_excedido', ['mb' => $maxMb]))
         ->all();
+    $expandido = $estaVacio;
 @endphp
 
 <section
@@ -40,10 +43,25 @@
     data-extensiones="{{ implode(',', $extensiones) }}"
     aria-labelledby="ag-carga-docs-titulo"
 >
-    <h3 class="ag-carga-docs__titulo" id="ag-carga-docs-titulo">{{ $t('titulo') }}</h3>
-    <p class="ag-carga-docs__ayuda">{{ $t('ayuda', ['mb' => $maxMb]) }}</p>
+    <div class="ag-carga-docs__header">
+        <h3 class="ag-carga-docs__titulo" id="ag-carga-docs-titulo">{{ $t('titulo') }}</h3>
+        <x-atoms.button
+            type="button"
+            variant="text"
+            size="sm"
+            icon="expand_more"
+            data-carga="btn-plegable"
+            :aria-expanded="$expandido ? 'true' : 'false'"
+            aria-controls="ag-carga-docs-contenido"
+            class="ag-carga-docs__btn-plegable"
+            :aria-label="$expandido ? __('ui.plegable.contraer') : __('ui.plegable.expandir')"
+        />
+    </div>
 
-    <div class="ag-carga-docs__zona" data-carga="zona">
+    <div class="ag-carga-docs__contenido @if(!$expandido) ag-carga-docs__contenido--plegado @endif" id="ag-carga-docs-contenido">
+        <p class="ag-carga-docs__ayuda">{{ $t('ayuda', ['mb' => $maxMb]) }}</p>
+
+        <div class="ag-carga-docs__zona" data-carga="zona">
         <x-atoms.icon name="upload_file" size="lg" />
         <span>{{ $t('zona') }}</span>
         <label class="ag-button ag-button--outline ag-button--md">
@@ -53,11 +71,20 @@
         </label>
     </div>
 
-    <ul class="ag-carga-docs__cola" data-carga="cola" aria-label="{{ $t('cola') }}" aria-live="polite"></ul>
+        <ul class="ag-carga-docs__cola" data-carga="cola" aria-label="{{ $t('cola') }}" aria-live="polite"></ul>
 
-    <div class="ag-carga-docs__pie" data-carga="pie" hidden>
-        <x-atoms.button type="button" variant="primary" icon="upload" data-carga="subir-todos">{{ $t('subir_todos') }}</x-atoms.button>
-        <a class="ag-carga-docs__recargar" href="#" data-carga="recargar" hidden>{{ $t('recargar') }}</a>
+        <div class="ag-carga-docs__pie" data-carga="pie" hidden>
+            <x-atoms.button type="button" variant="primary" icon="upload" data-carga="subir-todos">{{ $t('subir_todos') }}</x-atoms.button>
+            <x-atoms.button
+                type="button"
+                variant="text"
+                data-carga="recargar"
+                hidden
+                class="ag-carga-docs__recargar"
+            >
+                {{ $t('recargar') }}
+            </x-atoms.button>
+        </div>
     </div>
 
     <script type="application/json" data-carga="datos">@json(['tipos' => $tipos, 'textos' => $textos])</script>
