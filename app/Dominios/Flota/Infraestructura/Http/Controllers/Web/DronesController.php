@@ -119,22 +119,17 @@ final class DronesController
         return $porEstado;
     }
 
-    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?proveedor=` o `?operador=` preselecciona al proveedor. */
+    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?operador=` preselecciona al operador. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
 
-        $proveedorElegido = $request->integer('proveedor') ?: null;
-
-        // Si se pasa ?operador=, resuelve el proveedor dueño de ese operador (ignora el parámetro si no existe).
-        if (! $proveedorElegido && $operadorId = $request->integer('operador') ?: null) {
-            $proveedorElegido = $this->proveedores->operador($operadorId)?->proveedorId;
-        }
+        $operadorElegido = $request->integer('operador') ?: null;
 
         return view('flota::pages.drones.create', [
             ...$this->autorizacion->cascara($request),
-            'proveedores' => $this->proveedores->admitenAltas(),
-            'proveedorElegido' => $proveedorElegido,
+            'operadores' => $this->proveedores->operadoresQueAdmiten(),
+            'operadorElegido' => $operadorElegido,
         ]);
     }
 
@@ -142,11 +137,17 @@ final class DronesController
     public function store(RegistrarDronDesdePanelRequest $request, RegistrarDron $registrar): RedirectResponse
     {
         $datos = $request->validated();
-        $proveedorId = (int) $datos['proveedor_id'];
-        unset($datos['proveedor_id']);
+        $operadorId = (int) $datos['operador_id'];
+        unset($datos['operador_id']);
+
+        // Resuelve el proveedor del operador
+        $operador = $this->proveedores->operador($operadorId);
+        if ($operador === null) {
+            return redirect()->back()->withInput()->withErrors(['operador_id' => __('flota.errores.operador_ajeno')]);
+        }
 
         try {
-            $dron = $registrar->ejecutarParaProveedor($proveedorId, (int) Auth::guard('interno')->id(), $datos);
+            $dron = $registrar->ejecutarParaProveedor($operador->proveedorId, (int) Auth::guard('interno')->id(), $datos);
         } catch (OperacionDeFlotaInvalida $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }

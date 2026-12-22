@@ -83,7 +83,7 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 5])">
+                <x-molecules.form-section accent="primary-2" :title="__('flota.drones.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => 4])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_marca') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->marca }}</p>
@@ -91,10 +91,6 @@
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_modelo') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $dron->modelo }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_origen') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ __('flota.origen.'.$dron->origen->value) }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('flota.drones.campo_operador') }}</p>

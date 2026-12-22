@@ -67,7 +67,9 @@ final class DocumentosController
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $estado = TextoDeFiltro::de($request, 'estado');
-        $estado = $request->has('estado')
+        // Si el usuario no cambió el filtro, usa el valor por defecto para la consulta pero pasa null a la vista
+        $estadoParaVista = $request->has('estado') ? EstadoDocumento::tryFrom($estado) : null;
+        $estadoParaConsulta = $request->has('estado')
             ? EstadoDocumento::tryFrom($estado)
             : EstadoDocumento::EnRevision;
         $sujetoTipoFiltro = TextoDeFiltro::de($request, 'sujeto_tipo_tab');
@@ -81,7 +83,7 @@ final class DocumentosController
 
         $documentos = Documento::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
-            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
+            ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
             ->when($sujetoTipo !== null, fn ($consulta) => $consulta->where('sujeto_tipo', $sujetoTipo->value))
             ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
             ->orderBy('created_at')
@@ -112,7 +114,7 @@ final class DocumentosController
         // Contadores de documentos por tipo de sujeto para las tabs
         $contadores = Documento::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
-            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
+            ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
             ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
             ->selectRaw('sujeto_tipo, COUNT(*) as cantidad')
             ->groupBy('sujeto_tipo')
@@ -121,7 +123,7 @@ final class DocumentosController
 
         $totalDocumentos = Documento::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
-            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
+            ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
             ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
             ->count();
 
@@ -152,7 +154,7 @@ final class DocumentosController
             'duenosDron' => $duenosDron,
             'rutaFicha' => self::RUTA_FICHA,
             'itemsDocumentos' => $this->itemsDeLaCola(Documento::query()->whereIn('id', array_keys($etiquetas))->orderBy('created_at')->orderBy('id')->get()->all(), $etiquetas, $request),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'sujeto_tipo' => $sujetoTipo?->value, 'tipo' => $tipo?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estadoParaVista?->value, 'sujeto_tipo' => $sujetoTipo?->value, 'tipo' => $tipo?->value],
             'estadosFiltro' => EstadoDocumento::cases(),
             'sujetosFiltro' => TipoSujeto::cases(),
             'tiposFiltro' => TipoDocumento::cases(),

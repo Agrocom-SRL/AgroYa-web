@@ -1,9 +1,9 @@
 {{--
-    Partial: formulario de alta a mano del dron de un proveedor. Arquetipo
+    Partial: formulario de alta a mano del dron de un operador. Arquetipo
     Formulario, §6.3 de docs/diseno/guia_pantalla_panel.md. Solo alta.
 
-    Espera: $proveedores (array<int, string>, id => razón social, solo los que
-    admiten altas) y $proveedorElegido (?int). Las fotos y los documentos se
+    Espera: $operadores (array<int, string>, id => nombre de persona, solo los que
+    admiten altas) y $operadorElegido (?int). Las fotos y los documentos se
     cargan después; sin ellos el dron no se aprueba.
 --}}
 <form method="POST" action="{{ route('panel.cuentas.drones.store') }}" class="ag-drones" novalidate>
@@ -36,17 +36,26 @@
             :title="__('flota.alta_manual.seccion_dron')"
             :count="__('proveedores.campos_contador', ['cantidad' => 7])"
         >
-            <x-atoms.select
-                name="proveedor_id"
-                id="dron-proveedor"
-                :label="__('flota.alta_manual.campo_proveedor')"
-                :options="$proveedores"
-                :value="old('proveedor_id', $proveedorElegido)"
-                :placeholder="__('flota.alta_manual.campo_proveedor_placeholder')"
-                :error="$errors->first('proveedor_id')"
-                class="ag-form-section__field--full"
-                required
-            />
+            @if (count($operadores) > 0)
+                <x-atoms.select
+                    name="operador_id"
+                    id="dron-operador"
+                    :label="__('flota.alta_manual.campo_proveedor')"
+                    :options="$operadores"
+                    :value="old('operador_id', $operadorElegido)"
+                    :placeholder="__('flota.alta_manual.campo_proveedor_placeholder')"
+                    :error="$errors->first('operador_id')"
+                    class="ag-form-section__field--full"
+                    required
+                />
+            @else
+                <div class="ag-form-section__field--full">
+                    <x-molecules.alert-strip variant="info" icon="info">
+                        {{ __('flota.alta_manual.sin_operadores') }}
+                        <a href="{{ route('panel.cuentas.operadores.create') }}">{{ __('flota.alta_manual.registrar_operador') }}</a>
+                    </x-molecules.alert-strip>
+                </div>
+            @endif
             <x-atoms.input type="text" name="marca" :label="__('flota.alta_manual.campo_marca')" :value="old('marca', '')" :error="$errors->first('marca')" maxlength="60" required autocomplete="off" />
             <x-atoms.input type="text" name="modelo" :label="__('flota.alta_manual.campo_modelo')" :value="old('modelo', '')" :error="$errors->first('modelo')" maxlength="60" required autocomplete="off" />
             <x-atoms.input type="text" name="capacidad_tanque_l" :label="__('flota.alta_manual.campo_capacidad')" :value="old('capacidad_tanque_l', '')" :error="$errors->first('capacidad_tanque_l')" inputmode="decimal" required autocomplete="off" />

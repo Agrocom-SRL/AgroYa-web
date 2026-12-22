@@ -24,7 +24,7 @@ final class RegistrarDronDesdePanelRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'proveedor_id' => ['required', 'integer', Rule::exists('prv_proveedores', 'id')->whereNull('deleted_at')],
+            'operador_id' => ['required', 'integer', Rule::exists('prv_operadores', 'id')->whereNull('deleted_at')],
             ...GuardarDronRequest::reglasDeRegistro(),
         ];
     }
