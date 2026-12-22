@@ -2,6 +2,7 @@
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Verificacion\Aplicacion\ItemsDeRevisionDeDocumentos;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
 use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
@@ -136,4 +137,20 @@ test('el modal es un diálogo accesible con anterior, siguiente y motivo obligat
 
 test('sin ítems la cuadrícula no pinta nada', function () {
     expect(trim(Blade::render('<x-organisms.cuadricula-medios id="vacia" :items="[]" />')))->toBe('');
+});
+
+test('el ítem dice si el documento es un requisito obligatorio de su sujeto', function () {
+    cuadriculaMundo();
+    $documentos = Documento::query()->orderBy('id')->get();
+
+    $items = ItemsDeRevisionDeDocumentos::deModelos($documentos, true, false);
+
+    expect($items[0]['obligatoria'])->toBeTrue()
+        ->and($items[1]['obligatoria'])->toBeTrue();
+
+    app()->instance(RequisitosDocumentales::class, new RequisitosDocumentales(['proveedor' => ['selfie']]));
+    $items = ItemsDeRevisionDeDocumentos::deModelos($documentos, true, false);
+
+    expect($items[0]['obligatoria'])->toBeFalse()
+        ->and($items[1]['obligatoria'])->toBeTrue();
 });
