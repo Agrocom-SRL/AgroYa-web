@@ -32,13 +32,6 @@
     'accent' => null,
 ])
 
-@php
-    // Si count es un número, pluralizar con trans_choice
-    if (is_numeric($count)) {
-        $count = trans_choice('{1} 1 campo|[2,*] :cantidad campos', $count, ['cantidad' => $count]);
-    }
-@endphp
-
 <div {{ $attributes->class(['ag-form-section']) }}>
     <x-molecules.section-head :title="$title" :count="$count" :accent="$accent" class="ag-form-section__head">
         @isset($actions)
