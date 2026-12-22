@@ -7,8 +7,8 @@ use App\Dominios\Negociacion\Dominio\Excepciones\NegociacionInvalida;
 /**
  * «Departamentos donde trabajo» (ADR 0099, B): los códigos de dos dígitos del catálogo donde el operador acepta trabajo. Una
  * solicitud le avisa solo si es de uno de ellos o si el cliente la amplió a otros departamentos. Sin declarar nada (cuenta que
- * aún no eligió) no restringe; una vez declarado hay al menos uno, y una lista vacía se rechaza. Reemplaza a los departamentos
- * excluidos y a las macrorregiones.
+ * aún no eligió), `null` o una lista vacía (quitar todos) no restringe: avisa de cualquier departamento, igual que si nunca
+ * hubiera elegido. Reemplaza a los departamentos excluidos y a las macrorregiones.
  */
 final class DepartamentosDeTrabajo implements FiltroDeProveedor
 {
@@ -31,11 +31,11 @@ final class DepartamentosDeTrabajo implements FiltroDeProveedor
 
     public function normalizar(mixed $valor): mixed
     {
-        if ($valor === null) {
+        if ($valor === null || $valor === []) {
             return null;
         }
 
-        if (! is_array($valor) || ! array_is_list($valor) || $valor === []) {
+        if (! is_array($valor) || ! array_is_list($valor)) {
             throw NegociacionInvalida::dato('filtro_invalido', 'nuevas_solicitudes.'.self::CLAVE);
         }
 

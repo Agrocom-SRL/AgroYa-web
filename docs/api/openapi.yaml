@@ -9831,7 +9831,7 @@ components:
               example: '50.0000'
             departamentos_trabajo:
               type: array
-              description: 'Departamentos donde trabaja el operador (códigos de dos dígitos del catálogo de ubicaciones, ADR 0099). Solo se avisa de solicitudes de esos departamentos o ampliadas por el cliente a otros. Al guardar: al menos uno y todos del catálogo; sin declarar no restringe; null lo quita.'
+              description: 'Departamentos donde trabaja el operador (códigos de dos dígitos del catálogo de ubicaciones, ADR 0099). Solo se avisa de solicitudes de esos departamentos o ampliadas por el cliente a otros. Al guardar: todos deben existir en el catálogo; sin declarar no restringe; enviar null o una lista vacía (quitar todos) también lo quita, sin restricción.'
               items:
                 type: string
                 example: '07'
