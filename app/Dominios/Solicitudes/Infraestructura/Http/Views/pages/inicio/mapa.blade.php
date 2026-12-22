@@ -30,6 +30,7 @@
         'popup_propiedad' => __('solicitudes.mapa.popup_propiedad'),
         'popup_ubicacion' => __('solicitudes.mapa.popup_ubicacion'),
         'popup_fecha_limite' => __('solicitudes.mapa.popup_fecha_limite'),
+        'popup_urgente' => __('solicitudes.panel.urgente'),
         'popup_solicitudes' => __('solicitudes.mapa.popup_solicitudes'),
         'popup_ver_solicitud' => __('solicitudes.mapa.popup_ver_solicitud'),
         'popup_ver_cliente' => __('solicitudes.mapa.popup_ver_cliente'),
