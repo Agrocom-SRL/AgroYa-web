@@ -3,7 +3,7 @@
     "descripcion": "El proveedor responde.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/63/mensajes",
+        "ruta": "/api/solicitudes/1/mensajes",
         "autenticada": true,
         "cuerpo": {
             "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e22",
@@ -14,20 +14,23 @@
         "estado": 201,
         "cuerpo": {
             "mensaje": {
-                "id": 119,
+                "id": 3,
                 "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e22",
-                "solicitud_id": 63,
+                "solicitud_id": 1,
                 "autor_rol": "proveedor",
                 "propio": true,
                 "tipo": "texto",
                 "evento": null,
                 "texto": "El jueves temprano, si el viento lo permite.",
+                "oculto": false,
+                "puede_reportar": false,
+                "reportado_por_mi": false,
                 "url": null,
                 "url_miniatura": null,
                 "url_media": null,
                 "bytes": null,
                 "leido_en": null,
-                "creado_en": "2026-12-08T21:07:50+00:00"
+                "creado_en": "2026-12-22T01:16:41+00:00"
             }
         }
     }

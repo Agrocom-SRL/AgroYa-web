@@ -1,0 +1,34 @@
+{
+    "operationId": "entrarPorCelular",
+    "descripcion": "La cuenta tiene más de un rol vivo: responde 409 `rol_dispositivo_requerido` con los roles y no gasta el token.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/sesion/por-celular",
+        "autenticada": false,
+        "cuerpo": {
+            "token_de_verificacion": "<token-de-verificacion>",
+            "app": "proveedor",
+            "uuid_dispositivo": "7a2e1b3f-2a45-4d0a-8b9c-3c8d2e6f1a43",
+            "nombre_dispositivo": "Control remoto del dron"
+        }
+    },
+    "respuesta": {
+        "estado": 409,
+        "cuerpo": {
+            "message": "Debes indicar con qué rol opera este dispositivo.",
+            "codigo": "rol_dispositivo_requerido",
+            "roles": [
+                {
+                    "id": 2,
+                    "name": "operador",
+                    "description": "Operador de dron: ofrece, ejecuta los servicios adjudicados y sube las fotos desde la app."
+                },
+                {
+                    "id": 4,
+                    "name": "proveedor",
+                    "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
+                }
+            ]
+        }
+    }
+}

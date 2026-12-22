@@ -3,24 +3,24 @@
     "descripcion": "Finalizada por el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/65",
+        "ruta": "/api/solicitudes/3",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 65,
+                "id": 3,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e11",
-                "terreno_id": 17,
-                "contacto_id": 2,
+                "terreno_id": 2,
+                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "60.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -31,6 +31,8 @@
                 ],
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
+                "disposicion_lotes": null,
+                "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "125.0000",
                 "justificacion_precio": null,
@@ -40,16 +42,16 @@
                 "porcentaje_avance": "100.00",
                 "monto_final": "7260.00",
                 "estado": "finalizada",
-                "oferta_adjudicada_id": 107,
+                "oferta_adjudicada_id": 4,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-08T21:07:51+00:00",
+                "publicada_en": "2026-12-22T01:16:45+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
                 "motivo_rescision": null,
                 "rescindida_en": null,
-                "inicio_desde": "2026-12-28",
-                "inicio_hasta": "2027-01-03",
+                "inicio_desde": "2027-01-11",
+                "inicio_hasta": "2027-01-17",
                 "iniciada_en": null,
                 "iniciada_por": null,
                 "rescision_causa": null,
@@ -59,15 +61,21 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
-                "contacto": {
-                    "id": 2,
-                    "nombre": "Mario Suárez Rojas",
-                    "telefono": "+591 71234567",
-                    "cargo": "Encargado de campo",
-                    "es_principal": false
+                "calificacion": {
+                    "puede_calificar": true,
+                    "vence_en": "2026-12-29T01:16:51+00:00",
+                    "ya_califico": false
                 },
+                "acciones": {
+                    "puede_republicar": false,
+                    "puede_editar": false,
+                    "campos_editables": []
+                },
+                "republicada_de_id": null,
+                "republicada_en_id": null,
+                "contacto": null,
                 "terreno": {
-                    "id": 17,
+                    "id": 2,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -84,9 +92,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796764972&signature=6bf1aeeacec5afa94179696eb93e95177d21c7e020f55073a29c883c65a1247a",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796764972&variante=miniatura&signature=a045366dced6953aabb6b80896c2999cd968dce5a8f89eb1e54942d95f61d97b",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796764972&variante=media&signature=0337ab8c30cf851f65beb44ca7a7aacc6ccc2d070558462df3553b2149393622"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1797903113&signature=d07b49397fac3fb608b58273446fd89f238d1ce61205bd0ed51f8986c3836edf",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1797903113&variante=miniatura&signature=74bd40490f4408ff24deb2ad1e556900c19b1205d906b1043222dac72357c676",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1797903113&variante=media&signature=d38b2f637a4ba81c9515a998cabdfad6c10abb3d78ddeaf6292edf0088def3af"
                         }
                     ]
                 },
@@ -96,35 +104,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:50+00:00"
+                        "creado_en": "2026-12-22T01:16:45+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:51+00:00"
+                        "creado_en": "2026-12-22T01:16:45+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:51+00:00"
+                        "creado_en": "2026-12-22T01:16:47+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:51+00:00"
+                        "creado_en": "2026-12-22T01:16:50+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "finalizada",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:51+00:00"
+                        "creado_en": "2026-12-22T01:16:52+00:00"
                     }
                 ]
             }

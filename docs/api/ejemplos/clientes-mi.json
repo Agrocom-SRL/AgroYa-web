@@ -11,31 +11,17 @@
         "cuerpo": {
             "cliente": {
                 "id": 1,
-                "tipo": "empresa",
-                "razon_social": "Agropecuaria San Rafael SRL",
-                "documento_fiscal": "1029384027",
-                "telefono": "+59176543210",
+                "tipo": "persona",
+                "razon_social": "Rosario Antelo Paz",
+                "empresa": "Agropecuaria San Rafael",
+                "documento_fiscal": null,
+                "telefono": "+591 69912345",
                 "estado": "aprobado",
-                "calificacion_promedio": "5.00",
-                "calificaciones_conteo": 5,
+                "calificacion_promedio": "0.00",
+                "calificaciones_conteo": 0,
                 "publicacion_limitada": false,
                 "aviso_calificacion": false,
-                "contactos": [
-                    {
-                        "id": 1,
-                        "nombre": "Rosario Antelo Vaca",
-                        "telefono": "+591 76543210",
-                        "cargo": "Gerente",
-                        "es_principal": true
-                    },
-                    {
-                        "id": 2,
-                        "nombre": "Mario Suárez Rojas",
-                        "telefono": "+591 71234567",
-                        "cargo": "Encargado de campo",
-                        "es_principal": false
-                    }
-                ]
+                "contactos": []
             }
         }
     }

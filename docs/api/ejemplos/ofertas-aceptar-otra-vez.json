@@ -3,18 +3,18 @@
     "descripcion": "Aceptar dos veces es idempotente: devuelve la misma oferta ya aceptada.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/ofertas/105/aceptar",
+        "ruta": "/api/ofertas/2/aceptar",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "oferta": {
-                "id": 105,
+                "id": 2,
                 "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e12",
-                "solicitud_id": 63,
+                "solicitud_id": 1,
                 "proveedor_id": 2,
-                "equipo_id": 3,
+                "equipo_id": 1,
                 "numero": 2,
                 "autor": "cliente",
                 "tipo": "contraoferta",
@@ -24,10 +24,10 @@
                 "es_definitiva": false,
                 "nota": "¿Puedes acercarte a este precio?",
                 "justificacion_precio": null,
-                "oferta_anterior_id": 104,
-                "vence_en": "2026-12-09T21:07:49+00:00",
-                "respondida_en": "2026-12-08T21:07:50+00:00",
-                "creada_en": "2026-12-08T21:07:49+00:00"
+                "oferta_anterior_id": 1,
+                "vence_en": "2026-12-23T01:16:37+00:00",
+                "respondida_en": "2026-12-22T01:16:38+00:00",
+                "creada_en": "2026-12-22T01:16:37+00:00"
             }
         }
     }

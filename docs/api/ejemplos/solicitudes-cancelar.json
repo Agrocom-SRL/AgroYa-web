@@ -3,7 +3,7 @@
     "descripcion": "El cliente cancela una solicitud abierta con motivo; sin penalidad.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/67/cancelar",
+        "ruta": "/api/solicitudes/5/cancelar",
         "autenticada": true,
         "cuerpo": {
             "motivo": "Se adelantó la lluvia y se pospone la aplicación."
@@ -13,17 +13,17 @@
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 67,
+                "id": 5,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e02",
-                "terreno_id": 17,
-                "contacto_id": 2,
+                "terreno_id": 2,
+                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "40.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -34,6 +34,8 @@
                 ],
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
+                "disposicion_lotes": null,
+                "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "125.0000",
                 "justificacion_precio": null,
@@ -45,7 +47,7 @@
                 "estado": "cancelada",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-12-08T21:07:53+00:00",
+                "publicada_en": "2026-12-22T01:17:04+00:00",
                 "motivo_cancelacion": "Se adelantó la lluvia y se pospone la aplicación.",
                 "cancelada_por": "cliente",
                 "rescindida_por": null,
@@ -62,8 +64,15 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
+                "acciones": {
+                    "puede_republicar": true,
+                    "puede_editar": false,
+                    "campos_editables": []
+                },
+                "republicada_de_id": null,
+                "republicada_en_id": null,
                 "terreno": {
-                    "id": 17,
+                    "id": 2,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -83,21 +92,21 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:53+00:00"
+                        "creado_en": "2026-12-22T01:17:03+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:53+00:00"
+                        "creado_en": "2026-12-22T01:17:04+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "cancelada",
                         "origen": "cliente",
                         "motivo": "Se adelantó la lluvia y se pospone la aplicación.",
-                        "creado_en": "2026-12-08T21:07:54+00:00"
+                        "creado_en": "2026-12-22T01:17:05+00:00"
                     }
                 ]
             }

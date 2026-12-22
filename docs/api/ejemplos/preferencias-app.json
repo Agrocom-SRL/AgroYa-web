@@ -1,0 +1,22 @@
+{
+    "operationId": "verPreferenciasDeApp",
+    "descripcion": "El tema y el idioma de la app de la cuenta, guardados en el servidor.",
+    "peticion": {
+        "metodo": "GET",
+        "ruta": "/api/preferencias/app",
+        "autenticada": true
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "preferencias": {
+                "tema": "claro",
+                "idioma": "es",
+                "canales": {
+                    "sonido": true,
+                    "vibracion": true
+                }
+            }
+        }
+    }
+}

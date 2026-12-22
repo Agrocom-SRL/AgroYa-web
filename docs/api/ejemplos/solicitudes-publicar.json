@@ -3,24 +3,24 @@
     "descripcion": "La deja abierta a ofertas: los operadores la ven en el mapa y reciben el aviso.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/63/publicar",
+        "ruta": "/api/solicitudes/1/publicar",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 63,
+                "id": 1,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
-                "terreno_id": 17,
-                "contacto_id": 2,
+                "terreno_id": 2,
+                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "100.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -31,6 +31,8 @@
                 ],
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
+                "disposicion_lotes": null,
+                "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "125.0000",
                 "justificacion_precio": null,
@@ -42,7 +44,7 @@
                 "estado": "abierta",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-12-08T21:07:43+00:00",
+                "publicada_en": "2026-12-22T01:16:17+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
@@ -59,8 +61,36 @@
                 "departamento_codigo": "07",
                 "provincia_codigo": "0702",
                 "municipio": "Warnes",
+                "acciones": {
+                    "puede_republicar": false,
+                    "puede_editar": true,
+                    "campos_editables": [
+                        "terreno_id",
+                        "hectareas_solicitadas",
+                        "tipo_aplicacion",
+                        "cultivo",
+                        "numero_aplicaciones",
+                        "tipo_insumo",
+                        "productos",
+                        "producto_indicado",
+                        "aporta_producto",
+                        "ventana_desde",
+                        "ventana_hasta",
+                        "urgente",
+                        "fecha_limite",
+                        "motivo_urgencia",
+                        "limpieza",
+                        "disposicion_lotes",
+                        "amplia_a_otros_departamentos",
+                        "observaciones",
+                        "precio_ha_propuesto",
+                        "justificacion_precio"
+                    ]
+                },
+                "republicada_de_id": null,
+                "republicada_en_id": null,
                 "terreno": {
-                    "id": 17,
+                    "id": 2,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -80,14 +110,14 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:43+00:00"
+                        "creado_en": "2026-12-22T01:16:16+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:43+00:00"
+                        "creado_en": "2026-12-22T01:16:17+00:00"
                     }
                 ]
             }

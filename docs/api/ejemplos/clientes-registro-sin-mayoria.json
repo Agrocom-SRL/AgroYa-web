@@ -1,0 +1,38 @@
+{
+    "operationId": "registrarClientePorCelular",
+    "descripcion": "Validación: falta el celular y la declaración de mayoría de edad no es `true`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/clientes/registro-por-celular",
+        "autenticada": false,
+        "cuerpo": {
+            "token_de_verificacion": "<token-de-verificacion>",
+            "nombre": "Rosario",
+            "apellido": "Antelo Paz",
+            "empresa": "Agropecuaria San Rafael",
+            "documento_identidad": {
+                "tipo": "ci",
+                "numero": "4821937"
+            },
+            "nombre_dispositivo": "Celular del cliente",
+            "mayor_de_edad": false,
+            "acepta_terminos_version": "2026-1",
+            "acepta_privacidad_version": "2026-1",
+            "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Este campo es obligatorio. (y 1 error más)",
+            "errors": {
+                "telefono": [
+                    "Este campo es obligatorio."
+                ],
+                "mayor_de_edad": [
+                    "Para usar la app debes ser mayor de 18 años."
+                ]
+            }
+        }
+    }
+}
