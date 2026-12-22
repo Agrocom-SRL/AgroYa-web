@@ -24,11 +24,11 @@ return [
     /* Respaldo transitorio: ver nota de arriba. */
     'documentos' => [
         'terminos' => [
-            'version' => '2026-11',
+            'version' => '2026-12',
             'vigente_desde' => '2026-12-22',
         ],
         'privacidad' => [
-            'version' => '2026-11',
+            'version' => '2026-12',
             'vigente_desde' => '2026-12-22',
         ],
     ],
