@@ -114,7 +114,7 @@ return [
             'operador' => [
                 'distintivo' => 'Operador',
                 'nombre' => 'AgroYa Operador',
-                'para' => 'Para operadores independientes, dueños de drones y empresas',
+                'para' => 'Para operadores',
                 'items' => [
                     'Mira en el mapa las solicitudes abiertas de los departamentos donde trabajas.',
                     'Acepta el precio o contraoferta, y explica por qué ese precio.',

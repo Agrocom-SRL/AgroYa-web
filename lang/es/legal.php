@@ -135,7 +135,7 @@ return [
         'titulo' => 'Términos y condiciones del servicio',
         'enlace_otro' => 'Política de privacidad',
         'introduccion' => [
-            ':producto es un servicio de :titular que conecta a quienes necesitan una fumigación con drones (clientes) con quienes prestan ese servicio (operadores propios, operadores independientes y dueños de drones). Estos términos explican cómo funciona, qué puedes esperar de :titular y qué se espera de ti.',
+            ':producto es un servicio de :titular que conecta a quienes necesitan una fumigación con drones (clientes) con quienes prestan ese servicio (operadores). Estos términos explican cómo funciona, qué puedes esperar de :titular y qué se espera de ti.',
             'Al crear una cuenta o aceptarlos en la app, y al usar las apps y el sitio de :producto, aceptas estos términos y la política de privacidad. Si no estás de acuerdo, no uses el servicio.',
         ],
         'secciones' => [
@@ -143,7 +143,7 @@ return [
                 'titulo' => 'Qué es :producto y qué no es',
                 'parrafos' => [
                     ':producto es una plataforma de intermediación: un cliente publica una solicitud sobre su terreno con un precio por hectárea; los operadores la ven, aceptan ese precio o proponen el suyo con su dron, y el cliente elige. :titular es el nexo entre las partes y el registro del estado y del resultado del servicio.',
-                    ':titular no fumiga ni presta el servicio operativo en el lote: lo prestan los operadores, de forma independiente y bajo su propia responsabilidad. Algunos tienen un vínculo propio con :titular y son operadores propios; en la plataforma pasan por la misma verificación y se rigen por las mismas reglas que los demás. Con el orden «Recomendado», la app muestra primero las ofertas de los operadores de :titular y después las demás por calificación. El cliente puede ordenar las ofertas por menor precio, por mejor calificación o por más reciente, y decide libremente con quién trabaja.',
+                    ':titular no fumiga ni presta el servicio operativo en el lote: lo prestan los operadores, bajo su propia responsabilidad. Algunos trabajan directamente para :titular; en la plataforma pasan por la misma verificación y se rigen por las mismas reglas que los demás. Con el orden «Recomendado», la app muestra primero las ofertas de los operadores de :titular y después las demás por calificación. El cliente puede ordenar las ofertas por menor precio, por mejor calificación o por más reciente, y decide libremente con quién trabaja.',
                     'Cómo se trabaja en el lote, cuándo se vuela y con qué condiciones lo acuerdan en persona el cliente y el operador. El servicio de fumigación es un acuerdo entre ellos; :titular no es parte de ese acuerdo.',
                 ],
             ],
@@ -171,13 +171,13 @@ return [
             [
                 'titulo' => 'Cuentas y verificación de identidad',
                 'parrafos' => [
-                    ':producto tiene dos apps, y cada una admite un solo tipo de cuenta: la app del cliente, para quien tiene el terreno, y la app del operador, para quien presta el servicio con un dron (operadores independientes, dueños de drones y operadores propios). Cada cuenta tiene su propio acceso, su propia verificación de identidad y su propia aprobación. Una cuenta no se convierte en la otra: quien es cliente y quiere ser operador se registra de nuevo en la app del operador.',
+                    ':producto tiene dos apps, y cada una admite un solo tipo de cuenta: la app del cliente, para quien tiene el terreno, y la app del operador, para quien presta el servicio con su dron o sus drones. Cada cuenta tiene su propio acceso, su propia verificación de identidad y su propia aprobación. Una cuenta no se convierte en la otra: quien es cliente y quiere ser operador se registra de nuevo en la app del operador.',
                     'Una misma persona puede tener, como máximo, una cuenta de cliente y una de operador. Eres responsable de lo que se haga con tu cuenta.',
                 ],
                 'items' => [
                     'Puedes registrarte y recorrer la app sin que te hayan aprobado. Para operar en el mercado, es decir, publicar solicitudes y aceptar ofertas como cliente, u ofertar como operador, tu cuenta debe estar aprobada por :titular.',
                     'Para aprobarte, :titular verifica tu identidad con una selfie tomada con la cámara de la app en ese momento y una foto de tu cédula de identidad. Cada cuenta sube su propia selfie y su propio documento. Una persona del equipo de :titular compara la selfie con el documento; el sistema no hace reconocimiento facial automático.',
-                    'Si eres operador, además se revisan tu licencia o habilitación, los registros o matrículas del dron, los seguros vigentes y las fotos del equipo, y el registro te pide los datos de tu licencia. Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. La mayoría de edad se acredita solo con la casilla «Soy mayor de 18 años»: no pedimos tu fecha de nacimiento.',
+                    'Si eres operador, además se revisan las fotos y los datos de cada dron que registras (marca, modelo y capacidad del tanque). Mientras no estés aprobado, la app no te muestra el mapa de solicitudes ni te deja ofertar. La mayoría de edad se acredita solo con la casilla «Soy mayor de 18 años»: no pedimos tu fecha de nacimiento.',
                     'La oficina de :titular puede aprobar tu cuenta aunque falten algunos documentos. En ese caso la app te dice cuáles faltan y te recuerda subirlos con notificaciones. Si subes un documento nuevo cuando ya tienes uno vigente, el anterior sigue valiendo hasta que la oficina verifique el nuevo.',
                     'Un administrador puede poner tu cuenta «en espera», con un motivo que la app te muestra. Mientras tanto, un cliente no publica solicitudes nuevas y un operador no ve el mercado ni recibe notificaciones de solicitudes nuevas. Los trabajos en curso, el chat, las calificaciones y los reclamos siguen funcionando.',
                     'Los datos y documentos que cargas deben ser verdaderos y estar vigentes. Una falsedad documental puede llevar a la suspensión o a la baja de la cuenta.',
@@ -292,7 +292,7 @@ return [
                     'Estas reglas buscan que cada quien responda por lo que de verdad controla.',
                 ],
                 'items' => [
-                    'El operador responde por el servicio que presta: su licencia o habilitación, los registros del dron, los seguros, los permisos que la ley exija para volar y aplicar productos, el producto que usa, la forma en que opera y los daños que cause. Un daño probado se deriva a su seguro y :titular facilita el expediente.',
+                    'El operador responde por el servicio que presta: las habilitaciones, los registros y los seguros que la ley le exija para volar y aplicar productos, el producto que usa, la forma en que opera y los daños que cause. Un daño probado se deriva a su seguro y :titular facilita el expediente.',
                     'El cliente responde por la veracidad de los datos de su terreno (lotes, hectáreas, cultivo, accesos y colindantes sensibles), por tener derecho a que se trabaje en él y por pagar al operador el monto acordado.',
                     'Lo que se hace en el lote lo acuerdan y lo asumen el cliente y el operador. El pago se acuerda y se hace entre ellos, fuera de la app.',
                     ':titular responde por mantener la plataforma, por verificar a las cuentas con los medios descritos en estos términos, por registrar con fidelidad lo que las partes hacen en ella y por proteger tus datos como dice la política de privacidad.',
@@ -350,7 +350,7 @@ return [
                     'La verificación de tu acceso: el correo que declaras, el código de un solo uso que te enviamos a ese correo y la fecha en que quedó verificado. El servidor guarda solo la huella digital del código, nunca el código en claro. Antes de que verifiques el código, el servidor guarda solo la verificación en curso, que se borra a las 24 horas de vencida.',
                     'Tu verificación: la selfie que tomas con la cámara de la app y la foto de tu documento. Es distinta de tu foto de perfil, que sí ven las otras partes.',
                     'Si eres una empresa (opcional): razón social, documento fiscal y personas de contacto de referencia, con su nombre, teléfono y cargo.',
-                    'Si eres operador: licencia o habilitación, registros o matrículas, seguros y certificados, y los datos, documentos y fotos de tu dron.',
+                    'Si eres operador: los datos y las fotos de cada dron que registras (marca, modelo, capacidad del tanque y ciclos de batería).',
                     'Si eres cliente: tus propiedades, con la ubicación que marcas a mano en el mapa, las hectáreas, el cultivo, el departamento, la provincia y el municipio, los accesos, las observaciones, los colindantes sensibles y las fotos del terreno.',
                     'Tu actividad: solicitudes, ofertas y su historial, el precio acordado, el inicio, las reprogramaciones, las rescisiones con su motivo y sus pruebas escritas, el cierre del trabajo, las calificaciones y sus reportes, los reclamos, los tickets de soporte con sus capturas, tus preferencias de notificaciones por categoría y tus filtros.',
                     'El chat de cada trabajo: los mensajes de texto y las fotos que intercambian el cliente y el operador adjudicado.',
