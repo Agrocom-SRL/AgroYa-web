@@ -94,17 +94,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            <div class="ag-detalle__kpis">
-                <x-molecules.stat-card
-                    :label="__('proveedores.operadores.kpi_documentos')"
-                    icon="folder_open"
-                    :value="(string) count($documentos)"
-                    :foot="$documentosFaltantes === [] ? __('proveedores.documentos.completos') : __('proveedores.documentos.faltan', ['cantidad' => count($documentosFaltantes)])"
-                    :foot-tone="$documentosFaltantes === [] ? 'success' : 'warning'"
-                    state="distintivo-1"
-                />
-            </div>
-
             <x-molecules.form-layout>
                 {{-- F5: Sección de datos del operador y del proveedor (si es independiente) --}}
                 <x-molecules.form-section accent="primary-2" :title="__('proveedores.operadores.seccion_datos')" :count="__('proveedores.campos_contador', ['cantidad' => $esIndependiente ? 7 : 3])">
@@ -177,10 +166,6 @@
                                 'estadoOperador' => __('aprobacion.estado.'.$operador->estado->value),
                             ]) }}
                         </x-molecules.alert-strip>
-                    @else
-                        <x-molecules.alert-strip variant="info" icon="verified_user">
-                            {{ __('proveedores.proveedores.aprobacion_unica_ayuda') }}
-                        </x-molecules.alert-strip>
                     @endif
                     @isset($esperaProveedor)
                         <x-organisms.cuentas.espera-de-cuenta :espera="$esperaProveedor" modal-base="proveedor" :nombre="$proveedor->razon_social" />
@@ -229,20 +214,15 @@
                         ruta-cerrar-sesion="panel.cuentas.operadores.cerrar-sesion"
                     />
 
-                    <x-organisms.cuentas.seccion-terminos-aceptados :aceptaciones="$aceptaciones" />
-
                     <x-organisms.cuentas.seccion-eliminacion-de-cuenta :eliminacion="$eliminacion" />
                 @endif
 
-                <x-organisms.cuentas.seccion-notificaciones-y-disponibilidad
-                    :preferencia-avisos="$preferenciaAvisos"
-                    :preferencia-operador="$preferenciaOperador"
-                    :es-operador="true"
-                />
-
                 <x-slot:aside>
-                    @if (isset($espera) || isset($celular) || isset($correo))
-                        <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) collect([$espera, $celular, $correo])->filter()->count()">
+                    @php
+                        $accionesCount = collect([$espera, $celular, $correo])->filter()->count() + ($puedeRegistrarDron ? 1 : 0);
+                    @endphp
+                    @if ($accionesCount > 0)
+                        <x-molecules.form-section accent="distintivo-2" :title="__('proveedores.operadores.acciones_titulo')" :count="(string) $accionesCount">
                             <div class="ag-form-section__field--full">
                                 @isset($espera)
                                     <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="operador" :nombre="$nombreOperador" />
@@ -255,6 +235,17 @@
                                 @isset($correo)
                                     <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="operador" :nombre="$nombreOperador" />
                                 @endisset
+
+                                @if ($puedeRegistrarDron)
+                                    <x-atoms.button
+                                        href="{{ route('panel.cuentas.drones.create', ['operador' => $operador->id]) }}"
+                                        variant="outline"
+                                        icon="add"
+                                        block
+                                    >
+                                        {{ __('flota.alta_manual.registrar') }}
+                                    </x-atoms.button>
+                                @endif
                             </div>
                         </x-molecules.form-section>
                     @endif
@@ -268,6 +259,7 @@
                             @endif
                         </div>
                     </x-molecules.form-section>
+
                 </x-slot:aside>
             </x-molecules.form-layout>
         </div>
