@@ -68,8 +68,8 @@
 }
 
 .ag-carga-docs__item {
+    /* Miniatura | contenido | acciones, en una sola línea. */
     display: flex;
-    flex-wrap: wrap;
     gap: var(--ag-space-3);
     align-items: flex-start;
     padding: var(--ag-space-2);
@@ -116,8 +116,7 @@
     flex-direction: column;
     gap: var(--ag-space-1);
     min-inline-size: 0;
-    flex: 1;
-    flex-basis: 100%;
+    flex: 1 1 0;
 }
 
 .ag-carga-docs__nombre {
@@ -152,10 +151,10 @@
 .ag-carga-docs__acciones {
     display: flex;
     gap: var(--ag-space-2);
-    flex-basis: 100%;
+    flex: 0 0 auto;
+    align-self: center;
     justify-content: flex-end;
 }
-
 
 .ag-carga-docs__pie {
     display: flex;
@@ -193,7 +192,9 @@
 }
 
 @media (max-width: 575.98px) {
+    /* En móvil las acciones bajan a una fila propia, bajo miniatura y contenido. */
     .ag-carga-docs__item {
+        flex-wrap: wrap;
         gap: var(--ag-space-2);
     }
 
@@ -202,6 +203,7 @@
     }
 
     .ag-carga-docs__acciones {
-        flex-basis: auto;
+        flex-basis: 100%;
+        justify-content: flex-start;
     }
 }
