@@ -330,7 +330,7 @@
                                             class="ag-permisos__chip"
                                             title="{{ $sueltoTrabado
                                                 ? __($bloqueado($suelto['id']) ? 'seguridad.roles.permisos_bloqueado' : 'seguridad.roles.permisos_no_concedible')
-                                                : $suelto['descripcion'] }}"
+                                                : $suelto['descripcion'].' ('.$suelto['codigo'].')' }}"
                                             @class(['is-trabada' => $sueltoTrabado])
                                         >
                                             <input
@@ -343,7 +343,7 @@
                                                 @disabled($sueltoTrabado)
                                             >
                                             <span class="ag-permisos__chip-punto" aria-hidden="true"></span>
-                                            <span class="ag-permisos__chip-texto">{{ $suelto['codigo'] }}</span>
+                                            <span class="ag-permisos__chip-texto">{{ \App\Dominios\Seguridad\Infraestructura\Http\Presentacion\EtiquetaDePermiso::nombre($suelto['codigo']) }}</span>
                                         </label>
 
                                         @if ($sueltoTrabado && $sueltoActivo)
