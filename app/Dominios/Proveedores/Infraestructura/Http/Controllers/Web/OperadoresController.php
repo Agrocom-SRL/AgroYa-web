@@ -63,7 +63,10 @@ final class OperadoresController
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
-        $enEspera = $request->boolean('en_espera');
+        // Nota: en_espera se ignora en esta versión (decisión del dueño, 2026-12-22)
+        // pero la máquina de estados y backend se mantienen para futuros cambios.
+        // La lógica de en_espera_desde sigue filtrando internamente si se necesita.
+        $enEspera = false;
         // F5: la ficha de un proveedor sin operador a quien redirigir (por ejemplo, una empresa recién
         // dada de alta por la oficina) manda acá filtrado por esa empresa (`?proveedor=`).
         $proveedorId = $request->integer('proveedor') ?: null;

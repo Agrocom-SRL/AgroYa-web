@@ -490,9 +490,9 @@ return [
     // La propiedad se registra y se corrige desde la app; acá se consulta, con sus fotos y sus solicitudes.
     'propiedades' => [
         'titulo' => 'Propiedades',
-        'subtitulo' => 'Los terrenos que los clientes registran desde la app, con sus fotos y sus solicitudes.',
+        'subtitulo' => 'Las propiedades que los clientes registran desde la app o que registras tú por ellos, con sus fotos y sus solicitudes.',
         'vacio_titulo' => 'Todavía no hay propiedades',
-        'vacio_detalle' => 'Los clientes registran sus terrenos desde la app. Cuando llegue la primera, aparece aquí.',
+        'vacio_detalle' => 'Los clientes registran sus propiedades desde la app. Cuando llegue la primera, aparece aquí.',
         'filtro_vacio_titulo' => 'Ninguna propiedad coincide',
         'filtro_vacio_detalle' => 'Prueba con otro nombre, departamento o provincia, o límpialos para ver todas.',
         'filtro_departamento' => 'Departamento',
@@ -546,7 +546,7 @@ return [
     // Catálogo de cultivos que la app del cliente sugiere (panel: /panel/cultivos).
     'cultivos' => [
         'titulo' => 'Cultivos',
-        'subtitulo' => 'Los cultivos que la app del cliente sugiere al describir un terreno. El cliente también puede escribir uno propio.',
+        'subtitulo' => 'Los cultivos que la app del cliente sugiere al describir una propiedad. El cliente también puede escribir uno propio.',
         'nuevo' => 'Nuevo cultivo',
         'editar' => 'Editar',
         'eliminar' => 'Eliminar',
@@ -573,7 +573,7 @@ return [
         'crear_titulo' => 'Nuevo cultivo',
         'crear_subtitulo' => 'Se sugerirá en la app del cliente en cuanto lo guardes.',
         'editar_titulo' => 'Editar :cultivo',
-        'editar_subtitulo' => 'Cambiar el nombre no afecta a los terrenos ya registrados: su cultivo es texto libre.',
+        'editar_subtitulo' => 'Cambiar el nombre no afecta a las propiedades ya registradas: su cultivo es texto libre.',
         'seccion_datos' => 'Datos del cultivo',
         'campos_contador' => ':cantidad campo',
         'campo_nombre' => 'Nombre',
@@ -589,9 +589,9 @@ return [
         'confirmar_activar_titulo' => 'Activar cultivo',
         'confirmar_activar' => '«:cultivo» volverá a sugerirse en la app del cliente.',
         'confirmar_desactivar_titulo' => 'Desactivar cultivo',
-        'confirmar_desactivar' => '«:cultivo» dejará de sugerirse en la app del cliente. Los terrenos que ya lo usan no cambian.',
+        'confirmar_desactivar' => '«:cultivo» dejará de sugerirse en la app del cliente. Las propiedades que ya lo usan no cambian.',
         'confirmar_eliminar_titulo' => 'Eliminar cultivo',
-        'confirmar_eliminar' => '«:cultivo» se eliminará del catálogo. Los terrenos que ya lo usan no cambian.',
+        'confirmar_eliminar' => '«:cultivo» se eliminará del catálogo. Las propiedades que ya lo usan no cambian.',
         'campos' => [
             'nombre' => 'nombre',
             'categoria' => 'categoría',

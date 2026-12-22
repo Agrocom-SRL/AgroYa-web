@@ -32,7 +32,7 @@ return [
         'finalizadas' => 'Finalizadas',
     ],
     'departamentos_titulo' => 'Solicitudes por departamento',
-    'departamentos_ayuda' => 'Las publicadas en el período, según su estado actual. Un borrador usa el departamento de su terreno.',
+    'departamentos_ayuda' => 'Las publicadas en el período, según su estado actual. Un borrador usa el departamento de su propiedad.',
     'col_departamento' => 'Departamento',
     'departamento_sin_dato' => 'Sin departamento',
     'grupo' => [

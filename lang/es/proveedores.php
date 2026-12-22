@@ -322,7 +322,7 @@ return [
 
     'operadores' => [
         'titulo' => 'Operadores',
-        'subtitulo' => 'Quienes operan el dron dentro de un proveedor. Cada operador se aprueba con su selfie y las dos caras de su cédula de identidad.',
+        'subtitulo' => 'Las personas que operan los drones. Cada operador se aprueba con su selfie y su documento de identidad.',
         'filtro_busqueda_placeholder' => 'Buscar por nombre o empresa',
         'filtro_vacio_titulo' => 'Ningún operador coincide',
         'filtro_vacio_detalle' => 'Prueba con otros filtros o límpialos para ver todos los operadores.',
