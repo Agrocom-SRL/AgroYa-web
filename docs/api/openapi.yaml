@@ -9008,10 +9008,11 @@ components:
           example: pendiente
         falta:
           type: array
-          description: 'Qué impide aprobar la cuenta (`verificacion`, `documentos`, `dron_fotos`, `equipo`…). Mientras no existan esos pasos viene vacío.'
+          description: 'Qué impide aprobar la cuenta, con el mismo vocabulario que `siguiente_paso` de `GET /api/proveedores/mi` y `GET /api/verificacion` (`subir_documentos`, `registrar_dron`, `subir_fotos_dron`, `esperar_revision_dron`, `en_revision`, `corregir`, `suspendido`, `baja`). Vacío solo si la cuenta no tiene todavía ficha de cliente o de proveedor que lo diga.'
           items:
             type: string
-          example: []
+          example:
+            - en_revision
       required:
         - message
         - codigo
@@ -11746,7 +11747,7 @@ components:
           example: subir_documentos
         documentos_faltantes:
           type: array
-          description: 'Tipos obligatorios sin una foto aprobada y vigente, de `selfie`, `cedula_anverso` y `cedula_reverso` (ADR 0098), los mismos del operador. Un `documento_identidad` histórico aprobado cubre el anverso y el reverso: una cuenta aprobada con él no los tiene como faltantes.'
+          description: 'Tipos obligatorios sin una foto aprobada y vigente, de `selfie`, `cedula_anverso` y `cedula_reverso` (ADR 0098), los mismos del operador. Un `documento_identidad` histórico aprobado cubre el anverso y el reverso: una cuenta aprobada con él no los tiene como faltantes. Una foto ya subida y en revisión sigue contando acá (todavía no tiene aprobación vigente); lo que la persona tiene pendiente de verdad es `documentos_por_subir`.'
           items:
             type: string
             enum:
@@ -11757,6 +11758,16 @@ components:
             - selfie
             - cedula_anverso
             - cedula_reverso
+        documentos_por_subir:
+          type: array
+          description: 'Lo que la persona todavía tiene que subir: los `documentos_faltantes` sin una foto en revisión. Una foto enviada sale de esta lista al instante (ya espera la revisión de un administrador); vuelve si se rechaza. Vacío cuando `siguiente_paso` es `en_revision`, `inicio` o `listo`: es lo que corta el recordatorio de documentos (igual que `GET /api/proveedores/mi`).'
+          items:
+            type: string
+            enum:
+              - selfie
+              - cedula_anverso
+              - cedula_reverso
+          example: []
         verificada_por_oficina:
           type: boolean
           description: 'Verdadero si la oficina comprobó su identidad en persona y aprobó la cuenta sin selfie ni cédula: la app le pide completarlos al entrar. No bloquea la cuenta.'
@@ -11776,6 +11787,7 @@ components:
         - motivo_rechazo
         - siguiente_paso
         - documentos_faltantes
+        - documentos_por_subir
         - verificada_por_oficina
         - requisitos
         - documentos
