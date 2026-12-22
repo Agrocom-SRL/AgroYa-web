@@ -3,7 +3,7 @@
     "descripcion": "Solicitudes abiertas para el mapa del operador, con sus filtros; sin nombre ni teléfono del cliente.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes-abiertas?hectareas_min=50",
+        "ruta": "/api/solicitudes-abiertas?hectareas_min=50&categoria_cultivo=cultivo",
         "autenticada": true
     },
     "respuesta": {
@@ -33,6 +33,7 @@
                     },
                     "dias_restantes": null,
                     "urgente": false,
+                    "disposicion_lotes": "separados",
                     "foto_portada_url": "/api/terrenos/fotos/1/archivo?expires=1797903094&variante=media&signature=ce24c2e4e5198563fb17668292736f05ae86510eecb061a07bad84be7921749b",
                     "terreno": {
                         "nombre": "Lote Los Álamos"
