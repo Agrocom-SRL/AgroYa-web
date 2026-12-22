@@ -122,7 +122,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'estado_anterior', type: 'string', nullable: true),
         new OA\Property(property: 'estado_nuevo', type: 'string'),
         new OA\Property(property: 'origen', type: 'string', enum: ['cliente', 'proveedor', 'administrador', 'sistema']),
-        new OA\Property(property: 'motivo', type: 'string', nullable: true),
+        new OA\Property(property: 'motivo', description: 'Nulo en el paso que registra una rescisión si quien consulta es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026). Los demás pasos siempre lo muestran.', type: 'string', nullable: true),
         new OA\Property(property: 'creado_en', type: 'string', format: 'date-time'),
     ],
     type: 'object',
@@ -221,7 +221,8 @@ final class SolicitudServicioResource extends JsonResource
                 'estado_anterior' => $paso->estado_anterior?->value,
                 'estado_nuevo' => $paso->estado_nuevo->value,
                 'origen' => $paso->origen->value,
-                'motivo' => $paso->motivo,
+                // El paso que registra la rescisión repite la misma regla que `motivo_rescision` (decisión del 21/12/2026).
+                'motivo' => $this->motivoDelPasoVisible($paso, $request) ? $paso->motivo : null,
                 'creado_en' => $paso->created_at->toIso8601String(),
             ])->all()),
         ];
@@ -244,6 +245,20 @@ final class SolicitudServicioResource extends JsonResource
     private function puedeRepublicar(): bool
     {
         return $this->estado === EstadoSolicitud::Cancelada && $this->republicada_en_id === null && $this->resource->terreno()->exists();
+    }
+
+    /**
+     * El paso del historial que registra la rescisión (la transición a `cancelada` cuyo `origen` es quien
+     * rescindió) oculta su motivo a la contraparte igual que `motivo_rescision`; cualquier otro paso del
+     * historial (incluida una cancelación sin rescisión) muestra su motivo siempre.
+     */
+    private function motivoDelPasoVisible(HistorialSolicitud $paso, Request $request): bool
+    {
+        $esElPasoDeLaRescision = $this->rescindida_por !== null
+            && $paso->estado_nuevo === EstadoSolicitud::Cancelada
+            && $paso->origen->value === $this->rescindida_por->value;
+
+        return ! $esElPasoDeLaRescision || $this->motivoRescisionVisible($request);
     }
 
     /**

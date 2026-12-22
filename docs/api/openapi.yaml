@@ -12246,6 +12246,7 @@ components:
             - sistema
         motivo:
           type: string
+          description: 'Nulo en el paso que registra una rescisión si quien consulta es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026). Los demás pasos siempre lo muestran.'
           nullable: true
         creado_en:
           type: string

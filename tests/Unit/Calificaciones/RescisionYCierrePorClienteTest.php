@@ -30,6 +30,7 @@ use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\SolicitudesController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\RescindirSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Resources\SolicitudServicioResource;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -81,6 +82,7 @@ function rcMundo(): PromediosDelProveedor
         'create_sol_terrenos_table',
         'create_sol_solicitudes_servicio_table',
         'create_flo_drones_table',
+        'create_flo_equipos_table',
         'create_prv_proveedores_table',
         'create_sol_solicitud_cambios_estado_table',
         'create_cal_calificaciones_table',
@@ -578,4 +580,78 @@ test('finalizar responde 200 al cliente, 409 con su código, 404 al ajeno y 403 
     $conflicto = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id);
     expect($conflicto->getStatusCode())->toBe(409)
         ->and(json_decode((string) $conflicto->getContent(), true)['codigo'])->toBe('estado_no_permite_finalizar');
+});
+
+// --- El motivo de la rescisión en el historial (fuga del paso, decisión del 21/12/2026) ------------
+
+test('el proveedor rescinde: el cliente no ve el motivo, ni suelto ni en el paso del historial', function () {
+    rcMundo();
+    Event::fake([SolicitudRescindida::class]);
+    $id = rcSolicitud('adjudicada');
+
+    rcControlador(['negociacion.oferta.proveedor'], RC_TITULAR)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+
+    // La petición del cliente es nueva: evita que el resource reutilice en su caché por-petición
+    // el `cliente_id_de_la_cuenta` que calculó para el proveedor que rescindió.
+    $peticionDelCliente = Request::create('/x', 'GET');
+    app()->instance('request', $peticionDelCliente);
+    $respuesta = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->show($peticionDelCliente, $id);
+    $cuerpo = json_decode((string) $respuesta->getContent(), true)['solicitud'];
+    $paso = collect($cuerpo['historial'])->firstWhere('estado_nuevo', 'cancelada');
+
+    expect($respuesta->getStatusCode())->toBe(200)
+        ->and($cuerpo['motivo_rescision'])->toBeNull()
+        ->and($paso)->not->toBeNull()
+        ->and($paso['motivo'])->toBeNull()
+        // El dato completo sigue en la tabla, para el panel y la bitácora (invariante 9).
+        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')->value('motivo'))->toBe(MOTIVO_VALIDO);
+});
+
+test('el cliente rescinde: el mismo resource que arma el proveedor no le muestra el motivo', function () {
+    rcMundo();
+    Event::fake([SolicitudRescindida::class]);
+    $id = rcSolicitud('adjudicada');
+
+    rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+
+    Auth::guard('sanctum')->setUser((new User)->forceFill(['id' => RC_TITULAR]));
+    $solicitud = SolicitudServicio::with('historial')->findOrFail($id);
+    $vistoPorElProveedor = (new SolicitudServicioResource($solicitud))->toArray(Request::create('/x', 'GET'));
+    $paso = collect($vistoPorElProveedor['historial'])->firstWhere('estado_nuevo', 'cancelada');
+
+    expect($vistoPorElProveedor['motivo_rescision'])->toBeNull()
+        ->and($paso['motivo'])->toBeNull();
+});
+
+test('quien rescinde ve su propio motivo, también en el paso del historial', function () {
+    rcMundo();
+    Event::fake([SolicitudRescindida::class]);
+    $id = rcSolicitud('adjudicada');
+
+    $respuesta = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->rescindir(rcPeticion(['motivo' => MOTIVO_VALIDO]), $id);
+    $cuerpo = json_decode((string) $respuesta->getContent(), true)['solicitud'];
+    $paso = collect($cuerpo['historial'])->firstWhere('estado_nuevo', 'cancelada');
+
+    expect($cuerpo['motivo_rescision'])->toBe(MOTIVO_VALIDO)
+        ->and($paso['motivo'])->toBe(MOTIVO_VALIDO);
+});
+
+test('de mutuo acuerdo: las dos partes ven el motivo, también en el paso del historial', function () {
+    rcMundo();
+    $id = rcSolicitud('cancelada', rescindidaPor: 'mutuo', rescindidaEn: now());
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['motivo_rescision' => MOTIVO_VALIDO, 'motivo_cancelacion' => MOTIVO_VALIDO]);
+    // El único paso que `rcSolicitud` deja al crear la fila ya es el de `cancelada`; se completa con quién confirmó y el motivo.
+    DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'cancelada')
+        ->update(['origen' => 'proveedor', 'motivo' => MOTIVO_VALIDO]);
+
+    $solicitud = SolicitudServicio::with('historial')->findOrFail($id);
+
+    foreach ([RC_CLIENTE, RC_TITULAR] as $usuarioId) {
+        Auth::guard('sanctum')->setUser((new User)->forceFill(['id' => $usuarioId]));
+        $visto = (new SolicitudServicioResource($solicitud))->toArray(Request::create('/x', 'GET'));
+        $paso = collect($visto['historial'])->firstWhere('estado_nuevo', 'cancelada');
+
+        expect($visto['motivo_rescision'])->toBe(MOTIVO_VALIDO)
+            ->and($paso['motivo'])->toBe(MOTIVO_VALIDO);
+    }
 });
