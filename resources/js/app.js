@@ -23,6 +23,7 @@ import './pages/metricas-secciones.js';
 // Al final: repone campos y avisa con `change`, así que los átomos y las páginas
 // de arriba ya tienen que estar escuchando.
 import './shared/borrador-formulario.js';
+import './shared/modales-en-body.js';
 
 // Bootstrap components are now available globally via window
 window.bootstrap = bootstrap;
