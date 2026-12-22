@@ -34,13 +34,17 @@ final class RegistrarProveedorDesdePanelRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         ReglasDeContacto::normalizarCorreo($this);
+        // Toda alta del panel es un operador independiente (ADR 0101): asignar tipo por defecto si no llega.
+        if (! $this->has('tipo')) {
+            $this->merge(['tipo' => TipoProveedor::Independiente->value]);
+        }
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
         $reglas = RegistrarProveedorRequest::reglasDeRegistro();
-        unset($reglas['username'], $reglas['password']);
+        unset($reglas['username'], $reglas['password'], $reglas['razon_social'], $reglas['documento_fiscal']);
 
         return [
             ...$reglas,

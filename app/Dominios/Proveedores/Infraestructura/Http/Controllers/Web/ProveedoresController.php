@@ -114,6 +114,12 @@ final class ProveedoresController
     {
         $datos = $request->validated();
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
+        // Nombre del usuario (nombre completo): el caso de uso lo necesita para crear la cuenta.
+        $datos['nombre'] = trim($datos['nombres'].' '.$datos['apellidos']);
+        // Construir razón social a partir de nombres + apellidos, como lo hace RegistrarProveedorPorCelular (ADR 0101).
+        $datos['razon_social'] = $datos['nombre'];
+        // Documento fiscal no obligatorio desde el panel para un operador independiente (ADR 0101).
+        $datos['documento_fiscal'] = null;
 
         try {
             $proveedor = $registrar->ejecutar($datos);

@@ -112,7 +112,7 @@ function clienteDelPanel(array $cambios = []): array
 function proveedorDelPanel(array $cambios = []): array
 {
     $d = [
-        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
+        'tipo' => 'independiente', 'telefono' => '70011223',
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'mayor_de_edad' => '1',
         ...$cambios,
     ];

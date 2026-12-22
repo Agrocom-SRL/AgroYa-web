@@ -31,7 +31,7 @@ return [
             // empresa ya existente); se llega desde el botón de la cola de Operadores.
             'cuentas' => [
                 'proveedores' => [
-                    'create' => 'Registrar proveedor',
+                    'create' => 'Registrar operador',
                 ],
             ],
         ],
