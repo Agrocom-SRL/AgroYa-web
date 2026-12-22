@@ -3,7 +3,7 @@
     "descripcion": "Corrige los datos de un terreno propio.",
     "peticion": {
         "metodo": "PUT",
-        "ruta": "/api/terrenos/17",
+        "ruta": "/api/terrenos/2",
         "autenticada": true,
         "cuerpo": {
             "nombre": "Lote Los Álamos",
@@ -15,7 +15,7 @@
         "estado": 200,
         "cuerpo": {
             "terreno": {
-                "id": 17,
+                "id": 2,
                 "uuid_cliente": null,
                 "nombre": "Lote Los Álamos",
                 "hectareas": "118.2500",

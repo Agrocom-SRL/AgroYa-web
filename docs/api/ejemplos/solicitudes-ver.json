@@ -3,24 +3,24 @@
     "descripcion": "Detalle con su historial de estados.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/63",
+        "ruta": "/api/solicitudes/1",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 63,
+                "id": 1,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e01",
-                "terreno_id": 17,
-                "contacto_id": 2,
+                "terreno_id": 2,
+                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "100.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -31,6 +31,8 @@
                 ],
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
+                "disposicion_lotes": null,
+                "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "128.0000",
                 "justificacion_precio": null,
@@ -42,7 +44,7 @@
                 "estado": "abierta",
                 "oferta_adjudicada_id": null,
                 "proveedor_id": null,
-                "publicada_en": "2026-12-08T21:07:43+00:00",
+                "publicada_en": "2026-12-22T01:16:17+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
@@ -64,15 +66,37 @@
                     "vence_en": null,
                     "ya_califico": false
                 },
-                "contacto": {
-                    "id": 2,
-                    "nombre": "Mario Suárez Rojas",
-                    "telefono": "+591 71234567",
-                    "cargo": "Encargado de campo",
-                    "es_principal": false
+                "acciones": {
+                    "puede_republicar": false,
+                    "puede_editar": true,
+                    "campos_editables": [
+                        "terreno_id",
+                        "hectareas_solicitadas",
+                        "tipo_aplicacion",
+                        "cultivo",
+                        "numero_aplicaciones",
+                        "tipo_insumo",
+                        "productos",
+                        "producto_indicado",
+                        "aporta_producto",
+                        "ventana_desde",
+                        "ventana_hasta",
+                        "urgente",
+                        "fecha_limite",
+                        "motivo_urgencia",
+                        "limpieza",
+                        "disposicion_lotes",
+                        "amplia_a_otros_departamentos",
+                        "observaciones",
+                        "precio_ha_propuesto",
+                        "justificacion_precio"
+                    ]
                 },
+                "republicada_de_id": null,
+                "republicada_en_id": null,
+                "contacto": null,
                 "terreno": {
-                    "id": 17,
+                    "id": 2,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -89,9 +113,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796764964&signature=5c6e495eeb7498537c6ff7deac842976c5dc6007c8392cef308e08541d557570",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796764964&variante=miniatura&signature=a00ebc54064c97fe105e3f5baa95fbbb59a09a260df8e83344a6fde288bb84fa",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796764964&variante=media&signature=901b50ea1845bce3a2558180209f90050099a140758fe561bb68fb9da731e409"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1797903078&signature=85ae4a97b882ef3a3a20873d29df117505876d0baf71f0b087044dba5290cdce",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1797903078&variante=miniatura&signature=a73a6b0aee220a56e07f3efd5d1e630e1d0373c7fa025e7ff488b3605de865a3",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1797903078&variante=media&signature=d8a00f1c805be88fe264257a711cb62be5f9c32a0152f93e6fee1f437e85c36a"
                         }
                     ]
                 },
@@ -101,14 +125,14 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:43+00:00"
+                        "creado_en": "2026-12-22T01:16:16+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:43+00:00"
+                        "creado_en": "2026-12-22T01:16:17+00:00"
                     }
                 ]
             }

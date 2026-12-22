@@ -11,10 +11,10 @@
         "cuerpo": {
             "data": [
                 {
-                    "id": 3,
+                    "id": 1,
                     "proveedor_id": 2,
-                    "usuario_id": 4,
-                    "nombre": "Carlos Mamani Quispe",
+                    "usuario_id": 3,
+                    "nombre": "Rodrigo Suárez Vaca",
                     "estado": "aprobado",
                     "motivo_estado": null,
                     "disponibilidad": {

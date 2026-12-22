@@ -1,0 +1,25 @@
+{
+    "operationId": "guardarPreferenciasDeApp",
+    "descripcion": "Guarda el tema de la app; el idioma no enviado se conserva.",
+    "peticion": {
+        "metodo": "PUT",
+        "ruta": "/api/preferencias/app",
+        "autenticada": true,
+        "cuerpo": {
+            "tema": "oscuro"
+        }
+    },
+    "respuesta": {
+        "estado": 200,
+        "cuerpo": {
+            "preferencias": {
+                "tema": "oscuro",
+                "idioma": "es",
+                "canales": {
+                    "sonido": true,
+                    "vibracion": true
+                }
+            }
+        }
+    }
+}

@@ -9,7 +9,7 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "marcadas": 36,
+            "marcadas": 2,
             "sin_leer": 0
         }
     }

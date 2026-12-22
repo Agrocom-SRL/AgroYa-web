@@ -3,7 +3,7 @@
     "descripcion": "Mensajes en orden con cursor: el cliente consulta cada pocos segundos con `despues`.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes/63/mensajes",
+        "ruta": "/api/solicitudes/1/mensajes",
         "autenticada": true
     },
     "respuesta": {
@@ -11,72 +11,89 @@
         "cuerpo": {
             "mensajes": [
                 {
-                    "id": 117,
-                    "uuid_cliente": "e3a9daec-0c32-5ed4-a66c-571960f7aa19",
-                    "solicitud_id": 63,
+                    "id": 1,
+                    "uuid_cliente": "ffe77057-42d6-57a0-bb58-a3e5d3588787",
+                    "solicitud_id": 1,
                     "autor_rol": "sistema",
                     "propio": false,
                     "tipo": "sistema",
                     "evento": "solicitud_adjudicada",
                     "texto": "La solicitud quedó adjudicada. Ya pueden coordinar por aquí.",
+                    "oculto": false,
+                    "puede_reportar": false,
+                    "reportado_por_mi": false,
                     "url": null,
                     "url_miniatura": null,
                     "url_media": null,
                     "bytes": null,
                     "leido_en": null,
-                    "creado_en": "2026-12-08T21:07:50+00:00"
+                    "creado_en": "2026-12-22T01:16:39+00:00"
                 },
                 {
-                    "id": 118,
+                    "id": 2,
                     "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e21",
-                    "solicitud_id": 63,
+                    "solicitud_id": 1,
                     "autor_rol": "cliente",
                     "propio": true,
                     "tipo": "texto",
                     "evento": null,
                     "texto": "Hola, ¿qué día pueden venir?",
+                    "oculto": false,
+                    "puede_reportar": false,
+                    "reportado_por_mi": false,
                     "url": null,
                     "url_miniatura": null,
                     "url_media": null,
                     "bytes": null,
                     "leido_en": null,
-                    "creado_en": "2026-12-08T21:07:50+00:00"
+                    "creado_en": "2026-12-22T01:16:40+00:00"
                 },
                 {
-                    "id": 119,
+                    "id": 3,
                     "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e22",
-                    "solicitud_id": 63,
+                    "solicitud_id": 1,
                     "autor_rol": "proveedor",
                     "propio": false,
                     "tipo": "texto",
                     "evento": null,
                     "texto": "El jueves temprano, si el viento lo permite.",
+                    "oculto": false,
+                    "puede_reportar": true,
+                    "reportado_por_mi": false,
                     "url": null,
                     "url_miniatura": null,
                     "url_media": null,
                     "bytes": null,
                     "leido_en": null,
-                    "creado_en": "2026-12-08T21:07:50+00:00"
+                    "creado_en": "2026-12-22T01:16:41+00:00"
                 },
                 {
-                    "id": 120,
+                    "id": 4,
                     "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e23",
-                    "solicitud_id": 63,
+                    "solicitud_id": 1,
                     "autor_rol": "proveedor",
                     "propio": false,
                     "tipo": "foto",
                     "evento": null,
                     "texto": "Así queda el punto de carga.",
-                    "url": "/api/mensajes/120/archivo",
-                    "url_miniatura": "/api/mensajes/120/archivo?variante=miniatura",
-                    "url_media": "/api/mensajes/120/archivo?variante=media",
+                    "oculto": false,
+                    "puede_reportar": true,
+                    "reportado_por_mi": false,
+                    "url": "/api/mensajes/4/archivo",
+                    "url_miniatura": "/api/mensajes/4/archivo?variante=miniatura",
+                    "url_media": "/api/mensajes/4/archivo?variante=media",
                     "bytes": 1888,
                     "leido_en": null,
-                    "creado_en": "2026-12-08T21:07:50+00:00"
+                    "creado_en": "2026-12-22T01:16:42+00:00"
                 }
             ],
-            "cursor": 120,
-            "solo_lectura": false
+            "cursor": 4,
+            "solo_lectura": false,
+            "cerrado_por_bloqueo": false,
+            "bloqueaste": false,
+            "bloqueo_id": null,
+            "puede_bloquear": true,
+            "puede_reportar": true
         }
     }
 }

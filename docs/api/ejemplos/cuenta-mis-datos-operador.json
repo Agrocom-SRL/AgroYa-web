@@ -11,60 +11,82 @@
         "cuerpo": {
             "datos": {
                 "tipo_cuenta": "proveedor",
-                "username": "rodrigo.suarez",
-                "nombre_completo": "Rodrigo Suárez Peña",
-                "nombres": null,
-                "apellidos": null,
-                "documento_identidad": null,
-                "telefono": null,
+                "username": null,
+                "nombre_completo": "Rodrigo Suárez Vaca",
+                "nombres": "Rodrigo",
+                "apellidos": "Suárez Vaca",
+                "documento_identidad": {
+                    "tipo": "ci",
+                    "numero": "5937214"
+                },
+                "telefono": "+59169954321",
                 "telefono_verificado": false,
-                "correo_respaldo": "rodrigo.suarez@agrocom.example",
-                "registrado_en": "2026-12-10T13:45:44+00:00",
+                "correo_respaldo": "rodrigo.suarez@correo.bo",
+                "registrado_en": "2026-12-22T01:16:21+00:00",
                 "aprobacion": {
                     "estado": "aprobado",
                     "motivo": null,
-                    "aprobado_en": "2026-12-10T13:45:45+00:00"
+                    "aprobado_en": "2026-12-22T01:16:22+00:00"
                 },
                 "verificacion": {
-                    "documentos_faltantes": [],
-                    "documentos_por_subir": [],
+                    "documentos_faltantes": [
+                        "selfie",
+                        "cedula_anverso",
+                        "cedula_reverso"
+                    ],
+                    "documentos_por_subir": [
+                        "selfie",
+                        "cedula_anverso",
+                        "cedula_reverso"
+                    ],
                     "verificada_por_oficina": false
                 },
                 "cliente": null,
                 "proveedor": {
-                    "rol": "operador",
-                    "tipo": "propio",
-                    "razon_social": "Agrocom SRL",
+                    "rol": "titular",
+                    "tipo": "independiente",
+                    "razon_social": "Rodrigo Suárez Vaca",
+                    "empresa": null,
                     "documento_fiscal": null,
                     "siguiente_paso": "listo"
                 },
                 "en_espera": null,
                 "permisos": {
                     "puede_publicar": false,
-                    "recibe_solicitudes": true
+                    "recibe_solicitudes": true,
+                    "ve_solicitudes": true,
+                    "puede_ofertar": true
                 },
                 "estado": "aprobado",
-                "documentos_faltantes": [],
-                "documentos_por_subir": [],
+                "documentos_faltantes": [
+                    "selfie",
+                    "cedula_anverso",
+                    "cedula_reverso"
+                ],
+                "documentos_por_subir": [
+                    "selfie",
+                    "cedula_anverso",
+                    "cedula_reverso"
+                ],
                 "siguiente_paso": "listo",
                 "verificada_por_oficina": false,
                 "edicion": {
                     "nombres": {
                         "editable": false,
-                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                        "motivo": "Tu cuenta ya está aprobada: para corregir tu nombre, envía una solicitud de cambio."
                     },
                     "apellidos": {
                         "editable": false,
-                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                        "motivo": "Tu cuenta ya está aprobada: para corregir tu nombre, envía una solicitud de cambio."
                     },
                     "correo_respaldo": {
                         "editable": true,
                         "motivo": null,
-                        "requiere_password": true
+                        "requiere_password": false
                     },
                     "empresa": {
-                        "editable": false,
-                        "motivo": "La empresa de referencia es de quien gestiona el proveedor. Si hay un error, escribe a soporte."
+                        "editable": true,
+                        "motivo": null
                     },
                     "documento_identidad": {
                         "editable": false,

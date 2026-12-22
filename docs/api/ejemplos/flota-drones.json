@@ -11,12 +11,12 @@
         "cuerpo": {
             "data": [
                 {
-                    "id": 4,
+                    "id": 1,
                     "dueno_proveedor_id": 2,
                     "operador_proveedor_id": 2,
                     "marca": "DJI",
-                    "modelo": "Agras T40",
-                    "capacidad_tanque_l": "40.00",
+                    "modelo": "Agras T30",
+                    "capacidad_tanque_l": "30.00",
                     "ciclos_bateria": 0,
                     "estado": "aprobado",
                     "motivo_estado": null,

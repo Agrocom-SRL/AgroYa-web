@@ -3,46 +3,36 @@
     "descripcion": "Detalle previo a ofertar: lotes (polígonos), estado del terreno y datos del servicio, sin datos del cliente.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes-abiertas/63",
+        "ruta": "/api/solicitudes-abiertas/1",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 63,
+                "id": 1,
                 "centro": null,
                 "hectareas_solicitadas": "100.0000",
                 "precio_ha_propuesto": "128.0000",
                 "monto_estimado": "12800.00",
                 "departamento_codigo": "07",
+                "en_otro_departamento": false,
                 "provincia_codigo": "0702",
                 "cultivo": "Soya",
                 "tipo_aplicacion": "herbicida",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "ofertas_vigentes": 0,
                 "mi_negociacion": null,
-                "publicada_en": "2026-12-08T21:07:43+00:00",
+                "publicada_en": "2026-12-22T01:16:17+00:00",
                 "cumplimiento_cliente": {
-                    "porcentaje": "100.00",
-                    "trabajos": 5,
-                    "nivel": "normal"
+                    "porcentaje": null,
+                    "trabajos": 0,
+                    "nivel": "nuevo"
                 },
-                "producto_indicado": "Glifosato 480 SL, 2 L/ha",
-                "aporta_producto": "cliente",
+                "dias_restantes": null,
                 "urgente": false,
-                "fecha_limite": null,
-                "motivo_urgencia": null,
-                "tipo_insumo": "liquido",
-                "productos": [
-                    "herbicida",
-                    "coadyuvante"
-                ],
-                "numero_aplicaciones": 2,
-                "limpieza": "limpio",
-                "observaciones": "Entrar por el portón sur.",
-                "justificacion_precio": null,
+                "foto_portada_url": "/api/terrenos/fotos/1/archivo?expires=1797903094&variante=media&signature=ce24c2e4e5198563fb17668292736f05ae86510eecb061a07bad84be7921749b",
                 "terreno": {
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -55,12 +45,26 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1796764968&signature=e685a7d498b8039d13e7ac44cb06539aa28b534b831fd7d2a8b4b8c9bb48d7c9",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1796764968&variante=miniatura&signature=c3cd7371a04a3322b3b03009c0c6cdd1ca9cd53fe796cc80b9929e0b28673de5",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1796764968&variante=media&signature=2486cbaa64cee92ea45cc5214efcf37e584e7d8675ff3c03b52e0eef0f2f88f5"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1797903094&signature=a881a90f1149b45d6784a9a4f5cdcc7097c5c1d4dba8a1ff44554fe3d2ae8c95",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1797903094&variante=miniatura&signature=150a0fa28ec2263590194475dbd569f42d756c097bc46ea984a2e88af2c7a728",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1797903094&variante=media&signature=ce24c2e4e5198563fb17668292736f05ae86510eecb061a07bad84be7921749b"
                         }
                     ]
-                }
+                },
+                "producto_indicado": "Glifosato 480 SL, 2 L/ha",
+                "aporta_producto": "cliente",
+                "fecha_limite": null,
+                "motivo_urgencia": null,
+                "tipo_insumo": "liquido",
+                "productos": [
+                    "herbicida",
+                    "coadyuvante"
+                ],
+                "numero_aplicaciones": 2,
+                "limpieza": "limpio",
+                "disposicion_lotes": null,
+                "observaciones": "Entrar por el portón sur.",
+                "justificacion_precio": null
             }
         }
     }

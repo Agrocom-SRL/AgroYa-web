@@ -3,7 +3,7 @@
     "descripcion": "El proveedor adjudicado rescinde: la solicitud queda cancelada con los campos de rescisión y él recibe la penalización (1 estrella en su promedio).",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/66/rescindir",
+        "ruta": "/api/solicitudes/4/rescindir",
         "autenticada": true,
         "cuerpo": {
             "motivo": "El dron quedó en reparación y no llegamos a la fecha acordada."
@@ -13,17 +13,17 @@
         "estado": 200,
         "cuerpo": {
             "solicitud": {
-                "id": 66,
+                "id": 4,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12",
-                "terreno_id": 17,
-                "contacto_id": 2,
+                "terreno_id": 2,
+                "contacto_id": null,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "60.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -34,6 +34,8 @@
                 ],
                 "numero_aplicaciones": 2,
                 "limpieza": "limpio",
+                "disposicion_lotes": null,
+                "amplia_a_otros_departamentos": false,
                 "observaciones": "Entrar por el portón sur.",
                 "precio_ha_propuesto": "125.0000",
                 "justificacion_precio": null,
@@ -43,16 +45,16 @@
                 "porcentaje_avance": "0.00",
                 "monto_final": null,
                 "estado": "cancelada",
-                "oferta_adjudicada_id": 109,
+                "oferta_adjudicada_id": 6,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-08T21:07:52+00:00",
+                "publicada_en": "2026-12-22T01:16:55+00:00",
                 "motivo_cancelacion": "El dron quedó en reparación y no llegamos a la fecha acordada.",
                 "cancelada_por": "proveedor",
                 "rescindida_por": "proveedor",
                 "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                "rescindida_en": "2026-12-08T21:07:53+00:00",
-                "inicio_desde": "2026-12-28",
-                "inicio_hasta": "2027-01-03",
+                "rescindida_en": "2026-12-22T01:17:01+00:00",
+                "inicio_desde": "2027-01-11",
+                "inicio_hasta": "2027-01-17",
                 "iniciada_en": null,
                 "iniciada_por": null,
                 "rescision_causa": "propia",
@@ -68,18 +70,25 @@
                     "puntos": 0,
                     "causa": "propia",
                     "estado": "firme",
-                    "promedio_actual": "3.47",
-                    "promedio_resultante": "3.47",
-                    "puntos_90d_actual": 1,
-                    "puntos_90d_resultante": 1,
-                    "nivel_actual": "aviso",
-                    "nivel_resultante": "aviso",
+                    "promedio_actual": "0.00",
+                    "promedio_resultante": "0.00",
+                    "puntos_90d_actual": 0,
+                    "puntos_90d_resultante": 0,
+                    "nivel_actual": "ninguno",
+                    "nivel_resultante": "ninguno",
                     "propone_suspension": false,
                     "horas_para_evidencia": 0,
-                    "version_consecuencia": "3bc69f999ff31d08"
+                    "version_consecuencia": "c6955ae81c3bcc94"
                 },
+                "acciones": {
+                    "puede_republicar": false,
+                    "puede_editar": false,
+                    "campos_editables": []
+                },
+                "republicada_de_id": null,
+                "republicada_en_id": null,
                 "terreno": {
-                    "id": 17,
+                    "id": 2,
                     "uuid_cliente": null,
                     "nombre": "Lote Los Álamos",
                     "hectareas": "118.2500",
@@ -99,35 +108,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:52+00:00"
+                        "creado_en": "2026-12-22T01:16:54+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:52+00:00"
+                        "creado_en": "2026-12-22T01:16:55+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:52+00:00"
+                        "creado_en": "2026-12-22T01:16:57+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-08T21:07:53+00:00"
+                        "creado_en": "2026-12-22T01:16:59+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "cancelada",
                         "origen": "proveedor",
                         "motivo": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                        "creado_en": "2026-12-08T21:07:53+00:00"
+                        "creado_en": "2026-12-22T01:17:01+00:00"
                     }
                 ]
             }

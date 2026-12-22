@@ -1,6 +1,6 @@
 {
     "operationId": "verPreferenciasDeAviso",
-    "descripcion": "Qué avisos recibe el proveedor: nuevas solicitudes con sus filtros (hectáreas mínimas, departamentos y tipos de aplicación que no acepta) y los filtros que el servidor conoce.",
+    "descripcion": "Qué avisos recibe el proveedor: nuevas solicitudes con sus filtros (hectáreas mínimas, departamentos donde trabaja y tipos de aplicación que no acepta) y los filtros que el servidor conoce.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/notificaciones/preferencias",

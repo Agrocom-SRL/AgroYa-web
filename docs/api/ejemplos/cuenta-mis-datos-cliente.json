@@ -11,66 +11,76 @@
         "cuerpo": {
             "datos": {
                 "tipo_cuenta": "cliente",
-                "username": "agro.sanrafael",
-                "nombre_completo": "Rosario Antelo Vaca",
-                "nombres": null,
-                "apellidos": null,
-                "documento_identidad": null,
-                "telefono": "+59176543210",
+                "username": null,
+                "nombre_completo": "Rosario Antelo Paz",
+                "nombres": "Rosario",
+                "apellidos": "Antelo Paz",
+                "documento_identidad": {
+                    "tipo": "ci",
+                    "numero": "4821937"
+                },
+                "telefono": "+59169912345",
                 "telefono_verificado": false,
-                "correo_respaldo": null,
-                "registrado_en": "2026-12-10T13:45:50+00:00",
+                "correo_respaldo": "rosario.antelo@correo.bo",
+                "registrado_en": "2026-12-22T01:16:07+00:00",
                 "aprobacion": {
                     "estado": "aprobado",
                     "motivo": null,
-                    "aprobado_en": "2026-12-10T13:45:51+00:00"
+                    "aprobado_en": "2026-12-22T01:16:08+00:00"
                 },
                 "verificacion": {
                     "documentos_faltantes": [
                         "selfie",
-                        "documento_identidad"
+                        "cedula_anverso",
+                        "cedula_reverso"
                     ],
                     "documentos_por_subir": [
                         "selfie",
-                        "documento_identidad"
+                        "cedula_anverso",
+                        "cedula_reverso"
                     ],
-                    "verificada_por_oficina": false
+                    "verificada_por_oficina": true
                 },
                 "cliente": {
-                    "tipo": "empresa",
-                    "razon_social": "Agropecuaria San Rafael SRL",
-                    "documento_fiscal": "1029384027"
+                    "tipo": "persona",
+                    "razon_social": "Rosario Antelo Paz",
+                    "empresa": "Agropecuaria San Rafael",
+                    "documento_fiscal": null
                 },
                 "proveedor": null,
                 "en_espera": null,
                 "permisos": {
                     "puede_publicar": true,
-                    "recibe_solicitudes": false
+                    "recibe_solicitudes": false,
+                    "ve_solicitudes": false,
+                    "puede_ofertar": false
                 },
                 "estado": "aprobado",
                 "documentos_faltantes": [
                     "selfie",
-                    "documento_identidad"
+                    "cedula_anverso",
+                    "cedula_reverso"
                 ],
                 "documentos_por_subir": [
                     "selfie",
-                    "documento_identidad"
+                    "cedula_anverso",
+                    "cedula_reverso"
                 ],
                 "siguiente_paso": "listo",
-                "verificada_por_oficina": false,
+                "verificada_por_oficina": true,
                 "edicion": {
                     "nombres": {
                         "editable": false,
-                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                        "motivo": "Tu cuenta ya está aprobada: para corregir tu nombre, envía una solicitud de cambio."
                     },
                     "apellidos": {
                         "editable": false,
-                        "motivo": "Tu cuenta no tiene una persona enlazada: escribe a soporte para corregir tu nombre."
+                        "motivo": "Tu cuenta ya está aprobada: para corregir tu nombre, envía una solicitud de cambio."
                     },
                     "correo_respaldo": {
                         "editable": true,
                         "motivo": null,
-                        "requiere_password": true
+                        "requiere_password": false
                     },
                     "empresa": {
                         "editable": true,

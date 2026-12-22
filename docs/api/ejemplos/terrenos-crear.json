@@ -20,7 +20,7 @@
         "estado": 201,
         "cuerpo": {
             "terreno": {
-                "id": 17,
+                "id": 2,
                 "uuid_cliente": null,
                 "nombre": "Lote Los Álamos",
                 "hectareas": "120.5000",

@@ -3,7 +3,7 @@
     "descripcion": "El proveedor envía una foto por el chat (multipart, menos de 300 KB, pie opcional); idempotente por uuid_cliente.",
     "peticion": {
         "metodo": "POST",
-        "ruta": "/api/solicitudes/63/mensajes/fotos",
+        "ruta": "/api/solicitudes/1/mensajes/fotos",
         "autenticada": true,
         "cuerpo": {
             "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e23",
@@ -17,20 +17,23 @@
         "estado": 201,
         "cuerpo": {
             "mensaje": {
-                "id": 120,
+                "id": 4,
                 "uuid_cliente": "9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e23",
-                "solicitud_id": 63,
+                "solicitud_id": 1,
                 "autor_rol": "proveedor",
                 "propio": true,
                 "tipo": "foto",
                 "evento": null,
                 "texto": "Así queda el punto de carga.",
-                "url": "/api/mensajes/120/archivo",
-                "url_miniatura": "/api/mensajes/120/archivo?variante=miniatura",
-                "url_media": "/api/mensajes/120/archivo?variante=media",
+                "oculto": false,
+                "puede_reportar": false,
+                "reportado_por_mi": false,
+                "url": "/api/mensajes/4/archivo",
+                "url_miniatura": "/api/mensajes/4/archivo?variante=miniatura",
+                "url_media": "/api/mensajes/4/archivo?variante=media",
                 "bytes": 1888,
                 "leido_en": null,
-                "creado_en": "2026-12-08T21:07:50+00:00"
+                "creado_en": "2026-12-22T01:16:42+00:00"
             }
         }
     }

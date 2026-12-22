@@ -13,7 +13,7 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "foto_url": "/api/personas/2/foto?expires=1796764966&signature=137ab9f6cfd46a96d1f9268ca1ff56cdd20474e3a2b574564a2167102adea8ed"
+            "foto_url": "/api/personas/3/foto?expires=1797903088&signature=7140819014179a72cee836ab5d9fa7452561b66168764d9021c0953370c09577"
         }
     }
 }

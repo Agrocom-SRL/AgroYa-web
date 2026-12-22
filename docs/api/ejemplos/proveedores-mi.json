@@ -12,14 +12,15 @@
             "proveedor": {
                 "id": 2,
                 "tipo": "independiente",
-                "razon_social": "Mamani Agroservicios",
-                "documento_fiscal": "4521897012",
-                "telefono": "+59170012345",
+                "razon_social": "Rodrigo Suárez Vaca",
+                "empresa": null,
+                "documento_fiscal": null,
+                "telefono": "+591 69954321",
                 "estado": "aprobado",
                 "motivo_estado": null,
-                "aprobado_en": "2026-12-08T21:06:31+00:00",
-                "calificacion_promedio": "3.47",
-                "calificaciones_conteo": 13,
+                "aprobado_en": "2026-12-22T01:16:22+00:00",
+                "calificacion_promedio": "0.00",
+                "calificaciones_conteo": 0,
                 "disponibilidad": {
                     "valor": "disponible",
                     "cambiada_en": null,
@@ -27,8 +28,16 @@
                     "cambiada_por_propia": null
                 }
             },
-            "documentos_faltantes": [],
-            "documentos_por_subir": [],
+            "documentos_faltantes": [
+                "selfie",
+                "cedula_anverso",
+                "cedula_reverso"
+            ],
+            "documentos_por_subir": [
+                "selfie",
+                "cedula_anverso",
+                "cedula_reverso"
+            ],
             "siguiente_paso": "listo",
             "apto_para_ofertas": true,
             "disponibilidad": {
