@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-9` y privacidad `2026-10`, ambos desde el 2026-12-17.
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no obliga a aceptar de nuevo el otro. Vigentes: términos `2026-11` y privacidad `2026-11`, ambos desde el 2026-12-22. Esto es el respaldo transitorio (ver nota de `config/legal.php`); la versión que de verdad se publica y se muestra en `/terminos` y `/privacidad` es la última fila publicada en `leg_versiones` (ADR 0099 punto 7, editor de Panel › Organización › Legal).
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -96,10 +96,11 @@ Los documentos se van actualizando versión a versión.
 | Permisos de la alarma del operador en Android: pantalla completa, mostrar sobre otras apps y batería (privacidad 2026-7) | `android/app/src/operador/AndroidManifest.xml` de la app |
 | Editar y volver a publicar una solicitud; plazo del proveedor para reclamar (30 días) | ADR 0064, ADR 0065, `config/reclamos.php` |
 | Acceso y portabilidad: proceso manual por soporte o correo, respuesta en 30 días | ADR 0076, `derechos_de_datos.md` |
+| Toda cuenta de campo es «operador»; ninguna página pública ni documento legal dice ya «proveedor» para nombrar a quien presta el servicio (términos y privacidad `2026-11`) | ADR 0101, decisión del dueño del 2026-12-22 |
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-Los términos `2026-9` y la privacidad `2026-10` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+Los términos `2026-11` y la privacidad `2026-11` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 

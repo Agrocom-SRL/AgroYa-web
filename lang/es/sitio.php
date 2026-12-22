@@ -275,7 +275,7 @@ return [
                     ],
                     [
                         'pregunta' => '¿Cómo hago un reclamo por un servicio?',
-                        'respuesta' => 'Dentro del trabajo toca «Reportar un problema». El cliente puede hacerlo hasta 72 horas después de que el servicio termina; el proveedor, hasta 30 días después.',
+                        'respuesta' => 'Dentro del trabajo toca «Reportar un problema». El cliente puede hacerlo hasta 72 horas después de que el servicio termina; el operador, hasta 30 días después.',
                     ],
                     [
                         'pregunta' => '¿Cómo reporto o bloqueo a alguien en el chat?',
@@ -350,12 +350,12 @@ return [
                 ['dato' => 'Nombre visible, celular y correo', 'destino' => 'Se anonimizan. El celular y el correo quedan libres.'],
                 ['dato' => 'Foto de perfil, avisos, preferencias, códigos y sesiones', 'destino' => 'Se borran.'],
                 ['dato' => 'Selfie y foto del documento de la verificación', 'destino' => 'Se borran, con sus archivos.'],
-                ['dato' => 'Datos de empresa, contactos de referencia, documentos de proveedor, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
+                ['dato' => 'Datos de empresa, contactos de referencia, documentos de operador, documentos y fotos del dron', 'destino' => 'Se borran o se anonimizan, con sus archivos.'],
                 ['dato' => 'Propiedades', 'destino' => 'Las que no tuvieron trabajos se borran con sus fotos. En las que sí, se borran la ubicación, las fotos, los accesos, los colindantes, el municipio y la comunidad.'],
                 ['dato' => 'Mensajes y fotos del chat', 'destino' => 'Se borran el texto que escribiste y las fotos que enviaste. Los mensajes de la otra parte se borran 12 meses después de cerrado el trabajo y vencido el plazo de reclamo, salvo que haya un reclamo abierto.'],
                 ['dato' => 'Reclamos', 'destino' => 'Se borra el texto que escribiste. El resto del texto se borra con el chat, 12 meses después de cerrado el trabajo; el resultado del reclamo se conserva.'],
                 ['dato' => 'Tickets de soporte, motivos de rescisión y reprogramación, pruebas y apelaciones de una penalización', 'destino' => 'Se borra el texto que escribiste y las capturas de soporte.'],
-                ['dato' => 'Nombres y apellidos y número de documento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de proveedor), se conservan hasta que también la elimines.'],
+                ['dato' => 'Nombres y apellidos y número de documento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de operador), se conservan hasta que también la elimines.'],
                 ['dato' => 'Trabajos, ofertas, precio acordado, cierre o rescisión, puntaje y etiquetas de las calificaciones, penalizaciones y resultado de los reclamos', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada».'],
                 ['dato' => 'Comentarios de las calificaciones que diste o recibiste', 'destino' => 'Se borran.'],
                 ['dato' => 'Aceptación de términos y privacidad, y declaración de mayoría de edad', 'destino' => 'Se conservan la versión, la fecha y la app de cada aceptación, sin el identificador del dispositivo, como prueba de lo aceptado, y se borran 36 meses después de eliminada la cuenta.'],
