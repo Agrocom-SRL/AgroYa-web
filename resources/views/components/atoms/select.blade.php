@@ -119,7 +119,8 @@
     $options = $options instanceof \Illuminate\Support\Collection ? $options->all() : $options;
 
     // Detectar si es un array agrupado (grupo => opciones) o plano (valor => etiqueta)
-    $esAgrupado = !empty($options) && is_array(reset($options)) && is_array(reset(reset($options)));
+    $primeraOpcion = $options === [] ? null : $options[array_key_first($options)];
+    $esAgrupado = is_array($primeraOpcion);
 
     $selectId = $id ?? $name;
     $helpId = $help ? "{$selectId}-help" : null;
