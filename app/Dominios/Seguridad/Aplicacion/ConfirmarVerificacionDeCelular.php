@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Confirma el código de 6 dígitos que llegó al celular por SMS (ADR 0086) y entrega el token de verificación.
+ * Confirma el código de 6 dígitos enviado por correo (ADR 0089) y entrega el token de verificación. El celular
+ * ya no se verifica: queda como dato de contacto, y el código de acceso va siempre por correo, nunca por SMS.
  *
  * Un solo uso, 5 intentos por verificación, vigente según `vence_en` (10 minutos desde el envío). Cualquier fallo (id
  * inexistente, código errado, vencida, gastada o sin intentos) lanza la misma {@see CodigoInvalido}: no se distingue el

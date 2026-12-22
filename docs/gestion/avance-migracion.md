@@ -2,7 +2,7 @@
 
 Bitácora viva de la migración que el dueño marcó como crucial: el panel se reorganiza (ADR 0096) y muestra todo lo que las apps tienen; las apps (`agroya`, cliente y operador) comparten sus flujos en `nucleo` (ADR 0060 de `agroya`); web y apps se sincronizan (ADR 0099) y la verificación de identidad usa un solo endpoint (ADR 0100). Cada PR que avance una fase actualiza este archivo; es la memoria del trabajo cuando se condensan las conversaciones. El estado de la API está en [`estado-api.md`](estado-api.md).
 
-Última actualización: 2026-12-21, cierre (revisado contra `git` y `gh` de los dos repos).
+Última actualización: 2026-12-21/22, segunda tanda de la noche (revisado contra `git` y `gh` de los dos repos; títulos de PR con `gh pr view --json title`).
 
 > **Para retomar en otra sesión:** lee primero «[Cómo retomar](#cómo-retomar)» y «[Lo que falta por eje](#lo-que-falta-por-eje)». Esas dos secciones dicen qué hacer y con qué reglas; el resto del archivo es la historia que las respalda. Verifica siempre contra `git` y `gh`, nunca contra este archivo ni contra la memoria: lo que diga aquí puede haber cambiado.
 
@@ -70,20 +70,20 @@ Medido el 2026-12-21 al cierre sobre `origin/develop`. Cada ítem dice cómo med
 - **No hay acoplamiento entre módulos:** las dos listas de excepciones de `tests/Unit/AcoplamientoEntreModulosTest.php` están vacías y solo pueden achicarse.
 
 **Falta,** por orden de valor. La «Excepción vigente» del invariante 15 permite reconsolidar el esquema mientras beta tenga solo datos demo. **Conviene hacer estos cambios de base antes del primer usuario real.**
-1. **Que la base rechace de una vez el sujeto `proveedor` en documentos.**
+1. **Que la base rechace de una vez el sujeto `proveedor` en documentos. 🚫 BLOQUEADO, espera decisión del dueño (noche 2026-12-21/22).**
    - El CHECK `ver_documentos_sujeto_tipo_check` todavía admite `'proveedor'`, aunque #679 migró todo a `operador`. Mientras lo admita, el error de antes (documentos del independiente guardados con el sujeto equivocado) puede volver.
-   - Acción: sacar `'proveedor'` del CHECK, con una migración y su `down()` probado en MariaDB.
-2. **Retirar `SujetosEquivalentes`,** el puente proveedor ↔ operador de #658.
-   - Con los documentos ya migrados a `operador`, no hace falta.
+   - **Por qué sigue abierto:** un titular de un proveedor `tercero` o `propio` que **no es él mismo un operador** todavía guarda sus documentos con el sujeto `'proveedor'`. Lo escriben el adaptador `DocumentosController` (panel) y `SubirDocumentoDePanelRequest`, que siguen admitiendo `sujeto_tipo: 'proveedor'` para ese caso. #704 (esta noche) extendió la equivalencia proveedor↔operador a `tercero` y `propio` con titular-operador, pero no cierra el caso del titular que no opera.
+   - **Opciones para el dueño:** (a) crear una fila de operador para todo titular, aunque no opere, solo para que tenga dónde guardar sus documentos; (b) mantener `'proveedor'` como sujeto válido para ese caso, documentado como excepción permanente; (c) un sujeto nuevo (p. ej. `titular`) distinto de `operador` y de `proveedor`.
+   - Acción, una vez decidido: sacar (o no) `'proveedor'` del CHECK, con una migración y su `down()` probado en MariaDB.
+2. **Retirar `SujetosEquivalentes`,** el puente proveedor ↔ operador de #658 (extendido en #704).
+   - Con los documentos ya migrados a `operador`, no hace falta para el operador que sí opera; sigue haciendo falta para el titular que no, hasta que el punto 1 se resuelva.
    - Hoy lo usan 8 archivos de `Proveedores` y `Verificacion`. Medir con: `grep -rl SujetosEquivalentes app`.
-   - Retirarlo depende del punto 1.
+   - Retirarlo depende del punto 1 (bloqueado).
 3. **Retirar las rutas obsoletas `/api/proveedores/documentos*`** (F-F).
    - Ya responden con `Deprecation`/`Link` (#692).
    - Se retiran cuando la versión mínima de las apps (`/api/apps/version`, ADR 0099 punto 1) sea una que ya use `/api/verificacion`, es decir, una que incluya agroya #474.
-4. **Reparar `bin/generar-ejemplos`.**
-   - Inicia sesión con `POST /api/auth/token`, que se retiró en #563 (ADR 0082). Por eso los ejemplos de `docs/api/ejemplos/` no se regeneran desde el 15/12.
-   - Los ejemplos que hay cumplen el contrato (`tests/Unit/Contrato`, 830 de 830), pero son viejos y faltan los de `/api/cuenta/eliminacion` y `/api/cuenta/trabajos-en-curso/baja`.
-   - Encargo propio: rehacer el inicio de sesión del generador con `verificacion-celular/iniciar` y `confirmar` (código `000000` en modo desarrollo), después `registro-por-celular`, y aprobar las cuentas con el caso de uso real.
+4. **Reparar `bin/generar-ejemplos`. ✅ Hecho en #702** (cuentas por correo verificado en vez de `POST /api/auth/token`, retirado en #563).
+   - **Pendiente:** correr el generador y regenerar `docs/api/ejemplos/` de verdad; los que hay siguen viejos (cumplen el contrato, `tests/Unit/Contrato`, pero faltan los de `/api/cuenta/eliminacion` y `/api/cuenta/trabajos-en-curso/baja`). Queda en un PR aparte.
 5. **El nombre «proveedor» en tablas y rutas internas** (`prv_*`, `/api/proveedores/*`) se queda: el ADR 0101 lo mantiene como registro técnico. No se renombra salvo una decisión nueva del dueño.
 
 ### Eje 2 — agroya: páginas y componentes comunes entre cliente y operador (ADR 0060)
@@ -133,7 +133,9 @@ Se mide con `test/arquitectura/flujos_compartidos_test.dart`. Sus listas de deud
 | Capa del mapa (satélite o calles) | `nucleo/marketplace/ui/capa_mapa_campo.dart` | No: es de visualización |
 | Onboarding visto, pregunta de notificaciones, datos del prerregistro y copia de los documentos legales | `nucleo/auth/*`, `cliente/solicitar/data/*` y `nucleo/legal/data/*` | No: son estado local o copia sin conexión |
 
-**Falta:** llevar los canales del aviso (sonido y vibración) al servidor: en web, **hecho en #705** (`/api/preferencias/app` guarda `canales.sonido`/`canales.vibracion` y `ArmarPush` los respeta al armar el push, sin sonido ni `default_vibrate_timings` cuando están apagados); en la app, leerlos y escribirlos ahí en lugar de `SharedPreferences`. Ya no espera decisión. El punto 4 del ADR 0099 (escala de la tasa) **está saltado por decisión del dueño**.
+**Falta:** llevar los canales del aviso (sonido y vibración) al servidor: en web, **hecho en #705** (`/api/preferencias/app` guarda `canales.sonido`/`canales.vibracion` y `ArmarPush` los respeta al armar el push, sin sonido ni `default_vibrate_timings` cuando están apagados); en la app, leerlos y escribirlos ahí en lugar de `SharedPreferences`. Ya no espera decisión. #710 hace que la alarma de nueva solicitud ignore el canal de la cuenta. El punto 4 del ADR 0099 (escala de la tasa) **está saltado por decisión del dueño**.
+
+**Pendiente, fuera de la cuenta:** el canal mudo de Android para `sonido: false` con la app cerrada (el push nativo igual suena si el canal del sistema no está silenciado) — toca web (payload del push) y app (creación/migración del canal de notificación de Android).
 
 ### Transversal
 
@@ -283,6 +285,30 @@ Aceptado en agroya #460. Prueba de vigilancia `test/arquitectura/flujos_comparti
 **Abierto:** agroya #480, el aviso dedicado «Volvimos a publicar tu solicitud».
 - Abre la solicitud nueva.
 - En la bandeja ya no muestra el motivo de la rescisión que manda el servidor. Si el dueño lo quiere, se agrega.
+
+## Fusionado la noche del 21 al 22 de diciembre (segunda tanda)
+
+**agroya-web:**
+- #700: registra las decisiones del dueño de la noche del 21/12 y retira el SMS y WhatsApp de la documentación viva;
+- #701: permite aprobar sin documentos al operador que la oficina dio de alta, como al cliente;
+- #702: repara `bin/generar-ejemplos` — cuentas por correo verificado en vez de `/api/auth/token` (ver Eje 1, punto 4: el script quedó andando, pero los ejemplos todavía no se regeneraron);
+- #703: destaca la propiedad y su ubicación en la ficha de solicitud del panel y busca por propiedad;
+- #704: extiende la equivalencia proveedor-operador a `tercero` y `propio` con titular-operador (ver Eje 1, punto 1: no cierra el caso del titular que no opera, que sigue bloqueado);
+- #705: lleva los canales del aviso (sonido y vibración) al servidor en `/api/preferencias/app`;
+- #706: agrega disposición de los lotes a la solicitud de servicio;
+- #708: permite operar al operador verificado por la oficina sin documentos (ADR 0062, enmienda 2026-12-21; ver también la nota sobre persistencia de la marca en `docs/decisiones/0062-*`);
+- #709: muestra la disposición de los lotes como campo de la ficha y la cubre con pruebas;
+- #710: hace que la alarma de nueva solicitud ignore el canal de la cuenta.
+
+**agroya:**
+- #482: lleva «Mis datos» a `nucleo/cuenta` con un solo repositorio (ADR 0060, fase 4);
+- #483: borra la `DocumentosPantalla` de demo del perfil del operador (ADR 0060, fase 3);
+- #484: extrae a `nucleo` las piezas comunes del detalle de solicitud (ADR 0060);
+- #485: pinta en rojo de ubicación el punto de la solicitud y anota las piezas del detalle en el catálogo;
+- #487: decodifica la foto del encabezado antes del golden de la entrada del operador;
+- #488: filtros rápidos en Solicitudes (urgente, hectáreas, cultivo) y «Mapa» pasa a «Solicitudes».
+
+**Sigue abierto:** agroya-web #711 (lógica del mercado — otro PR, no tocar desde acá).
 
 ## Lecciones de la orquestación
 

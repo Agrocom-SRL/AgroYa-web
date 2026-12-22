@@ -77,3 +77,41 @@ test('sin la marca de la oficina y sin documentos, el operador no es apto', func
 
     expect(app(LecturaEquipos::class)->aptosDe(1))->toBe([]);
 });
+
+test('un operador suspendido con la marca de la oficina no es apto', function () {
+    avoMundo();
+
+    DB::table('prv_operadores')->insert([
+        'id' => 21, 'proveedor_id' => 1, 'usuario_id' => AVO_OPERADOR, 'estado' => 'suspendido',
+        'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => 1, 'verificada_por_oficina_motivo' => 'Comprobado en la oficina',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect(app(LecturaEquipos::class)->aptosDe(1))->toBe([]);
+});
+
+test('un operador rechazado con la marca de la oficina no es apto', function () {
+    avoMundo();
+
+    DB::table('prv_operadores')->insert([
+        'id' => 21, 'proveedor_id' => 1, 'usuario_id' => AVO_OPERADOR, 'estado' => 'rechazado',
+        'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => 1, 'verificada_por_oficina_motivo' => 'Comprobado en la oficina',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    expect(app(LecturaEquipos::class)->aptosDe(1))->toBe([]);
+});
+
+test('un operador aprobado y verificado por la oficina con el dron no aprobado no es apto', function () {
+    avoMundo();
+
+    DB::table('prv_operadores')->insert([
+        'id' => 21, 'proveedor_id' => 1, 'usuario_id' => AVO_OPERADOR, 'estado' => 'aprobado',
+        'verificada_por_oficina_en' => now(), 'verificada_por_oficina_por' => 1, 'verificada_por_oficina_motivo' => 'Comprobado en la oficina',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    DB::table('flo_drones')->where('operador_proveedor_id', 1)->update(['estado' => 'suspendido']);
+
+    expect(app(LecturaEquipos::class)->aptosDe(1))->toBe([]);
+});
