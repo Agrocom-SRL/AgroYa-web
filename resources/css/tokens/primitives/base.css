@@ -92,6 +92,10 @@
     --ag-title-page-size: 2.125rem;
     --ag-title-page-weight: var(--ag-font-weight-extrabold);
     --ag-title-page-line-height: 1.05;
+    /* Título de una FICHA cuyo nombre propio es lo que se busca primero (p. ej.
+       la propiedad en la ficha de una solicitud): un escalón sobre el de
+       pantalla, misma familia y peso. */
+    --ag-title-destacado-size: 2.75rem;
 
     /* Alturas de las bandas fijas del chrome (header arriba, footer abajo).
        Son tokens y no números sueltos porque hay tres componentes que

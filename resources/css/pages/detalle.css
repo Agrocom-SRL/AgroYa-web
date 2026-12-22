@@ -28,6 +28,9 @@
 .ag-detalle__kpis {
     display: grid;
     grid-template-columns: 1fr;
+    /* Las tres tarjetas de una fila a la misma altura aunque una traiga pie de
+       texto (p. ej. calificación) y las otras no — nunca una altura fija en px. */
+    align-items: stretch;
     gap: var(--ag-space-4);
 }
 
@@ -87,4 +90,48 @@
 
 .ag-detalle__acciones-secundarias > .ag-alert-strip {
     flex-basis: 100%;
+}
+
+/* KPI como enlace: quita el subrayado y mantiene el color de la tarjeta. */
+.ag-detalle__kpi-link {
+    display: flex;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* La tarjeta dentro del enlace ocupa toda la celda, igual que las que no enlazan. */
+.ag-detalle__kpi-link > * {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Contenedor de acciones para apiladas verticalmente en una form-section. */
+.ag-detalle__acciones-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+}
+
+.ag-detalle__acciones-stack > div {
+    width: 100%;
+}
+
+.ag-detalle__acciones-stack button {
+    width: 100%;
+}
+
+/* Enlace inline en un campo de solo lectura (dentro de `.ag-detalle__campo-valor`):
+   usa el token de color de enlace con soporte para theming (tokens/semantic/theme-*.css). */
+.ag-detalle__link {
+    color: var(--ag-color-accent-link);
+    text-decoration: none;
+}
+
+.ag-detalle__link:hover {
+    text-decoration: underline;
+}
+
+.ag-detalle__link:focus-visible {
+    outline: 2px solid var(--ag-color-focus-ring);
+    outline-offset: 2px;
 }

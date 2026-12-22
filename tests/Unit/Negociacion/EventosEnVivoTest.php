@@ -465,7 +465,24 @@ test('rescindir por baja de la cuenta del proveedor, con la solicitud ya republi
         ->and(evoAvisos('solicitud_rescindida'))->toBeEmpty();
 
     $evento = Event::dispatched(AvisoDeNegociacion::class)->map(fn (array $llamada): AvisoDeNegociacion => $llamada[0])->firstWhere('tipo', 'solicitud_republicada');
-    expect($evento->parametros)->toBe(['solicitud' => 777, 'motivo' => 'El proveedor dio de baja su cuenta', 'dato_solicitud_republicada_en' => 777]);
+    expect($evento->parametros)->toBe(['solicitud' => 777, 'dato_solicitud_republicada_en' => 777]);
+});
+
+test('la contraparte de una rescisión no recibe el motivo en ningún aviso (decisión del 21/12/2026)', function () {
+    evoMundo();
+    Esquema::migrar(['agrega_republicacion_a_sol_solicitudes_servicio']);
+    $solicitud = evoAbierta();
+
+    app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'proveedor', 'No cumplió lo acordado con el lote'));
+
+    $evento = Event::dispatched(AvisoDeNegociacion::class)->map(fn (array $llamada): AvisoDeNegociacion => $llamada[0])->firstWhere('tipo', 'solicitud_rescindida');
+    expect($evento->parametros)->not->toHaveKey('motivo');
+
+    DB::table('sol_solicitudes_servicio')->where('id', $solicitud)->update(['republicada_en_id' => 778]);
+    app(CerrarNegociacionPorRescision::class)->handle(new SolicitudRescindida($solicitud, 1, EVO_CLIENTE, 7, 'adjudicada', 'proveedor', 'El proveedor dio de baja su cuenta'));
+
+    $eventoRepublicada = Event::dispatched(AvisoDeNegociacion::class)->map(fn (array $llamada): AvisoDeNegociacion => $llamada[0])->firstWhere('tipo', 'solicitud_republicada');
+    expect($eventoRepublicada->parametros)->not->toHaveKey('motivo');
 });
 
 test('trabajo terminado avisa a las dos partes', function () {

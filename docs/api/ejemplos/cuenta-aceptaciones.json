@@ -1,6 +1,6 @@
 {
     "operationId": "aceptarDocumentosLegales",
-    "descripcion": "La cuenta con sesión acepta las versiones vigentes de los términos y la privacidad; responde la cuenta al día.",
+    "descripcion": "Retirada (2026-12-22): no hace nada; siempre responde la cuenta al día.",
     "peticion": {
         "metodo": "POST",
         "ruta": "/api/cuenta/aceptaciones",

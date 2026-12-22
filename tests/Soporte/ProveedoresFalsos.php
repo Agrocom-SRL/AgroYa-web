@@ -34,6 +34,18 @@ final class ProveedoresFalsos implements LecturaProveedores
         return [];
     }
 
+    public function operadoresQueAdmiten(): array
+    {
+        $resultado = [];
+        foreach ($this->operadores as $operador) {
+            if (in_array($operador->estado, ['pendiente', 'aprobado'], true)) {
+                $resultado[$operador->id] = $operador->nombre;
+            }
+        }
+
+        return $resultado;
+    }
+
     public function proveedorDelTitular(int $usuarioId): ?DatosProveedor
     {
         foreach ($this->proveedores as $proveedor) {

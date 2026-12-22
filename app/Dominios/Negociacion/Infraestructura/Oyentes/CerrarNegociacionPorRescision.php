@@ -56,15 +56,16 @@ final class CerrarNegociacionPorRescision
         $contexto = $this->contexto->porIds([$evento->solicitudId])[$evento->solicitudId] ?? null;
         $republicadaEnId = $contexto?->republicadaEnId;
 
+        // La contraparte no ve el motivo de la rescisión (decisión del 21/12/2026): solo quien rescindió lo conoce, y el panel.
         if ($republicadaEnId !== null) {
             // `dato_solicitud_republicada_en` estructura el id de la copia para la app (ver `TextoDeAviso::datos()` y
             // `ArmarPush`): el texto ya lo nombra, pero la app necesita el id suelto para poder abrir esa solicitud.
-            $parametros = ['solicitud' => $republicadaEnId, 'motivo' => $evento->motivo, 'dato_solicitud_republicada_en' => $republicadaEnId];
+            $parametros = ['solicitud' => $republicadaEnId, 'dato_solicitud_republicada_en' => $republicadaEnId];
             $this->avisos->avisar('solicitud_republicada', "solicitud_republicada:{$evento->solicitudId}", $parametros, $evento->solicitudId, $contraparte, $partes);
 
             return;
         }
 
-        $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId, 'motivo' => $evento->motivo], $evento->solicitudId, $contraparte, $partes);
+        $this->avisos->avisar('solicitud_rescindida', "solicitud_rescindida:{$evento->solicitudId}", ['solicitud' => $evento->solicitudId], $evento->solicitudId, $contraparte, $partes);
     }
 }

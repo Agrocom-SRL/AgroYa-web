@@ -10,11 +10,14 @@
         "estado": 200,
         "cuerpo": {
             "usuario": {
-                "id": 10,
-                "name": "Rosario Antelo Vaca",
-                "username": "agro.sanrafael",
+                "id": 2,
+                "name": "Rosario Antelo Paz",
+                "username": null,
                 "persona_id": null,
+                "telefono": "+59169912345",
+                "correo": "rosario.antelo@correo.bo",
                 "telefono_verificado": false,
+                "correo_verificado": true,
                 "foto_url": null
             },
             "rol": {
@@ -31,11 +34,12 @@
                     "name": "cliente",
                     "description": "Cliente del marketplace: solicita servicios de fumigación y califica al proveedor."
                 },
-                "last_used_at": "2026-12-08T21:07:40+00:00",
-                "created_at": "2026-12-08T21:07:40+00:00",
-                "expira_en": "2027-01-07T21:07:40+00:00"
+                "last_used_at": "2026-12-22T01:16:09+00:00",
+                "created_at": "2026-12-22T01:16:08+00:00",
+                "expira_en": "2027-03-22T01:16:09+00:00"
             },
-            "eliminacion": null
+            "eliminacion": null,
+            "legal_pendiente": null
         }
     }
 }

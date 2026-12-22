@@ -137,7 +137,7 @@ return [
         'configuracion' => 'Configuración',
     ],
     'header' => [
-        'buscador_placeholder' => 'Buscar cliente, proveedor o dron',
+        'buscador_placeholder' => 'Buscar cliente, operador o dron',
         'buscador_aria' => 'Buscador global',
         'atajo_buscador' => '⌘K',
     ],
@@ -243,6 +243,12 @@ return [
         'escritura_en_modo_solo_lectura' => 'Estás en modo de solo lectura: no se puede guardar, eliminar ni restaurar nada. Vuelve a tu vista para hacerlo.',
         // Aviso cuando no carga el mapa de Google.
         'google_maps_no_disponible' => 'No se pudo cargar Google Maps. Revisa tu conexión y vuelve a intentarlo.',
+    ],
+
+    // Botones plegables: aria-label y texto del botón para expandir/contraer.
+    'plegable' => [
+        'contraer' => 'Contraer',
+        'expandir' => 'Expandir',
     ],
 
     // Textos de los comandos de consola.

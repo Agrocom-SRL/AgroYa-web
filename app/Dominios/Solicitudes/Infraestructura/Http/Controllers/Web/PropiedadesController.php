@@ -7,13 +7,18 @@ use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
+use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
+use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Departamento;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Provincia;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Terreno;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\TerrenoFoto;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CrearTerrenoDesdePanelRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -83,7 +88,52 @@ final class PropiedadesController
                 $provinciasNombres[$terreno->provincia_codigo] ?? null,
                 $departamentos[$terreno->departamento_codigo] ?? null,
             ])) ?: __('solicitudes.propiedades.sin_ubicacion'),
+            'puedeCrear' => $this->autorizacion->tienePermiso($request, CrearTerrenoDesdePanelRequest::PERMISO),
         ]);
+    }
+
+    /** `GET /panel/cuentas/propiedades/crear`: el formulario de alta a mano; `?cliente=` preselecciona al cliente. */
+    public function create(Request $request): View
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, CrearTerrenoDesdePanelRequest::PERMISO), 403);
+
+        $clientes = Cliente::query()->whereNull('deleted_at')->orderBy('razon_social')->pluck('razon_social', 'id')->all();
+        $clienteElegido = $request->integer('cliente') ?: null;
+
+        if ($clienteElegido !== null && ! array_key_exists($clienteElegido, $clientes)) {
+            $clienteElegido = null;
+        }
+
+        // Cultivos agrupados por categoría para el selector opcional
+        $cultivosPorCategoria = Cultivo::query()
+            ->where('activo', true)
+            ->orderBy('categoria')
+            ->orderBy('nombre')
+            ->get()
+            ->groupBy(fn (Cultivo $c): string => $c->categoria->etiqueta());
+
+        return view('solicitudes::pages.propiedades.create', [
+            ...$this->autorizacion->cascara($request),
+            'clientes' => $clientes,
+            'clienteElegido' => $clienteElegido,
+            'cultivosPorCategoria' => $cultivosPorCategoria,
+        ]);
+    }
+
+    /** `POST /panel/cuentas/propiedades`: registra la propiedad. */
+    public function store(CrearTerrenoDesdePanelRequest $request, GestionarTerrenos $terrenos): RedirectResponse
+    {
+        $datos = $request->validated();
+        $clienteId = (int) $datos['cliente_id'];
+        unset($datos['cliente_id']);
+
+        try {
+            $terreno = $terrenos->crearParaCliente($clienteId, $datos);
+        } catch (SolicitudInvalida $excepcion) {
+            return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
+        }
+
+        return redirect()->route('panel.cuentas.propiedades.show', $terreno)->with('estado', __('solicitudes.propiedades.registrada'));
     }
 
     public function show(Request $request, Terreno $terreno, LecturaUbicaciones $ubicaciones): View

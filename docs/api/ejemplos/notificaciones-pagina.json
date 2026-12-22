@@ -11,19 +11,20 @@
         "cuerpo": {
             "data": [
                 {
-                    "id": 12,
-                    "tipo": "sujeto_aprobado",
-                    "titulo": "El cliente «Agropecuaria San Rafael SRL» fue aprobado.",
+                    "id": 2,
+                    "tipo": "documentos_pendientes",
+                    "titulo": "Te falta subir tu documentación (selfie, cédula de identidad (anverso), cédula de identidad (reverso)). Súbela desde la app para completar la verificación de tu cuenta.",
+                    "datos": null,
                     "recurso_tipo": "cliente",
                     "recurso_id": 1,
                     "leida": false,
-                    "creada_en": "2026-12-08T21:06:34+00:00",
+                    "creada_en": "2026-12-22T01:16:09+00:00",
                     "estado_solicitud": null,
                     "rescindida": null
                 }
             ],
-            "no_leidas": 36,
-            "siguiente_cursor": "WyIyMDI2LTEyLTA4IDIxOjA2OjM0IiwxMl0"
+            "no_leidas": 2,
+            "siguiente_cursor": "WyIyMDI2LTEyLTIyIDAxOjE2OjA5IiwyXQ"
         }
     }
 }

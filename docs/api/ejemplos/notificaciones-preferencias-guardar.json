@@ -1,6 +1,6 @@
 {
     "operationId": "guardarPreferenciasDeAviso",
-    "descripcion": "Activa o apaga los avisos de nuevas solicitudes y los filtra: hectáreas mínimas, departamentos y tipos de aplicación excluidos.",
+    "descripcion": "Activa o apaga los avisos de nuevas solicitudes y los filtra: hectáreas mínimas, departamentos donde trabaja y tipos de aplicación excluidos.",
     "peticion": {
         "metodo": "PUT",
         "ruta": "/api/notificaciones/preferencias",
@@ -10,7 +10,7 @@
                 "activo": true,
                 "hectareas_minimas": "50.0000",
                 "departamentos_trabajo": [
-                    "09"
+                    "07"
                 ],
                 "tipos_aplicacion_excluidos": [
                     "desecante"
@@ -26,7 +26,7 @@
                     "activo": true,
                     "hectareas_minimas": "50.0000",
                     "departamentos_trabajo": [
-                        "09"
+                        "07"
                     ],
                     "tipos_aplicacion_excluidos": [
                         "desecante"

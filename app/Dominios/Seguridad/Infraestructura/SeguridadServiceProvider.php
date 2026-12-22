@@ -15,6 +15,7 @@ use App\Dominios\Seguridad\Aplicacion\MaquinaEstados\MaquinaEstadosEliminacion;
 use App\Dominios\Seguridad\Aplicacion\ObtenerAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Aplicacion\ObtenerEliminacionDeUsuario;
 use App\Dominios\Seguridad\Aplicacion\ObtenerSesionesDeUsuario;
+use App\Dominios\Seguridad\Aplicacion\PreferenciasDeApp;
 use App\Dominios\Seguridad\Aplicacion\RevocarTokensDeCuenta;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
 use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
@@ -22,6 +23,7 @@ use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\BandejaDeCambiosDeDatos;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
+use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Seguridad\Contratos\ConfirmacionDePenalizacionesPorEliminacion;
 use App\Dominios\Seguridad\Contratos\EnviadorDeCodigo;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
@@ -37,7 +39,6 @@ use App\Dominios\Seguridad\Dominio\NumeroDeTelefono;
 use App\Dominios\Seguridad\Infraestructura\Codigos\EnviadorEnrutado;
 use App\Dominios\Seguridad\Infraestructura\Console\EjecutarEliminacionesDeCuentaCommand;
 use App\Dominios\Seguridad\Infraestructura\Console\LimpiarVerificacionesDeTelefonoCommand;
-use App\Dominios\Seguridad\Infraestructura\Console\PurgarConstanciasDeAceptacionCommand;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecTokenDispositivo;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecUsuarioApp;
 use App\Dominios\Seguridad\Infraestructura\Http\AutorizacionPanelWebSesion;
@@ -109,6 +110,10 @@ final class SeguridadServiceProvider extends ServiceProvider
         // Y el correo, que es con lo que se entra a las apps (ADR 0089).
         $this->app->bind(CambioDeCorreo::class, CambiarCorreoDeCuenta::class);
 
+        // Misma frontera, para `Notificaciones` (ADR 0099 punto 5 bis): los canales del aviso (sonido, vibración) que la
+        // cuenta guardó junto con el tema de la app, para que `ArmarPush` los respete sin importar `SecUserPreferencia`.
+        $this->app->bind(CanalesDeAvisoDeCuenta::class, PreferenciasDeApp::class);
+
         // Aceptación de términos y privacidad y declaración de mayoría de edad del autorregistro (ADR 0046, punto 31).
         $this->app->bind(AceptacionesLegales::class, AceptacionesLegalesEloquent::class);
 
@@ -169,7 +174,7 @@ final class SeguridadServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class, PurgarConstanciasDeAceptacionCommand::class]);
+            $this->commands([EjecutarEliminacionesDeCuentaCommand::class, LimpiarVerificacionesDeTelefonoCommand::class]);
         }
 
         $this->configurarTokensDeDispositivo();

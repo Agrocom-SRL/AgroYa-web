@@ -187,3 +187,17 @@ test('sin el permiso de ver solicitudes la página y los datos responden 403', f
     $this->get('/panel/inicio/mapa')->assertForbidden();
     $this->getJson('/panel/inicio/mapa/datos')->assertForbidden();
 });
+
+test('solicitud abierta urgente usa el tono de Abierta (no warning) y expone urgente=true', function () {
+    $terreno = mapaTerreno($this->clienteId);
+    mapaSolicitud($this->clienteId, $terreno, ['urgente' => true]);
+
+    $solicitud = collect($this->getJson('/panel/inicio/mapa/datos')->assertOk()->json('features'))
+        ->firstWhere('properties.tipo', 'solicitud');
+
+    expect($solicitud['properties'])->toMatchArray([
+        'estado_codigo' => 'abierta',
+        'tono' => EstadoSolicitud::Abierta->tonoDelMapa(), // 'accent', no 'warning'
+        'urgente' => true,
+    ]);
+});

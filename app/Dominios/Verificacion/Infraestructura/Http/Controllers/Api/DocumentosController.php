@@ -5,7 +5,6 @@ namespace App\Dominios\Verificacion\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Http\RechazoDeDominio;
 use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
-use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Verificacion\Aplicacion\CargarDocumento;
 use App\Dominios\Verificacion\Aplicacion\EstadoDocumentalDeSujeto;
@@ -27,12 +26,24 @@ use OpenApi\Attributes as OA;
  * resuelve `Flota`). Se carga o lista solo lo que la cuenta gestiona (ver
  * {@see AlcanceDeSujetoProveedor}): un sujeto ajeno es 404.
  *
- * Adaptador viejo (ADR 0101, punto 1): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca
- * `proveedor`. La app instalada de un proveedor independiente sigue mandando `sujeto_tipo=proveedor` con su
- * propio `proveedor_id` (así la escribió antes de este ADR) — acá se traduce a su operador equivalente (la misma
- * persona, ADR 0028) antes de guardar y antes de leer, para que esta ruta vieja responda igual que siempre sin
- * que el servidor vuelva a crear un documento bajo `proveedor`. Para un `tercero` o `propio` sin esa equivalencia
- * (ver {@see SujetosEquivalentesDeProveedor}) no hay a qué operador traducir todavía: sigue como lo pidió la app.
+ * Adaptador viejo (ADR 0101, punto 1, cerrado por la decisión del dueño del 2026-12-22 «solo hay cuentas cliente
+ * u operador»): un documento de identidad se guarda SIEMPRE con sujeto `operador`, nunca `proveedor` (el esquema
+ * ya no admite ese valor en `ver_documentos.sujeto_tipo`). `sujeto_tipo=proveedor` sigue aceptándose por
+ * compatibilidad (la app instalada de un proveedor sigue mandándolo con su propio `proveedor_id`, así la
+ * escribía antes de este ADR), pero es **obsoleto**: acá se traduce siempre al operador titular de ese proveedor
+ * (la misma persona, ADR 0028, {@see AlcanceDeSujetoProveedor::operadorTitularDe()}) antes de guardar y antes de
+ * leer, para que esta ruta vieja responda igual que siempre sin que el servidor vuelva a crear o a leer un
+ * documento bajo `proveedor`. Todo proveedor (independiente, tercero o propio) tiene su titular garantizado
+ * como operador — el registro, el alta del panel y la migración de datos de este mismo encargo se encargan de
+ * que la traducción nunca se quede sin equivalente; si de todos modos no lo hay, responde 404 como un sujeto
+ * ajeno, nunca guarda ni lee bajo `proveedor`.
+ *
+ * **Obsoleto (ADR 0100, puntos E.2/E.3 y fase F-D).** Las cuatro rutas de esta clase quedan marcadas
+ * `deprecated` en `docs/api/openapi.yaml` y responden con las cabeceras `Deprecation`/`Link` (middleware
+ * `ruta.obsoleta` en `routes/api.php`) hacia su sucesora, `/api/verificacion` (`VerificacionController`),
+ * que ya delega en los mismos casos de uso de `Verificacion` que esta clase. No se retiran todavía: se
+ * retiran junto con `POST /api/proveedores/mi/reenviar` cuando la versión mínima de la app (ADR 0099, punto
+ * 1) deje de admitir la versión instalada que todavía las llama (punto 18, fase F-F).
  */
 final class DocumentosController
 {
@@ -43,16 +54,16 @@ final class DocumentosController
     public function __construct(
         private readonly IdentidadOperarioToken $identidad,
         private readonly AlcanceDeSujetoProveedor $alcance,
-        private readonly SujetosEquivalentesDeProveedor $equivalentes,
         private readonly CargarDocumento $cargar,
         private readonly EstadoDocumentalDeSujeto $estadoDocumental,
         private readonly VersionesDeDocumentos $versiones,
     ) {}
 
     /**
-     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce a su operador equivalente
-     * (ADR 0101, punto 1) cuando existe uno (el independiente, ADR 0028); si no, sigue siendo `proveedor` —
-     * un `tercero` o `propio` todavía no tienen esa equivalencia (ver docblock de la clase).
+     * El sujeto bajo el que esta ruta vieja lee y guarda: `proveedor` se traduce siempre a su operador titular
+     * (ADR 0101, punto 1, cerrado el 2026-12-22 — ver docblock de la clase). Si ese proveedor no tiene operador
+     * titular (no debería pasar: ver docblock de la clase), es un 404 de sujeto ajeno — nunca se guarda ni se
+     * lee bajo `proveedor`.
      *
      * @return array{0: TipoSujeto, 1: int}
      */
@@ -62,18 +73,20 @@ final class DocumentosController
             return [$tipoPedido, $sujetoIdPedido];
         }
 
-        $equivalente = collect($this->equivalentes->de($tipoPedido->value, $sujetoIdPedido))
-            ->first(static fn (array $par): bool => $par['tipo'] === TipoSujeto::Operador->value);
+        $operadorId = $this->alcance->operadorTitularDe($sujetoIdPedido);
 
-        return $equivalente === null ? [$tipoPedido, $sujetoIdPedido] : [TipoSujeto::Operador, (int) $equivalente['id']];
+        abort_if($operadorId === null, 404, __('proveedores.errores.sujeto_ajeno'));
+
+        return [TipoSujeto::Operador, $operadorId];
     }
 
     #[OA\Get(
         path: '/api/proveedores/documentos',
         operationId: 'listarDocumentosProveedor',
-        description: 'Documentos de un sujeto que la cuenta gestiona, del más reciente al más antiguo, con su estado de revisión. '
-            .'El archivo no se descarga por la API.',
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `GET /api/verificacion`. Documentos de un sujeto que la cuenta gestiona, del más reciente al más antiguo, con su estado de revisión. '
+            .'El archivo no se descarga por la API. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Documentos de un sujeto',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [
@@ -114,10 +127,11 @@ final class DocumentosController
     #[OA\Get(
         path: '/api/proveedores/documentos/resumen',
         operationId: 'resumenDeDocumentosProveedor',
-        description: 'Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). '
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `GET /api/verificacion`. Los documentos de un sujeto por requisito, con su versión vigente (aprobada), el reemplazo pendiente de verificación y el último reemplazo rechazado (ADR 0073). '
             .'Mientras un reemplazo espera, la vigente sigue valiendo y el estado de la cuenta no cambia. Cada versión trae URL firmadas y de corta vida de vista previa y las `acciones` que el servidor permite. '
-            .'Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente.',
+            .'Antes de que la cuenta esté aprobada el usuario reemplaza o anula sus imágenes con libertad; después, subir crea una versión pendiente y no pisa la vigente. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Documentos por requisito con sus versiones',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [
@@ -148,9 +162,10 @@ final class DocumentosController
     #[OA\Delete(
         path: '/api/proveedores/documentos/{id}',
         operationId: 'anularDocumentoProveedor',
-        description: 'Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. '
-            .'La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría.',
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `DELETE /api/verificacion/documentos/{id}`. Anula (retira) una versión que nadie revisó todavía. Una versión que pide reemplazar a la vigente se puede anular siempre; una primera versión, solo mientras la cuenta no está aprobada. '
+            .'La versión vigente no se anula: sigue valiendo hasta que otra aprobada la reemplace. Responde el resumen actualizado de ese sujeto. El archivo se conserva para la auditoría. Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Anula una versión sin revisar',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -182,12 +197,13 @@ final class DocumentosController
     #[OA\Post(
         path: '/api/proveedores/documentos',
         operationId: 'cargarDocumentoProveedor',
-        description: 'Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: '
+        description: 'Obsoleta (ADR 0100, fase F-D): usa `POST /api/verificacion/documentos`. Carga un archivo de un documento: un solo archivo por petición, hasta 50 MB; la selfie solo imagen (JPG, PNG, WebP, HEIC, HEIF, AVIF o GIF) y la cédula, imagen o PDF (ADR 0070; los formatos y el tope vigentes están en `GET /api/medios/limites`) de un proveedor o operador que la cuenta gestiona: '
             .'`selfie` (selfie del operador, tomada con la cámara de la app), `cedula_anverso` o `cedula_reverso` (cédula de identidad); las tres son obligatorias. '
             .'Queda `en_revision` (pendiente de verificación) hasta que un administrador lo aprueba o lo rechaza con motivo. Si el requisito ya tiene una versión vigente aprobada, la nueva NO la reemplaza: queda como reemplazo pendiente (`es_reemplazo`) y la vigente sigue valiendo; si no, reemplaza a la última sin revisar (ADR 0073). `pagina` (opcional, 1 por defecto) es para requisitos de varias páginas. '
-            .'`vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). Va como '
-            .'`multipart/form-data`.',
+            .'`vence_en` se acepta pero se ignora: la cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15). A diferencia de la ruta nueva, esta ruta no exige `capturada_en` en la selfie (no rompe a la app instalada que nunca la manda: ADR 0100, punto D.13). Va como '
+            .'`multipart/form-data`. `sujeto_tipo=proveedor` es obsoleto: se acepta por compatibilidad y se guarda siempre como `operador` (el de la misma cuenta). Responde con las cabeceras `Deprecation` y `Link` hacia su sucesora.',
         summary: 'Carga un documento de verificación',
+        deprecated: true,
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(
             required: true,
@@ -196,7 +212,7 @@ final class DocumentosController
                 schema: new OA\Schema(
                     required: ['sujeto_tipo', 'sujeto_id', 'tipo', 'archivo'],
                     properties: [
-                        new OA\Property(property: 'sujeto_tipo', type: 'string', enum: ['proveedor', 'operador']),
+                        new OA\Property(property: 'sujeto_tipo', description: '`proveedor` es obsoleto: se acepta por compatibilidad y se guarda siempre como `operador`, el de la misma cuenta.', type: 'string', enum: ['proveedor', 'operador']),
                         new OA\Property(property: 'sujeto_id', type: 'integer', example: 5),
                         new OA\Property(property: 'tipo', type: 'string', enum: ['selfie', 'cedula_anverso', 'cedula_reverso']),
                         new OA\Property(property: 'archivo', type: 'string', format: 'binary'),
@@ -247,8 +263,9 @@ final class DocumentosController
             return RechazoDeDominio::respuesta($excepcion, isset($datos['pagina']) && str_contains($excepcion->getMessage(), 'página') ? 'pagina' : 'vence_en');
         }
 
-        // Sin nada más por subir, el paso es el terminal `inicio` (ADR 0066): la app sigue al inicio sin esperar la revisión.
-        $sinSubir = $this->estadoDocumental->sinSubir($tipo->value, (int) $datos['sujeto_id']);
+        // Sin nada más por subir, el paso es el terminal `inicio` (ADR 0066): la app sigue al inicio sin esperar la
+        // revisión. Con el sujeto YA traducido (ya no hay equivalencia proveedor↔operador que lo resuelva sola).
+        $sinSubir = $this->estadoDocumental->sinSubir($tipoDeGuardado->value, $sujetoIdDeGuardado);
 
         return response()->json([
             'documento' => (new DocumentoResource($documento))->resolve($request),

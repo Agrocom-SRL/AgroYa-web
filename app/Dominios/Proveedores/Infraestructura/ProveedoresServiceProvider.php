@@ -7,6 +7,7 @@ use App\Dominios\Proveedores\Aplicacion\ActualizarTasasDeProveedor;
 use App\Dominios\Proveedores\Aplicacion\AlcanceDelSolicitante;
 use App\Dominios\Proveedores\Aplicacion\EliminacionDeProveedor;
 use App\Dominios\Proveedores\Aplicacion\ReaccionDeAprobacionADocumentos;
+use App\Dominios\Proveedores\Aplicacion\ReenviarSiEstaCompleto;
 use App\Dominios\Proveedores\Aplicacion\ResolverFichaDeSujetoProveedor;
 use App\Dominios\Proveedores\Aplicacion\SujetosEquivalentes;
 use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
@@ -18,9 +19,12 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Proveedores\Contratos\ReaccionADocumentoDeSujeto;
 use App\Dominios\Proveedores\Contratos\ReputacionDeProveedores;
 use App\Dominios\Proveedores\Contratos\SujetosEquivalentesDeProveedor;
+use App\Dominios\Proveedores\Dominio\TipoSujetoProveedor;
 use App\Dominios\Proveedores\Infraestructura\Busqueda\BusquedaProveedores;
 use App\Dominios\Proveedores\Infraestructura\Console\AsignarTitularPropioCommand;
 use App\Dominios\Proveedores\Infraestructura\Console\RecordarDocumentosDeOperadoresCommand;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -59,6 +63,17 @@ final class ProveedoresServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::addNamespace('proveedores', app_path('Dominios/Proveedores/Infraestructura/Http/Views'));
+
+        // ADR 0100, punto D.14: el proveedor y el operador reenvían solos a revisión al completar sus
+        // documentos, igual que el cliente (ver `SolicitudesServiceProvider`). `Verificacion` no conoce esta
+        // regla: solo anuncia que el sujeto terminó de subir.
+        Event::listen(function (DocumentosDeSujetoActualizados $evento): void {
+            if (! in_array($evento->sujetoTipo, ['proveedor', 'operador'], true)) {
+                return;
+            }
+
+            app(ReenviarSiEstaCompleto::class)->ejecutar(TipoSujetoProveedor::from($evento->sujetoTipo), $evento->sujetoId, $evento->actorUsuarioId);
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([AsignarTitularPropioCommand::class, RecordarDocumentosDeOperadoresCommand::class]);

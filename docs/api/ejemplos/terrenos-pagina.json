@@ -9,51 +9,8 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "terrenos": [
-                {
-                    "id": 2,
-                    "uuid_cliente": null,
-                    "nombre": "Las Palmas",
-                    "hectareas": "120.0000",
-                    "cultivo": "Maíz",
-                    "geometria": {
-                        "type": "Polygon",
-                        "coordinates": [
-                            [
-                                [
-                                    -63.2171,
-                                    -17.7883
-                                ],
-                                [
-                                    -63.2071,
-                                    -17.7883
-                                ],
-                                [
-                                    -63.2071,
-                                    -17.7783
-                                ],
-                                [
-                                    -63.2171,
-                                    -17.7783
-                                ],
-                                [
-                                    -63.2171,
-                                    -17.7883
-                                ]
-                            ]
-                        ]
-                    },
-                    "referencias_acceso": "Camino vecinal a 3 km de la ruta principal.",
-                    "colindantes_sensibles": null,
-                    "acceso_dificil": false,
-                    "limpieza": "algunos_obstaculos",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0701",
-                    "municipio": "Santa Cruz de la Sierra",
-                    "fotos": []
-                }
-            ],
-            "siguiente_cursor": "WyJMYXMgUGFsbWFzIiwyXQ"
+            "terrenos": [],
+            "siguiente_cursor": null
         }
     }
 }

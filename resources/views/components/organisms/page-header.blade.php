@@ -12,34 +12,38 @@
     - title (requerido): título de la pantalla, ya traducido. Se renderiza
       como el único `h1` de la página.
     - subtitle (nullable): bajada de una línea, ya traducida.
+    - destacado (bool): título un escalón más grande (`--ag-title-destacado-size`),
+      para la ficha cuyo nombre propio es lo primero que se busca.
 
     Slots con nombre:
     - actions: botones de la cabecera (`atoms/button`), un único sólido
       (`variant="primary"`) y el resto `outline` (regla fija, §5).
     - chip (opcional): indicador corto en línea junto al subtítulo (p. ej.
       "Borrador") — arma su propia pastilla/tono, este componente
-      solo le da un lugar al lado del subtítulo. Sin `chip`, el subtítulo
+      solo le da un lugar al lado del subtítulo (o solo, si no hay
+      subtítulo). Sin `chip`, el subtítulo
       se ve exactamente igual que antes (compatible con las ~40 pantallas
       que no lo usan).
 --}}
 @props([
     'title',
     'subtitle' => null,
+    'destacado' => false,
 ])
 
-<div {{ $attributes->class(['ag-page-header']) }}>
+<div {{ $attributes->class(['ag-page-header', 'ag-page-header--destacado' => $destacado]) }}>
     <div class="ag-page-header__heading">
         <h1 class="ag-page-header__title">{{ $title }}</h1>
 
-        @if ($subtitle)
-            @if (isset($chip))
-                <div class="ag-page-header__subtitle-row">
+        @if (isset($chip))
+            <div class="ag-page-header__subtitle-row">
+                @if ($subtitle)
                     <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
-                    {{ $chip }}
-                </div>
-            @else
-                <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
-            @endif
+                @endif
+                {{ $chip }}
+            </div>
+        @elseif ($subtitle)
+            <p class="ag-page-header__subtitle">{{ $subtitle }}</p>
         @endif
     </div>
 

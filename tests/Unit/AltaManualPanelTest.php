@@ -102,7 +102,9 @@ beforeEach(function () {
 /** @return array<string, mixed> */
 function clienteDelPanel(array $cambios = []): array
 {
-    $d = ['tipo' => 'persona', 'nombre' => 'Luis Antelo', 'telefono' => '72288410', ...$cambios];
+    // Igual que el alta de la app (ADR 0096): nombre y apellido por separado, sin tipo, razón
+    // social ni NIT; la empresa de referencia es siempre opcional.
+    $d = ['nombre' => 'Luis', 'apellido' => 'Antelo', 'telefono' => '72288410', ...$cambios];
 
     // El correo es obligatorio en el alta (ADR 0089, enmienda del 2026-12-17): uno distinto por celular.
     return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
@@ -112,7 +114,7 @@ function clienteDelPanel(array $cambios = []): array
 function proveedorDelPanel(array $cambios = []): array
 {
     $d = [
-        'tipo' => 'independiente', 'nombre' => 'Rodrigo Suárez', 'telefono' => '70011223', 'razon_social' => 'Rodrigo Suárez', 'documento_fiscal' => '5566',
+        'tipo' => 'independiente', 'telefono' => '70011223',
         'nombres' => 'Rodrigo', 'apellidos' => 'Suárez', 'documento_identidad' => '123456', 'mayor_de_edad' => '1',
         ...$cambios,
     ];
@@ -120,9 +122,9 @@ function proveedorDelPanel(array $cambios = []): array
     return ['email' => 'c'.preg_replace('/\D/', '', (string) $d['telefono']).'@example.com', ...$d];
 }
 
-test('registrar una empresa guarda sus contactos, el principal elegido y a quien la cargó', function () {
+test('registrar un cliente con empresa de referencia y contactos guarda la empresa, los contactos, el principal elegido y a quien lo cargó', function () {
     $respuesta = $this->post('/panel/cuentas/clientes', clienteDelPanel([
-        'tipo' => 'empresa', 'razon_social' => 'San Rafael SRL', 'documento_fiscal' => '1029',
+        'empresa' => 'San Rafael SRL',
         'contactos' => [
             ['nombre' => 'Rosa Condori', 'telefono' => '76543210', 'cargo' => 'Gerente'],
             ['nombre' => '', 'telefono' => '', 'cargo' => ''],
@@ -134,23 +136,32 @@ test('registrar una empresa guarda sus contactos, el principal elegido y a quien
     $cliente = DB::table('sol_clientes')->first();
     $respuesta->assertRedirect(route('panel.cuentas.clientes.show', $cliente->id));
 
-    expect($cliente->tipo)->toBe('empresa')
+    expect($cliente->tipo)->toBe('persona')
+        ->and($cliente->empresa)->toBe('San Rafael SRL')
         ->and($cliente->estado)->toBe('pendiente')
         ->and((int) $cliente->created_by)->toBe(ADMIN_OFICINA)
         ->and(DB::table('sol_cliente_contactos')->count())->toBe(2)
         ->and(DB::table('sol_cliente_contactos')->where('es_principal', true)->value('nombre'))->toBe('Mario Suárez');
 });
 
-test('una empresa sin contactos se rechaza y no crea nada', function () {
-    $this->postJson('/panel/cuentas/clientes', clienteDelPanel(['tipo' => 'empresa', 'razon_social' => 'San Rafael SRL', 'documento_fiscal' => '1029']))
-        ->assertJsonValidationErrors('contactos');
+test('un cliente se registra sin empresa ni contactos, y un tipo que aún llegue del cliente se ignora', function () {
+    // «tipo» ya no es un campo del formulario (ADR 0096): si algo lo manda, el servidor lo ignora y fija persona.
+    $this->post('/panel/cuentas/clientes', clienteDelPanel(['tipo' => 'empresa']))->assertRedirect();
 
-    expect(DB::table('sol_clientes')->count())->toBe(0)->and(DB::table('sec_usuarios')->count())->toBe(0);
+    $cliente = DB::table('sol_clientes')->first();
+    expect($cliente->tipo)->toBe('persona')
+        ->and($cliente->empresa)->toBeNull()
+        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
 });
 
 test('un cliente persona se registra sin contactos y comparte las reglas de cuenta del registro público', function () {
     $this->post('/panel/cuentas/clientes', clienteDelPanel())->assertRedirect();
-    expect(DB::table('sol_clientes')->count())->toBe(1)->and(DB::table('sol_cliente_contactos')->count())->toBe(0);
+
+    $cliente = DB::table('sol_clientes')->first();
+    expect(DB::table('sol_clientes')->count())->toBe(1)
+        ->and(DB::table('sol_cliente_contactos')->count())->toBe(0)
+        ->and($cliente->razon_social)->toBe('Luis Antelo')
+        ->and($cliente->empresa)->toBeNull();
 });
 
 test('el cliente se registra sin usuario ni contraseña, con el celular en E.164, e ignora los que aún lleguen', function () {
@@ -176,7 +187,7 @@ test('el cliente no se registra desde el panel sin celular o con uno que no es v
 test('un celular que ya tiene cuenta de cliente no abre otra desde el panel', function () {
     $this->post('/panel/cuentas/clientes', clienteDelPanel())->assertRedirect();
 
-    $this->from('/panel/cuentas/clientes/crear')->post('/panel/cuentas/clientes', clienteDelPanel(['nombre' => 'Otra persona', 'telefono' => '+591 72288410']))
+    $this->from('/panel/cuentas/clientes/crear')->post('/panel/cuentas/clientes', clienteDelPanel(['nombre' => 'Otra', 'apellido' => 'Persona', 'telefono' => '+591 72288410']))
         ->assertRedirect('/panel/cuentas/clientes/crear');
 
     expect(session('errors')->first('estado'))->toBe(__('solicitudes.clientes.ya_registrado'));
@@ -225,7 +236,7 @@ test('sin el permiso de crear, el alta a mano responde 403', function () {
     expect(DB::table('sol_clientes')->count())->toBe(0);
 });
 
-test('un proveedor independiente queda pendiente con su operador, igual que desde la app, y quien lo cargó no lo aprueba', function () {
+test('un proveedor independiente queda pendiente con su operador, igual que desde la app, y quien lo cargó puede aprobarlo pero no su titular', function () {
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertRedirect();
 
     $proveedor = DB::table('prv_proveedores')->first();
@@ -237,7 +248,16 @@ test('un proveedor independiente queda pendiente con su operador, igual que desd
         ->and((int) $operador->created_by)->toBe(ADMIN_OFICINA)
         ->and(DB::table('sec_usuario_roles')->count())->toBe(2);
 
-    expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, ADMIN_OFICINA))
+    // ADR 0046 punto 20: quien lo cargó pasa la separación de funciones (lo que siga, documentos incluidos, no se
+    // ejercita acá: este esquema no trae ver_documentos). La cuenta titular, en cambio, nunca se aprueba a sí misma.
+    $deQuienLoCargo = null;
+    try {
+        app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, ADMIN_OFICINA);
+    } catch (Throwable $excepcion) {
+        $deQuienLoCargo = $excepcion;
+    }
+    expect($deQuienLoCargo)->not->toBeInstanceOf(AprobacionPropia::class);
+    expect(fn () => app(ResolverAprobacion::class)->ejecutar(TipoSujeto::Proveedor, $proveedor->id, AccionAprobacion::Aprobar, (int) $proveedor->usuario_titular_id))
         ->toThrow(AprobacionPropia::class);
     expect(DB::table('prv_proveedores')->value('estado'))->toBe('pendiente');
 });
@@ -261,11 +281,12 @@ test('un proveedor independiente se registra sin licencia ni categoría (ADR 010
         ->and(DB::table('prv_operadores')->count())->toBe(1);
 });
 
-test('el dron se registra pendiente para un proveedor solo con marca, modelo y capacidad', function () {
+test('el dron se registra pendiente para un operador solo con marca, modelo y capacidad', function () {
     $this->post('/panel/cuentas/proveedores', proveedorDelPanel())->assertRedirect();
     $proveedorId = DB::table('prv_proveedores')->value('id');
+    $operadorId = DB::table('prv_operadores')->value('id');
     // Lo que el dron ya no tiene (ADR 0090) se ignora si todavía llega.
-    $dron = ['proveedor_id' => $proveedorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40', 'numero_serie' => 'SN-001', 'anio' => 2024, 'ancho_pasada_m' => '9'];
+    $dron = ['operador_id' => $operadorId, 'marca' => 'DJI', 'modelo' => 'T40', 'capacidad_tanque_l' => '40', 'numero_serie' => 'SN-001', 'anio' => 2024, 'ancho_pasada_m' => '9'];
 
     $this->post('/panel/cuentas/drones', $dron)->assertRedirect()->assertSessionHasNoErrors();
     $fila = DB::table('flo_drones')->first();

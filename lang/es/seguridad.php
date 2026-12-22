@@ -271,11 +271,11 @@ return [
             ],
             'cliente' => [
                 'nombre' => 'Cliente',
-                'descripcion' => 'Cuenta de la app del cliente: publica solicitudes y califica al proveedor.',
+                'descripcion' => 'Cuenta de la app del cliente: publica solicitudes y califica al operador.',
                 'permisos' => [],
             ],
             'proveedor' => [
-                'nombre' => 'Proveedor',
+                'nombre' => 'Operador',
                 'descripcion' => 'Cuenta de la app del operador: ofrece, ejecuta los servicios y gestiona su equipo.',
                 'permisos' => [],
             ],
@@ -315,10 +315,10 @@ return [
         'col_departamento' => 'Departamento',
         'departamento_sin_dato' => 'Sin departamento',
         'pendientes_titulo' => 'Esperan tu decisión',
-        'pendientes_vacio' => 'No hay nada pendiente. Cuando un proveedor, un dron, un documento o un reclamo necesite tu decisión, aparecerá aquí.',
+        'pendientes_vacio' => 'No hay nada pendiente. Cuando un operador, un dron, un documento o un reclamo necesite tu decisión, aparecerá aquí.',
         'pendientes_ver' => 'Revisar',
         'pendiente' => [
-            'proveedores' => 'Proveedores por aprobar',
+            'proveedores' => 'Operadores por aprobar',
             'operadores' => 'Operadores por aprobar',
             'drones' => 'Drones por aprobar',
             'fotos_de_dron' => 'Fotos de dron por revisar',
@@ -673,7 +673,7 @@ return [
             'prv_auxiliares' => 'Auxiliares',
             'prv_cambios_estado' => 'Historial de estados del proveedor',
             'prv_operadores' => 'Operadores',
-            'prv_proveedores' => 'Proveedores',
+            'prv_proveedores' => 'Operadores',
             'ver_documentos' => 'Documentos de verificación',
             'rcl_reclamo_cambios_estado' => 'Historial de reclamos',
             'rcl_mensajes' => 'Mensajes de reclamo',
@@ -697,8 +697,8 @@ return [
             'sol_provincias' => 'Provincias',
             'sol_solicitud_cambios_estado' => 'Historial de la solicitud',
             'sol_solicitudes_servicio' => 'Solicitudes de servicio',
-            'sol_terreno_fotos' => 'Fotos de terreno',
-            'sol_terrenos' => 'Terrenos',
+            'sol_terreno_fotos' => 'Fotos de propiedad',
+            'sol_terrenos' => 'Propiedades',
         ],
     ],
 
@@ -721,7 +721,7 @@ return [
         'rol_protegido_permiso_reservado' => "':permiso' es exclusivo del administrador: no se puede otorgar al rol ':rol'.",
         'rol_protegido_permiso_de_app' => "':permiso' lo ejerce una cuenta de la app y no se asigna a un rol del panel.",
         'cuenta_ya_registrada' => 'Ya tienes una cuenta de :tipo. Inicia sesión o recupera tu acceso.',
-        'rol_protegido_cuenta_de_app' => 'Las cuentas de la app (cliente y proveedor) no se administran desde Usuarios: tienen su ficha en Clientes y Proveedores.',
+        'rol_protegido_cuenta_de_app' => 'Las cuentas de la app (cliente y operador) no se administran desde Usuarios: tienen su ficha en Clientes y Operadores.',
         'rol_protegido_matriz_administrador' => 'El administrador ve y hace todo: su matriz de permisos no se edita.',
         'rol_protegido_rol_del_sistema' => "El rol ':rol' es el administrador del sistema: no se elimina, no se renombra ni se desactiva.",
         'rol_protegido_no_es_del_panel' => "El rol ':rol' es de una app y no se administra desde el panel.",
@@ -836,7 +836,7 @@ return [
     // Cola del panel de las solicitudes de cambio de datos (ADR 0088, segundo paso).
     'solicitudes_datos' => [
         'titulo' => 'Solicitudes de cambio de datos',
-        'subtitulo' => 'Cambios de nombres, apellidos o documento que piden clientes y proveedores después de su única edición.',
+        'subtitulo' => 'Cambios de nombres, apellidos o documento que piden clientes y operadores después de su única edición.',
         'filtro_estado' => 'Estado',
         'filtro_todos' => 'Todos',
         'buscador_placeholder' => 'Buscar por nombre de la cuenta',
@@ -858,7 +858,7 @@ return [
         ],
         'cuenta' => [
             'cliente' => 'Cliente',
-            'proveedor' => 'Proveedor',
+            'proveedor' => 'Operador',
             'panel' => 'Panel',
         ],
         'campo' => [
@@ -924,7 +924,7 @@ return [
     'tipos_de_cuenta' => [
         'panel' => 'panel',
         'cliente' => 'cliente',
-        'proveedor' => 'proveedor',
+        'proveedor' => 'operador',
     ],
 
     // Sesiones: cierre auditado (ADR 0096 F6).
@@ -941,7 +941,7 @@ return [
         'sin_cuenta' => 'Este número no tiene cuenta en esta app. Crea tu cuenta para continuar.',
         'telefono_en_conflicto' => 'No pudimos identificar tu cuenta con este número. Escríbenos a soporte para revisarla.',
         'cuenta_deshabilitada' => 'Tu cuenta está deshabilitada. Escríbenos a soporte.',
-        'badge_solicitudes_esperando' => ':cantidad esperando proveedor',
+        'badge_solicitudes_esperando' => ':cantidad esperando operador',
         'badge_sesiones_pendientes' => ':cantidad sin validar',
         'badge_pausas_mes' => ':cantidad este mes',
     ],

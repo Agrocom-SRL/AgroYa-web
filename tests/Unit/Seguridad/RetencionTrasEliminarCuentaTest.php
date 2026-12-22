@@ -103,37 +103,15 @@ it('redacta en la bitácora los valores personales de la cuenta, de su persona, 
         ->and(json_decode($fila('neg_ofertas', 91)->antes, true))->toBe(['nota' => 'De la otra cuenta']);
 });
 
-it('la constancia de aceptación se conserva sin el dispositivo y se borra a los 36 meses de la ejecución', function () {
+// La purga programada de la constancia de aceptación (`cuentas:purgar-constancias`) se retiró con la aceptación
+// por cuenta (decisión del dueño, 2026-12-22): ya no hay nada que purgar, así que el comando y sus pruebas se
+// quitaron. La anonimización sigue dejando sin dispositivo lo que una cuenta vieja todavía tenga en
+// `sec_aceptaciones` (fila sembrada antes del retiro), por si quedara algo de datos reales previos al cambio.
+it('la anonimización deja sin dispositivo lo que una cuenta ya tenía en sec_aceptaciones', function () {
     rteMundo();
+
     app(AnonimizarCuentaDeSeguridad::class)->ejecutar(11);
-    rteEjecutada(11, now()->toDateTimeString());
 
-    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->value('uuid_dispositivo'))->toBeNull();
-
-    $this->travel(35)->months();
-    $this->artisan('cuentas:purgar-constancias')->assertSuccessful();
-    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->count())->toBe(1);
-
-    $this->travel(1)->months();
-    $this->travel(1)->days();
-    $this->artisan('cuentas:purgar-constancias')->assertSuccessful();
-    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->count())->toBe(0)
-        ->and(DB::table('sec_usuarios')->where('id', 11)->value('mayoria_declarada_en'))->toBeNull()
-        ->and(DB::table('sec_usuarios')->where('id', 12)->value('mayoria_declarada_en'))->not->toBeNull();
-
-    $evento = DB::table('plt_bitacoras')->where('tabla', 'sec_usuarios')->where('registro_id', 11)->where('accion', 'eliminado')->sole();
-    expect(json_decode($evento->despues, true))->toBe(['purga' => 'constancias_de_aceptacion', 'motivo' => 'retencion_vencida', 'filas' => 1])
-        ->and($evento->usuario_id)->toBeNull();
-
-    $this->artisan('cuentas:purgar-constancias')->assertSuccessful();
-    expect(DB::table('plt_bitacoras')->where('accion', 'eliminado')->count())->toBe(1);
-});
-
-it('la constancia de una cuenta viva no se toca', function () {
-    rteMundo();
-
-    $this->travel(40)->months();
-    $this->artisan('cuentas:purgar-constancias')->assertSuccessful();
-
-    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->count())->toBe(1);
+    expect(DB::table('sec_aceptaciones')->where('usuario_id', 11)->value('uuid_dispositivo'))->toBeNull()
+        ->and(DB::table('sec_aceptaciones')->where('usuario_id', 11)->count())->toBe(1);
 });

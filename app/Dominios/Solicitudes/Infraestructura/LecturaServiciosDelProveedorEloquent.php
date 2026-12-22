@@ -113,7 +113,8 @@ final class LecturaServiciosDelProveedorEloquent implements LecturaServiciosDelP
                 // elegida y, sin ella (solicitudes anteriores a los contactos), el cliente mismo.
                 contacto: $this->contactoDe($solicitud),
                 rescindidaPor: $solicitud->rescindida_por?->value,
-                motivoRescision: $solicitud->motivo_rescision,
+                // Quien rescindió ve su propio motivo (y las dos partes si fue de mutuo acuerdo); la contraparte, no (decisión del 21/12/2026).
+                motivoRescision: in_array($solicitud->rescindida_por?->value, ['proveedor', 'mutuo'], true) ? $solicitud->motivo_rescision : null,
                 rescindidaEn: $solicitud->rescindida_en?->toIso8601String(),
                 montoFinal: $solicitud->monto_final,
                 puedeCalificarCliente: $calificaciones[$solicitud->id]['puede_calificar'] ?? false,

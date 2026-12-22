@@ -8,18 +8,28 @@ use App\Dominios\Notificaciones\Dominio\MensajePush;
 use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
+use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 
 /**
  * Arma el push de un aviso (ADR 0059): decide si ese tipo sale por push, a qué canal y con qué texto, y fija la
  * forma exacta del `data` que las apps usan para enrutar el toque. Nunca copia los parámetros del aviso: el texto es
  * genérico y el `data` solo lleva identificadores.
+ *
+ * El sonido y la vibración son el canal del aviso de la cuenta destinataria (ADR 0099 punto 5 bis), no del tipo de
+ * aviso: se piden al final, por `$usuarioId`, vía {@see CanalesDeAvisoDeCuenta} (Seguridad), sin importar su tabla.
+ * La alarma de nueva solicitud ignora ese canal y siempre suena y vibra (ADR 0068 puntos 4 y 6): leer el canal de la
+ * cuenta nunca debe impedir el reparto a los demás destinatarios, así que un fallo ahí (cualquiera, no solo de la
+ * base) se reporta y cae al valor por defecto (los dos encendidos).
  */
 final class ArmarPush
 {
-    public function __construct(private readonly LecturaContextoSolicitudes $solicitudes) {}
+    public function __construct(
+        private readonly LecturaContextoSolicitudes $solicitudes,
+        private readonly CanalesDeAvisoDeCuenta $canales,
+    ) {}
 
-    public function para(NotificacionArmada $armada, int $avisoId): ?MensajePush
+    public function para(NotificacionArmada $armada, int $avisoId, int $usuarioId): ?MensajePush
     {
         $canal = CanalPush::deTipo($armada->tipo);
 
@@ -63,6 +73,8 @@ final class ArmarPush
             $estado['reclamo_id'] = (string) $armada->parametros['dato_reclamo_id'];
         }
 
+        $canalesDeLaCuenta = $this->canalesDeLaCuenta($usuarioId);
+
         return new MensajePush(
             titulo: __("push.titulo.{$tipo}"),
             cuerpo: __("push.cuerpo.{$tipo}", ['recurso' => $armada->recursoId]),
@@ -81,6 +93,27 @@ final class ArmarPush
             perfil: $categoria->perfil(),
             alarma: $alarma,
             categoria: $categoria,
+            // La alarma ignora el canal de la cuenta: suena y vibra siempre (ADR 0068 puntos 4 y 6).
+            sonido: $alarma || $canalesDeLaCuenta['sonido'],
+            vibracion: $alarma || $canalesDeLaCuenta['vibracion'],
         );
+    }
+
+    /**
+     * Nunca deja que un fallo al leer el canal de la cuenta frene el reparto del push a los demás destinatarios
+     * (`EntregarNotificacion` arma uno por destinatario en el mismo bucle): ante cualquier excepción se reporta y
+     * se usa el valor por defecto, igual que «sin preferencias guardadas».
+     *
+     * @return array{sonido: bool, vibracion: bool}
+     */
+    private function canalesDeLaCuenta(int $usuarioId): array
+    {
+        try {
+            return $this->canales->canales($usuarioId);
+        } catch (\Throwable $excepcion) {
+            report($excepcion);
+
+            return ['sonido' => true, 'vibracion' => true];
+        }
     }
 }

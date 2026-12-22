@@ -26,6 +26,7 @@ beforeEach(function () {
     Carbon::setTestNow(Carbon::parse('2026-12-10 09:00:00'));
 
     Esquema::migrar([
+        'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos',
         'create_plt_bitacoras_table',
         'create_sec_eliminaciones_table',
         'create_sec_usuarios_table',
@@ -146,18 +147,18 @@ it('guarda los departamentos de trabajo y los devuelve', function () {
         ->assertJsonPath('preferencias.nuevas_solicitudes.departamentos_trabajo', ['07', '03']);
 });
 
-it('rechaza con 422 filtro_invalido una lista vacía o un código fuera del catálogo', function (mixed $valor) {
+it('rechaza con 422 filtro_invalido un código fuera del catálogo', function (mixed $valor) {
     pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_trabajo' => $valor]])
         ->assertUnprocessable()->assertJsonPath('codigo', 'filtro_invalido');
-})->with([[[]], [['99']], [['07', '99']], [['7']], [['ab']]]);
+})->with([[['99']], [['07', '99']], [['7']], [['ab']]]);
 
-it('quita los departamentos de trabajo con null', function () {
+it('quita los departamentos de trabajo con null o con una lista vacía', function (mixed $vacio) {
     pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_trabajo' => ['07']]])->assertOk();
 
-    $respuesta = pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_trabajo' => null]])->assertOk();
+    $respuesta = pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_trabajo' => $vacio]])->assertOk();
 
     expect($respuesta->json('preferencias.nuevas_solicitudes.departamentos_trabajo') ?? [])->toBe([]);
-});
+})->with([[null], [[]]]);
 
 it('ya no acepta departamentos_excluidos', function () {
     $respuesta = pdaComo($this->luis)->putJson('/api/notificaciones/preferencias', ['nuevas_solicitudes' => ['departamentos_excluidos' => ['07']]]);

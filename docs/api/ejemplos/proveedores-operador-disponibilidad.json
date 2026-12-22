@@ -3,7 +3,7 @@
     "descripcion": "El encargado marca a un operador de su proveedor como ocupado: a ese operador no se le avisa de nuevas solicitudes.",
     "peticion": {
         "metodo": "PUT",
-        "ruta": "/api/proveedores/operadores/3/disponibilidad",
+        "ruta": "/api/proveedores/operadores/1/disponibilidad",
         "autenticada": true,
         "cuerpo": {
             "disponibilidad": "ocupado"
@@ -13,16 +13,16 @@
         "estado": 200,
         "cuerpo": {
             "operador": {
-                "id": 3,
+                "id": 1,
                 "proveedor_id": 2,
-                "usuario_id": 4,
-                "nombre": "Carlos Mamani Quispe",
+                "usuario_id": 3,
+                "nombre": "Rodrigo Suárez Vaca",
                 "estado": "aprobado",
                 "motivo_estado": null,
                 "disponibilidad": {
                     "valor": "ocupado",
-                    "cambiada_en": "2026-12-08T21:07:47+00:00",
-                    "cambiada_por_usuario_id": 4,
+                    "cambiada_en": "2026-12-22T01:16:30+00:00",
+                    "cambiada_por_usuario_id": 3,
                     "cambiada_por_propia": true
                 }
             }

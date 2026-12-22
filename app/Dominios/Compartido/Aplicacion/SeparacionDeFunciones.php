@@ -6,19 +6,27 @@ use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\Excepciones\AprobacionPropia;
 
 /**
- * Quien registra a un proveedor, operador o dron no lo aprueba (invariante 4,
- * por analogía: el que captura no valida). Un registro que se autorregistra
- * desde la app lo crea su propia cuenta, que no es administrador; el que se
- * carga a mano en el panel lo crea el administrador, y ese mismo
- * administrador no puede aprobarlo. Otra persona con permiso sí. Se puede
- * apagar con `proveedores.separar_funciones` si el dueño decide lo contrario.
+ * Nadie aprueba lo suyo. Para un proveedor o un operador, `$cuentaDuena` es la
+ * cuenta dueña del sujeto (ADR 0046, punto 20): nadie aprueba su propia cuenta,
+ * y el administrador que dio de alta al operador en la oficina sí puede
+ * aprobarlo, como al cliente. Para un dron sigue siendo quien lo cargó
+ * (`created_by`): el administrador que lo registró no lo aprueba; otra persona
+ * con permiso sí. Se puede apagar con `proveedores.separar_funciones` si el
+ * dueño decide lo contrario.
  */
 final class SeparacionDeFunciones
 {
-    /** @throws AprobacionPropia si el actor aprueba lo que él mismo registró. */
-    public static function exigir(AccionAprobacion $accion, ?int $registradoPor, ?int $actorUsuarioId): void
+    /**
+     * @param  int|null  $cuentaDuena  La cuenta dueña del sujeto (titular o la del operador); para el dron es
+     *                                 `created_by`, quien lo cargó.
+     * @param  bool  $esDron  Para elegir el texto correcto de {@see AprobacionPropia}: «tu propia cuenta» o «lo
+     *                        que registraste tú».
+     *
+     * @throws AprobacionPropia si el actor es la misma cuenta dueña del sujeto (o quien cargó el dron).
+     */
+    public static function exigir(AccionAprobacion $accion, ?int $cuentaDuena, ?int $actorUsuarioId, bool $esDron = false): void
     {
-        if ($accion !== AccionAprobacion::Aprobar || $registradoPor === null || $actorUsuarioId === null) {
+        if ($accion !== AccionAprobacion::Aprobar || $cuentaDuena === null || $actorUsuarioId === null) {
             return;
         }
 
@@ -26,8 +34,8 @@ final class SeparacionDeFunciones
             return;
         }
 
-        if ($registradoPor === $actorUsuarioId) {
-            throw AprobacionPropia::nueva();
+        if ($cuentaDuena === $actorUsuarioId) {
+            throw AprobacionPropia::nueva($esDron);
         }
     }
 }

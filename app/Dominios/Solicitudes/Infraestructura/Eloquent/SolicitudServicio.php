@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Eloquent\RegistraBitacora;
 use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
+use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
 use App\Dominios\Solicitudes\Dominio\MotivoUrgencia;
@@ -43,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property list<string>|null $productos códigos de {@see CatalogoDeProductos}
  * @property int|null $numero_aplicaciones
  * @property LimpiezaTerreno|null $limpieza congelada del terreno al crear o, si faltaba, al publicar
+ * @property DisposicionLotes|null $disposicion_lotes cómo están dispuestos los lotes a fumigar; la declara el cliente para que el operador cotice
  * @property string|null $observaciones
  * @property string|null $tarifa_hectarea
  * @property string|null $monto_estimado
@@ -115,6 +117,7 @@ class SolicitudServicio extends ModeloDominio
         'productos',
         'numero_aplicaciones',
         'limpieza',
+        'disposicion_lotes',
         'amplia_a_otros_departamentos',
         'observaciones',
         'precio_ha_propuesto',
@@ -164,6 +167,7 @@ class SolicitudServicio extends ModeloDominio
             'productos' => 'array',
             'numero_aplicaciones' => 'integer',
             'limpieza' => LimpiezaTerreno::class,
+            'disposicion_lotes' => DisposicionLotes::class,
             'publicada_en' => 'datetime',
             'republicada_de_id' => 'integer',
             'republicada_en_id' => 'integer',

@@ -356,10 +356,10 @@
     color: var(--ag-color-warning-strong);
 }
 
+/* Nombre legible del permiso de la pantalla (la clave técnica va en `title`). */
 .ag-permisos__codigo {
-    font-family: var(--ag-font-family-mono);
     font-size: var(--ag-font-size-xs);
-    color: var(--ag-color-text-faint);
+    color: var(--ag-color-text-muted);
 }
 
 .ag-permisos__pantalla-conteo {

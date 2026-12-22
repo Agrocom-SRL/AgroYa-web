@@ -11,13 +11,11 @@ use App\Dominios\Compartido\Dominio\Excepciones\TransicionDeAprobacionInvalida;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
-use App\Dominios\Notificaciones\Contratos\LecturaPreferenciasDeAvisosDeUsuario;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\CambioDeCelular;
 use App\Dominios\Seguridad\Contratos\CambioDeCorreo;
 use App\Dominios\Seguridad\Contratos\CuentaDuplicada;
 use App\Dominios\Seguridad\Contratos\CuentaYaRegistrada;
-use App\Dominios\Seguridad\Contratos\LecturaAceptacionesDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Seguridad\Contratos\LecturaEliminacionDeUsuario;
 use App\Dominios\Seguridad\Contratos\LecturaSesionesDeUsuario;
@@ -29,7 +27,6 @@ use App\Dominios\Solicitudes\Aplicacion\CambiarEstadoDeCliente;
 use App\Dominios\Solicitudes\Aplicacion\RegistrarCliente;
 use App\Dominios\Solicitudes\Dominio\Excepciones\ClienteDuplicado;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
-use App\Dominios\Solicitudes\Dominio\TipoCliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\ClienteHistorialEstado;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
@@ -71,7 +68,9 @@ final class ClientesController
 
     private const PERMISO_CAMBIAR_CORREO = 'solicitudes.cliente.cambiar_correo';
 
-    /** Lectura de sesiones, términos aceptados y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
+    private const PERMISO_CREAR_PROPIEDAD = 'solicitudes.propiedad.crear';
+
+    /** Lectura de sesiones y estado de eliminación (ADR 0096 F6): no se abre a cualquiera que vea la ficha. */
     private const PERMISO_VER_SESIONES = 'seguridad.sesion.ver';
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
@@ -113,21 +112,31 @@ final class ClientesController
 
         return view('solicitudes::pages.clientes.create', [
             ...$this->autorizacion->cascara($request),
-            'tipos' => TipoCliente::cases(),
             'filasDeContacto' => RegistrarClienteDesdePanelRequest::FILAS_DE_CONTACTO,
         ]);
     }
 
     /**
      * `POST /panel/cuentas/clientes`: registra al cliente con el mismo caso de uso que el alta
-     * pública. El autor queda en `created_by` y en la bitácora; el cliente nace activo,
-     * como el que se registra solo (no hay aprobación de clientes).
+     * pública, alineado al registro de la app: tipo=persona, razon_social=nombre+apellido,
+     * documento_fiscal=null, sin documento de identidad. El autor queda en `created_by` y en
+     * la bitácora; el cliente nace activo, como el que se registra solo (no hay aprobación de clientes).
      */
     public function store(RegistrarClienteDesdePanelRequest $request, RegistrarCliente $registrar): RedirectResponse
     {
         $datos = $request->validated();
         $datos['contactos'] = array_values($datos['contactos'] ?? []);
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
+        // Alinea con el registro de la app: tipo, razon_social, documento_fiscal, sin documento de identidad.
+        $datos['tipo'] = 'persona';
+        $datos['razon_social'] = trim($datos['nombre'].' '.$datos['apellido']);
+        // El caso de uso usa `nombre` como nombre de la cuenta (RegistroCuentas::crear); acá es el nombre completo.
+        $datos['nombre'] = $datos['razon_social'];
+        $datos['documento_fiscal'] = null;
+        $datos['documento_tipo'] = null;
+        $datos['documento_numero'] = null;
+        $datos['nombres'] = null;
+        $datos['apellidos'] = null;
 
         try {
             $cliente = $registrar->ejecutar($datos);
@@ -151,9 +160,7 @@ final class ClientesController
         CambioDeCelular $celular,
         CambioDeCorreo $correo,
         LecturaSesionesDeUsuario $sesiones,
-        LecturaAceptacionesDeUsuario $aceptaciones,
         LecturaEliminacionDeUsuario $eliminaciones,
-        LecturaPreferenciasDeAvisosDeUsuario $preferenciasAvisos,
     ): View {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
@@ -170,7 +177,7 @@ final class ClientesController
 
         $cascara = $this->autorizacion->cascara($request);
 
-        // Sesiones, aceptaciones y eliminación (ADR 0096 F6): detrás de su propio permiso de lectura,
+        // Sesiones y eliminación (ADR 0096 F6): detrás de su propio permiso de lectura,
         // no del genérico de ver la ficha (son datos de seguridad de la cuenta, no el expediente comercial).
         $puedeVerSesiones = $this->autorizacion->tienePermiso($request, self::PERMISO_VER_SESIONES);
         $sesionesVivas = $puedeVerSesiones ? collect($sesiones->vivasDelUsuario($cliente->usuario_id)) : collect();
@@ -190,18 +197,15 @@ final class ClientesController
             'puedeVerSolicitudes' => $this->autorizacion->tienePermiso($request, 'solicitudes.solicitud.ver'),
             // F7 (ADR 0096): el KPI de propiedades enlaza a Cuentas › Propiedades, filtrado por este cliente.
             'puedeVerPropiedades' => $this->autorizacion->tienePermiso($request, 'solicitudes.propiedad.ver'),
+            'puedeCrearPropiedad' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR_PROPIEDAD),
             'documentos' => $documentos,
             'itemsDocumentos' => $itemsDeRevision->deFicha($documentos, $puedeRevisarDocumentos, $this->autorizacion->tienePermiso($request, 'verificacion.documento.descargar')),
             'documentosFaltantes' => array_map(static fn (string $tipo): TipoDocumento => TipoDocumento::from($tipo), $verificacion->faltantes('cliente', $cliente->id)),
             'puedeVerDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.ver'),
             'puedeSubirDocumentos' => $this->autorizacion->tienePermiso($request, 'verificacion.documento.cargar_oficina'),
-            'espera' => [
-                'desde' => $cliente->en_espera_desde,
-                'motivo' => $cliente->en_espera_motivo,
-                'por' => $cliente->en_espera_por === null ? null : ($cuentas->porIds([$cliente->en_espera_por])[$cliente->en_espera_por]->nombre ?? "#{$cliente->en_espera_por}"),
-                'puede' => $this->autorizacion->tienePermiso($request, self::PERMISO_SUSPENDER),
-                'url' => route('panel.cuentas.clientes.espera', $cliente),
-            ],
+            // «Poner en espera» no entra en esta versión (decisión del dueño, 2026-12-22): la ficha ya
+            // no la muestra, así que no arma su dato. El endpoint `POST .../espera` y el caso de uso
+            // siguen (los decide otro PR).
             'celular' => $this->autorizacion->tienePermiso($request, self::PERMISO_CAMBIAR_CELULAR)
                 ? ['actual' => $celular->actual($cliente->usuario_id), 'url' => route('panel.cuentas.clientes.celular', $cliente)]
                 : null,
@@ -213,9 +217,7 @@ final class ClientesController
             'sesionesVivas' => $sesionesVivas,
             'sesionesRevocadas' => $sesionesRevocadas,
             'puedeCerrarSesion' => $puedeVerSesiones && $this->autorizacion->tienePermiso($request, 'seguridad.sesion.cerrar'),
-            'aceptaciones' => $puedeVerSesiones ? collect($aceptaciones->delUsuario($cliente->usuario_id)) : collect(),
             'eliminacion' => $puedeVerSesiones ? $eliminaciones->delUsuario($cliente->usuario_id) : null,
-            'preferenciaAvisos' => $preferenciasAvisos->delUsuario($cliente->usuario_id, 'cliente'),
         ]);
     }
 

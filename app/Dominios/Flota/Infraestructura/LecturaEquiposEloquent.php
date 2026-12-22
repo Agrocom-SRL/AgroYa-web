@@ -52,11 +52,16 @@ final class LecturaEquiposEloquent implements LecturaEquipos
                 continue;
             }
 
+            // La verificación por la oficina habilita al operador para operar, igual que al cliente
+            // (ADR 0062, enmienda 2026-12-21): un operador sin documentos completos igual cuenta como
+            // documentado si la oficina ya comprobó su identidad en persona.
+            $documentosCompletos = $this->documentos->faltantes('operador', $operador->id) === [] || $operador->verificadaPorOficina;
+
             $apto = AptitudDeEquipo::esApto(
                 $proveedor->estado,
                 $operador->estado,
                 $equipo->dron->estado->value,
-                $this->documentos->faltantes('operador', $operador->id) === [],
+                $documentosCompletos,
                 $equipo->vigencia(),
                 $fecha,
             );

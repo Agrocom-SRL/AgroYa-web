@@ -67,43 +67,116 @@ final class DocumentosController
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
         $estado = TextoDeFiltro::de($request, 'estado');
-        $estado = $request->has('estado')
+        // Si el usuario no cambió el filtro, usa el valor por defecto para la consulta pero pasa null a la vista
+        $estadoParaVista = $request->has('estado') ? EstadoDocumento::tryFrom($estado) : null;
+        $estadoParaConsulta = $request->has('estado')
             ? EstadoDocumento::tryFrom($estado)
             : EstadoDocumento::EnRevision;
-        $sujetoTipo = TipoSujeto::tryFrom(TextoDeFiltro::de($request, 'sujeto_tipo'));
+        $sujetoTipoFiltro = TextoDeFiltro::de($request, 'sujeto_tipo_tab');
+        // La pestaña elegida, o null para «Todos». El dron es del operador: sus documentos van en esa pestaña.
+        $sujetoTipo = TipoSujeto::tryFrom($sujetoTipoFiltro);
+        $sujetosDeLaPestana = match ($sujetoTipo) {
+            null => [],
+            TipoSujeto::Operador, TipoSujeto::Dron => [TipoSujeto::Operador->value, TipoSujeto::Dron->value],
+            default => [$sujetoTipo->value],
+        };
         $tipo = TipoDocumento::tryFrom(TextoDeFiltro::de($request, 'tipo'));
 
         $busqueda = TextoDeFiltro::de($request, 'q');
 
         $documentos = Documento::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
-            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            ->when($sujetoTipo !== null, fn ($consulta) => $consulta->where('sujeto_tipo', $sujetoTipo->value))
+            ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
+            ->when($sujetosDeLaPestana !== [], fn ($consulta) => $consulta->whereIn('sujeto_tipo', $sujetosDeLaPestana))
             ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
             ->orderBy('created_at')
             ->paginate(15)
             ->withQueryString()
             // `?estado=` (todos) llega vacío y el middleware lo vuelve null: sin esto el enlace de la página 2
             // pierde el parámetro y se reaplica «En revisión» por omisión (la página 2 salía vacía).
-            ->appends($request->has('estado') ? ['estado' => (string) $request->query('estado')] : []);
+            ->appends($request->has('estado') ? ['estado' => (string) $request->query('estado')] : [])
+            ->appends($sujetoTipoFiltro !== '' ? ['sujeto_tipo_tab' => $sujetoTipoFiltro] : []);
 
         $etiquetas = [];
+        $sujetosInfo = [];
+        $duenosDron = [];
         foreach ($documentos->getCollection() as $documento) {
-            $etiquetas[$documento->id] = $sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id)->nombre ?? "#{$documento->sujeto_id}";
+            $sujeto = $sujetos->ejecutar($documento->sujeto_tipo, $documento->sujeto_id);
+            $etiquetas[$documento->id] = $sujeto ? $sujeto->nombre : "#{$documento->sujeto_id}";
+            $sujetosInfo[$documento->id] = [
+                'nombre' => $etiquetas[$documento->id],
+                'tipo' => $documento->sujeto_tipo->value,
+            ];
+            // Para drones, necesitamos el nombre del dueño (proveedor)
+            if ($documento->sujeto_tipo->value === 'dron' && $sujeto?->proveedorId !== null) {
+                $dueno = $sujetos->ejecutar(TipoSujeto::Proveedor, $sujeto->proveedorId);
+                $duenosDron[$documento->id] = $dueno ? $dueno->nombre : $etiquetas[$documento->id];
+            }
         }
+
+        // Contadores de documentos por tipo de sujeto para las tabs
+        $contadores = Documento::query()
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
+            ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
+            ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
+            ->selectRaw('sujeto_tipo, COUNT(*) as cantidad')
+            ->groupBy('sujeto_tipo')
+            ->pluck('cantidad', 'sujeto_tipo')
+            ->all();
+
+        $totalDocumentos = Documento::query()
+            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['nombre_original'], $busqueda))
+            ->when($estadoParaConsulta !== null, fn ($consulta) => $consulta->where('estado', $estadoParaConsulta->value))
+            ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
+            ->count();
+
+        // `?estado=` (todos) es distinto de no mandarlo («En revisión» por omisión): se conserva tal como vino.
+        $estadoEnUrl = $request->has('estado') ? $estado : null;
+        $urlDePestana = static fn (?TipoSujeto $sujeto): string => route('panel.verificacion.documentos.index', array_filter([
+            'sujeto_tipo_tab' => $sujeto?->value,
+            'estado' => $estadoEnUrl,
+            'tipo' => $tipo?->value,
+            'q' => $busqueda !== '' ? $busqueda : null,
+        ], static fn (?string $valor): bool => $valor !== null));
+
+        // Arma las tabs: Todos, Clientes, Operadores
+        $tabs = [
+            [
+                'id' => 'ag-tab-documentos-todos',
+                'label' => __('verificacion.documentos.tab_todos', ['count' => $totalDocumentos]),
+                'url' => $urlDePestana(null),
+                'active' => $sujetoTipo === null,
+            ],
+            [
+                'id' => 'ag-tab-documentos-clientes',
+                'label' => __('verificacion.documentos.tab_clientes', ['count' => $contadores[TipoSujeto::Cliente->value] ?? 0]),
+                'url' => $urlDePestana(TipoSujeto::Cliente),
+                'active' => $sujetoTipo === TipoSujeto::Cliente,
+            ],
+            [
+                'id' => 'ag-tab-documentos-operadores',
+                'label' => __('verificacion.documentos.tab_operadores', ['count' => ($contadores[TipoSujeto::Operador->value] ?? 0) + ($contadores[TipoSujeto::Dron->value] ?? 0)]),
+                'url' => $urlDePestana(TipoSujeto::Operador),
+                'active' => $sujetoTipo === TipoSujeto::Operador || $sujetoTipo === TipoSujeto::Dron,
+            ],
+        ];
 
         return view('verificacion::pages.documentos.index', [
             ...$this->autorizacion->cascara($request),
             'documentos' => $documentos,
             'etiquetas' => $etiquetas,
+            'sujetosInfo' => $sujetosInfo,
+            'duenosDron' => $duenosDron,
             'rutaFicha' => self::RUTA_FICHA,
             'itemsDocumentos' => $this->itemsDeLaCola(Documento::query()->whereIn('id', array_keys($etiquetas))->orderBy('created_at')->orderBy('id')->get()->all(), $etiquetas, $request),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'sujeto_tipo' => $sujetoTipo?->value, 'tipo' => $tipo?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estadoParaVista?->value, 'sujeto_tipo' => $sujetoTipo?->value, 'tipo' => $tipo?->value],
             'estadosFiltro' => EstadoDocumento::cases(),
             'sujetosFiltro' => TipoSujeto::cases(),
             'tiposFiltro' => TipoDocumento::cases(),
             'puedeRevisar' => $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR),
             'puedeEliminar' => $this->autorizacion->tienePermiso($request, self::PERMISO_ELIMINAR),
+            'tabs' => $tabs,
+            'estadoEnUrl' => $estadoEnUrl,
         ]);
     }
 

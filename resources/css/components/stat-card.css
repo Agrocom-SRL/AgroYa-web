@@ -12,6 +12,9 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    /* Mismo alto que las demás tarjetas de la fila (p. ej. cuando el grid de
+       KPI las estira con align-items: stretch): directa o dentro de un enlace. */
+    height: 100%;
     gap: var(--ag-space-2);
     padding: var(--ag-space-4);
     background: var(--ag-color-surface-card);

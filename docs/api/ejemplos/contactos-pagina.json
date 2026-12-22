@@ -9,16 +9,8 @@
     "respuesta": {
         "estado": 200,
         "cuerpo": {
-            "contactos": [
-                {
-                    "id": 1,
-                    "nombre": "Rosario Antelo Vaca",
-                    "telefono": "+591 76543210",
-                    "cargo": "Gerente",
-                    "es_principal": true
-                }
-            ],
-            "siguiente_cursor": "WzEsMV0"
+            "contactos": [],
+            "siguiente_cursor": null
         }
     }
 }

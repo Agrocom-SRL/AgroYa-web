@@ -58,4 +58,10 @@ final class RegistroInvalido extends RuntimeException
     {
         return new self(Texto::de('proveedores.errores.archivo_no_disponible'));
     }
+
+    /** Decisión del dueño (2026-12-22): ya no existe documento con sujeto `proveedor` (toda cuenta de campo es operador). */
+    public static function sujetoProveedorObsoleto(): self
+    {
+        return new self(Texto::de('proveedores.errores.sujeto_proveedor_obsoleto'));
+    }
 }

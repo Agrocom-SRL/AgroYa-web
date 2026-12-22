@@ -11,11 +11,11 @@
         "cuerpo": {
             "data": [
                 {
-                    "id": 3,
+                    "id": 1,
                     "proveedor_id": 2,
-                    "operador_id": 3,
-                    "dron_id": 4,
-                    "vigente_desde": "2026-11-17",
+                    "operador_id": 1,
+                    "dron_id": 1,
+                    "vigente_desde": "2026-12-22",
                     "vigente_hasta": null
                 }
             ]

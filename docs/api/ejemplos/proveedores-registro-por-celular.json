@@ -1,0 +1,82 @@
+{
+    "operationId": "registrarProveedorPorCelular",
+    "descripcion": "Autorregistro del operador con el correo verificado: la cuenta nace `pendiente` hasta que un administrador la apruebe, abre la sesión del dispositivo y responde el `siguiente_paso`.",
+    "peticion": {
+        "metodo": "POST",
+        "ruta": "/api/proveedores/registro-por-celular",
+        "autenticada": false,
+        "cuerpo": {
+            "token_de_verificacion": "<token-de-verificacion>",
+            "telefono": "+591 69954321",
+            "nombre": "Rodrigo",
+            "apellido": "Suárez Vaca",
+            "documento_identidad": {
+                "tipo": "ci",
+                "numero": "5937214"
+            },
+            "nombre_dispositivo": "Celular del proveedor",
+            "mayor_de_edad": true,
+            "acepta_terminos_version": "2026-1",
+            "acepta_privacidad_version": "2026-1",
+            "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31"
+        }
+    },
+    "respuesta": {
+        "estado": 201,
+        "cuerpo": {
+            "token": "12|<token-del-dispositivo>",
+            "token_type": "Bearer",
+            "usuario": {
+                "id": 3,
+                "name": "Rodrigo Suárez Vaca",
+                "username": null,
+                "persona_id": null,
+                "telefono": "+59169954321",
+                "correo": "rodrigo.suarez@correo.bo",
+                "telefono_verificado": false,
+                "correo_verificado": true,
+                "foto_url": null
+            },
+            "rol": {
+                "id": 4,
+                "name": "proveedor",
+                "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
+            },
+            "dispositivo": {
+                "id": 2,
+                "uuid_dispositivo": "6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31",
+                "nombre_dispositivo": "Celular del proveedor",
+                "rol": {
+                    "id": 4,
+                    "name": "proveedor",
+                    "description": "Proveedor del marketplace: gestiona su personal, sus drones y sus equipos desde la app."
+                },
+                "last_used_at": null,
+                "created_at": "2026-12-22T01:16:21+00:00",
+                "expira_en": "2027-03-22T01:16:21+00:00"
+            },
+            "eliminacion": null,
+            "legal_pendiente": null,
+            "proveedor": {
+                "id": 2,
+                "tipo": "independiente",
+                "razon_social": "Rodrigo Suárez Vaca",
+                "empresa": null,
+                "documento_fiscal": null,
+                "telefono": "+591 69954321",
+                "estado": "pendiente",
+                "motivo_estado": null,
+                "aprobado_en": null,
+                "calificacion_promedio": "0.00",
+                "calificaciones_conteo": 0,
+                "disponibilidad": {
+                    "valor": "disponible",
+                    "cambiada_en": null,
+                    "cambiada_por_usuario_id": null,
+                    "cambiada_por_propia": null
+                }
+            },
+            "siguiente_paso": "subir_documentos"
+        }
+    }
+}

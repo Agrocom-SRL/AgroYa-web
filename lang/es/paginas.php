@@ -25,15 +25,6 @@ return [
             'perfil' => [
                 'edit' => 'Mi perfil',
             ],
-            // F5 (ADR 0096): "Proveedores" ya no es un ítem del menú (su ficha se absorbe en la de
-            // Operadores), pero el alta a mano de una empresa o de un proveedor independiente sigue
-            // siendo una página real (sin equivalente en Operadores, que solo suma un operador a una
-            // empresa ya existente); se llega desde el botón de la cola de Operadores.
-            'cuentas' => [
-                'proveedores' => [
-                    'create' => 'Registrar proveedor',
-                ],
-            ],
         ],
     ],
 

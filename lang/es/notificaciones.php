@@ -12,7 +12,7 @@ return [
         'documento_por_vencer' => 'El documento «:documento» del :sujeto vence el :fecha (en :dias días). Sube uno vigente a tiempo.',
         'documento_vencido' => 'Venció el documento «:documento» del :sujeto el :fecha: queda suspendido hasta que subas uno vigente.',
         'verificacion_rechazada' => 'Rechazaron tu :documento. Motivo: :motivo. Súbela de nuevo desde la app para seguir con tu verificación.',
-        'proveedor_registrado' => 'Un proveedor :tipo espera tu revisión: «:nombre».',
+        'proveedor_registrado' => 'Un operador :tipo espera tu revisión: «:nombre».',
         'oferta_vencida' => 'Venció sin respuesta la oferta de :referencia.',
         'nueva_solicitud_abierta' => 'Nueva solicitud de :cultivo en :ubicacion: :hectareas ha a :precio por hectárea. Revísala en el mapa y ofrece tu precio.',
         'oferta_rechazada' => 'Rechazaron tu oferta en :referencia.',
@@ -48,8 +48,8 @@ return [
         'restriccion_propuesta' => 'El sistema propone una restricción (:nivel) para una cuenta tras la rescisión del servicio #:solicitud: espera tu decisión en el panel.',
         'restriccion_aplicada' => 'Tu cuenta quedó restringida hasta el :hasta por rescisiones repetidas. Los trabajos ya adjudicados siguen. Puedes apelar durante 7 días.',
         'restriccion_levantada' => 'Se levantó la restricción de tu cuenta: ya puedes operar con normalidad.',
-        'solicitud_rescindida' => 'La otra parte rescindió el trabajo de :referencia. Motivo: :motivo. Puedes calificarla durante 7 días.',
-        'solicitud_republicada' => 'El proveedor dejó la plataforma y rescindimos el trabajo de :referencia. Volvimos a publicar tu solicitud #:solicitud para que reciba nuevas ofertas. Motivo: :motivo.',
+        'solicitud_rescindida' => 'La otra parte rescindió el trabajo de :referencia. Puedes calificarla durante 7 días.',
+        'solicitud_republicada' => 'El proveedor dejó la plataforma y rescindimos el trabajo de :referencia. Volvimos a publicar tu solicitud #:solicitud para que reciba nuevas ofertas.',
         'calificacion_registrada' => 'Recibiste una calificación de :estrellas estrellas en el servicio #:solicitud.',
         'calificacion_reportada' => '«:proveedor» reportó una calificación del servicio #:solicitud: espera tu decisión en el panel.',
         'reclamo_abierto' => 'Se abrió un reclamo por :motivo en el servicio #:solicitud. Responde antes del plazo.',
@@ -89,7 +89,7 @@ return [
         'solicitud_adjudicada' => 'La solicitud #:solicitud quedó adjudicada a «:proveedor» a :precio por hectárea. Ya pueden coordinar por el chat.',
         'solicitud_finalizada' => 'El servicio #:solicitud quedó finalizado. Monto a pagar al proveedor: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
         'mensaje_nuevo' => 'Tienes un mensaje nuevo en la solicitud #:solicitud.',
-        'solicitud_rescindida' => 'La otra parte rescindió el servicio #:solicitud. Motivo: :motivo. Puedes calificarla durante 7 días.',
+        'solicitud_rescindida' => 'La otra parte rescindió el servicio #:solicitud. Puedes calificarla durante 7 días.',
     ],
 
     'errores' => [

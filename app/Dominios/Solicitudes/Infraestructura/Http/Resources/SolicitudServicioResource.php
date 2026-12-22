@@ -65,6 +65,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'numero_aplicaciones', description: 'Cuántas aplicaciones pide el cliente (1 a `negociacion.aplicaciones_maximas`, 3).', type: 'integer', minimum: 1, nullable: true, example: 2),
         new OA\Property(property: 'amplia_a_otros_departamentos', description: 'El cliente abrió la solicitud a operadores de otros departamentos (ADR 0099, B); por defecto false. Con false, el aviso solo sale a quienes declararon el departamento de la solicitud entre los suyos.', type: 'boolean', example: false),
         new OA\Property(property: 'limpieza', description: 'Limpieza del terreno (HU-73), congelada en la solicitud: la que envía el cliente o, si no, la del terreno.', type: 'string', enum: ['limpio', 'algunos_obstaculos', 'muchos_obstaculos'], nullable: true),
+        new OA\Property(property: 'disposicion_lotes', description: 'Disposición de los lotes a fumigar: todo junto (`continuos`), en lotes separados pero cercanos (`separados`) o en lotes distantes entre sí (`distantes`). La declara el cliente para que el operador cotice; opcional, nula si no la dio.', type: 'string', enum: ['continuos', 'separados', 'distantes'], nullable: true),
         new OA\Property(property: 'observaciones', type: 'string', nullable: true),
         new OA\Property(property: 'precio_ha_propuesto', description: 'Precio por hectárea que propone el cliente.', type: 'string', nullable: true, example: '125.0000'),
         new OA\Property(property: 'justificacion_precio', description: 'Texto opcional (hasta 500 caracteres, sin HTML) con que el cliente explica el precio que propone; lo escribe solo el cliente y lo ve el proveedor.', type: 'string', nullable: true, example: 'Es la tarifa de la zona del año pasado.'),
@@ -88,7 +89,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'rescision_tramo', description: 'Tramo que calculó el servidor al rescindir (decide el peso y los puntos). Nulo si no se rescindió o fue de mutuo acuerdo.', type: 'string', enum: ['gracia', 'anticipada', 'cercana', 'iniciada', 'sin_tramo'], nullable: true),
         new OA\Property(property: 'reprogramacion_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/ReprogramacionPendiente')]),
         new OA\Property(property: 'rescision_mutua_pendiente', nullable: true, allOf: [new OA\Schema(ref: '#/components/schemas/RescisionMutuaPendiente')]),
-        new OA\Property(property: 'motivo_rescision', description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió.', type: 'string', nullable: true),
+        new OA\Property(property: 'motivo_rescision', description: 'Motivo que escribió quien rescindió (10 a 500 caracteres). Nulo si no se rescindió o si quien consulta es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026).', type: 'string', nullable: true),
         new OA\Property(property: 'rescindida_en', description: 'Cuándo se rescindió; desde ahí corre el plazo de calificación. Nulo si no se rescindió.', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'departamento_codigo', description: 'Ubicación congelada al publicar: código INE del departamento. Nulo en `borrador`.', type: 'string', nullable: true, example: '07'),
         new OA\Property(property: 'provincia_codigo', description: 'Ubicación congelada al publicar: código INE de la provincia.', type: 'string', nullable: true, example: '0702'),
@@ -121,7 +122,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'estado_anterior', type: 'string', nullable: true),
         new OA\Property(property: 'estado_nuevo', type: 'string'),
         new OA\Property(property: 'origen', type: 'string', enum: ['cliente', 'proveedor', 'administrador', 'sistema']),
-        new OA\Property(property: 'motivo', type: 'string', nullable: true),
+        new OA\Property(property: 'motivo', description: 'Nulo en el paso que registra una rescisión si quien consulta es la contraparte de quien rescindió: solo lo ve quien rescindió (o las dos partes, si fue de mutuo acuerdo) y el panel (decisión del 21/12/2026). Los demás pasos siempre lo muestran.', type: 'string', nullable: true),
         new OA\Property(property: 'creado_en', type: 'string', format: 'date-time'),
     ],
     type: 'object',
@@ -174,6 +175,7 @@ final class SolicitudServicioResource extends JsonResource
             'productos' => $this->productos ?? [],
             'numero_aplicaciones' => $this->numero_aplicaciones,
             'limpieza' => $this->limpieza?->value,
+            'disposicion_lotes' => $this->disposicion_lotes?->value,
             'amplia_a_otros_departamentos' => (bool) $this->amplia_a_otros_departamentos,
             'observaciones' => $this->observaciones,
             'precio_ha_propuesto' => $this->precio_ha_propuesto,
@@ -190,7 +192,9 @@ final class SolicitudServicioResource extends JsonResource
             'motivo_cancelacion' => $this->motivo_cancelacion,
             'cancelada_por' => $this->cancelada_por?->value,
             'rescindida_por' => $this->rescindida_por?->value,
-            'motivo_rescision' => $this->motivo_rescision,
+            // Quien rescindió ve su propio motivo (y las dos partes si fue de mutuo acuerdo); la contraparte, no (decisión del 21/12/2026).
+            // Este recurso lo arman tanto el cliente (`SolicitudesController`) como el proveedor adjudicado (`TrabajoController`).
+            'motivo_rescision' => $this->motivoRescisionVisible($request) ? $this->motivo_rescision : null,
             'rescindida_en' => $this->rescindida_en?->toIso8601String(),
             'inicio_desde' => $this->inicio_desde?->toDateString(),
             'inicio_hasta' => $this->inicio_hasta?->toDateString(),
@@ -217,7 +221,8 @@ final class SolicitudServicioResource extends JsonResource
                 'estado_anterior' => $paso->estado_anterior?->value,
                 'estado_nuevo' => $paso->estado_nuevo->value,
                 'origen' => $paso->origen->value,
-                'motivo' => $paso->motivo,
+                // El paso que registra la rescisión repite la misma regla que `motivo_rescision` (decisión del 21/12/2026).
+                'motivo' => $this->motivoDelPasoVisible($paso, $request) ? $paso->motivo : null,
                 'creado_en' => $paso->created_at->toIso8601String(),
             ])->all()),
         ];
@@ -240,6 +245,34 @@ final class SolicitudServicioResource extends JsonResource
     private function puedeRepublicar(): bool
     {
         return $this->estado === EstadoSolicitud::Cancelada && $this->republicada_en_id === null && $this->resource->terreno()->exists();
+    }
+
+    /**
+     * El paso del historial que registra la rescisión (la transición a `cancelada` cuyo `origen` es quien
+     * rescindió) oculta su motivo a la contraparte igual que `motivo_rescision`; cualquier otro paso del
+     * historial (incluida una cancelación sin rescisión) muestra su motivo siempre.
+     */
+    private function motivoDelPasoVisible(HistorialSolicitud $paso, Request $request): bool
+    {
+        $esElPasoDeLaRescision = $this->rescindida_por !== null
+            && $paso->estado_nuevo === EstadoSolicitud::Cancelada
+            && $paso->origen->value === $this->rescindida_por->value;
+
+        return ! $esElPasoDeLaRescision || $this->motivoRescisionVisible($request);
+    }
+
+    /**
+     * Si quien consulta puede ver el motivo de la rescisión: quien rescindió (o las dos partes, si fue de
+     * mutuo acuerdo), nunca la contraparte (decisión del 21/12/2026). Nulo si no se rescindió.
+     */
+    private function motivoRescisionVisible(Request $request): bool
+    {
+        return match ($this->rescindida_por?->value) {
+            null => false,
+            'mutuo' => true,
+            'cliente' => $this->esDelClienteQueConsulta($request),
+            default => ! $this->esDelClienteQueConsulta($request),
+        };
     }
 
     /** El dueño se resuelve una sola vez por petición. */

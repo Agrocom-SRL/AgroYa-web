@@ -5,14 +5,13 @@
 
     Datos esperados (ver LegalController::show()): la cáscara de CascaraPanel, más
     - $clave (string), $documento (LegDocumento), $vigente (?LegVersion), $borrador (?LegVersion),
-      $historial (Collection<LegVersion>), $puedeEditar (bool).
+      $historial (Collection<LegVersion>), $puedeEditar (bool), $formulario (FormularioLegal::aFormulario()).
 
-    El editor de contenido es, a propósito, un único campo de texto con el JSON completo
-    (`{titulo, titulo_pestana?, introduccion: [...], secciones: [...]}`) — no hay todavía un
-    constructor de secciones campo por campo. Es la limitación más visible de esta primera
-    versión: editar a mano el JSON pide cuidado y conocer la forma (ver el contenido de ejemplo
-    que ya trae el textarea). Publicar fija la versión para siempre; un error se corrige
-    guardando un borrador nuevo después de publicar.
+    El editor es por secciones (FormularioLegal): título, título de la pestaña, introducción y
+    una lista de secciones que se agregan, quitan y reordenan (resources/js/pages/editor-legal.js,
+    que clona el <template> de abajo). Los condicionales de una sección viajan ocultos y vuelven
+    intactos. Publicar fija la versión para siempre; un error se corrige guardando un borrador
+    nuevo después de publicar.
 
     Se llama "detalle" y no "show" a propósito: no es una ficha de detalle del arquetipo
     CRUD (`docs/diseno/guia_pantalla_panel.md`, `tests/Unit/PanelHomogeneoTest.php`) —
@@ -84,17 +83,48 @@
 
             <x-molecules.form-section :title="__('legal.panel.seccion_borrador')">
                 @if ($puedeEditar)
-                    <form method="POST" action="{{ route('panel.organizacion.legal.borrador.store', $clave) }}">
+                    @php($seccionesDelFormulario = old('secciones', $formulario['secciones']))
+                    <form method="POST" action="{{ route('panel.organizacion.legal.borrador.store', $clave) }}" class="ag-editor-legal" data-ag-editor-legal data-confirmar-quitar="{{ __('legal.panel.editor.confirmar_quitar') }}">
                         @csrf
-                        <x-atoms.textarea
-                            name="contenido_json"
-                            :label="__('legal.panel.campo_contenido')"
-                            :help="__('legal.panel.campo_contenido_ayuda')"
-                            :value="old('contenido_json', json_encode(($borrador ?? $vigente)?->contenido ?? ['titulo' => '', 'introduccion' => [], 'secciones' => []], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE))"
-                            :error="$errors->first('contenido_json')"
-                            :rows="18"
+                        <x-atoms.input
+                            name="titulo"
+                            :label="__('legal.panel.editor.titulo')"
+                            :value="old('titulo', $formulario['titulo'])"
+                            :error="$errors->first('titulo')"
                             required
                         />
+                        <x-atoms.input
+                            name="titulo_pestana"
+                            :label="__('legal.panel.editor.titulo_pestana')"
+                            :help="__('legal.panel.editor.titulo_pestana_ayuda')"
+                            :value="old('titulo_pestana', $formulario['titulo_pestana'])"
+                            :error="$errors->first('titulo_pestana')"
+                        />
+                        <x-atoms.textarea
+                            name="introduccion"
+                            :label="__('legal.panel.editor.introduccion')"
+                            :help="__('legal.panel.editor.parrafos_ayuda')"
+                            :value="old('introduccion', $formulario['introduccion'])"
+                            :error="$errors->first('introduccion')"
+                            :rows="4"
+                        />
+
+                        <div class="ag-editor-legal__secciones">
+                            <p class="ag-editor-legal__titulo-lista">{{ __('legal.panel.editor.secciones') }}</p>
+                            <p class="ag-editor-legal__nota">{{ __('legal.panel.editor.secciones_ayuda') }}</p>
+                            <div class="ag-editor-legal__lista" data-editor-legal-lista>
+                                @foreach ($seccionesDelFormulario as $indice => $campos)
+                                    @include('legal::pages.legal._seccion', ['indice' => $indice, 'campos' => $campos, 'errores' => $errors])
+                                @endforeach
+                            </div>
+                            <template data-editor-legal-plantilla>
+                                @include('legal::pages.legal._seccion', ['indice' => '__INDICE__', 'campos' => [], 'errores' => $errors])
+                            </template>
+                            <x-atoms.button variant="outline" icon="add" data-editor-legal-accion="agregar">
+                                {{ __('legal.panel.editor.agregar_seccion') }}
+                            </x-atoms.button>
+                        </div>
+
                         <x-atoms.button type="submit" variant="primary" icon="save">
                             {{ __('legal.panel.guardar_borrador') }}
                         </x-atoms.button>

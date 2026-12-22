@@ -5,6 +5,7 @@ use App\Dominios\Notificaciones\Dominio\NotificacionArmada;
 use App\Dominios\Notificaciones\Dominio\RecursoNotificable;
 use App\Dominios\Notificaciones\Dominio\TipoNotificacion;
 use App\Dominios\Notificaciones\Infraestructura\Http\Controllers\Api\NotificacionesController;
+use App\Dominios\Seguridad\Contratos\CanalesDeAvisoDeCuenta;
 use App\Dominios\Solicitudes\Contratos\DatosContextoSolicitud;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use Illuminate\Auth\GenericUser;
@@ -60,12 +61,19 @@ function lecturaFalsa(): object
 }
 
 test('el push de una solicitud lleva estado_solicitud y rescindida como texto, y los demás recursos no', function () {
-    $armar = new ArmarPush(lecturaFalsa());
+    $canales = new class implements CanalesDeAvisoDeCuenta
+    {
+        public function canales(int $usuarioId): array
+        {
+            return ['sonido' => true, 'vibracion' => true];
+        }
+    };
+    $armar = new ArmarPush(lecturaFalsa(), $canales);
     $armada = fn (TipoNotificacion $t, RecursoNotificable $r, int $id) => new NotificacionArmada($t, "{$t->value}:{$id}", [], $r, $id, [1]);
 
-    $adjudicada = $armar->para($armada(TipoNotificacion::SolicitudAdjudicada, RecursoNotificable::Solicitud, 7), 1);
-    $rescindida = $armar->para($armada(TipoNotificacion::SolicitudRescindida, RecursoNotificable::Solicitud, 8), 2);
-    $cuenta = $armar->para($armada(TipoNotificacion::SujetoAprobado, RecursoNotificable::Proveedor, 7), 3);
+    $adjudicada = $armar->para($armada(TipoNotificacion::SolicitudAdjudicada, RecursoNotificable::Solicitud, 7), 1, 1);
+    $rescindida = $armar->para($armada(TipoNotificacion::SolicitudRescindida, RecursoNotificable::Solicitud, 8), 2, 1);
+    $cuenta = $armar->para($armada(TipoNotificacion::SujetoAprobado, RecursoNotificable::Proveedor, 7), 3, 1);
 
     expect($adjudicada->datos)->toMatchArray(['estado_solicitud' => 'adjudicada', 'rescindida' => 'false', 'canal' => 'ofertas'])
         ->and($rescindida->datos)->toMatchArray(['estado_solicitud' => 'finalizada', 'rescindida' => 'true'])

@@ -37,7 +37,7 @@ final class MercadoDeSolicitudes
     private array $cumplimientoDeClientes = [];
 
     /**
-     * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, tipo_aplicacion, bbox, orden, cursor, limite
+     * @param  array<string, mixed>  $filtros  hectareas_min/max, precio_ha_min/max, fecha_hasta, cultivo, categoria_cultivo, tipo_aplicacion, bbox, orden, cursor, limite
      * @return array{items: list<array<string, mixed>>, siguiente_cursor: string|null}
      *
      * @throws NegociacionInvalida
@@ -97,13 +97,13 @@ final class MercadoDeSolicitudes
             ...$this->item($solicitud, $negociacion, $vigentes, $propios),
             'producto_indicado' => $solicitud->productoIndicado,
             'aporta_producto' => $solicitud->aportaProducto,
-            'urgente' => $solicitud->urgente,
             'fecha_limite' => $solicitud->fechaLimite,
             'motivo_urgencia' => $solicitud->motivoUrgencia,
             'tipo_insumo' => $solicitud->tipoInsumo,
             'productos' => $solicitud->productos,
             'numero_aplicaciones' => $solicitud->numeroAplicaciones,
             'limpieza' => $solicitud->limpieza,
+            'disposicion_lotes' => $solicitud->disposicionLotes,
             'observaciones' => $solicitud->observaciones,
             'justificacion_precio' => $solicitud->justificacionPrecio,
             'terreno' => $solicitud->terreno,
@@ -188,7 +188,9 @@ final class MercadoDeSolicitudes
             'precio_ha_max' => $filtros['precio_ha_max'] ?? null,
             'fecha_hasta' => $filtros['fecha_hasta'] ?? null,
             'cultivo' => $filtros['cultivo'] ?? null,
+            'categoria_cultivo' => $filtros['categoria_cultivo'] ?? null,
             'tipo_aplicacion' => $filtros['tipo_aplicacion'] ?? null,
+            'urgente' => $filtros['urgente'] ?? null,
         ], fn (mixed $v): bool => $v !== null && $v !== '');
     }
 
@@ -280,6 +282,8 @@ final class MercadoDeSolicitudes
                 && ! in_array($s->departamentoCodigo, $departamentosPropios, true),
             'provincia_codigo' => $s->provinciaCodigo,
             'cultivo' => $s->cultivo,
+            // Los filtros rápidos de la app separan cultivos de pasturas con esto, sin listas en duro.
+            'categoria_cultivo' => $s->categoriaCultivo,
             'tipo_aplicacion' => $s->tipoAplicacion,
             'ventana_desde' => $s->ventanaDesde,
             'ventana_hasta' => $s->ventanaHasta,
@@ -290,6 +294,10 @@ final class MercadoDeSolicitudes
             'cumplimiento_cliente' => $this->cumplimientoDeClientes[$s->clienteId] ??= $this->cumplimiento->deCliente($s->clienteId, $s->clienteUsuarioId),
             // Lo que necesita la alerta de «Nueva solicitud»: los días los cuenta el servidor y la portada es una sola foto.
             'dias_restantes' => $this->diasRestantes($s),
+            // El filtro rápido «Urgente» de la app (agroya #488) lo lee de acá; el detalle ya lo traía.
+            'urgente' => $s->urgente,
+            // Continuos, separados o distantes: el operador lo ve en la tarjeta antes de abrir el detalle.
+            'disposicion_lotes' => $s->disposicionLotes,
             'foto_portada_url' => $s->fotoPortadaUrl,
             // En la lista, solo el nombre de la propiedad (lo mismo que ya ve en el detalle antes de ofertar); el detalle trae el terreno completo.
             'terreno' => $s->terreno === null ? null : ['nombre' => $s->terreno['nombre'] ?? null],

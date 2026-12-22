@@ -1,0 +1,24 @@
+{
+    "operationId": "editarMisDatos",
+    "descripcion": "El correo es el único contacto verificado de la cuenta (ADR 0089): no se cambia por este medio y responde 422 `ultimo_contacto_verificado`.",
+    "peticion": {
+        "metodo": "PATCH",
+        "ruta": "/api/cuenta/mis-datos",
+        "autenticada": true,
+        "cuerpo": {
+            "correo_respaldo": "rosario.antelo@example.com"
+        }
+    },
+    "respuesta": {
+        "estado": 422,
+        "cuerpo": {
+            "message": "Es el único contacto verificado de tu cuenta. Verifica primero tu celular o el correo nuevo desde tu perfil.",
+            "codigo": "ultimo_contacto_verificado",
+            "errors": {
+                "correo_respaldo": [
+                    "Es el único contacto verificado de tu cuenta. Verifica primero tu celular o el correo nuevo desde tu perfil."
+                ]
+            }
+        }
+    }
+}

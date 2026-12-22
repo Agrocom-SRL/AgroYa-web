@@ -70,6 +70,23 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
             ->all();
     }
 
+    public function operadoresQueAdmiten(): array
+    {
+        $operadores = Operador::query()
+            ->whereIn('estado', [EstadoAprobacion::Pendiente->value, EstadoAprobacion::Aprobado->value])
+            ->orderBy('id')
+            ->get();
+
+        $nombres = $this->nombres($operadores->pluck('usuario_id')->all());
+
+        $resultado = [];
+        foreach ($operadores as $operador) {
+            $resultado[$operador->id] = $nombres[$operador->usuario_id] ?? "#{$operador->usuario_id}";
+        }
+
+        return $resultado;
+    }
+
     public function aprobadosDelGrupo(string $grupo): array
     {
         $proveedores = Proveedor::query()
@@ -187,7 +204,15 @@ final class LecturaProveedoresEloquent implements LecturaProveedores
     /** @param  array<int, string>  $nombres */
     private function datosOperador(Operador $operador, array $nombres): DatosOperador
     {
-        return new DatosOperador($operador->id, $operador->proveedor_id, $operador->usuario_id, $nombres[$operador->usuario_id] ?? "#{$operador->usuario_id}", $operador->estado->value, ($operador->disponibilidad ?? Disponibilidad::Disponible)->value);
+        return new DatosOperador(
+            $operador->id,
+            $operador->proveedor_id,
+            $operador->usuario_id,
+            $nombres[$operador->usuario_id] ?? "#{$operador->usuario_id}",
+            $operador->estado->value,
+            ($operador->disponibilidad ?? Disponibilidad::Disponible)->value,
+            $operador->verificada_por_oficina_en !== null,
+        );
     }
 
     /**

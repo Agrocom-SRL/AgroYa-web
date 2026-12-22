@@ -10,6 +10,7 @@ use App\Dominios\Proveedores\Contratos\AlcanceDeSujetoProveedor;
 use App\Dominios\Verificacion\Aplicacion\MaquinaEstados\MaquinaEstadosDocumento;
 use App\Dominios\Verificacion\Contratos\CargaDocumentos;
 use App\Dominios\Verificacion\Contratos\DocumentoInvalido;
+use App\Dominios\Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados;
 use App\Dominios\Verificacion\Dominio\EstadoDocumento;
 use App\Dominios\Verificacion\Dominio\Excepciones\RegistroInvalido;
 use App\Dominios\Verificacion\Dominio\ReglasDeVersionesDeDocumento;
@@ -34,6 +35,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class CargarDocumento implements CargaDocumentos
 {
+    /** Veces que se intenta la transacción de carga si la base la aborta por interbloqueo. */
+    private const int INTENTOS_ANTE_INTERBLOQUEO = 3;
+
     private const array RAIZ_POR_SUJETO = [
         'proveedor' => 'proveedores',
         'operador' => 'operadores',
@@ -84,6 +88,14 @@ final class CargarDocumento implements CargaDocumentos
         string $origen = 'usuario',
         int $pagina = 1,
     ): Documento {
+        // Decisión del dueño (2026-12-22): ya no existe documento con sujeto `proveedor` (el CHECK de
+        // `ver_documentos` tampoco lo admite). Quien todavía manda `proveedor` (la ruta vieja de la app) lo
+        // traduce ANTES de llegar acá (`DocumentosController::sujetoDeEscritura()`); esto es la defensa de
+        // dominio para que ningún otro llamador pueda intentarlo.
+        if ($sujeto === TipoSujeto::Proveedor) {
+            throw RegistroInvalido::sujetoProveedorObsoleto();
+        }
+
         // La cédula de identidad no vence para ninguna cuenta (ADR 0100, punto 15 y fase F-G): la ruta vieja del
         // proveedor sigue aceptando `vence_en` para no romper la app instalada, pero para un tipo que no vence se
         // ignora, nunca se graba.
@@ -119,6 +131,9 @@ final class CargarDocumento implements CargaDocumentos
             throw RegistroInvalido::archivoNoDisponible();
         }
 
+        // El cargador del panel y la app suben varios archivos del mismo sujeto a la vez: en MariaDB dos
+        // de esas transacciones pueden interbloquearse (bloqueo de hueco + insert). Laravel reintenta la
+        // transacción entera ante ese error; el archivo ya está guardado fuera de ella.
         $documento = DB::transaction(function () use ($sujeto, $sujetoId, $tipo, $archivo, $venceEn, $usuarioId, $capturadaEn, $origen, $pagina, $ruta): Documento {
             $vigente = Documento::query()
                 ->where('sujeto_tipo', $sujeto->value)->where('sujeto_id', $sujetoId)->where('tipo', $tipo->value)->where('pagina', $pagina)
@@ -154,10 +169,16 @@ final class CargarDocumento implements CargaDocumentos
             }
 
             return $nuevo;
-        });
+        }, self::INTENTOS_ANTE_INTERBLOQUEO);
 
         // Si con esto ya no le queda nada por subir, la app que tiene abierta la cuenta se entera al instante (ADR 0066).
         $this->anuncio->ejecutar($sujeto, $sujetoId);
+
+        // ADR 0100, punto D.14: toda cuenta (no el dron, que no tiene una) reenvía sola a revisión al completar
+        // sus documentos — la regla de "cuándo" vive en el módulo dueño de la cuenta, que escucha este evento.
+        if ($sujeto !== TipoSujeto::Dron) {
+            event(new DocumentosDeSujetoActualizados($sujeto->value, $sujetoId, $usuarioId));
+        }
 
         return $documento;
     }

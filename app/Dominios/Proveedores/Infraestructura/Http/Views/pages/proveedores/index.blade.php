@@ -40,7 +40,7 @@
             >
                 @if ($puedeCrear)
                     <x-slot:actions>
-                        <x-atoms.button :href="route('panel.cuentas.proveedores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
+                        <x-atoms.button :href="route('panel.cuentas.operadores.create')" variant="primary" icon="add">{{ __('proveedores.alta_manual.registrar_proveedor') }}</x-atoms.button>
                     </x-slot:actions>
                 @endif
             </x-organisms.page-header>

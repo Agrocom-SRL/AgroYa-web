@@ -33,11 +33,16 @@ final class ActualizarPreferenciaUsuario
     public const array IDIOMAS_SOPORTADOS = ['es'];
 
     /**
+     * `$canales` son los canales del aviso de la app (sonido y vibración, ADR 0099 punto 5 bis): `null` conserva lo que
+     * hubiera, un array lo reemplaza entero (el llamador, {@see PreferenciasDeApp}, ya mezcló lo parcial con lo vigente).
+     *
+     * @param  array{sonido?: bool, vibracion?: bool}|null  $canales
+     *
      * @throws IdiomaNoSoportado si `$idioma` no está entre los habilitados.
      * @throws ZonaHorariaInvalida si `$zonaHoraria` no es nula y no es un
      *                             identificador IANA reconocido.
      */
-    public function ejecutar(SecUser $usuario, TemaPreferencia $tema, string $idioma, ?string $zonaHoraria = null): SecUserPreferencia
+    public function ejecutar(SecUser $usuario, TemaPreferencia $tema, string $idioma, ?string $zonaHoraria = null, ?array $canales = null): SecUserPreferencia
     {
         if (! in_array($idioma, self::IDIOMAS_SOPORTADOS, true)) {
             throw IdiomaNoSoportado::paraCodigo($idioma);
@@ -54,6 +59,10 @@ final class ActualizarPreferenciaUsuario
 
         if ($zonaHoraria !== null) {
             $preferencia->zona_horaria = $zonaHoraria;
+        }
+
+        if ($canales !== null) {
+            $preferencia->canales = $canales;
         }
 
         if (! $preferencia->exists) {

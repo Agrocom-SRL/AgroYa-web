@@ -38,7 +38,7 @@
         <div class="ag-detalle">
             <x-organisms.page-header
                 :title="$titulo"
-                :subtitle="__('solicitudes.clientes.detalle_subtitulo', ['tipo' => mb_strtolower(__('solicitudes.clientes.tipo.'.$cliente->tipo->value))])"
+                :subtitle="$cliente->empresa ? __('solicitudes.clientes.detalle_subtitulo', ['empresa' => $cliente->empresa]) : null"
             >
                 <x-slot:chip>
                     <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
@@ -164,18 +164,6 @@
                 </x-molecules.alert-strip>
             @endif
 
-            @isset($espera)
-                <x-organisms.cuentas.espera-de-cuenta :espera="$espera" modal-base="cliente" :nombre="$cliente->razon_social" />
-            @endisset
-
-            @isset($celular)
-                <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" />
-            @endisset
-
-            @isset($correo)
-                <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" />
-            @endisset
-
             @if ($suspendido && $cliente->motivo_estado)
                 <x-molecules.alert-strip variant="danger" icon="info">
                     {{ __('solicitudes.clientes.motivo_suspension', ['motivo' => $cliente->motivo_estado]) }}
@@ -209,7 +197,7 @@
                 <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="info" />
                 @if ($puedeVerPropiedades)
                     {{-- F7 (ADR 0096): el KPI de propiedades lleva a Cuentas › Propiedades, ya filtrado por este cliente. --}}
-                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}">
+                    <a href="{{ route('panel.cuentas.propiedades.index', ['cliente' => $cliente->id]) }}" aria-label="{{ __('solicitudes.propiedades.titulo') }}" class="ag-detalle__kpi-link">
                         <x-molecules.stat-card :label="__('solicitudes.clientes.kpi_terrenos')" icon="landscape" :value="(string) $totalTerrenos" state="distintivo-1" />
                     </a>
                 @else
@@ -218,27 +206,23 @@
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 6])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.clientes.seccion_datos')" :count="trans_choice('solicitudes.panel.campos_contador', 5, ['cantidad' => 5])">
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_razon_social') }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->razon_social }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona, distinto de la razón social. --}}
+                        {{-- Empresa de referencia opcional (ADR 0096, punto 3): dato informal que declaró la persona. --}}
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_empresa') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $cliente->empresa ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_documento') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->documento_fiscal ?? '—' }}</p>
-                    </div>
-                    <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_telefono') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cliente->telefono ?? '—' }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cliente->telefono ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
-                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_cuenta') }}</p>
-                        <p class="ag-detalle__campo-valor">{{ $cuenta->nombre ?? '—' }}</p>
+                        <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_correo') }}</p>
+                        <p class="ag-detalle__campo-valor">{{ $cuenta?->email ?? __('solicitudes.clientes.sin_dato') }}</p>
                     </div>
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.clientes.campo_alta') }}</p>
@@ -318,10 +302,12 @@
                     </div>
                 </x-molecules.form-section>
 
-                {{-- Secciones de F6: dispositivos, términos y eliminación piden su propio permiso de lectura
+                {{-- Secciones de F6: dispositivos y eliminación piden su propio permiso de lectura
                      (seguridad.sesion.ver): no son el expediente comercial de la ficha, son datos de
                      seguridad de la cuenta. Componentes compartidos con la ficha de Operadores: viven en
-                     resources/views/components, no en este módulo (AcoplamientoEntreModulosTest). --}}
+                     resources/views/components, no en este módulo (AcoplamientoEntreModulosTest).
+                     Términos aceptados y notificaciones no van en la ficha del cliente (decisión del
+                     dueño, 2026-12-22): sí siguen en la ficha de Operadores. --}}
                 @if ($puedeVerSesiones)
                     <x-organisms.cuentas.seccion-dispositivos-y-sesiones
                         :sesiones-vivas="$sesionesVivas"
@@ -331,17 +317,35 @@
                         ruta-cerrar-sesion="panel.cuentas.clientes.cerrar-sesion"
                     />
 
-                    <x-organisms.cuentas.seccion-terminos-aceptados :aceptaciones="$aceptaciones" />
-
                     <x-organisms.cuentas.seccion-eliminacion-de-cuenta :eliminacion="$eliminacion" />
                 @endif
-
-                <x-organisms.cuentas.seccion-notificaciones-y-disponibilidad
-                    :preferencia-avisos="$preferenciaAvisos"
-                    :preferencia-operador="null"
-                    :es-operador="false"
-                />
                 <x-slot:aside>
+                    {{-- «Poner en espera» no entra en esta versión (decisión del dueño, 2026-12-22):
+                         es un tema de cobro/suscripción que todavía no existe; queda para otro PR. El
+                         organism y la ruta siguen, solo se dejan de mostrar acá. --}}
+                    @php
+                        $accionesCount = collect([$celular, $correo])->filter()->count() + ($puedeCrearPropiedad ? 1 : 0);
+                    @endphp
+                    @if ($accionesCount > 0)
+                        <x-molecules.form-section accent="distintivo-2" :title="__('solicitudes.clientes.acciones_titulo')" :count="(string) $accionesCount">
+                            <div class="ag-form-section__field--full ag-detalle__acciones-stack">
+                                @if ($puedeCrearPropiedad)
+                                    <x-atoms.button :href="route('panel.cuentas.propiedades.create', ['cliente' => $cliente->id])" variant="neutral-outline" icon="add" block>
+                                        {{ __('solicitudes.clientes.registrar_propiedad') }}
+                                    </x-atoms.button>
+                                @endif
+
+                                @isset($celular)
+                                    <x-organisms.cuentas.cambiar-celular :celular="$celular" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
+                                @endisset
+
+                                @isset($correo)
+                                    <x-organisms.cuentas.cambiar-correo :correo="$correo" modal-base="cliente" :nombre="$cliente->razon_social" :button-block="true" />
+                                @endisset
+                            </div>
+                        </x-molecules.form-section>
+                    @endif
+
                     <x-molecules.form-section accent="info" :title="__('solicitudes.clientes.seccion_relacionado')">
                         <div class="ag-form-section__field--full">
                             @if ($puedeVerSolicitudes)

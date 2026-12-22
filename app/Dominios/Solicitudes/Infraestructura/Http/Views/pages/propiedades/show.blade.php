@@ -39,11 +39,11 @@
             <div class="ag-detalle__kpis">
                 <x-molecules.stat-card :label="__('solicitudes.propiedades.col_hectareas')" icon="landscape" :value="$terreno->hectareas !== null ? number_format((float) $terreno->hectareas, 2, ',', '.') : '—'" state="distintivo-1" />
                 <x-molecules.stat-card :label="__('solicitudes.propiedades.col_fotos')" icon="photo_library" :value="(string) $terreno->fotos->count()" state="info" />
-                <x-molecules.stat-card :label="__('solicitudes.propiedades.seccion_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="success" />
+                <x-molecules.stat-card :label="__('solicitudes.propiedades.kpi_solicitudes')" icon="request_quote" :value="(string) $totalSolicitudes" state="success" />
             </div>
 
             <x-molecules.form-layout>
-                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.propiedades.seccion_terreno')" :count="__('solicitudes.panel.campos_contador', ['cantidad' => 4])">
+                <x-molecules.form-section accent="primary-2" :title="__('solicitudes.propiedades.seccion_terreno')" :count="trans_choice('solicitudes.panel.campos_contador', 8, ['cantidad' => 8])">
                     <div class="ag-detalle__campo">
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.propiedades.campo_nombre') }}</p>
                         <p class="ag-detalle__campo-valor">{{ $terreno->nombre }}</p>
@@ -56,7 +56,7 @@
                         <p class="ag-detalle__campo-label">{{ __('solicitudes.propiedades.campo_cliente') }}</p>
                         <p class="ag-detalle__campo-valor">
                             @if ($puedeVerCliente && $terreno->cliente)
-                                <a href="{{ route('panel.cuentas.clientes.show', $terreno->cliente) }}">{{ $terreno->cliente->razon_social }}</a>
+                                <a href="{{ route('panel.cuentas.clientes.show', $terreno->cliente) }}" class="ag-detalle__link">{{ $terreno->cliente->razon_social }}</a>
                             @else
                                 {{ $terreno->cliente->razon_social ?? '—' }}
                             @endif

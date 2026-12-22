@@ -13,6 +13,7 @@ use App\Dominios\Solicitudes\Dominio\ActorSolicitud;
 use App\Dominios\Solicitudes\Dominio\AportaProducto;
 use App\Dominios\Solicitudes\Dominio\CamposEditables;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
+use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -158,6 +159,7 @@ final class EditarSolicitud
             'fecha_limite' => $solicitud->fecha_limite?->toDateString(),
             'motivo_urgencia' => $solicitud->motivo_urgencia?->value,
             'limpieza' => $solicitud->limpieza?->value,
+            'disposicion_lotes' => $solicitud->disposicion_lotes?->value,
             'amplia_a_otros_departamentos' => (bool) $solicitud->amplia_a_otros_departamentos,
             'observaciones' => $this->texto($solicitud->observaciones),
             'precio_ha_propuesto' => $this->decimal($solicitud->precio_ha_propuesto),
@@ -186,6 +188,7 @@ final class EditarSolicitud
                 'aporta_producto' => AportaProducto::from((string) $valor)->value,
                 'tipo_insumo' => $valor === null ? null : TipoInsumoSolicitud::from((string) $valor)->value,
                 'limpieza' => $valor === null ? null : LimpiezaTerreno::from((string) $valor)->value,
+                'disposicion_lotes' => $valor === null ? null : DisposicionLotes::from((string) $valor)->value,
                 'numero_aplicaciones' => $valor === null ? null : (int) $valor,
                 'productos' => $this->productos((array) ($valor ?? [])),
                 'urgente', 'amplia_a_otros_departamentos' => (bool) $valor,

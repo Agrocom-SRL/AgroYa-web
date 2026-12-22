@@ -5,6 +5,7 @@ namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api;
 use App\Dominios\Solicitudes\Contratos\LecturaCultivos;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Dominio\CatalogoDeProductos;
+use App\Dominios\Solicitudes\Dominio\DisposicionLotes;
 use App\Dominios\Solicitudes\Dominio\LimpiezaTerreno;
 use App\Dominios\Solicitudes\Dominio\MotivoUrgencia;
 use App\Dominios\Solicitudes\Dominio\TipoInsumoSolicitud;
@@ -112,6 +113,10 @@ final class CatalogosController
                         ),
                         new OA\Property(property: 'aplicaciones_maximas', description: 'Tope de `numero_aplicaciones` (de 1 a este número).', type: 'integer', example: 3),
                         new OA\Property(property: 'limpieza', description: 'Valores de `limpieza` del terreno y de la solicitud.', type: 'array', items: new OA\Items(ref: '#/components/schemas/OpcionDeCatalogo')),
+                        new OA\Property(property: 'disposicion_lotes', description: 'Título y opciones de `disposicion_lotes` de la solicitud: cómo están dispuestos los lotes a fumigar.', properties: [
+                            new OA\Property(property: 'titulo', type: 'string', example: 'Disposición de los lotes'),
+                            new OA\Property(property: 'opciones', type: 'array', items: new OA\Items(ref: '#/components/schemas/OpcionDeCatalogo')),
+                        ], required: ['titulo', 'opciones'], type: 'object'),
                     ],
                     type: 'object',
                 ),
@@ -128,6 +133,10 @@ final class CatalogosController
             ], TipoInsumoSolicitud::cases()),
             'aplicaciones_maximas' => (int) config('negociacion.aplicaciones_maximas', 3),
             'limpieza' => array_map(fn (string $codigo): array => ['codigo' => $codigo, 'nombre' => __("solicitudes.limpieza.{$codigo}")], LimpiezaTerreno::valores()),
+            'disposicion_lotes' => [
+                'titulo' => __('solicitudes.disposicion_lotes_titulo'),
+                'opciones' => array_map(fn (string $codigo): array => ['codigo' => $codigo, 'nombre' => __("solicitudes.disposicion_lotes.{$codigo}")], DisposicionLotes::valores()),
+            ],
         ]);
     }
 

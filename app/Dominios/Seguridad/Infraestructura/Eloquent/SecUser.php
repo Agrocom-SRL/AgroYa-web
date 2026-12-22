@@ -61,7 +61,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property TipoUsuario $type Heredado (`interno` | `cliente`): sin uso desde `tipo_cuenta`; se elimina en la reconsolidación.
  * @property TipoCuenta $tipo_cuenta `panel`, `cliente` o `proveedor` (ADR 0046): una cuenta tiene un solo tipo para siempre.
  * @property string|null $telefono Teléfono de la cuenta en E.164: único por tipo de cuenta (ADR 0046). No prueba posesión mientras `telefono_verificado_en` sea nulo.
- * @property Carbon|null $telefono_verificado_en Cuándo se probó la posesión del teléfono (código por SMS, o el administrador); nulo mientras no.
+ * @property Carbon|null $telefono_verificado_en Vestigio de antes del retiro del SMS (ADR 0089): el celular ya no se verifica y queda como dato de contacto sin verificar; el código de acceso va solo por correo.
  * @property Carbon|null $correo_verificado_en Cuándo se probó la posesión del correo con un código (ADR 0087); nulo mientras no.
  * @property Carbon|null $datos_editados_en Cuándo gastó su única edición directa de los datos personales (ADR 0088); nulo mientras le quede.
  * @property Carbon|null $email_verificado_en Cuándo se probó la posesión del correo de respaldo.

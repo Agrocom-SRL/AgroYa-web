@@ -194,7 +194,7 @@
                                         @foreach ($modulo['sueltos'] as $codigo)
                                             <li class="ag-modulo__item is-activo">
                                                 <x-atoms.icon name="check_circle" size="sm" />
-                                                <span>{{ \Illuminate\Support\Facades\Lang::has($claveSuelto = 'seguridad.roles.permiso_suelto.'.str_replace('.', '_', $codigo)) ? __($claveSuelto) : $codigo }}</span>
+                                                <span title="{{ $codigo }}">{{ \App\Dominios\Seguridad\Infraestructura\Http\Presentacion\EtiquetaDePermiso::nombre($codigo) }}</span>
                                             </li>
                                         @endforeach
                                     </ul>

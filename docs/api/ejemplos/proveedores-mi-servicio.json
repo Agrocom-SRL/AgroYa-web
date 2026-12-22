@@ -3,24 +3,24 @@
     "descripcion": "El proveedor lee un servicio suyo por el id de la solicitud (acá, el rescindido): el mismo objeto de la lista, con el contacto del cliente.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/proveedores/mi/servicios/66",
+        "ruta": "/api/proveedores/mi/servicios/4",
         "autenticada": true
     },
     "respuesta": {
         "estado": 200,
         "cuerpo": {
             "servicio": {
-                "id": 66,
+                "id": 4,
                 "uuid_cliente": "5b0f6a52-0c1e-4b6c-9d57-7f9d3a1c2e12",
                 "estado": "cancelada",
-                "equipo_id": 3,
+                "equipo_id": 1,
                 "tipo_aplicacion": "herbicida",
                 "hectareas_solicitadas": "60.0000",
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2026-12-28",
-                "ventana_hasta": "2027-01-03",
+                "ventana_desde": "2027-01-11",
+                "ventana_hasta": "2027-01-17",
                 "urgente": false,
                 "observaciones": "Entrar por el portón sur.",
                 "terreno": {
@@ -36,30 +36,30 @@
                 "hectareas_ejecutadas": null,
                 "porcentaje_avance": "0.00",
                 "contacto": {
-                    "nombre": "Mario Suárez Rojas",
-                    "telefono": "+591 71234567",
-                    "cargo": "Encargado de campo",
-                    "empresa": "Agropecuaria San Rafael SRL"
+                    "nombre": "Rosario Antelo Paz",
+                    "telefono": "+591 69912345",
+                    "cargo": null,
+                    "empresa": null
                 },
                 "rescindida_por": "proveedor",
                 "motivo_rescision": "El dron quedó en reparación y no llegamos a la fecha acordada.",
-                "rescindida_en": "2026-12-08T21:07:53+00:00",
+                "rescindida_en": "2026-12-22T01:17:01+00:00",
                 "monto_final": null,
                 "puede_calificar_cliente": true,
                 "calificacion": {
                     "puede_calificar": true,
-                    "vence_en": "2026-12-15T12:00:00+00:00",
+                    "vence_en": "2026-12-29T01:17:01+00:00",
                     "ya_califico": false
                 },
-                "inicio_desde": "2026-12-28",
-                "inicio_hasta": "2027-01-03",
+                "inicio_desde": "2027-01-11",
+                "inicio_hasta": "2027-01-17",
                 "iniciada_en": null,
                 "iniciada_por": null,
                 "rescision_causa": "propia",
                 "rescision_tramo": "gracia",
                 "reprogramacion_pendiente": null,
                 "rescision_mutua_pendiente": null,
-                "updated_at": "2026-12-08T21:07:53+00:00"
+                "updated_at": "2026-12-22T01:17:01+00:00"
             }
         }
     }

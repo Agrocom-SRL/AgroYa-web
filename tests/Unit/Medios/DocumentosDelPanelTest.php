@@ -75,8 +75,10 @@ function docMundo(): Documento
     DB::table('sec_usuarios')->insert(['id' => 9, 'name' => 'Rev', 'username' => 'rev', 'password' => 'x', 'type' => 'interno', 'state' => true, 'created_at' => $ahora, 'updated_at' => $ahora]);
     DB::table('prv_proveedores')->insert(['id' => 1, 'usuario_titular_id' => 9, 'tipo' => 'independiente', 'razon_social' => 'P', 'documento_fiscal' => '1', 'telefono' => '1', 'estado' => 'aprobado', 'created_at' => $ahora, 'updated_at' => $ahora]);
 
-    $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'proveedores/1/documentos');
-    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'proveedor', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
+    $ruta = app(AlmacenDeMedios::class)->guardar(UploadedFile::fake()->image('Carnet de Maria Lopez.jpg', 900, 600), 'operadores/1/documentos');
+    // Decisión del dueño (2026-12-22): ya no existe documento con sujeto `proveedor` (el CHECK de `ver_documentos`
+    // tampoco lo admite); esta prueba usa `operador`, que es el sujeto bajo el que se guarda todo documento.
+    DB::table('ver_documentos')->insert(['sujeto_tipo' => 'operador', 'sujeto_id' => 1, 'tipo' => 'cedula_anverso', 'archivo_ref' => $ruta, 'nombre_original' => 'Carnet de Maria Lopez.jpg', 'mime' => 'image/jpeg', 'bytes' => 900, 'estado' => 'en_revision', 'subido_por' => 9, 'created_at' => $ahora, 'updated_at' => $ahora]);
 
     return Documento::query()->firstOrFail();
 }
@@ -174,8 +176,8 @@ test('un sujeto no puede tener más documentos en revisión que el límite', fun
     // El del mundo ya está en revisión: queda un cupo.
     $cargar = app(CargarDocumento::class);
 
-    $cargar->cargar('proveedor', 1, 'selfie', UploadedFile::fake()->image('a.jpg'), null, 9);
+    $cargar->cargar('operador', 1, 'selfie', UploadedFile::fake()->image('a.jpg'), null, 9);
 
-    expect(fn () => $cargar->cargar('proveedor', 1, 'cedula_anverso', UploadedFile::fake()->image('b.jpg'), null, 9))
+    expect(fn () => $cargar->cargar('operador', 1, 'cedula_anverso', UploadedFile::fake()->image('b.jpg'), null, 9))
         ->toThrow(DocumentoInvalido::class, 'esperando revisión');
 });

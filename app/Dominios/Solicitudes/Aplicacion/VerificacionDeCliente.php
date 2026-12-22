@@ -2,9 +2,7 @@
 
 namespace App\Dominios\Solicitudes\Aplicacion;
 
-use App\Dominios\Compartido\Dominio\AccionAprobacion;
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
-use App\Dominios\Compartido\Dominio\OrigenCambio;
 use App\Dominios\Compartido\Dominio\SiguientePasoDeVerificacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -29,6 +27,10 @@ use Illuminate\Support\Carbon;
  * qué cliente se trata, qué estado permite subir y qué sigue; no lee ni escribe el contenido de las fotos.
  *
  * El alcance sale de la cuenta autenticada (invariante 5 de CLAUDE.md): nunca llega un id de cliente de la app.
+ *
+ * Un cliente rechazado que completa lo que le faltaba vuelve solo a la cola de revisión, pero esa regla ya no
+ * se aplica acá (ADR 0100, punto D.14): la carga dispara `Verificacion\Contratos\Eventos\DocumentosDeSujetoActualizados`,
+ * que escucha {@see ReenviarClienteSiEstaCompleto}.
  */
 final class VerificacionDeCliente
 {
@@ -38,13 +40,12 @@ final class VerificacionDeCliente
         private readonly VersionesDeDocumentos $versiones,
         private readonly LecturaDocumentos $lecturaDocumentos,
         private readonly VerificacionDocumental $verificacion,
-        private readonly CambiarEstadoDeCliente $cambiarEstado,
     ) {}
 
     /**
      * El estado de la verificación de la cuenta.
      *
-     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
+     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, documentos_por_subir: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
      *
      * @throws SolicitudInvalida si la cuenta no tiene ficha de cliente.
      */
@@ -56,10 +57,11 @@ final class VerificacionDeCliente
     /**
      * Sube la selfie o el documento. Con la cuenta sin aprobar, una foto nueva reemplaza a la que nadie revisó todavía; con una foto ya
      * aprobada (vigente), la nueva queda pendiente de verificación y la vigente sigue valiendo, sin cambiar el estado de la cuenta (ADR 0073).
-     * Un cliente rechazado que completa lo que le faltaba vuelve solo a la cola de revisión.
+     * Un cliente rechazado que completa lo que le faltaba vuelve solo a la cola de revisión (ver {@see ReenviarClienteSiEstaCompleto}, que
+     * reacciona al evento que dispara la carga, no a esta llamada).
      *
      * @param  string  $tipo  `selfie`, `cedula_anverso` o `cedula_reverso`.
-     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
+     * @return array{estado: string, motivo_rechazo: ?string, siguiente_paso: string, documentos_faltantes: list<string>, documentos_por_subir: list<string>, verificada_por_oficina: bool, requisitos: list<array<string, mixed>>, documentos: list<array{id: int, tipo: string, estado: string, motivo_rechazo: ?string, subido_en: string, url_miniatura: ?string, url_media: ?string}>}
      *
      * @throws SolicitudInvalida si la cuenta está suspendida o dada de baja, o la selfie no es reciente.
      * @throws DocumentoInvalido si el archivo no se pudo guardar.
@@ -75,8 +77,6 @@ final class VerificacionDeCliente
         }
 
         $this->cargaDocumentos->cargarVerificacion('cliente', $cliente->id, $tipo, $archivo, $capturadaEn, $usuarioId);
-
-        $this->reenviarSiEstaCompleta($cliente->refresh(), $usuarioId);
 
         return $this->describir($cliente->refresh(), trasSubir: true);
     }
@@ -95,20 +95,6 @@ final class VerificacionDeCliente
         $this->versiones->anular('cliente', $cliente->id, $documentoId, $usuarioId);
 
         return $this->describir($cliente->refresh());
-    }
-
-    /** Un cliente rechazado que ya tiene toda foto obligatoria subida (aprobada o en revisión) vuelve a la cola de revisión. */
-    private function reenviarSiEstaCompleta(Cliente $cliente, int $usuarioId): void
-    {
-        if ($cliente->estado !== EstadoAprobacion::Rechazado) {
-            return;
-        }
-
-        if ($this->sinSubir($cliente->id, $this->documentos($cliente->id)) !== []) {
-            return;
-        }
-
-        $this->cambiarEstado->ejecutar($cliente->id, AccionAprobacion::Reenviar, null, $usuarioId, OrigenCambio::Solicitante);
     }
 
     /** La selfie se toma con la cámara en el momento: la app informa cuándo, y el servidor no acepta una captura vieja ni del futuro. */
@@ -135,6 +121,9 @@ final class VerificacionDeCliente
             'motivo_rechazo' => $cliente->estado === EstadoAprobacion::Rechazado ? $cliente->motivo_estado : null,
             'siguiente_paso' => ($trasSubir ? SiguientePasoDeVerificacion::trasSubir($cliente->estado, $sinSubir) : SiguientePasoDeVerificacion::de($cliente->estado, $sinSubir))->value,
             'documentos_faltantes' => $faltantes,
+            // Una foto en revisión ya no es tarea de la persona (igual que `GET /api/proveedores/mi`): lo pendiente
+            // sale de esto, no de `documentos_faltantes`, que sigue contando lo que no tiene aprobación vigente.
+            'documentos_por_subir' => $sinSubir,
             // Cuenta que la oficina verificó en persona: la app le pide completar su selfie y su documento al entrar (ADR 0046, punto 19).
             'verificada_por_oficina' => $cliente->verificada_por_oficina_en !== null && $faltantes !== [],
             // Un requisito por foto pedida, con su versión vigente, el reemplazo pendiente y las acciones permitidas (ADR 0073).

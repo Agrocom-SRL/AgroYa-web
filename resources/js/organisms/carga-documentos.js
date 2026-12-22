@@ -45,6 +45,17 @@ class CargaDocumentos {
         zona.addEventListener('drop', (e) => this.agregar([...(e.dataTransfer?.files ?? [])]));
         this.q('subir-todos').addEventListener('click', () => this.subirTodos());
         this.q('recargar').addEventListener('click', (e) => { e.preventDefault(); window.location.reload(); });
+
+        // Botón plegable
+        const btnPlegable = this.q('btn-plegable');
+        const contenido = this.raiz.querySelector('#ag-carga-docs-contenido');
+        if (btnPlegable && contenido) {
+            btnPlegable.addEventListener('click', () => {
+                const expanded = btnPlegable.getAttribute('aria-expanded') === 'true';
+                btnPlegable.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                contenido.classList.toggle('ag-carga-docs__contenido--plegado');
+            });
+        }
     }
 
     // Un archivo que no cumple queda en la cola con su error: la persona ve por qué y puede quitarlo.
@@ -73,7 +84,8 @@ class CargaDocumentos {
     }
 
     subirTodos() {
-        this.items.filter((i) => i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR).forEach((i) => { if (i.tipo && !i.error) i.estado = 'en-cola'; });
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        this.items.filter((i) => i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR).forEach((i) => { if ((tienesTipos ? i.tipo : true) && !i.error) i.estado = 'en-cola'; });
         this.pintar();
         this.bombear();
     }
@@ -104,10 +116,11 @@ class CargaDocumentos {
             item.avance = Math.round((e.loaded / e.total) * 100);
             this.pintarItem(item);
         });
-        const terminar = (ok, mensaje, esReemplazo = false) => {
+        const terminar = (ok, mensaje, esReemplazo = false, estadoDocumento = null) => {
             item.estado = ok ? ESTADOS.OK : ESTADOS.ERROR;
             item.mensaje = mensaje;
             item.esReemplazo = esReemplazo;
+            item.estadoDocumento = estadoDocumento;
             if (ok) this.huboExito = true;
             this.pintar();
             this.bombear();
@@ -115,9 +128,13 @@ class CargaDocumentos {
         xhr.addEventListener('load', () => {
             let cuerpo = {};
             try { cuerpo = JSON.parse(xhr.responseText); } catch { /* respuesta no JSON */ }
-            if (xhr.status >= 200 && xhr.status < 300) return terminar(true, null, Boolean(cuerpo.es_reemplazo));
-            const detalle = cuerpo.errors ? Object.values(cuerpo.errors).flat()[0] : cuerpo.message;
-            return terminar(false, detalle || this.textos.error);
+            if (xhr.status >= 200 && xhr.status < 300) return terminar(true, null, Boolean(cuerpo.es_reemplazo), cuerpo.estado);
+            if (xhr.status === 422) {
+                const detalle = cuerpo.errors ? Object.values(cuerpo.errors).flat()[0] : this.textos.error;
+                return terminar(false, detalle);
+            }
+            if (xhr.status === 413) return terminar(false, this.textos.peso_excedido);
+            return terminar(false, this.textos.error);
         });
         xhr.addEventListener('error', () => terminar(false, this.textos.error_red));
         xhr.addEventListener('timeout', () => terminar(false, this.textos.error_red));
@@ -136,7 +153,8 @@ class CargaDocumentos {
         cola.replaceChildren();
         this.items.forEach((item) => cola.append(this.crearItem(item)));
         this.q('pie').hidden = this.items.length === 0;
-        this.q('subir-todos').disabled = !this.items.some((i) => (i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR) && i.tipo && !i.error);
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        this.q('subir-todos').disabled = !this.items.some((i) => (i.estado === ESTADOS.LISTO || i.estado === ESTADOS.ERROR) && (tienesTipos ? i.tipo : true) && !i.error);
         this.q('recargar').hidden = !this.huboExito;
     }
 
@@ -163,9 +181,11 @@ class CargaDocumentos {
         cuerpo.append(elemento('span', 'ag-carga-docs__nombre', item.archivo.name));
 
         const editable = item.estado === ESTADOS.LISTO || item.estado === ESTADOS.ERROR;
-        if (editable) {
+        const tienesTipos = Object.keys(this.tipos).length > 0;
+        if (editable && tienesTipos) {
+            const wrapper = elemento('div', 'ag-select ag-carga-docs__requisito');
             const select = document.createElement('select');
-            select.className = 'ag-carga-docs__requisito';
+            select.className = 'ag-select__native';
             select.setAttribute('aria-label', this.textos.requisito);
             const vacio = new Option(this.textos.sin_requisito, '');
             select.append(vacio);
@@ -176,8 +196,9 @@ class CargaDocumentos {
                 this.pintarItem(item);
                 this.pintar();
             });
-            cuerpo.append(select);
-        } else {
+            wrapper.append(select);
+            cuerpo.append(wrapper);
+        } else if (!editable && tienesTipos) {
             cuerpo.append(elemento('span', 'ag-carga-docs__requisito-texto', this.tipos[item.tipo] ?? ''));
         }
 
@@ -190,7 +211,12 @@ class CargaDocumentos {
             barra.value = item.avance;
             estado.append(barra, elemento('span', null, this.textos.subiendo.replace(':avance', item.avance)));
         } else if (item.estado === ESTADOS.OK) {
-            estado.textContent = item.esReemplazo ? this.textos.subido_reemplazo : this.textos.subido;
+            const textoBase = item.esReemplazo ? this.textos.subido_reemplazo : this.textos.subido;
+            if (!item.esReemplazo && item.estadoDocumento === 'en_revision' && this.textos.queda_en_revision) {
+                estado.textContent = textoBase + ' — ' + this.textos.queda_en_revision;
+            } else {
+                estado.textContent = textoBase;
+            }
         } else if (item.estado === ESTADOS.ERROR) {
             estado.textContent = item.mensaje ?? this.textos.error;
         } else {
@@ -207,7 +233,7 @@ class CargaDocumentos {
     }
 
     boton(texto, alClick) {
-        const b = elemento('button', 'ag-carga-docs__boton', texto);
+        const b = elemento('button', 'ag-button ag-button--outline ag-button--sm', texto);
         b.type = 'button';
         b.addEventListener('click', alClick);
         return b;

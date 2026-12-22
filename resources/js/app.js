@@ -23,6 +23,7 @@ import './pages/metricas-secciones.js';
 // Al final: repone campos y avisa con `change`, así que los átomos y las páginas
 // de arriba ya tienen que estar escuchando.
 import './shared/borrador-formulario.js';
+import './shared/modales-en-body.js';
 
 // Bootstrap components are now available globally via window
 window.bootstrap = bootstrap;
@@ -110,6 +111,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // organisms/carga-documentos: solo en las fichas donde la oficina puede subir documentos.
     if (document.querySelector('[data-ag-carga-docs]')) {
         import('./organisms/carga-documentos.js');
+    }
+
+    // pages/editor-legal: solo en el editor de un documento legal.
+    if (document.querySelector('[data-ag-editor-legal]')) {
+        import('./pages/editor-legal.js');
     }
 
     // molecules/grafico (Chart.js): solo en las páginas con una gráfica.

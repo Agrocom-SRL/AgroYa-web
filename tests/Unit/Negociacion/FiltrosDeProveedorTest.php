@@ -88,19 +88,32 @@ test('hectareas_minimas: decimal exacto, no avisa por debajo del mínimo y recha
         ->and(fpCodigo(fn () => $filtro->normalizar(['1'])))->toBe('filtro_invalido:422:nuevas_solicitudes.hectareas_minimas');
 });
 
-test('departamentos_trabajo: códigos de dos dígitos, al menos uno, avisa del propio o de lo ampliado y un dato desconocido no excluye', function () {
+test('departamentos_trabajo: códigos de dos dígitos, una lista vacía equivale a null (sin filtro), avisa del propio o de lo ampliado y un dato desconocido no excluye', function () {
     $filtro = new DepartamentosDeTrabajo;
 
     expect($filtro->normalizar(['04', '09', '04']))->toBe(['04', '09'])
         ->and($filtro->normalizar(null))->toBeNull()
+        ->and($filtro->normalizar([]))->toBeNull()
         ->and($filtro->admite(['09'], fpSolicitud('10', '09')))->toBeTrue()
         ->and($filtro->admite(['09'], fpSolicitud('10', '07')))->toBeFalse()
         ->and($filtro->admite(['09'], fpSolicitud('10', null)))->toBeTrue()
         ->and($filtro->admite(['09'], new SolicitudParaAviso('10', '07', null, true)))->toBeTrue()
-        ->and(fpCodigo(fn () => $filtro->normalizar([])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo')
         ->and(fpCodigo(fn () => $filtro->normalizar(['Pando'])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo')
         ->and(fpCodigo(fn () => $filtro->normalizar('09')))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo')
         ->and(fpCodigo(fn () => $filtro->normalizar([9])))->toBe('filtro_invalido:422:nuevas_solicitudes.departamentos_trabajo');
+});
+
+test('guardar departamentos_trabajo vacío tras tener uno guardado deja sin filtro, igual que null (bug: antes respondía 422 y el filtro viejo quedaba pegado)', function () {
+    fpMundo();
+    app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_trabajo' => ['07']]]);
+
+    expect(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, fpSolicitud('10', '09')))->toBeFalse();
+
+    $guardadas = app(PreferenciasDeAviso::class)->guardar(FP_TITULAR, ['nuevas_solicitudes' => ['departamentos_trabajo' => []]]);
+
+    expect($guardadas['nuevas_solicitudes']['departamentos_trabajo'])->toBe([])
+        ->and(app(PreferenciasDeAviso::class)->departamentosDeTrabajo(FP_TITULAR))->toBe([])
+        ->and(app(PreferenciasDeAviso::class)->coincide(FP_TITULAR, fpSolicitud('10', '09')))->toBeTrue();
 });
 
 test('tipos_aplicacion_excluidos: no avisa del tipo excluido, uno nuevo que el servidor no conoce no coincide', function () {

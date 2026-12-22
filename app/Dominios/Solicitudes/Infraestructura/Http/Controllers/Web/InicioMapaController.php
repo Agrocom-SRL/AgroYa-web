@@ -67,6 +67,7 @@ final class InicioMapaController
 
         $features = array_map(static function (array $punto) use ($ubicacion): array {
             $estado = EstadoSolicitud::from($punto['estado']);
+            $tono = $estado->tonoDelMapa();
 
             return [
                 'type' => 'Feature',
@@ -81,7 +82,8 @@ final class InicioMapaController
                     'ubicacion' => $ubicacion($punto['municipio'], $punto['provincia_codigo'], $punto['departamento_codigo']),
                     'estado_codigo' => $estado->value,
                     'estado' => __('solicitudes.estado.'.$estado->value),
-                    'tono' => $estado->tonoDelMapa(),
+                    'tono' => $tono,
+                    'urgente' => $punto['urgente'],
                     'hectareas' => number_format((float) $punto['hectareas'], 2, ',', '.'),
                     'monto' => $punto['monto'] === null ? null : 'Bs '.number_format((float) $punto['monto'], 0, ',', '.'),
                     'precio_ha' => $punto['precio_ha'] === null ? null : 'Bs '.number_format((float) $punto['precio_ha'], 2, ',', '.'),

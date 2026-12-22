@@ -58,7 +58,7 @@
                 <div class="ag-table-toolbar">
                     <x-organisms.filter-panel
                         :action="route('panel.cuentas.clientes.index')"
-                        :active-count="($filtros['estado'] ? 1 : 0) + ($filtros['en_espera'] ? 1 : 0)"
+                        :active-count="$filtros['estado'] ? 1 : 0"
                     >
                         <input type="hidden" name="q" value="{{ $filtros['q'] }}">
                         <x-atoms.select
@@ -67,14 +67,6 @@
                             :label="__('solicitudes.clientes.filtro_estado')"
                             :options="$opcionesEstado"
                             :value="$filtros['estado']"
-                            :placeholder="__('solicitudes.panel.filtro_todos')"
-                        />
-                        <x-atoms.select
-                            name="en_espera"
-                            id="filtro-en-espera"
-                            :label="__('proveedores.aprobacion.espera.filtro')"
-                            :options="['1' => __('proveedores.aprobacion.espera.filtro')]"
-                            :value="$filtros['en_espera']"
                             :placeholder="__('solicitudes.panel.filtro_todos')"
                         />
                     </x-organisms.filter-panel>
@@ -103,11 +95,10 @@
                     />
                 @endif
             @else
-                <x-molecules.index-table columns="3rem minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
+                <x-molecules.index-table columns="3rem minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.8fr) var(--ag-row-actions-width)">
                     <x-slot:head>
                         <span role="columnheader" class="ag-index-table__indice">{{ __('ui.tabla.col_indice') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_cliente') }}</span>
-                        <span role="columnheader">{{ __('solicitudes.clientes.col_tipo') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_estado') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_calificacion') }}</span>
                         <span role="columnheader">{{ __('solicitudes.clientes.col_alta') }}</span>
@@ -121,9 +112,8 @@
                             </span>
                             <span role="cell">
                                 <span class="ag-solicitudes__nombre">{{ $cliente->razon_social }}</span>
-                                <span class="ag-solicitudes__sub">{{ implode(' · ', array_filter([$cliente->documento_fiscal, $cliente->telefono])) ?: __('solicitudes.clientes.sin_contacto') }}</span>
+                                <span class="ag-solicitudes__sub">{{ implode(' · ', array_filter([$cliente->empresa, $cliente->telefono])) ?: __('solicitudes.clientes.sin_contacto') }}</span>
                             </span>
-                            <span role="cell">{{ __('solicitudes.clientes.tipo.'.$cliente->tipo->value) }}</span>
                             <span role="cell">
                                 <x-atoms.badge :variant="$cliente->estado->tono()">{{ __('solicitudes.clientes.estado.'.$cliente->estado->value) }}</x-atoms.badge>
                             </span>

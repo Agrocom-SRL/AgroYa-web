@@ -90,13 +90,16 @@ final class OperadoresController
     #[OA\Post(
         path: '/api/proveedores/operadores/{id}/reenviar',
         operationId: 'reenviarOperador',
-        description: 'Un operador rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar el titular de su proveedor o el propio operador.',
+        description: 'Un operador rechazado, corregido, vuelve a la cola de revisión (`rechazado` → `pendiente`). Lo puede reenviar '
+            .'el titular de su proveedor o el propio operador. Idempotente: si el operador ya está `pendiente` porque el último '
+            .'documento obligatorio lo reenvió solo (ADR 0100, punto D.14), responde el mismo éxito sin repetir la transición. '
+            .'Solo rechaza si el estado no admite reenviar (aprobado, suspendido o baja).',
         summary: 'Reenvía un operador rechazado a revisión',
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
-            new OA\Response(response: 204, description: 'Operador otra vez `pendiente`.'),
+            new OA\Response(response: 204, description: 'Operador `pendiente` (recién reenviado o ya lo estaba).'),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
             new OA\Response(response: 404, description: 'El operador no existe o no es de esta cuenta.'),

@@ -4,6 +4,7 @@ namespace App\Dominios\Verificacion\Aplicacion;
 
 use App\Dominios\Compartido\Infraestructura\Http\ItemDeRevisionDeMedio;
 use App\Dominios\Verificacion\Contratos\DatosDocumento;
+use App\Dominios\Verificacion\Dominio\RequisitosDocumentales;
 use App\Dominios\Verificacion\Infraestructura\Eloquent\Documento;
 
 /**
@@ -62,7 +63,7 @@ final class ItemsDeRevisionDeDocumentos
             estadoEtiqueta: $vigente === null ? __('proveedores.documentos.estado.'.$estado) : __('proveedores.documentos.reemplazo_pendiente'),
             tono: self::TONO[$estado],
             medio: MedioDeDocumento::de($documento, $puedeDescargar)->aArray(),
-            obligatoria: false,
+            obligatoria: in_array($documento->tipo, app(RequisitosDocumentales::class)->paraSujeto($documento->sujeto_tipo), true),
             pendiente: $estado === 'en_revision',
             puedeAprobar: $revisable,
             puedeRechazar: $revisable,

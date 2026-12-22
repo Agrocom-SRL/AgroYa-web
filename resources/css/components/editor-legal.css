@@ -1,0 +1,73 @@
+/*
+ * Editor por secciones de los documentos legales (Panel › Organización › Legal).
+ * Solo tokens: los colores, espacios y radios salen de --ag-*.
+ */
+
+.ag-editor-legal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-4);
+}
+
+.ag-editor-legal__secciones,
+.ag-editor-legal__lista {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-4);
+}
+
+.ag-editor-legal__titulo-lista {
+    margin: 0;
+    font-weight: 600;
+    color: var(--ag-color-text);
+}
+
+.ag-editor-legal__nota {
+    margin: 0;
+    font-size: var(--ag-font-size-sm);
+    color: var(--ag-color-text-muted);
+}
+
+.ag-editor-legal__nota--error {
+    color: var(--ag-color-danger);
+}
+
+.ag-editor-legal__seccion {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ag-space-3);
+    margin: 0;
+    padding: var(--ag-space-4);
+    min-inline-size: 0;
+    border: 1px solid var(--ag-color-border-card);
+    border-radius: var(--ag-radius-lg);
+    background-color: var(--ag-color-surface-card);
+}
+
+.ag-editor-legal__seccion-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ag-space-3);
+}
+
+.ag-editor-legal__seccion-nombre {
+    float: none;
+    inline-size: auto;
+    margin: 0;
+    padding: 0;
+    font-size: var(--ag-font-size-sm);
+    font-weight: 600;
+    color: var(--ag-color-text-muted);
+}
+
+.ag-editor-legal__seccion-acciones {
+    display: flex;
+    gap: var(--ag-space-2);
+}
+
+/* El botón de agregar no ocupa todo el ancho de la columna flex. */
+.ag-editor-legal__secciones > .ag-button,
+.ag-editor-legal > .ag-button {
+    align-self: flex-start;
+}

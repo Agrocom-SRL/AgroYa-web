@@ -202,9 +202,22 @@ test('cada servicio trae la forma del servicio asignado del catálogo más la re
         ->and($servicio['terreno']['geometria']['type'])->toBe('Polygon')
         ->and($servicio['contacto'])->toBe(['nombre' => 'Cliente Ana', 'telefono' => '70011122', 'cargo' => null, 'empresa' => null])
         ->and($servicio['rescindida_por'])->toBe('cliente')
-        ->and($servicio['motivo_rescision'])->toBe('No se presentó el equipo')
+        // El proveedor es la contraparte de quien rescindió (el cliente): no ve el motivo (decisión del 21/12/2026).
+        ->and($servicio['motivo_rescision'])->toBeNull()
         ->and($servicio['rescindida_en'])->toStartWith('2026-12-01T15:30:00')
         ->and($servicio['monto_final'])->toBeNull();
+});
+
+test('el proveedor ve su propio motivo de rescisión, pero no el del cliente (decisión del 21/12/2026)', function () {
+    $porCliente = servicioSolicitud('cancelada', 7, extra: ['rescindida_por' => 'cliente', 'motivo_rescision' => 'No se presentó el equipo', 'rescindida_en' => now()]);
+    $porProveedor = servicioSolicitud('cancelada', 7, extra: ['rescindida_por' => 'proveedor', 'motivo_rescision' => 'El dron quedó en mantenimiento', 'rescindida_en' => now()]);
+    $porMutuo = servicioSolicitud('cancelada', 7, extra: ['rescindida_por' => 'mutuo', 'motivo_rescision' => 'Acuerdo de las dos partes', 'rescindida_en' => now()]);
+
+    $porId = array_column(misServicios(), null, 'id');
+
+    expect($porId[$porCliente]['motivo_rescision'])->toBeNull()
+        ->and($porId[$porProveedor]['motivo_rescision'])->toBe('El dron quedó en mantenimiento')
+        ->and($porId[$porMutuo]['motivo_rescision'])->toBe('Acuerdo de las dos partes');
 });
 
 test('un servicio finalizado trae su monto final y uno vivo no trae rescisión', function () {

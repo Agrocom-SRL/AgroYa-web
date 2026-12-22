@@ -4,7 +4,7 @@
  * Fija el árbol del menú del panel (docs/especificacion/marketplace.md §10.4):
  * Inicio y seis módulos —Mercado, Cuentas, Verificación, Atención, Seguridad y
  * Sistema— con sus ítems en orden (24 en total; reorganización del panel, fase 1, más «Fotos de
- * drones» del ADR 0096 F2b y «Propiedades» de la F7, y menos «Proveedores», retirado en la F5). Lee
+ * drones» del ADR 0096 F2b y «Propiedades» de la F7, menos «Mapa» del ADR 0080 y «Proveedores» de la F5). Lee
  * el código del `SecMenuSeeder` (única
  * fuente del menú) sin tocar la base, y comprueba que cada ítem tenga su
  * texto en `lang/es/menu.php` y su ruta en `routes/web.php`.

@@ -51,6 +51,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: "actualiza"
+    # init y analyze de CodeQL tienen que ir en la misma versión: separados, ninguno pasa.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   # Imágenes base por etiqueta y digest: Dockerfile.prod (producción), Dockerfile
   # (desarrollo) y docker/mariadb (local y CI).

@@ -89,6 +89,7 @@ const NEG_TITULAR_8 = 702;
 function negMundo(): void
 {
     Esquema::migrar([
+        'create_sol_cultivos_table', 'agrega_categoria_a_sol_cultivos',
         'create_plt_bitacoras_table',
         'create_sol_clientes_table',
         'agrega_cuenta_en_espera_a_sol_clientes',
@@ -304,6 +305,30 @@ test('el mapa filtra por hectáreas y precio, e ignora el orden por distancia y 
         ->and($mercado->listar(NEG_TITULAR_7, ['bbox' => '-70,-30,-65,-25'])['items'])->toHaveCount(0)
         ->and($mercado->listar(NEG_TITULAR_7, ['orden' => 'distancia', 'lat' => -17.8, 'lon' => -60.7])['items'][0])->not->toHaveKey('distancia_km')
         ->and(fn () => $mercado->listar(NEG_TITULAR_7, ['bbox' => 'x']))->toThrow(NegociacionInvalida::class);
+});
+
+test('el mapa filtra por categoría del catálogo: pastura trae Pasto y Potrero sin importar mayúsculas, y la lista trae la disposición de los lotes', function () {
+    negMundo();
+    DB::table('sol_cultivos')->delete();
+    foreach (['Soya' => 'cultivo', 'Pasto' => 'pastura', 'Potrero' => 'pastura'] as $nombre => $categoria) {
+        DB::table('sol_cultivos')->insert(['nombre' => $nombre, 'categoria' => $categoria, 'activo' => true, 'created_at' => now(), 'updated_at' => now()]);
+    }
+    $soya = negAbierta();
+    $pasto = negAbierta();
+    $potrero = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $pasto)->update(['cultivo' => 'pasto', 'disposicion_lotes' => 'separados']);
+    DB::table('sol_solicitudes_servicio')->where('id', $potrero)->update(['cultivo' => 'Potrero']);
+    $mercado = app(MercadoDeSolicitudes::class);
+    $ids = fn (array $filtros): array => collect($mercado->listar(NEG_TITULAR_7, $filtros)['items'])->pluck('id')->sort()->values()->all();
+
+    expect($ids(['categoria_cultivo' => 'pastura']))->toBe([$pasto, $potrero])
+        ->and($ids(['categoria_cultivo' => 'cultivo']))->toBe([$soya])
+        ->and($ids(['categoria_cultivo' => 'otra']))->toBe([])
+        ->and($ids(['categoria_cultivo' => '']))->toBe([$soya, $pasto, $potrero])
+        ->and(collect($mercado->listar(NEG_TITULAR_7, [])['items'])->pluck('disposicion_lotes', 'id')->all())
+        ->toBe([$potrero => null, $pasto => 'separados', $soya => null])
+        ->and(collect($mercado->listar(NEG_TITULAR_7, [])['items'])->pluck('categoria_cultivo', 'id')->all())
+        ->toBe([$potrero => 'pastura', $pasto => 'pastura', $soya => 'cultivo']);
 });
 
 test('quien no es un proveedor habilitado no ve el mapa', function () {
@@ -1237,6 +1262,23 @@ test('el mapa entrega los días de urgencia que cuenta el servidor y nulo si no 
 
     DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['fecha_limite' => null]);
     expect(app(MercadoDeSolicitudes::class)->detalle(NEG_TITULAR_7, $urgente)['dias_restantes'])->toBeNull();
+});
+
+test('el mapa trae "urgente" en la lista y el filtro rápido urgente=1 solo trae las urgentes', function () {
+    negMundo();
+    $urgente = negAbierta();
+    $normal = negAbierta();
+    DB::table('sol_solicitudes_servicio')->where('id', $urgente)->update(['urgente' => true, 'fecha_limite' => '2026-12-30']);
+    $mercado = app(MercadoDeSolicitudes::class);
+
+    $items = collect($mercado->listar(NEG_TITULAR_7, [])['items'])->keyBy('id');
+
+    expect($items[$urgente]['urgente'])->toBeTrue()
+        ->and($items[$normal]['urgente'])->toBeFalse()
+        ->and($mercado->listar(NEG_TITULAR_7, ['urgente' => '1'])['items'])->toHaveCount(1)
+        ->and($mercado->listar(NEG_TITULAR_7, ['urgente' => '1'])['items'][0]['id'])->toBe($urgente)
+        ->and($mercado->listar(NEG_TITULAR_7, ['urgente' => '0'])['items'])->toHaveCount(2)
+        ->and($mercado->listar(NEG_TITULAR_7, [])['items'])->toHaveCount(2);
 });
 
 test('el mapa trae solo la primera foto del terreno como portada, sin datos del cliente y sin consultas por solicitud', function () {

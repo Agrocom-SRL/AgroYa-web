@@ -2,11 +2,12 @@
 
 namespace App\Dominios\Seguridad\Infraestructura\Http\Requests;
 
+use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\AceptacionesDeCuentaController;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * `POST /api/cuenta/aceptaciones` (ADR 0077): las versiones de los términos y de la privacidad que la app mostró. Que
- * sean las vigentes lo decide el contrato de aceptaciones, no esta validación de forma.
+ * `POST /api/cuenta/aceptaciones`: la ruta se retiró (2026-12-22) y ya no hace nada ({@see AceptacionesDeCuentaController}).
+ * Lo que una app instalada todavía mande en estos dos campos se recibe y se ignora, sin exigirlo ni validarlo.
  */
 final class AceptarDocumentosLegalesRequest extends FormRequest
 {
@@ -14,8 +15,8 @@ final class AceptarDocumentosLegalesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'terminos_version' => ['required', 'string', 'max:20'],
-            'privacidad_version' => ['required', 'string', 'max:20'],
+            'terminos_version' => ['sometimes', 'string', 'max:20'],
+            'privacidad_version' => ['sometimes', 'string', 'max:20'],
         ];
     }
 }

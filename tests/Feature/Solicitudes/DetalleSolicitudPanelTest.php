@@ -128,6 +128,19 @@ test('el título es el nombre de la propiedad y «Solicitud #id» pasa a subtít
         ->and($html)->toContain("Solicitud #{$id} · Agro San Rafael");
 });
 
+test('la disposición de los lotes es un campo con etiqueta y valor, y «—» si el cliente no la dio', function () {
+    $id = detalleSolicitud($this->clienteId);
+    $sinDato = detalleRenderizar($id);
+
+    expect($sinDato)->toContain('Disposición de los lotes')
+        ->and($sinDato)->toContain('9 campos');
+
+    DB::table('sol_solicitudes_servicio')->where('id', $id)->update(['disposicion_lotes' => 'separados']);
+    $html = detalleRenderizar($id);
+
+    expect($html)->toMatch('/ag-detalle__campo-label">Disposición de los lotes<\/p>\s*<p class="ag-detalle__campo-valor">Separados<\/p>/');
+});
+
 test('la ubicación sale con nombres del catálogo y sin «comunidad»', function () {
     $html = detalleRenderizar(detalleSolicitud($this->clienteId));
 
@@ -147,7 +160,8 @@ test('con latitud y longitud muestra el mapa con el polígono y el enlace a Goog
         ->and($html)->toContain('href="https://www.google.com/maps/search/?api=1&amp;query=-17.7800000,-63.1800000"')
         ->and($html)->toContain('target="_blank"')
         ->and($html)->toContain('rel="noopener"')
-        ->and($html)->toContain('Ver en Google Maps');
+        ->and($html)->toContain('ag-mapa-punto__enlace')
+        ->and($html)->toContain('Abrir en Google Maps');
 });
 
 test('sin latitud y longitud no hay mapa ni enlace y se explica por qué', function () {
@@ -155,7 +169,7 @@ test('sin latitud y longitud no hay mapa ni enlace y se explica por qué', funct
 
     expect($html)->not->toContain('data-ag-mapa-punto')
         ->and($html)->not->toContain('google.com/maps')
-        ->and($html)->toContain('Este terreno todavía no tiene un punto en el mapa.');
+        ->and($html)->toContain('Esta propiedad todavía no tiene un punto en el mapa.');
 });
 
 test('sin el permiso de ver solicitudes responde 403', function () {

@@ -18,9 +18,7 @@ use App\Dominios\Flota\Aplicacion\ItemsDeRevisionDeFotos;
 use App\Dominios\Flota\Aplicacion\RegistrarDron;
 use App\Dominios\Flota\Aplicacion\ResolverAprobacionDron;
 use App\Dominios\Flota\Dominio\Excepciones\OperacionDeFlotaInvalida;
-use App\Dominios\Flota\Dominio\OrigenDron;
 use App\Dominios\Flota\Infraestructura\Eloquent\Dron;
-use App\Dominios\Flota\Infraestructura\Eloquent\Equipo;
 use App\Dominios\Flota\Infraestructura\Eloquent\HistorialEstadoDron;
 use App\Dominios\Flota\Infraestructura\Http\Requests\RegistrarDronDesdePanelRequest;
 use App\Dominios\Flota\Infraestructura\Http\Requests\ResolverAprobacionDronRequest;
@@ -28,6 +26,7 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use DateTimeInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -71,12 +70,10 @@ final class DronesController
 
         $busqueda = TextoDeFiltro::de($request, 'q');
         $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
-        $origen = OrigenDron::tryFrom(TextoDeFiltro::de($request, 'origen'));
 
         $drones = Dron::query()
             ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['marca', 'modelo'], $busqueda))
             ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            ->when($origen !== null, fn ($consulta) => $consulta->where('origen', $origen->value))
             ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
             ->orderBy('created_at')
             ->paginate(15)
@@ -91,9 +88,8 @@ final class DronesController
             ...$this->autorizacion->cascara($request),
             'drones' => $drones,
             'duenos' => $duenos,
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'origen' => $origen?->value],
+            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value],
             'estadosFiltro' => EstadoAprobacion::cases(),
-            'origenesFiltro' => OrigenDron::cases(),
             'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
             'accionesPorEstado' => $this->accionesPorEstado($request),
         ]);
@@ -119,15 +115,17 @@ final class DronesController
         return $porEstado;
     }
 
-    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?proveedor=` preselecciona al proveedor. */
+    /** `GET /panel/cuentas/drones/crear`: el formulario de alta a mano; `?operador=` preselecciona al operador. */
     public function create(Request $request): View
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_CREAR), 403);
 
+        $operadorElegido = $request->integer('operador') ?: null;
+
         return view('flota::pages.drones.create', [
             ...$this->autorizacion->cascara($request),
-            'proveedores' => $this->proveedores->admitenAltas(),
-            'proveedorElegido' => $request->integer('proveedor') ?: null,
+            'operadores' => $this->proveedores->operadoresQueAdmiten(),
+            'operadorElegido' => $operadorElegido,
         ]);
     }
 
@@ -135,11 +133,17 @@ final class DronesController
     public function store(RegistrarDronDesdePanelRequest $request, RegistrarDron $registrar): RedirectResponse
     {
         $datos = $request->validated();
-        $proveedorId = (int) $datos['proveedor_id'];
-        unset($datos['proveedor_id']);
+        $operadorId = (int) $datos['operador_id'];
+        unset($datos['operador_id']);
+
+        // Resuelve el proveedor del operador
+        $operador = $this->proveedores->operador($operadorId);
+        if ($operador === null) {
+            return redirect()->back()->withInput()->withErrors(['operador_id' => __('flota.errores.operador_ajeno')]);
+        }
 
         try {
-            $dron = $registrar->ejecutarParaProveedor($proveedorId, (int) Auth::guard('interno')->id(), $datos);
+            $dron = $registrar->ejecutarParaProveedor($operador->proveedorId, (int) Auth::guard('interno')->id(), $datos);
         } catch (OperacionDeFlotaInvalida $excepcion) {
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
@@ -162,12 +166,6 @@ final class DronesController
         $historial = HistorialEstadoDron::query()->where('dron_id', $dron->id)->orderByDesc('id')->get();
         $actores = $cuentas->porIds($historial->pluck('actor_usuario_id')->filter()->unique()->values()->all());
 
-        $equipos = Equipo::query()->where('dron_id', $dron->id)->orderByDesc('id')->get();
-        $operadores = [];
-        foreach ($equipos as $equipo) {
-            $operadores[$equipo->operador_id] = $this->proveedores->operador($equipo->operador_id)->nombre ?? "#{$equipo->operador_id}";
-        }
-
         $puedeRevisarFotos = $this->autorizacion->tienePermiso($request, self::PERMISO_REVISAR_FOTO);
 
         return view('flota::pages.drones.show', [
@@ -175,8 +173,6 @@ final class DronesController
             'dron' => $dron,
             'dueno' => $this->proveedores->proveedor($dron->dueno_proveedor_id),
             'operador' => $this->proveedores->proveedor($dron->operador_proveedor_id),
-            'equipos' => $equipos,
-            'operadores' => $operadores,
             'acciones' => $acciones,
             'itemsFotos' => ItemsDeRevisionDeFotos::de(
                 DB::table('flo_dron_fotos')->where('dron_id', $dron->id)->whereNull('deleted_at')->orderBy('id')->get(['id', 'estado', 'motivo', 'archivo', 'created_at'])->all(),
@@ -268,6 +264,28 @@ final class DronesController
         }
 
         return $volver->with('estado', __($aprobar ? 'flota.fotos.aprobada' : 'flota.fotos.rechazada'));
+    }
+
+    /**
+     * `POST /panel/cuentas/drones/{dron}/fotos`: el administrador sube una foto del dron desde el panel.
+     * Responde JSON esperado por carga-documentos.js.
+     */
+    public function subirFoto(Request $request, Dron $dron, GestionarFotosDeDron $fotos): JsonResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, 'flota.dron.crear'), 403);
+
+        $archivo = $request->file('archivo');
+        if (! $archivo || ! $archivo->isValid()) {
+            return response()->json(['message' => __('flota.fotos.archivo_invalido')], 422);
+        }
+
+        try {
+            $foto = $fotos->subirDesdePanel((int) Auth::guard('interno')->id(), $dron->id, $archivo);
+
+            return response()->json(['es_reemplazo' => false] + $foto, 201);
+        } catch (OperacionDeFlotaInvalida $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     /** Aprobar, rechazar y rehabilitar comparten `aprobar`; suspender y dar de baja tienen el suyo. */

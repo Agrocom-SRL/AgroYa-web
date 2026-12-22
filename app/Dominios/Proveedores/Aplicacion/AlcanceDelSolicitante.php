@@ -59,6 +59,21 @@ final class AlcanceDelSolicitante implements AlcanceDeSujetoProveedor
         return $this->operadorDeLaCuenta($usuarioId)?->id;
     }
 
+    public function operadorTitularDe(int $proveedorId): ?int
+    {
+        $proveedor = Proveedor::query()->find($proveedorId);
+
+        if ($proveedor === null || $proveedor->usuario_titular_id === null) {
+            return null;
+        }
+
+        // A lo sumo un operador puede tener este `usuario_id` (es el titular, una sola cuenta).
+        return Operador::query()
+            ->where('proveedor_id', $proveedorId)
+            ->where('usuario_id', $proveedor->usuario_titular_id)
+            ->value('id');
+    }
+
     private function puedeGestionarOperador(int $usuarioId, int $operadorId): bool
     {
         $operador = Operador::query()->with('proveedor')->find($operadorId);

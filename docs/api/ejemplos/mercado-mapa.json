@@ -3,7 +3,7 @@
     "descripcion": "Solicitudes abiertas para el mapa del operador, con sus filtros; sin nombre ni teléfono del cliente.",
     "peticion": {
         "metodo": "GET",
-        "ruta": "/api/solicitudes-abiertas?hectareas_min=50",
+        "ruta": "/api/solicitudes-abiertas?hectareas_min=50&categoria_cultivo=cultivo",
         "autenticada": true
     },
     "respuesta": {
@@ -11,216 +11,33 @@
         "cuerpo": {
             "solicitudes": [
                 {
-                    "id": 63,
+                    "id": 1,
                     "centro": null,
                     "hectareas_solicitadas": "100.0000",
                     "precio_ha_propuesto": "128.0000",
                     "monto_estimado": "12800.00",
                     "departamento_codigo": "07",
+                    "en_otro_departamento": false,
                     "provincia_codigo": "0702",
                     "cultivo": "Soya",
+                    "categoria_cultivo": "cultivo",
                     "tipo_aplicacion": "herbicida",
-                    "ventana_desde": "2026-12-28",
-                    "ventana_hasta": "2027-01-03",
+                    "ventana_desde": "2027-01-11",
+                    "ventana_hasta": "2027-01-17",
                     "ofertas_vigentes": 0,
                     "mi_negociacion": null,
-                    "publicada_en": "2026-12-08T21:07:43+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": "100.00",
-                        "trabajos": 5,
-                        "nivel": "normal"
-                    }
-                },
-                {
-                    "id": 62,
-                    "centro": {
-                        "latitud": -17.360500000000002,
-                        "longitud": -63.2538
-                    },
-                    "hectareas_solicitadas": "60.0000",
-                    "precio_ha_propuesto": "118.0000",
-                    "monto_estimado": "7080.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0710",
-                    "cultivo": "Soya",
-                    "tipo_aplicacion": "insecticida",
-                    "ventana_desde": "2026-12-12",
-                    "ventana_hasta": "2026-12-16",
-                    "ofertas_vigentes": 1,
-                    "mi_negociacion": null,
-                    "publicada_en": "2026-12-08T13:06:42+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": "100.00",
-                        "trabajos": 10,
-                        "nivel": "normal"
-                    }
-                },
-                {
-                    "id": 17,
-                    "centro": {
-                        "latitud": -16.9374,
-                        "longitud": -62.5877
-                    },
-                    "hectareas_solicitadas": "55.0000",
-                    "precio_ha_propuesto": "100.0000",
-                    "monto_estimado": "5500.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0711",
-                    "cultivo": "Soya",
-                    "tipo_aplicacion": "herbicida",
-                    "ventana_desde": null,
-                    "ventana_hasta": null,
-                    "ofertas_vigentes": 0,
-                    "mi_negociacion": null,
-                    "publicada_en": "2026-11-29T21:06:42+00:00",
+                    "publicada_en": "2026-12-22T01:16:17+00:00",
                     "cumplimiento_cliente": {
                         "porcentaje": null,
-                        "trabajos": 4,
+                        "trabajos": 0,
                         "nivel": "nuevo"
-                    }
-                },
-                {
-                    "id": 7,
-                    "centro": {
-                        "latitud": -17.3205,
-                        "longitud": -63.2838
                     },
-                    "hectareas_solicitadas": "90.0000",
-                    "precio_ha_propuesto": "115.0000",
-                    "monto_estimado": "10350.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0710",
-                    "cultivo": "Maíz",
-                    "tipo_aplicacion": "herbicida",
-                    "ventana_desde": "2026-12-10",
-                    "ventana_hasta": "2026-12-17",
-                    "ofertas_vigentes": 1,
-                    "mi_negociacion": "vigente",
-                    "publicada_en": "2026-12-08T01:06:36+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": "100.00",
-                        "trabajos": 10,
-                        "nivel": "normal"
-                    }
-                },
-                {
-                    "id": 6,
-                    "centro": {
-                        "latitud": -17.7843,
-                        "longitud": -63.21310000000001
-                    },
-                    "hectareas_solicitadas": "100.0000",
-                    "precio_ha_propuesto": "125.0000",
-                    "monto_estimado": "12500.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0701",
-                    "cultivo": "Maíz",
-                    "tipo_aplicacion": "herbicida",
-                    "ventana_desde": "2026-12-10",
-                    "ventana_hasta": "2026-12-17",
-                    "ofertas_vigentes": 3,
-                    "mi_negociacion": "vigente",
-                    "publicada_en": "2026-12-07T15:06:35+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": "100.00",
-                        "trabajos": 5,
-                        "nivel": "normal"
-                    }
-                },
-                {
-                    "id": 5,
-                    "centro": {
-                        "latitud": -17.535100000000003,
-                        "longitud": -63.197799999999994
-                    },
-                    "hectareas_solicitadas": "70.0000",
-                    "precio_ha_propuesto": "120.0000",
-                    "monto_estimado": "8400.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0702",
-                    "cultivo": "Soya",
-                    "tipo_aplicacion": "herbicida",
-                    "ventana_desde": "2026-12-09",
-                    "ventana_hasta": "2026-12-11",
-                    "ofertas_vigentes": 0,
-                    "mi_negociacion": null,
-                    "publicada_en": "2026-12-08T20:06:35+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": "100.00",
-                        "trabajos": 5,
-                        "nivel": "normal"
-                    }
-                },
-                {
-                    "id": 4,
-                    "centro": {
-                        "latitud": -18.490000000000002,
-                        "longitud": -64.08000000000001
-                    },
-                    "hectareas_solicitadas": "60.0000",
-                    "precio_ha_propuesto": "130.0000",
-                    "monto_estimado": "7800.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0708",
-                    "cultivo": "Maíz",
-                    "tipo_aplicacion": "insecticida",
-                    "ventana_desde": "2026-12-10",
-                    "ventana_hasta": "2026-12-17",
-                    "ofertas_vigentes": 0,
-                    "mi_negociacion": null,
-                    "publicada_en": "2026-12-08T19:06:35+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": null,
-                        "trabajos": 4,
-                        "nivel": "nuevo"
-                    }
-                },
-                {
-                    "id": 3,
-                    "centro": {
-                        "latitud": -16.3543,
-                        "longitud": -60.93430000000001
-                    },
-                    "hectareas_solicitadas": "250.0000",
-                    "precio_ha_propuesto": "105.0000",
-                    "monto_estimado": "26250.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0703",
-                    "cultivo": "Soya",
-                    "tipo_aplicacion": "fungicida",
-                    "ventana_desde": "2026-12-10",
-                    "ventana_hasta": "2026-12-17",
-                    "ofertas_vigentes": 0,
-                    "mi_negociacion": null,
-                    "publicada_en": "2026-12-08T12:06:35+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": null,
-                        "trabajos": 4,
-                        "nivel": "nuevo"
-                    }
-                },
-                {
-                    "id": 2,
-                    "centro": {
-                        "latitud": -17.846000000000004,
-                        "longitud": -60.74000000000001
-                    },
-                    "hectareas_solicitadas": "180.0000",
-                    "precio_ha_propuesto": "118.0000",
-                    "monto_estimado": "21240.00",
-                    "departamento_codigo": "07",
-                    "provincia_codigo": "0705",
-                    "cultivo": "Soya",
-                    "tipo_aplicacion": "herbicida",
-                    "ventana_desde": "2026-12-10",
-                    "ventana_hasta": "2026-12-17",
-                    "ofertas_vigentes": 0,
-                    "mi_negociacion": null,
-                    "publicada_en": "2026-12-08T16:06:35+00:00",
-                    "cumplimiento_cliente": {
-                        "porcentaje": "100.00",
-                        "trabajos": 10,
-                        "nivel": "normal"
+                    "dias_restantes": null,
+                    "urgente": false,
+                    "disposicion_lotes": "separados",
+                    "foto_portada_url": "/api/terrenos/fotos/1/archivo?expires=1797903094&variante=media&signature=ce24c2e4e5198563fb17668292736f05ae86510eecb061a07bad84be7921749b",
+                    "terreno": {
+                        "nombre": "Lote Los Álamos"
                     }
                 }
             ],

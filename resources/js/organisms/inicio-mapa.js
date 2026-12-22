@@ -32,9 +32,13 @@ function colorCliente(p) {
     return HEX.test(p.color_cliente ?? '') ? p.color_cliente : null;
 }
 
-/** Píldora de solicitud: «Bs 121» o, sin precio, cultivo y hectáreas. Un solo color: el del estado. */
+/** Píldora de solicitud: «Bs 121» o, sin precio, cultivo y hectáreas. Un solo color: el del estado. Con borde/anillo si es urgente. */
 function crearPildora(p) {
-    const nodo = el('div', `ag-mapa-pildora ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'}`);
+    const clases = [`ag-mapa-pildora`, `ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'}`];
+    if (p.urgente) {
+        clases.push('ag-inicio-mapa__pildora--urgente');
+    }
+    const nodo = el('div', clases.join(' '));
     nodo.appendChild(el('span', null, p.monto ?? [p.cultivo, `${p.hectareas} ha`].filter(Boolean).join(' · ')));
 
     return nodo;
@@ -84,7 +88,12 @@ function crearPopup(p, t, cerrar) {
     const titulo = el('h3', 'ag-mapa-popup__titulo', esSolicitud ? p.cultivo ?? t.popup_propiedad_titulo : p.propiedad);
     cabecera.appendChild(titulo);
     if (esSolicitud) {
-        cabecera.appendChild(el('span', `ag-badge ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'} ag-mapa-popup__estado`, p.estado));
+        const badges = el('div', 'ag-mapa-popup__badges');
+        badges.appendChild(el('span', `ag-badge ag-mapa-tono--${TONO.test(p.tono) ? p.tono : 'info'} ag-mapa-popup__estado`, p.estado));
+        if (p.urgente) {
+            badges.appendChild(el('span', 'ag-badge ag-mapa-popup__urgente', t.popup_urgente));
+        }
+        cabecera.appendChild(badges);
     }
     caja.appendChild(cabecera);
     caja.appendChild(el('p', 'ag-mapa-popup__cliente', p.cliente));

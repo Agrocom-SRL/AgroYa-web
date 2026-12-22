@@ -153,12 +153,14 @@ final class MiProveedorController
         path: '/api/proveedores/mi/reenviar',
         operationId: 'reenviarMiProveedor',
         description: 'Tras un rechazo, el titular corrige lo que se le indicó (documentos, datos) y vuelve a la cola de '
-            .'revisión: el proveedor pasa de `rechazado` a `pendiente`. Solo aplica a un proveedor rechazado.',
+            .'revisión: el proveedor pasa de `rechazado` a `pendiente`. Idempotente: si el proveedor ya está `pendiente` '
+            .'porque el último documento obligatorio lo reenvió solo (ADR 0100, punto D.14), responde el mismo éxito sin '
+            .'repetir la transición. Solo rechaza si el estado no admite reenviar (aprobado, suspendido o baja).',
         summary: 'Reenvía mi proveedor rechazado a revisión',
         security: [['tokenDispositivo' => []]],
         tags: ['Proveedores'],
         responses: [
-            new OA\Response(response: 200, description: 'Proveedor otra vez `pendiente`.', content: new OA\JsonContent(required: ['proveedor'], properties: [new OA\Property(property: 'proveedor', ref: '#/components/schemas/Proveedor')], type: 'object')),
+            new OA\Response(response: 200, description: 'Proveedor `pendiente` (recién reenviado o ya lo estaba).', content: new OA\JsonContent(required: ['proveedor'], properties: [new OA\Property(property: 'proveedor', ref: '#/components/schemas/Proveedor')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona un proveedor.'),
             new OA\Response(response: 404, description: 'La cuenta no es titular de ningún proveedor.'),

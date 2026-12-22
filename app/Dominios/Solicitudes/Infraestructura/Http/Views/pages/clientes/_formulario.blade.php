@@ -14,8 +14,6 @@
     único grupo de opciones.
 --}}
 @php
-    $tipoActual = old('tipo', 'persona');
-    $opcionesTipo = collect($tipos)->mapWithKeys(fn ($tipo) => [$tipo->value => __('solicitudes.clientes.tipo.'.$tipo->value)])->all();
     $opcionesPrincipal = collect(range(0, $filasDeContacto - 1))->mapWithKeys(fn ($indice) => [$indice => __('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])])->all();
 @endphp
 
@@ -47,35 +45,26 @@
         <x-molecules.form-section
             accent="primary-2"
             :title="__('solicitudes.clientes.seccion_cliente')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 4])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 4, ['cantidad' => 4])"
         >
-            <x-atoms.radio-group
-                name="tipo"
-                :label="__('solicitudes.clientes.campo_tipo')"
-                :options="$opcionesTipo"
-                :value="$tipoActual"
-                :error="$errors->first('tipo')"
-                class="ag-form-section__field--full"
-                required
-            />
             <x-atoms.input
                 type="text"
-                name="razon_social"
-                :label="__('solicitudes.clientes.campo_razon_social_form')"
-                :value="old('razon_social', '')"
-                :help="__('solicitudes.clientes.campo_razon_social_ayuda')"
-                :error="$errors->first('razon_social')"
+                name="nombre"
+                :label="__('solicitudes.clientes.campo_nombre')"
+                :value="old('nombre', '')"
+                :error="$errors->first('nombre')"
                 maxlength="150"
+                required
                 autocomplete="off"
             />
             <x-atoms.input
                 type="text"
-                name="documento_fiscal"
-                :label="__('solicitudes.clientes.campo_documento_form')"
-                :value="old('documento_fiscal', '')"
-                :help="__('solicitudes.clientes.campo_documento_ayuda')"
-                :error="$errors->first('documento_fiscal')"
-                maxlength="30"
+                name="apellido"
+                :label="__('solicitudes.clientes.campo_apellido')"
+                :value="old('apellido', '')"
+                :error="$errors->first('apellido')"
+                maxlength="150"
+                required
                 autocomplete="off"
             />
             <x-atoms.input
@@ -89,23 +78,23 @@
                 required
                 autocomplete="off"
             />
+            <x-atoms.input
+                type="text"
+                name="empresa"
+                :label="__('solicitudes.clientes.campo_empresa')"
+                :value="old('empresa', '')"
+                :help="__('solicitudes.clientes.campo_empresa_ayuda')"
+                :error="$errors->first('empresa')"
+                maxlength="150"
+                autocomplete="off"
+            />
         </x-molecules.form-section>
 
         <x-molecules.form-section
             accent="info"
             :title="__('solicitudes.clientes.seccion_cuenta')"
-            :count="__('solicitudes.panel.campos_contador', ['cantidad' => 2])"
+            :count="trans_choice('solicitudes.panel.campos_contador', 1, ['cantidad' => 1])"
         >
-            <x-atoms.input
-                type="text"
-                name="nombre"
-                :label="__('solicitudes.clientes.campo_nombre')"
-                :value="old('nombre', '')"
-                :error="$errors->first('nombre')"
-                maxlength="150"
-                required
-                autocomplete="off"
-            />
             <x-atoms.input
                 type="email"
                 name="email"
@@ -130,7 +119,7 @@
             <x-molecules.form-section
                 accent="distintivo-1"
                 :title="__('solicitudes.clientes.contacto_n', ['numero' => $indice + 1])"
-                :count="__('solicitudes.panel.campos_contador', ['cantidad' => 3])"
+                :count="trans_choice('solicitudes.panel.campos_contador', 3, ['cantidad' => 3])"
             >
                 <x-atoms.input
                     type="text"

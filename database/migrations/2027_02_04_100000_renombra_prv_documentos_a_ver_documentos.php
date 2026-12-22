@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Schema;
  * `docs/base-de-datos/convencion.md`; MariaDB no los renombra solo al renombrar la tabla.
  *
  * `down()` es la inversa exacta: vuelve a `prv_documentos` con los nombres de antes.
+ *
+ * `ver_documentos_sujeto_tipo_check` admite todavía `proveedor`: al renombrar, los documentos de una base con
+ * datos siguen con ese valor, y los trasladan a `operador` las migraciones posteriores (`2027_02_05_100200`,
+ * `2027_02_06_100100` y `2027_02_10_100000`). Lo retira después `2027_02_13_100000`. Retirarlo acá hacía fallar
+ * el despliegue con la tabla ya renombrada y sin sus CHECK.
  */
 return new class extends Migration
 {

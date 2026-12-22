@@ -2,16 +2,15 @@
 
 namespace App\Dominios\Legal\Infraestructura\Http\Requests;
 
+use App\Dominios\Legal\Infraestructura\Http\FormularioLegal;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\ValidationException;
 
 /**
- * `POST /panel/organizacion/legal/{documento}/borrador`: el contenido del borrador llega como un único campo de
- * texto JSON (`contenido_json`) — el editor del panel es intencionalmente simple (un campo, sin un constructor de
- * secciones por campo) para esta primera versión; ver el README del PR para el detalle de lo que queda pendiente.
- * Aquí solo se exige que sea un JSON de objeto válido; la forma exacta (`titulo`, `introduccion`, `secciones`) no
- * se valida campo a campo todavía.
+ * `POST /panel/organizacion/legal/{documento}/borrador`: el editor por secciones del panel. Llegan el título, el
+ * título de la pestaña, la introducción y una lista de secciones con sus campos de texto; `FormularioLegal` los
+ * convierte en el contenido del documento (`titulo`, `titulo_pestana?`, `introduccion`, `secciones`) sin perder
+ * los condicionales, que viajan como JSON en un campo oculto. El orden de las secciones es el del formulario.
  */
 final class GuardarBorradorLegalRequest extends FormRequest
 {
@@ -19,29 +18,42 @@ final class GuardarBorradorLegalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'contenido_json' => ['required', 'string'],
+            'titulo' => ['required', 'string', 'max:255'],
+            'titulo_pestana' => ['nullable', 'string', 'max:255'],
+            'introduccion' => ['nullable', 'string', 'max:20000'],
+            'secciones' => ['nullable', 'array', 'max:100'],
+            'secciones.*' => ['array'],
+            'secciones.*.titulo' => ['required', 'string', 'max:255'],
+            'secciones.*.parrafos' => ['nullable', 'string', 'max:20000'],
+            'secciones.*.items' => ['nullable', 'string', 'max:20000'],
+            'secciones.*.parrafos_finales' => ['nullable', 'string', 'max:20000'],
+            'secciones.*.preguntas' => ['nullable', 'string', 'max:20000'],
+            'secciones.*.condicionales' => ['nullable', 'string', 'max:20000'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'titulo' => __('legal.panel.editor.titulo'),
+            'titulo_pestana' => __('legal.panel.editor.titulo_pestana'),
+            'introduccion' => __('legal.panel.editor.introduccion'),
+            'secciones.*.titulo' => __('legal.panel.editor.seccion_titulo'),
         ];
     }
 
     /** @return array<string, mixed> */
     public function contenido(): array
     {
-        $decodificado = json_decode((string) $this->string('contenido_json'), true);
-
-        if (! is_array($decodificado)) {
-            throw ValidationException::withMessages(['contenido_json' => 'El contenido debe ser un JSON válido (un objeto con "titulo", "introduccion" y "secciones").']);
-        }
-
-        return $decodificado;
+        return FormularioLegal::aContenido($this->validated());
     }
 
     protected function withValidator(ValidatorContract $validator): void
     {
         $validator->after(function (ValidatorContract $validator): void {
-            $crudo = (string) $this->string('contenido_json');
-
-            if ($crudo !== '' && json_decode($crudo) === null && json_last_error() !== JSON_ERROR_NONE) {
-                $validator->errors()->add('contenido_json', 'El contenido debe ser un JSON válido.');
+            foreach (FormularioLegal::errores($this->all()) as $campo => $clave) {
+                $validator->errors()->add($campo, __($clave));
             }
         });
     }

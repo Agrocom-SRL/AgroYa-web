@@ -4,7 +4,7 @@
     vive en `_formulario.blade.php`.
 
     Datos esperados (ver ClientesController::create()): la cáscara de
-    CascaraPanel, más $tipos (list<TipoCliente>) y $filasDeContacto (int).
+    CascaraPanel y $filasDeContacto (int). Un cliente siempre nace como Persona.
 
     Gateada por `solicitudes.cliente.crear`, verificado server-side.
 --}}

@@ -13,6 +13,7 @@
     justify-content: space-between;
     gap: var(--ag-space-4);
     flex-wrap: wrap;
+    margin-bottom: var(--ag-space-5);
 }
 
 .ag-page-header__heading {
@@ -64,4 +65,14 @@
     .ag-page-header__actions {
         justify-content: flex-end;
     }
+}
+
+/* Variante `destacado`: el título es el nombre propio de lo que se mira (la
+   propiedad en la ficha de una solicitud) y el código y el estado van debajo. */
+.ag-page-header--destacado .ag-page-header__title {
+    font-size: var(--ag-title-destacado-size);
+}
+
+.ag-page-header--destacado .ag-page-header__subtitle {
+    font-size: var(--ag-font-size-base);
 }

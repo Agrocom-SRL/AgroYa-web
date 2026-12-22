@@ -2,10 +2,7 @@
 
 namespace App\Dominios\Proveedores\Infraestructura\Http\Controllers\Web;
 
-use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Compartido\Dominio\TipoDocumento;
-use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
-use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Flota\Contratos\LecturaEquipos;
 use App\Dominios\Proveedores\Aplicacion\CambiarCelularDeProveedorOOperador;
 use App\Dominios\Proveedores\Aplicacion\CambiarCorreoDeProveedorOOperador;
@@ -37,9 +34,10 @@ use Illuminate\View\View;
  * y tres tipos; la ficha reúne datos, documentos, personal, flota e historial,
  * y ofrece las acciones de aprobación que el rol activo puede hacer.
  *
- * También el alta a mano para quien llega a la oficina (`GET /panel/cuentas/proveedores/crear`,
- * `POST /panel/cuentas/proveedores`): reutiliza {@see RegistrarProveedor}, deja al proveedor
- * `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
+ * También el alta a mano para quien llega a la oficina (`GET /panel/cuentas/operadores/crear`,
+ * `POST /panel/cuentas/operadores`; las rutas viejas bajo `/panel/cuentas/proveedores` solo
+ * redirigen, salvo el `POST`, que sigue aceptando): reutiliza {@see RegistrarProveedor}, deja al
+ * proveedor `pendiente` y a quien lo registró como autor, que no podrá aprobarlo.
  *
  * Gateada por `proveedores.proveedor.ver`; el alta, por `proveedores.proveedor.crear`, y el cambio del celular
  * del titular (`POST /panel/cuentas/proveedores/{proveedor}/celular`, ADR 0082, enmienda del 2026-12-16), por
@@ -60,34 +58,17 @@ final class ProveedoresController
 
     public function __construct(private readonly AutorizacionPanelWeb $autorizacion) {}
 
-    public function index(Request $request, LecturaCuentas $cuentas): View
+    /**
+     * Redirección a operadores. ADR 0101 (decisión del dueño, 2026-12-21): el panel ya no ofrece
+     * un listado de proveedores formal; toda gestión de operadores se hace desde /panel/cuentas/operadores.
+     * Esta ruta la consulta el test `RedireccionesDeRutasMovidasTest.php`.
+     */
+    public function index(Request $request): RedirectResponse
     {
         abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
 
-        $busqueda = TextoDeFiltro::de($request, 'q');
-        $estado = EstadoAprobacion::tryFrom(TextoDeFiltro::de($request, 'estado'));
-        $tipo = TipoProveedor::tryFrom(TextoDeFiltro::de($request, 'tipo'));
-
-        $proveedores = Proveedor::query()
-            ->when($busqueda !== '', fn ($consulta) => BusquedaTexto::aplicar($consulta, ['razon_social', 'documento_fiscal'], $busqueda))
-            ->when($estado !== null, fn ($consulta) => $consulta->where('estado', $estado->value))
-            ->when($tipo !== null, fn ($consulta) => $consulta->where('tipo', $tipo->value))
-            // La cola de revisión primero: los pendientes más antiguos arriba.
-            ->orderByRaw("CASE estado WHEN 'pendiente' THEN 0 WHEN 'aprobado' THEN 1 WHEN 'suspendido' THEN 2 ELSE 3 END")
-            ->orderBy('created_at')
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('proveedores::pages.proveedores.index', [
-            ...$this->autorizacion->cascara($request),
-            'proveedores' => $proveedores,
-            'titulares' => $cuentas->porIds($proveedores->getCollection()->pluck('usuario_titular_id')->filter()->all()),
-            'filtros' => ['q' => $busqueda, 'estado' => $estado?->value, 'tipo' => $tipo?->value],
-            'estadosFiltro' => EstadoAprobacion::cases(),
-            'tiposFiltro' => TipoProveedor::cases(),
-            'puedeCrear' => $this->autorizacion->tienePermiso($request, self::PERMISO_CREAR),
-            'accionesPorEstado' => $this->accionesPorEstado($request, $this->autorizacion, 'proveedores.proveedor'),
-        ]);
+        return redirect(route('panel.cuentas.operadores.index'), 301)
+            ->with('query', $request->query());
     }
 
     /**
@@ -112,6 +93,8 @@ final class ProveedoresController
      */
     public function store(RegistrarProveedorDesdePanelRequest $request, RegistrarProveedor $registrar): RedirectResponse
     {
+        // El nombre completo y la razón social (ya no se piden en este formulario, ADR 0101) los arma
+        // RegistrarProveedor::ejecutar() a partir de nombres + apellidos — no este controlador.
         $datos = $request->validated();
         $datos['registrado_por'] = (int) Auth::guard('interno')->id();
 
@@ -124,7 +107,11 @@ final class ProveedoresController
             return redirect()->back()->withInput()->withErrors(['estado' => $excepcion->getMessage()]);
         }
 
-        return redirect()->route('panel.cuentas.proveedores.show', $proveedor)->with('estado', __('proveedores.alta_manual.registrado'));
+        // A la ficha del operador (toda alta del panel es independiente, su propio operador, ADR 0101):
+        // directo, sin pasar por el salto 301 de la ficha vieja de Proveedores (F5, ADR 0096).
+        $operador = $proveedor->operadores()->firstOrFail();
+
+        return redirect()->route('panel.cuentas.operadores.show', $operador)->with('estado', __('proveedores.alta_manual.registrado'));
     }
 
     public function show(

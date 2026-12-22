@@ -1,6 +1,6 @@
 {
     "operationId": "verMiProveedor",
-    "descripcion": "El operador propio de Agrocom ve en solo lectura el proveedor al que pertenece.",
+    "descripcion": "El operador ve el proveedor de su cuenta (la misma persona, si opera sus propios drones).",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/proveedores/mi",
@@ -10,16 +10,17 @@
         "estado": 200,
         "cuerpo": {
             "proveedor": {
-                "id": 1,
-                "tipo": "propio",
-                "razon_social": "Agrocom SRL",
+                "id": 2,
+                "tipo": "independiente",
+                "razon_social": "Rodrigo Suárez Vaca",
+                "empresa": null,
                 "documento_fiscal": null,
-                "telefono": "+591 3 3512000",
+                "telefono": "+591 69954321",
                 "estado": "aprobado",
                 "motivo_estado": null,
-                "aprobado_en": "2026-12-08T21:06:29+00:00",
-                "calificacion_promedio": "3.77",
-                "calificaciones_conteo": 7,
+                "aprobado_en": "2026-12-22T01:16:22+00:00",
+                "calificacion_promedio": "0.00",
+                "calificaciones_conteo": 0,
                 "disponibilidad": {
                     "valor": "disponible",
                     "cambiada_en": null,
@@ -27,8 +28,16 @@
                     "cambiada_por_propia": null
                 }
             },
-            "documentos_faltantes": [],
-            "documentos_por_subir": [],
+            "documentos_faltantes": [
+                "selfie",
+                "cedula_anverso",
+                "cedula_reverso"
+            ],
+            "documentos_por_subir": [
+                "selfie",
+                "cedula_anverso",
+                "cedula_reverso"
+            ],
             "siguiente_paso": "listo",
             "apto_para_ofertas": true,
             "disponibilidad": {
