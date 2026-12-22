@@ -74,11 +74,11 @@ final class ReglasDeContacto
     }
 
     /**
-     * Lo que el AUTORREGISTRO desde la app suma a las reglas del alta (ADR 0046, puntos 24 y 31; `tiendas-y-privacidad.md`
+     * Lo que el AUTORREGISTRO desde la app suma a las reglas del alta (ADR 0046, punto 24; `tiendas-y-privacidad.md`
      * 1.8): el correo de respaldo es obligatorio (es adonde llega el código para recuperar el acceso o cambiar el
-     * teléfono), la persona declara ser mayor de 18 años y acepta la versión de los términos y la de la privacidad que
-     * la app le mostró. Que esas versiones sean las vigentes lo decide {@see AceptacionesLegales::exigirVigentes()}.
-     * Las altas de la oficina y del encargado de una empresa no usan estas reglas.
+     * teléfono). Las altas de la oficina y del encargado de una empresa no usan estas reglas. Hasta el 2026-12-22
+     * también pedía la declaración de mayoría de edad y la versión aceptada de los términos y la privacidad; se retiró
+     * (sin ruta pública que use este método: queda para un futuro autorregistro con usuario y contraseña).
      *
      * @return array<string, list<mixed>>
      */

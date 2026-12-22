@@ -22,7 +22,7 @@
 0047	pendiente	contiene	app/Dominios/Seguridad/Aplicacion/EjecutarEliminacionesDeCuenta.php	eliminaciones-ejecutadas	punto 12: registro de eliminaciones fuera de la base
 0047	vigente	contiene	docker/supervisord.conf	artisan schedule:work	enmienda 2026-12-09: el planificador corre en el contenedor de producción
 0047	vigente	contiene	routes/console.php	servicios:purgar-retencion	enmienda 2026-12-09: purga diaria del chat y del texto de reclamos a los 12 meses
-0047	vigente	contiene	routes/console.php	cuentas:purgar-constancias	enmienda 2026-12-09: purga diaria de la constancia de aceptación a los 36 meses
+0047	vigente	no-contiene	routes/console.php	cuentas:purgar-constancias	enmienda 2026-12-22: ya no existe cuentas:purgar-constancias, retirada junto con la constancia de aceptación
 0047	vigente	contiene	.env.example	^LOG_STACK=daily$	enmienda 2026-12-09: logs diarios y rotados
 0047	vigente	contiene	.env.example	^LOG_DAILY_DAYS=14$	enmienda 2026-12-09: los logs se borran a los 14 días
 0055	vigente	contiene	docker/mariadb/Dockerfile	^FROM mariadb:10\.11\.13@sha256:	MariaDB 10.11.13, la versión de producción
