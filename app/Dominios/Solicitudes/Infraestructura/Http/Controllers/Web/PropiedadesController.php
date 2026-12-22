@@ -9,7 +9,6 @@ use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Solicitudes\Aplicacion\GestionarTerrenos;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
-use App\Dominios\Solicitudes\Dominio\CategoriaDeCultivo;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cliente;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Cultivo;

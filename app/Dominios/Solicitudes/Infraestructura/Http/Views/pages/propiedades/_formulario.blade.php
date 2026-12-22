@@ -169,7 +169,7 @@
                 step="0.000001"
                 placeholder="-25.5"
                 autocomplete="off"
-                help="{{ __('solicitudes.propiedades.ubicacion_ayuda_latitud') }}"
+                :help="__('solicitudes.propiedades.ubicacion_ayuda_latitud')"
             />
             <x-atoms.input
                 type="number"
@@ -183,7 +183,7 @@
                 step="0.000001"
                 placeholder="-57.5"
                 autocomplete="off"
-                help="{{ __('solicitudes.propiedades.ubicacion_ayuda_longitud') }}"
+                :help="__('solicitudes.propiedades.ubicacion_ayuda_longitud')"
             />
         </x-molecules.form-section>
     </x-molecules.form-layout>
