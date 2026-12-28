@@ -31,10 +31,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
         new OA\Property(property: 'uuid_cliente', type: 'string', format: 'uuid'),
         new OA\Property(property: 'solicitud_id', type: 'integer', example: 42),
         new OA\Property(property: 'comentario', type: 'string', maxLength: 280, example: 'Terminamos el lote norte.', nullable: true),
-        new OA\Property(property: 'url', description: 'URL firmada relativa del original, de corta vida (15 minutos): vuelve a listar para renovarla.', type: 'string', example: '/api/solicitudes/avances/31/archivo?expires=1798500000&signature=abc'),
-        new OA\Property(property: 'url_miniatura', description: 'Derivado chico para la lista. Nulo si el servidor no puede convertir el formato (HEIC, HEIF o AVIF): usa `url`.', type: 'string', nullable: true),
+        new OA\Property(property: 'url', description: 'URL firmada relativa de la foto a su tamaño, sin EXIF, ubicación ni otros metadatos, de corta vida (15 minutos): vuelve a listar para renovarla.', type: 'string', example: '/api/solicitudes/avances/31/archivo?expires=1798500000&signature=abc'),
+        new OA\Property(property: 'url_miniatura', description: 'Derivado chico para la lista. Si viene nulo, usa `url`.', type: 'string', nullable: true),
         new OA\Property(property: 'url_media', description: 'Derivado medio para la vista previa. Nulo en el mismo caso que `url_miniatura`.', type: 'string', nullable: true),
-        new OA\Property(property: 'bytes', description: 'Peso del original.', type: 'integer', example: 184320),
+        new OA\Property(property: 'bytes', description: 'Peso del archivo guardado, ya sin metadatos: puede ser distinto del que se subió.', type: 'integer', example: 184320),
         new OA\Property(property: 'propio', description: 'Verdadero si la subió la cuenta que consulta.', type: 'boolean'),
         new OA\Property(property: 'puede_quitar', description: 'Muestra «Quitar»: la foto es propia y el trabajo sigue en curso. Lo decide el servidor.', type: 'boolean'),
         new OA\Property(property: 'creado_en', type: 'string', format: 'date-time'),
@@ -91,7 +91,7 @@ final class AvancesDelTrabajoController
     #[OA\Post(
         path: '/api/solicitudes/{id}/avances',
         operationId: 'subirAvanceDelTrabajo',
-        description: 'El operador sube una foto del avance (multipart, una por petición) con un comentario opcional de hasta 280 caracteres. Solo el proveedor adjudicado, titular u operador, con el trabajo `adjudicada` o `en_ejecucion`. Los formatos y el peso máximo son los de `fotos_dron_y_terreno` en `GET /api/medios/limites`. Idempotente por `uuid_cliente`: reintentar responde 200 con la misma foto. Se avisa al cliente una vez por tanda, no por foto. Es opcional: no condiciona `POST /api/solicitudes/{id}/finalizar`.',
+        description: 'El operador sube una foto del avance (multipart, una por petición) con un comentario opcional de hasta 280 caracteres. Solo el proveedor adjudicado, titular u operador, con el trabajo `adjudicada` o `en_ejecucion`. Los formatos y el peso máximo son los de `fotos_dron_y_terreno` en `GET /api/medios/limites`. El servidor guarda la foto sin EXIF, ubicación ni otros metadatos y con la orientación ya aplicada; una HEIC, HEIF, AVIF o GIF queda en JPG. Si no la puede procesar responde 422 en `archivo` y no la guarda. Idempotente por `uuid_cliente`: reintentar responde 200 con la misma foto. Se avisa al cliente una vez por tanda, no por foto. Es opcional: no condiciona `POST /api/solicitudes/{id}/finalizar`.',
         summary: 'Subir una foto del avance (operador)',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['uuid_cliente', 'archivo'], properties: [
@@ -108,7 +108,7 @@ final class AvancesDelTrabajoController
             new OA\Response(response: 403, description: 'La cuenta no es de proveedor: el cliente solo las ve.'),
             new OA\Response(response: 404, description: 'No existe o el trabajo no es de la cuenta.'),
             new OA\Response(response: 409, description: '`estado_no_permite_avances`: el trabajo ya terminó, se rescindió o no está adjudicado.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-            new OA\Response(response: 422, description: 'Archivo inválido o muy pesado, comentario muy largo, tope de fotos alcanzado o `uuid_cliente` ya usado (también por una foto quitada).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Archivo inválido, muy pesado o que el servidor no puede procesar para quitarle los metadatos, comentario muy largo, tope de fotos alcanzado o `uuid_cliente` ya usado (también por una foto quitada).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(SubirAvanceDelTrabajoRequest $request, int $id): JsonResponse

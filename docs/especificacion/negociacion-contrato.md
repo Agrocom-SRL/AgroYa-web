@@ -276,7 +276,7 @@ Retirada (ADR 0052): el servidor no recibe ni guarda la ubicación del operador.
 
 ### 7.2 Fotos del avance del trabajo (ADR 0104)
 - `GET /solicitudes/{id}/avances`: las dos partes, también después de terminar. Devuelve `avances` (la más reciente primero, con URL firmadas de 15 minutos), `puede_subir` y `maximo`.
-- `POST /solicitudes/{id}/avances` (multipart `uuid_cliente`, `archivo`, `comentario` opcional de hasta 280 caracteres): solo el proveedor adjudicado, con el trabajo `adjudicada` o `en_ejecucion`; si no, 409 `estado_no_permite_avances`. Hasta 20 por trabajo (`trabajo_avances`), con los formatos y el peso de las fotos del dron y del terreno. Idempotente por `uuid_cliente`.
+- `POST /solicitudes/{id}/avances` (multipart `uuid_cliente`, `archivo`, `comentario` opcional de hasta 280 caracteres): solo el proveedor adjudicado, con el trabajo `adjudicada` o `en_ejecucion`; si no, 409 `estado_no_permite_avances`. Hasta 20 por trabajo (`trabajo_avances`), con los formatos y el peso de las fotos del dron y del terreno. Se guarda sin EXIF ni ubicación; si no se puede procesar, 422. Idempotente por `uuid_cliente`.
 - `DELETE /solicitudes/{id}/avances/{avance}`: solo la cuenta que la subió y con el trabajo en curso.
 - Aviso `avance_registrado` al cliente, uno por tanda (30 minutos); el evento en vivo del mismo tipo llega a las dos partes con cada cambio.
 - Son opcionales: no condicionan finalizar ni cambian hectáreas, porcentaje ni monto.
