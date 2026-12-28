@@ -362,6 +362,7 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `GET/POST /solicitudes/{id}/mensajes` | Chat con el cliente adjudicado |
 | `POST /solicitudes/{id}/rescindir`, `POST /solicitudes/{id}/cancelar-proveedor` | Rescindir el servicio adjudicado; `cancelar-proveedor` solo responde 409 `usar_rescindir` |
 | `PUT/DELETE /perfil/foto` | Foto de perfil de la cuenta |
+| `PUT /proveedores/drones/{id}/principal` | El titular elige con cuál de sus drones aprobados oferta desde ahora; idempotente. Las ofertas y los trabajos conservan su dron. `409` con `dron_no_aprobado`, `dron_en_otro_equipo` u `operador_no_disponible` (ADR 0105) |
 | `GET /proveedores/mi`, `GET /proveedores/drones` | El titular gestiona su proveedor y sus drones (`siguiente_paso` guía el registro: documentos, dron, fotos del dron, revisión); el operador los ve en solo lectura (el proveedor al que pertenece y los drones de sus equipos) |
 | `GET/PUT /notificaciones/preferencias`, `POST/DELETE /dispositivos` | Preferencias de aviso, filtros de aviso del proveedor y token de push |
 | `GET /reputacion`, `GET /calificaciones/recibidas`, `POST /calificaciones/{id}/reportar` | Reputación y calificaciones recibidas |

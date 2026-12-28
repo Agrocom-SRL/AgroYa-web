@@ -4,6 +4,7 @@ namespace App\Dominios\Flota\Infraestructura;
 
 use App\Dominios\Compartido\Dominio\EstadoAprobacion;
 use App\Dominios\Flota\Aplicacion\DronesDelOperador;
+use App\Dominios\Flota\Aplicacion\DronPrincipal;
 use App\Dominios\Flota\Contratos\DatosDronDeCuenta;
 use App\Dominios\Flota\Contratos\FlotaDeLaCuenta;
 use App\Dominios\Flota\Dominio\AptitudDeEquipo;
@@ -24,6 +25,7 @@ final class FlotaDeLaCuentaEloquent implements FlotaDeLaCuenta
 {
     public function __construct(
         private readonly DronesDelOperador $drones,
+        private readonly DronPrincipal $principal,
         private readonly LecturaProveedores $proveedores,
         private readonly VerificacionDocumental $documentos,
     ) {}
@@ -41,8 +43,9 @@ final class FlotaDeLaCuentaEloquent implements FlotaDeLaCuenta
             ->whereNull('deleted_at')
             ->get(['dron_id', 'estado'])
             ->groupBy('dron_id');
+        $principal = $operadorId === null ? $this->principal->delTitular($proveedorId) : $this->principal->delOperador($operadorId);
 
-        return array_values($drones->map(static function (Dron $dron) use ($fotos): DatosDronDeCuenta {
+        return array_values($drones->map(static function (Dron $dron) use ($fotos, $principal): DatosDronDeCuenta {
             $suyas = $fotos->get($dron->id) ?? new Collection;
 
             return new DatosDronDeCuenta(
@@ -52,6 +55,7 @@ final class FlotaDeLaCuentaEloquent implements FlotaDeLaCuenta
                 $suyas->whereIn('estado', ['en_revision', 'aprobada'])->count(),
                 $suyas->where('estado', 'en_revision')->count(),
                 $suyas->where('estado', 'rechazada')->count(),
+                $dron->id === $principal,
             );
         })->all());
     }

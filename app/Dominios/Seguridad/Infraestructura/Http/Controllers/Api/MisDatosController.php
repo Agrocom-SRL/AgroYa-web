@@ -78,12 +78,13 @@ use OpenApi\Attributes as OA;
             new OA\Property(property: 'estado', type: 'string', enum: ['sin_subir', 'pendiente_verificacion', 'aprobado', 'rechazado'], example: 'rechazado'),
             new OA\Property(property: 'motivo_rechazo', description: 'Solo con `rechazado`: lo que escribió quien lo revisó; se puede mostrar.', type: 'string', nullable: true, example: 'La foto está borrosa.'),
         ], type: 'object')),
-        new OA\Property(property: 'drones', description: 'Los drones de la cuenta de operador, sin los dados de baja; siempre vacío en una cuenta de cliente. `faltan_fotos` es solo un aviso: con el dron aprobado no impide ofertar (ADR 0103).', type: 'array', items: new OA\Items(required: ['id', 'nombre', 'estado', 'fotos', 'faltan_fotos'], properties: [
+        new OA\Property(property: 'drones', description: 'Los drones de la cuenta de operador, sin los dados de baja; siempre vacío en una cuenta de cliente. `faltan_fotos` es solo un aviso: con el dron aprobado no impide ofertar (ADR 0103).', type: 'array', items: new OA\Items(required: ['id', 'nombre', 'estado', 'fotos', 'faltan_fotos', 'principal'], properties: [
             new OA\Property(property: 'id', type: 'integer', example: 7),
             new OA\Property(property: 'nombre', description: 'Marca y modelo.', type: 'string', example: 'DJI Agras T40'),
             new OA\Property(property: 'estado', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado'], example: 'aprobado'),
             new OA\Property(property: 'fotos', description: 'Fotos aprobadas o en revisión; las rechazadas no cuentan.', type: 'integer', example: 0),
             new OA\Property(property: 'faltan_fotos', type: 'boolean', example: true),
+            new OA\Property(property: 'principal', description: 'El dron con el que oferta por defecto; a lo sumo uno, siempre aprobado (ADR 0105). Se cambia con `PUT /api/proveedores/drones/{id}/principal`.', type: 'boolean', example: true),
         ], type: 'object')),
         new OA\Property(property: 'aptitud', description: 'Si hoy hay un equipo apto para ofertar (la misma regla que responde `422 equipo_no_apto`) y, si no, por qué; `null` en una cuenta de cliente o sin ficha. No mira la espera ni las restricciones: esas van en `en_espera` y `permisos`.', required: ['apto', 'motivos'], properties: [
             new OA\Property(property: 'apto', type: 'boolean', example: false),

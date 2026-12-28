@@ -90,7 +90,8 @@ final class LecturaEquiposEloquent implements LecturaEquipos
 
         $fecha = ($hoy ?? new DateTimeImmutable('today'))->format('Y-m-d');
 
-        return array_map('intval', Equipo::query()
+        // Un equipo retirado el mismo día en que nació (ADR 0103 y 0105) también pudo ejecutar un trabajo.
+        return array_map('intval', ($soloVigentes ? Equipo::query() : Equipo::withTrashed())
             ->whereIn('operador_id', $registros['operadores'])
             ->when($soloVigentes, fn ($consulta) => $consulta
                 ->whereDate('vigente_desde', '<=', $fecha)

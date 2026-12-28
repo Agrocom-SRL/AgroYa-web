@@ -30,7 +30,8 @@ use Illuminate\Support\Facades\DB;
  * Al aprobar el dron de un proveedor `independiente`, garantiza también su
  * equipo automático (ADR 0101): si registrarlo no llegó a crearlo (datos
  * reparados a mano, o un dron que venía de antes de esta regla), queda
- * armado recién al aprobarlo.
+ * armado recién al aprobarlo. Si el dron deja de estar aprobado, el operador que volaba
+ * con él pasa a otro de los suyos (ADR 0105).
  */
 final class ResolverAprobacionDron
 {
@@ -66,12 +67,12 @@ final class ResolverAprobacionDron
 
             $this->estados->aplicar($dron, $accion, $destino, $actorUsuarioId, $motivo);
 
-            if ($destino === EstadoAprobacion::Aprobado) {
-                $proveedorDueno = $this->proveedores->proveedor($dron->dueno_proveedor_id);
+            $proveedorDueno = $this->proveedores->proveedor($dron->dueno_proveedor_id);
 
-                if ($proveedorDueno !== null) {
-                    $this->garantizaEquipo->ejecutar($proveedorDueno, $dron->id, $actorUsuarioId);
-                }
+            if ($proveedorDueno !== null && $destino === EstadoAprobacion::Aprobado) {
+                $this->garantizaEquipo->ejecutar($proveedorDueno, $dron->id, $actorUsuarioId);
+            } elseif ($proveedorDueno !== null && $anterior === EstadoAprobacion::Aprobado) {
+                $this->garantizaEquipo->reemplazarDronNoApto($proveedorDueno, $dron->id, $actorUsuarioId);
             }
 
             $motivoLimpio = $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null;
@@ -94,7 +95,7 @@ final class ResolverAprobacionDron
             ]);
             $historial->save();
 
-            $titular = $this->proveedores->proveedor($dron->dueno_proveedor_id)?->usuarioTitularId;
+            $titular = $proveedorDueno?->usuarioTitularId;
 
             event(new EstadoDeAprobacionCambiado(
                 sujetoTipo: 'dron',

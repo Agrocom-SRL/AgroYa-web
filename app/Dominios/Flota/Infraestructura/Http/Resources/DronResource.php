@@ -7,7 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use OpenApi\Attributes as OA;
 
-/** @mixin Dron */
+/**
+ * @mixin Dron
+ *
+ * @property Dron $resource
+ */
 #[OA\Schema(
     schema: 'Dron',
     title: 'Dron',
@@ -24,11 +28,17 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'estado', type: 'string', enum: ['pendiente', 'aprobado', 'suspendido', 'rechazado', 'baja'], example: 'pendiente'),
         new OA\Property(property: 'motivo_estado', type: 'string', nullable: true),
         new OA\Property(property: 'origen', type: 'string', enum: ['flota_agrocom', 'vendido_por_agrocom', 'externo'], example: 'externo'),
+        new OA\Property(property: 'principal', description: 'El dron con el que oferta por defecto la cuenta que consulta y el que ve el cliente (ADR 0105). A lo sumo uno; siempre está aprobado.', type: 'boolean', example: true),
     ],
     type: 'object',
 )]
 final class DronResource extends JsonResource
 {
+    public function __construct(Dron $resource, private readonly bool $principal = false)
+    {
+        parent::__construct($resource);
+    }
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -43,6 +53,7 @@ final class DronResource extends JsonResource
             'estado' => $this->estado->value,
             'motivo_estado' => $this->motivo_estado,
             'origen' => $this->origen->value,
+            'principal' => $this->principal,
         ];
     }
 }

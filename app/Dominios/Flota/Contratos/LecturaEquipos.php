@@ -23,7 +23,7 @@ interface LecturaEquipos
     /**
      * Ids de los equipos en los que la cuenta es operador. Con
      * `$soloVigentes` solo los vigentes en la fecha; sin él, también los que ya
-     * terminaron (la app de campo los necesita para retirar lo que ya no es suyo).
+     * terminaron: sus trabajos siguen siendo de quien los ejecuta (ADR 0105).
      * No juzga aptitud: eso es de {@see aptosDe()}.
      *
      * @return list<int>

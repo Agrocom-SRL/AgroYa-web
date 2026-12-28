@@ -121,7 +121,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
         return SiguientePasoDelRegistro::de($estado, $porSubir, $conDron, $fotosSubidas, $dronAprobado)->value;
     }
 
-    /** @return list<array{id: int, nombre: string, estado: string, fotos: int, faltan_fotos: bool}> */
+    /** @return list<array{id: int, nombre: string, estado: string, fotos: int, faltan_fotos: bool, principal: bool}> */
     private function dronesDe(int $proveedorId, ?int $operadorId): array
     {
         return array_map(static fn (DatosDronDeCuenta $dron): array => [
@@ -130,6 +130,7 @@ final class LecturaDeDatosPropiosDelProveedorEloquent implements LecturaDeDatosP
             'estado' => $dron->estado,
             'fotos' => $dron->fotos,
             'faltan_fotos' => $dron->faltanFotos(),
+            'principal' => $dron->principal,
         ], $this->flota->dronesDe($proveedorId, $operadorId));
     }
 

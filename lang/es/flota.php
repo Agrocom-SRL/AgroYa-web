@@ -42,6 +42,15 @@ return [
         'vigencia_invalida' => 'La vigencia no es válida. Una vigencia solo se acorta, nunca se alarga.',
     ],
 
+    // El dron con el que oferta el operador (ADR 0105).
+    'principal' => [
+        'errores' => [
+            'dron_no_aprobado' => 'Solo un dron aprobado puede ser el principal.',
+            'dron_en_otro_equipo' => 'Ese dron lo usa otro operador de tu empresa.',
+            'operador_no_disponible' => 'Tu cuenta no puede cambiar de dron principal en este momento.',
+        ],
+    ],
+
     // Alta a mano en el panel: el mismo registro que la app, pendiente de aprobación.
     'alta_manual' => [
         'registrar' => 'Registrar dron',
@@ -130,6 +139,7 @@ return [
         'revisar' => 'Revisar el dron :nombre',
         'vacio_titulo' => 'No tiene drones registrados',
         'vacio_detalle' => 'Cuando registre uno desde su app, aparecerá aquí.',
+        'principal' => 'Principal',
         'col_dron' => 'Dron',
         'col_fotos' => 'Fotos',
         'col_estado' => 'Estado',

@@ -158,7 +158,7 @@ it('sin documentos ni fotos, y con el dron cargado por el mismo administrador, d
     atApi(AT_OPERADOR)->getJson('/api/cuenta/mis-datos')->assertOk()
         ->assertJsonPath('datos.siguiente_paso', 'listo')
         ->assertJsonPath('datos.requisitos.0.estado', 'sin_subir')
-        ->assertJsonPath('datos.drones', [['id' => $dron, 'nombre' => 'DJI T40', 'estado' => 'aprobado', 'fotos' => 0, 'faltan_fotos' => true]])
+        ->assertJsonPath('datos.drones', [['id' => $dron, 'nombre' => 'DJI T40', 'estado' => 'aprobado', 'fotos' => 0, 'faltan_fotos' => true, 'principal' => true]])
         ->assertJsonPath('datos.aptitud', ['apto' => true, 'motivos' => []]);
 });
 
