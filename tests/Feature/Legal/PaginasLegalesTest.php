@@ -132,7 +132,7 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertSee('se borran 12 meses después de que el trabajo se cierra')
         ->assertDontSee('36 meses')
         ->assertSee('Hoy no guardamos qué versión de los términos y la privacidad aceptaste')
-        ->assertSee('los operadores registrados, aunque su cuenta siga en revisión')
+        ->assertSee('los operadores registrados, incluso los que siguen en revisión')
         ->assertDontSee('operadores habilitados')
         ->assertSee('donde declaras los colindantes sensibles')
         ->assertSee('se borran a los 14 días')

@@ -384,7 +384,7 @@ return [
                 'titulo' => 'Quién ve tus datos y cuándo',
                 'parrafos' => [
                     'Dentro de :titular, tus datos los ve solo el personal autorizado, y cada persona solo accede a lo que su función necesita. Las otras partes del servicio ven únicamente lo que sigue.',
-                    'Antes de ofertar, los operadores registrados, aunque su cuenta siga en revisión, ven en el mapa la ubicación de la propiedad que marcó el cliente, y además el departamento, la provincia y el municipio, las hectáreas, el cultivo, los obstáculos, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ven quién es el cliente.',
+                    'Antes de ofertar, los operadores registrados, incluso los que siguen en revisión, ven en el mapa la ubicación de la propiedad que marcó el cliente, y además el departamento, la provincia y el municipio, las hectáreas, el cultivo, los obstáculos, los accesos, las observaciones y las fotos del terreno, para decidir su precio. No ven quién es el cliente.',
                 ],
                 'items' => [
                     'Los datos de contacto del cliente (nombre, teléfono, documento y dirección; en una empresa, la persona de contacto y la razón social) se entregan solo al operador adjudicado, y solo después de adjudicar. Un operador nunca ve datos de clientes que no le fueron adjudicados.',
@@ -415,7 +415,7 @@ return [
                 'items' => [
                     'La ubicación de tu teléfono no se envía a :titular ni a la otra parte. La app solo la lee cuando tocas «Usar mi ubicación», una vez y mientras la usas, para mostrarte en el mapa dónde estás y centrarlo ahí. No se lee en segundo plano ni se sigue en vivo. La app no la guarda: queda en la memoria de esa pantalla mientras esté abierta. Si el teléfono no logra una lectura nueva a tiempo, la app puede usar la posición más reciente que el propio sistema de tu teléfono ya tenga; esa posición se queda en tu teléfono. Funciona igual con la ubicación aproximada, y puedes negar o retirar el permiso en los ajustes de tu teléfono: la app sigue funcionando y puedes ubicar el mapa a mano.',
                     'La app del operador no comparte su posición con nadie, ni durante un trabajo. No hay seguimiento del operador ni botón de auxilio que envíe la ubicación.',
-                    'La única ubicación que guarda el servidor es la de tus propiedades, que como cliente marcas a mano en el mapa. La ven los operadores registrados antes de ofertar, aunque su cuenta siga en revisión y sin saber quién eres, y el operador adjudicado. Puedes cambiarla en la app, y se borra al eliminar tu cuenta.',
+                    'La única ubicación que guarda el servidor es la de tus propiedades, que como cliente marcas a mano en el mapa. La ven los operadores registrados antes de ofertar, incluso los que siguen en revisión, sin saber quién eres, y el operador adjudicado. Puedes cambiarla en la app, y se borra al eliminar tu cuenta.',
                     'El buscador de lugares de la app usa una lista guardada en la propia app: lo que escribes ahí no se envía a nadie.',
                 ],
             ],
