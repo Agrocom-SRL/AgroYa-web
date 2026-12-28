@@ -7,6 +7,7 @@ use App\Dominios\Compartido\Infraestructura\Http\ErroresHttpEnEspanol;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\ExigirVersionMinimaDeLaApp;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\MarcarRutaObsoleta;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
+use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirAceptacionLegal;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCambioDeContrasena;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirCuentaSinEliminacion;
 use App\Dominios\Seguridad\Infraestructura\Http\Middleware\LimitarSondeoDeCuentas;
@@ -43,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'origen.navegacion' => RecordarOrigenNavegacion::class,
             'sondeo.cuentas' => LimitarSondeoDeCuentas::class,
             'cuenta.sin-eliminacion' => ExigirCuentaSinEliminacion::class,
+            'legal.aceptado' => ExigirAceptacionLegal::class,
             'contrasena.cambiada' => ExigirCambioDeContrasena::class,
             'ruta.obsoleta' => MarcarRutaObsoleta::class,
         ]);

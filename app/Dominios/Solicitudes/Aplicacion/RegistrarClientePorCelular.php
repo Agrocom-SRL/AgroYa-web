@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Registro del cliente por celular, sin usuario ni contraseña (ADR 0082). En una sola transacción canjea el token de la
  * verificación (el teléfono sale de él), crea la cuenta de tipo cliente con el teléfono verificado, su ficha y la
- * sesión del dispositivo. Si algo falla, nada queda escrito y el token no se gasta. Hasta el 2026-12-22 también exigía
- * y guardaba la aceptación de los documentos legales; se retiró. Los campos `acepta_terminos_version`,
- * `acepta_privacidad_version` y `mayor_de_edad` que todavía manda la app instalada se reciben y se ignoran.
+ * sesión del dispositivo. Si algo falla, nada queda escrito y el token no se gasta. La casilla del
+ * registro es la aceptación única de los documentos legales (ADR 0108) y se guarda acá, sin rechazar el registro por la
+ * versión. `mayor_de_edad` se recibe y se ignora.
  * El registro con usuario y contraseña ({@see RegistrarCliente}) ya no tiene ruta pública: queda para el alta del panel.
  */
 final class RegistrarClientePorCelular
@@ -32,7 +32,7 @@ final class RegistrarClientePorCelular
     ) {}
 
     /**
-     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
+     * @param  array{token_de_verificacion: string, telefono?: ?string, correo?: ?string, nombre: string, apellido: string, empresa?: ?string, documento_identidad: array{tipo?: ?string, numero: string}, acepta_terminos_version?: ?string, acepta_privacidad_version?: ?string, uuid_dispositivo: string, nombre_dispositivo?: ?string}  $datos
      * @return array{cliente: Cliente, sesion: array<string, mixed>}
      *
      * @throws TokenDeVerificacionInvalido si el token no existe, venció, ya se usó o es de otra app.
@@ -55,6 +55,7 @@ final class RegistrarClientePorCelular
                 throw new CuentaYaRegistrada(TipoCuenta::Cliente);
             }
             $this->celular->marcarContactoVerificado($usuarioId, $contacto);
+            $this->celular->aceptarDocumentosLegales($usuarioId, TipoCuenta::Cliente, $datos['acepta_terminos_version'] ?? null, $datos['acepta_privacidad_version'] ?? null);
 
             // Nace `pendiente` (ADR 0046): arma sus terrenos y borradores, pero no publica ni negocia hasta la aprobación.
             $empresa = isset($datos['empresa']) && trim((string) $datos['empresa']) !== '' ? trim((string) $datos['empresa']) : null;

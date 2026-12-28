@@ -359,7 +359,7 @@ return [
                 ['dato' => 'Nombres y apellidos y número de documento', 'destino' => 'Se anonimizan. Si tienes otra cuenta (de cliente o de operador), se conservan hasta que también la elimines.'],
                 ['dato' => 'Trabajos, ofertas, precio acordado, cierre o rescisión, puntaje y etiquetas de las calificaciones, penalizaciones y resultado de los reclamos', 'destino' => 'Se conservan como registro del resultado y apareces como «Cuenta eliminada».'],
                 ['dato' => 'Comentarios de las calificaciones que diste o recibiste', 'destino' => 'Se borran.'],
-                ['dato' => 'Aceptación de términos y privacidad, y declaración de mayoría de edad', 'destino' => 'Hoy no se guardan. Si tu cuenta es de cuando sí se guardaban, se conservan la versión, la fecha y la app, sin el identificador del dispositivo y sin plazo de borrado automático.'],
+                ['dato' => 'Aceptación de términos y privacidad (versión, fecha y app)', 'destino' => 'Se borra.'],
                 ['dato' => 'Bitácora de auditoría', 'destino' => 'Se conserva quién hizo qué y cuándo; los valores personales se reemplazan por «[eliminado]».'],
                 ['dato' => 'Registros de errores de la aplicación', 'destino' => 'Se borran a los 14 días.'],
                 ['dato' => 'Respaldos de la base de datos', 'destino' => 'Rotan en :respaldos días.'],

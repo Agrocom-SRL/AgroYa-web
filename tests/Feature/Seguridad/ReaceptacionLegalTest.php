@@ -1,19 +1,20 @@
 <?php
 
 use App\Dominios\Proveedores\Contratos\Eventos\ProveedorRegistrado;
+use App\Dominios\Seguridad\Infraestructura\Http\Middleware\ExigirAceptacionLegal;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Tests\Soporte\Autorregistro;
 use Tests\Soporte\Esquema;
 use Tests\Soporte\SesionDeApp;
 
 /*
- * Retiro de la aceptación de términos y privacidad por cuenta (decisión del dueño, 2026-12-22, enmienda al ADR 0077):
- * `legal_pendiente` siempre viaja en null en la sesión y `POST /api/cuenta/aceptaciones` no guarda nada, para no
- * romper una app instalada que todavía la llame.
+ * Aceptación única de los términos y la privacidad (ADR 0108): la cuenta que creó la oficina acepta en su primer ingreso y
+ * nunca más; la que se registró en la app no ve nada. Con la aceptación pendiente el servidor no deja publicar ni subir.
  */
 
 const UUID_LEGAL = '6f1d0a2e-1f34-4c9f-9a8b-2b7c1d5e0f31';
@@ -61,59 +62,103 @@ function entrarLegal(): string
     return SesionDeApp::token('luis.antelo', UUID_LEGAL);
 }
 
-it('la sesión siempre trae legal_pendiente en null', function () {
-    $respuesta = test()->getJson('/api/auth/sesion', ['Authorization' => 'Bearer '.entrarLegal()])->assertOk();
+/** Marca la cuenta como creada por la oficina: `created_by` trae al administrador que la cargó. */
+function cuentaDeLaOficina(): void
+{
+    DB::table('sec_usuarios')->where('username', 'luis.antelo')->update(['created_by' => 999]);
+}
 
-    expect($respuesta->json())->toHaveKey('legal_pendiente')
-        ->and($respuesta->json('legal_pendiente'))->toBeNull();
+/** @return array{terminos_version: string, privacidad_version: string} */
+function versionesVigentes(): array
+{
+    return [
+        'terminos_version' => (string) config('legal.documentos.terminos.version'),
+        'privacidad_version' => (string) config('legal.documentos.privacidad.version'),
+    ];
+}
+
+it('quien se registró en la app no tiene nada pendiente, ni siquiera sin filas guardadas', function () {
+    $token = entrarLegal();
+
+    expect(comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk()->json())->toHaveKey('legal_pendiente', null)
+        ->and(comoDispositivo($token)->postJson('/api/auth/renovar')->assertCreated()->json('legal_pendiente'))->toBeNull();
 });
 
-it('subir la versión de los términos no genera ningún pendiente', function () {
-    $token = entrarLegal();
-    config(['legal.documentos.terminos.version' => '2099-1', 'legal.urls.terminos' => 'https://agroya.com.bo/terminos']);
+it('la cuenta de la oficina recibe los dos documentos vigentes en la sesión', function () {
+    cuentaDeLaOficina();
 
-    $sesion = comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk();
-
-    expect($sesion->json('legal_pendiente'))->toBeNull();
+    comoDispositivo(entrarLegal())->getJson('/api/auth/sesion')->assertOk()
+        ->assertJsonPath('legal_pendiente.terminos.version', config('legal.documentos.terminos.version'))
+        ->assertJsonPath('legal_pendiente.privacidad.version', config('legal.documentos.privacidad.version'));
 });
 
-it('renovar sigue sin pendientes aunque la cuenta no tenga ninguna aceptación guardada', function () {
+it('acepta una sola vez: guarda versión y fecha, sin dispositivo, y no vuelve a pedirlo aunque cambien los documentos', function () {
+    cuentaDeLaOficina();
     $token = entrarLegal();
-    DB::table('sec_aceptaciones')->delete();
 
-    $respuesta = comoDispositivo($token)->postJson('/api/auth/renovar')->assertCreated();
+    comoDispositivo($token)->postJson('/api/cuenta/aceptaciones', versionesVigentes())->assertOk()->assertExactJson(['legal_pendiente' => null]);
 
-    expect($respuesta->json('legal_pendiente'))->toBeNull();
-});
+    $filas = DB::table('sec_aceptaciones')->get();
+    expect($filas->pluck('documento')->all())->toEqualCanonicalizing(['terminos', 'privacidad'])
+        ->and($filas->whereNull('aceptado_en')->count())->toBe(0)
+        ->and($filas->whereNotNull('uuid_dispositivo')->count())->toBe(0)
+        ->and(DB::table('plt_bitacoras')->where('tabla', 'sec_aceptaciones')->count())->toBe(0);
 
-it('POST /api/cuenta/aceptaciones no guarda nada y responde legal_pendiente nulo', function () {
-    $token = entrarLegal();
-    DB::table('sec_aceptaciones')->delete();
-
-    comoDispositivo($token)->postJson('/api/cuenta/aceptaciones', [
-        'terminos_version' => config('legal.documentos.terminos.version'),
-        'privacidad_version' => config('legal.documentos.privacidad.version'),
-    ])->assertOk()->assertExactJson(['legal_pendiente' => null]);
-
-    expect(DB::table('sec_aceptaciones')->count())->toBe(0);
+    config(['legal.documentos.terminos.version' => '2099-1', 'legal.documentos.privacidad.version' => '2099-1']);
 
     comoDispositivo($token)->getJson('/api/auth/sesion')->assertOk()->assertJsonPath('legal_pendiente', null);
+    comoDispositivo($token)->postJson('/api/cuenta/aceptaciones', versionesVigentes())->assertOk();
+    expect(DB::table('sec_aceptaciones')->count())->toBe(2);
 });
 
-it('una versión desactualizada tampoco guarda nada ni es un error', function () {
-    $token = entrarLegal();
-    DB::table('sec_aceptaciones')->delete();
+it('una versión vieja o ausente no cuenta como aceptación', function (array $cuerpo, array $campos) {
+    cuentaDeLaOficina();
 
-    comoDispositivo($token)->postJson('/api/cuenta/aceptaciones', [
-        'terminos_version' => '2000-1',
-        'privacidad_version' => config('legal.documentos.privacidad.version'),
-    ])->assertOk()->assertExactJson(['legal_pendiente' => null]);
+    comoDispositivo(entrarLegal())->postJson('/api/cuenta/aceptaciones', $cuerpo)
+        ->assertStatus(422)
+        ->assertJsonPath('codigo', 'version_legal_desactualizada')
+        ->assertJsonValidationErrors($campos);
 
     expect(DB::table('sec_aceptaciones')->count())->toBe(0);
+})->with([
+    'vieja' => [fn (): array => [...versionesVigentes(), 'terminos_version' => '2000-1'], ['terminos_version']],
+    'ausente' => [[], ['terminos_version', 'privacidad_version']],
+]);
+
+it('con la aceptación pendiente el servidor no deja publicar, ofertar, escribir ni subir fotos', function (string $metodo, string $ruta) {
+    cuentaDeLaOficina();
+
+    comoDispositivo(entrarLegal())->json($metodo, $ruta)
+        ->assertForbidden()
+        ->assertJsonPath('codigo', 'aceptacion_pendiente')
+        ->assertJsonPath('legal_pendiente.terminos.version', config('legal.documentos.terminos.version'));
+})->with([
+    'crear solicitud' => ['POST', '/api/solicitudes'],
+    'publicar' => ['POST', '/api/solicitudes/1/publicar'],
+    'ofertar' => ['POST', '/api/solicitudes/1/ofertas'],
+    'chat' => ['POST', '/api/solicitudes/1/mensajes'],
+    'foto del chat' => ['POST', '/api/solicitudes/1/mensajes/fotos'],
+    'foto de perfil' => ['PUT', '/api/perfil/foto'],
+    'selfie' => ['PUT', '/api/verificacion/selfie'],
+]);
+
+it('después de aceptar, la compuerta deja pasar', function () {
+    cuentaDeLaOficina();
+    $token = entrarLegal();
+    comoDispositivo($token)->postJson('/api/cuenta/aceptaciones', versionesVigentes())->assertOk();
+
+    expect(comoDispositivo($token)->putJson('/api/perfil/foto')->json('codigo'))->not->toBe('aceptacion_pendiente');
 });
 
-it('aceptar exige sesión pero no exige ninguna de las dos versiones', function () {
+it('las rutas de la compuerta existen', function () {
+    foreach (ExigirAceptacionLegal::EXIGEN as $nombre) {
+        expect(Route::has($nombre))->toBeTrue("La ruta {$nombre} no existe.");
+    }
+});
+
+it('aceptar exige sesión y no falla si la cuenta no debe nada', function () {
     test()->postJson('/api/cuenta/aceptaciones', [])->assertStatus(401);
 
     comoDispositivo(entrarLegal())->postJson('/api/cuenta/aceptaciones', [])->assertOk()->assertExactJson(['legal_pendiente' => null]);
+    expect(DB::table('sec_aceptaciones')->count())->toBe(0);
 });

@@ -168,7 +168,8 @@ Route::get('/documentos/{documento}/vista', VistaDeDocumentoController::class)
     ->name('api.documentos.vista');
 
 // Una cuenta con la eliminación pedida solo ve su estado, la cancela y cierra sesión (`cuenta.sin-eliminacion`, ADR 0047).
-Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function () {
+// Una cuenta creada por la oficina no publica ni sube contenido hasta su aceptación única (`legal.aceptado`, ADR 0108).
+Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion', 'legal.aceptado'])->group(function () {
     Route::get('/auth/sesion', [SesionCampoController::class, 'show'])->name('api.auth.sesion');
 
     // Cuántos archivos multimedia admite cada entidad (config/medios.php): las apps avisan antes de subir.

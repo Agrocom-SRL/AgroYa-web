@@ -62,8 +62,8 @@ it('trae la versión vigente de cada documento', function (string $documento, st
     expect(config("legal.documentos.{$documento}.version"))->toBe($version)
         ->and(config("legal.documentos.{$documento}.vigente_desde"))->toBe($desde);
 })->with([
-    'términos' => ['terminos', '2026-15', '2026-12-28'],
-    'privacidad' => ['privacidad', '2026-14', '2026-12-28'],
+    'términos' => ['terminos', '2026-16', '2026-12-28'],
+    'privacidad' => ['privacidad', '2026-15', '2026-12-28'],
 ]);
 
 it('nombra el producto y el titular y no deja marcadores sin resolver', function (string $documento, string $ruta) {
@@ -120,6 +120,7 @@ it('los términos dicen que el uso es sin costo por ahora y que los precios se a
     $this->get('/terminos')
         ->assertOk()
         ->assertSee('Por ahora, usar AgroYa no tiene costo')
+        ->assertSee('Aceptas estos términos y la política de privacidad una sola vez')
         ->assertSee('con anticipación');
 });
 
@@ -131,7 +132,8 @@ it('la política da los plazos de eliminación y conservación del código', fun
         ->assertSee('solo un hash con una clave del servidor')
         ->assertSee('se borran 12 meses después de que el trabajo se cierra')
         ->assertDontSee('36 meses')
-        ->assertSee('Hoy no guardamos qué versión de los términos y la privacidad aceptaste')
+        ->assertSee('Guardamos la versión de los términos y de la política de privacidad que aceptaste, la fecha y la app que usaste, mientras exista tu cuenta')
+        ->assertDontSee('Hoy no guardamos qué versión')
         ->assertSee('los operadores registrados, incluso los que siguen en revisión')
         ->assertDontSee('operadores habilitados')
         ->assertSee('donde declaras los colindantes sensibles')

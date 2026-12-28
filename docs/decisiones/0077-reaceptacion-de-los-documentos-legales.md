@@ -1,6 +1,6 @@
 # ADR 0077 — Re-aceptación de los documentos legales
 
-**Estado:** retirada por la enmienda del 2026-12-22 · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (punto 31), ADR 0076 · App: ADR 0041 de `agroya` · Política: `docs/politicas/legal.md`
+**Estado:** retirada por la enmienda del 2026-12-22; la aceptación por cuenta vuelve, una sola vez, con el [ADR 0108](0108-aceptacion-unica-de-los-documentos-legales.md) · **Fecha:** 2026-12-10 · **Decide:** el dueño · **Relacionada con:** ADR 0046 (punto 31), ADR 0076 · App: ADR 0041 de `agroya` · Política: `docs/politicas/legal.md`
 
 ## Contexto
 
@@ -28,3 +28,7 @@ Decisión del dueño: «nadie que no acepte se va a registrar; no deberíamos ni
 3. La ficha del panel (ADR 0096 F6) deja de mostrar aceptaciones: `LecturaAceptacionesDeUsuario` (su implementación `ObtenerAceptacionesDeUsuario`) ahora siempre devuelve una lista vacía.
 4. La purga programada (`cuentas:purgar-constancias`, ADR 0047 punto 6) se retira: sin aceptaciones nuevas no hay nada que purgar. La tabla `sec_aceptaciones` sigue en el esquema por ahora (fila sembrada antes del retiro, o de datos reales si ya los hubiera); queda pendiente reconsolidarla y quitarla por completo siguiendo el patrón de otros retiros (invariante 15 de `CLAUDE.md`, excepción vigente en beta).
 5. Lo que una app instalada todavía mande (`mayor_de_edad`, `acepta_terminos_version`, `acepta_privacidad_version` en el registro; `terminos_version`/`privacidad_version` en `POST /api/cuenta/aceptaciones`) se recibe y se ignora: ningún `422` por eso.
+
+## Enmienda (2026-12-28): aceptación única (ADR 0108)
+
+El [ADR 0108](0108-aceptacion-unica-de-los-documentos-legales.md) reemplaza los puntos 1, 2 y 5 de la enmienda del 2026-12-22: el servidor vuelve a guardar la aceptación y `POST /api/cuenta/aceptaciones` vuelve a tener efecto, para las cuentas que creó otra persona. Sigue vigente lo demás: no se vuelve a aceptar cuando cambia una versión, el panel no muestra aceptaciones y no hay plazo ni purga.

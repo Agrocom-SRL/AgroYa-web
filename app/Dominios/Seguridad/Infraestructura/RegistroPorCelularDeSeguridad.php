@@ -6,6 +6,7 @@ use App\Dominios\Seguridad\Aplicacion\AccesoPorCelularActivo;
 use App\Dominios\Seguridad\Aplicacion\EliminarMiCuenta;
 use App\Dominios\Seguridad\Aplicacion\EmitirTokenDispositivo;
 use App\Dominios\Seguridad\Aplicacion\TokensDeVerificacionDeTelefono;
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\ContactoVerificado;
 use App\Dominios\Seguridad\Contratos\RegistroPorCelular;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
@@ -25,6 +26,7 @@ final class RegistroPorCelularDeSeguridad implements RegistroPorCelular
         private readonly TokensDeVerificacionDeTelefono $tokens,
         private readonly EmitirTokenDispositivo $emitirToken,
         private readonly EliminarMiCuenta $eliminacion,
+        private readonly AceptacionesLegales $aceptaciones,
     ) {}
 
     public function activo(): bool
@@ -42,6 +44,11 @@ final class RegistroPorCelularDeSeguridad implements RegistroPorCelular
         SecUser::query()->whereKey($usuarioId)->update([$contacto->esCorreo() ? 'correo_verificado_en' : 'telefono_verificado_en' => now()]);
     }
 
+    public function aceptarDocumentosLegales(int $usuarioId, TipoCuenta $app, ?string $terminosVersion, ?string $privacidadVersion): void
+    {
+        $this->aceptaciones->registrarAlCrearCuenta($usuarioId, $app, $terminosVersion, $privacidadVersion);
+    }
+
     public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array
     {
         $usuario = SecUser::query()->findOrFail($usuarioId);
@@ -56,9 +63,7 @@ final class RegistroPorCelularDeSeguridad implements RegistroPorCelular
             'rol' => (new RolActivoResource($token->rol))->resolve($peticion),
             'dispositivo' => (new DispositivoResource($token))->resolve($peticion),
             'eliminacion' => EliminacionResource::de($this->eliminacion->vigente($usuario)),
-            // La aceptación de términos y privacidad se retiró (2026-12-22): el campo se conserva, siempre
-            // `null`, para que una app instalada que todavía lo lea no se rompa.
-            'legal_pendiente' => null,
+            'legal_pendiente' => $this->aceptaciones->pendientesDe($usuarioId),
         ];
     }
 }

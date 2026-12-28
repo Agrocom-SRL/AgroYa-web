@@ -48,7 +48,7 @@ Un servicio ya finalizado no lo impide; si la contraparte abre un reclamo, la el
 | Tu persona: documento, nombres, apellidos y fecha de nacimiento | Se anonimizan al ejecutar la eliminación. Si tienes otra cuenta viva (la de cliente y la de proveedor son de la misma persona), se conservan hasta que eliminas también esa |
 | Registro antifraude | No existe: no se guarda ningún código ni dato de tu documento |
 | Bitácora de auditoría | Al ejecutar la eliminación se redactan los valores personales (nombre, documento, contacto y texto libre) de tus registros y de lo que escribiste; se conserva quién hizo qué y cuándo |
-| Aceptación de términos y privacidad, y declaración de mayoría de edad | Desde el 2026-12-22 no se guardan (enmienda del ADR 0077). Las filas anteriores a esa fecha se conservan (versión, fecha y app), sin el identificador del dispositivo y sin purga programada |
+| Aceptación de términos y privacidad (versión, fecha y app) | Se borra con la cuenta (ADR 0108) |
 | Logs de la aplicación | Rotan cada día y se borran a los 14 días |
 | Respaldos | Rotan en 30 días |
 

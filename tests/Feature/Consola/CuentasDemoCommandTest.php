@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Seguridad\Contratos\AceptacionesLegales;
 use App\Dominios\Seguridad\Contratos\TipoCuenta;
 use App\Dominios\Seguridad\Dominio\TipoUsuario;
 use App\Dominios\Seguridad\Infraestructura\Eloquent\SecRole;
@@ -78,6 +79,10 @@ it('crea el cliente y el proveedor aprobados y verificados por la oficina, con d
         ->and($cliente->telefono)->toBe('+59170011122')
         ->and($cliente->email)->toBe('cliente.demo@agrocom.example')
         ->and($operador->tipo_cuenta)->toBe(TipoCuenta::Proveedor);
+
+    // Entran directo: sin la aceptación única de los documentos legales pendiente (ADR 0108).
+    expect(app(AceptacionesLegales::class)->pendientesDe($cliente->id))->toBeNull()
+        ->and(app(AceptacionesLegales::class)->pendientesDe($operador->id))->toBeNull();
 
     // Cliente: aprobado por el administrador, con el motivo de la cuenta demo en su historial.
     $fichaCliente = DB::table('sol_clientes')->where('usuario_id', $cliente->id)->first();

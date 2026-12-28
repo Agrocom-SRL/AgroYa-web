@@ -25,7 +25,7 @@ El producto se llama **AgroYa** y el titular es **Agrocom**. AgroYa es un servic
 
 Todo vive en un solo lugar, `config/legal.php`:
 
-- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no cambia la del otro. Vigentes: términos `2026-15` y privacidad `2026-14`, las dos desde el 2026-12-28. Esto es el respaldo transitorio (ver nota de `config/legal.php`); la versión que de verdad se publica y se muestra en `/terminos` y `/privacidad` es la última fila publicada en `leg_versiones` (ADR 0099 punto 7, editor de Panel › Organización › Legal).
+- `documentos.terminos` y `documentos.privacidad`, cada uno con `version` (`AAAA-N`) y `vigente_desde` (fecha ISO). Cada documento tiene su propia versión: actualizar uno no cambia la del otro. Vigentes: términos `2026-16` y privacidad `2026-15`, las dos desde el 2026-12-28. Esto es el respaldo transitorio (ver nota de `config/legal.php`); la versión que de verdad se publica y se muestra en `/terminos` y `/privacidad` es la última fila publicada en `leg_versiones` (ADR 0099 punto 7, editor de Panel › Organización › Legal).
 - Los plazos que el texto cita: `conservacion_verificacion_meses` (12), `conservacion_verificacion_dias_sin_antecedentes` (90), `eliminacion_gracia_dias` (7), `eliminacion_plazo_dias` (30), `respaldos_dias` (30), `conservacion_servicio_meses` (12) y `conservacion_emergencia_dias` (90). Deben coincidir con los de `eliminacion_de_cuenta.md`; si uno cambia allá, cambia aquí y sube la versión.
 - `urls.terminos` y `urls.privacidad` (`LEGAL_TERMINOS_URL`, `LEGAL_PRIVACIDAD_URL`): la dirección https pública de cada página, la que las apps abren. Sin valor, se usa la ruta `legal.terminos` o `legal.privacidad` de este servidor.
 - `edad_minima` (18): la edad para usar las apps, que el registro pide declarar.
@@ -39,9 +39,9 @@ La versión es una constante del código y no una variable de entorno: cambiarla
 Las apps leen lo vigente de `GET /api/legal/vigentes` (público, sin token): por documento, `version`, `vigente_desde` y `url`, más `edad_minima` y el `contacto` de soporte. La app muestra las casillas de mayoría de edad y de aceptación antes de crear la cuenta. El autorregistro (`POST /api/clientes/registro` y `POST /api/proveedores/registro`) recibe:
 
 - `email`: el correo de respaldo, adonde llega el código para recuperar el acceso o cambiar el teléfono.
-- `mayor_de_edad`, `acepta_terminos_version` y `acepta_privacidad_version`: los manda una app instalada y el servidor los ignora; no los exige ni los guarda (enmienda del 2026-12-22 al ADR 0077).
+- `mayor_de_edad`, `acepta_terminos_version` y `acepta_privacidad_version`: la casilla del registro es la aceptación única (ADR 0108). El servidor guarda la versión que la app mostró (o la vigente si no la envía) y no rechaza el registro por eso. `mayor_de_edad` se recibe y no se guarda.
 
-No queda constancia nueva: ni filas en `sec_aceptaciones` ni `sec_usuarios.mayoria_declarada_en`. `POST /api/cuenta/aceptaciones` se conserva para no romper una app instalada, pero no hace nada y responde `legal_pendiente: null`.
+Quedan dos filas en `sec_aceptaciones` (documento, versión, fecha y app), sin el identificador del dispositivo. Una cuenta que creó la oficina o el encargado de una empresa las guarda en su primer ingreso con `POST /api/cuenta/aceptaciones`: hasta entonces la sesión trae `legal_pendiente` y el servidor responde `403 aceptacion_pendiente` al publicar, negociar, escribir o subir fotos y documentos. Al eliminar la cuenta las filas se borran.
 
 ## Cómo se actualiza un documento
 
@@ -50,7 +50,7 @@ Los documentos se van actualizando versión a versión.
 1. Se cambia el texto en `lang/es/legal.php`. Donde ya hay una versión publicada manda `leg_versiones`: hace falta además publicarla desde Panel › Organización › Legal, o con una migración que cambie solo las frases afectadas de la vigente (como `2027_02_17_100000_sincroniza_documentos_legales_con_las_apps`).
 2. Si el cambio es de fondo (cambia lo que se recoge, para qué, quién lo ve, cuánto se conserva, o las obligaciones de las partes), se sube la versión del documento en `config/legal.php` (`2026-6` pasa a `2026-7`; al cambiar de año, `2027-1`) y se pone la fecha en que empieza a regir en `vigente_desde`. Una corrección de ortografía o de redacción que no cambia el sentido no sube la versión.
 3. Se actualiza la política del repo que respalda el cambio (la tabla de abajo dice cuál) en el mismo PR. El texto legal no dice nada que una política o un ADR no diga.
-4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Subir la versión no obliga a nadie a aceptar de nuevo: `legal_pendiente` es siempre `null` (enmienda del 2026-12-22 al ADR 0077). Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
+4. Los cambios se avisan en la propia página con su versión y fecha, y en las redes sociales oficiales cuando estén configuradas. Subir la versión no obliga a nadie a aceptar de nuevo: cada cuenta acepta una sola vez (ADR 0108). Una página inicial pública para clientes, con formularios de contacto, está prevista y todavía no existe; cuando exista, enlazará a estos documentos y se agregará como medio de aviso.
 5. Un abogado puede revisar y afinar el texto en cualquier momento; cada ajuste es una versión nueva.
 
 ## De dónde sale cada afirmación
@@ -99,10 +99,11 @@ Los documentos se van actualizando versión a versión.
 | «Trabajo terminado» lo marca el operador, no el cliente; desde ese momento el chat queda solo para leer y corren los plazos para calificar y reclamar (términos `2026-13`) | ADR 0102, decisión del dueño del 2026-12-28 |
 | Fotos del avance (quién las sube, quién las ve, cuánto se conservan, sin la ubicación de la foto), cierre por el administrador, «Trabajo en marcha», aprobación con documentos o fotos del dron pendientes, mapa visible sin aprobación, cédula por los dos lados, y cultivo y obstáculos en la solicitud (términos `2026-14`, privacidad `2026-13`) | ADR 0094, 0098, 0102, 0103 y 0104, `GestionarAvancesDelTrabajo`, `EliminacionDeAvances`, `PurgarRetencionDeServicios`, decisión del dueño del 2026-12-28 |
 | Sin re-aceptación ni constancia guardada, la propiedad la ven los operadores registrados, incluso los que siguen en revisión, colindantes sensibles en las observaciones de la solicitud, regla de conducta también para las fotos del avance, chat abierto mientras haya un reclamo (términos `2026-15`, privacidad `2026-14`) | Enmienda del 2026-12-22 al ADR 0077, ADR 0094, ADR 0102 punto 7, `Mensajeria::soloLectura`, `tiendas-y-privacidad.md` (1.9), decisión del dueño del 2026-12-28 |
+| Aceptación única: al registrarse o en el primer ingreso si otra persona creó la cuenta; versión, fecha y app guardadas mientras exista la cuenta (términos `2026-16`, privacidad `2026-15`) | ADR 0108, decisión del dueño del 2026-12-28, `ExigirAceptacionLegal` |
 | Derechos del usuario y canal de contacto | `tiendas-y-privacidad.md` (2.3, T15) y la decisión del dueño del 27/11/2026 |
 | Responsabilidades entre las partes | `seguridad.md`, `reclamos.md`, `tiendas-y-privacidad.md` (1.4 y 1.9) |
 
-Los términos `2026-15` y la privacidad `2026-14` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
+Los términos `2026-16` y la privacidad `2026-15` describen lo que hacen hoy las apps y el servidor. Los plazos de conservación tras eliminar una cuenta y la regla de lectura del chat son los que implementa el PR de retención (rama `feature/retencion-y-lectura-chat`, enmienda del 2026-12-09 al ADR 0047): este texto depende de que ese PR entre antes. Donde todavía difiere de lo que prevén `seguimiento_y_privacidad.md` y `seguridad.md` (reportar y bloquear en el chat, ubicación de emergencia), el texto sigue al código; cuando se implemente lo previsto, se sube la versión.
 
 Los textos de responsabilidad, derechos y plazos de respuesta (30 días) salen de la decisión del dueño del 27/11/2026 y de los requisitos de las tiendas descritos en `tiendas-y-privacidad.md`; los ajustes de código que esos textos suponen están en la tabla «términos → ajuste de código» de ese documento.
 
@@ -112,12 +113,12 @@ Los dos documentos salen sin aviso de borrador por decisión del dueño. Un abog
 
 ## Pruebas
 
-`tests/Unit/Seguridad/RegistroConConstanciasTest.php` verifica que el autorregistro exige el correo, que ignora la mayoría de edad y las versiones aceptadas sin guardar constancia, y lo que entrega `GET /api/legal/vigentes`. `tests/Feature/Legal/PaginasLegalesTest.php` verifica que las dos rutas existen, responden sin sesión, muestran la versión y la vigencia, no llevan aviso de borrador ni marcas pendientes, resuelven todos los marcadores y omiten o muestran los datos de contacto según estén configurados. `ClavesDeIdiomaTest`, `RedaccionNeutraTest` y `TokensColorTest` cubren las claves de idioma, el tuteo y el uso de tokens.
+`tests/Unit/Seguridad/RegistroConConstanciasTest.php` verifica que el autorregistro exige el correo, que una versión vieja no bloquea el registro, y lo que entrega `GET /api/legal/vigentes`. `tests/Feature/Legal/PaginasLegalesTest.php` verifica que las dos rutas existen, responden sin sesión, muestran la versión y la vigencia, no llevan aviso de borrador ni marcas pendientes, resuelven todos los marcadores y omiten o muestran los datos de contacto según estén configurados. `ClavesDeIdiomaTest`, `RedaccionNeutraTest` y `TokensColorTest` cubren las claves de idioma, el tuteo y el uso de tokens.
 
 ## Cambios de versión y aceptación hoy
 
-Cuando un texto cambia, se publica la versión nueva con su fecha. No se vuelve a pedir la aceptación: la enmienda del 2026-12-22 al ADR 0077 retiró la re-aceptación y la constancia. El servidor responde siempre `legal_pendiente: null` y ya no guarda qué versión aceptó cada cuenta ni cuándo declaró su mayoría de edad.
+Cuando un texto cambia, se publica la versión nueva con su fecha. No se vuelve a pedir la aceptación: cada cuenta acepta una sola vez, al registrarse en la app o en su primer ingreso si la creó otra persona (ADR 0108). El servidor guarda la versión, la fecha y la app mientras exista la cuenta.
 
-Las tiendas no exigen volver a aceptar cada versión ni guardar la constancia por un plazo (`tiendas-y-privacidad.md` 1.9), y el dueño decidió el 2026-12-28 quitarlo de los textos. Las filas de `sec_aceptaciones` y las fechas de `sec_usuarios.mayoria_declarada_en` anteriores al retiro siguen en la base, sin purga programada, y la política lo dice.
+Las tiendas no exigen volver a aceptar cada versión ni guardar la constancia por un plazo (`tiendas-y-privacidad.md` 1.9), y el dueño decidió el 2026-12-28 quitarlo de los textos.
 
-**Falta:** Google exige aceptar los términos antes de crear contenido. El registro en la app lo cumple; una cuenta creada por la oficina entra sin pasar por esa casilla.
+Google sí exige aceptar los términos antes de crear contenido, sin poder saltarlo: lo cumplen la casilla del registro y la pantalla del primer ingreso, y el servidor lo hace cumplir. Las rutas están en `ExigirAceptacionLegal`; soporte y la eliminación de la cuenta quedan disponibles.
