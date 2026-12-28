@@ -238,6 +238,9 @@ return [
     ],
 
     // Mensajes de error.
+    'archivo' => [
+        'foto_ilegible' => 'No pudimos procesar esta foto. Súbela en JPG o PNG.',
+    ],
     'errores' => [
         'borrado_fisico_no_permitido' => 'No se puede eliminar definitivamente ningún dato de :clase: los datos solo se marcan como eliminados y la bitácora conserva el rastro.',
         'escritura_en_modo_solo_lectura' => 'Estás en modo de solo lectura: no se puede guardar, eliminar ni restaurar nada. Vuelve a tu vista para hacerlo.',

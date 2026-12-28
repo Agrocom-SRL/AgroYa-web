@@ -1,5 +1,6 @@
 <?php
 
+use App\Dominios\Compartido\Aplicacion\Medios\DetectorDeUbicacion;
 use App\Dominios\Compartido\Aplicacion\PaginaPorCursor;
 use App\Dominios\Compartido\Contratos\Eventos\EstadoDeAprobacionCambiado;
 use App\Dominios\Compartido\Dominio\AccionAprobacion;
@@ -64,6 +65,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Soporte\CuentasFalsas;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\FotoConUbicacion;
 use Tests\Soporte\ProveedoresFalsos;
 use Tests\Soporte\Ubicaciones;
 use Tests\TestCase;
@@ -799,6 +801,23 @@ test('un terreno admite un máximo de fotos', function () {
     $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('b.jpg')->size(40), null);
 
     expect(fn () => $fotos->subir(NEG_CLIENTE, 1, UploadedFile::fake()->image('c.jpg')->size(40), null))->toThrow(SolicitudInvalida::class);
+});
+
+test('la foto del chat y la del terreno se guardan sin ubicación, con el hash y el peso del archivo guardado', function () {
+    negMundo();
+    [$solicitud] = negAdjudicada();
+
+    $delChat = app(Mensajeria::class)->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), FotoConUbicacion::subida(), null)[0];
+    $delTerreno = app(GestionarFotosDeTerreno::class)->subir(NEG_CLIENTE, 1, FotoConUbicacion::subida(), null);
+
+    foreach ([$delChat, $delTerreno] as $foto) {
+        $guardada = (string) Storage::disk('local')->get($foto->archivo);
+        expect(DetectorDeUbicacion::lleva($guardada))->toBeFalse()
+            ->and($foto->hash)->toBe(hash('sha256', $guardada))
+            ->and($foto->bytes)->toBe(strlen($guardada));
+    }
+
+    expect(negCodigo(fn () => app(Mensajeria::class)->enviarFoto(NEG_CLIENTE, $solicitud, (string) Str::uuid(), UploadedFile::fake()->createWithContent('rota.jpg', 'no es una foto'), null)))->toBe('foto_ilegible:422');
 });
 
 test('el chat de un servicio admite como máximo el límite de fotos y avisa con 422 en español', function () {

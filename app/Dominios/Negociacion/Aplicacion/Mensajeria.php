@@ -3,6 +3,7 @@
 namespace App\Dominios\Negociacion\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\MontoDelServicio;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
@@ -48,6 +49,7 @@ final class Mensajeria
         private readonly Avisador $avisos,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly GuardarFotoSinMetadatos $guardar,
         private readonly Bloqueos $bloqueos,
     ) {}
 
@@ -98,7 +100,7 @@ final class Mensajeria
 
     /**
      * Envía una foto al chat. Pesa menos de `medios.peso_maximo_kb`
-     * (la app la comprime antes) y se guarda en el disco privado. Idempotente por `uuid_cliente`.
+     * (la app la comprime antes) y se guarda en el disco privado, sin los metadatos de la cámara (ADR 0107). Idempotente por `uuid_cliente`.
      *
      * @return array{0: Mensaje, 1: bool} el mensaje y si se creó ahora.
      *
@@ -132,7 +134,7 @@ final class Mensajeria
             throw NegociacionInvalida::dato('limite_fotos_del_chat', 'archivo', ['maximo' => $this->limites->porEntidad('servicio_chat')]);
         }
 
-        $ruta = $this->almacen->guardar($archivo, "servicios/{$solicitudId}/chat", $uuidCliente);
+        $foto = $this->guardar->ejecutar($archivo, "servicios/{$solicitudId}/chat", $uuidCliente) ?? throw NegociacionInvalida::dato('foto_ilegible', 'archivo');
 
         try {
             $mensaje = Mensaje::query()->create([
@@ -142,9 +144,9 @@ final class Mensajeria
                 'autor_rol' => $lado,
                 'tipo' => 'foto',
                 'texto' => $pie,
-                'archivo' => $ruta,
-                'hash' => hash_file('sha256', $archivo->getRealPath()) ?: '',
-                'bytes' => (int) $archivo->getSize(),
+                'archivo' => $foto->ruta,
+                'hash' => $foto->hash,
+                'bytes' => $foto->bytes,
             ]);
         } catch (UniqueConstraintViolationException) {
             return [Mensaje::query()->where('uuid_cliente', $uuidCliente)->firstOrFail(), false];

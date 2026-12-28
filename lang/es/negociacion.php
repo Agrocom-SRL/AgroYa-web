@@ -57,6 +57,7 @@ return [
         'usar_rescindir' => 'Este servicio ya está adjudicado: para terminarlo usa «Rescindir trabajo».',
         'estado_invalido' => 'La solicitud no está en un estado que permita esta acción.',
         'limite_fotos_del_chat' => 'El chat de un servicio admite hasta :maximo fotos. Ya se envió el máximo.',
+        'foto_ilegible' => 'No pudimos procesar esta foto. Súbela en JPG o PNG.',
         'evidencia_muy_grande' => 'La foto debe pesar menos de :maximo KB: comprímela antes de subirla.',
         'mensaje_invalido' => 'Escribe un mensaje de hasta :maximo caracteres.',
         'chat_cerrado' => 'El chat de este servicio ya se cerró: solo puedes leer los mensajes.',

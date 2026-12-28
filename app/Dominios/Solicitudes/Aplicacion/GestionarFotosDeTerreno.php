@@ -4,6 +4,7 @@ namespace App\Dominios\Solicitudes\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\GeneradorDeDerivados;
+use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\URL;
  * cliente dueño y las ve el operador en el detalle de la solicitud antes de ofertar. Todo parte
  * del cliente de la cuenta (invariante 5): la foto o el terreno de otro cliente responde como
  * si no existiera. El archivo vive en el disco privado y se entrega por una URL firmada de
- * corta vida, nunca por una pública. Un terreno admite como máximo `medios.limites.por_entidad.terreno_fotos` fotos.
+ * corta vida, nunca por una pública, sin los metadatos de la cámara (ADR 0107). Un terreno admite como máximo `medios.limites.por_entidad.terreno_fotos` fotos.
  */
 final class GestionarFotosDeTerreno
 {
@@ -26,6 +27,7 @@ final class GestionarFotosDeTerreno
         private readonly ClienteDeLaCuenta $clientes,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly GuardarFotoSinMetadatos $guardar,
     ) {}
 
     /** @throws SolicitudInvalida */
@@ -38,13 +40,13 @@ final class GestionarFotosDeTerreno
             throw SolicitudInvalida::fotosDeTerrenoLlenas($this->limites->porEntidad('terreno_fotos'));
         }
 
-        $ruta = $this->almacen->guardar($archivo, "terrenos/{$terreno->id}/fotos");
+        $foto = $this->guardar->ejecutar($archivo, "terrenos/{$terreno->id}/fotos") ?? throw SolicitudInvalida::fotoIlegible();
 
         return TerrenoFoto::query()->create([
             'terreno_id' => $terreno->id,
-            'archivo' => $ruta,
-            'hash' => (string) hash_file('sha256', $archivo->getRealPath()),
-            'bytes' => (int) $archivo->getSize(),
+            'archivo' => $foto->ruta,
+            'hash' => $foto->hash,
+            'bytes' => $foto->bytes,
             'descripcion' => $descripcion === null || trim($descripcion) === '' ? null : trim($descripcion),
         ])->refresh();
     }
@@ -92,7 +94,7 @@ final class GestionarFotosDeTerreno
 
     /**
      * Las tres URL firmadas de una foto: `url` (original, como siempre) y los derivados para listas y vistas previas.
-     * Con la ruta del archivo, una foto HEIC, HEIF o AVIF que este servidor no puede convertir trae los derivados en
+     * Con la ruta del archivo, una foto HEIC, HEIF o AVIF anterior al ADR 0107 que este servidor no puede convertir trae los derivados en
      * `null` (el original se guarda igual).
      *
      * @return array{url: string, url_miniatura: ?string, url_media: ?string}

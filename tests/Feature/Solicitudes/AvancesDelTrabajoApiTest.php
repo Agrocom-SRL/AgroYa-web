@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\FotoConUbicacion;
 use Tests\Soporte\ProveedoresFalsos;
 use Tests\Soporte\Ubicaciones;
 
@@ -237,31 +238,8 @@ test('quitar borra el archivo y sus derivados, solo la propia, y su uuid no se r
     avanceSubir($this->operador, $this->solicitud, ['uuid_cliente' => $uuid])->assertUnprocessable();
 });
 
-/** Un JPG de 60 x 40 con la cámara girada (orientación 6), GPS en el EXIF y otra vez la ubicación en el XMP. */
-function avanceFotoConGps(): UploadedFile
-{
-    $lienzo = imagecreatetruecolor(60, 40);
-    imagefilledrectangle($lienzo, 0, 0, 29, 39, (int) imagecolorallocate($lienzo, 220, 20, 20));
-    imagefilledrectangle($lienzo, 30, 0, 59, 39, (int) imagecolorallocate($lienzo, 20, 20, 220));
-    ob_start();
-    imagejpeg($lienzo, null, 95);
-    $jpg = (string) ob_get_clean();
-
-    $entrada = fn (int $etiqueta, int $tipo, int $cuenta, string $valor): string => pack('vvV', $etiqueta, $tipo, $cuenta).str_pad($valor, 4, "\0");
-    // TIFF: cabecera (8), IFD0 con orientación y puntero al GPS (30), IFD GPS con 4 entradas (54) y sus racionales.
-    $grados = pack('V6', 17, 1, 47, 1, 1234, 100);
-    $tiff = 'II'.pack('vV', 42, 8)
-        .pack('v', 2).$entrada(0x0112, 3, 1, pack('v', 6)).$entrada(0x8825, 4, 1, pack('V', 38)).pack('V', 0)
-        .pack('v', 4).$entrada(1, 2, 2, 'S').$entrada(2, 5, 3, pack('V', 92)).$entrada(3, 2, 2, 'W').$entrada(4, 5, 3, pack('V', 116)).pack('V', 0)
-        .$grados.$grados;
-    $segmento = fn (string $datos): string => "\xFF\xE1".pack('n', strlen($datos) + 2).$datos;
-    $xmp = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><exif:GPSLatitude>17,47.2S</exif:GPSLatitude></x:xmpmeta>";
-
-    return UploadedFile::fake()->createWithContent('lote.jpg', substr($jpg, 0, 2).$segmento("Exif\0\0".$tiff).$segmento($xmp).substr($jpg, 2));
-}
-
 test('la foto se guarda y se entrega sin GPS ni otros metadatos, con la orientación aplicada', function () {
-    $foto = avanceFotoConGps();
+    $foto = FotoConUbicacion::subida();
     $exif = exif_read_data($foto->getRealPath());
     expect($exif['Orientation'])->toBe(6)->and($exif)->toHaveKeys(['GPSLatitude', 'GPSLongitude']);
 

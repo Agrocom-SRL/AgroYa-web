@@ -46,7 +46,7 @@ final class LimitesDeMediosController
                         ),
                         new OA\Property(
                             property: 'fotos_dron_y_terreno',
-                            description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.',
+                            description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Guarda la foto sin EXIF, ubicación ni otros metadatos; una HEIC, HEIF, AVIF o GIF queda en JPG. Si no la puede procesar responde 422 en `archivo` y no la guarda. Una foto anterior a este cambio que no se pudo convertir trae `url_miniatura` y `url_media` en `null`.',
                             required: ['peso_maximo_kb', 'formatos_imagen'],
                             properties: [
                                 new OA\Property(property: 'peso_maximo_kb', type: 'integer', example: 51200),

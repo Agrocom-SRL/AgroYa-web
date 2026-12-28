@@ -99,6 +99,12 @@ final class TicketInvalido extends RuntimeException
         return new self(Texto::de('soporte.errores.adjunto_muy_grande', ['maximo' => $maximoKb]), false, false, 'adjuntos');
     }
 
+    /** El servidor no puede leer la captura para quitarle los metadatos: no se guarda (ADR 0107). */
+    public static function capturaIlegible(): self
+    {
+        return new self(Texto::de('ui.archivo.foto_ilegible'), false, false, 'adjuntos');
+    }
+
     public static function transicionNoPermitida(string $desde, string $hacia): self
     {
         return new self(Texto::de('soporte.errores.transicion_no_permitida', [

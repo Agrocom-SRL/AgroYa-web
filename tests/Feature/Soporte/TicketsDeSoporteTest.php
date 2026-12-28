@@ -1,5 +1,7 @@
 <?php
 
+use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\DetectorDeUbicacion;
 use App\Dominios\Compartido\Infraestructura\Http\Middleware\RecordarOrigenNavegacion;
 use App\Dominios\Proveedores\Contratos\DatosProveedor;
 use App\Dominios\Proveedores\Contratos\LecturaProveedores;
@@ -26,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\FotoConUbicacion;
 use Tests\Soporte\ProveedoresFalsos;
 
 /*
@@ -290,6 +293,25 @@ it('guarda las capturas en el disco privado, las sirve a su dueño y a nadie má
 
     comoDispositivo(sopToken($this->rosa))->get($captura['url'])->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     comoDispositivo(sopToken($this->beto))->getJson($captura['url'])->assertNotFound();
+});
+
+it('guarda las capturas sin ubicación y rechaza la que no puede leer, sin dejar archivos', function () {
+    $id = sopAbrir($this->rosa);
+    $token = sopToken($this->rosa);
+    $enviar = fn (array $capturas) => comoDispositivo($token)->post("/api/soporte/tickets/{$id}/mensajes", ['texto' => 'Van capturas', 'capturas' => $capturas], ['Accept' => 'application/json']);
+    $disco = Storage::disk((string) config('medios.disco', 'local'));
+
+    $enviar([FotoConUbicacion::subida()])->assertCreated();
+    $adjunto = AdjuntoDeTicket::query()->where('ticket_id', $id)->sole();
+    $guardada = (string) $disco->get($adjunto->archivo);
+
+    expect(DetectorDeUbicacion::lleva($guardada))->toBeFalse()
+        ->and($adjunto->peso)->toBe(strlen($guardada))
+        ->and($adjunto->mime)->toBe('image/jpeg');
+
+    $enviar([sopImagen(), UploadedFile::fake()->createWithContent('rota.jpg', 'no es una foto')])->assertUnprocessable()->assertJsonValidationErrors('adjuntos');
+    expect(AdjuntoDeTicket::query()->where('ticket_id', $id)->count())->toBe(1)
+        ->and(array_filter($disco->allFiles("soporte/{$id}"), fn (string $ruta): bool => ! AlmacenDeMedios::esRutaDeDerivado($ruta)))->toHaveCount(1);
 });
 
 it('rechaza más capturas que el máximo del ticket y las que no son imágenes', function () {

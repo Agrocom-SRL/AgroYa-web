@@ -52,6 +52,12 @@ final class OperacionDeFlotaInvalida extends RuntimeException
         return new self(Texto::de('flota.errores.fotos_de_dron_llenas', ['maximo' => $maximo]), 'archivo');
     }
 
+    /** El servidor no puede leer la foto para quitarle los metadatos: no se guarda (ADR 0107). */
+    public static function fotoDeDronIlegible(): self
+    {
+        return new self(Texto::de('ui.archivo.foto_ilegible'), 'archivo');
+    }
+
     public static function dronNoEditable(): self
     {
         return new self(Texto::de('flota.errores.dron_no_editable'));
