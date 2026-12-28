@@ -74,6 +74,12 @@ return [
         'solicitud_ejecutada' => 'El servicio #:solicitud quedó ejecutado: confirma que estás conforme o abre un reclamo antes del plazo.',
     ],
 
+    // «Trabajo terminado» según quién lo marcó (ADR 0102): lo lee la contraparte. Un aviso sin ese dato, anterior al ADR, usa `titulo`.
+    'finalizada_por' => [
+        'proveedor' => 'El operador marcó como terminado el trabajo de :referencia. Monto a pagar al operador: :monto. Puedes calificarlo durante 7 días o abrir un reclamo.',
+        'cliente' => 'El cliente marcó como terminado el trabajo de :referencia. Monto a cobrar: :monto. Puedes calificarlo durante 7 días.',
+    ],
+
     // Avisos entregados antes de que el texto nombrara la solicitud: se leen como se escribieron.
     'anterior' => [
         'oferta_vencida' => 'Venció sin respuesta la oferta de la solicitud #:solicitud.',

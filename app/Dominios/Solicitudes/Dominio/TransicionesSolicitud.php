@@ -7,8 +7,8 @@ namespace App\Dominios\Solicitudes\Dominio;
  * de CLAUDE.md; `negociacion-contrato.md` §1): nunca un `estado = ...` suelto en
  * un controlador. Pura, sin Eloquent ni base. Las guardas (precio, equipo apto,
  * plazos) las aplica el caso de uso que pide la transición. `adjudicada` y `en_ejecucion`
- * se cierran por la rescisión (`cancelada`, ADR 0052) o porque el cliente finaliza
- * (`finalizada`).
+ * se cierran por la rescisión (`cancelada`, ADR 0052) o porque el operador marca
+ * «Trabajo terminado» (`finalizada`, ADR 0102).
  */
 final class TransicionesSolicitud
 {

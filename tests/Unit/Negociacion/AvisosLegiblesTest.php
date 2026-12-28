@@ -122,6 +122,16 @@ test('el monto final sale como en el chat', function () {
     expect(textoPara('solicitud_finalizada', ['solicitud' => 80, 'monto' => '9187.50'], AVISO_CLIENTE))->toContain('Bs 9.187,50');
 });
 
+test('el aviso de trabajo terminado dice quién lo marcó, y uno anterior conserva su texto', function () {
+    $parametros = ['solicitud' => 80, 'monto' => '9187.50'];
+
+    expect(textoPara('solicitud_finalizada', [...$parametros, 'finalizada_por' => 'proveedor'], AVISO_CLIENTE))
+        ->toBe('El operador marcó como terminado el trabajo de tu solicitud de Maíz en Las Palmas. Monto a pagar al operador: Bs 9.187,50. Puedes calificarlo durante 7 días o abrir un reclamo.')
+        ->and(textoPara('solicitud_finalizada', [...$parametros, 'finalizada_por' => 'cliente'], AVISO_PROVEEDOR))
+        ->toBe('El cliente marcó como terminado el trabajo de la solicitud de Maíz en Las Palmas. Monto a cobrar: Bs 9.187,50. Puedes calificarlo durante 7 días.')
+        ->and(textoPara('solicitud_finalizada', $parametros, AVISO_CLIENTE))->toContain('quedó terminado');
+});
+
 test('el texto del push no lleva número interno de la solicitud', function () {
     foreach ((array) trans('push.cuerpo') as $clave => $texto) {
         expect($texto)->not->toContain('#', $clave)->not->toContain(':recurso', $clave);

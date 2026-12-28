@@ -18,11 +18,11 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\IdentidadOperarioToken;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
 use App\Dominios\Solicitudes\Aplicacion\EliminacionDeMotivosDeRescision;
-use App\Dominios\Solicitudes\Aplicacion\FinalizarPorCliente;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarTrabajo;
 use App\Dominios\Solicitudes\Aplicacion\RescindirSolicitud;
 use App\Dominios\Solicitudes\Contratos\DatosServicio;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
-use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizadaPorCliente;
+use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizada;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudRescindida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
@@ -45,7 +45,7 @@ use Tests\Soporte\ProveedoresFalsos;
 use Tests\TestCase;
 
 /*
- * Rescisión y cierre por el cliente (ADR 0052), contra el esquema real de solicitudes y calificaciones
+ * Rescisión (ADR 0052) y cierre del trabajo (ADR 0102), contra el esquema real de solicitudes y calificaciones
  * (SQLite en memoria); los módulos vecinos entran por sus contratos con datos de la prueba.
  *
  * Mundo: cliente 1 (cuenta 900), otro cliente 2 (cuenta 901), proveedor 7 (titular 700, operador 71 con
@@ -130,7 +130,7 @@ function rcMundo(): PromediosDelProveedor
     app()->instance(CalificacionDeProveedores::class, $promedios);
 
     // Lo que la negociación hace al oír estos hechos (cerrar ofertas, avisar) se prueba aparte.
-    Event::fake([SolicitudRescindida::class, SolicitudFinalizadaPorCliente::class]);
+    Event::fake([SolicitudRescindida::class, SolicitudFinalizada::class]);
 
     return $promedios;
 }
@@ -407,63 +407,90 @@ test('DatosServicio dice desde cuándo se califica', function () {
         ->and($cancelada->calificableDesde())->toBeNull();
 });
 
-// --- Finalizar por el cliente -----------------------------------------------
+// --- Finalizar el trabajo (ADR 0102) ------------------------------------------
 
-test('el cliente finaliza un servicio adjudicado o en ejecución con el monto en decimal exacto', function (string $estado) {
-    Event::fake([SolicitudFinalizadaPorCliente::class]);
+test('finalizan el titular, el operador del equipo y, por las apps 1.0.2, el cliente, con el monto en decimal exacto', function (int $usuario, string $parte, string $estado) {
+    Event::fake([SolicitudFinalizada::class]);
     rcMundo();
     // 1.0050 × 1.0000 = 1.005: a dos decimales, mitad hacia arriba, es 1.01 (con float daría 1.00).
     $id = rcSolicitud($estado, '1.0050', '1.0000');
 
-    $solicitud = app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);
+    $solicitud = app(FinalizarTrabajo::class)->ejecutar($usuario, $id);
+    $paso = DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->first();
 
     expect($solicitud->estado->value)->toBe('finalizada')
         ->and($solicitud->monto_final)->toBe('1.01')
         ->and($solicitud->hectareas_ejecutadas)->toBe('1.0050')
         ->and($solicitud->porcentaje_avance)->toBe('100.00')
         ->and($solicitud->finalizada_en)->not->toBeNull()
-        ->and(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->value('origen'))->toBe('cliente');
+        ->and($solicitud->iniciada_en)->toBeNull()
+        ->and($paso->origen)->toBe($parte)
+        ->and((int) $paso->actor_usuario_id)->toBe($usuario);
 
-    Event::assertDispatched(SolicitudFinalizadaPorCliente::class, fn (SolicitudFinalizadaPorCliente $e): bool => $e->montoFinal === '1.01' && $e->proveedorId === 7 && $e->clienteUsuarioId === RC_CLIENTE);
-})->with(['adjudicada', 'en_ejecucion']);
+    Event::assertDispatched(SolicitudFinalizada::class, fn (SolicitudFinalizada $e): bool => $e->montoFinal === '1.01' && $e->proveedorId === 7 && $e->clienteUsuarioId === RC_CLIENTE && $e->finalizadaPor === $parte);
+})->with([
+    'titular' => [RC_TITULAR, 'proveedor'],
+    'operador del equipo' => [RC_OPERADOR, 'proveedor'],
+    'cliente con la app 1.0.2' => [RC_CLIENTE, 'cliente'],
+])->with(['adjudicada', 'en_ejecucion']);
 
 test('finalizar con hectáreas y precio grandes no pierde decimales', function () {
     rcMundo();
     $id = rcSolicitud('adjudicada', '33.3333', '118.1250');
 
     // 33.3333 × 118.1250 = 3937.4960625 → 3937.50
-    expect(app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id)->monto_final)->toBe('3937.50');
+    expect(app(FinalizarTrabajo::class)->ejecutar(RC_TITULAR, $id)->monto_final)->toBe('3937.50');
 });
 
-test('finalizar abre el plazo de calificación como lo abre el cierre del operador', function () {
+test('el cierre del operador abre el plazo para que se califiquen las dos partes', function () {
     $promedios = rcMundo();
     $id = rcSolicitud('adjudicada');
-    app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);
+    app(FinalizarTrabajo::class)->ejecutar(RC_OPERADOR, $id);
 
     expect(app(CalificarComoCliente::class)->ejecutar(RC_CLIENTE, $id, [rcEstrellas(4)]))->toHaveCount(1)
         ->and(app(CalificarComoProveedor::class)->ejecutar(RC_TITULAR, $id, ['uuid_cliente' => (string) Str::uuid(), 'estrellas' => 5, 'etiquetas' => []])['creada'])->toBeTrue()
         ->and($promedios->porProveedor[7]['promedio'])->toBe('4.00');
 });
 
-test('solo se finaliza un servicio adjudicado o en ejecución, y solo el cliente de la solicitud', function () {
+test('un trabajo que no está adjudicado ni en ejecución no se finaliza', function (string $estado) {
     rcMundo();
-    $finalizada = rcSolicitud('finalizada');
-    $abierta = rcSolicitud('abierta');
-    $adjudicada = rcSolicitud('adjudicada');
+    $id = rcSolicitud($estado);
 
-    foreach ([$finalizada, $abierta] as $id) {
+    foreach ([RC_TITULAR, RC_CLIENTE] as $usuario) {
         try {
-            app(FinalizarPorCliente::class)->ejecutar(RC_CLIENTE, $id);
+            app(FinalizarTrabajo::class)->ejecutar($usuario, $id);
             $this->fail('debió rechazarse');
         } catch (EstadoNoPermiteAccion $excepcion) {
             expect($excepcion->codigo)->toBe('estado_no_permite_finalizar');
         }
     }
+})->with(['abierta', 'finalizada', 'calificada', 'cancelada']);
 
-    // Otro cliente, y una cuenta de proveedor (sin ficha de cliente), no alcanzan la solicitud.
-    expect(fn () => app(FinalizarPorCliente::class)->ejecutar(RC_OTRO_CLIENTE, $adjudicada))->toThrow(SolicitudInvalida::class)
-        ->and(fn () => app(FinalizarPorCliente::class)->ejecutar(RC_TITULAR, $adjudicada))->toThrow(SolicitudInvalida::class)
-        ->and(SolicitudServicio::query()->find($adjudicada)->estado->value)->toBe('adjudicada');
+test('un segundo cierre se rechaza, no repite el aviso ni el paso del historial', function () {
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+    app(FinalizarTrabajo::class)->ejecutar(RC_OPERADOR, $id);
+    $finalizadaEn = DB::table('sol_solicitudes_servicio')->where('id', $id)->value('finalizada_en');
+
+    foreach ([RC_TITULAR, RC_CLIENTE] as $usuario) {
+        expect(fn () => app(FinalizarTrabajo::class)->ejecutar($usuario, $id))->toThrow(EstadoNoPermiteAccion::class);
+    }
+
+    Event::assertDispatchedTimes(SolicitudFinalizada::class, 1);
+    expect(DB::table('sol_solicitud_cambios_estado')->where('solicitud_id', $id)->where('estado_nuevo', 'finalizada')->count())->toBe(1)
+        ->and(DB::table('sol_solicitudes_servicio')->where('id', $id)->value('finalizada_en'))->toBe($finalizadaEn);
+});
+
+test('quien no es parte no finaliza y ve la solicitud como inexistente', function () {
+    rcMundo();
+    $id = rcSolicitud('adjudicada');
+
+    foreach ([RC_OTRO_CLIENTE, RC_OTRO_TITULAR] as $usuario) {
+        expect(fn () => app(FinalizarTrabajo::class)->ejecutar($usuario, $id))->toThrow(SolicitudInvalida::class);
+    }
+
+    expect(fn () => app(FinalizarTrabajo::class)->ejecutar(RC_TITULAR, 999999))->toThrow(SolicitudInvalida::class)
+        ->and(SolicitudServicio::query()->find($id)->estado->value)->toBe('adjudicada');
 });
 
 // --- Eliminación de cuenta --------------------------------------------------
@@ -562,25 +589,27 @@ test('rescindir lo acepta el rol de proveedor con el permiso de ofertar', functi
         ->and(json_decode((string) $respuesta->getContent(), true)['solicitud']['rescindida_por'])->toBe('proveedor');
 });
 
-test('finalizar responde 200 al cliente, 409 con su código, 404 al ajeno y 403 al rol de proveedor', function () {
+test('finalizar responde 200 al proveedor y al cliente 1.0.2, 409 con su código, 404 al ajeno y 403 sin rol', function (string $permiso, int $usuario, int $ajeno) {
     rcMundo();
-    Event::fake([SolicitudFinalizadaPorCliente::class]);
     $id = rcSolicitud('adjudicada', '10.0000', '100.0000');
+    $finalizar = fn (array $permisos, int $cuenta) => rcControlador($permisos, $cuenta)->finalizar(Request::create('/x', 'POST'), $id);
 
-    expect(fn () => rcControlador(['negociacion.oferta.proveedor'], RC_TITULAR)->finalizar(Request::create('/x', 'POST'), $id))->toThrow(HttpException::class);
+    expect(fn () => $finalizar([], $usuario))->toThrow(HttpException::class)
+        ->and($finalizar([$permiso], $ajeno)->getStatusCode())->toBe(404);
 
-    expect(rcControlador(['solicitudes.solicitud.gestionar'], RC_OTRO_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id)->getStatusCode())->toBe(404);
-
-    $ok = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id);
-    $cuerpo = json_decode((string) $ok->getContent(), true)['solicitud'];
+    $ok = $finalizar([$permiso], $usuario);
 
     expect($ok->getStatusCode())->toBe(200)
-        ->and($cuerpo)->toMatchArray(['estado' => 'finalizada', 'monto_final' => '1000.00', 'hectareas_ejecutadas' => '10.0000']);
+        ->and(json_decode((string) $ok->getContent(), true)['solicitud'])->toMatchArray(['estado' => 'finalizada', 'monto_final' => '1000.00', 'hectareas_ejecutadas' => '10.0000']);
 
-    $conflicto = rcControlador(['solicitudes.solicitud.gestionar'], RC_CLIENTE)->finalizar(Request::create('/x', 'POST'), $id);
+    $conflicto = $finalizar([$permiso], $usuario);
     expect($conflicto->getStatusCode())->toBe(409)
         ->and(json_decode((string) $conflicto->getContent(), true)['codigo'])->toBe('estado_no_permite_finalizar');
-});
+})->with([
+    'titular' => ['negociacion.oferta.proveedor', RC_TITULAR, RC_OTRO_TITULAR],
+    'operador' => ['negociacion.oferta.proveedor', RC_OPERADOR, RC_OTRO_TITULAR],
+    'cliente 1.0.2' => ['solicitudes.solicitud.gestionar', RC_CLIENTE, RC_OTRO_CLIENTE],
+]);
 
 // --- El motivo de la rescisión en el historial (fuga del paso, decisión del 21/12/2026) ------------
 

@@ -23,7 +23,7 @@ Este documento define el producto. Las decisiones que lo sostienen están en `do
 
 | Actor | Descripción | Superficie |
 |---|---|---|
-| **Cliente** | Persona o empresa que publica la solicitud, compara ofertas, elige, da por finalizado el servicio o lo rescinde, y califica. | App móvil `cliente` (online) y web |
+| **Cliente** | Persona o empresa que publica la solicitud, compara ofertas, elige, rescinde si hace falta, y califica. | App móvil `cliente` (online) y web |
 | **Operador** | Opera el dron. Puede ser empleado de Agrocom, independiente o operador de un proveedor tercero. Ve el mapa de solicitudes abiertas, ofrece y consulta los servicios que le adjudicaron (`GET /proveedores/mi/servicios`). | App móvil `operador` (online) |
 | **Proveedor** | Entidad que presta el servicio: Agrocom (propio), un operador independiente o una empresa o dueño de drones con sus operadores (tercero). | Web y app |
 | **Dueño de dron** | Quien posee el dron. | Web y app |
@@ -42,7 +42,7 @@ Hay tres tipos de cuenta (ADR 0046). La **cuenta de panel** es del personal de A
 6. El cliente compara las ofertas (precio por hectárea y total, calificación, dron), ordenadas por defecto con los proveedores propios primero y luego por calificación, y **acepta una**, **contraoferta** o **rechaza**. La negociación avanza por rondas: en cada una solo una parte tiene la oferta vigente (ADR 0030). Diseño previsto, aún no implementado (ADR 0076): el cliente conversa con hasta 3 operadores a la vez y las demás aceptaciones esperan en una cola que el cliente no ve (§6.11). Cuando la conversación llega a un punto sólido, el cliente marca la solicitud **«En acuerdo»** y ya no se avisa a más operadores.
 7. Cuando una parte acepta la oferta vigente de la otra, la oferta se **adjudica**: la solicitud queda `adjudicada` con su precio acordado, las demás negociaciones se cierran y se abren los datos de contacto y el chat entre las dos partes.
 8. Las partes acuerdan en persona cómo trabajan y conversan por el chat (ADR 0040). La app no registra el avance, las fotos ni la ubicación del operador: Agrocom registra quién acordó qué, a qué precio y cómo terminó (ADR 0052).
-9. El **cliente finaliza** el servicio. El sistema congela el monto final (hectáreas solicitadas por precio acordado) y se muestra a ambos como el monto a pagar, fuera de la app. La solicitud queda `finalizada`. Cualquiera de las dos partes puede en cambio **rescindir** el servicio adjudicado con motivo: la solicitud queda `cancelada` y quien rescinde recibe una penalización (ADR 0052).
+9. El **operador finaliza** el servicio («Trabajo terminado», ADR 0102). El sistema congela el monto final (hectáreas solicitadas por precio acordado) y se muestra a ambos como el monto a pagar, fuera de la app. La solicitud queda `finalizada`. Cualquiera de las dos partes puede en cambio **rescindir** el servicio adjudicado con motivo: la solicitud queda `cancelada` y quien rescinde recibe una penalización (ADR 0052).
 10. El cliente califica al proveedor y la solicitud queda `calificada`; el proveedor califica al cliente, que ve esa reseña con el nombre visible del autor (ADR 0051). Cualquiera puede abrir un reclamo dentro de su plazo.
 
 ## 4. Modelo de datos
@@ -166,9 +166,9 @@ La API no guarda avance, fotos ni ubicación de la ejecución (ADR 0052). Los re
 | `abierta` | Publicada, visible en el mapa de los operadores que le corresponde (§6.12), sin aceptaciones en la bandeja del cliente. | `con_ofertas` (sistema, cuando una aceptación llega a la bandeja), `en_acuerdo` (cliente), `adjudicada` (cliente o operador al aceptar), `cancelada` (cliente) |
 | `con_ofertas` | Hay al menos una aceptación en la bandeja o en conversación. Sigue ofertándose a los demás. | `abierta` (sistema, cuando no queda ninguna), `en_acuerdo` (cliente), `adjudicada`, `cancelada` (cliente) |
 | `en_acuerdo` | El cliente la marcó firme: ya no se avisa a más operadores y la cola está congelada. Sigue conversando con quienes ya tiene (§6.11). | `abierta` o `con_ofertas` (cliente, «Volver a buscar», o sistema si cae la última conversación), `adjudicada`, `cancelada` (cliente) |
-| `adjudicada` | Hay precio acordado y un equipo. Se abren contacto y chat. | `finalizada` (cliente, al finalizar), `cancelada` (cualquiera de las dos partes, solo por rescisión, o soporte desde el panel) |
-| `en_ejecucion` | Sin uso: nadie marca el inicio desde que la ejecución salió de la API (ADR 0052). Queda en la máquina de estados para revisarlo; una solicitud que ya estaba en este estado se finaliza o se rescinde igual que una adjudicada. | `finalizada` (cliente), `cancelada` (rescisión) |
-| `finalizada` | Terminada por el cliente; muestra el monto final a pagar. Se puede calificar y reclamar. | `calificada` (sistema, al calificar el cliente), `en_reclamo` (cliente o proveedor) |
+| `adjudicada` | Hay precio acordado y un equipo. Se abren contacto y chat. | `finalizada` (proveedor, al finalizar; el cliente, solo desde las apps 1.0.2), `cancelada` (cualquiera de las dos partes, solo por rescisión, o soporte desde el panel) |
+| `en_ejecucion` | Sin uso: nadie marca el inicio desde que la ejecución salió de la API (ADR 0052). Queda en la máquina de estados para revisarlo; una solicitud que ya estaba en este estado se finaliza o se rescinde igual que una adjudicada. | `finalizada` (proveedor), `cancelada` (rescisión) |
+| `finalizada` | Terminada por el operador; muestra el monto final a pagar. Se puede calificar y reclamar. | `calificada` (sistema, al calificar el cliente), `en_reclamo` (cliente o proveedor) |
 | `calificada` | El cliente calificó al proveedor. | `en_reclamo` (dentro del plazo) |
 | `en_reclamo` | Hay un reclamo abierto. | `finalizada` o `calificada` (la que tenía), `cancelada` (reembolso total) |
 | `cancelada` | Terminal; guarda quién y por qué. | — |
@@ -196,7 +196,7 @@ Una oferta en la cola está `vigente` y su `vence_en` es nulo hasta que llega a 
 
 ### 5.4 Cierre y rescisión
 
-Tras adjudicar solo hay dos salidas (ADR 0052). El cliente **finaliza** (`POST /solicitudes/{id}/finalizar`, sin cuerpo): la solicitud pasa a `finalizada` con `hectareas_ejecutadas` igual a las solicitadas, `porcentaje_avance` en 100 y `monto_final` = hectáreas × precio acordado, y se abre el plazo de calificación. Cualquiera de las dos partes **rescinde** (`POST /solicitudes/{id}/rescindir` con `motivo`): la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision` y `rescindida_en`, se registra la penalización de quien rescinde y se avisa a la contraparte. `cancelar` y `cancelar-proveedor` responden 409 `usar_rescindir`. La API ya no recibe inicio, avance, fotos, ubicación ni cierre del operador.
+Tras adjudicar solo hay dos salidas (ADR 0052 y 0102). El operador **finaliza** (`POST /solicitudes/{id}/finalizar`, sin cuerpo): la solicitud pasa a `finalizada` con `hectareas_ejecutadas` igual a las solicitadas, `porcentaje_avance` en 100 y `monto_final` = hectáreas × precio acordado, y se abre el plazo de calificación. Cualquiera de las dos partes **rescinde** (`POST /solicitudes/{id}/rescindir` con `motivo`): la solicitud pasa a `cancelada` con `rescindida_por`, `motivo_rescision` y `rescindida_en`, se registra la penalización de quien rescinde y se avisa a la contraparte. `cancelar` y `cancelar-proveedor` responden 409 `usar_rescindir`. La API ya no recibe inicio, avance, fotos, ubicación ni cierre del operador.
 
 ### 5.5 Reclamo
 
@@ -258,7 +258,7 @@ Gratuita y sin registro antes de adjudicar. Tras adjudicar ya no se cancela: se 
 
 ### 8.2 Precio y pago
 
-El precio por hectárea se negocia y queda congelado al adjudicar. Al finalizar el cliente, el monto final es hectáreas solicitadas por precio acordado. La app no procesa cobros, no registra el pago ni calcula comisión; el pago se hace fuera de ella. Ver `precio_y_pago.md`.
+El precio por hectárea se negocia y queda congelado al adjudicar. Al finalizar el operador, el monto final es hectáreas solicitadas por precio acordado. La app no procesa cobros, no registra el pago ni calcula comisión; el pago se hace fuera de ella. Ver `precio_y_pago.md`.
 
 ### 4.11 Tickets de soporte
 
@@ -327,7 +327,7 @@ Cada flavor usa estos endpoints con su tipo de cuenta (ADR 0046).
 | `POST /solicitudes`, `PUT /solicitudes/{id}` | Crea (idempotente por `uuid_cliente`, con `contacto_id` opcional) y edita el borrador |
 | `GET /solicitudes`, `GET /solicitudes/{id}` | Lista y detalle con precio y monto final |
 | `POST /solicitudes/{id}/publicar`, `/cancelar` | Abre la solicitud o la cancela (antes de adjudicar) |
-| `POST /solicitudes/{id}/finalizar`, `POST /solicitudes/{id}/rescindir` | El cliente da por finalizado un servicio adjudicado; cualquiera de las partes lo rescinde con motivo (ADR 0052) |
+| `POST /solicitudes/{id}/finalizar`, `POST /solicitudes/{id}/rescindir` | El operador da por terminado un trabajo adjudicado (ADR 0102); cualquiera de las partes lo rescinde con motivo (ADR 0052) |
 | `PUT /solicitudes/{id}/ajustes` | Cambia requisitos y fecha deseada mientras no hay aceptaciones en la bandeja ni en conversación; declara, cambia o quita la urgencia (`urgente`, `fecha_limite`, `motivo_urgencia`) mientras no está adjudicada |
 | `POST /solicitudes/{id}/precio` | Cambia el precio propuesto mientras no está adjudicada |
 | `PUT /solicitudes/{id}/alcance` | «Buscar también en otros departamentos»: amplía el alcance a los demás departamentos o lo vuelve a su departamento, mientras no está adjudicada |
@@ -436,7 +436,7 @@ Mecanismo del ADR 0025 con preferencias del ADR 0041: un aviso por cuenta destin
 | Oferta liberada de la cola (`oferta_en_revision`: «El cliente ya está viendo tu oferta») | Proveedor que ofreció | Sí (`ofertas`) |
 | Solicitud «En acuerdo» deshecha porque cayó la última conversación (`acuerdo_deshecho`) | Cliente | No |
 | `SolicitudAdjudicada`, `OfertaCerrada` | Las partes de cada negociación | No |
-| `SolicitudFinalizada` (el cliente finalizó), `SolicitudRescindida` | La contraparte de quien actúa (el finalizar avisa a las dos partes) | No |
+| `SolicitudFinalizada` (el operador finalizó), `SolicitudRescindida` | La contraparte de quien actúa | No |
 | `MensajeEnviado` | La contraparte | Sí (`mensajes`) |
 | `SolicitudCancelada` | Las partes involucradas | No |
 | Aviso de solicitud sin respuesta (cuánto lleva, con las opciones de modificarla o retirarla) y aviso de fecha deseada pasada | Cliente | No |

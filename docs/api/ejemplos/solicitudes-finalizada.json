@@ -1,6 +1,6 @@
 {
     "operationId": "verSolicitud",
-    "descripcion": "Finalizada por el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.",
+    "descripcion": "Finalizada por el operador, como la ve el cliente: precio final = hectáreas solicitadas por precio acordado; el pago se acuerda fuera de la app.",
     "peticion": {
         "metodo": "GET",
         "ruta": "/api/solicitudes/3",
@@ -19,8 +19,8 @@
                 "cultivo": "Soya",
                 "producto_indicado": "Glifosato 480 SL, 2 L/ha",
                 "aporta_producto": "cliente",
-                "ventana_desde": "2027-01-11",
-                "ventana_hasta": "2027-01-17",
+                "ventana_desde": "2027-01-17",
+                "ventana_hasta": "2027-01-23",
                 "urgente": false,
                 "fecha_limite": null,
                 "motivo_urgencia": null,
@@ -44,14 +44,14 @@
                 "estado": "finalizada",
                 "oferta_adjudicada_id": 4,
                 "proveedor_id": 2,
-                "publicada_en": "2026-12-22T01:16:45+00:00",
+                "publicada_en": "2026-12-28T14:26:05+00:00",
                 "motivo_cancelacion": null,
                 "cancelada_por": null,
                 "rescindida_por": null,
                 "motivo_rescision": null,
                 "rescindida_en": null,
-                "inicio_desde": "2027-01-11",
-                "inicio_hasta": "2027-01-17",
+                "inicio_desde": "2027-01-17",
+                "inicio_hasta": "2027-01-23",
                 "iniciada_en": null,
                 "iniciada_por": null,
                 "rescision_causa": null,
@@ -63,7 +63,7 @@
                 "municipio": "Warnes",
                 "calificacion": {
                     "puede_calificar": true,
-                    "vence_en": "2026-12-29T01:16:51+00:00",
+                    "vence_en": "2027-01-04T14:26:06+00:00",
                     "ya_califico": false
                 },
                 "acciones": {
@@ -92,9 +92,9 @@
                         {
                             "id": 1,
                             "descripcion": "Borde norte con maleza alta",
-                            "url": "/api/terrenos/fotos/1/archivo?expires=1797903113&signature=d07b49397fac3fb608b58273446fd89f238d1ce61205bd0ed51f8986c3836edf",
-                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1797903113&variante=miniatura&signature=74bd40490f4408ff24deb2ad1e556900c19b1205d906b1043222dac72357c676",
-                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1797903113&variante=media&signature=d38b2f637a4ba81c9515a998cabdfad6c10abb3d78ddeaf6292edf0088def3af"
+                            "url": "/api/terrenos/fotos/1/archivo?expires=1798468866&signature=8d0e8fe136fb8ffd971a2d4924fe1a96e173c965c7663533f00049dcdf864278",
+                            "url_miniatura": "/api/terrenos/fotos/1/archivo?expires=1798468866&variante=miniatura&signature=61c65d56aeb20fccf7d5c8c0de5008bacf689e047c43f7aa56099161291f953f",
+                            "url_media": "/api/terrenos/fotos/1/archivo?expires=1798468866&variante=media&signature=4cecc7568e22f036552d494722af0421cc9acd888843c040559e40ac4fd34855"
                         }
                     ]
                 },
@@ -104,35 +104,35 @@
                         "estado_nuevo": "borrador",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:45+00:00"
+                        "creado_en": "2026-12-28T14:26:05+00:00"
                     },
                     {
                         "estado_anterior": "borrador",
                         "estado_nuevo": "abierta",
                         "origen": "cliente",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:45+00:00"
+                        "creado_en": "2026-12-28T14:26:05+00:00"
                     },
                     {
                         "estado_anterior": "abierta",
                         "estado_nuevo": "con_ofertas",
                         "origen": "sistema",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:47+00:00"
+                        "creado_en": "2026-12-28T14:26:06+00:00"
                     },
                     {
                         "estado_anterior": "con_ofertas",
                         "estado_nuevo": "adjudicada",
                         "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:50+00:00"
+                        "creado_en": "2026-12-28T14:26:06+00:00"
                     },
                     {
                         "estado_anterior": "adjudicada",
                         "estado_nuevo": "finalizada",
-                        "origen": "cliente",
+                        "origen": "proveedor",
                         "motivo": null,
-                        "creado_en": "2026-12-22T01:16:52+00:00"
+                        "creado_en": "2026-12-28T14:26:06+00:00"
                     }
                 ]
             }

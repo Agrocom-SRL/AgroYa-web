@@ -11,7 +11,7 @@
 ## Monto
 
 - **Estimado** al adjudicar: hectáreas solicitadas por precio acordado.
-- **Final** al finalizar el cliente: hectáreas solicitadas por precio acordado, redondeado a 2 decimales (la plataforma ya no recibe las hectáreas que el operador dice haber ejecutado, así que las ejecutadas quedan iguales a las solicitadas, ADR 0052). Todo se calcula en decimal exacto.
+- **Final** al finalizar el operador (ADR 0102): hectáreas solicitadas por precio acordado, redondeado a 2 decimales (la plataforma ya no recibe las hectáreas que el operador dice haber ejecutado, así que las ejecutadas quedan iguales a las solicitadas, ADR 0052). Todo se calcula en decimal exacto.
 - Si un reclamo resuelto fija un monto ajustado, ese pasa a ser el final vigente.
 
 ## Pago
