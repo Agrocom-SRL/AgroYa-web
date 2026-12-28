@@ -18,7 +18,7 @@ Google exige aceptar los términos antes de crear contenido, sin poder saltarlo 
 
 - Es `403` y no `409`: las apps leen un `409` de la negociación como «la oferta cambió».
 - Una ruta nueva que publique o suba contenido se agrega a la lista a mano.
-- Las cuentas que crea un comando o un seeder no tienen autor y no ven la pantalla.
+- Las cuentas demo (`agroya:demo`, `agroya:cuentas-demo`) se crean en nombre de un administrador, así que nacen con la aceptación anotada para entrar directo. Las demo ya creadas la ven una vez.
 - El panel sigue sin mostrar aceptaciones (ADR 0077, enmienda del 2026-12-22).
 
 ## Alternativas descartadas

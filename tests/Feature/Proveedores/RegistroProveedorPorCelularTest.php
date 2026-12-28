@@ -266,6 +266,11 @@ it('es atómico: si falla la apertura de la sesión, el token no queda gastado',
             $this->real->marcarContactoVerificado($usuarioId, $contacto);
         }
 
+        public function aceptarDocumentosLegales(int $usuarioId, TipoCuenta $app, ?string $terminosVersion, ?string $privacidadVersion): void
+        {
+            $this->real->aceptarDocumentosLegales($usuarioId, $app, $terminosVersion, $privacidadVersion);
+        }
+
         public function abrirSesion(int $usuarioId, string $uuidDispositivo, ?string $nombreDispositivo, ?string $rol = null): array
         {
             throw new RuntimeException('falla');
