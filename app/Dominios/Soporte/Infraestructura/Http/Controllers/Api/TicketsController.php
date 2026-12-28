@@ -91,7 +91,7 @@ final class TicketsController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no escribe a soporte.'),
             new OA\Response(response: 404, description: 'El servicio indicado no es tuyo.'),
-            new OA\Response(response: 422, description: 'Datos inválidos, capturas de más o muy pesadas, o `app` que no es la de la cuenta.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Datos inválidos, capturas de más, muy pesadas o que el servidor no puede procesar, o `app` que no es la de la cuenta.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
             new OA\Response(response: 429, description: 'Demasiados tickets sin cerrar o demasiados envíos seguidos.'),
         ],
     )]

@@ -28,8 +28,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
         new OA\Property(property: 'estado', type: 'string', enum: ['en_revision', 'aprobada', 'rechazada']),
         new OA\Property(property: 'motivo', description: 'Motivo del rechazo.', type: 'string', nullable: true),
         new OA\Property(property: 'url', description: 'El original; se pide con el mismo token.', type: 'string', example: '/api/drones/fotos/5/archivo'),
-        new OA\Property(property: 'url_miniatura', description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).', type: 'string', nullable: true, example: '/api/drones/fotos/5/archivo?variante=miniatura'),
-        new OA\Property(property: 'url_media', description: 'Derivado medio para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).', type: 'string', nullable: true, example: '/api/drones/fotos/5/archivo?variante=media'),
+        new OA\Property(property: 'url_miniatura', description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.', type: 'string', nullable: true, example: '/api/drones/fotos/5/archivo?variante=miniatura'),
+        new OA\Property(property: 'url_media', description: 'Derivado medio para la vista previa. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.', type: 'string', nullable: true, example: '/api/drones/fotos/5/archivo?variante=media'),
     ],
     type: 'object',
 )]
@@ -45,7 +45,7 @@ final class FotosDeDronController
     #[OA\Post(
         path: '/api/proveedores/drones/{id}/fotos',
         operationId: 'subirFotoDeDron',
-        description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora.',
+        description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora. Se guarda sin EXIF, ubicación ni otros metadatos.',
         summary: 'Subir una foto del dron',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
@@ -58,7 +58,7 @@ final class FotosDeDronController
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
             new OA\Response(response: 403, description: 'El rol del token no gestiona drones.'),
             new OA\Response(response: 404, description: 'El dron no existe o es de otro proveedor.'),
-            new OA\Response(response: 422, description: 'Archivo inválido, de 300 KB o más, o el dron ya tiene el máximo de fotos (`GET /api/medios/limites`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Archivo inválido, muy pesado o que el servidor no puede procesar, o el dron ya tiene el máximo de fotos (`GET /api/medios/limites`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function store(SubirFotoDeDronRequest $request, int $id): JsonResponse

@@ -4,6 +4,7 @@ namespace App\Dominios\Flota\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
 use App\Dominios\Compartido\Aplicacion\Medios\GeneradorDeDerivados;
+use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Flota\Aplicacion\MaquinaEstados\MaquinaEstadosFotoDeDron;
@@ -17,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Fotos del dron (`negociacion-contrato.md` §9, ADR 0091): el proveedor sube las fotos que quiera, sin tipo ni
  * etiqueta, y el administrador las revisa; las aprobadas se muestran al cliente al comparar ofertas. Solo el titular del dron las sube, lista y borra, y solo borra mientras están
- * `en_revision` o `rechazada`. Las archiva en el disco privado (`drones/{id}/fotos/`, nombre generado), nunca en una URL
- * pública, y un dron admite como máximo `medios.limites.por_entidad.dron_fotos` fotos.
+ * `en_revision` o `rechazada`. Las archiva en el disco privado (`drones/{id}/fotos/`, nombre generado) sin los metadatos de la cámara (ADR 0107),
+ * nunca en una URL pública, y un dron admite como máximo `medios.limites.por_entidad.dron_fotos` fotos.
  */
 final class GestionarFotosDeDron
 {
@@ -27,6 +28,7 @@ final class GestionarFotosDeDron
         private readonly MaquinaEstadosFotoDeDron $estados,
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly GuardarFotoSinMetadatos $guardar,
     ) {}
 
     /**
@@ -44,9 +46,9 @@ final class GestionarFotosDeDron
             throw OperacionDeFlotaInvalida::fotosDeDronLlenas($this->limites->porEntidad('dron_fotos'));
         }
 
-        $ruta = $this->almacen->guardar($archivo, "drones/{$dron->id}/fotos");
+        $foto = $this->guardar->ejecutar($archivo, "drones/{$dron->id}/fotos") ?? throw OperacionDeFlotaInvalida::fotoDeDronIlegible();
 
-        $id = $this->estados->crear($dron->id, $ruta, $usuarioId);
+        $id = $this->estados->crear($dron->id, $foto->ruta, $usuarioId);
 
         return $this->fila($id);
     }
@@ -69,9 +71,9 @@ final class GestionarFotosDeDron
             throw OperacionDeFlotaInvalida::fotosDeDronLlenas($this->limites->porEntidad('dron_fotos'));
         }
 
-        $ruta = $this->almacen->guardar($archivo, "drones/{$dron->id}/fotos");
+        $foto = $this->guardar->ejecutar($archivo, "drones/{$dron->id}/fotos") ?? throw OperacionDeFlotaInvalida::fotoDeDronIlegible();
 
-        $id = $this->estados->crear($dron->id, $ruta, $adminUsuarioId);
+        $id = $this->estados->crear($dron->id, $foto->ruta, $adminUsuarioId);
 
         return $this->fila($id);
     }
@@ -167,7 +169,7 @@ final class GestionarFotosDeDron
             'estado' => (string) $foto->estado,
             'motivo' => $foto->motivo,
             'url' => "/api/drones/fotos/{$foto->id}/archivo",
-            // HEIC, HEIF o AVIF sin derivado posible en este servidor: el original se guarda, pero no hay vista previa.
+            // Una HEIC, HEIF o AVIF anterior al ADR 0107 que este servidor no puede convertir no tiene vista previa.
             'url_miniatura' => $vistaPrevia ? "/api/drones/fotos/{$foto->id}/archivo?variante=miniatura" : null,
             'url_media' => $vistaPrevia ? "/api/drones/fotos/{$foto->id}/archivo?variante=media" : null,
         ];

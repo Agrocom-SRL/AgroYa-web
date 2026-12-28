@@ -3,6 +3,7 @@
 namespace App\Dominios\Soporte\Aplicacion;
 
 use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Aplicacion\Medios\GuardarFotoSinMetadatos;
 use App\Dominios\Compartido\Aplicacion\Medios\LimiteDeMedios;
 use App\Dominios\Soporte\Dominio\Excepciones\TicketInvalido;
 use App\Dominios\Soporte\Infraestructura\Eloquent\AdjuntoDeTicket;
@@ -12,7 +13,7 @@ use Throwable;
 
 /**
  * Las capturas de un ticket (ADR 0057): imágenes en el disco privado, bajo `soporte/{ticket}/`, con
- * nombre generado por el servidor (ADR 0050). Máximo por ticket (`medios.limites.por_entidad.soporte_ticket`),
+ * nombre generado por el servidor (ADR 0050) y sin los metadatos de la cámara (ADR 0107). Máximo por ticket (`medios.limites.por_entidad.soporte_ticket`),
  * por envío (`medios.limites.por_subida`) y peso (`medios.peso_maximo_kb`). Solo se guardan; nunca se editan.
  */
 final class AdjuntosDeTicket
@@ -20,6 +21,7 @@ final class AdjuntosDeTicket
     public function __construct(
         private readonly AlmacenDeMedios $almacen,
         private readonly LimiteDeMedios $limites,
+        private readonly GuardarFotoSinMetadatos $guardar,
     ) {}
 
     /**
@@ -53,16 +55,16 @@ final class AdjuntosDeTicket
 
         try {
             foreach ($archivos as $archivo) {
-                $ruta = $this->almacen->guardar($archivo, "soporte/{$ticket->id}");
-                $rutas[] = $ruta;
+                $foto = $this->guardar->ejecutar($archivo, "soporte/{$ticket->id}") ?? throw TicketInvalido::capturaIlegible();
+                $rutas[] = $foto->ruta;
 
                 $guardados[] = AdjuntoDeTicket::query()->create([
                     'ticket_id' => $ticket->id,
                     'mensaje_id' => $mensajeId,
                     'subido_por_usuario_id' => $usuarioId,
-                    'archivo' => $ruta,
-                    'mime' => (string) ($archivo->getMimeType() ?: 'application/octet-stream'),
-                    'peso' => (int) $archivo->getSize(),
+                    'archivo' => $foto->ruta,
+                    'mime' => $foto->mime,
+                    'peso' => $foto->bytes,
                 ]);
             }
         } catch (Throwable $falla) {

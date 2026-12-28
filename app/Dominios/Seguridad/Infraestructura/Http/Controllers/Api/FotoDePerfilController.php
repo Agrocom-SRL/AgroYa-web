@@ -7,6 +7,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Requests\ActualizarFotoDePerfilR
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -24,7 +25,7 @@ final class FotoDePerfilController
         operationId: 'subirFotoDePerfil',
         description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). '
             .'Sirve a clientes, proveedores y operadores. El cliente la ve en la tarjeta del proveedor al comparar ofertas. '
-            .'La foto anterior se borra del disco privado.',
+            .'La foto anterior se borra del disco privado. Se guarda sin EXIF, ubicación ni otros metadatos.',
         summary: 'Subir mi foto de perfil',
         security: [['tokenDispositivo' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\MediaType(mediaType: 'multipart/form-data', schema: new OA\Schema(required: ['archivo'], properties: [
@@ -34,12 +35,15 @@ final class FotoDePerfilController
         responses: [
             new OA\Response(response: 200, description: 'Foto guardada.', content: new OA\JsonContent(required: ['foto_url'], properties: [new OA\Property(property: 'foto_url', description: 'URL firmada y de corta vida; se pide sin token.', type: 'string', example: '/api/personas/7/foto?expires=1764000000&signature=ab12')], type: 'object')),
             new OA\Response(response: 401, description: 'Token ausente o revocado.'),
-            new OA\Response(response: 422, description: 'Archivo inválido o de 300 KB o más.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Archivo inválido, de 300 KB o más, o que el servidor no puede procesar.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function update(ActualizarFotoDePerfilRequest $request): JsonResponse
     {
-        return response()->json(['foto_url' => $this->fotos->subir($this->usuarioId(), $request->file('archivo'))]);
+        $url = $this->fotos->subir($this->usuarioId(), $request->file('archivo'))
+            ?? throw ValidationException::withMessages(['archivo' => __('ui.archivo.foto_ilegible')]);
+
+        return response()->json(['foto_url' => $url]);
     }
 
     #[OA\Delete(

@@ -276,6 +276,40 @@ $C exec app php -r 'echo implode(",", array_intersect(Imagick::queryFormats(), [
 
 Si Imagick o un formato faltan, no hay error para el usuario: el archivo se guarda, la ficha muestra el ícono con abrir y descargar, y el log tiene el aviso `medios.sin_imagick`. Para completar lo ya subido después de arreglarlo: `php artisan medios:regenerar --en-cola`.
 
+## Quitar la ubicación de las fotos anteriores (una vez)
+
+Desde el ADR 0107 las fotos nuevas se guardan sin ubicación. Las anteriores (dron, terreno, avance, chat, soporte y perfil) se limpian a mano con `medios:quitar-ubicacion`, cuando el dueño lo decida. No está programado y no toca los documentos de identidad. `$C` es el de «Uso a mano». Siempre con `-u www-data`: como root, la app no podría borrar después las fotos que escriba el comando.
+
+1. **Contar.** No escribe nada; muestra cuántas llevan ubicación, por tipo:
+
+   ```bash
+   $C exec -u www-data app php artisan medios:quitar-ubicacion
+   ```
+
+2. **Respaldar los archivos.** El respaldo programado solo cubre la base ([`respaldos.md`](respaldos.md)): sin este paso, un original borrado no se recupera. Comprobar antes el espacio libre con `df -h`:
+
+   ```bash
+   umask 077
+   $C exec -T app tar -C /var/www/html/storage/app -czf - . > ~/fotos-antes-de-limpiar.tgz
+   gzip -t ~/fotos-antes-de-limpiar.tgz && tar -tzf ~/fotos-antes-de-limpiar.tgz | wc -l
+   ```
+
+   La copia incluye documentos de identidad: queda en el servidor, legible solo por su usuario. Si `MEDIOS_DISCO` no es un disco local, el respaldo se hace en ese almacenamiento.
+
+3. **Respaldar la base** en el mismo momento: `sudo systemctl start agroya-respaldo.service`.
+
+4. **Limpiar una muestra** y revisar esas fotos en el panel:
+
+   ```bash
+   $C exec -u www-data app php artisan medios:quitar-ubicacion --aplicar --tipo=dron --limite=5
+   ```
+
+5. **Limpiar el resto** con `--aplicar`. Si se corta, se repite el mismo comando: retoma donde quedó y borra los originales que hubieran quedado.
+
+6. **Volver a contar** con el paso 1: «Con ubicación» y «Originales sobrantes» deben quedar en 0. «Con error» son fotos que el servidor no pudo leer; conservan su original y se resuelven a mano por su id.
+
+7. **Borrar el respaldo de archivos** cuando todo esté revisado, y a más tardar a los 30 días: lleva las ubicaciones que se quitaron.
+
 ## Base de datos
 
 La base es la MariaDB 10.11 del contenedor Proxmox dedicado (ADR 0055), compartida con otros sistemas; no está en `docker-compose.prod.yml`. La base y su usuario se llaman `agroya`, el nombre del sistema. La app llega a ella por la red privada con las variables del `.env` (plantilla en [`produccion-variables.ejemplo`](produccion-variables.ejemplo)). Checklist, una sola vez, en el servidor de la base y como administrador:

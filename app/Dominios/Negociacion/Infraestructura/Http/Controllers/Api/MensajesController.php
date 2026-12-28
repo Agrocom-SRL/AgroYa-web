@@ -171,7 +171,7 @@ final class MensajesController
             new OA\Response(response: 403, description: 'El rol del token no usa el chat.'),
             new OA\Response(response: 404, description: 'La solicitud no es de la cuenta.'),
             new OA\Response(response: 409, description: '`chat_cerrado`.', content: new OA\JsonContent(ref: '#/components/schemas/ErrorConflicto')),
-            new OA\Response(response: 422, description: 'Archivo inválido o de 300 KB o más, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
+            new OA\Response(response: 422, description: 'Archivo inválido, de 300 KB o más o que el servidor no puede procesar, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).', content: new OA\JsonContent(ref: '#/components/schemas/ErrorValidacion')),
         ],
     )]
     public function foto(EnviarFotoDeMensajeRequest $request, int $id): JsonResponse

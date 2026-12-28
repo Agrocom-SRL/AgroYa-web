@@ -145,17 +145,13 @@ final class GeneradorDeDerivados
      */
     public function sinMetadatos(UploadedFile $archivo): ?UploadedFile
     {
-        $origen = strtolower($archivo->extension());
-        $destino = match ($origen) {
-            'png', 'webp' => $origen,
-            default => 'jpg',
-        };
-        $contenido = (string) $archivo->get();
-        $bytes = $this->reescribirConImagick($contenido, $origen, $destino) ?? $this->reescribirConGd($contenido, $origen, $destino);
+        $limpia = $this->contenidoSinMetadatos((string) $archivo->get(), $archivo->extension());
 
-        if ($bytes === null || $bytes === '') {
+        if ($limpia === null) {
             return null;
         }
+
+        [$bytes, $destino] = $limpia;
 
         $temporal = (string) tempnam(sys_get_temp_dir(), 'agroya-foto-');
 
@@ -166,6 +162,29 @@ final class GeneradorDeDerivados
         }
 
         return new UploadedFile($temporal, 'foto.'.$destino, test: true);
+    }
+
+    /**
+     * Lo mismo sobre el contenido de una foto ya leída. Solo imágenes: un PDF, un SVG o cualquier otro formato que
+     * ImageMagick supiera abrir devuelve `null`.
+     *
+     * @return array{0: string, 1: string}|null los bytes y su extensión
+     */
+    public function contenidoSinMetadatos(string $contenido, string $extension): ?array
+    {
+        $origen = strtolower($extension);
+
+        if ($origen === 'pdf' || ! in_array($origen, self::extensionesTransformables(), true)) {
+            return null;
+        }
+
+        $destino = match ($origen) {
+            'png', 'webp' => $origen,
+            default => 'jpg',
+        };
+        $bytes = $this->reescribirConImagick($contenido, $origen, $destino) ?? $this->reescribirConGd($contenido, $origen, $destino);
+
+        return $bytes === null || $bytes === '' ? null : [$bytes, $destino];
     }
 
     /** Conserva el perfil de color, que no lleva datos de la persona. `null` si Imagick no está o no la puede leer. */
@@ -195,7 +214,9 @@ final class GeneradorDeDerivados
             $imagen->setImageFormat($destino === 'png' && $imagen->getImageAlphaChannel() ? 'png32' : $destino);
 
             if ($destino !== 'png') {
-                $imagen->setImageCompressionQuality(self::CALIDAD_SIN_METADATOS);
+                // Una foto que la app ya comprimió no se infla: nunca por encima de la calidad con que llegó.
+                $calidad = $imagen->getImageCompressionQuality();
+                $imagen->setImageCompressionQuality($calidad > 0 ? min($calidad, self::CALIDAD_SIN_METADATOS) : self::CALIDAD_SIN_METADATOS);
             }
 
             $bytes = $imagen->getImageBlob();

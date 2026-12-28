@@ -78,7 +78,6 @@ return [
         'foto_de_terreno_ajena' => 'La foto no existe.',
         'fotos_de_terreno_llenas' => 'Un terreno admite hasta :maximo fotos. Elimina una para subir otra.',
         'avance_ajeno' => 'La foto no existe.',
-        'avance_ilegible' => 'No pudimos procesar esta foto. Súbela en JPG o PNG.',
         'avances_llenos' => 'Un trabajo admite hasta :maximo fotos de avance. Quita una para subir otra.',
         'uuid_de_avance_en_uso' => 'Ese identificador de foto ya se usó. Genera uno nuevo.',
         'estado_no_permite_avances' => 'Solo puedes subir o quitar fotos del avance mientras el trabajo está en curso.',

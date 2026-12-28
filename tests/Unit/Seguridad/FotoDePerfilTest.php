@@ -1,11 +1,13 @@
 <?php
 
+use App\Dominios\Compartido\Aplicacion\Medios\DetectorDeUbicacion;
 use App\Dominios\Seguridad\Aplicacion\GestionarFotoDePerfil;
 use App\Dominios\Seguridad\Contratos\FotosDePerfil;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Soporte\Esquema;
+use Tests\Soporte\FotoConUbicacion;
 use Tests\TestCase;
 
 /*
@@ -71,4 +73,17 @@ test('subir la foto de una cuenta no toca la de otra', function () {
 
     expect(app(FotosDePerfil::class)->urlDe(21))->not->toBeNull()
         ->and(app(FotosDePerfil::class)->urlDe(22))->toBeNull();
+});
+
+test('la foto se guarda sin ubicación, y una que no se puede leer no reemplaza la que había', function () {
+    perfilFotoMundo();
+    $fotos = app(GestionarFotoDePerfil::class);
+
+    $fotos->subir(21, FotoConUbicacion::subida());
+    $ref = (string) DB::table('sec_usuarios')->where('id', 21)->value('foto_perfil_ref');
+
+    expect(DetectorDeUbicacion::lleva((string) Storage::disk('local')->get($ref)))->toBeFalse()
+        ->and($fotos->subir(21, UploadedFile::fake()->createWithContent('rota.jpg', 'no es una foto')))->toBeNull()
+        ->and(DB::table('sec_usuarios')->where('id', 21)->value('foto_perfil_ref'))->toBe($ref);
+    Storage::disk('local')->assertExists($ref);
 });

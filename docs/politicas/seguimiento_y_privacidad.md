@@ -44,7 +44,7 @@ Texto y fotos comprimidas, entre el cliente y el proveedor adjudicado, desde la 
 
 ## Fotos
 
-Las del chat, comprimidas a menos de 300 KB antes de subir, y las del avance del trabajo, que sube el operador y se guardan sin la ubicación ni los demás metadatos del archivo; las dos con un máximo por trabajo. No deben mostrar personas identificables ni viviendas de terceros más de lo necesario. Una foto indebida se puede reportar y la puede ocultar un administrador.
+Las del chat, comprimidas a menos de 300 KB antes de subir, y las del avance del trabajo, que sube el operador; las dos con un máximo por trabajo. Toda foto que sube una persona, salvo los documentos de identidad, se guarda sin la ubicación ni los demás metadatos del archivo (ADR 0107). No deben mostrar personas identificables ni viviendas de terceros más de lo necesario. Una foto indebida se puede reportar y la puede ocultar un administrador.
 
 ## Retención
 

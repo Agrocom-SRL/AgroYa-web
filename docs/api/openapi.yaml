@@ -707,7 +707,7 @@ paths:
                       - una_por_peticion
                   fotos_dron_y_terreno:
                     type: object
-                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.'
+                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Guarda la foto sin EXIF, ubicación ni otros metadatos; una HEIC, HEIF, AVIF o GIF queda en JPG. Si no la puede procesar responde 422 en `archivo` y no la guarda. Una foto anterior a este cambio que no se pudo convertir trae `url_miniatura` y `url_media` en `null`.'
                     properties:
                       peso_maximo_kb:
                         type: integer
@@ -1106,7 +1106,7 @@ paths:
       tags:
         - Flota
       summary: 'Subir una foto del dron'
-      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora.'
+      description: 'Sube una foto del dron (multipart, menos de 300 KB). Queda `en_revision` hasta que un administrador la aprueba o la rechaza con motivo. El proveedor elige qué fotos sube: no tienen tipo ni etiqueta, y para aprobar el dron basta con una aprobada. Un campo `tipo` que mande una app anterior se ignora. Se guarda sin EXIF, ubicación ni otros metadatos.'
       operationId: subirFotoDeDron
       parameters:
         -
@@ -1147,7 +1147,7 @@ paths:
         '404':
           description: 'El dron no existe o es de otro proveedor.'
         '422':
-          description: 'Archivo inválido, de 300 KB o más, o el dron ya tiene el máximo de fotos (`GET /api/medios/limites`).'
+          description: 'Archivo inválido, muy pesado o que el servidor no puede procesar, o el dron ya tiene el máximo de fotos (`GET /api/medios/limites`).'
           content:
             application/json:
               schema:
@@ -1713,7 +1713,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorConflicto'
         '422':
-          description: 'Archivo inválido o de 300 KB o más, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).'
+          description: 'Archivo inválido, de 300 KB o más o que el servidor no puede procesar, pie de más de 280 caracteres, o el chat ya tiene el máximo de fotos (`GET /api/medios/limites`).'
           content:
             application/json:
               schema:
@@ -4704,7 +4704,7 @@ paths:
       tags:
         - Seguridad
       summary: 'Subir mi foto de perfil'
-      description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). Sirve a clientes, proveedores y operadores. El cliente la ve en la tarjeta del proveedor al comparar ofertas. La foto anterior se borra del disco privado.'
+      description: 'La cuenta del token sube o reemplaza su foto de perfil (multipart, menos de 300 KB: la app la comprime antes). Sirve a clientes, proveedores y operadores. El cliente la ve en la tarjeta del proveedor al comparar ofertas. La foto anterior se borra del disco privado. Se guarda sin EXIF, ubicación ni otros metadatos.'
       operationId: subirFotoDePerfil
       requestBody:
         content:
@@ -4735,7 +4735,7 @@ paths:
         '401':
           description: 'Token ausente o revocado.'
         '422':
-          description: 'Archivo inválido o de 300 KB o más.'
+          description: 'Archivo inválido, de 300 KB o más, o que el servidor no puede procesar.'
           content:
             application/json:
               schema:
@@ -7362,7 +7362,7 @@ paths:
       tags:
         - Terrenos
       summary: 'Subir una foto del terreno'
-      description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado.'
+      description: 'El cliente sube una foto del estado de su terreno (multipart, menos de 300 KB: la app la comprime antes). Hasta 8 por terreno. El operador la ve en `GET /api/solicitudes-abiertas/{id}` antes de ofertar. Se guarda en el disco privado, sin EXIF, ubicación ni otros metadatos.'
       operationId: subirFotoDeTerreno
       parameters:
         -
@@ -7407,7 +7407,7 @@ paths:
         '404':
           description: 'No existe o es de otro cliente.'
         '422':
-          description: 'Archivo inválido, de 300 KB o más, o el terreno ya tiene el máximo de fotos.'
+          description: 'Archivo inválido, muy pesado, que el servidor no puede procesar, o el terreno ya tiene el máximo de fotos.'
           content:
             application/json:
               schema:
@@ -8184,7 +8184,7 @@ paths:
         '404':
           description: 'El servicio indicado no es tuyo.'
         '422':
-          description: 'Datos inválidos, capturas de más o muy pesadas, o `app` que no es la de la cuenta.'
+          description: 'Datos inválidos, capturas de más, muy pesadas o que el servidor no puede procesar, o `app` que no es la de la cuenta.'
           content:
             application/json:
               schema:
@@ -9415,12 +9415,12 @@ components:
           example: /api/drones/fotos/5/archivo
         url_miniatura:
           type: string
-          description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado chico para listas (WebP o JPG); úsalo por defecto y pide el original solo en el visor. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/drones/fotos/5/archivo?variante=miniatura'
         url_media:
           type: string
-          description: 'Derivado medio para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado medio para la vista previa. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/drones/fotos/5/archivo?variante=media'
       required:
@@ -12775,12 +12775,12 @@ components:
           example: '/api/terrenos/fotos/5/archivo?expires=1764000000&signature=ab12'
         url_miniatura:
           type: string
-          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado chico, también firmado; úsalo por defecto en listas y cuadrículas y pide `url` solo en el visor. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=miniatura&expires=1764000000&signature=cd34'
         url_media:
           type: string
-          description: 'Derivado medio, también firmado, para la vista previa. `null` si es HEIC, HEIF o AVIF y el servidor no puede convertirlo (el original se guarda igual).'
+          description: 'Derivado medio, también firmado, para la vista previa. `null` solo en una foto antigua HEIC, HEIF o AVIF que el servidor no pudo convertir.'
           nullable: true
           example: '/api/terrenos/fotos/5/archivo?variante=media&expires=1764000000&signature=ef56'
       required:
