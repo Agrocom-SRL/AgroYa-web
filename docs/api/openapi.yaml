@@ -625,7 +625,7 @@ paths:
       tags:
         - Medios
       summary: 'Límites de archivos multimedia'
-      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
+      description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: `dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y `servicio_chat` (fotos del chat de un servicio), `trabajo_avances` (fotos del avance de un trabajo) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.'
       operationId: verLimitesDeMedios
       responses:
         '200':
@@ -647,10 +647,11 @@ paths:
                       terreno_fotos: 10
                       documentos: 10
                       servicio_chat: 10
+                      trabajo_avances: 20
                       soporte_ticket: 5
                   peso_maximo_kb:
                     type: integer
-                    description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron y del terreno usan `fotos_dron_y_terreno`.'
+                    description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron, del terreno y del avance del trabajo usan `fotos_dron_y_terreno`.'
                     example: 300
                   formatos_imagen:
                     type: array
@@ -706,7 +707,7 @@ paths:
                       - una_por_peticion
                   fotos_dron_y_terreno:
                     type: object
-                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`) y del terreno (`POST /api/terrenos/{id}/fotos`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.'
+                    description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.'
                     properties:
                       peso_maximo_kb:
                         type: integer
@@ -5438,6 +5439,216 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorDeCodigo'
+  '/api/solicitudes/{id}/avances':
+    get:
+      tags:
+        - Trabajo
+      summary: 'Ver las fotos del avance'
+      description: 'Las fotos del avance del trabajo, la más reciente primero, sin paginar (hay un tope por trabajo). Las leen las dos partes, también después de terminar. El evento en vivo `solicitud.cambio` con `tipo` `avance_registrado` indica que hay que volver a leer.'
+      operationId: listarAvancesDelTrabajo
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Las fotos del avance.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avances:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AvanceDelTrabajo'
+                  puede_subir:
+                    type: boolean
+                    description: 'Muestra «Subir foto»: la cuenta es del proveedor adjudicado, el trabajo está en curso y no se llegó al tope. Lo decide el servidor.'
+                  maximo:
+                    type: integer
+                    description: 'Tope de fotos por trabajo (`trabajo_avances` de `GET /api/medios/limites`).'
+                    example: 20
+                required:
+                  - avances
+                  - puede_subir
+                  - maximo
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'El rol del token no es de cliente ni de proveedor.'
+        '404':
+          description: 'No existe o la cuenta no es parte del trabajo.'
+      security:
+        -
+          tokenDispositivo: []
+    post:
+      tags:
+        - Trabajo
+      summary: 'Subir una foto del avance (operador)'
+      description: 'El operador sube una foto del avance (multipart, una por petición) con un comentario opcional de hasta 280 caracteres. Solo el proveedor adjudicado, titular u operador, con el trabajo `adjudicada` o `en_ejecucion`. Los formatos y el peso máximo son los de `fotos_dron_y_terreno` en `GET /api/medios/limites`. Idempotente por `uuid_cliente`: reintentar responde 200 con la misma foto. Se avisa al cliente una vez por tanda, no por foto. Es opcional: no condiciona `POST /api/solicitudes/{id}/finalizar`.'
+      operationId: subirAvanceDelTrabajo
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                uuid_cliente:
+                  type: string
+                  format: uuid
+                archivo:
+                  type: string
+                  format: binary
+                comentario:
+                  type: string
+                  nullable: true
+                  maxLength: 280
+              required:
+                - uuid_cliente
+                - archivo
+        required: true
+      responses:
+        '201':
+          description: 'Foto guardada.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avance:
+                    $ref: '#/components/schemas/AvanceDelTrabajo'
+                required:
+                  - avance
+        '200':
+          description: 'Reintento: la foto ya existía.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avance:
+                    $ref: '#/components/schemas/AvanceDelTrabajo'
+                required:
+                  - avance
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'La cuenta no es de proveedor: el cliente solo las ve.'
+        '404':
+          description: 'No existe o el trabajo no es de la cuenta.'
+        '409':
+          description: '`estado_no_permite_avances`: el trabajo ya terminó, se rescindió o no está adjudicado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+        '422':
+          description: 'Archivo inválido o muy pesado, comentario muy largo, tope de fotos alcanzado o `uuid_cliente` ya usado (también por una foto quitada).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidacion'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/{id}/avances/{avance}':
+    delete:
+      tags:
+        - Trabajo
+      summary: 'Quitar una foto del avance (operador)'
+      description: 'Quita una foto del avance que subió la propia cuenta y borra su archivo. Solo con el trabajo en curso: al terminar, las fotos quedan como están. No avisa al cliente.'
+      operationId: quitarAvanceDelTrabajo
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: avance
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Foto quitada.'
+        '401':
+          description: 'Token ausente o revocado.'
+        '403':
+          description: 'La cuenta no es de proveedor.'
+        '404':
+          description: 'No existe, ya se quitó, la subió otra cuenta o el trabajo no es de la cuenta.'
+        '409':
+          description: '`estado_no_permite_avances`: el trabajo ya no está en curso.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorConflicto'
+      security:
+        -
+          tokenDispositivo: []
+  '/api/solicitudes/avances/{avance}/archivo':
+    get:
+      tags:
+        - Trabajo
+      summary: 'Descargar una foto del avance'
+      description: 'El archivo de una foto del avance. No lleva token: la URL es firmada y de corta vida (15 minutos), y solo la entrega el listado a las dos partes del trabajo. Una firma inválida o vencida responde 403.'
+      operationId: descargarAvanceDelTrabajo
+      parameters:
+        -
+          name: avance
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: variante
+          in: query
+          description: 'Tamaño: `miniatura` o `media` (derivados reducidos) u `original` (por omisión). Va dentro de la firma: usa la URL tal como la entrega el servidor. Si el derivado aún no se generó, se entrega el original.'
+          required: false
+          schema:
+            type: string
+            enum:
+              - miniatura
+              - media
+              - original
+        -
+          name: expires
+          in: query
+          required: true
+          schema:
+            type: integer
+        -
+          name: signature
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'La imagen.'
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: 'Firma inválida o vencida.'
+        '404':
+          description: 'La foto ya no existe.'
   /api/cuenta/trabajos-en-curso/baja:
     get:
       tags:
@@ -11162,6 +11373,62 @@ components:
         - name
         - username
         - persona_id
+    AvanceDelTrabajo:
+      type: object
+      title: 'Foto del avance de un trabajo'
+      description: 'Una foto que el operador subió para que el cliente vea cómo va el trabajo, con un comentario opcional. No lleva porcentaje, hectáreas ni ubicación.'
+      properties:
+        id:
+          type: integer
+          example: 31
+        uuid_cliente:
+          type: string
+          format: uuid
+        solicitud_id:
+          type: integer
+          example: 42
+        comentario:
+          type: string
+          nullable: true
+          maxLength: 280
+          example: 'Terminamos el lote norte.'
+        url:
+          type: string
+          description: 'URL firmada relativa del original, de corta vida (15 minutos): vuelve a listar para renovarla.'
+          example: '/api/solicitudes/avances/31/archivo?expires=1798500000&signature=abc'
+        url_miniatura:
+          type: string
+          description: 'Derivado chico para la lista. Nulo si el servidor no puede convertir el formato (HEIC, HEIF o AVIF): usa `url`.'
+          nullable: true
+        url_media:
+          type: string
+          description: 'Derivado medio para la vista previa. Nulo en el mismo caso que `url_miniatura`.'
+          nullable: true
+        bytes:
+          type: integer
+          description: 'Peso del original.'
+          example: 184320
+        propio:
+          type: boolean
+          description: 'Verdadero si la subió la cuenta que consulta.'
+        puede_quitar:
+          type: boolean
+          description: 'Muestra «Quitar»: la foto es propia y el trabajo sigue en curso. Lo decide el servidor.'
+        creado_en:
+          type: string
+          format: date-time
+      required:
+        - id
+        - uuid_cliente
+        - solicitud_id
+        - comentario
+        - url
+        - url_miniatura
+        - url_media
+        - bytes
+        - propio
+        - puede_quitar
+        - creado_en
     OpcionDeCatalogo:
       type: object
       title: 'Opción de un catálogo'

@@ -696,6 +696,7 @@ return [
             'sol_departamentos' => 'Departamentos',
             'sol_provincias' => 'Provincias',
             'sol_solicitud_cambios_estado' => 'Historial de la solicitud',
+            'sol_solicitud_avances' => 'Fotos de avance del trabajo',
             'sol_solicitudes_servicio' => 'Solicitudes de servicio',
             'sol_terreno_fotos' => 'Fotos de propiedad',
             'sol_terrenos' => 'Propiedades',

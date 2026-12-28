@@ -21,7 +21,7 @@ final class TextoDeAviso
             return __("notificaciones.anterior.{$tipo->value}", $parametros);
         }
 
-        if ($tipo === TipoNotificacion::SolicitudFinalizada && in_array($parametros['finalizada_por'] ?? null, ['cliente', 'proveedor'], true)) {
+        if ($tipo === TipoNotificacion::SolicitudFinalizada && in_array($parametros['finalizada_por'] ?? null, ['cliente', 'proveedor', 'administrador'], true)) {
             return __("notificaciones.finalizada_por.{$parametros['finalizada_por']}", $parametros);
         }
 

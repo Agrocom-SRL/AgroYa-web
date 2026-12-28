@@ -82,6 +82,8 @@ return [
         'servicio_finalizado' => 'El operador finalizó el servicio. Precio final: :monto.',
         // Solo desde las apps 1.0.2 (ADR 0102).
         'servicio_finalizado_por_cliente' => 'El cliente finalizó el servicio. Precio final: :monto.',
+        // El operador no lo marcó y lo cerró el panel (ADR 0104).
+        'servicio_finalizado_por_administrador' => 'Un administrador finalizó el trabajo. Precio final: :monto.',
     ],
 
     // Intervención del administrador desde el panel (ficha de la solicitud).

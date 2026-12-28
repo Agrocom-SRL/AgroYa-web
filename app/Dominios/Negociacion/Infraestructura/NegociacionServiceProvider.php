@@ -17,6 +17,7 @@ use App\Dominios\Negociacion\Contratos\OfertasVigentesPorSolicitud;
 use App\Dominios\Negociacion\Infraestructura\Console\AvanzarOleadasDeAvisosCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\ProcesarNegociacionCommand;
 use App\Dominios\Negociacion\Infraestructura\Console\PurgarRetencionDeServiciosCommand;
+use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarAvanceDelTrabajo;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarCambioDePrecio;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarFinalizacion;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\AvisarNuevaSolicitud;
@@ -25,6 +26,7 @@ use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorCancela
 use App\Dominios\Negociacion\Infraestructura\Oyentes\CerrarNegociacionPorRescision;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\DifundirEnVivo;
 use App\Dominios\Negociacion\Infraestructura\Oyentes\RegistrarEventoEnElChat;
+use App\Dominios\Solicitudes\Contratos\Eventos\AvancesDelTrabajoCambiaron;
 use App\Dominios\Solicitudes\Contratos\Eventos\PrecioPropuestoCambiado;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudAbierta;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudCancelada;
@@ -62,6 +64,7 @@ final class NegociacionServiceProvider extends ServiceProvider
         Event::listen(SolicitudCancelada::class, CerrarNegociacionPorCancelacion::class);
         Event::listen(SolicitudRescindida::class, CerrarNegociacionPorRescision::class);
         Event::listen(SolicitudFinalizada::class, AvisarFinalizacion::class);
+        Event::listen(AvancesDelTrabajoCambiaron::class, AvisarAvanceDelTrabajo::class);
         Event::listen(PrecioPropuestoCambiado::class, AvisarCambioDePrecio::class);
         Event::listen(SolicitudEditada::class, AvisarSolicitudEditada::class);
         Event::listen(AvisoDeNegociacion::class, RegistrarEventoEnElChat::class);

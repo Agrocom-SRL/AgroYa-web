@@ -133,7 +133,7 @@ it('a los 12 meses del cierre más el plazo de reclamo borra mensajes, fotos y t
 
     $evento = DB::table('plt_bitacoras')->where('tabla', 'sol_solicitudes_servicio')->where('registro_id', 1)->sole();
     expect($evento->accion)->toBe('eliminado')
-        ->and(json_decode($evento->despues, true))->toBe(['purga' => 'retencion_servicio', 'motivo' => 'retencion_vencida', 'mensajes' => 2, 'fotos' => 1, 'textos_de_reclamo' => 2]);
+        ->and(json_decode($evento->despues, true))->toBe(['purga' => 'retencion_servicio', 'motivo' => 'retencion_vencida', 'mensajes' => 2, 'fotos' => 1, 'fotos_de_avance' => 0, 'textos_de_reclamo' => 2]);
 
     $this->artisan('servicios:purgar-retencion')->assertSuccessful();
     expect(DB::table('plt_bitacoras')->count())->toBe(1);
@@ -184,4 +184,30 @@ it('un servicio cancelado se purga a los 12 meses de su cancelación más el pla
     $this->travel(2)->days();
     $this->artisan('servicios:purgar-retencion')->assertSuccessful();
     expect(DB::table('neg_mensajes')->where('tipo', '!=', 'sistema')->count())->toBe(0);
+});
+
+it('la retención del servicio borra también las fotos de avance y sus archivos, aunque no haya chat', function () {
+    rdcMundo();
+    DB::table('sol_solicitud_avances')->delete();
+    rdcSolicitud(1, 'calificada', now()->toDateTimeString());
+    rdcSolicitud(2, 'en_ejecucion');
+
+    foreach ([1, 2] as $solicitud) {
+        Storage::disk('r2')->put("servicios/{$solicitud}/avances/a.jpg", 'x');
+        DB::table('sol_solicitud_avances')->insert([
+            'uuid_cliente' => sprintf('20000000-0000-4000-8000-%012d', $solicitud), 'solicitud_id' => $solicitud, 'autor_usuario_id' => RDC_PROVEEDOR,
+            'archivo' => "servicios/{$solicitud}/avances/a.jpg", 'hash' => str_repeat('a', 64), 'bytes' => 1, 'comentario' => 'Lote norte', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    $this->travel(12)->months();
+    $this->artisan('servicios:purgar-retencion')->assertSuccessful();
+    Storage::disk('r2')->assertExists('servicios/1/avances/a.jpg');
+
+    $this->travel(31)->days();
+    $this->artisan('servicios:purgar-retencion')->assertSuccessful();
+
+    Storage::disk('r2')->assertMissing('servicios/1/avances/a.jpg');
+    Storage::disk('r2')->assertExists('servicios/2/avances/a.jpg');
+    expect(DB::table('sol_solicitud_avances')->pluck('solicitud_id')->all())->toBe([2]);
 });

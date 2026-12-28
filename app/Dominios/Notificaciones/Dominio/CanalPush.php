@@ -40,7 +40,7 @@ enum CanalPush: string
             TipoNotificacion::SolicitudReasignada, TipoNotificacion::SolicitudReabierta,
             TipoNotificacion::SolicitudEditada => self::Ofertas,
             TipoNotificacion::MensajeNuevo => self::Mensajes,
-            TipoNotificacion::TrabajoIniciado, TipoNotificacion::ReprogramacionPropuesta,
+            TipoNotificacion::TrabajoIniciado, TipoNotificacion::AvanceRegistrado, TipoNotificacion::ReprogramacionPropuesta,
             TipoNotificacion::ReprogramacionResuelta, TipoNotificacion::RescisionMutuaPropuesta,
             TipoNotificacion::RescisionMutuaResuelta, TipoNotificacion::InicioVencido,
             TipoNotificacion::PenalizacionResuelta, TipoNotificacion::ReincidenciaAviso,

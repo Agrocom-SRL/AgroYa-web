@@ -586,6 +586,10 @@ try {
             [, $conversacion] = registrar('mensajes-lista', 'listarMensajes', 'Mensajes en orden con cursor: el cliente consulta cada pocos segundos con `despues`.', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes", null, $tokenCliente, 200);
             registrar('mensajes-antes', 'listarMensajes', 'Mensajes más viejos con `antes` (`0` = los últimos): mismo orden y forma, más `cursor_antes` para la página anterior (nulo si ya no hay).', 'GET', "/api/solicitudes/{$solicitudNegociada}/mensajes?antes=0&limite=1", null, $tokenCliente, 200);
 
+            // Fotos del avance (ADR 0104): las sube el operador y las ven las dos partes.
+            registrarFoto('avances-subir', 'subirAvanceDelTrabajo', 'El operador sube una foto del avance con un comentario opcional; idempotente por uuid_cliente.', 'POST', "/api/solicitudes/{$solicitudNegociada}/avances", ['uuid_cliente' => '9c1d7e40-5a2b-4f3c-8e61-0d4b7a2c9e25', 'comentario' => 'Terminamos el lote norte.'], $tokenProveedor, 201, 120);
+            registrar('avances-lista', 'listarAvancesDelTrabajo', 'Las fotos del avance como las ve el cliente, con URL firmadas de corta vida.', 'GET', "/api/solicitudes/{$solicitudNegociada}/avances", null, $tokenCliente, 200);
+
             // El operador da por terminada esta solicitud: libera al equipo para las adjudicaciones siguientes.
             llamar('POST', "/api/solicitudes/{$solicitudNegociada}/finalizar", null, $tokenProveedor);
             registrar('mensajes-enviar-cerrado', 'enviarMensaje', 'Terminado el trabajo, el chat queda de solo lectura: escribir responde 409 `chat_cerrado`.', 'POST', "/api/solicitudes/{$solicitudNegociada}/mensajes", [

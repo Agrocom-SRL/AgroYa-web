@@ -17,7 +17,7 @@ final class LimitesDeMediosController
         operationId: 'verLimitesDeMedios',
         description: 'Cuántos archivos multimedia admite la aplicación. `por_subida` es el máximo de archivos que trae una sola petición; `por_entidad` es el máximo de archivos activos de cada entidad dueña: '
             .'`dron_fotos` (fotos de un dron), `terreno_fotos` (fotos de un terreno), `documentos` (documentos en revisión de un proveedor, operador o dron) y '
-            .'`servicio_chat` (fotos del chat de un servicio) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.',
+            .'`servicio_chat` (fotos del chat de un servicio), `trabajo_avances` (fotos del avance de un trabajo) y `soporte_ticket` (capturas de un ticket de soporte, en total). Pasarse responde 422 con un mensaje en español. Los valores se parametrizan en el servidor (`config/medios.php`); la app no debe fijarlos.',
         summary: 'Límites de archivos multimedia',
         security: [['tokenDispositivo' => []]],
         tags: ['Medios'],
@@ -29,8 +29,8 @@ final class LimitesDeMediosController
                     required: ['por_subida', 'por_entidad', 'peso_maximo_kb', 'formatos_imagen', 'documentos', 'fotos_dron_y_terreno'],
                     properties: [
                         new OA\Property(property: 'por_subida', type: 'integer', example: 10),
-                        new OA\Property(property: 'por_entidad', type: 'object', example: ['dron_fotos' => 10, 'terreno_fotos' => 10, 'documentos' => 10, 'servicio_chat' => 10, 'soporte_ticket' => 5], additionalProperties: new OA\AdditionalProperties(type: 'integer')),
-                        new OA\Property(property: 'peso_maximo_kb', description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron y del terreno usan `fotos_dron_y_terreno`.', type: 'integer', example: 300),
+                        new OA\Property(property: 'por_entidad', type: 'object', example: ['dron_fotos' => 10, 'terreno_fotos' => 10, 'documentos' => 10, 'servicio_chat' => 10, 'trabajo_avances' => 20, 'soporte_ticket' => 5], additionalProperties: new OA\AdditionalProperties(type: 'integer')),
+                        new OA\Property(property: 'peso_maximo_kb', description: 'Peso máximo de una foto del chat o de soporte: la app la comprime antes de subirla. Las fotos del dron, del terreno y del avance del trabajo usan `fotos_dron_y_terreno`.', type: 'integer', example: 300),
                         new OA\Property(property: 'formatos_imagen', description: 'Formatos de una foto del chat o de soporte.', type: 'array', items: new OA\Items(type: 'string'), example: ['jpg', 'jpeg', 'png', 'webp']),
                         new OA\Property(
                             property: 'documentos',
@@ -46,7 +46,7 @@ final class LimitesDeMediosController
                         ),
                         new OA\Property(
                             property: 'fotos_dron_y_terreno',
-                            description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`) y del terreno (`POST /api/terrenos/{id}/fotos`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.',
+                            description: 'Fotos del dron (`POST /api/proveedores/drones/{id}/fotos`), del terreno (`POST /api/terrenos/{id}/fotos`) y del avance del trabajo (`POST /api/solicitudes/{id}/avances`): los mismos formatos de imagen y el mismo tope que los documentos (ADR 0070), sin PDF. El servidor valida el contenido real y genera la miniatura y la versión media en WebP o JPG (de HEIC, HEIF y AVIF con Imagick; de un GIF, su primer cuadro). Si no puede convertir un HEIC, HEIF o AVIF, guarda el original y la foto trae `url_miniatura` y `url_media` en `null`.',
                             required: ['peso_maximo_kb', 'formatos_imagen'],
                             properties: [
                                 new OA\Property(property: 'peso_maximo_kb', type: 'integer', example: 51200),

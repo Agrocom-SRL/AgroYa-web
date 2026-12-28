@@ -36,6 +36,7 @@ use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\PreferenciasDeAp
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionCampoController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\SesionPorCelularController;
 use App\Dominios\Seguridad\Infraestructura\Http\Controllers\Api\VerificacionDeCelularController;
+use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\AvancesDelTrabajoController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\BajaMasivaDeTrabajosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\CatalogosController;
 use App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Api\ClientesController;
@@ -145,6 +146,12 @@ Route::get('/terrenos/fotos/{foto}/archivo', [TerrenosController::class, 'archiv
     ->middleware(['signed:relative', 'throttle:120,1'])
     ->whereNumber('foto')
     ->name('api.terrenos.fotos.archivo');
+
+// Foto del avance de un trabajo (ADR 0104): URL firmada y de corta vida que solo entrega el listado a las dos partes.
+Route::get('/solicitudes/avances/{avance}/archivo', [AvancesDelTrabajoController::class, 'archivo'])
+    ->middleware(['signed:relative', 'throttle:120,1'])
+    ->whereNumber('avance')
+    ->name('api.solicitudes.avances.archivo');
 
 // Foto de perfil de una cuenta: URL firmada y de corta vida que solo emite el servidor
 // (la propia sesión y la tarjeta del proveedor que ve el cliente), así que carga sin token.
@@ -443,6 +450,17 @@ Route::middleware(['auth:sanctum', 'cuenta.sin-eliminacion'])->group(function ()
     Route::post('/solicitudes/{id}/rescindir', [SolicitudesController::class, 'rescindir'])
         ->whereNumber('id')
         ->name('api.solicitudes.rescindir');
+
+    // ADR 0104: fotos del avance; las sube el operador y las ven las dos partes.
+    Route::get('/solicitudes/{id}/avances', [AvancesDelTrabajoController::class, 'index'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.avances.index');
+    Route::post('/solicitudes/{id}/avances', [AvancesDelTrabajoController::class, 'store'])
+        ->whereNumber('id')
+        ->name('api.solicitudes.avances.store');
+    Route::delete('/solicitudes/{id}/avances/{avance}', [AvancesDelTrabajoController::class, 'destroy'])
+        ->whereNumber(['id', 'avance'])
+        ->name('api.solicitudes.avances.destroy');
 
     // ADR 0058: la consecuencia exacta de rescindir, «Trabajo iniciado», reprogramar el inicio y terminar de común acuerdo.
     Route::get('/solicitudes/{id}/rescision/consecuencia', [TrabajoController::class, 'consecuencia'])

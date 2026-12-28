@@ -21,7 +21,7 @@ final class EstadoNoPermiteAccion extends RuntimeException
     /**
      * Un conflicto de estado del trabajo con su código estable (ADR 0058): `estado_no_permite_iniciar`,
      * `estado_no_permite_reprogramar`, `reprogramacion_pendiente`, `sin_reprogramacion_pendiente`, `propuesta_propia`,
-     * `propuesta_vencida`, `rescision_mutua_pendiente`, `sin_rescision_mutua_pendiente`, `ya_iniciada`.
+     * `propuesta_vencida`, `rescision_mutua_pendiente`, `sin_rescision_mutua_pendiente`, `ya_iniciada`, `estado_no_permite_avances` (ADR 0104).
      */
     public static function con(string $codigo): self
     {
