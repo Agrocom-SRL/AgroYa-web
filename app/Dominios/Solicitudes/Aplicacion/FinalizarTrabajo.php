@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\DB;
  * monto siga siendo hectáreas ejecutadas por precio acordado. Abre el plazo de calificación (`finalizada_en`).
  * Quien no es parte ve la solicitud como inexistente (404, invariante 5 de CLAUDE.md).
  *
+ * Si el operador no lo marca, lo finaliza un administrador desde el panel, con motivo ({@see self::porAdministrador()},
+ * ADR 0104).
+ *
  * Obsoleto: el cliente de la solicitud todavía puede pedirlo, solo por las apps 1.0.2 ya instaladas; el
  * criterio para retirarlo está en el ADR 0102.
  */
@@ -57,12 +60,37 @@ final class FinalizarTrabajo
     }
 
     /**
+     * El administrador finaliza desde el panel un trabajo que el operador no marcó como terminado (ADR 0104): el mismo
+     * cierre, con su motivo en el historial. El permiso lo verifica el controlador del panel.
+     *
+     * @throws SolicitudInvalida
+     * @throws EstadoNoPermiteAccion
+     */
+    public function porAdministrador(int $actorUsuarioId, int $solicitudId, string $motivo): SolicitudServicio
+    {
+        [$finalizada, $clienteUsuarioId] = DB::transaction(function () use ($actorUsuarioId, $solicitudId, $motivo): array {
+            /** @var SolicitudServicio|null $actual */
+            $actual = SolicitudServicio::query()->with('cliente')->lockForUpdate()->find($solicitudId);
+
+            if ($actual === null) {
+                throw SolicitudInvalida::solicitudAjena();
+            }
+
+            return [$this->cerrar($actual, ActorSolicitud::Administrador, $actorUsuarioId, $motivo), $actual->cliente->usuario_id];
+        });
+
+        event(new SolicitudFinalizada($finalizada->id, $clienteUsuarioId, $finalizada->proveedor_id, (string) $finalizada->monto_final, ActorSolicitud::Administrador->value));
+
+        return $finalizada;
+    }
+
+    /**
      * El cierre en sí, sobre la fila ya bloqueada y sin mirar quién lo pide: quien llama resolvió antes el alcance del
-     * actor. Queda aparte para que el administrador pueda finalizar desde el panel (ADR 0102, punto 8).
+     * actor.
      *
      * @throws EstadoNoPermiteAccion
      */
-    private function cerrar(SolicitudServicio $actual, ActorSolicitud $actor, int $usuarioId): SolicitudServicio
+    private function cerrar(SolicitudServicio $actual, ActorSolicitud $actor, int $usuarioId, ?string $motivo = null): SolicitudServicio
     {
         if (! in_array($actual->estado, [EstadoSolicitud::Adjudicada, EstadoSolicitud::EnEjecucion], true) || $actual->precio_ha_acordado === null) {
             throw EstadoNoPermiteAccion::finalizar();
@@ -70,7 +98,7 @@ final class FinalizarTrabajo
 
         $hectareas = (string) $actual->hectareas_solicitadas;
 
-        return $this->estados->transicionar($actual, EstadoSolicitud::Finalizada, $actor, $usuarioId, null, [
+        return $this->estados->transicionar($actual, EstadoSolicitud::Finalizada, $actor, $usuarioId, $motivo, [
             'hectareas_ejecutadas' => $hectareas,
             'porcentaje_avance' => MontoDelServicio::porcentaje($hectareas, $hectareas),
             'monto_final' => MontoDelServicio::monto($hectareas, (string) $actual->precio_ha_acordado),

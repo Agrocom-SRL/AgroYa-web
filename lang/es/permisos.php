@@ -93,6 +93,7 @@ return [
         // Clientes y solicitudes en el panel: consulta, cancelación e intervención con motivo.
         'solicitudes.solicitud.ver' => 'Ver el listado y la ficha de las solicitudes de servicio',
         'solicitudes.solicitud.cancelar' => 'Cancelar una solicitud de servicio, con motivo',
+        'solicitudes.solicitud.finalizar' => 'Finalizar un trabajo que el operador no marcó como terminado, con motivo',
         'solicitudes.cliente.crear' => 'Registrar a un cliente desde el panel',
         'solicitudes.cliente.cambiar_celular' => 'Cambiar el celular con el que un cliente entra a su app',
         'solicitudes.cliente.cambiar_correo' => 'Cambiar el correo con el que un cliente entra a su app',
@@ -218,6 +219,7 @@ return [
 
         // Clientes y solicitudes
         'solicitudes.solicitud.cancelar' => 'Cancelar',
+        'solicitudes.solicitud.finalizar' => 'Finalizar trabajo',
         'solicitudes.cliente.crear' => 'Crear',
         'solicitudes.cliente.cambiar_celular' => 'Cambiar celular',
         'solicitudes.cliente.cambiar_correo' => 'Cambiar correo',

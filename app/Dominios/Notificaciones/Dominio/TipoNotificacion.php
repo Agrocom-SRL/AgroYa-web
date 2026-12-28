@@ -9,8 +9,9 @@ namespace App\Dominios\Notificaciones\Dominio;
  * MariaDB) y arma la clave del texto: un aviso nuevo es un caso acá, una
  * regla y una línea en `lang/es/notificaciones.php`.
  *
- * `ejecucion_iniciada`, `avance_registrado`, `precio_final_confirmado` y `solicitud_reabierta` ya no se
+ * `ejecucion_iniciada`, `precio_final_confirmado` y `solicitud_reabierta` ya no se
  * emiten (ADR 0052: la ejecución salió de la API); se conservan para poder leer los avisos ya entregados.
+ * `avance_registrado` volvió con las fotos de avance (ADR 0104); los avisos viejos, con porcentaje, se leen de `anterior`.
  *
  * El texto NO se guarda armado: se guardan los `parametros` y se traduce al
  * mirar, así el aviso sigue el idioma de quien lo lee.

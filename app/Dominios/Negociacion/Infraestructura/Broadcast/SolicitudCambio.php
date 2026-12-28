@@ -9,7 +9,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 
 /**
  * El socket solo avisa: la app relee por la API. Carga cerrada, sin precios, nombres ni datos de otras ofertas.
- * Va a `solicitud.{id}` (salvo `mensaje_nuevo`, que no revela actividad del chat a terceros) y a `usuario.{id}` de cada afectado.
+ * Va a `solicitud.{id}` (salvo `mensaje_nuevo` y `avance_registrado`, que no revelan a terceros la actividad entre las partes) y a `usuario.{id}` de cada afectado.
  */
 final class SolicitudCambio implements ShouldBroadcast, ShouldDispatchAfterCommit
 {
@@ -38,7 +38,7 @@ final class SolicitudCambio implements ShouldBroadcast, ShouldDispatchAfterCommi
     /** @return list<Channel> */
     public function broadcastOn(): array
     {
-        $canales = $this->tipo === 'mensaje_nuevo' ? [] : [new PrivateChannel("solicitud.{$this->solicitudId}")];
+        $canales = in_array($this->tipo, ['mensaje_nuevo', 'avance_registrado'], true) ? [] : [new PrivateChannel("solicitud.{$this->solicitudId}")];
 
         foreach ($this->usuarios as $usuarioId) {
             $canales[] = new PrivateChannel("usuario.{$usuarioId}");

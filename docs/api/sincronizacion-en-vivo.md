@@ -31,7 +31,7 @@ Para cada canal, la app llama `POST /api/broadcasting/auth` con el token del dis
 
 ### `solicitud.cambio`
 
-Canales: `solicitud.{id}` y el `usuario.{id}` de cada cuenta afectada. Cuando `tipo` es `mensaje_nuevo` **no** va a `solicitud.{id}` (no revela actividad del chat a quien solo ofertó), solo a los usuarios.
+Canales: `solicitud.{id}` y el `usuario.{id}` de cada cuenta afectada. Cuando `tipo` es `mensaje_nuevo` o `avance_registrado` (fotos del avance, ADR 0104) **no** va a `solicitud.{id}` (no revela la actividad entre las partes a quien solo ofertó), solo a los usuarios.
 
 ```json
 {

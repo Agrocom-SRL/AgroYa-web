@@ -205,8 +205,10 @@ final class Mensajeria
             $parametros['monto'] = MontoDelServicio::conFormato((string) $parametros['monto']);
         }
 
-        // El cierre que pide el cliente es solo de las apps 1.0.2 (ADR 0102): la línea nombra a quien finalizó.
-        $clave = $evento === 'servicio_finalizado' && ($parametros['finalizada_por'] ?? null) === 'cliente' ? 'servicio_finalizado_por_cliente' : $evento;
+        // La línea nombra a quien finalizó: el operador, un administrador (ADR 0104) o el cliente desde una app 1.0.2 (ADR 0102).
+        $clave = $evento === 'servicio_finalizado' && in_array($parametros['finalizada_por'] ?? null, ['cliente', 'administrador'], true)
+            ? "servicio_finalizado_por_{$parametros['finalizada_por']}"
+            : $evento;
 
         try {
             $mensaje = Mensaje::query()->create([

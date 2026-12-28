@@ -102,6 +102,7 @@ final class LimpiarBaseCommand extends Command
         'ver_documentos' => ['columnas' => ['archivo_ref'], 'disco' => 'proveedores.disco_documentos'],
         'flo_dron_fotos' => ['columnas' => ['archivo'], 'disco' => null],
         'sol_terreno_fotos' => ['columnas' => ['archivo'], 'disco' => null],
+        'sol_solicitud_avances' => ['columnas' => ['archivo'], 'disco' => null],
         'neg_mensajes' => ['columnas' => ['archivo'], 'disco' => null],
         'ope_evidencias' => ['columnas' => ['archivo_url'], 'disco' => null],
     ];

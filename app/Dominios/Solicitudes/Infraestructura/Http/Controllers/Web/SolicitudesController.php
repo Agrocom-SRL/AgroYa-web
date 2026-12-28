@@ -2,6 +2,8 @@
 
 namespace App\Dominios\Solicitudes\Infraestructura\Http\Controllers\Web;
 
+use App\Dominios\Compartido\Aplicacion\Medios\AlmacenDeMedios;
+use App\Dominios\Compartido\Dominio\VarianteDeMedio;
 use App\Dominios\Compartido\Infraestructura\Busqueda\BusquedaTexto;
 use App\Dominios\Compartido\Infraestructura\Http\TextoDeFiltro;
 use App\Dominios\Negociacion\Contratos\LecturaNegociacionParaPanel;
@@ -9,18 +11,23 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Seguridad\Contratos\AutorizacionPanelWeb;
 use App\Dominios\Seguridad\Contratos\LecturaCuentas;
 use App\Dominios\Solicitudes\Aplicacion\CancelarSolicitud;
+use App\Dominios\Solicitudes\Aplicacion\FinalizarTrabajo;
 use App\Dominios\Solicitudes\Contratos\LecturaContextoSolicitudes;
 use App\Dominios\Solicitudes\Contratos\LecturaUbicaciones;
 use App\Dominios\Solicitudes\Dominio\EstadoSolicitud;
+use App\Dominios\Solicitudes\Dominio\Excepciones\EstadoNoPermiteAccion;
 use App\Dominios\Solicitudes\Dominio\Excepciones\SolicitudInvalida;
 use App\Dominios\Solicitudes\Dominio\Excepciones\TransicionSolicitudNoPermitida;
+use App\Dominios\Solicitudes\Infraestructura\Eloquent\AvanceDelTrabajo;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\Departamento;
 use App\Dominios\Solicitudes\Infraestructura\Eloquent\SolicitudServicio;
 use App\Dominios\Solicitudes\Infraestructura\Http\Requests\CancelarSolicitudRequest;
+use App\Dominios\Solicitudes\Infraestructura\Http\Requests\FinalizarTrabajoDesdePanelRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Panel de solicitudes de servicio (ADR 0027): `GET /panel/solicitudes` (cola y
@@ -28,9 +35,10 @@ use Illuminate\View\View;
  * negociaciones), `GET /panel/solicitudes/{solicitud}/chat` (la ficha con el chat, solo
  * con un reclamo o un ticket abierto, ADR 0047) y
  * `POST /panel/solicitudes/{solicitud}/cancelar` (soporte cancela con motivo).
- * El cliente las crea desde la app; el panel solo las consulta y las cancela.
+ * `POST /panel/solicitudes/{solicitud}/finalizar` (el administrador finaliza un trabajo que el operador no marcó como
+ * terminado, con motivo, ADR 0104). El cliente las crea desde la app; el panel solo las consulta, las cancela y las finaliza.
  *
- * Gateada por `solicitudes.solicitud.ver` (y `.cancelar` para la acción; el chat, `.ver_seguimiento`),
+ * Gateada por `solicitudes.solicitud.ver` (y `.cancelar` y `.finalizar` para cada acción; el chat, `.ver_seguimiento`),
  * verificados DENTRO del controlador contra el ROL ACTIVO (invariante 10).
  */
 final class SolicitudesController
@@ -38,6 +46,8 @@ final class SolicitudesController
     private const PERMISO_VER = 'solicitudes.solicitud.ver';
 
     private const PERMISO_CANCELAR = 'solicitudes.solicitud.cancelar';
+
+    private const PERMISO_FINALIZAR = 'solicitudes.solicitud.finalizar';
 
     private const PERMISO_SEGUIMIENTO = 'solicitudes.solicitud.ver_seguimiento';
 
@@ -121,6 +131,8 @@ final class SolicitudesController
             ...$cascara,
             'solicitud' => $solicitud,
             'puedeCancelar' => $this->autorizacion->tienePermiso($request, self::PERMISO_CANCELAR) && $solicitud->estado->admiteCancelacion(),
+            'puedeFinalizar' => $this->autorizacion->tienePermiso($request, self::PERMISO_FINALIZAR) && $solicitud->estado->admiteRescision(),
+            'avances' => AvanceDelTrabajo::query()->where('solicitud_id', $solicitud->id)->orderByDesc('id')->get(),
             'puedeIntervenir' => $this->autorizacion->tienePermiso($request, self::PERMISO_INTERVENIR) && $solicitud->estado->enMercado(),
             'nombreProveedor' => $solicitud->proveedor_id === null ? null : ($proveedores->proveedor($solicitud->proveedor_id)->razonSocial ?? "#{$solicitud->proveedor_id}"),
             'puedeVerSeguimiento' => $puedeVerSeguimiento,
@@ -148,6 +160,36 @@ final class SolicitudesController
         return redirect()
             ->route('panel.solicitudes.show', $solicitud)
             ->with('estado', __('solicitudes.panel.cancelada'));
+    }
+
+    /** El mismo cierre de la app del operador ({@see FinalizarTrabajo}), con el administrador como autor y su motivo (ADR 0104). */
+    public function finalizar(FinalizarTrabajoDesdePanelRequest $request, SolicitudServicio $solicitud, FinalizarTrabajo $finalizar): RedirectResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_FINALIZAR), 403);
+
+        try {
+            $finalizar->porAdministrador((int) $request->user('interno')->getAuthIdentifier(), $solicitud->id, (string) $request->validated('motivo'));
+        } catch (SolicitudInvalida|EstadoNoPermiteAccion $excepcion) {
+            return redirect()
+                ->route('panel.solicitudes.show', $solicitud)
+                ->withErrors(['estado' => $excepcion->getMessage()]);
+        }
+
+        return redirect()
+            ->route('panel.solicitudes.show', $solicitud)
+            ->with('estado', __('solicitudes.panel.finalizada'));
+    }
+
+    /** `GET /panel/solicitudes/avances/{avance}/archivo`: una foto del avance, desde el disco privado, con el permiso de la ficha. */
+    public function avance(Request $request, int $avance, AlmacenDeMedios $almacen): StreamedResponse
+    {
+        abort_unless($this->autorizacion->tienePermiso($request, self::PERMISO_VER), 403);
+
+        $respuesta = $almacen->respuesta(AvanceDelTrabajo::query()->find($avance)?->archivo, VarianteDeMedio::desde($request->query('variante')));
+
+        abort_if($respuesta === null, 404);
+
+        return $respuesta;
     }
 
     /**

@@ -21,4 +21,13 @@ return [
     'fotos_terreno' => [
         'url_minutos' => (int) env('SOLICITUDES_FOTOS_TERRENO_URL_MINUTOS', 15),
     ],
+
+    /*
+     * Fotos del avance del trabajo (ADR 0104). El tope por trabajo está en `medios.limites.por_entidad.trabajo_avances`.
+     * `agrupar_aviso_minutos`: tras avisar al cliente, las fotos siguientes no vuelven a avisar durante este plazo.
+     */
+    'avances' => [
+        'url_minutos' => (int) env('SOLICITUDES_AVANCES_URL_MINUTOS', 15),
+        'agrupar_aviso_minutos' => (int) env('SOLICITUDES_AVANCES_AGRUPAR_AVISO_MINUTOS', 30),
+    ],
 ];

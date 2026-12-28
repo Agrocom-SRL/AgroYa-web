@@ -192,7 +192,7 @@ test('cada tipo de aviso tiene su texto en lang/es/notificaciones.php y usa solo
         'solicitud_adjudicada' => ['referencia', 'proveedor', 'precio'],
         'solicitud_reabierta' => ['solicitud'],
         'ejecucion_iniciada' => ['solicitud'],
-        'avance_registrado' => ['solicitud', 'porcentaje'],
+        'avance_registrado' => ['referencia'],
         'solicitud_finalizada' => ['referencia', 'monto'],
         'mensaje_nuevo' => ['referencia'],
         'precio_final_confirmado' => ['solicitud', 'monto'],

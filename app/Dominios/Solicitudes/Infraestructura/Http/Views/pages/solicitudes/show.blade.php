@@ -9,6 +9,8 @@
     CascaraPanel, más $solicitud (con `terreno`, `cliente` e `historial`),
     $ubicacion (nombres del catálogo, centroide, geometría y enlace de Google Maps),
     $puedeCancelar (bool, ya cruzado con que el estado admita cancelación),
+    $puedeFinalizar (bool: permiso de finalizar y trabajo adjudicado o en ejecución, ADR 0104),
+    $avances (Collection<AvanceDelTrabajo>: fotos del avance, la más reciente primero),
     $puedeIntervenir (bool: permiso de intervenir y solicitud abierta a
     ofertas), $lineaDeTiempo (list<array{title, meta, tone}>), $contexto
     (?DatosContextoSolicitud), $negocia (forma de
@@ -19,7 +21,8 @@
     chat no se lee: se muestra el bloqueo (ADR 0047).
 
     Gateada por `solicitudes.solicitud.ver`, verificado server-side en el
-    controlador; cancelar exige además `solicitudes.solicitud.cancelar` y
+    controlador; cancelar exige además `solicitudes.solicitud.cancelar`, finalizar
+    el trabajo, `solicitudes.solicitud.finalizar`, y
     cerrar la negociación de un proveedor, `solicitudes.solicitud.intervenir`.
 --}}
 @php
@@ -52,6 +55,17 @@
                 </x-slot:chip>
                 <x-slot:actions>
                     <x-molecules.boton-volver :href="route('panel.solicitudes.index')" :label="__('solicitudes.panel.volver')" />
+                    @if ($puedeFinalizar)
+                        <x-atoms.button
+                            type="button"
+                            data-bs-toggle="modal"
+                            data-bs-target="#solicitud-finalizar-modal"
+                            variant="primary"
+                            icon="task_alt"
+                        >
+                            {{ __('solicitudes.panel.finalizar_accion') }}
+                        </x-atoms.button>
+                    @endif
                     @if ($puedeCancelar)
                         <x-atoms.button
                             type="button"
@@ -85,6 +99,31 @@
                         form="solicitud-cancelar-form"
                         :label="__('solicitudes.panel.motivo_etiqueta')"
                         :help="__('solicitudes.panel.motivo_ayuda')"
+                        :rows="3"
+                        required
+                    />
+                </x-molecules.confirm-modal>
+            @endif
+
+            @if ($puedeFinalizar)
+                <form id="solicitud-finalizar-form" method="POST" action="{{ route('panel.solicitudes.finalizar', $solicitud) }}" hidden>
+                    @csrf
+                </form>
+
+                <x-molecules.confirm-modal
+                    id="solicitud-finalizar-modal"
+                    form-id="solicitud-finalizar-form"
+                    :title="__('solicitudes.panel.finalizar_titulo', ['id' => $solicitud->id])"
+                    :message="__('solicitudes.panel.finalizar_mensaje')"
+                    :confirm-label="__('solicitudes.panel.finalizar_accion')"
+                    tone="success"
+                >
+                    <x-atoms.textarea
+                        name="motivo"
+                        id="solicitud-finalizar-motivo"
+                        form="solicitud-finalizar-form"
+                        :label="__('solicitudes.panel.finalizar_motivo_etiqueta')"
+                        :help="__('solicitudes.panel.finalizar_motivo_ayuda')"
                         :rows="3"
                         required
                     />
@@ -234,6 +273,26 @@
                         @include('solicitudes::pages.solicitudes._negociacion', ['negociaciones' => $negocia['negociaciones']])
                     </div>
                 </x-molecules.form-section>
+
+                @if ($solicitud->proveedor_id !== null || $avances->isNotEmpty())
+                <x-molecules.form-section id="avance" accent="primary-2" :title="__('solicitudes.panel.seccion_avance')" :count="(string) $avances->count()">
+                    @forelse ($avances as $avance)
+                        <div class="ag-detalle__campo">
+                            <a href="{{ route('panel.solicitudes.avance', $avance) }}" target="_blank" rel="noopener">
+                                <img src="{{ route('panel.solicitudes.avance', ['avance' => $avance->id, 'variante' => 'miniatura']) }}" width="96" height="96" loading="lazy" decoding="async" alt="{{ $avance->comentario ?? __('solicitudes.panel.avance_foto') }}">
+                            </a>
+                            <p class="ag-detalle__campo-label">{{ $fecha($avance->created_at) }}</p>
+                            @if ($avance->comentario !== null)
+                                <p class="ag-detalle__campo-valor">{{ $avance->comentario }}</p>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="ag-form-section__field--full">
+                            <p class="ag-detalle__campo-valor">{{ __('solicitudes.panel.avance_vacio') }}</p>
+                        </div>
+                    @endforelse
+                </x-molecules.form-section>
+                @endif
 
                 @if ($puedeVerSeguimiento)
                 <x-molecules.form-section id="chat" accent="info" :title="__('solicitudes.panel.seccion_chat')" :count="$chat === null ? null : (string) count($chat['mensajes'])">

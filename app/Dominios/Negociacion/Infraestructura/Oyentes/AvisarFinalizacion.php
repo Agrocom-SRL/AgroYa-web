@@ -7,7 +7,8 @@ use App\Dominios\Proveedores\Contratos\LecturaProveedores;
 use App\Dominios\Solicitudes\Contratos\Eventos\SolicitudFinalizada;
 
 /**
- * Cuando una de las partes marca «Trabajo terminado» (ADR 0102) avisa a la contraparte con el monto final;
+ * Cuando una de las partes marca «Trabajo terminado» (ADR 0102) avisa a la contraparte con el monto final, y a las dos si lo
+ * finalizó un administrador (ADR 0104);
  * la pantalla se sincroniza en vivo para las dos.
  */
 final class AvisarFinalizacion
@@ -27,7 +28,11 @@ final class AvisarFinalizacion
             "solicitud_finalizada:{$evento->solicitudId}",
             ['solicitud' => $evento->solicitudId, 'monto' => $evento->montoFinal, 'finalizada_por' => $evento->finalizadaPor],
             $evento->solicitudId,
-            $evento->finalizadaPor === 'cliente' ? $proveedor : $cliente,
+            match ($evento->finalizadaPor) {
+                'cliente' => $proveedor,
+                'administrador' => [...$cliente, ...$proveedor],
+                default => $cliente,
+            },
             [...$proveedor, ...$cliente],
         );
     }

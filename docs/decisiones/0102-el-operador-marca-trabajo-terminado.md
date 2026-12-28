@@ -1,6 +1,6 @@
 # ADR 0102 — El operador marca «Trabajo terminado»
 
-**Estado:** aceptada · **Fecha:** 2026-12-28 · **Decide:** el dueño · **Modifica:** [ADR 0052](0052-alcance-reducido-rescision-con-penalizacion-y-cierre-por-el-cliente.md), punto 4 (cierre por el cliente) · **Referencia:** ADR 0061 de la app (`AgroYa`), que mueve el botón de la app del cliente a la del operador; ADR 0058 (partes del trabajo y «Trabajo iniciado»).
+**Estado:** aceptada · **Fecha:** 2026-12-28 · **Decide:** el dueño · **Modifica:** [ADR 0052](0052-alcance-reducido-rescision-con-penalizacion-y-cierre-por-el-cliente.md), punto 4 (cierre por el cliente) · **Completada por:** [ADR 0104](0104-fotos-de-avance-y-cierre-por-el-administrador.md) en el punto 8 (cierre por el administrador) · **Referencia:** ADR 0061 de la app (`AgroYa`), que mueve el botón de la app del cliente a la del operador; ADR 0058 (partes del trabajo y «Trabajo iniciado»).
 
 ## Contexto
 
@@ -17,7 +17,7 @@ Las apps 1.0.2 ya instaladas tienen el botón en la del cliente y no en la del o
 5. **Compatibilidad transitoria.** El cliente de la solicitud todavía puede finalizar, solo por las apps 1.0.2. Está marcado como obsoleto en el contrato y ninguna app nueva lo usa.
 6. **Sin permisos nuevos.** La cuenta de proveedor ya tiene `negociacion.oferta.proveedor`, el mismo permiso con que rescinde: no hay nada que sembrar en las instalaciones existentes.
 7. **El chat se cierra al finalizar.** Con la solicitud `finalizada` o `calificada` ya no se envían mensajes ni fotos: el envío responde 409 `chat_cerrado` y `solo_lectura` es verdadero. Las dos partes siguen leyendo el historial. Antes seguía abierto los 7 días del plazo de calificación (ADR 0040, punto 4). Con un reclamo abierto (`en_reclamo`) se puede escribir, y rescindida (`cancelada`) queda de solo lectura, como hasta ahora. No cambian la retención de los mensajes, los reclamos ni el plazo de calificación.
-8. **Si el operador no cierra, cierra el administrador.** El cliente lo pide con «Reportar problema» y un administrador finaliza el trabajo desde el panel. Va en el PR siguiente, junto con las fotos de avance del operador; aquí el caso de uso (`FinalizarTrabajo`) separa el cierre de quién lo pide, para sumar ese actor.
+8. **Si el operador no cierra, cierra el administrador.** El cliente lo pide con «Reportar problema» y un administrador finaliza el trabajo desde el panel. Lo implementa el [ADR 0104](0104-fotos-de-avance-y-cierre-por-el-administrador.md); aquí el caso de uso (`FinalizarTrabajo`) separa el cierre de quién lo pide, para sumar ese actor.
 
 ## Criterio de retiro de la compatibilidad
 

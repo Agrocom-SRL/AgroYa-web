@@ -498,6 +498,7 @@ test('trabajo terminado avisa solo a la contraparte de quien finalizó y sincron
 })->with([
     'finaliza el operador' => ['proveedor', [EVO_CLIENTE]],
     'finaliza el cliente (1.0.2)' => ['cliente', [EVO_TITULAR_7, EVO_OPERADOR_7]],
+    'finaliza un administrador (ADR 0104)' => ['administrador', [EVO_CLIENTE, EVO_TITULAR_7, EVO_OPERADOR_7]],
 ]);
 
 test('cambiar el precio propuesto avisa al cliente y a los proveedores con oferta', function () {

@@ -122,6 +122,8 @@ class SeguridadSeeder extends Seeder
         // Solicitudes y clientes en el panel (ADR 0027): consulta, cancelación e intervención con motivo.
         'solicitudes.solicitud.ver' => 'Ver el listado y la ficha de las solicitudes de servicio',
         'solicitudes.solicitud.cancelar' => 'Cancelar una solicitud de servicio desde el panel, con motivo',
+        // Lo crea y otorga también la migración 2027_02_15_100100, para las instalaciones existentes (ADR 0104).
+        'solicitudes.solicitud.finalizar' => 'Finalizar desde el panel un trabajo que el operador no marcó como terminado, con motivo',
         'solicitudes.cliente.crear' => 'Registrar a un cliente desde el panel (persona o empresa con sus contactos)',
         'solicitudes.cliente.cambiar_celular' => 'Cargar o corregir el celular con el que un cliente entra a su app (queda sin verificar y se cierran sus sesiones)',
         'solicitudes.cliente.cambiar_correo' => 'Cargar o corregir el correo con el que un cliente entra a su app (queda sin verificar y se cierran sus sesiones)',

@@ -19,6 +19,7 @@ Toda transición pasa por `MaquinaEstadosSolicitud` (invariante 7), con fila de 
 | `abierta`, `con_ofertas`, `en_acuerdo` | `adjudicada` | cliente o proveedor | Se acepta la oferta vigente de la contraparte; equipo apto y libre (ver §3.6) | Fija `precio_ha_acordado`, `monto_estimado`, `proveedor_id`, `equipo_id`, `oferta_adjudicada_id`; la negociación pasa a `adjudicada` y las demás (también las de la cola) a `cerrada` con sus ofertas vigentes; abre contacto y chat; emite `SolicitudAdjudicada` |
 | `abierta`, `con_ofertas`, `en_acuerdo` | `cancelada` | cliente | Motivo opcional | Cierra negociaciones, ofertas vigentes y la oleada; sin registro de cancelación |
 | `adjudicada` | `finalizada` | proveedor adjudicado (titular u operador); el cliente, solo desde las apps 1.0.2 (obsoleto, ADR 0102) | `POST /solicitudes/{id}/finalizar` | Congela `hectareas_ejecutadas` (= solicitadas), `porcentaje_avance` (100) y `monto_final`; abre el plazo de calificación; emite `SolicitudFinalizada` con quién finalizó (ADR 0102) |
+| `adjudicada`, `en_ejecucion` | `finalizada` | administrador (panel, permiso `solicitudes.solicitud.finalizar`) | El operador no marcó el trabajo como terminado; motivo obligatorio | El mismo cierre, con el motivo en el historial; avisa a las dos partes (ADR 0104) |
 | `adjudicada` | `cancelada` | cliente o proveedor | `POST /solicitudes/{id}/rescindir` con motivo de 10 a 500 caracteres | Fija `rescindida_por`, `motivo_rescision` y `rescindida_en`, registra la penalización de quien rescinde, cierra las ofertas y avisa a la contraparte (ADR 0052). `cancelar` y `cancelar-proveedor` responden 409 `usar_rescindir` |
 | `adjudicada` | `cancelada` | soporte (panel) | Motivo obligatorio | Registra en `neg_cancelaciones` (parte `cliente`); sin penalidad en dinero |
 | `en_ejecucion` | `finalizada` o `cancelada` | proveedor adjudicado (finalizar; el cliente, solo desde las apps 1.0.2) o cualquiera de las partes (rescindir) | Igual que desde `adjudicada` | Sin uso: ninguna ruta lleva una solicitud a `en_ejecucion` desde que `inicio` salió de la API (ADR 0052); el estado queda para revisarlo |
@@ -272,6 +273,13 @@ Retirada (ADR 0052): el servidor no recibe ni guarda la ubicación del operador.
 - Al salir la súper ola la oleada queda `esperando` («Esperando operador» mientras no hay aceptaciones). No hay tope de ciclos ni vencimiento: el ciclo siguiente lo abre el cliente a mano o el horario que eligió (§3.8) y vuelve a avisar desde el paso 0.
 - Registro de avisos `neg_oleada_avisos` con `UNIQUE (solicitud_id, proveedor_id, ciclo)`; la clave del aviso es `nueva_solicitud_abierta:{solicitud}:{ciclo}`. Correr la pasada dos, tres o diez veces deja las mismas filas y los mismos avisos; un aviso insertado y no entregado se reintenta. Un proveedor que vuelve a `disponible` no recibe avisos de pasos ya ocurridos.
 - Estados de `neg_oleadas.estado`: `activa`, `detenida` (la solicitud está `en_acuerdo`), `esperando` (súper ola enviada, espera el relanzamiento) y `terminada` (adjudicada o cancelada). Una cuenta con `nuevas_solicitudes` apagado no recibe estos avisos. Un ciclo abierto por un administrador (`origen = admin`) tiene un solo paso, la súper ola (§3.10), y respeta el alcance autorizado; la pasada de ampliación (`origen = ampliacion`) ocurre dentro del ciclo vigente (§3.11).
+
+### 7.2 Fotos del avance del trabajo (ADR 0104)
+- `GET /solicitudes/{id}/avances`: las dos partes, también después de terminar. Devuelve `avances` (la más reciente primero, con URL firmadas de 15 minutos), `puede_subir` y `maximo`.
+- `POST /solicitudes/{id}/avances` (multipart `uuid_cliente`, `archivo`, `comentario` opcional de hasta 280 caracteres): solo el proveedor adjudicado, con el trabajo `adjudicada` o `en_ejecucion`; si no, 409 `estado_no_permite_avances`. Hasta 20 por trabajo (`trabajo_avances`), con los formatos y el peso de las fotos del dron y del terreno. Idempotente por `uuid_cliente`.
+- `DELETE /solicitudes/{id}/avances/{avance}`: solo la cuenta que la subió y con el trabajo en curso.
+- Aviso `avance_registrado` al cliente, uno por tanda (30 minutos); el evento en vivo del mismo tipo llega a las dos partes con cada cambio.
+- Son opcionales: no condicionan finalizar ni cambian hectáreas, porcentaje ni monto.
 
 ## 8. Mapa de solicitudes abiertas
 
